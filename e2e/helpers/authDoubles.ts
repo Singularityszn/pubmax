@@ -567,3 +567,16 @@ export function decodeResumeCookie(value: string | null): { rt?: string; em?: st
     return null;
   }
 }
+
+/** The real password form on /login. Only its server answer is doubled. */
+export async function signInWithPassword(page: Page, auth: Stub, account: AccountKey, handle?: null) {
+  await page.route("**/api/auth/handle-password", route => route.fulfill({ json: { status: "signed_in",
+    session: { access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken } } }));
+  await page.getByRole("tab", { name: "Sign in", exact: true }).click();
+  await page.getByTestId("e2e-login-toggle").click();
+  await page.getByTestId("e2e-login-handle").fill(ACCOUNTS[account].handle);
+  await page.getByTestId("e2e-login-password").fill("a-disposable-password");
+  await auth.signedInAs(account);
+  if (handle === null) auth.setServerHandle(null);
+  await page.getByTestId("e2e-login-submit").click();
+}

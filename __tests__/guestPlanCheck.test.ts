@@ -108,6 +108,20 @@ it("does not wait in a tab that asked for no link", () => {
   expect(sessionStorage.getItem(PLAN)).toBeNull();
 });
 
+it.each([["comes", "guest request"], ["never comes", null]] as const)("waits for the link of an owner whose session ended here, when the proof %s", (proves, kept) => {
+  sessionStorage.clear();
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+  markGuestTab(localStorage, sessionStorage, true);
+  setAsideDeviceOwnerPlan(localStorage, sessionStorage, true);
+  sessionStorage.setItem(PLAN, "guest request");
+  askForLink();
+  arrive("SIGNED_IN", { user: { id: "user-a" } });
+  expect(readGuestPlanCheck()).toBe(true);
+  if (proves === "comes") proof("user-a");
+  vi.advanceTimersByTime(GUEST_PLAN_CHECK_MS);
+  expect([readGuestPlanCheck(), sessionStorage.getItem(PLAN)]).toEqual([false, kept]);
+});
+
 it.each([true, false])("leaves proof only for a link that signed someone in (%s)", async (works) => {
   const auth = { setSession: async () => ({ data: { session: works ? {} : null }, error: works ? null : new Error("offline") }) };
   await prepareAuthCallbackSession(auth as never, { accessToken: token("user-a"), refreshToken: "r" } as never, true, vi.fn(), vi.fn(), "guest-link");
@@ -199,6 +213,26 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     noteLinkSignIn(localStorage, "guest-link", token("user-a"));
     bindDeviceAccountOwner("user-a", localStorage, otherTab());
     expect(localStorage.getItem(ROUTE)).toBe("the owner's new route");
+  });
+
+  it.each([["comes", "the owner's new route"], ["never comes", "the owner's older route"]] as const)("waits in a third tab for the link of an owner who comes back, when the proof %s", (proves, route) => {
+    localStorage.clear();
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+    localStorage.setItem(ROUTE, "the owner's older route");
+    const asking = otherTab();
+    markGuestTab(localStorage, asking, true);
+    setAsideDeviceOwnerPlan(localStorage, asking, true);
+    save(asking, "the owner's new route");
+    keepGuestPlanForSignIn(localStorage, asking);
+    noteTabAttempt(asking, "guest-link", Date.now() + 60 * 60_000);
+    holdGuestPlanForLink(localStorage, asking, "guest-link", Date.now() + 60 * 60_000);
+    sessionStorage.clear();
+    markGuestTab(localStorage, sessionStorage, true);
+    arrive("SIGNED_IN", { user: { id: "user-a" } });
+    expect(localStorage.getItem(ROUTE)).toBe("the owner's new route");
+    if (proves === "comes") proof("user-a");
+    vi.advanceTimersByTime(GUEST_PLAN_CHECK_MS);
+    expect(localStorage.getItem(ROUTE)).toBe(route);
   });
 
   it("stays when a new tab shows it, has no draft of its own yet, and signs in from the header", () => {

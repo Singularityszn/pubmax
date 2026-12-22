@@ -6,6 +6,7 @@
 import { deviceAccountOwner, dropSomebodyElsesPlan, tabHoldsPriceDraft } from "@/lib/deviceAccountIdentity";
 import { guestPlanAwaitsProof } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { ownerIsAway } from "@/lib/planOwnerHold";
 import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 
@@ -38,7 +39,7 @@ function tabAwaitsProof(userId: string): boolean {
 /** Binding this tab first would clear the device's half of a Plan that another tab may prove. */
 function deviceAwaitsProof(userId: string): boolean {
   const local = safeLocalStorage();
-  return deviceAccountOwner(local) === null && linkPlanAwaitsProof(local, safeSessionStorage(), userId);
+  return (deviceAccountOwner(local) === null || ownerIsAway(local, userId)) && linkPlanAwaitsProof(local, safeSessionStorage(), userId);
 }
 
 const awaitsProof = (userId: string) => tabAwaitsProof(userId) || deviceAwaitsProof(userId);

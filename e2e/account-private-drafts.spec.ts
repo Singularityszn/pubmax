@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/ownClientIp';
-import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
+import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { openPlanSuggestions } from './helpers/planDescribeFirst';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
@@ -39,17 +39,17 @@ async function accountSurface(page: Page, account: 'A' | 'B' | null) {
   }
 }
 
-async function setup(page: Page, width = 390) {
+async function setup(page: Page, width = 390, theme = width === 768 ? 'dark' : 'light') {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, 'A');
   await installDeterministicMapBasemap(page);
-  await page.addInitScript(({ accounts, accountsKey, width }) => {
+  await page.addInitScript(({ accounts, accountsKey, theme }) => {
     if (sessionStorage.getItem('g13-seeded')) return;
     sessionStorage.setItem('g13-seeded', 'yes');
     localStorage.setItem('pubmax_account_owner', accounts.A.id);
-    localStorage.setItem('pubmax-theme', width === 768 ? 'dark' : 'light');
+    localStorage.setItem('pubmax-theme', theme);
     localStorage.setItem('pubmax-tour-v1-done', '1');
     localStorage.setItem('pubmax_onboarding_dismissed', '1');
     sessionStorage.setItem('pubmax_onboarding_dismissed', '1');
@@ -58,7 +58,7 @@ async function setup(page: Page, width = 390) {
     localStorage.setItem(accountsKey, JSON.stringify(Object.values(accounts).map(a => ({
       userId: a.id, refreshToken: a.refreshToken, email: a.email, handle: a.handle, lastActiveAt: Date.now(),
     }))));
-  }, { accounts: ACCOUNTS, accountsKey: DEVICE_ACCOUNTS_KEY, width });
+  }, { accounts: ACCOUNTS, accountsKey: DEVICE_ACCOUNTS_KEY, theme });
   await page.addInitScript(() => {
     const state: HarnessWindow['g13Speech'] = { stopCount: 0, deliver: () => {} };
     (window as HarnessWindow).g13Speech = state;
@@ -83,6 +83,14 @@ async function setup(page: Page, width = 390) {
     return route.fulfill({ json: { prices: [], signals: [] } });
   });
   return auth;
+}
+
+/** Another tab of the same browser, where the seeded storage is already in place. */
+async function openTab(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await installAuthDoubles(page);
+  await installDeterministicMapBasemap(page);
 }
 
 test('an unverified pub sheet offers B the mission that A dismissed without remounting the sheet', async ({ page }) => {
@@ -133,7 +141,7 @@ async function seedOtherPrivateArtifacts(page: Page) {
   }, { draft: DRAFT, plan: PLAN });
 }
 
-async function openComposer(page: Page, account: 'A' | 'B' = 'A', writeStory = true) {
+async function openComposer(page: Page, account: 'A' | 'B' | null = 'A', writeStory = true) {
   await page.goto(`/map?sel=${VENUE}`);
   await accountSurface(page, account);
   const inspector = page.locator('.venueInspector').filter({ visible: true });
@@ -145,7 +153,8 @@ async function openComposer(page: Page, account: 'A' | 'B' = 'A', writeStory = t
   await inspector.getByRole('button', { name: /^Log what you paid at / }).click();
   const form = inspector.locator('form.dropComposer');
   await expect(form).toBeVisible();
-  await form.getByRole('button', { name: 'Add a photo or story' }).click();
+  // A signed-out person can type a price only.
+  if (account) await form.getByRole('button', { name: 'Add a photo or story' }).click();
   if (writeStory) {
     await form.getByRole('textbox', { name: 'Story', exact: true }).fill('A private typed story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('A private typed story');
@@ -202,6 +211,7 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
   });
 }
 
+const PLAN_CLEARED = 'We cleared the plan started here before you signed in.';
 const PLAN_REQUEST = 'A private Plan request';
 const PLAN_FIELD = 'Where, how many, what budget';
 const PLAN_DOORS = ['/plan', '/plan?describe=1'];
@@ -302,16 +312,12 @@ for (const width of [390, 1440]) {
       await field.fill(letter);
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain(`"conciergeQuery":"${letter}"`);
     }
-    // The visitor's words are in front when A returns, so the page asks before A's route takes their place.
-    async function expectRouteBack(name: string, letter?: string) {
-      const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
-      await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-      if (letter) await expect(field).toHaveValue(letter);
-      await shot(page, `${name}-question-${width}`);
-      await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
-      await expect(question).toHaveCount(0);
+    // A did not sign in from this tab, so nothing shows that the visitor was A. The visitor's Plan goes, and A's comes back.
+    async function expectRouteBack(name: string) {
       await expect(stops).toHaveText(route);
-      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+      await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
+      if (await field.count()) await expect(field).toHaveValue('');
       await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
       await shot(page, `${name}-${width}`);
     }
@@ -328,7 +334,7 @@ for (const width of [390, 1440]) {
       await signInAgain(page, auth, 'A');
       await page.goto('/plan');
       await expectTabOwner(page, 'A');
-      await expectRouteBack('route-back-for-a', 'w');
+      await expectRouteBack('route-back-for-a');
     });
     await test.step('the session ends and returns while Plan stays open', async () => {
       await signOutForReal(page, auth);
@@ -337,7 +343,7 @@ for (const width of [390, 1440]) {
       await addSessionHint(page, page.url(), 'A');
       await auth.signedInAs('A');
       await provider(page, 'A');
-      await expectRouteBack('route-back-open-page', 'x');
+      await expectRouteBack('route-back-open-page');
     });
     await test.step('the visitor built a crawl by hand, and its sheet leaves the question in reach', async () => {
       await signOutForReal(page, auth);
@@ -375,8 +381,9 @@ for (const planner of ['fails', 'answers'] as const) {
     const stops = page.locator('.planStop__name');
     await settledPlan(page, '/plan', 'A');
     const route = await planRoute(page, 'Three pubs in Soho');
-    // The browser keeps only the resume cookie, as after its stored session is cleared.
-    await signOutForReal(page, auth);
+    // The browser keeps only the resume cookie, as after its stored session is cleared. No check has answered that the session ended.
+    await auth.signedInAs(null);
+    await page.context().clearCookies();
     let failing = true;
     await page.route('**/api/auth/session', (r) => {
       if (failing) return r.fulfill({ status: 503, json: {} });
@@ -424,9 +431,11 @@ for (const door of ['/plan', '/today']) {
     const newer = await planRoute(page, 'Two pubs in Camden');
     expect(newer).not.toEqual(older);
     if (door !== '/plan') await page.goto(door);
-    await page.getByRole('link', { name: 'Sign in', exact: true }).or(page.getByRole('button', { name: 'Sign in', exact: true })).filter({ visible: true }).first().click();
-    await expect(page.getByRole('textbox', { name: /email/i }).filter({ visible: true }).first()).toBeVisible();
-    await signInAgain(page, auth, 'A');
+    await page.locator('.authUserNav .authCompactTrigger:visible').click();
+    await page.getByRole('link', { name: 'More ways to sign in' }).click();
+    await signInWithPassword(page, auth, 'A');
+    await expect(page).not.toHaveURL(/\/login/);
+    await expectTabOwner(page, 'A');
     await page.goto('/plan');
     await expect(stops).toHaveText(newer);
     await expect(question).toHaveCount(1);
@@ -434,6 +443,63 @@ for (const door of ['/plan', '/today']) {
     await question.getByRole('button', { name: 'Keep the newest plan', exact: true }).click();
     await expect(question).toHaveCount(0);
     await expect(stops).toHaveText(newer);
+  });
+}
+
+// A visitor uses A's browser after A's session ends by itself. A then signs in from another tab.
+async function signInFromAnotherTab(page: Page, auth: Awaited<ReturnType<typeof setup>>, width: number) {
+  const tab = await page.context().newPage();
+  await openTab(tab, width);
+  await tab.goto('/login?from=%2Fplan');
+  await signInWithPassword(tab, auth, 'A');
+  await expect(tab).toHaveURL(/\/plan$/);
+  await expectTabOwner(tab, 'A');
+  await expectTabOwner(page, 'A');
+  return tab;
+}
+
+for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
+  test(`A who signs in from another tab gets A's own Plan, not a visitor's, at ${width}px`, async ({ page }) => {
+    const auth = await setup(page, width, theme);
+    const stops = page.locator('.planStop__name');
+    await settledPlan(page, '/plan', 'A');
+    const own = await planRoute(page, 'Three pubs in Soho');
+    await signOutForReal(page, auth);
+    await settledPlan(page, '/plan', null);
+    const visitors = await planRoute(page, 'Two pubs in Camden');
+    expect(visitors).not.toEqual(own);
+    await shot(page, `visitor-plan-${theme}-${width}`);
+    // Nobody has come back, so a reload clears nothing.
+    await page.reload();
+    await expect(stops).toHaveText(visitors);
+
+    const signInTab = await signInFromAnotherTab(page, auth, width);
+    await shot(page, `owner-plan-${theme}-${width}`);
+    for (const tab of [page, signInTab]) {
+      await expect(tab.locator('.planStop__name')).toHaveText(own);
+      await expect(tab.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
+      expect(await tab.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('Two pubs in Camden');
+    }
+    await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
+  });
+}
+
+// An open form must reset on screen, and a closed one must not come back from storage.
+for (const closed of [false, true]) {
+  test(`A who signs in from another tab never gets the price in a visitor's ${closed ? 'closed' : 'open'} form`, async ({ page }) => {
+    const auth = await setup(page);
+    await settledPlan(page, '/plan', 'A');
+    await signOutForReal(page, auth);
+    const visitors = await openComposer(page, null, false);
+    await visitors.getByLabel('What did it cost?').fill('9.99');
+    await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), DRAFT)).toContain('9.99');
+    if (closed) await page.goto('/today');
+
+    await signInFromAnotherTab(page, auth, 390);
+    if (closed) await openComposer(page, 'A', false);
+    const form = page.locator('form.dropComposer').filter({ visible: true });
+    await expect(form.getByText('We cleared an unfinished price from this tab to keep it private.', { exact: true })).toBeVisible();
+    await expect(form.getByLabel('What did it cost?')).toHaveValue('');
   });
 }
 
