@@ -23,8 +23,8 @@ export type PourDrinkRow = {
  */
 export function pickPourPreview<Row extends Pick<PourDrinkRow, "pub" | "drink">>(rows: readonly Row[]): Row[] {
   const picked = new Set<Row>();
-  // A label can end with its serving ("Flat White, Cup"). The drink is the part before it.
-  const key = (row: Row, field: "pub" | "drink") => row[field].split(",")[0]!.trim().toLowerCase();
+  // A label can end with its serving or diet mark ("Flat White, Cup", "Flat White (V)"). The drink is the part before it.
+  const key = (row: Row, field: "pub" | "drink") => row[field].split(/,|\s\((?:v|ve|vg)\)/i)[0]!.trim().toLowerCase();
   const isNew = (row: Row, field: "pub" | "drink") => ![...picked].some((shown) => key(shown, field) === key(row, field));
   const take = (wanted: (row: Row) => boolean) => {
     for (const row of rows) {
