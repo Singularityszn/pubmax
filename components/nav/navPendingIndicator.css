@@ -7,18 +7,13 @@
 
 .navPendingIndicator {
   position: absolute;
-  inset-inline: 10px;
+  inset-inline: var(--nav-pending-inset, 10px);
   bottom: 3px;
   height: 3px;
   border-radius: var(--radius-pill);
   background: currentColor;
   visibility: hidden;
   pointer-events: none;
-}
-
-/* Clear of the round ends of a pill. */
-.uiButton--pill > .navPendingIndicator {
-  inset-inline: 28px;
 }
 
 .navPendingIndicator[data-pending] {
