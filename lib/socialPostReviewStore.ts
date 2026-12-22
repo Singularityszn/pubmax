@@ -1,5 +1,6 @@
 import "server-only";
 
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import {
   lotVenueAverage,
   newestPerFriend,
@@ -236,6 +237,8 @@ const newestFirst = (left: LotScore, right: LotScore) =>
 
 /** Scores under a pub's former ids count as scores of the pub, one voice for each friend. */
 export function reviewsOnCurrentPubs(stored: StoredSocialPostReviews): SocialPostReviewStore {
+  const lotScores = async (actor: ReviewActor, venueIds?: readonly string[]) =>
+    (await dropWithdrawnAuthors(await stored.lotScores(actor, venueIds), (score) => score.authorHandle)).sort(newestFirst);
   return {
     attach: stored.attach,
     forPosts: stored.forPosts,
@@ -244,8 +247,8 @@ export function reviewsOnCurrentPubs(stored: StoredSocialPostReviews): SocialPos
       return rankSocialReviews(rows.map((row) => ({ ...row, venueId: aliases.canonical(row.venueId), venueName: null })), limit);
     },
     async lotVenue(actor, venueId, limit = 20) {
-      const scores = await stored.lotScores(actor, (await requireVenueAliasResolver({ joined: false })).storedIds(venueId));
-      const shown = [...scores].sort(newestFirst).slice(0, limit);
+      const scores = await lotScores(actor, (await requireVenueAliasResolver({ joined: false })).storedIds(venueId));
+      const shown = scores.slice(0, limit);
       const posts = await stored.lotPosts(shown.map((score) => score.postId));
       return {
         reviews: shown.flatMap(({ postId, authorProfileId, authorHandle, rating, createdAt }) => {
@@ -256,7 +259,7 @@ export function reviewsOnCurrentPubs(stored: StoredSocialPostReviews): SocialPos
       };
     },
     async lotRanking(actor, limit = 50) {
-      const [rows, aliases] = await Promise.all([stored.lotScores(actor), requireVenueAliasResolver({ joined: false })]);
+      const [rows, aliases] = await Promise.all([lotScores(actor), requireVenueAliasResolver({ joined: false })]);
       const pubs = new Map<string, LotScore[]>();
       for (const row of rows) {
         const venueId = aliases.canonical(row.venueId);
