@@ -1,7 +1,5 @@
 :root {
   --bottle: #0b2e28;
-  --vanilla: #f0dccb;
-  --vanilla-soft: #f7ece2;
   --tile: #078673;
   --tile-deep: #066b5c;
   --tile-mist: #e5f3f0;
@@ -9,13 +7,13 @@
   --pink-hover: #f3718f;
   --pink-ink: #b8264e;
   --pink-glow: rgb(236 86 119 / 0.36);
-  --bg: #faf8f5;
-  --panel: #faf8f5;
+  --bg: #ffffff;
+  --panel: #f4f5f5;
   --panel-raised: #ffffff;
-  --panel-muted: #f4eee8;
-  --surface-paper: #faf8f5;
-  --surface-subtle: #f5efe9;
-  --surface-tint: var(--vanilla-soft);
+  --panel-muted: #eff1f1;
+  --surface-paper: #ffffff;
+  --surface-subtle: #f4f5f5;
+  --surface-tint: #eff1f1;
   --ink: #141a18;
   --ink-strong: #141a18;
   --muted: #586460;
@@ -33,7 +31,7 @@
   --state-selected-bg: var(--tile-deep);
   --state-selected-fg: #ffffff;
   --state-selected-border: var(--tile-deep);
-  --state-selected-surface: var(--vanilla-soft);
+  --state-selected-surface: var(--tile-mist);
   --state-selected-ink: var(--tile-deep);
   --price-good: #3a8f2a;
   --price-fair: #c47d17;
@@ -46,8 +44,6 @@
   --bad-ink: #852b13;
 }
 html[data-theme="dark"] {
-  --vanilla: #253b34;
-  --vanilla-soft: #1e2d29;
   --tile-mist: #203d35;
   --surface-subtle: #1e2d29;
   --surface-tint: #253b34;
@@ -73,13 +69,6 @@ html[data-theme="dark"] {
   --color-action-primary-hover: #f3718f;
   --color-on-primary: #141a18;
   --river: #2ab69e;
-}
-html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .todayPage) {
-  background-color: #faf8f5;
-  background-image:
-    radial-gradient(62% 44% at 10% 0%, rgb(236 86 119 / 0.11) 0%, transparent 72%),
-    radial-gradient(54% 40% at 92% 6%, rgb(240 220 203 / 0.48) 0%, transparent 72%),
-    radial-gradient(48% 36% at 84% 88%, rgb(7 134 115 / 0.08) 0%, transparent 72%);
 }
 /* The three-column header needs the wide desktop width. Smaller screens use
    SiteNav's flex wrap so every link and account control stays in view. */
@@ -136,7 +125,7 @@ html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .to
 }
 html:not([data-theme="dark"]) .siteNavLink[aria-current="page"],
 html:not([data-theme="dark"]) .siteNavLink.active {
-  background: var(--vanilla);
+  background: var(--tile-mist);
   color: var(--tile-deep);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65);
 }
@@ -251,7 +240,7 @@ html:not([data-theme="dark"]) .siteNavLink.active {
 .authAccountMenu,
 .siteNavMoreMenu {
   transform-origin: top right;
-  background: var(--vanilla);
+  background: var(--panel-raised);
   border: 1px solid rgb(20 26 24 / 0.12);
   border-top: 4px solid var(--tile);
   border-radius: 20px;
@@ -294,12 +283,6 @@ html[data-theme="dark"] .siteNavMoreMenu {
   background: var(--panel-raised);
   border-color: rgb(255 255 255 / 0.12);
   border-top-color: var(--tile);
-}
-html:not([data-theme="dark"]) .loginPage {
-  background-color: #faf8f5;
-  background-image:
-    radial-gradient(62% 44% at 10% 0%, rgb(236 86 119 / 0.11) 0%, transparent 72%),
-    radial-gradient(54% 40% at 92% 6%, rgb(240 220 203 / 0.48) 0%, transparent 72%);
 }
 @media (min-width: 640px) {
   .loginPage .loginPageInner {

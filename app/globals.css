@@ -37,19 +37,13 @@
   --muted: #666670; /* color-v2: nudged darker + de-warmed to a disciplined neutral — clears AA (≥4.5:1) on EVERY light surface incl. the recessed panel (~4.6:1); was #6b6b73 which dipped ~4.4:1 on the deepened well. DOM-only (map never reads --muted). */
   --line: #dedcdf; /* KEEP at :root: the LIGHT map reads --line here (readTokens at documentElement) for its road tint — the accepted light basemap. The DOM divider is the neutral --hairline, flowed in via the body remap below (mirrors #500's html-vs-body split). */
   --line-soft: #ece9eb;
-  /* ── Light elevation ladder (color-v2) ────────────────────────────────────
-     Page/card/overlay whites were near-identical (paper #faf8f5 → card #fffdf9
-     → overlay #fff, ~2–5 luminance apart — cards didn't lift). This defines a
-     visible-but-subtle four-step warm ladder mirroring dark's discipline from
-     #500 (each step a clear luminance move): recessed well < page < card <
-     overlay. --paper and --panel-raised are read by the LIGHT map at
-     documentElement, so their DOM values are set in the body remap below
-     (keeping these :root values as the map's accepted basemap inputs); --panel
-     and --panel-overlay are DOM-only and carry the ladder directly here. */
-  --paper: #faf8f5; /* KEEP at :root for the light map (--map-sky-horizon reads it). DOM page = #f8f2ec via body remap. */
-  --panel: #eee7df; /* recessed well — floor of the ladder, one clear step below the page (DOM-only, not map-read) */
-  --panel-raised: #fffdf9; /* KEEP at :root for the light map (donut rings). DOM card = #fdf9f4 via body remap — candle-warm near-white, never pure #fff. */
-  --panel-overlay: #ffffff; /* overlay/popover/sheet — top of the ladder, pure white + shadow (DOM-only, not map-read) */
+  /* --paper and --panel-raised are the LIGHT map's inputs at documentElement,
+     and the baked pin sprites are drawn from them. The page's own surfaces are
+     set in the body remap below and in materials.css. */
+  --paper: #faf8f5;
+  --panel: #f4f5f5; /* recessed well */
+  --panel-raised: #fffdf9;
+  --panel-overlay: #ffffff; /* overlay / popover / sheet */
   --ink-deep: #0b0b0d;
   /* Sheet material is one composited surface, not a stack of opaque cards.
      Values derive from the locked neutral ladder; no new brand colour. */
@@ -385,8 +379,8 @@
 
   /* --shadow takes its dark override from theme.css. --shadow-inset-* power
      the pressed-ink utility below and are shared by both themes. */
-  --shadow: 0 18px 45px rgba(60, 30, 20, 0.11), 0 8px 18px rgba(60, 30, 20, 0.05);
-  --shadow-sm: 0 7px 18px rgba(60, 30, 20, 0.09);
+  --shadow: 0 18px 45px rgba(20, 26, 24, 0.11), 0 8px 18px rgba(20, 26, 24, 0.05);
+  --shadow-sm: 0 7px 18px rgba(20, 26, 24, 0.09);
   --shadow-float: var(--shadow); /* chrome floating over the map (arc chips, arrival banner); follows the theme.css dark --shadow override */
   --shadow-inset-press: inset 0 1px 2px rgba(22, 18, 42, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
 
@@ -476,13 +470,7 @@
   --surface-tint-brass: color-mix(in srgb, var(--panel-raised) 84%, var(--brass) 16%);
   --surface-tint-pint: color-mix(in srgb, var(--panel-raised) 86%, var(--pint) 14%);
   --surface-tint-lager: color-mix(in srgb, var(--panel-raised) 84%, var(--amber) 16%);
-  /* Page wash — was three tri-colour radial blobs (coral + blue + green) that
-     read as generic "AI gradient" spray. Replaced with a single soft light
-     falling from above onto warm candle paper: candle warmth, zero colour
-     spray. Dark keeps its own neutral ramp (theme.css). */
-  --gradient-party:
-    radial-gradient(150% 100% at 50% -25%, color-mix(in srgb, var(--paper) 80%, #ffffff 20%) 0%, transparent 62%),
-    var(--paper);
+  --gradient-party: var(--paper); /* page wash: flat by day, a neutral ramp in theme.css by night */
 }
 
 * {
@@ -551,10 +539,14 @@ textarea::placeholder {
    elevation ladder + neutral hairline without repainting one map pixel. Scoped
    `:not([data-theme="dark"])` so it never touches dark (theme.css sets the dark
    values at html[data-theme="dark"], and its own `body` rule handles dark --line).
-     DOM ladder (luminance): panel #eee7df < paper #f8f2ec < card #fdf9f4 < overlay #fff. */
+     The light page is white (captain, 22 Dec 2026): recessed panels are neutral
+     grey, cards are white and lift by hairline and shadow, never by a cream tint.
+     The aliases repeat here because a :root alias resolves against :root's --paper. */
 html:not([data-theme="dark"]) body {
-  --paper: #f8f2ec; /* page — warm floor, deepened so cards visibly lift (map keeps #faf8f5 at html) */
-  --panel-raised: #fdf9f4; /* card — clean candle-warm near-white, a clear step above the page (map keeps #fffdf9 at html) */
+  --paper: #ffffff;
+  --panel-raised: #ffffff;
+  --color-surface: var(--paper);
+  --gradient-party: var(--paper);
   --line: var(--hairline); /* DOM divider = the neutral --hairline; map keeps #dedcdf road tint at html */
 }
 
@@ -760,8 +752,8 @@ button {
      it. The persona card used to open over the toolbar's left end here. */
   --map-overlay-top: calc(var(--map-top-clearance) + var(--map-toolbar-resting-height, 60px) + 12px);
   --mobile-tab-clearance: calc(58px + env(safe-area-inset-bottom, 0px));
-  --map-overlay-shadow: 0 12px 28px rgba(60, 30, 20, 0.14);
-  --map-overlay-shadow-tight: 0 8px 18px rgba(60, 30, 20, 0.12);
+  --map-overlay-shadow: 0 12px 28px rgba(20, 26, 24, 0.14);
+  --map-overlay-shadow-tight: 0 8px 18px rgba(20, 26, 24, 0.12);
   /* Shared geometry for the floating Home bar + Search/Plan toolbar so they
      align as matching chrome cards on phone/tablet map. */
   --map-chrome-inset: 10px;
@@ -4890,8 +4882,8 @@ button:disabled {
     /* Declutter: chrome hugs corners; no mid-map POI/legend stack. */
     --map-mobile-hero-clearance: 0px;
     --map-mobile-legend-clearance: 0px;
-    --map-overlay-shadow: 0 8px 20px rgba(60, 30, 20, 0.12);
-    --map-overlay-shadow-tight: 0 5px 13px rgba(60, 30, 20, 0.11);
+    --map-overlay-shadow: 0 8px 20px rgba(20, 26, 24, 0.12);
+    --map-overlay-shadow-tight: 0 5px 13px rgba(20, 26, 24, 0.11);
     /* Compact matched chrome: nav (~40px) + gap + safe area; toolbar controls use 44px targets. */
     --map-top-clearance: calc(
       10px + env(safe-area-inset-top, 0px) + 40px + var(--map-chrome-gap)
@@ -5488,11 +5480,11 @@ html[data-theme="dark"][data-legacy="1"] {
    press block) — the stack visually collapses as the surface sinks under it. */
 :root {
   --shadow-btn:
-    0 1px 2px rgba(60, 30, 20, 0.10),
+    0 1px 2px rgba(20, 26, 24, 0.10),
     0 3px 6px rgba(255, 90, 95, 0.14),
     0 8px 18px color-mix(in srgb, var(--brass) 22%, transparent);
   --shadow-btn-hover:
-    0 1px 2px rgba(60, 30, 20, 0.12),
+    0 1px 2px rgba(20, 26, 24, 0.12),
     0 4px 8px rgba(255, 90, 95, 0.18),
     0 10px 24px color-mix(in srgb, var(--brass) 28%, transparent);
 }

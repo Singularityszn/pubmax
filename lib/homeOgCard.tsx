@@ -70,7 +70,7 @@ export const HOME_CARD_SUPPORT = homeProductDescription(HISTORIC_PUB_COUNT);
 // ImageResponse cannot read CSS variables. These are the default page's
 // colours from app/globals.css, including the light body surface remap.
 const HOME_PALETTE = {
-  paper: "#f8f2ec",
+  paper: "#ffffff",
   ink: "#17171a",
   inkSoft: "#3f3f46",
   muted: "#666670",
