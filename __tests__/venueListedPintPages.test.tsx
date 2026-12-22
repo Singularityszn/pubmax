@@ -387,7 +387,9 @@ describe("pint receipts on venue pages", () => {
     expect(new URL(directions!.href).searchParams.get("destination")).toBe(
       `${read.venue.latitude},${read.venue.longitude}`,
     );
-    expect(root.querySelectorAll('a[href*="log=1"], a[href*="via=pub"]')).toHaveLength(1);
+    expect(root.querySelectorAll('a[href*="contribute=price"]')).toHaveLength(1);
+    expect(root.querySelector('.pubPage__answer a[href*="contribute=price"]')?.textContent).toBe("Log what you paid");
+    expect(root.querySelectorAll('a[href*="via=pub"]')).toHaveLength(1);
   });
 
   it("distinguishes identically named pubs in one borough by their recorded postcodes", async () => {

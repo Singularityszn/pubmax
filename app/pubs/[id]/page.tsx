@@ -122,7 +122,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <PendingLink className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href}>
+    <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
       Start a crawl
     </PendingLink>
   );
@@ -262,7 +262,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
               <PubVisitProvider venueId={pub.id}>
                 <PubPageActions key={pub.id} pub={{
                   id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
-                }} shownPriceGbp={observedPint(shown, priceGbp)} />
+                }} logHref={venuePriceContributionUrl(pub.id)} shownPriceGbp={observedPint(shown, priceGbp)} />
               </PubVisitProvider>
             )}
             {priceLink ? (
