@@ -64,8 +64,10 @@ async function requestPresentation(url: string, options: RequestInit, controller
 
 export function usePlanNightPresentation() { return useContext(Context); }
 
-export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, children }: {
+export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, saved = null, children }: {
   planId: string; memberToken: string; ownerKey: string; revision: number; children: ReactNode;
+  /** The setting of a plan opened from this device's copy, which nothing live answers. */
+  saved?: PlanPresentation | null;
 }) {
   const scope = `${planId}:${ownerKey}:${memberToken}:${revision}`;
   const currentScope = useRef(scope);
@@ -75,7 +77,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
   const active = useRef(true);
   const writing = useRef(false);
   const requestVersion = useRef(0);
-  const value = read?.scope === scope ? read.value : null;
+  const value = saved ?? (read?.scope === scope ? read.value : null);
   const storageKey = value ? planRevealScope(planId, value.memberId, ownerKey, value.routeRevision) : null;
   const event = `pubmax:plan-presentation:${planId}`;
 
@@ -99,7 +101,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
   }, [storageKey]);
 
   useEffect(() => {
-    if (!memberToken) return;
+    if (!memberToken || saved) return;
     let mounted = true;
     const version = ++requestVersion.current;
     const controller = new AbortController();
@@ -112,7 +114,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Mystery settings could not be read. The full route is available." });
     });
     return () => { mounted = false; controller.abort(); };
-  }, [planId, memberToken, scope, revision, tick]);
+  }, [planId, memberToken, scope, revision, saved, tick]);
 
   useEffect(() => {
     const refresh = () => setTick((n) => n + 1);

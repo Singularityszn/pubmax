@@ -323,12 +323,12 @@ async function matchCacheFamily(currentName, request, options) {
   return undefined;
 }
 
-function isCrawlPubPath(pathname) {
-  return /^\/pubs\/[a-z0-9][a-z0-9-]{0,119}$/.test(pathname);
+function isCrawlPagePath(pathname) {
+  return /^\/(?:pubs\/[a-z0-9][a-z0-9-]{0,119}|plan\/[^/]+)$/.test(pathname);
 }
 
-async function matchCrawlPubAcrossCaches(url) {
-  if (url.origin !== self.location.origin || !isCrawlPubPath(url.pathname)) return undefined;
+async function matchCrawlPageAcrossCaches(url) {
+  if (url.origin !== self.location.origin || !isCrawlPagePath(url.pathname)) return undefined;
   for (const name of await cacheFamilyNames(CRAWL_PUB_CACHE)) {
     try {
       const response = await (await caches.open(name)).match(
@@ -790,13 +790,13 @@ async function handleNavigation(event, request, url) {
     // Nearby results need a connection. Show the offline explanation rather
     // than unrelated homepage content under the nearby address.
     if (url.pathname !== "/near") {
-      // Offline, a plan detail page reopens from its cached preview before the
-      // generic shell ladder. Member details still require their live API.
+      // A crawl stop or a plan saved by the offline pack, with all its files.
+      const page = await matchCrawlPageAcrossCaches(url);
+      if (page) return page;
+      // Any other plan detail page reopens from its cached preview before the
+      // generic shell ladder. Neither page holds member details.
       const plan = await matchPlanNavigationAcrossCaches(url);
       if (plan) return plan;
-      // A crawl stop saved by the offline pack.
-      const pub = await matchCrawlPubAcrossCaches(url);
-      if (pub) return pub;
       const exact = await matchCacheFamily(SHELL_CACHE, url.href, {
         ignoreSearch: true,
       });

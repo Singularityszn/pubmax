@@ -373,13 +373,12 @@ it("maps a hidden walk again when the reader follows its link back from the plan
   expect(shown()).toBe("build mapped pub-a,pub-b");
 });
 
-it("adopts no link that asks for less than a built walk of two stops", async () => {
+it("adopts no link that asks for less than a built walk", async () => {
   await arrive("");
   const refused = [
     "pubs=pub-a,pub-b",
     "mode=suggest&pubs=pub-a,pub-b",
     "mode=walk&pubs=pub-a,pub-b",
-    "mode=build&pubs=pub-a",
     "mode=build&pubs=,,",
     "mode=build",
   ];
@@ -392,6 +391,8 @@ it("adopts no link that asks for less than a built walk of two stops", async () 
     await arrive(search);
     expect(shown()).toBe("build mapped pub-x,pub-y");
   }
+  await arrive("mode=build&pubs=pub-a");
+  expect(shown()).toBe("build mapped pub-a");
 });
 
 it("draws the router's walk when the map mounted before the address caught up", async () => {
