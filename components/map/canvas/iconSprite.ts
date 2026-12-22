@@ -192,6 +192,17 @@ export function preloadMapIconSprite(theme: MapIconTheme): void {
   }
 }
 
+/**
+ * Bring the main sheet into the browser cache. The opening pubs call this once
+ * they show, so the full scene, built after the app loads, can read the sheet.
+ * Without it a first visit draws every icon in one long task.
+ */
+export function warmMapIconSheet(theme: MapIconTheme): void {
+  void fetch(manifest.sheets.main.themes[theme].url, { priority: "low" })
+    .then((response) => response.blob())
+    .catch(() => {});
+}
+
 type Rgba = readonly [number, number, number, number];
 
 function parseColour(colour: string): Rgba | null {

@@ -14,7 +14,7 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 import { buildPubs } from "./buildScene";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
-import { resolveMissingMapIcon } from "./iconSprite";
+import { resolveMissingMapIcon, warmMapIconSheet } from "./iconSprite";
 import { installPaintedPinProbe } from "./paintedPinProbe";
 import { iconTokensFor, MAP_ICON_PIXEL_RATIO, MAP_LABEL_FONT, readTokens, type Tokens } from "./tokens";
 
@@ -226,6 +226,7 @@ export function drawOpeningPubs(
     const cancel = watchPaintedPrice(MAP_PIN_READY_CEILING_MS, performance.now());
     stop = () => { cancel(); removeProbe(); };
     markPubmaxTiming(PINS_VISIBLE_EVENT);
+    warmMapIconSheet(dark ? "dark" : "light");
     show(() => holdPrices(map, clusters, tokens, dark));
   }
   signal.addEventListener("abort", () => {
