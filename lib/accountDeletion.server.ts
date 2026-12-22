@@ -58,6 +58,18 @@ function isAlreadyGone(error: unknown): boolean {
   );
 }
 
+const AUTH_DELETE_TRIES = 3;
+
+/**
+ * GoTrue answers 500 when its database refused the delete, for example after a
+ * deadlock with a crew member's open plan. The whole delete rolled back, so it is
+ * safe to ask again. The person's photos are already gone, so stopping here
+ * would leave them half deleted.
+ */
+function isAuthDatabaseError(error: unknown): boolean {
+  return !!error && typeof error === "object" && (error as { status?: unknown }).status === 500 && !isAlreadyGone(error);
+}
+
 /**
  * PostgREST's undefined-column answer, for the one read that asks for a column
  * migration `0151` adds. A deploy that lands before the migration must still
@@ -432,7 +444,10 @@ export async function deleteOwnAccount(
 
   let outcome: AccountDeletionOutcome;
   try {
-    const { error } = await deps.deleteAuthUser(id);
+    let { error } = await deps.deleteAuthUser(id);
+    for (let tries = 1; tries < AUTH_DELETE_TRIES && isAuthDatabaseError(error); tries += 1) {
+      ({ error } = await deps.deleteAuthUser(id));
+    }
     if (!error) outcome = "deleted";
     else if (isAlreadyGone(error)) outcome = "already-gone";
     else {
