@@ -7,6 +7,21 @@
  * wait for it passes here and fails in the merge queue.
  */
 export default class ColdLateImports {
+  /**
+   * A drop is for files that start later. `vi.importActual` asks for its part again each time, and after a drop
+   * the answer tells a file in the middle of its run to throw its copy away. It then holds two, each with its own state.
+   * @param {import("vitest/node").Vitest} vitest
+   */
+  onInit(vitest) {
+    for (const { _transformService: parts } of vitest.projects) {
+      const fetch = parts.fetch.bind(parts);
+      parts.fetch = async (...request) => {
+        const part = await fetch(...request);
+        return "invalidate" in part ? { ...part, invalidate: false } : part;
+      };
+    }
+  }
+
   /** @param {import("vitest/node").TestModule} testModule */
   onTestModuleQueued(testModule) {
     for (const { moduleGraph } of Object.values(testModule.project.vite.environments)) {
