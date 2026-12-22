@@ -320,7 +320,7 @@ describe("price-first Pint Drop door", () => {
     ).toBeTruthy();
 
     // And the door says so up front, in words that name the account rule.
-    expect(container.textContent).toContain("Sign in to post it under your name.");
+    expect(container.textContent).toContain("Set the price now. Sign in to post it.");
   });
 
   it("counts one deliberate price edit and ignores the seed", async () => {
