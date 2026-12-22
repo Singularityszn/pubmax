@@ -151,7 +151,7 @@ function AccountPintDropComposer({
   }, []);
 
   const draftRating = isPintDropRating(rating) ? rating : undefined;
-  const { draftReady, beerReport } = useVenueDraft({
+  const { draftReady, beerReport, priceCleared } = useVenueDraft({
     venueId,
     resetComposer,
     setDropForm,
@@ -306,6 +306,7 @@ function AccountPintDropComposer({
         {signedOutGate ? (
           <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
         ) : null}
+        {priceCleared ? <p className="spillSignedOutNote" role="status">We cleared the price typed here before you signed in.</p> : null}
       </div>
 
       {/* ── The price step: the first thing the composer shows ──────────── */}

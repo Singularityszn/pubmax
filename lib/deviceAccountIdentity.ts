@@ -30,6 +30,7 @@ import {
 } from "@/lib/nightProfileDeviceProvenance";
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { pintDropDraftStorageKey } from "@/lib/pintDropDraft";
 import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
@@ -39,7 +40,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
@@ -56,6 +57,11 @@ const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 const ACCOUNT_CHANGE_KEY = "pubmax:account-change:v1";
 /** `/plan` says once that a guest's Plan was cleared. The clearing sweep keeps this, and it holds nothing from the Plan. */
 const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
+/** The composer of each pub whose price draft went the same way says so once. */
+const GUEST_PRICE_CLEARED_KEY = "pubmax:guest-price-cleared:v1";
+const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";
+const ROUND_ROTA_KEY = "pubmax:wild-round-rota:v1";
+const REFERRAL_FOLLOW_KEY = "pubmax:referral-follow-handle";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -119,15 +125,15 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   PLAN_ONBOARDING_ALTERNATIVE_KEY,
   PLAN_OWNER_HOLD_KEY,
   // Private turn orders for this account's Rounds, kept only in this tab.
-  "pubmax:wild-round-rota:v1",
+  ROUND_ROTA_KEY,
   // Who a referral asked the arriving account to follow back.
-  "pubmax:referral-follow-handle",
+  REFERRAL_FOLLOW_KEY,
   // The one-shot arrival greeting names a person.
   "pubmax:arrival-welcome:v1",
   "pubmaxx:price-mission-dismiss:v1",
 ] as const;
 
-const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", "pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
+const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", PINT_DROP_DRAFT_PREFIX, COMMENT_DRAFT_PREFIX] as const;
 
 let sessionRevision = 0;
 let strangerArrivals = 0;
@@ -261,12 +267,70 @@ const GUEST_PLAN_SESSION_KEYS = [
   ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
 ] as const;
 
-/** Drops a guest's Plan before the account that reached this tab can read it. Their other drafts are not its business. */
+/** What a guest typed in this tab besides the Plan: a price for a pub, the turn order of a Round, the person to follow back. */
+function typedWork(session: SweepableStorage | null): Record<string, string> {
+  const keys = [ROUND_ROTA_KEY, REFERRAL_FOLLOW_KEY];
+  try {
+    for (let index = 0; index < (session?.length ?? 0); index += 1) {
+      const key = session?.key?.(index);
+      if (key?.startsWith(PINT_DROP_DRAFT_PREFIX)) keys.push(key);
+    }
+  } catch { /* Storage that cannot be listed holds no draft to keep. */ }
+  return Object.fromEntries(keys.flatMap((key) => {
+    const value = readKey(session, key);
+    return value === null ? [] : [[key, value]];
+  }));
+}
+
+/**
+ * It stays with the guest's Plan on the same proof, and a sign-in that clears the tab puts it back. An account that
+ * this tab had before may have typed it, and its session may have ended without a sign-out. Then only that account keeps it.
+ */
+function guestTypedWork(session: SweepableStorage | null, userId: string, tabOwner: string | null): Record<string, string> {
+  if (!isGuestTab(session)) return {};
+  const typed = typedWork(session);
+  if (tabOwner === null || tabOwner === userId) return typed;
+  noteClearedPrices(session, Object.keys(typed));
+  return {};
+}
+
+function noteClearedPrices(session: SweepableStorage | null, keys: string[]): void {
+  const prices = keys.filter((key) => key.startsWith(PINT_DROP_DRAFT_PREFIX));
+  if (prices.length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, JSON.stringify([...clearedPrices(session), ...prices]));
+}
+
+function putBackTypedWork(session: SweepableStorage | null, typed: Record<string, string>): void {
+  for (const [key, value] of Object.entries(typed)) writeKey(session, key, value);
+}
+
+/** Drops a guest's Plan and what they typed before the account that reached this tab can read it. */
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => readKey(session, key) !== null);
   if (hadPlan) writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
+  const typed = Object.keys(typedWork(session));
+  noteClearedPrices(session, typed);
+  for (const key of typed) removeKey(session, key);
   dropGuestPlan(session, openPage);
+  return true;
+}
+
+function clearedPrices(session: WritableStorage | null): string[] {
+  try {
+    const keys: unknown = JSON.parse(readKey(session, GUEST_PRICE_CLEARED_KEY) ?? "[]");
+    return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : [];
+  } catch { return []; }
+}
+
+/** True once, when the guest's price for this pub went because somebody else signed in. */
+export function takeGuestPriceCleared(venueId: string): boolean {
+  const session = safeSessionStorage();
+  const keys = clearedPrices(session);
+  const key = pintDropDraftStorageKey(venueId);
+  if (!keys.includes(key)) return false;
+  const rest = keys.filter((item) => item !== key);
+  if (rest.length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, JSON.stringify(rest));
+  else removeKey(session, GUEST_PRICE_CLEARED_KEY);
   return true;
 }
 
@@ -332,6 +396,7 @@ export function bindDeviceAccountOwner(
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const typed = guestTypedWork(session, userId, tabOwner);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
@@ -353,6 +418,7 @@ export function bindDeviceAccountOwner(
     restoreGuestPlanAfterSignIn(current && { ...current, action, local: {}, session: {} }, local, session, userId);
     // The tab that opened the guest's link bound the device first.
     if (tabOwner === null) giveOlderPlan(session, userId);
+    putBackTypedWork(session, typed);
     return tabOwnerChanged || guestDropped || wasGuest;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
@@ -372,6 +438,7 @@ export function bindDeviceAccountOwner(
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan ?? linkPlan, local, session, userId);
   if (linkPlan) claimPubImportReview(session, userId);
+  putBackTypedWork(session, typed);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }

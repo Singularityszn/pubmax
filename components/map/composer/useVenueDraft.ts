@@ -13,7 +13,7 @@ import {
 } from "@/lib/pintDropDraft";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
-import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, readDeviceAccountSessionRevision, takeGuestPriceCleared } from "@/lib/deviceAccountIdentity";
 import { hasPositivePrice } from "@/lib/pintDropReceipt";
 import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
@@ -48,7 +48,8 @@ type UseVenueDraftArgs = {
 /**
  * Owns the venue-scoped draft lifecycle: hydrate on venue switch, persist on
  * every edit, and gate the composer's first interactive paint. Returns
- * the beer report layout and `draftReady` — false until the current venue's saved draft has hydrated.
+ * the beer report layout, `draftReady` — false until the current venue's saved draft has hydrated —
+ * and `priceCleared`, true when a guest's price for this pub went because somebody else signed in.
  */
 export function useVenueDraft({
   venueId,
@@ -70,6 +71,7 @@ export function useVenueDraft({
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
+  const [clearedVenueId, setClearedVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
     // state from painting under a newly selected pub while the venue draft
@@ -87,6 +89,7 @@ export function useVenueDraft({
         : null;
       const draft = handoff ?? readPintDropDraft(safeSessionStorage(), venueId);
       if (!active) return;
+      if (takeGuestPriceCleared(venueId)) setClearedVenueId(venueId);
       resetComposer();
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
       const beer = draft ? null : pintDropBeerFromSearch(params, venueId);
@@ -155,5 +158,5 @@ export function useVenueDraft({
     if (draftReady) markPubmaxTiming("pubmax:composer-interactive");
   }, [draftReady]);
 
-  return { draftReady, beerReport };
+  return { draftReady, beerReport, priceCleared: clearedVenueId === venueId };
 }
