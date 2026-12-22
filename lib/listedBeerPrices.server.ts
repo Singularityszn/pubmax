@@ -1,7 +1,7 @@
 import "server-only";
 
 import { drinkBrandCandidateForVenue, findDrinkBrandLandingBrand } from "@/lib/drinkBrandLanding";
-import { getPricedVenues } from "@/lib/venuePriceIndex";
+import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 
 export type ListedBeerPrice = readonly [venueId: string, priceGbp: number];
 
@@ -9,7 +9,7 @@ export type ListedBeerPrice = readonly [venueId: string, priceGbp: number];
 export async function listedBeerPrices(beerId: string): Promise<ListedBeerPrice[] | null> {
   const brand = findDrinkBrandLandingBrand(beerId);
   if (!brand) return null;
-  return (await getPricedVenues()).flatMap((venue) => {
+  return (await loadPintPriceLandingVenuesOrThrow()).flatMap((venue) => {
     const row = drinkBrandCandidateForVenue(venue, brand);
     return row ? [[row.venueId, row.priceGbp] as const] : [];
   });
