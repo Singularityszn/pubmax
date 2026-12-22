@@ -20,9 +20,7 @@ const LAST_RIDE_ROUTES = [
 function providerNeutralRouteBody(source: string): string {
   return source
     .replace(/^import[\s\S]*?(?=^export)/m, "")
-    .replace(/nearest\w+Station/g, "nearestStation")
-    .replace(/compute\w+LastRide/g, "computeLastRide")
-    .replace(/\b[A-Z][A-Z0-9_]*_PROVENANCE\b/g, "PROVENANCE")
+    .replace(/\b(?:metrolink|merseyrail|sptSubway)\./g, "network.")
     .replace(/\/\/.*$/gm, "")
     .replace(/"[^"]*"/g, '"PROVIDER"');
 }
