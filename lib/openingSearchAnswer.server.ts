@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
-import { shippedBeerPrices } from "@/lib/listedBeerPrices.server";
+import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
@@ -140,7 +140,7 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const [index, pins, listed] = await Promise.all([
       loadOpeningIndex(),
       beer && !near ? null : readPintPrices(),
-      beer ? shippedBeerPrices(beer.id) : null,
+      beer ? listedBeerPrices(beer.id) : null,
     ]);
     const prices: Priced[] = beer ? [...(listed ?? [])] : [...pins!].map(([id, pin]) => [id, pin.priceGbp]);
     const inArea = near && pins

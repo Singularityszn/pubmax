@@ -168,10 +168,10 @@ function buildBaseScratch(): string {
     join(ROOT, "data", "priced_index_excluded_venues.json"),
     join(scratchRoot, "data", "priced_index_excluded_venues.json"),
   );
-  cpSync(
-    join(ROOT, "data", "venue_kind_corrections.json"),
-    join(scratchRoot, "data", "venue_kind_corrections.json"),
-  );
+  // The UK overview leaves out a closed pub's pint, so its check reads both closure lists.
+  for (const file of ["venue_kind_corrections.json", "confirmed_pub_closures.json", "places_verification/closed_pubs.json"]) {
+    cpSync(join(ROOT, "data", file), join(scratchRoot, "data", file));
+  }
   for (const f of [
     "london_pois.json",
     "london_localities.json",

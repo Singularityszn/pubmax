@@ -8,9 +8,9 @@ export const LANDMARK_INTERACTION_LAYERS = ["landmarks-icon", "landmarks-label"]
 // cluster. All three carry the same `cluster_id`.
 export const CLUSTER_RIM_LAYERS = ["cluster-count-badge", "clusters-casing"] as const;
 
-// The base layer's count bubbles below its zoom gate (ukBaseOverviewLayers.ts).
+// The base layer's bubbles below its zoom gate (ukBaseOverviewLayers.ts).
 // They answer after the curated clusters: they are drawn under them.
-export const UK_BASE_OVERVIEW_TAP_LAYERS = ["uk-base-overview-count", "uk-base-overview"] as const;
+export const UK_BASE_OVERVIEW_TAP_LAYERS = ["uk-base-overview-count", "uk-base-overview", "uk-base-overview-caption"] as const;
 
 // Pub-first hit testing: a single map click queries pubs/route stops before
 // landmarks/POIs so dense central London taps open a pub sheet, not a

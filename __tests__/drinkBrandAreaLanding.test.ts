@@ -27,7 +27,7 @@ import {
   DRINK_BRAND_LANDING_CATALOG,
   DRINK_BRAND_LANDING_PUBLICATION_FLOOR,
   buildDrinkBrandLanding,
-  selectDrinkBrandPriceForVenue,
+  drinkBrandCandidateForVenue,
 } from "@/lib/drinkBrandLanding";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { type Venue, type VenuePrice } from "@/lib/venues";
@@ -362,7 +362,7 @@ describe("governed drink brand by Night Area landings", () => {
     const venue = venueAt("exact", 51.46, -0.138, rows);
     const originalRows = [...venue.prices];
 
-    expect(selectDrinkBrandPriceForVenue(venue, DRINK_BRANDS.beer[0]!)).toBe(rows[1]);
+    expect(drinkBrandCandidateForVenue(venue, DRINK_BRANDS.beer[0]!)).toMatchObject({ pintName: "Guinness Draught", priceGbp: 4 });
     expect(venue.prices).toEqual(originalRows);
   });
 
@@ -433,9 +433,6 @@ describe("governed drink brand by Night Area landings", () => {
       "a-same",
       "z-same",
     ]);
-    expect(selectDrinkBrandPriceForVenue(venues[0]!, DRINK_BRANDS.beer[0]!)?.app_price_id).toBe(
-      "a-row",
-    );
   });
 
   it("caps rendered rows at 20 while retaining full eligible count", () => {

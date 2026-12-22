@@ -9,10 +9,11 @@ import {
   LANDING_FIRST_RUN_HREF,
   LANDING_PRIMARY_HREF,
   LANDING_PRIMARY_NAME,
+  LANDING_PLAN_NAME,
+  LANDING_PLAN_HREF,
   LANDING_NEAR_NAME,
   LANDING_NEAR_HREF,
   NEAR_FIRST_RUN_CHIP_NAME,
-  LANDING_MAP_HREF,
   LANDING_MAP_NAME,
 } from "./helpers/landingHero";
 import { coveredControls } from "./helpers/screenRules";
@@ -119,7 +120,7 @@ test.describe("landing hierarchy", () => {
     }
   }
 
-  test("leads with Pal and keeps public price links in the quiet row on mobile", async ({ page }) => {
+  test("leads with the map and keeps nearby pints and Plan in the quiet row on mobile", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
 
     const hero = page.locator(".lpHero");
@@ -130,21 +131,21 @@ test.describe("landing hierarchy", () => {
     await expect(primaries.first()).toHaveAttribute("href", LANDING_PRIMARY_HREF);
     await expect(primaries.first()).toHaveText(LANDING_PRIMARY_NAME);
 
-    // One quiet row links to the map and nearby prices.
+    // One quiet row links to nearby prices, then Plan.
     const secondary = hero.locator(".screenSecondary a");
     await expect(secondary).toHaveCount(2);
-    await expect(secondary.first()).toHaveAttribute("href", LANDING_MAP_HREF);
-    await expect(secondary.first()).toHaveText(LANDING_MAP_NAME);
-    await expect(secondary.nth(1)).toHaveAttribute("href", LANDING_NEAR_HREF);
-    await expect(secondary.nth(1)).toHaveText(LANDING_NEAR_NAME);
+    await expect(secondary.first()).toHaveAttribute("href", LANDING_NEAR_HREF);
+    await expect(secondary.first()).toHaveText(LANDING_NEAR_NAME);
+    await expect(secondary.nth(1)).toHaveAttribute("href", LANDING_PLAN_HREF);
+    await expect(secondary.nth(1)).toHaveText(LANDING_PLAN_NAME);
 
     // Nothing else on the mobile page is a filled button.
     await expect(page.locator("main [data-primary-action]")).toHaveCount(1);
     await expect(page.locator(".lpButtonPrimary, .lpButtonQuiet")).toHaveCount(0);
 
     await expect(primaries.first()).toHaveAccessibleName(LANDING_PRIMARY_NAME);
-    await expect(secondary.first()).toHaveAccessibleName(LANDING_MAP_NAME);
-    await expect(secondary.nth(1)).toHaveAccessibleName(LANDING_NEAR_NAME);
+    await expect(secondary.first()).toHaveAccessibleName(LANDING_NEAR_NAME);
+    await expect(secondary.nth(1)).toHaveAccessibleName(LANDING_PLAN_NAME);
     await expect(page.locator("a[href*='locate=1']")).toHaveCount(1);
 
     await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
@@ -209,7 +210,7 @@ test.describe("landing hierarchy", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installDeterministicMapBasemap(page);
     await openLanding(page, { width: 390, height: 844 });
-    const mapLink = page.locator(".lpHero .screenSecondary a").first();
+    const mapLink = page.locator(".lpHero [data-primary-action] a");
     await expect(mapLink).toHaveText(LANDING_MAP_NAME);
     await expect(async () => {
       if (await mapLink.isVisible()) await mapLink.click();
