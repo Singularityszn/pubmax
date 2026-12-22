@@ -1629,7 +1629,7 @@ describe("closing a route stop", () => {
         cityId: "london", stopCount: 2, answeredLocation: null, invalidatePrivateCamera: () => {},
         setNearbyError: () => {}, setNearbyLoading: () => {}, setUserLocation: location,
         setNearbyRequestToken: nearbyToken, setPendingNearMeRequest: () => {},
-        openPlanning: () => {}, openChooseAreaRef: { current: () => {} },
+        openPlanning: () => {}, openChooseAreaRef: { current: () => {} }, replaceRoute: () => false,
       }));
       return createElement("output", null, closeToken);
     }
