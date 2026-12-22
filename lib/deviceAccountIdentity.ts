@@ -39,7 +39,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestProvedToBe, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
@@ -171,11 +171,20 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
   return prefixed;
 }
 
+function guestProofOf(local: SweepableStorage | null, session: SweepableStorage | null, userId: string, tabOwner: string | null): string | null {
+  return tabOwner === null && guestProvedToBe(local, session, userId) ? userId : null;
+}
+
+/** A notice in a tab that nobody owned is from a clearing since the last sign-out. The arrival's sweep must keep it. */
+function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null): string | null {
+  return tabOwner === null ? readKey(session, GUEST_PRICE_CLEARED_KEY) : null;
+}
+
 function restoreKey(storage: WritableStorage | null, key: string, value: string | null): void {
   if (value !== null) writeKey(storage, key, value);
 }
 
-/** This tab holds a price that a guest typed and has not sent. */
+/** This tab holds a stored price draft. */
 export function tabHoldsPriceDraft(session: SweepableStorage | null): boolean {
   return prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
 }
@@ -293,7 +302,7 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean): voi
   if (openPage) strangerArrivals += 1;
   showLegRouteOnMap(null);
   for (const key of GUEST_PLAN_SESSION_KEYS) removeKey(session, key);
-  if (prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, "1");
+  if (tabHoldsPriceDraft(session)) writeKey(session, GUEST_PRICE_CLEARED_KEY, "1");
   for (const key of GUEST_WORK_SESSION_KEYS) removeKey(session, key);
   removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX, ...DEVICE_IDENTITY_SESSION_PREFIXES]);
   forgetTabPlan(session);
@@ -331,6 +340,15 @@ export function forgetGuestPlanWasCleared(): void {
   removeKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
 }
 
+let provenGuest: string | null = null;
+
+/** The last arrival on this page proved that the guest of this tab is `userId`. Read once. */
+export function takeGuestProof(userId: string | null): boolean {
+  const proven = userId !== null && provenGuest === userId;
+  provenGuest = null;
+  return proven;
+}
+
 export function guestPriceWasCleared(): boolean {
   return readKey(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY) !== null;
 }
@@ -359,10 +377,10 @@ export function bindDeviceAccountOwner(
   const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
-  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
-  // The arrival's own sweep below must not take the notice that its clearing just left.
-  const priceNotice = readKey(session, GUEST_PRICE_CLEARED_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  provenGuest = guestProofOf(local, session, userId, tabOwner);
+  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
+  const priceNotice = unownedTabNotice(session, tabOwner);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);

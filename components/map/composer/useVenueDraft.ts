@@ -69,7 +69,7 @@ export function useVenueDraft({
   const [beerReport, setBeerReport] = useState(false);
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
-  const seededPrice = useRef<string | null>(null);
+  const seededPrice = useRef<ReturnType<typeof seededPintDropDraftForm>>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
@@ -96,8 +96,8 @@ export function useVenueDraft({
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
       seededServing.current = draft ? null : serving;
-      seededPrice.current = priceSeed && !draft?.form.price ? priceSeed : null;
       const seeded = seededPintDropDraftForm(draft?.form ?? null, priceSeed, lastDrink, serving);
+      seededPrice.current = priceSeed && !draft?.form.price ? seeded : null;
       if (draft) {
         writePintDropDraft(safeSessionStorage(), venueId, draft);
         if (seeded) setDropForm(seeded);
@@ -147,7 +147,9 @@ export function useVenueDraft({
     const unchangedServing = serving && draft.form.drink === serving.drink
       && draft.form.measure === serving.measure && draft.form.measureLabel === serving.measureLabel;
     const uneditedDrink = unchangedServing || (seededDrink.current !== null && draft.form.drink === seededDrink.current);
-    const uneditedPrice = seededPrice.current !== null && draft.form.price === seededPrice.current;
+    const seed = seededPrice.current;
+    const uneditedPrice = seed !== null && draft.form.price === seed.price
+      && draft.form.measure === seed.measure && draft.form.measureLabel === seed.measureLabel;
     // A seed that the person did not change is not their work, so it is not kept as a draft.
     const withoutSeed = {
       ...draft,

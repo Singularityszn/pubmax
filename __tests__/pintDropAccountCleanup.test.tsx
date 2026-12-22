@@ -33,7 +33,7 @@ import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import { readCommentDraft } from "@/lib/socialDrafts";
-import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, clearDepartedTabSession, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, dropPlanOfDepartedGuest, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
@@ -696,17 +696,58 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
 });
 
+function otherTab(): Storage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key), key: (index: number) => [...values.keys()][index] ?? null,
+    get length() { return values.size; }, clear: () => values.clear(),
+  };
+}
+
+async function arrive(id: string, before: () => void = () => {}) {
+  await act(async () => {
+    before();
+    switchAccount(id, "alice");
+    bindDeviceAccountOwner(id, localStorage, sessionStorage);
+  });
+}
+
 it("keeps the open form of the guest who signs in on this tab", async () => {
   markGuestTab(localStorage, sessionStorage);
   await act(async () => root.render(createElement(Probe, { composer: true })));
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "6.40" })));
-  noteTabSignIn(sessionStorage, `h.${btoa(JSON.stringify({ sub: "account-guest" }))}.s`);
-  await act(async () => {
-    switchAccount("account-guest", "alice");
-    bindDeviceAccountOwner(auth.id, localStorage, sessionStorage);
-  });
+  await arrive("account-guest", () => noteTabSignIn(sessionStorage, `h.${btoa(JSON.stringify({ sub: "account-guest" }))}.s`));
   expect(drops.dropForm.price).toBe("6.40");
   expect(readPintDropDraft(sessionStorage, "venue-1")?.form.price).toBe("6.40");
+});
+
+it.each([
+  ["the owner whose session expired signs in again from another tab", async () => {
+    await arrive("account-a");
+    await act(async () => {
+      switchAccount("", "");
+      clearDepartedTabSession(sessionStorage, true);
+      markGuestTab(localStorage, sessionStorage);
+    });
+    await act(async () => drops.setDropForm((form) => ({ ...form, price: "9.99" })));
+    await arrive("account-a", () => bindDeviceAccountOwner("account-a", localStorage, otherTab()));
+  }],
+  ["an account that another tab bound reaches the tab after the guest typed again", async () => {
+    markGuestTab(localStorage, sessionStorage);
+    await act(async () => drops.setDropForm((form) => ({ ...form, price: "1.11" })));
+    await act(async () => {
+      bindDeviceAccountOwner("account-b", localStorage, otherTab());
+      dropPlanOfDepartedGuest(localStorage, sessionStorage, true);
+    });
+    await act(async () => drops.setDropForm((form) => ({ ...form, price: "9.99" })));
+    await arrive("account-b");
+  }],
+])("shows and keeps none of a visitor's open form when %s", async (_, sequence) => {
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  await sequence();
+  expect(drops.dropForm.price).toBe("");
+  expect(readPintDropDraft(sessionStorage, "venue-1")).toBeNull();
 });
 
 it("keeps no draft of a price that the person did not change from the seed", async () => {
@@ -716,4 +757,14 @@ it("keeps no draft of a price that the person did not change from the seed", asy
   expect(readPintDropDraft(sessionStorage, "venue-1")).toBeNull();
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.50" })));
   expect(readPintDropDraft(sessionStorage, "venue-1")?.form.price).toBe("5.50");
+});
+
+it("keeps a seeded price once the person changes its measure", async () => {
+  await act(async () => { drops.seedComposerPrice("4.50"); });
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  await act(async () => drops.setDropForm((form) => ({ ...form, measure: "half" })));
+  await act(async () => root.render(createElement(Probe)));
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm).toMatchObject({ price: "4.50", measure: "half" });
+  expect(readPintDropDraft(sessionStorage, "venue-1")?.form.measure).toBe("half");
 });

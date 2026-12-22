@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import { takeGuestProof } from "@/lib/deviceAccountIdentity";
 import { readProviderAccountRevision, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { barTabPath, profilePath } from "@/lib/appLink";
 import { readActiveRoundCode } from "@/lib/activeRound";
@@ -618,14 +619,14 @@ export function usePintDrops(
     setVisibility(DEFAULT_VISIBILITY);
   }, [setDropMsg]);
 
-  // A different account does not inherit unsent photos. The composer reloads its fields from the tab, which the
-  // account bind has already proof-checked. Deferred out of the effect body (react-hooks/set-state-in-effect).
+  // Only a guest who proved to be this account keeps the fields. Deferred (react-hooks/set-state-in-effect).
   const composerAccount = useRef(accountRevision);
   useEffect(() => {
     if (composerAccount.current === accountRevision) return;
     composerAccount.current = accountRevision;
-    void Promise.resolve().then(() => resetComposer({ keepForm: true }));
-  }, [accountRevision, resetComposer]);
+    const keepForm = takeGuestProof(getCurrentUserId());
+    void Promise.resolve().then(() => resetComposer({ keepForm }));
+  }, [accountRevision, getCurrentUserId, resetComposer]);
 
   // Revoke composer previews on unmount, but leave stored retries their photos. Empty
   // deps on purpose: a cleanup keyed on the slots ran with the previous

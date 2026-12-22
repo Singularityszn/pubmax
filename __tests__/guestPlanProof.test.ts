@@ -93,6 +93,14 @@ describe("a guest's Plan in this tab", () => {
     expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
+  it("does not pass the note of one account's arrival to the next account that switches in directly", () => {
+    const { local, session } = guestTab(false);
+    session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+    bindDeviceAccountOwner("user-b", local, session);
+    bindDeviceAccountOwner("user-c", local, session);
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
+  });
+
   it.each([true, false])("keeps the price draft of the guest who signs in on this tab (another tab binds first: %s)", (first) => {
     const { local, session } = guestTab(false);
     session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
