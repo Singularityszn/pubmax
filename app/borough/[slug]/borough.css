@@ -283,43 +283,13 @@
 }
 
 .boroughPhoto {
-  margin: var(--space-3) 0 var(--space-5);
+  margin: var(--space-6) 0 0;
 }
 
 .boroughPhoto .placePhoto__frame {
   max-height: 260px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line-soft);
-}
-
-/* On a desktop the photograph takes the free column beside the head, so the
-   ranked pubs start in the first screen. DOM order stays head, photograph,
-   list. The column is as wide as the `sizes` BoroughScreen.tsx states. */
-@media (min-width: 1024px) {
-  .boroughScreen:has(> .boroughPhoto) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 304px;
-    column-gap: var(--space-4);
-  }
-
-  .boroughScreen:has(> .boroughPhoto) > * {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-
-  .boroughScreen > .screenHead:has(+ .boroughPhoto) {
-    grid-column: 1;
-  }
-
-  .boroughScreen > .boroughPhoto {
-    grid-column: 2;
-    align-self: start;
-    margin: var(--space-6) 0 0;
-  }
-
-  .boroughScreen > .boroughPhoto .placePhoto__frame {
-    aspect-ratio: 3 / 2;
-  }
 }
 
 .boroughChipMore {

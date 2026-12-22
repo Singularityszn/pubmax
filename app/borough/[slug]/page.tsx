@@ -22,7 +22,6 @@ import {
 import type { Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
-import { boroughPlacePhoto, londonPlacePhoto } from "@/components/listing/placePhotoRules";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -32,6 +31,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import { plainDashes } from "@/components/listing/displayCase";
 import PubDirectory from "@/components/listing/PubDirectory";
 import BoroughScreen from "../BoroughScreen";
+import BoroughPhoto from "./BoroughPhoto";
 import BoroughPubList from "./BoroughPubList";
 import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
@@ -275,7 +275,6 @@ export default async function BoroughPage({ params }: PageProps) {
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
-        photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
@@ -309,6 +308,7 @@ export default async function BoroughPage({ params }: PageProps) {
           </section>
         )}
 
+        <BoroughPhoto borough={name} />
         <BoroughRound pubs={pubs} comparison={comparison} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
