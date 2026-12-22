@@ -187,6 +187,8 @@ export default async function PlanPage({ params }: Props) {
   // server's own completion state so re-opening the plan the morning after
   // acknowledges the night and points onward to the recap, instead of stopping.
   const completed = state.plan.status === "completed" || Boolean(state.ending);
+  // An abandoned night takes no more joins either.
+  const closed = isPlanTerminal(state.plan.status);
 
   return (
     <main id="main" className="planPage">
@@ -202,7 +204,7 @@ export default async function PlanPage({ params }: Props) {
           own safe name, one lede and ONE primary. While the night is ahead the
           crew sends the invite; the morning after, the recap is the primary. */}
       {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
-        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} hostName={preview.hostDisplayName} />
+        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} hostName={preview.hostDisplayName} closed={closed} />
       )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only
@@ -237,12 +239,12 @@ export default async function PlanPage({ params }: Props) {
                 text={shareText}
                 startClock={preview.startLabel === "Time to be confirmed" ? null : preview.startLabel}
                 initialVibeSlug={topVibeSlug}
-                showSavedLink={!isPlanTerminal(state.plan.status)}
+                closed={closed}
               />
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>
           ) : null}
-          <PlanCrew planId={id} hostName={preview.hostDisplayName} />
+          <PlanCrew planId={id} hostName={preview.hostDisplayName} closed={closed} />
           <PlanVibe planId={id} initialTally={vibeTally} />
         </aside>
       </div>
