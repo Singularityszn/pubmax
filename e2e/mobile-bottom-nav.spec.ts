@@ -156,7 +156,7 @@ test.describe("mobile bottom-tab navigation", () => {
     test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       // Signed in from the first load, so the planner test can resume an account-owned draft.
-      // A session that reaches a tab after it held a guest's work is somebody else, and that work is cleared.
+      // A session that reaches a guest's tab counts as somebody else until this tab's own sign-in shows otherwise.
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
       await signInForPlanner(page);
       await page.goto("/today");
