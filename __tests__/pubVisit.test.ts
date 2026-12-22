@@ -5,6 +5,13 @@ import { guestBrowseHref } from "@/lib/loginPageFraming";
 import { bindPubVisitAttempt, confirmPubVisit, cancelPubVisit, preparePubVisit, takePubVisit } from "@/lib/pubVisitReturn";
 import { transitionPubVisit, type PubVisitState } from "@/lib/pubVisit";
 
+it("Browse without signing in goes back to the plan, without the action that asked", () => {
+  const id = "3f0c4b52-8f0d-4d57-9b2e-1b1a2c3d4e5f";
+  expect(guestBrowseHref(`/plan?build=1&resumePlanAction=${id}#share`)).toBe("/plan?build=1");
+  expect(guestBrowseHref(`/plan/${id}#share`)).toBe(`/plan/${id}`);
+  expect(guestBrowseHref("//evil.example/plan")).toBe("/map");
+});
+
 describe("a pub bookmark", () => {
   it("needs this browser's unexpired tap on this exact pub, even after account setup", () => {
     const entries = new Map<string, string>();

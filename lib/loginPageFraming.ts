@@ -1,11 +1,13 @@
 import type { Route } from "next";
 
+import { safePlanComposerReturnTo, safePlanReturnTo } from "@/lib/accountClaimReturnTo";
 import type { ArrivalIntent } from "@/lib/arrivalWelcome";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import { parseCityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHistory";
+import { PLAN_ACTION_RETURN_PARAM } from "@/lib/planSignIn";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 
 /** Reopen the selection without replaying the action that asked for sign-in. */
@@ -13,6 +15,13 @@ export function guestBrowseHref(from: string | null): Route {
   const visit = safePubVisitReturnTo(from);
   if (visit) return visit.split("?")[0] as Route;
   if (from?.startsWith("/pubs/") && safePubSaveReturnTo(from)) return from.split("?")[0] as Route;
+  const planFrom = from?.split("#")[0];
+  const plan = safePlanComposerReturnTo(planFrom) ?? safePlanReturnTo(planFrom);
+  if (plan) {
+    const url = new URL(plan, "https://pubmax.invalid");
+    url.searchParams.delete(PLAN_ACTION_RETURN_PARAM);
+    return `${url.pathname}${url.search}` as Route;
+  }
   const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
   if (!match) return "/map";
   const city = match[1] ? parseCityId(match[1]) : "london";
