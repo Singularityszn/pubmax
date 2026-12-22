@@ -43,7 +43,6 @@
 /.next-*
 /.vercel/
 /.ci-job-cache/
-/data/generated/search_pub_pages.json
 /data/generated/listed_beer_prices.json
 /data/generated/cheapest_hunt.json
 /data/generated/social_feed_prices.json
@@ -52,6 +51,7 @@
 /__tests__/
 /e2e/
 /e2e-shots/
+/data/generated/search_pub_pages.json
 /.tmp-evidence/
 /.test-slim-budget-*
 /artifacts/
