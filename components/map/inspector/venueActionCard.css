@@ -304,20 +304,6 @@
     overflow-wrap: break-word;
   }
 
-  .venueActionCard .mobileVenuePeekSummary button:not(.uiButton) {
-    min-height: var(--control-height);
-    padding: 6px var(--control-pad-x);
-    border: 0;
-    border-radius: var(--control-radius);
-    background: var(--color-accent);
-    color: var(--color-on-accent-strong);
-    font: inherit;
-    font-size: var(--control-font-size);
-    font-weight: var(--control-font-weight);
-    line-height: 1.15;
-    cursor: pointer;
-  }
-
   .venueActionCard .mobileVenuePeekSummary button:focus-visible {
     outline: 2px solid var(--brass);
     outline-offset: 2px;
