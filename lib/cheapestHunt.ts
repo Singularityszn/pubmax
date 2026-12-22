@@ -169,7 +169,7 @@ export type HuntPlaceSources = {
   regionalPubNames?: ReadonlyMap<string, string>;
   /** Our London pub list, by venue id: the name a row may not state, the address and the point. */
   londonPubs: ReadonlyMap<string, { name: string; address: string; lat?: number; lng?: number }>;
-  /** Every open national base pub, by venue id, with its own point and address. */
+  /** The national base pubs, by venue id, each with its own point and address. It may hold closed pubs, which readHunt drops by date. */
   basePubs: ReadonlyMap<string, { name: string; address: string; lat: number; lng: number }>;
   /**
    * Whether a point is inside one of London's 33 boroughs. London's map box
@@ -538,7 +538,7 @@ export function huntPlaceResolver(sources: HuntPlaceSources): HuntPlaceResolver 
     const rowPoint = own ? { lat: own.lat as number, lng: own.lng as number } : null;
     if (isNationalBaseVenueId(venueId)) {
       const base = sources.basePubs.get(venueId);
-      // The catalogue only holds open pubs, so a pub it does not know is not named.
+      // An id the catalogue does not know is not named. Closed pubs are dropped later, by readHunt.
       if (!base) return null;
       const point = rowPoint ?? { lat: base.lat, lng: base.lng };
       const city = enabledCityContainingPoint(point.lat, point.lng);
