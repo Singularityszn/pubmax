@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 
+import { seedCrawlState } from "@/lib/crawlSeed";
 import {
   buildCrawlMapHref,
   encodeCrawl,
   decodeCrawl,
-  seedCrawlState,
   type CrawlUrlState,
 } from "@/lib/crawlUrl";
 import { drinkSelectionChanged } from "@/lib/drinkLanes";
@@ -208,6 +208,14 @@ describe("crawlUrl", () => {
     expect(seeded.filters.crawlStyle).toBe("heritage");
     expect(seeded.mode).toBe("suggest");
     expect(seeded.builtIds).toEqual([]);
+  });
+
+  it("leaves closed pubs out of a shared crawl, and opens no crawl when every pub has closed", () => {
+    const some = seedCrawlState("?mode=build&pubs=venue-abc,venue-1fabngq,venue-def");
+    expect(some).toMatchObject({ mode: "build", builtIds: ["venue-abc", "venue-def"], closedStops: ["venue-1fabngq"] });
+    const none = seedCrawlState("?mode=build&pubs=venue-1fabngq,venue-5b95o2");
+    expect(none).toMatchObject({ mode: "suggest", builtIds: [], closedStops: ["venue-1fabngq", "venue-5b95o2"] });
+    expect(seedCrawlState("?mode=build&pubs=venue-abc,venue-def")).not.toHaveProperty("closedStops");
   });
 
   it("seeds drink chooser links into map filters (lens only, not text query)", () => {
@@ -422,6 +430,13 @@ describe("crawlUrl", () => {
       expect(buildCrawlMapHref([])).toBeNull();
       expect(buildCrawlMapHref(["venue-abc"])).toBeNull();
       expect(buildCrawlMapHref(["", ""])).toBeNull();
+    });
+
+    it("leaves a closed pub out of the walk", () => {
+      const closed = "venue-1fabngq";
+      const href = buildCrawlMapHref(["venue-abc", closed, "venue-def"]);
+      expect(decodeCrawl(new URLSearchParams(href!.split("?")[1])).builtIds).toEqual(["venue-abc", "venue-def"]);
+      expect(buildCrawlMapHref(["venue-abc", closed])).toBeNull();
     });
   });
 });

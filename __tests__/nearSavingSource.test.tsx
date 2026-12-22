@@ -24,7 +24,8 @@ vi.mock("@/lib/venuesSlim", () => ({
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 // Each read answers for exactly the ids it was asked for, so a price can only
 // wear evidence a read actually returned for it.
-vi.mock("@/components/nearme/useNearPriceTrust", () => ({
+vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({
+  ...(await original<object>()),
   useNearPriceTrust: (cards: readonly NearMeCard[], enabled: boolean) => {
     if (!enabled || cards.length === 0) return undefined;
     boundary.trustCalls.push(cards.map((card) => card.id));

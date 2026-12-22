@@ -5,6 +5,8 @@ import {
   resumeAlreadyPersisted,
   type PersistResumeOutcome,
 } from "@/lib/authSessionResumeClient";
+import { browserHoldsSession } from "@/lib/browserSessionStore";
+import { markSignOut, signOutUnconfirmed } from "@/lib/signOutMark";
 
 type ResumeSession = {
   access_token: string;
@@ -13,7 +15,8 @@ type ResumeSession = {
 };
 
 export function createResumePersistence() {
-  let pending: { session: ResumeSession; storage: Storage | null } | null = null;
+  type Save = { session: ResumeSession; storage: Storage | null; afterSignOut: boolean };
+  let pending: Save | null = null;
   let inFlight: Promise<PersistResumeOutcome> | null = null;
   let clearing: Promise<boolean> | null = null;
   let refreshing = false;
@@ -25,13 +28,11 @@ export function createResumePersistence() {
       if (clearing) await clearing;
       for (const delay of [0, 1_000, 2_000, 4_000]) {
         if (delay && pending) await new Promise<void>((resolve) => setTimeout(resolve, delay));
-        const attempt: { session: ResumeSession; storage: Storage | null } | null = pending;
+        const attempt: Save | null = pending;
         if (!attempt) return "stored";
-        const outcome = await persistSessionForResume(attempt.session);
-        if (outcome === "stored") {
-          markResumePersisted(attempt.storage, attempt.session);
-          if (pending === attempt) pending = null;
-        }
+        const outcome = await persistSessionForResume(attempt.session, undefined, attempt.afterSignOut);
+        if (outcome === "stored") markResumePersisted(attempt.storage, attempt.session);
+        if (pending === attempt && (outcome === "stored" || outcome === "ended")) pending = null;
         if (pending === attempt && outcome === "banned") {
           pending = null;
           return outcome;
@@ -47,7 +48,7 @@ export function createResumePersistence() {
   function remember(session: ResumeSession, storage: Storage | null): void {
     if (!pending || pending.session.access_token !== session.access_token ||
         pending.session.refresh_token !== session.refresh_token || pending.session.user.id !== session.user.id) {
-      pending = { session, storage };
+      pending = { session, storage, afterSignOut: signOutUnconfirmed() };
     }
   }
 
@@ -67,19 +68,21 @@ export function createResumePersistence() {
      * Delete the cookie after the save in flight. Callers share one DELETE,
      * and a save that starts meanwhile waits for it, so it cannot erase that save.
      */
-    clearCookie(): Promise<boolean> {
+    clearCookie(signedOut?: boolean): Promise<boolean> {
       if (!clearing) {
         const before = inFlight;
         clearing = (async () => {
           await before;
-          return clearPersistedSession();
+          return clearPersistedSession(undefined, signedOut);
         })().finally(() => { clearing = null; });
       }
       return clearing;
     },
+    /** A sign-out ends every save. Without storage, the last one in flight can have lifted the mark. */
     async clear(): Promise<void> {
       pending = null;
       await inFlight;
+      if (browserHoldsSession() === undefined) markSignOut();
     },
     wrapFetch(fetchImpl: typeof fetch, storage: Storage | null, activeSession = true): typeof fetch {
       return async (input, init) => {

@@ -14,7 +14,7 @@ import { formatGbp } from "@/lib/formatGbp";
 
 import { pickNativePhoto } from "@/lib/nativeCamera";
 import { isNativeApp } from "@/lib/nativePlatform";
-import { photoRefusal } from "@/lib/pintDropReceipt";
+import { chosenPhotoRefusal } from "@/lib/pintDropReceipt";
 import { boardRowDraft, confirmBoardRows, readBoard } from "./boardReaderClient";
 import { transitionMenuScan } from "@/lib/menuScan";
 import MenuReviewRows from "./MenuReviewRows";
@@ -47,7 +47,7 @@ function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
 
   function choosePhoto(file?: File) {
     if (!file) return;
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     setError(refusal ?? "");
     if (!refusal) {
       setPreview(URL.createObjectURL(file));

@@ -53,7 +53,7 @@ export async function readRegionalPubs({
   const cities = listEnabledCities().filter(({ id }) => id !== "london");
   const [reader, aliases, indexes] = await Promise.all([
     ukPriceBundleReader(),
-    loadVenueAliasResolver(),
+    loadVenueAliasResolver({ joined: false }),
     Promise.all(cities.map(readCityVenueIndex)),
   ]);
   if (reader.status === "unavailable" || aliases.status !== "ready") return null;

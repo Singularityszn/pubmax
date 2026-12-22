@@ -24,6 +24,6 @@ export default function PlanMemberNight({ planId, title, completed }: { planId: 
   return <>
     <PlanAccountClaim id={planId} />
     {state ? <PlanActiveMark id={planId} startTime={state.plan.startTime} /> : null}
-    {!completed ? <NightCrawlMode planId={planId} initialState={initialState} /> : null}
+    {!completed ? <NightCrawlMode planId={planId} initialState={initialState} savedStops={state?.stops} /> : null}
   </>;
 }

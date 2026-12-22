@@ -95,17 +95,16 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(pintRoulettePool(origin.lat, origin.lng, rows, { priceCapGbp: 5 }).map((row) => row.point.id)).toContain("dated");
   });
 
-  it("keeps the unpriced Moon & Stars in Havering without a price claim", () => {
+  it("keeps an unpriced Havering pub without a price claim", () => {
     const published = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimVenue[] };
-    const moon = published.rows.find((row) => row.name === "The Moon & Stars" && row.borough === "Havering");
-    expect(moon).toBeDefined();
-    expect(moon?.cheapestPrice).toBeNull();
-    const pubs = [full(moon!), full(slim("pint"))];
-    expect(rankCompassTargets(origin, [moon!, slim("pint")]).targets.map((row) => row.id)).toEqual(["pint"]);
+    const unpriced = published.rows.find((row) => row.borough === "Havering" && row.cheapestPrice === null);
+    expect(unpriced).toBeDefined();
+    const pubs = [full(unpriced!), full(slim("pint"))];
+    expect(rankCompassTargets(origin, [unpriced!, slim("pint")]).targets.map((row) => row.id)).toEqual(["pint"]);
     const stats = pintFactStats(pubs, "Havering", "havering");
     expect(stats).toMatchObject({ averageGbp: 5, pubCount: 1, totalPubCount: 2, minGbp: 5, maxGbp: 5 });
     expect(faqItems(stats, { monthYear: "November 2026", year: "2026" })[0]?.answer).toContain("£5.00 at pint");
-    expect(factBlockSentences(stats).join(" ")).not.toContain("at The Moon");
+    expect(factBlockSentences(stats).join(" ")).not.toContain(`at ${unpriced!.name}`);
     expect(pubsInBorough(pubs, "havering")).toHaveLength(2);
   });
 

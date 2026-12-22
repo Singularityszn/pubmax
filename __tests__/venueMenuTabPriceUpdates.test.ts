@@ -16,6 +16,7 @@ import { useInspectorTabs } from "@/components/map/inspector/useInspectorTabs";
 import { BASE_TABS } from "@/lib/venueInspectorTabs";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { FoodPriceUpdate } from "@/lib/foodPriceUpdates";
+import type { VenueDetailStatus } from "@/lib/pubMap";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import type { VenuePriceUpdates, VenueWithPriceUpdates } from "@/lib/venuePriceUpdates";
 
@@ -344,5 +345,33 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
       root?.render(createElement(VenueMenuTab, { venue: pub, tab: "overview" }));
     });
     expect(element.querySelector(".menuBasket")).not.toBeNull();
+  });
+});
+
+describe("the Menu tab only says that we have no drinks after a finished read", () => {
+  const NO_DRINKS = "We don’t have this pub’s drinks yet.";
+  const draw = (detailStatus: VenueDetailStatus, retryDetail = () => {}) => act(async () => {
+    root?.render(createElement(VenueMenuTab, { venue: venue(null), tab: "menu", detailStatus, retryDetail }));
+  });
+
+  it("says that it is loading, that it failed, or that we have none", async () => {
+    const element = await render({ venue: venue(null), tab: "menu" });
+    await draw("loading");
+    expect(element.textContent).not.toContain(NO_DRINKS);
+    expect(element.textContent).toContain("Loading this pub’s drinks…");
+
+    const retryDetail = vi.fn(() => void draw("loading"));
+    await draw("unavailable", retryDetail);
+    expect(element.textContent).not.toContain(NO_DRINKS);
+    expect(element.querySelector("[role=alert]")?.textContent).toContain("We couldn't check this pub's drinks.");
+    const retry = element.querySelector<HTMLButtonElement>("[role=alert] button")!;
+    retry.focus();
+    await act(async () => retry.click());
+    expect(retryDetail).toHaveBeenCalledOnce();
+    expect(element.contains(document.activeElement)).toBe(true);
+
+    await draw("ready");
+    expect(element.querySelector("[role=alert]")).toBeNull();
+    expect(element.textContent).toContain(NO_DRINKS);
   });
 });

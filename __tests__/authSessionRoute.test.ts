@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AUTH_READ_COOKIE,
+  authReadCredentialFromHeader,
   verifyAuthReadCredential,
 } from "@/lib/authReadCredential.server";
 import {
@@ -385,6 +386,20 @@ describe("POST redeem — the browser-restart regression", () => {
     );
   });
 
+  it.each([
+    ["a limit", () => Response.json({ code: "over_request_rate_limit", message: "Request rate limit reached" }, { status: 429 })],
+    ["a timeout", () => Response.json({ code: "request_timeout", message: "Request timed out" }, { status: 408 })],
+    ["a conflict of two renewals", () => Response.json({ code: "conflict", message: "Too many concurrent token refresh requests on the same session or refresh token" }, { status: 409 })],
+    ["the page of a gateway", () => new Response("<html>Forbidden</html>", { status: 403 })],
+  ])("keeps the cookie after %s", async (_name, answer) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(answer());
+    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }))}`;
+    const { POST } = await import("@/app/api/auth/session/route");
+    const res = await POST(postRequest({ action: "redeem" }, { cookie }));
+    expect(await res.json()).toEqual({ status: "unavailable" });
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
   it("keeps the cookie intact when Supabase is unreachable", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
     const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
@@ -452,6 +467,43 @@ describe("GET hint and DELETE clear", () => {
     expect(setCookie).toContain(`${AUTH_RESUME_COOKIE}=;`);
     expect(setCookie).toContain(`${AUTH_READ_COOKIE}=;`);
     expect(setCookie).toContain("Max-Age=0");
+  });
+});
+
+describe("a sign-out that the server has not confirmed", () => {
+  const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
+    encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }),
+  )}; pubmax_signed_out=1`;
+  const lifted = (response: Response) =>
+    response.headers.getSetCookie().includes("pubmax_signed_out=; Path=/; SameSite=Lax; Max-Age=0");
+
+  it("restores nobody, and never spends the refresh token", async () => {
+    const provider = vi.spyOn(globalThis, "fetch");
+    const { GET, POST } = await import("@/app/api/auth/session/route");
+    const hint = await GET(new Request("http://localhost/api/auth/session", { headers: { cookie } }));
+    expect(await hint.json()).toEqual({ hint: null });
+    const redeem = await POST(postRequest({ action: "redeem" }, { cookie }));
+    expect(await redeem.json()).toEqual({ status: "none" });
+    expect(provider).not.toHaveBeenCalled();
+    const read = `${AUTH_READ_COOKIE}=signed`;
+    expect(authReadCredentialFromHeader(read)).toBe("signed");
+    expect(authReadCredentialFromHeader(`${read}; pubmax_signed_out=1`)).toBeNull();
+  });
+
+  it("ends with the DELETE. A save leaves that to the page, which knows of a later sign-out", async () => {
+    verifyCallerAuth.mockResolvedValue({
+      status: "verified",
+      identity: { id: "user-1", email: "karan@example.com", createdAt: null },
+    });
+    const { DELETE, POST } = await import("@/app/api/auth/session/route");
+    const saved = await POST(postRequest(
+      { action: "persist", refreshToken: "rt_new_token" }, { authorization: "Bearer jwt", cookie },
+    ));
+    expect(saved.status).toBe(200);
+    expect(lifted(saved)).toBe(false);
+    expect(lifted(await DELETE(new Request("http://localhost/api/auth/session", {
+      method: "DELETE", headers: { "sec-fetch-site": "same-origin", cookie },
+    })))).toBe(true);
   });
 });
 

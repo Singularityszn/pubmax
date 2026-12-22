@@ -20,6 +20,7 @@ import { clamp } from "@/lib/mathClamp";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { appliedPintPriceCap } from "@/lib/pintPriceCaps";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // Alt crawl styles (issue #31): a light "what kind of night" label that rides
 // alongside the scoring crawlStyle without touching it. It only shapes copy —
@@ -220,13 +221,14 @@ export function encodeCrawl(state: CrawlUrlState): string {
 // locked plan page (components/plan/PlanRoute.tsx) uses it to send the ordered
 // stop list to the map, where the road-following crawl route draws. Emits
 // `/map?mode=build&pubs=<ordered ids>` (defaults are omitted, so nothing else
-// clutters the link). Other cities use their own map path. Returns null for
-// fewer than two stops or a mixed-city list, which cannot describe one walk.
+// clutters the link). Other cities use their own map path. A closed pub is left
+// out, because the map no longer has it. Returns null for fewer than two open
+// stops or a mixed-city list, which cannot describe one walk.
 export function buildCrawlMapHref(
   venueIds: string[],
   context?: PlanDrink | null,
 ): Route | null {
-  const ids = venueIds.filter(Boolean);
+  const ids = venueIds.filter((id) => id && !isVerifiedClosedVenue(id));
   const first = ids[0];
   if (!first || ids.length < 2) return null;
   const city = cityIdFromVenueId(first) ?? "london";
@@ -369,32 +371,4 @@ export function decodeCrawl(
   }
 
   return out;
-}
-
-// Convenience: fold a decoded URL onto the app defaults into full initial state.
-export function seedCrawlState(search: string): {
-  unpricedPlan?: UnpricedPlan;
-  mode: CrawlMode;
-  filters: Filters;
-  builtIds: string[];
-  selectedVenueId: string;
-  bandId: string;
-  altStyle: AltCrawlStyle;
-  landmarkId: string;
-  crawlId: string;
-  drinkMaxPence: number | null;
-} {
-  const decoded = decodeCrawl(new URLSearchParams(search));
-  return {
-    ...(decoded.unpricedPlan ? { unpricedPlan: decoded.unpricedPlan } : {}),
-    mode: decoded.mode ?? "suggest",
-    filters: { ...initialFilters, ...decoded.filters },
-    builtIds: decoded.builtIds ?? [],
-    selectedVenueId: decoded.selectedVenueId ?? "",
-    bandId: decoded.bandId ?? "",
-    altStyle: decoded.altStyle ?? "pint",
-    landmarkId: decoded.landmarkId ?? "",
-    crawlId: decoded.crawlId ?? "",
-    drinkMaxPence: decoded.drinkMaxPence ?? null,
-  };
 }

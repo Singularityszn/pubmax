@@ -4,6 +4,7 @@ import { GlassWater, Route } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -22,6 +23,9 @@ import PersonaLensPicker from "@/components/map/PersonaLensPicker";
 import PalHopGate from "@/components/wild/PalHopGate";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { mapFiltersNarrow } from "@/lib/filterMapVenues";
+import { namesBasePlace } from "@/lib/mapSearchNameMatch";
+import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { FINE_POINTER_QUERY } from "@/lib/useFinePointer";
 import {
   activeDrinkLane,
@@ -195,6 +199,8 @@ function planningControlLabel(open: boolean, walk: boolean, compact: boolean) {
   return open ? "Close plan" : PLAN_HEADING;
 }
 
+const UK_BASE_UNREAD: ReadonlySet<UkBaseStreamStatus> = new Set(["loading", "unavailable", "zoom_required"]);
+
 type MapToolbarProps = {
   restaurantLayerAvailable?: boolean;
   query: string;
@@ -250,6 +256,11 @@ type MapToolbarProps = {
   filteredVenueCount: number;
   /** Last orders is on and its hours could not be read. */
   lastOrdersFailed?: boolean;
+  /** The reader picked a place from the search list for the query in the box. */
+  searchPicked: boolean;
+  /** The read of `searchProps.ukBasePubs`: an empty list is an answer only once it is read. */
+  ukBaseStatus: UkBaseStreamStatus;
+  savedOnly: boolean;
   /** Number of venues available to search; zero means the index is unavailable/empty. */
   searchableVenueCount: number;
   /** Per-zone median pint index for the zone picker's tappable detail. */
@@ -318,6 +329,9 @@ export default function MapToolbar({
   searchSettled,
   filteredVenueCount,
   lastOrdersFailed = false,
+  searchPicked,
+  ukBaseStatus,
+  savedOnly,
   searchableVenueCount,
   zoneIndex,
   cityId = DEFAULT_CITY_ID,
@@ -469,12 +483,26 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const showNoSearchMatches = !detailOpen && searchFoundNothing({
+  const noVenueMatches = !detailOpen && !searchPicked && !UK_BASE_UNREAD.has(ukBaseStatus) && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,
     filteredVenueCount,
   });
+  // The count holds our own venues only. The map and the search list also carry
+  // the OpenStreetMap pubs and bars.
+  const basePubs = searchProps?.ukBasePubs;
+  const showNoSearchMatches = useMemo(
+    () => noVenueMatches && !namesBasePlace(basePubs ?? [], trimmedQuery),
+    [basePubs, noVenueMatches, trimmedQuery],
+  );
+  const narrowed = savedOnly || Boolean(budgetChip) || experienceLens !== "all" || mapFiltersNarrow(filters);
+  // The list reads the other cities, areas and stations too, and loads them on this focus.
+  function openSearchList() {
+    const field = toolbarRef.current?.querySelector<HTMLInputElement>(".mapToolbarSearch input");
+    field?.focus();
+    field?.click();
+  }
   const changeExperienceLens = (next: MapExperienceLens) => {
     // An experience view stands every drink control down, so the drink panel
     // may not stay open under it.
@@ -636,21 +664,30 @@ export default function MapToolbar({
           aria-atomic="true"
         >
           <span className="mapToolbarSearchStatusCopy">
-            <span>No venues match &apos;</span>
-            <span className="mapToolbarSearchQuery" title={trimmedQuery}>
-              {trimmedQuery}
+            No venues on this map match{" "}
+            <span className="mapToolbarSearchQuoted">
+              “
+              <span className="mapToolbarSearchQuery" title={trimmedQuery}>
+                {trimmedQuery}
+              </span>
+              ”
             </span>
-            <span className="mapToolbarSearchQualifier">
-              &apos; with your current filters.
-            </span>
+            {narrowed ? " with your current filters" : ""}.
           </span>
-          <button
-            type="button"
-            className="mapToolbarSearchRecovery"
-            onClick={() => onQueryChange("")}
-          >
-            Clear search
-          </button>
+          <span className="mapToolbarSearchActions">
+            {searchProps ? (
+              <button type="button" className="mapToolbarSearchRecovery" onClick={openSearchList}>
+                Search all places
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="mapToolbarSearchRecovery"
+              onClick={() => onQueryChange("")}
+            >
+              Clear search
+            </button>
+          </span>
         </div>
       ) : null}
 

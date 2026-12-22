@@ -300,3 +300,39 @@ describe("the Round page's active Round key", () => {
     expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBeNull();
   });
 });
+
+it("does not say that a pub has no prices when the Round could not read them", async () => {
+  const at = new Date().toISOString();
+  requests.round.mockImplementation(async () => Response.json({
+    round: { id: "round-1", code: "BCDFGH", title: "Test Round", createdByHandle: "account-a", createdAt: at, closedAt: null },
+    members: [{ handle: "account-a", joinedAt: at }],
+    stops: [{ id: "stop-1", venueId: VENUE, venueName: "The Test Pub", addedByHandle: "account-a", createdAt: at }],
+    spends: [],
+    viewerMemberHandle: "account-a",
+  }));
+  const accountFetch = vi.mocked(fetch).getMockImplementation()!;
+  let pub = () => new Response(null, { status: 503 });
+  vi.mocked(fetch).mockImplementation(async (input, init) =>
+    String(input).includes(`/api/venue/${VENUE}`) ? pub() : accountFetch(input, init));
+  const press = async (label: string) => {
+    const button = [...container.querySelectorAll("button")].find((item) => item.textContent?.trim() === label);
+    expect(button, label).toBeDefined();
+    button!.focus();
+    await act(async () => button!.click());
+  };
+  await act(async () => {
+    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+      createElement(RoundPageClient, { params })));
+  });
+  await press("Put this round on the mat");
+  await press("Itemise drinks");
+  expect(container.querySelectorAll("[role=alert]")).toHaveLength(1);
+  expect(container.querySelector("[role=alert]")?.textContent).toContain("We couldn't check known prices here.");
+  expect(container.textContent).not.toContain("No known prices here");
+
+  pub = () => new Response(null, { status: 404 });
+  await press("Retry");
+  expect(container.querySelector("[role=alert]")).toBeNull();
+  expect(container.textContent).toContain("No known prices here");
+  expect(document.activeElement?.className).toBe("roundItems");
+});

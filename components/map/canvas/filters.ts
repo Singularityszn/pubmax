@@ -153,6 +153,20 @@ function pinIconSizeExpr(scale: PinIconSizeScale): maplibregl.ExpressionSpecific
 // reuse the exact same zoom-driven outputs rather than re-declaring them.
 export const PIN_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = pinIconSizeExpr(1);
 
+const NO_PRICE = 999;
+
+/**
+ * Of two pins on one whole-number `level`, the one that shows the lower price
+ * keeps its place. The price adds less than 1, so it never crosses a level. A
+ * pin that shows no price goes last on its level.
+ */
+function cheaperFirstExpr(
+  level: maplibregl.ExpressionSpecification,
+  shownGbp: maplibregl.ExpressionSpecification,
+): maplibregl.ExpressionSpecification {
+  return ["+", level, ["/", ["min", ["coalesce", shownGbp, NO_PRICE], NO_PRICE], 1000]];
+}
+
 /**
  * pubs-point `symbol-sort-key` — placement priority now that pins collide
  * instead of overlapping. MapLibre places the LOWEST sort key first, and a
@@ -160,7 +174,7 @@ export const PIN_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = pinIconSiz
  * survive a crowded street: the selected pin, then story pins (a band/crawl is
  * telling you about them), then pins carrying a real price, then the rest.
  * An estimate goes after every recorded price, story or not, because it shares
- * the pill layer with them. Ties fall back to MapLibre's own ordering.
+ * the pill layer with them. Two pins on one level go by `cheaperFirstExpr`.
  */
 export function pinSortKeyExpr(selectedId: string): maplibregl.ExpressionSpecification {
   const unselected: maplibregl.ExpressionSpecification = [
@@ -173,9 +187,16 @@ export function pinSortKeyExpr(selectedId: string): maplibregl.ExpressionSpecifi
     2,
     4,
   ];
-  if (!selectedId) return unselected;
-  return ["case", ["==", ["get", "id"], selectedId], 0, unselected];
+  const ranked = cheaperFirstExpr(unselected, ["coalesce", ["get", "figureGbp"], ["get", "estimateGbp"]]);
+  if (!selectedId) return ranked;
+  return ["case", ["==", ["get", "id"], selectedId], 0, ranked];
 }
+
+/** The same order for the UK base pins: a sourced price, then an estimate, then a bare pub. */
+export const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = cheaperFirstExpr(
+  ["case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2],
+  ["coalesce", ["get", "listedPriceGbp"], ["case", ["has", "estimateLabel"], ["get", "estimatePrice"], NO_PRICE]],
+);
 
 // The zoom at/above which a priced pin prints its figure (`priceLabel`) under
 // the glyph. Deliberately ABOVE PIN_MIN_ZOOM (12) and above CLUSTER_MAX_ZOOM

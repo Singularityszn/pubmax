@@ -202,7 +202,7 @@ describe("the card", () => {
   const pick = {
     id: "venue-abc",
     name: "The Harp",
-    borough: "Westminster",
+    borough: "Westminster", lat: 51.5, lng: -0.1,
     priceGbp: 4.8,
     publisher: "Pint Prices",
     observedAt: "2026-10-02",

@@ -11,7 +11,7 @@ const CARDS: NearMeCard[] = [
   {
     id: "venue-a",
     name: "The First Pint",
-    borough: "Westminster",
+    borough: "Westminster", lat: 51.5, lng: -0.1,
     cheapestPrice: 3.25,
     distanceKm: 0.2,
     walkMinutes: 3,
@@ -19,7 +19,7 @@ const CARDS: NearMeCard[] = [
   {
     id: "venue-b",
     name: "The Second Pint",
-    borough: "Camden",
+    borough: "Camden", lat: 51.5, lng: -0.1,
     cheapestPrice: 4.5,
     distanceKm: 0.4,
     walkMinutes: 5,

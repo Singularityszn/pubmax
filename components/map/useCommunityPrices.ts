@@ -42,6 +42,7 @@ import type { PriceSubmitFailureReason } from "@/lib/analyticsEvents";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { photoFitMessage } from "@/lib/attachPhotos";
 import { postCommunityContribution } from "@/lib/communityContributionClient";
 import { readAwardedPricePoints } from "@/lib/pintDropReceipt";
 import {
@@ -161,8 +162,8 @@ export type CommunityPricesState = {
   provisionalBaseVenueIds: ReadonlySet<string>;
   /** Read unseen IDs among these on-screen base pubs. */
   loadProvisionalBaseVenues: (venueIds: readonly string[]) => void;
-  /** Fetch the community prices on record for one venue (fail-soft, once per id). */
-  loadVenue: (venueId: string) => void;
+  /** Fetch the community prices on record for one venue (fail-soft, once per id unless `again`). */
+  loadVenue: (venueId: string, again?: boolean) => void;
   /**
    * Where each per-venue read got to. A sheet may only say a pub has nothing
    * logged once its own read ANSWERED: before that the honest line is that we
@@ -265,6 +266,7 @@ function readMapCandidate(value: unknown): CommunityPriceMapCandidate | undefine
   return {
     priceGbp: candidate.priceGbp,
     submittedAt: candidate.submittedAt,
+    ...(candidate.accountVerified === true ? { accountVerified: true as const } : {}),
     corroborations:
       typeof candidate.corroborations === "number" && Number.isFinite(candidate.corroborations)
         ? Math.max(1, Math.floor(candidate.corroborations))
@@ -644,10 +646,10 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
   }, []);
 
   const loadVenue = useCallback(
-    (venueId: string) => {
-      if (!venueId || loaded.current.has(venueId)) return;
+    (venueId: string, again = false) => {
+      if (!venueId || (!again && loaded.current.has(venueId))) return;
       loaded.current.add(venueId);
-      markVenueRead(venueId, "loading");
+      if (!again) markVenueRead(venueId, "loading");
       void (async () => {
         try {
           const res = await fetch(`/api/price-submit?venueId=${encodeURIComponent(venueId)}`);
@@ -1126,13 +1128,10 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           confirmationOutcome: parseConfirmationOutcome(data?.confirmationOutcome),
           pointsEarned: readAwardedPricePoints(data?.pointsEarned),
         };
-      } catch {
+      } catch (error) {
         rollback();
-        return {
-          ok: false,
-          error: "No signal for that one. Try again in a moment.",
-          reason: "offline",
-        };
+        const line = photoFitMessage(error, "No signal for that one. Try again in a moment.");
+        return { ok: false, error: line, reason: "offline" };
       } finally {
         setSubmitting(false);
       }

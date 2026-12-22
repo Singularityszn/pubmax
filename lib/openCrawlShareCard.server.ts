@@ -8,6 +8,7 @@ import {
   type OpenCrawlShareCard,
   type OpenCrawlShareSpendBand,
 } from "@/lib/openCrawlShareCard";
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { oldestPintRead } from "@/lib/drinks";
 import {
   stillTrueListedPint,
@@ -215,6 +216,7 @@ async function loadOpenCrawl(
       hostHandle: source.hostHandle,
       startsAt: source.startsAt,
       meetingPubName: meetingPoint.name,
+      meetingPubClosure: crawlMeetingClosure(source.meetingVenueId, source.startsAt),
       area: shareArea(cityId, meetingPoint),
       placesLeft: placesLeft(source),
       spendBand: shareSpendBand(prices),

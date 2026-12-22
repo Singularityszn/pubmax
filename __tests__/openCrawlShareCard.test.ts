@@ -73,6 +73,9 @@ describe("open crawl link preview words", () => {
     expect(
       openCrawlShareDescription({ ...CARD, area: null, placesLeft: null, spendBand: null }),
     ).toBe("Thu 12 Nov, 19:00. Meet at The Blue Posts.");
+    expect(
+      openCrawlShareDescription({ ...CARD, meetingPubClosure: "Permanently closed", area: null, placesLeft: null, spendBand: null }),
+    ).toBe("Thu 12 Nov, 19:00. The Blue Posts is permanently closed.");
   });
 
   it("says near for a pub in the outer band and Full at the cap", () => {

@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sources = vi.hoisted(() => ({ pubs: vi.fn(), drops: vi.fn(), community: vi.fn(), bundle: vi.fn(), aliases: vi.fn(), owner: vi.fn(), updates: vi.fn() }));
+const sources = vi.hoisted(() => ({ pubs: vi.fn(), logged: vi.fn(), bundle: vi.fn(), aliases: vi.fn(), owner: vi.fn(), updates: vi.fn() }));
 vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: sources.pubs }));
-vi.mock("@/lib/pintDropsStore", () => ({ pintDropsStore: () => ({ publicPricedVenueIds: sources.drops }) }));
-vi.mock("@/lib/communityPriceStore", () => ({ communityPriceStore: () => ({ publicPricedVenueIds: sources.community }) }));
+vi.mock("@/lib/loggedPintPresence.server", () => ({ readLoggedPintVenueIds: sources.logged }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: sources.bundle }));
 vi.mock("@/lib/venueAliases", () => ({ loadVenueAliasResolver: sources.aliases }));
 vi.mock("@/lib/publicPricePresence.server", () => ({ readPublicPricePresence: sources.owner }));
@@ -13,10 +12,9 @@ import { readPublicBasePricePresence } from "@/lib/publicBasePricePresence.serve
 beforeEach(() => {
   vi.resetAllMocks();
   sources.pubs.mockResolvedValue(new Map([["venue-uk-n1", { status: "ready", pub: { id: "venue-uk-n1", curatedVenueId: "", name: "Test", address: "", lat: 53, lng: -2 } }]]));
-  sources.drops.mockResolvedValue(new Set());
-  sources.community.mockResolvedValue(new Set());
+  sources.logged.mockResolvedValue(new Set());
   sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map() });
-  sources.aliases.mockResolvedValue({ status: "ready", storedIds: (id: string) => [id] });
+  sources.aliases.mockResolvedValue({ status: "ready", canonical: (id: string) => id, storedIds: (id: string) => [id] });
   sources.owner.mockResolvedValue({});
   sources.updates.mockResolvedValue({ drink: [], food: [] });
 });
@@ -26,13 +24,13 @@ describe("base pub price presence", () => {
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "absent" });
   });
   it("keeps an unread source unknown", async () => {
-    sources.community.mockRejectedValue(new Error("unavailable"));
+    sources.logged.mockRejectedValue(new Error("unavailable"));
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "unknown" });
   });
-  it("keeps an unavailable menu read unknown and honours a known community price", async () => {
+  it("keeps an unavailable menu read unknown and honours a known logged price", async () => {
     sources.updates.mockResolvedValue(null);
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "unknown" });
-    sources.community.mockResolvedValue(new Set(["venue-uk-n1"]));
+    sources.logged.mockResolvedValue(new Set(["venue-uk-n1"]));
     expect(await readPublicBasePricePresence(["venue-uk-n1"])).toEqual({ "venue-uk-n1": "present" });
   });
   it("treats an estimate or a wine row as no pint price, and a recorded pint as present", async () => {

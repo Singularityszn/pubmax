@@ -9,7 +9,7 @@ import {
 } from "@/lib/planRouteEvidence.server";
 import {
   loadWetherspoonsDirectoryPubs,
-  matchWetherspoonsDirectoryPub,
+  wetherspoonsDirectoryMatcher,
 } from "@/lib/wetherspoonsMatch.server";
 
 const ICE_WHARF = {
@@ -52,7 +52,7 @@ describe("canonical Plan evidence adapters", () => {
   it("uses the matched opening row's observation and keeps it a weekly schedule", async () => {
     // The stamp is DERIVED from the directory row the venue joins, so a
     // directory refresh moves this expectation with it instead of breaking it.
-    const directoryRow = matchWetherspoonsDirectoryPub(ICE_WHARF, await loadWetherspoonsDirectoryPubs());
+    const directoryRow = wetherspoonsDirectoryMatcher(await loadWetherspoonsDirectoryPubs())(ICE_WHARF);
     expect(directoryRow).not.toBeNull();
     const schedules = await planOpeningSchedulesForVenues([ICE_WHARF]);
     expect(schedules.get(ICE_WHARF.id)).toMatchObject({

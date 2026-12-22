@@ -13,6 +13,7 @@ import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import { isCrewId } from "@/lib/socialCrewsUi";
 import { CardShell, OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
+import { closedPubLine } from "@/lib/verifiedClosedPubs";
 
 // The Social Crews notice at /privacy#crews owns the public disclosure contract.
 // A crew that is not open, or a read that cannot run, gets a plain PUBMAXX poster.
@@ -72,6 +73,7 @@ function Poster() {
 
 function Card({ card }: { card: OpenCrawlShareCard }) {
   const title = clampOgText(card.title, 60, "A night out", OG_TEXT);
+  const meetingPub = clampOgText(card.meetingPubName, 44, "the first pub", OG_TEXT);
   const host = clampOgText(displayHandle(card.hostHandle), 32, "@host", OG_TEXT);
   const day = openCrawlShareDay(card.startsAt) ?? "Date to be confirmed";
   const time = openCrawlShareTime(card.startsAt);
@@ -114,7 +116,7 @@ function Card({ card }: { card: OpenCrawlShareCard }) {
           {area ? ` · ${clampOgText(area, 40, "", OG_TEXT)}` : ""}
         </div>
         <div style={{ display: "flex", color: OG.ink, fontSize: 30, marginTop: 22 }}>
-          Meet at {clampOgText(card.meetingPubName, 44, "the first pub", OG_TEXT)}
+          {card.meetingPubClosure ? closedPubLine(meetingPub, card.meetingPubClosure) : `Meet at ${meetingPub}`}
         </div>
         <div style={{ display: "flex", marginTop: 30 }}>
           <Fact label="When" value={time ? `${day}, ${time}` : day} />

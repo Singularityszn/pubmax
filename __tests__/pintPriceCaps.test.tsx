@@ -169,7 +169,7 @@ describe("every cap control prints the cap the map applies", () => {
   });
 
   async function owners(): Promise<Array<[string, number]>> {
-    const { seedCrawlState } = await import("@/lib/crawlUrl");
+    const { seedCrawlState } = await import("@/lib/crawlSeed");
     const { validateMobileMapFilters } = await import("@/lib/mobileShell");
     const { desktopHandoffMoves } = await import("@/lib/onboardingFlow");
     return [

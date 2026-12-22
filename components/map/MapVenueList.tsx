@@ -11,6 +11,7 @@ import { Chip } from "@/components/ui/chip";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import type { CheaperNowSignals } from "@/lib/cheaperNow";
+import { basePubsWithinPintCap } from "@/lib/mapDrinkList";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 import type {
   MapVenueListModel,
@@ -212,33 +213,36 @@ export default function MapVenueList({
   if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
   const page = pageState.sort === sortMode ? pageState.page : 0;
   const visibleUkBaseModel = useMemo(() => {
-    if (model.drinkList || model.nonPintLens) return EMPTY_UK_BASE_MODEL;
-    if (!phone || !open || !model.rows.length || !ukBaseModel.rows.length) return ukBaseModel;
+    const cap = model.pintCapPence ?? null;
+    if ((model.drinkList && cap === null) || model.nonPintLens) return EMPTY_UK_BASE_MODEL;
+    const priced = cap === null ? ukBaseModel.rows : basePubsWithinPintCap(ukBaseModel.rows, cap);
     // A curated pin can arrive one frame before its linked base pin retires.
-    const listed = new Set(model.rows.map((row) => row.id));
-    const rows = ukBaseModel.rows.filter(({ pub }) => !listed.has(pub.curatedVenueId));
+    const listed = new Set(phone && open ? model.rows.map((row) => row.id) : []);
+    const rows = listed.size ? priced.filter(({ pub }) => !listed.has(pub.curatedVenueId)) : priced;
     const hidden = ukBaseModel.rows.length - rows.length;
     if (!hidden) return ukBaseModel;
     return { ...ukBaseModel, rows, total: ukBaseModel.total - hidden, shown: rows.length };
-  }, [model.drinkList, model.nonPintLens, model.rows, open, phone, ukBaseModel]);
+  }, [model.drinkList, model.nonPintLens, model.pintCapPence, model.rows, open, phone, ukBaseModel]);
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
   const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
+  const pintCapped = model.pintCapPence != null;
+  const onePintList = pintCapped || model.uncappedPints === true;
   const liveOrderedRows = useMemo(() => {
-    if (!model.uncappedPints) return null;
+    if (!onePintList) return null;
     const entries = [
       ...model.rows.map((row) => ({ kind: "venue" as const, row, rank: row.rankGbp ?? null })),
       ...visibleUkBaseModel.rows.map((row) => ({ kind: "base" as const, row, rank: row.rankGbp ?? null })),
       ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
     ];
     return entries.sort((a, b) => {
-      if (sortMode === "cheapest") {
+      if (pintCapped || sortMode === "cheapest") {
         if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
         if (a.rank !== null) return -1;
         if (b.rank !== null) return 1;
       }
       return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
     });
-  }, [model.uncappedPints, model.rows, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
+  }, [model.rows, onePintList, pintCapped, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
   const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const [pointerOnRows, setPointerOnRows] = useState(false);
   const [pressedRow, setPressedRow] = useState<{ target: EventTarget; touch: boolean } | null>(null);
@@ -261,15 +265,15 @@ export default function MapVenueList({
   }, [pressedRow]);
   const automaticFocus = useRef(false);
   const groupsRef = useRef<HTMLDivElement>(null);
-  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
+  const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints, pintCap: model.pintCapPence }), [sortMode, page, filterState, open, model.uncappedPints, model.pintCapPence]);
   const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
   const { displayed: pointerView, release: releaseRows } = useMapSplitListPointerHold({
     current: currentView, pointerInside: pointerOnRows || pressedRow !== null || keyboardInRows,
-    loaded: loaded && open && model.uncappedPints === true, releaseKey: holdKey,
+    loaded: loaded && open && onePintList, releaseKey: holdKey,
   });
   const { displayed, release: releaseInspection } = useMapSplitListInspectionHold({
     current: pointerView,
-    detailOpen: open && !phone && detailOpen && !!map && !!model.uncappedPints,
+    detailOpen: open && !phone && detailOpen && !!map && onePintList,
     map,
     releaseKey: holdKey,
     scrollRef: groupsRef,
@@ -383,6 +387,8 @@ export default function MapVenueList({
   const emptyMessage =
     venueDataFailed && onRetryVenueData && total === 0
       ? VENUE_LIST_READ_FAILED.line
+      // The UK layer's pubs count here, so nothing is settled while they load.
+      : pintCapped && ukBaseStatus !== "ready" ? defaultEmptyMessage
       : model.emptyMessage ?? defaultEmptyMessage;
 
   const resetList = (keepPointer = false) => {
