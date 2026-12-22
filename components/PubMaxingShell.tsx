@@ -12,6 +12,7 @@ import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { readOfferVenueIds } from "@/lib/offerVenueIds";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -44,6 +45,7 @@ if (typeof window !== "undefined") {
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
     if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
+    void readOfferVenueIds();
     // A phone pin opens a price preview first. A press can prepare the full sheet.
     // PubMap warms the phone shell and the preview price: from here they would carry its modules again.
     if (!opensOnPhoneMap()) void loadVenueSheet().catch(() => {});

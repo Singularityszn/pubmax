@@ -11,3 +11,10 @@ if (ground && process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && !earlyVenu
 }
 await writeFile("data/generated/london_map_opening.json", JSON.stringify(data));
 console.log("Prepared %d opening pubs for the London map.", earlyVenues.length);
+
+// The map reads this after its pins, to learn which pubs have a drink deal.
+const { publishedOffers } = await import("../lib/publishedOffers.ts");
+const { untimedDealVenueIds } = await import("../lib/branchSpecialOffers.ts");
+const offerIds = [...new Set([...publishedOffers.map((offer) => offer.venueId), ...untimedDealVenueIds])];
+await writeFile("public/data/offer_venue_ids.json", JSON.stringify(offerIds));
+console.log("Listed %d pubs with a drink deal.", offerIds.length);
