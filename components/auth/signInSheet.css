@@ -70,10 +70,11 @@
   margin: var(--space-6) 0 var(--space-2);
   color: var(--color-text);
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
+  font-size: min(var(--text-3xl), 13vw);
   font-weight: 740;
   line-height: var(--leading-tight);
   letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 

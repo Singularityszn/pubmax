@@ -94,6 +94,9 @@ export const REGENERATED_LANES = [
       /^scripts\/build_uk_place_index\.mjs$/,
       /^scripts\/build_uk_pub_search_index\.mjs$/,
       /^scripts\/lib\/ukBaseGrid\.mjs$/,
+      // The overview leaves out the pint of a pub on either closure list.
+      /^data\/confirmed_pub_closures\.json$/,
+      /^data\/places_verification\/closed_pubs\.json$/,
       /^data\/osm\/uk\/.+/,
       /^public\/data\/venues_slim\.json$/,
       /^public\/data\/cities\/[^/]+\/venues_slim\.json$/,

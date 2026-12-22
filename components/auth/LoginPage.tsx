@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from "react";
-import { LoginPageFooter, useLoginHead } from "./LoginPageFraming";
+import { LoginAskShown, LoginPageFooter, ProviderSlot, useLoginHead } from "./LoginPageFraming";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
@@ -47,8 +47,10 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
+  loginPageDoorIntent,
   loginPageGate,
   loginPageHasSessionHint,
+  loginPageTitle,
 } from "@/lib/loginPageFraming";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
@@ -61,7 +63,8 @@ const DOORS: Record<
   {
     tab: string;
     title: string;
-    emailLabel: string;
+    lead?: string;
+    emailLabel?: string;
     emailCta: string;
     legalLead: string;
   }
@@ -76,7 +79,7 @@ const DOORS: Record<
   signup: {
     tab: "New here",
     title: "Make an account",
-    emailLabel: "Create your account with email",
+    lead: "Keep pubs, plan with your mates, log prices and earn points.",
     emailCta: "Email me a sign-up link",
     legalLead: "By creating an account you agree to the",
   },
@@ -453,6 +456,7 @@ export default function LoginPage({
   from = null,
   addAccount = false,
   sessionHint = false,
+  emailFirst,
 }: {
   initialIntent?: ArrivalIntent;
   from?: string | null;
@@ -469,6 +473,8 @@ export default function LoginPage({
    * without a hint gets the email door in the first HTML.
    */
   sessionHint?: boolean;
+  /** The iOS app, where Apple's rule can remove every provider after the read. */
+  emailFirst?: boolean;
 } = {}): React.JSX.Element {
   const {
     user,
@@ -528,7 +534,9 @@ export default function LoginPage({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [cancelAuthAttempt]);
 
-  const door = DOORS[intent];
+  const returning = Boolean(welcomeBack) && !useDifferentAccount;
+  const shownIntent = loginPageDoorIntent(intent, returning);
+  const door = DOORS[shownIntent];
   /**
    * Where a completed sign-in lands. A SIGN-UP always finishes on the claim
    * surface, so an add link (/add/<handle>?auto=1) has to ride WITH it: the
@@ -553,6 +561,7 @@ export default function LoginPage({
     const url = new URL(window.location.href);
     url.searchParams.set(ARRIVAL_INTENT_PARAM, next);
     window.history.replaceState(window.history.state, "", url.toString());
+    document.title = document.title.replace(/^[^|]+(?= \|)/, loginPageTitle(next));
   }, []);
 
   /**
@@ -654,7 +663,6 @@ export default function LoginPage({
   // they did not ask. The skeleton, card and form split lives in the framing
   // leaf.
   const sessionHinted = useLoginSessionHint(sessionHint);
-  const returning = Boolean(welcomeBack) && !useDifferentAccount;
   const { adding, showSignedIn, headSessionKnown, showSkeleton, showForm } =
     loginPageGate({
       sessionKnown: !loading,
@@ -677,7 +685,7 @@ export default function LoginPage({
     adding,
     signedIn: Boolean(user),
     returning,
-    intent,
+    intent: shownIntent,
     door,
   });
   const showWelcomeBack = shouldShowWelcomeBack({
@@ -706,6 +714,24 @@ export default function LoginPage({
   if (configured && !loading && supabaseAuthState === "unavailable" && (!user || adding)) {
     return <SignInUnavailable signedIn={Boolean(user)} from={from} />;
   }
+
+  const providersFirst = intent === "signup" && !emailFirst;
+  const providers = (
+    <ProviderSlot
+      resolved={socialProvidersResolved}
+      buttons={(
+        <SocialSignInButtons
+          availability={socialProviders}
+          disabled={busy !== null}
+          onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
+          onApple={() => onProviderSignIn("apple", signInWithApple)}
+          onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
+          fullLabels
+        />
+      )}
+    />
+  );
+  const [above, below] = providersFirst ? [providers, null] : [null, providers];
 
   return (
     <main id="main" className="loginPage">
@@ -752,14 +778,16 @@ export default function LoginPage({
         {showForm ? (
           <section ref={formRegion} className="loginPageForm" aria-label="Sign-in options">
             <PlanLoginShown from={from} />
+            <LoginAskShown from={from} adding={adding} />
             <DoorSwitch intent={intent} onChoose={chooseDoor} />
             <div className="authOptions">
+              {above}
               {configured ? (
                 <>
                   <MagicLinkForm
                     key={intent}
                     disabled={busy !== null}
-                    hasSocialProviders={hasSocialAuthProviders(socialProviders)}
+                    hasSocialProviders={providersFirst && hasSocialAuthProviders(socialProviders)}
                     signInWithEmail={sendLink}
                     cancelAuthAttempt={cancelAuthAttempt}
                     label={door.emailLabel}
@@ -780,27 +808,7 @@ export default function LoginPage({
                   ) : null}
                 </>
               ) : null}
-              {/* Below the email door, so providers arriving after the read
-                  (or never arriving) cannot move the field the reader is in. */}
-              {!socialProvidersResolved ? (
-                <div className="authProviders" aria-hidden="true">
-                  <span className="authSignIn loginPageSkeletonProvider">
-                    <span className="authProviderMark" />
-                  </span>
-                  <span className="authSignIn loginPageSkeletonProvider">
-                    <span className="authProviderMark" />
-                  </span>
-                </div>
-              ) : configured || clerkSessionAvailable ? (
-                <SocialSignInButtons
-                  availability={socialProviders}
-                  disabled={busy !== null}
-                  onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
-                  onApple={() => onProviderSignIn("apple", signInWithApple)}
-                  onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
-                  fullLabels
-                />
-              ) : null}
+              {below}
             </div>
             {error ? (
               <p className="authError loginPageError" role="alert">

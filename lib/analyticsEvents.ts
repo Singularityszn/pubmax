@@ -21,6 +21,7 @@ import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import { RSVP_STATUSES } from "@/lib/planInvite";
 import { REACTION_KEYS } from "@/lib/reactions";
 import type { DrinkCategory } from "@/lib/drinks";
+import { isSignInAsk } from "@/lib/signInAsk";
 
 const STREET_ROUND_ACTIONS = [
   "visible", "pub", "directions", "compare", "pick",
@@ -109,7 +110,8 @@ export const ANALYTICS_EVENTS = {
   pub_visit_save_requested: ["account"],
   pub_visit_saved: ["resumed"],
   social_account_connected: ["provider", "connectionType"],
-  // Auth events carry only the provider enum. No account, contact, handle, area or response data.
+  // Auth events carry only a closed enum. No account, contact, handle, area, pub or response data.
+  sign_in_ask_shown: ["signInAsk"],
   sign_in_initiated: ["provider"],
   user_signed_up: [],
   user_signed_in: [],
@@ -836,10 +838,10 @@ function isUuidLike(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
-
 /** Per-prop-key validators that replace the generic enum check for that key. */
 const CUSTOM_PROP_VALIDATORS: Partial<Record<string, (value: unknown) => value is string | number | boolean>> = {
   inviteId: isUuidLike,
+  signInAsk: isSignInAsk,
   roundAction: (v): v is StreetRoundAction => typeof v === "string" && includesValue(STREET_ROUND_ACTIONS, v),
   demandArea: (v): v is string => typeof v === "string" && PINT_INDEX_AREA_CODES.includes(v),
   pinBand: (v): v is string => typeof v === "string" && ["cheap", "average", "expensive", "unknown"].includes(v),
@@ -868,9 +870,7 @@ function isAllowedLandingCtaProp(
  * Community-price funnel strictness. `category` used to share its key name
  * with `pub_pal_memory_changed`, whose vocabulary was a different closed set,
  * which is why the check is scoped to these three events rather than to the
- * key. That event is gone for want of an emitter and the scoping stays: a
- * check keyed on the KEY would quietly widen the next event to borrow the
- * name, which is the mistake this shape exists to prevent.
+ * key. A check keyed on the KEY would widen the next event to borrow the name.
  */
 function isAllowedSoftDrinksWaterProp(
   name: AnalyticsEventName,

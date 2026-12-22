@@ -19,7 +19,7 @@ import {
   straightLineForStops,
   POUR_LANES,
   POUR_MIN_PENCE,
-  POUR_PREVIEW_SIZE,
+  pickPourPreview,
   type PourDrinkRow,
   type PourLane,
   type PourLaneId,
@@ -87,7 +87,7 @@ export default function DesktopPourHero({
     [lane.boroughMinPence],
   );
   const displayRows = useMemo(
-    () => matchingRows.slice(0, POUR_PREVIEW_SIZE),
+    () => pickPourPreview(matchingRows),
     [matchingRows],
   );
   const rulerTicks = useMemo(() => {

@@ -173,7 +173,10 @@ export default function MapOpeningPreview({
     return () => {
       mountedPreviews -= 1;
       window.setTimeout(() => {
-        if (mountedPreviews === 0) standDown();
+        if (mountedPreviews > 0) return;
+        standDown();
+        // The next map opens inside the app, on any link (public/theme-init.js).
+        document.documentElement.dataset.mapSearch = "off";
       }, 0);
     };
   }, []);

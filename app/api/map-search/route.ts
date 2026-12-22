@@ -11,6 +11,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { answerOpeningSearch, openingLinkedPub, type OpeningSearchAnswer } from "@/lib/openingSearchAnswer.server";
+import { trimTypedSearch } from "@/lib/textSlug";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -31,10 +32,11 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
-    const q = raw.trim().slice(0, MAX_Q);
+    const typed = raw.trim().slice(0, MAX_Q);
+    const q = trimTypedSearch(typed) || typed;
     const beerId = url.searchParams.get("beer");
     const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
-    if (!beerId && !linkedPub && q.length < 2) {
+    if (!beerId && !linkedPub && typed.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -47,8 +49,8 @@ export async function GET(request: Request): Promise<Response> {
 
     if (beerId) {
       // The menus are large, so a name search never loads them.
-      const { shippedBeerPrices } = await import("@/lib/listedBeerPrices.server");
-      const prices = await shippedBeerPrices(beerId);
+      const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
+      const prices = await listedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
       return Response.json({ prices }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }

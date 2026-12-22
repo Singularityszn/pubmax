@@ -34,8 +34,8 @@ import NearOnboardingChip, { NEAR_ONBOARDING_CHIP_LABEL } from "@/components/nea
 import FirstRunOnboardingGate from "@/components/onboarding/FirstRunOnboardingGate";
 import { hasSeenTour, markTourSeen } from "@/lib/firstRunTour";
 
-// The primary plans a night. The quiet links leave pub and price discovery to
-// the map or the deliberate nearby request.
+// The primary opens the map. The quiet links are the deliberate nearby request
+// and Plan.
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -85,8 +85,8 @@ describe("the landing hero's planning and discovery doors", () => {
     }));
     await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
 
-    expect(container.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
-    expect(container.querySelector('.screenSecondary a[href="/map"]')?.textContent).toBe("Open the map");
+    expect(container.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/map");
+    expect(container.querySelector('.screenSecondary a[href="/plan"]')?.textContent).toBe("Plan a night");
     expect(nearHref()).toBe("/near?locate=1");
     expect(query).not.toHaveBeenCalled();
     expect(getCurrentPosition).not.toHaveBeenCalled();

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   LOGIN_FIRST_TIME_TITLE,
+  loginPageDoorIntent,
   loginPageGate,
   loginPageHasSessionHint,
   loginPageHeadCopy,
@@ -23,7 +24,7 @@ describe("login page framing", () => {
         sessionKnown: false,
         adding: false,
         signedIn: false,
-        saveVenueName: "The Lamb",
+        pubName: "The Lamb",
         returning: false,
         intent: "signin",
         door: SIGNIN_DOOR,
@@ -191,15 +192,16 @@ describe("login page framing", () => {
     expect(loginPageHasSessionHint()).toBe(false);
   });
 
-  it("keeps Welcome back for a returning resume", () => {
+  it.each(["signin", "signup"] as const)("keeps Welcome back for a returning resume from the %s door", (tapped) => {
+    const intent = loginPageDoorIntent(tapped, true);
     expect(
       loginPageHeadCopy({
         sessionKnown: true,
         adding: false,
         signedIn: false,
         returning: true,
-        intent: "signin",
-        door: SIGNIN_DOOR,
+        intent,
+        door: { signin: SIGNIN_DOOR, signup: SIGNUP_DOOR }[intent],
       }),
     ).toEqual(SIGNIN_DOOR);
   });

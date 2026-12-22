@@ -2543,9 +2543,9 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    A member reads the whole night before the route: the first stop's photo,
    when it starts, the plan's name, the crew and three ways onward. It fits a
    390 by 844 phone with the site nav above it. While it stands, the page head
-   steps aside: it paints the same "Send to the crew" in coral, and a screen
-   spends coral once. A non-member never gets the card, so the head and the
-   privacy preview stay exactly as they were. */
+   steps aside: both lead with a coral action, and a screen spends coral once.
+   A non-member never gets the card, so they keep the head, which speaks to
+   someone outside the crew, and the privacy preview. */
 .planPage:has(.planCard) .planDetailScreen { display: none; }
 .planPage:has(.planCard[data-tonight="pending"], .planCard[data-tonight="on"]) .nightCrawl__enter--hold { display: flex; }
 .planPage:not(:has(.planCard, .planSavedCopy)) .nightCrawl__enter { display: none; }

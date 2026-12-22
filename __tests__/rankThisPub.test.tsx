@@ -262,7 +262,7 @@ describe("RankThisPub", () => {
     session.phase = "signed-out";
     session.userId = null;
     await render();
-    expect(signInDoor()?.getAttribute("href")).toBe("/login?mode=signin&from=%2Fpubs%2Fseven-stars");
+    expect(signInDoor()?.getAttribute("href")).toBe("/login?mode=signin&from=%2Fpubs%2Fseven-stars%23rank");
     expect(rankButton()).toBeNull();
   });
 

@@ -1,17 +1,15 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-import { BEERS } from "@/lib/beers";
-import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
+import { readBeerPints } from "@/lib/listedBeerPrices.server";
 import { LISTED_BEER_PRICES_FILE } from "@/lib/listedBeerPricesFile.mjs";
+import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 
 async function main() {
-  const prices = Object.fromEntries(await Promise.all(
-    BEERS.map(async ({ id }) => [id, await listedBeerPrices(id)] as const),
-  ));
-  if (!prices.guinness?.length) throw new Error("No listed Guinness prices were found");
+  const pubs = await readBeerPints(await loadPintPriceLandingVenuesOrThrow());
+  if (pubs.length === 0) throw new Error("No listed beer prices were found");
   await mkdir(dirname(LISTED_BEER_PRICES_FILE), { recursive: true });
-  await writeFile(LISTED_BEER_PRICES_FILE, JSON.stringify(prices));
+  await writeFile(LISTED_BEER_PRICES_FILE, JSON.stringify(pubs));
 }
 
 void main();

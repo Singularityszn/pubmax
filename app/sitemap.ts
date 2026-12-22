@@ -25,6 +25,7 @@ import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
@@ -329,9 +330,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // UK city pages and their beer pages, from the loader the routes prerender
-  // from, each dated by its newest listed price.
-  for (const { city, drinks } of cityPages.values()) {
+  // UK city pages and their beer pages, then the UK town pages, from the
+  // loaders the routes prerender from, each dated by its newest listed price.
+  const townPages = [...(await loadTownPages()).values()].map(({ town }) => ({ city: town, drinks: [] }));
+  for (const { city, drinks } of [...cityPages.values(), ...townPages]) {
     const pages = [
       { path: cityLandingRoute(city.citySlug), newestAt: city.newestAt, priority: 0.7 },
       ...drinks.map((drink) => ({ path: cityDrinkLandingRoute(drink), newestAt: drink.newestAt, priority: 0.6 })),
