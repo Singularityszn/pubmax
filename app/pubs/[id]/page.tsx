@@ -8,7 +8,7 @@ import { cache, Suspense } from "react";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
-import NearbyPubs, { nearbyPubs, pubGuides, SearchPageLinks } from "./NearbyPubs";
+import NearbyPubs, { nearbyPubs, pubGuides } from "./NearbyPubs";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -73,6 +73,7 @@ import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
+import SearchPageLinks from "./SearchPageLinks";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
@@ -164,10 +165,10 @@ async function readForRobot(read: Promise<ShownPintRead>) {
   return HTML_LIMITED_BOTS.test((await headers()).get("user-agent") ?? "") ? read : null;
 }
 
-const shownBasePint = cache((pub: UkBasePub) => withinWait(
-  Promise.all([readVenuePintDisplays([slimBasePub(pub)], { heldLogs: true }), readBasePubLog(pub)])
-    .then(([pints, logged]) => ({ pint: pints.get(pub.id) ?? null, logged })),
-));
+function shownBasePint(pub: UkBasePub) {
+  return withinWait(Promise.all([readVenuePintDisplays([slimBasePub(pub)], { heldLogs: true }), readBasePubLog(pub)])
+    .then(([pints, logged]) => ({ pint: pints.get(pub.id) ?? null, logged })));
+}
 
 function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
   return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
@@ -252,7 +253,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
   const priceLink = pubPriceLink(prices);
   const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
-  const shown = shownBasePint(pub);
+  const shown = basePint(pub);
   const finished = await readForRobot(shown);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
@@ -372,6 +373,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
 }
 
 const basePubPrices = cache(ukPriceBundleRowsFor);
+const basePint = cache(shownBasePint);
 
 async function searchPage(id: string) {
   return (await searchPubPages().catch((error) => {
@@ -388,7 +390,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     title: `${pub.name}, ${area} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
   };
-  const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), readForRobot(shownBasePint(pub))]);
+  const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), readForRobot(basePint(pub))]);
   const shown = read?.answered ? read.pint : null;
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);

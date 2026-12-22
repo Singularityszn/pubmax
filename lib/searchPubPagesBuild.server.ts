@@ -115,13 +115,14 @@ function withNearby(pubs: readonly SearchablePub[]): SearchPubPage[] {
     .sort((a, b) => a.metres - b.metres || a.id.localeCompare(b.id))
     .slice(0, NEARBY_PUBS)]));
   return pubs.map((pub) => {
-    const { lat: _lat, lng: _lng, ...page } = pub;
-    const own = nearest.get(pub.id)!;
-    const back = pubs.flatMap(({ id, name }) => {
-      const first = nearest.get(id)![0];
-      return first?.id === pub.id && !own.some((other) => other.id === id) ? [{ id, name, metres: first.metres }] : [];
+    const { id, name, address, town, borough, pint, choices, lastModified } = pub;
+    const own = nearest.get(id)!;
+    const back = pubs.flatMap((other) => {
+      const first = nearest.get(other.id)![0];
+      return first?.id === id && !own.some((shown) => shown.id === other.id)
+        ? [{ id: other.id, name: other.name, metres: first.metres }] : [];
     });
-    return { ...page, nearby: [...own, ...back].sort((a, b) => a.metres - b.metres) };
+    return { id, name, address, town, borough, pint, choices, lastModified, nearby: [...own, ...back].sort((a, b) => a.metres - b.metres) };
   });
 }
 
