@@ -77,6 +77,10 @@ describe("POST /api/pint-drops and the pub's price", () => {
     ["a half", { measure: "half", drink: "Lager" }],
     ["a cider", { drink: "Strongbow" }],
     ["a wine", { drink: "House red" }],
+    ["a no-alcohol beer", { drink: "Estrella Galicia Zero" }],
+    ["a cup of tea", { drink: "Tea" }],
+    ["a baby Guinness", { drink: "Baby Guinness" }],
+    ["a log at a closed pub", { venueId: "venue-1fabngq" }],
     ["a log for friends", { visibility: "friends" }],
     ["a family memory", { visibility: "legacy" }],
   ])("keeps %s out of the pub's price", async (_name, fields) => {
@@ -86,10 +90,20 @@ describe("POST /api/pint-drops and the pub's price", () => {
     expect(await readCommunityPrices(PUB)).toEqual([]);
   });
 
-  it("keeps the handle of an anonymous log back", async () => {
-    expect((await log({ visibility: "anonymous" })).status).toBe(201);
-    expect(await readCommunityPrices(PUB)).toHaveLength(1);
-    expect(await memoryCommunityPriceStore.listLeaderboardContributions()).toMatchObject({ records: [] });
+  it("gives an anonymous log no price that its author's public price could name", async () => {
+    expect((await log()).status).toBe(201);
+    const before = await readCommunityPrices(PUB);
+    const credited = await memoryCommunityPriceStore.listLeaderboardContributions();
+    vi.useFakeTimers({ now: Date.now() + 2 * 86_400_000, toFake: ["Date"] });
+    try {
+      const answer = await log({ visibility: "anonymous", priceGbp: "5.20" });
+      expect(answer.status).toBe(201);
+      expect(await answer.json()).not.toHaveProperty("communityPriceSaved");
+      expect(await readCommunityPrices(PUB)).toEqual(before);
+      expect(await memoryCommunityPriceStore.listLeaderboardContributions()).toEqual(credited);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the Pint Drop when the price fails, says so, and a retry completes it", async () => {
