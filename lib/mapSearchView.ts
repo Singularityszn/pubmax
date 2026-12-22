@@ -1,6 +1,7 @@
 import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
+import { nightAreasNamed, type NightArea } from "@/lib/nightAreas";
 import { normalizeSearchText } from "@/lib/textSlug";
 import type { Venue } from "@/lib/venues";
 
@@ -23,8 +24,7 @@ const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
 // Words that say how a drink is served, not where.
 const SERVE_WORDS = new Set(["a", "of", "pint", "pints", "glass", "cheap", "cheapest"]);
 
-// "cheapest guinness in soho": the words before the place are the question.
-const QUESTION_IN_PLACE = /^(.*\b(?:cheap|cheapest|pint|pints)\b.*?)\s+(?:in|near|around)\s+(.+)$/;
+const PLACE_JOIN = /^(?:in|near|around)\s+/;
 const PINT_WORDS = new Set(["cheap", "cheapest", "pint", "pints"]);
 
 const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
@@ -40,6 +40,8 @@ export type MapSearchView = {
   beer: Beer | null;
   /** "cheapest pint": a price question that names no drink. */
   anyPint: boolean;
+  /** The night areas a pint question is about. A pub's position puts it in one, never its name. */
+  areas: readonly NightArea[];
   /** "under £N": a price must be strictly below this. */
   underGbp: number | null;
 };
@@ -49,12 +51,9 @@ export function readMapSearchView(query: string): MapSearchView {
   const under = UNDER_PRICE.exec(normalised);
   const cap = under ? Number(under[1]) : null;
   const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
-  const inPlace = QUESTION_IN_PLACE.exec(text);
-  if (inPlace) {
-    const question = readMapSearchView(inPlace[1]!);
-    if (!question.nameText) return { ...question, text, nameText: inPlace[2]!, underGbp: cap !== null && cap > 0 ? cap : null };
-  }
   const words = text ? text.split(" ") : [];
+  const placed = placeQuestion(words);
+  if (placed) return { ...placed, text, underGbp: cap !== null && cap > 0 ? cap : null };
   const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word)).join(" "));
   const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
   const namesNothing = beer !== null || words.every((word) => SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word));
@@ -65,9 +64,25 @@ export function readMapSearchView(query: string): MapSearchView {
     nameText: namesNothing ? "" : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
     drink: beer ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : pint,
     beer,
+    areas: [],
     anyPint: pint !== null && !drinkWord && !beer,
     underGbp: cap !== null && cap > 0 ? cap : null,
   };
+}
+
+/** "cheapest guinness in soho" and "cheap pint camden": a pint question, then the place it is about. */
+function placeQuestion(words: string[]): MapSearchView | null {
+  for (let split = 1; split < words.length; split += 1) {
+    const asked = words.slice(0, split);
+    if (!asked.some((word) => PINT_WORDS.has(word))) continue;
+    const rest = words.slice(split).join(" ");
+    const nameText = rest.replace(PLACE_JOIN, "");
+    const areas = nightAreasNamed(nameText);
+    if (areas.length === 0 && nameText === rest) continue;
+    const question = readMapSearchView(asked.join(" "));
+    if (!question.nameText) return { ...question, nameText, areas };
+  }
+  return null;
 }
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */

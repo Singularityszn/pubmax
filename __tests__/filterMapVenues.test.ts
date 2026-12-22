@@ -140,6 +140,14 @@ describe("filterMapVenues", () => {
     expect(result).toHaveLength(0);
   });
 
+  it("answers a pint question about an area by position, not by name", () => {
+    const inSoho = slimPin({ id: "in-soho", latitude: 51.5136, longitude: -0.1365 });
+    const namedSoho = slimPin({ id: "named-soho", name: "Soho Tavern", filterHints: { ...defined(slimPin().filterHints), searchText: "soho tavern" } });
+    const hits = (query: string) => filterMapVenues([inSoho, namedSoho], { ...initialFilters, query }, () => false).map(({ id }) => id);
+    expect(hits("cheapest pint in soho")).toEqual(["in-soho"]);
+    expect(hits("soho")).toEqual(["named-soho"]);
+  });
+
   it("reads a drink word or a price cap as a view, never as a name that empties the map", () => {
     const ale = slimPin({ id: "ale", name: "The Ale House", filterHints: { ...slimPin().filterHints!, searchText: "the ale house" } });
     const hits = (query: string) => filterMapVenues([slimPin(), ale], { ...initialFilters, query }, () => false).map((venue) => venue.id);

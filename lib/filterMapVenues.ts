@@ -2,6 +2,7 @@
 // filters whose evidence exists only after detail hydrates.
 
 import type { PintCapSignals } from "@/lib/comparableVenuePint";
+import { haversineKm } from "@/lib/haversine";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { anyAccessibilityFilterActive } from "@/lib/venueAccessibility";
 import { filterVenues, initialFilters, type Filters, type Venue } from "@/lib/venues";
@@ -45,6 +46,10 @@ export function filterMapVenues(
   // then the words without the drink, so "wine soho" finds Soho.
   const search = readMapSearchView(filters.query);
   if (!search.nameText) return run("");
+  if (search.areas.length > 0) {
+    return run("").filter((venue) => search.areas.some(({ centre, radiusKm }) =>
+      haversineKm([venue.longitude, venue.latitude], [centre.lng, centre.lat]) <= radiusKm));
+  }
   const whole = run(search.text);
   if (search.nameText === search.text) return whole;
   const kept = new Set(whole.map((venue) => venue.id));

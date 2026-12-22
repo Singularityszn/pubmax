@@ -31,6 +31,8 @@ describe("readMapSearchView", () => {
     expect(readMapSearchView("Cheapest pint in Soho under £6")).toMatchObject({ nameText: "soho", drink: "beer", anyPint: true, underGbp: 6 });
     expect(readMapSearchView("cheapest guinness in soho")).toMatchObject({ nameText: "soho", beer: { id: "guinness" }, anyPint: false });
     expect(readMapSearchView("cheapest wine near camden")).toMatchObject({ nameText: "camden", drink: "wine", anyPint: false });
+    expect(readMapSearchView("cheap pint camden").areas.map((area) => area.name)).toEqual(["Camden"]);
+    expect(readMapSearchView("cheapest pint in nowhere")).toMatchObject({ nameText: "nowhere", areas: [] });
     expect(["The Pint Shop", "a"].map((query) => readMapSearchView(query).anyPint)).toEqual([false, false]);
   });
 
