@@ -1,6 +1,8 @@
 (function () {
   if (location.pathname !== "/map") return;
 
+  const priceClass = () => document.querySelector(".mapOpeningPints .price-plaque")?.className ?? "price-plaque";
+
   // A pub link opens on London for several seconds before the app can show the
   // pub. This card names the pub and its pint until the app opens its sheet.
   async function showLinkedPub(id) {
@@ -19,7 +21,7 @@
     link.append(name);
     if (pub.price) {
       const price = document.createElement("strong");
-      price.className = "price-plaque";
+      price.className = priceClass();
       price.textContent = pub.price;
       link.append(price);
     }
@@ -50,8 +52,6 @@
     let timer;
     let active;
 
-    const priceClass = root.querySelector(".mapOpeningPints .price-plaque")?.className ?? "price-plaque";
-
     function showMatches(matches, heading) {
       const rows = matches.map((match) => {
         const row = document.createElement("li");
@@ -68,7 +68,7 @@
         link.append(name);
         if (match.price) {
           const price = document.createElement("strong");
-          price.className = priceClass;
+          price.className = priceClass();
           price.textContent = match.price;
           link.append(price);
         }
