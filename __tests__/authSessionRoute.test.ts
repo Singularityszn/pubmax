@@ -110,7 +110,7 @@ describe("POST persist", () => {
     expect(setCookie).toContain(`${AUTH_RESUME_COOKIE}=`);
     expect(setCookie.toLowerCase()).toContain("httponly");
     expect(setCookie).toContain("SameSite=Lax");
-    expect(setCookie).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
+    expect(setCookie).toContain(`Max-Age=${400 * 24 * 60 * 60}`);
     expect(setCookie).toContain("Path=/");
     expect(setCookie).toContain("Secure");
     expect(setCookie).not.toMatch(/\bDomain=/i);
