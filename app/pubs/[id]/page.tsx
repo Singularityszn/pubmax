@@ -171,6 +171,12 @@ async function observedPint(shown: Promise<ShownPintRead>, recorded: number | nu
   return read.answered && read.pint && !read.pint.estimated ? read.pint.priceGbp : recorded;
 }
 
+/** The listed pint, or null where the finished page shows a different price. */
+function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null, finished: ShownPintRead | null): Pint | null {
+  const shown = finished?.answered ? finished.pint : null;
+  return !shown || shown.priceGbp === listed?.priceGbp ? listed : null;
+}
+
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
@@ -330,7 +336,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   ).slice(0, 2);
 
   const summary = [`${location}.`];
-  if (pint && day && (!shown || shown.priceGbp === pint.priceGbp)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  if (pint && day && listedPintShown(pint, read)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -508,7 +514,7 @@ async function renderPub(venue: Venue) {
   return (
     <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
-      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
+      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner pubPage__inner--venue">

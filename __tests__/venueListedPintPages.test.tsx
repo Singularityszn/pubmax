@@ -90,6 +90,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
     expect(before.description).toContain("Listed pint £4.19");
+    expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
     try {
       const after = await pubPage(PRICED);
@@ -101,6 +102,8 @@ describe("the pint price on a pub page is the price on the map", () => {
       const robot = await pubPage(PRICED, "Googlebot/2.1");
       expect(robot.prices).toEqual(["£5.55"]);
       expect(robot.description).not.toContain("£");
+      expect(robot.schema).toContain("BarOrPub");
+      expect(robot.schema).not.toMatch(/price|offer/i);
     } finally {
       __resetPintDrops();
     }
