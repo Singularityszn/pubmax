@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { setImmediate } from "node:timers/promises";
 
 import { listedBeerPintRow } from "@/lib/beerPintServing";
@@ -7,6 +9,7 @@ import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.serv
 import { findDrinkBrandLandingBrand } from "@/lib/drinkBrandLanding";
 import { haystackMatchesBrand } from "@/lib/drinkBrands";
 import type { Drink } from "@/lib/drinks";
+import { LISTED_BEER_PRICES_FILE } from "@/lib/listedBeerPricesFile.mjs";
 import { listedMenuPint } from "@/lib/listedMenuPint";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
@@ -66,6 +69,23 @@ function pubPints(venues: Venue[]): Promise<PubPints[]> {
     if (menus === entry) menus = null;
   });
   return pubs;
+}
+
+let shipped: Promise<Record<string, ListedBeerPrice[]> | null> | undefined;
+
+/**
+ * The answers the build worked out. Reading every menu took a new server 5 s.
+ * A development server reads the menus, so an edited price shows at once.
+ */
+export async function shippedBeerPrices(beerId: string): Promise<ListedBeerPrice[] | null> {
+  if (process.env.NODE_ENV === "production") {
+    shipped ??= readFile(join(/* turbopackIgnore: true */ process.cwd(), LISTED_BEER_PRICES_FILE), "utf8")
+      .then((text) => JSON.parse(text) as Record<string, ListedBeerPrice[]>)
+      .catch(() => null);
+    const prices = (await shipped)?.[beerId];
+    if (prices) return prices;
+  }
+  return listedBeerPrices(beerId);
 }
 
 /** Every London pub's price for one beer, from the menu its own page prints. Null for a beer we do not know. */

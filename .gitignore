@@ -49,6 +49,7 @@ public/vendor/maplibre/
 public/vendor/elevenlabs/
 data/generated/venue_detail_index.json
 data/generated/venue_details.jsonl
+data/generated/listed_beer_prices.json
 data/generated/london_map_opening.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
