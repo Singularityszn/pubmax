@@ -3,11 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cheapestPintFreshness", () => ({ recentCheapestPintPrice: () => () => true }));
 vi.mock("@/lib/priceRowEligibility.mjs", () => ({ isLivePintPriceRow: () => true, isLivePintBundleRow: () => true }));
-vi.mock("@/lib/ukPriceBundle", () => ({ parseUkPriceBundleRows: () => [
+const bundleRows = vi.hoisted(() => [
   { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T10:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 5 },
   { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 8 },
   { category: "wine", venueId: "venue-1fabngq", standing: "listed", name: "Closed Pub", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 1 },
-], authoritativeBundleRows: (rows: unknown[]) => rows }));
+]);
+vi.mock("@/lib/ukPriceBundle", () => ({ authoritativeBundleRows: (rows: unknown[]) => rows }));
+vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: async () => ({
+  status: "ready", byVenue: Map.groupBy(bundleRows, (row) => row.venueId),
+}) }));
 vi.mock("node:fs/promises", () => ({
   readFile: async (file: string) => {
     if (file.endsWith("venues_slim.json")) return JSON.stringify({ rows: [...Array.from({ length: 20 }, (_, i) => ({ id: `venue-${i}`, name: `Pub ${i}`, borough: "Camden", lat: i, lng: i })), { id: "venue-1fabngq", name: "Closed Pub", borough: "Camden", lat: 21, lng: 21 }] });
