@@ -7,6 +7,7 @@ import { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoic
 import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanWasCleared, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
+import { ownerIsAway } from "@/lib/planOwnerHold";
 import { showTabPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -14,7 +15,9 @@ const no = () => false;
 
 /** Whose Plan this page may show, as accounts come and go while it is open. */
 export function useTabPlanAccount() {
-  const accountGeneration = usePlanAccountGeneration(deviceAccountOwner(safeLocalStorage()));
+  const owner = deviceAccountOwner(safeLocalStorage());
+  // The Plan here is a visitor's while the owner is away, so the owner's name never stands in for the visitor.
+  const accountGeneration = usePlanAccountGeneration(owner && ownerIsAway(safeLocalStorage(), owner) ? null : owner);
   useLayoutEffect(() => {
     if (accountGeneration > 0) dropPlanRequestFromAddress();
   }, [accountGeneration]);
