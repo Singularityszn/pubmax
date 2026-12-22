@@ -3995,13 +3995,14 @@ function PlanComposerForm({
       askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       meetName={stops[0]?.venueName ?? null}
-      saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
+      saveDisabled={!canPersist || lockBusy} needsPub={stops.length === 0} isSaving={submitting}
+      saveNote={error ? <PlanComposerErrorNotice message={error} />
+        : canPersist && lockHint === PLAN_START_TIME_HINT ? <p id="plan-lock-hint" className="planComposer__lockHint">{lockHint}</p> : null}
       notice={<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>} details={fieldsBlock}
       perHead={perHead}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}
-        {error ? <PlanComposerErrorNotice message={error} /> : null}
       </>}
     >
       <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
