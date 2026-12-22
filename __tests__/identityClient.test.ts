@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { addLinkAwareDestination } from "@/lib/addLink";
 import { priceAlertSignInReturnTo } from "@/lib/priceAlertIntent";
 import { DEVICE_IDENTITY_CHANGED_EVENT } from "@/lib/deviceAccountIdentity";
 import {
@@ -194,6 +195,23 @@ describe("post-callback handle claim routing", () => {
     const destination = await claim(door);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
     expect(await claim(`${door}&wantToVisit=second`)).toBe("/u/you");
+  });
+
+  it.each(["rank", "board"])("returns a new account to the #%s part of the pub page", async (section) => {
+    const door = `/pubs/venue-11wwbzz#${section}`;
+    const claim = (url: string) => handleClaimRouteAfterSignIn(
+      SESSION, url, storageWith(new Map()), requestAnswering(null),
+    );
+    const destination = await claim(door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+    expect(addLinkAwareDestination("signup", door, "/u/you")).toBe(destination);
+    for (const other of [`${door}x`, "/pubs/venue-11wwbzz#invite=secret", `/pubs/venue-11wwbzz?x=1#${section}`, `/map#${section}`]) {
+      expect(await claim(other)).toBeNull();
+    }
+    for (const forged of [`//evil.example${door}`, `https://evil.example${door}`, `/pubs/../evil#${section}`, `/pubs/a/b#${section}`, `/pubs/a\\b#${section}`, `${door}\n`]) {
+      expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(forged)}`)).toBeNull();
+    }
   });
 
   it("returns a new account to the selected pub and explicit alert area", async () => {

@@ -46,6 +46,16 @@ test.describe("profile saved venues after a full reload", () => {
     await page.waitForURL(/\/login\?/);
     expect(new URL(page.url()).searchParams.get("from")).toContain(`${pub}?wantToVisit=`);
     expect(rows).toHaveLength(0);
+    // The ask opens over the pub page and names the pub. The full page keeps the name.
+    const ask = `Keep ${COMMUNITY_SHEET_FIXTURE_VENUE_NAME} for later`;
+    const sheet = page.getByRole("dialog", { name: ask, exact: true });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Not now", exact: true }).click();
+    await expect(page).toHaveURL(pub);
+    await bookmark.click();
+    await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
+    await expect(page.getByRole("heading", { name: ask, level: 1, exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Sign in", exact: true }).click();
     await page.route("**/api/auth/handle-password", (route) => route.fulfill({ json: {
       status: "signed_in", session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken },
     } }));

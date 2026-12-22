@@ -4,6 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { prerenderToNodeStream } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 vi.mock("server-only", () => ({}));
 const reader = vi.hoisted(() => ({ userAgent: "" }));
