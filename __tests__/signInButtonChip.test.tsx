@@ -9,6 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignInButton from "@/components/auth/SignInButton";
+import { preloadSignedInAccountControl } from "./helpers/signedInAccountControl";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
@@ -56,10 +57,7 @@ async function mountChip(): Promise<HTMLButtonElement> {
   return trigger;
 }
 
-// The signed-in control is its own part. Hold it loaded so a render settles it.
-beforeAll(async () => {
-  await import("@/components/auth/SignedInAccountControl");
-});
+beforeAll(preloadSignedInAccountControl);
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

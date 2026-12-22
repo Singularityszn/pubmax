@@ -7,7 +7,7 @@
 
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import type { RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 
 import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
 import AccountMenu from "@/components/auth/AccountMenu";
@@ -77,6 +77,8 @@ export type SignedInAccountControlProps = {
   busy: boolean;
   error: string | null;
   onSignOut: (scope?: SignOutScope) => void;
+  /** Called once the control is drawn, so SignInButton can return focus to it. */
+  onReady?: () => void;
 };
 
 export default function SignedInAccountControl({
@@ -92,6 +94,7 @@ export default function SignedInAccountControl({
   busy,
   error,
   onSignOut,
+  onReady,
 }: SignedInAccountControlProps): React.JSX.Element | null {
   const { user, handle: accountHandle, clerkIntegrationConfigured, switchAccount } = useAuth();
   // ONE live read of the remembered-account lane on the page. The card derives
@@ -105,6 +108,7 @@ export default function SignedInAccountControl({
   // the handle it is about, so a switch cannot leave the previous account's face
   // above the new account's @handle.
   const card = usePublicProfileCard(accountHandle);
+  useLayoutEffect(() => { onReady?.(); }, [onReady]);
 
   if (!user) return null;
   const clerkSessionAvailable = isClerkProductSessionAvailable(user, clerkIntegrationConfigured);

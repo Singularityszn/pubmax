@@ -2,13 +2,13 @@
 // email with one Sign out button beside it told a person nothing about who
 // PUBMAXX thinks they are, and offered nowhere to go.
 
-import { createElement, createRef } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountMenu from "@/components/auth/AccountMenu";
 import SignInButton from "@/components/auth/SignInButton";
-import SignedInAccountControl from "@/components/auth/SignedInAccountControl";
+import { signedInControl } from "./helpers/signedInAccountControl";
 
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
@@ -21,15 +21,6 @@ afterEach(() => {
   authState.current = {};
 });
 
-// The signed-in control as SignInButton draws it with a closed, idle menu.
-function signedInControl(compact = true) {
-  return createElement(SignedInAccountControl, {
-    compact, clientHydrated: false, menuId: "account-menu", menuOpen: false,
-    onToggleMenu: () => {}, onCloseMenu: () => {},
-    rootRef: createRef<HTMLDivElement>(), menuRef: createRef<HTMLDivElement>(), triggerRef: createRef<HTMLButtonElement>(),
-    busy: false, error: null, onSignOut: () => {},
-  });
-}
 
 const session = {
   loading: false,

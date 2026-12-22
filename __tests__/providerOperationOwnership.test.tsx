@@ -5,6 +5,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import LoginPage from "@/components/auth/LoginPage";
 import SignInButton from "@/components/auth/SignInButton";
+import { preloadSignedInAccountControl } from "./helpers/signedInAccountControl";
 import { AuthContext, type AuthContextValue } from "@/components/auth/authContext";
 import { readProviderAccountRevision, readProviderAccountSignal, setProviderIdentity } from "@/lib/authProviderRevision";
 import { accountComposerAuth } from "@/lib/accountBoundFetch";
@@ -85,10 +86,7 @@ function transition(user: User | null) {
   setProviderIdentity("supabase", user?.id ?? null);
   updateAccount(user);
 }
-// The signed-in control is its own part. Hold it loaded so a render settles it.
-beforeAll(async () => {
-  await import("@/components/auth/SignedInAccountControl");
-});
+beforeAll(preloadSignedInAccountControl);
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

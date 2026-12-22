@@ -18,10 +18,12 @@
 // ──────────────────────────────────────────────────────────────────────────
 
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { LogIn } from "lucide-react";
+import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { LogIn, RotateCw } from "lucide-react";
 
 import { useAuth, type SignOutScope } from "@/components/auth/authContext";
+import type { SignedInAccountControlProps } from "@/components/auth/SignedInAccountControl";
+import { lazyPanel, PARENT_SUSPENSE } from "@/components/map/lazyPanel";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { readProviderAccountSignal, providerHasAnswered } from "@/lib/authProviderRevision";
@@ -36,10 +38,42 @@ import {
   authMenuFocusBoundary,
 } from "@/lib/authFocus";
 
-// A part that cannot load (a page opened without signal) stays on the neutral
-// placeholder below rather than replacing the page with an error.
-const SignedInAccountControl = lazy(() =>
-  import("@/components/auth/SignedInAccountControl").catch(() => ({ default: () => null })),
+const ACCOUNT_CONTROL_CHUNK_RELOAD_KEY = "pubmax:account-control-chunk-reload";
+
+// A signed-in person whose account part did not arrive keeps an Account
+// control in the same slot, never a sign-in invitation. Its tap fetches the
+// part again, and a second failure reloads the page (lazyPanel).
+function AccountControlRetry({ compact, rootRef, triggerRef, onReady, retry }: SignedInAccountControlProps & { retry: () => void }) {
+  useLayoutEffect(() => { onReady?.(); }, [onReady]);
+  const trigger = (
+    <button
+      type="button"
+      ref={triggerRef}
+      className="authCompactTrigger"
+      onClick={retry}
+      aria-label="Account options did not load. Try again"
+    >
+      <span className="authCompactIcon" aria-hidden="true"><RotateCw size={16} /></span>
+      <span className="authCompactLabel"><span>Account</span></span>
+    </button>
+  );
+  return (
+    <div
+      className={compact ? "authUser authUserNav authUserNavAccount" : "authUser"}
+      ref={rootRef}
+      data-auth-configured="true"
+      data-auth-resolved="true"
+    >
+      {compact ? <div className="authCompact">{trigger}</div> : trigger}
+    </div>
+  );
+}
+
+const SignedInAccountControl = lazyPanel<SignedInAccountControlProps>(
+  () => import("@/components/auth/SignedInAccountControl"),
+  (props, retry) => <AccountControlRetry {...props} retry={retry} />,
+  PARENT_SUSPENSE,
+  ACCOUNT_CONTROL_CHUNK_RELOAD_KEY,
 );
 
 /** Phone band: full-page /login instead of the nav popover. */
@@ -147,7 +181,18 @@ export default function SignInButton({
     };
   }, []);
   const [error, setError] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // A popover belongs to the account it was opened for. When a sign-in or a
+  // sign-out swaps the account under it, it is closed, so neither menu opens
+  // by itself.
+  const accountKey = user?.id ?? null;
+  const [openFor, setOpenFor] = useState<{ account: string | null } | null>(null);
+  const menuOpen = openFor !== null && openFor.account === accountKey;
+  const setMenuOpen = useCallback((next: boolean | ((open: boolean) => boolean)) => {
+    setOpenFor((previous) => {
+      const open = previous !== null && previous.account === accountKey;
+      return (typeof next === "function" ? next(open) : next) ? { account: accountKey } : null;
+    });
+  }, [accountKey]);
   const [phoneLogin, setPhoneLogin] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -228,7 +273,7 @@ export default function SignInButton({
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, setMenuOpen]);
 
   // Initial focus: move into the popover (first provider button) the moment
   // it opens, so keyboard/AT users land somewhere useful instead of on an
@@ -253,6 +298,32 @@ export default function SignInButton({
     }
     wasOpenRef.current = menuOpen;
   }, [menuOpen]);
+
+  // The signed-in and signed-out controls are different nodes, so the swap
+  // removes the focused one. When focus was on this control and nothing else
+  // took it, it moves to the control that replaced it.
+  const focusInside = useRef(false);
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      focusInside.current = Boolean(rootRef.current && event.target instanceof Node && rootRef.current.contains(event.target));
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (!event.relatedTarget && event.target instanceof Node && event.target.isConnected) focusInside.current = false;
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+  const restoreFocus = useCallback(() => {
+    if (!focusInside.current) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    triggerRef.current?.focus();
+  }, []);
+  useLayoutEffect(() => { restoreFocus(); }, [accountKey, restoreFocus]);
 
   const onProviderSignIn = useCallback(async (
     provider: "google" | "apple" | "microsoft",
@@ -313,7 +384,7 @@ export default function SignInButton({
         }
       }
     },
-    [signOut],
+    [setMenuOpen, signOut],
   );
 
   if (!configured && !clerkSessionAvailable) {
@@ -348,6 +419,7 @@ export default function SignInButton({
           busy={busy !== null}
           error={error}
           onSignOut={(scope) => void onSignOut(scope)}
+          onReady={restoreFocus}
         />
       </Suspense>
     );

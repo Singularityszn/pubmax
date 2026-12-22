@@ -1,10 +1,10 @@
-import { createElement, createRef } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import SignInButton from "@/components/auth/SignInButton";
-import SignedInAccountControl from "@/components/auth/SignedInAccountControl";
+import { signedInControl } from "./helpers/signedInAccountControl";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 
 const authState = vi.hoisted(() => ({
@@ -156,15 +156,6 @@ describe("signed-out sign-in surface", () => {
   });
 });
 
-// The signed-in control as SignInButton draws it with a closed, idle menu.
-function signedInControl(compact = true) {
-  return createElement(SignedInAccountControl, {
-    compact, clientHydrated: false, menuId: "account-menu", menuOpen: false,
-    onToggleMenu: () => {}, onCloseMenu: () => {},
-    rootRef: createRef<HTMLDivElement>(), menuRef: createRef<HTMLDivElement>(), triggerRef: createRef<HTMLButtonElement>(),
-    busy: false, error: null, onSignOut: () => {},
-  });
-}
 
 describe("signed-in account surface", () => {
   it("hides Clerk controls when a publishable key exists without the server key", () => {
