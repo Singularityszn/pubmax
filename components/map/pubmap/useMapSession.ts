@@ -2,13 +2,16 @@
 
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import { warmMapEngine } from "@/lib/mapEngineWarm";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { type SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { type Venue } from "@/lib/venues";
-import { writePreferredCity } from "@/lib/cityPreference";
+import { readPreferredCity, writePreferredCity } from "@/lib/cityPreference";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
+import { readMapChosenArea } from "@/lib/mapChosenArea";
+import { openingPlaceFor } from "@/lib/mapOpeningPlace";
 import { openingLocationCancellationAfterAttempt } from "@/lib/slimShards";
-import { getCity, pointInCityBounds, type CityId } from "@/lib/cities";
+import { DEFAULT_CITY_ID, getCity, type CityId } from "@/lib/cities";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import { type ZonePintIndex } from "@/lib/zones";
 import { useCityStoryCatalog } from "@/components/map/useCityStoryCatalog";
@@ -115,14 +118,17 @@ export function useMapSession(
     cityDisplayName: city.displayName,
   });
   const searchParams = useSearchParams();
+  const router = useRouter();
   useEffect(() => {
     markPubmaxTiming("pubmax:map-chunk-ready");
     warmMapEngine();
   }, []);
   // Deep-link /map/<city> (and CitySwitcher arrivals) stick as the Map/Drop
   // preference so the next tab tap does not bounce back to London.
+  // A first open of the default map is nobody's choice of London, so it saves none.
+  const [savedCity] = useState(readPreferredCity);
   useEffect(() => {
-    writePreferredCity(cityId);
+    if (cityId !== DEFAULT_CITY_ID || readPreferredCity()) writePreferredCity(cityId);
   }, [cityId]);
   // Seed the crawl from the shareable URL (falls back to defaults / honors
   // ?style=heritage from the landing page). Lazy useState keeps this off effects
@@ -189,13 +195,19 @@ export function useMapSession(
     }).then((location) => {
       if (cancelled) return;
       if (location) latchMapReaderLocationWatch();
-      if (
-        location &&
-        !openingLocationCancelledRef.current &&
-        pointInCityBounds(location.lat, location.lng, city)
-      ) {
+      const chosenArea = readMapChosenArea();
+      const place = location && !openingLocationCancelledRef.current
+        ? openingPlaceFor({
+            cityId, location, savedCity,
+            placeChosen: Boolean(readPlanningIntent()) || (chosenArea !== null && chosenArea.kind !== "near-me"),
+          })
+        : null;
+      if (place === "here") {
         invalidatePrivateCamera();
         setGrantedOpeningLocation(location);
+      } else if (place && !window.location.search) {
+        // This map keeps loading, so a page that fails to open leaves no dead end.
+        router.replace<string>(cityAwareMapPath(place));
       }
       setOpeningLocationPromptActive(false);
       setOpeningLocationResolved(true);
@@ -203,7 +215,7 @@ export function useMapSession(
     return () => {
       cancelled = true;
     };
-  }, [city, invalidatePrivateCamera, shouldResolveOpeningLocation]);
+  }, [cityId, invalidatePrivateCamera, router, savedCity, shouldResolveOpeningLocation]);
   // Everything this arrival already knows, read once. Every field below is a
   // lazy `useState` initialiser: taken on mount and ignored on every later
   // render, so one memoised read is the same answer seven separate optional
