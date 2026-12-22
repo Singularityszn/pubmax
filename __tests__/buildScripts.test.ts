@@ -122,6 +122,7 @@ describe("build scripts", () => {
     tempDirs.push(root);
     const steps = [
       "prepare:maplibre-worker",
+      "build:uk-price-index",
       "build:places-enrichment",
       "build:slim",
       "build:nonbeer-listed-index",
@@ -155,7 +156,7 @@ describe("build scripts", () => {
     if (result.error) throw result.error;
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n")).toEqual(
-      [...steps, "next build"],
+      [...steps, "build:uk-price-index", "--check", "next build"],
     );
   });
 

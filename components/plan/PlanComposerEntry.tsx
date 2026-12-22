@@ -2,13 +2,38 @@
 
 import { lazy, Suspense, type ComponentProps } from "react";
 
-import { PlanOpening } from "@/components/plan/PlanPubReturn";
+import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
+import { useClientReady } from "@/lib/useClientReady";
 
-const Composer = lazy(() => import("./PlanComposer"));
+/** Settles once the page has loaded, or at the reader's first touch, key or focus. */
+function composerWanted(): Promise<void> {
+  if (document.readyState === "complete") return Promise.resolve();
+  return new Promise((resolve) => {
+    const listening = new AbortController();
+    const want = () => { listening.abort(); resolve(); };
+    // Not in the capture phase, where every image and stylesheet reports its own load.
+    window.addEventListener("load", want, { signal: listening.signal });
+    for (const type of ["pointerdown", "keydown", "focusin"]) {
+      window.addEventListener(type, want, { capture: true, signal: listening.signal });
+    }
+  });
+}
+
+// `next/dynamic` would preload this code with the document. `React.lazy` does not,
+// and it leaves the styles out too, so app/plan/page.tsx imports them.
+const Composer = lazy(async () => {
+  if (typeof window !== "undefined") await composerWanted();
+  return import("./PlanComposer");
+});
+
+/** The document paints this just before the form it carries, so a clean visit sees no opening line there. */
+function ComposerWait() {
+  return useClientReady() ? <PlanOpening /> : <PlanPaintedHold />;
+}
 
 export default function PlanComposerEntry(props: ComponentProps<typeof Composer>) {
   return (
-    <Suspense fallback={<PlanOpening />}>
+    <Suspense fallback={<ComposerWait />}>
       <Composer {...props} />
     </Suspense>
   );

@@ -425,6 +425,52 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
   });
 
+  describe("a tap before hydration", () => {
+    async function tapThenHydrate(between: () => void = () => undefined, told = false) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      for (const storage of [window.localStorage, window.sessionStorage]) storage.clear();
+      const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
+      vi.stubGlobal("fetch", fetchMock);
+      host = document.createElement("div");
+      host.innerHTML = renderToString(createElement(PlanComposer));
+      document.body.append(host);
+      runEarlyProbe();
+      new Function(host.querySelector("#plan-early-failed + script")!.textContent!)();
+      openEarlySuggestions();
+      typeInto(field(), "Quiet in Clapham for 4");
+      button("Plan it").click();
+      button("Plan it").click();
+      expect(button("Plan it").getAttribute("aria-busy")).toBe("true");
+      expect(host.querySelector<HTMLElement>("#plan-early-busy")!.hidden).toBe(false);
+      between();
+      expect(host.querySelector<HTMLElement>("#plan-early-failed")!.hidden).toBe(!told);
+      vi.useRealTimers();
+      await act(async () => {
+        root = hydrateRoot(host!, createElement(PlanComposer));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(host.querySelector("[data-plan-early], #plan-early-failed")).toBeNull();
+      if (told) expect(field().value).toBe("Quiet in Clapham for 4");
+      return fetchMock.mock.calls.filter(([url]) => String(url) === "/api/plans/generate");
+    }
+
+    it("sends the plan once", async () => {
+      const sent = await tapThenHydrate();
+      expect(sent.map(([, init]) => String(init?.body))).toEqual([expect.stringContaining("Quiet in Clapham for 4")]);
+    });
+
+    it.each([
+      ["the words change", () => typeInto(field(), "Quiet in Clapham for 5"), false],
+      ["the page is left", () => { window.dispatchEvent(new Event("pagehide")); }, false],
+      ["the account changes", () => window.localStorage.setItem("pubmax_account_owner", "account-b"), false],
+      ["the phone goes offline", () => { window.dispatchEvent(new Event("offline")); }, true],
+      ["the planner never arrives", () => { vi.advanceTimersByTime(10_000); }, true],
+    ])("sends nothing when %s in between", async (_, between, told) => {
+      expect(await tapThenHydrate(between, told)).toHaveLength(0);
+    });
+  });
+
   it("shows the priced starter after opening suggestions and plans its words on an empty field", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     // The case above left its request on this device; a first visit holds none.
@@ -530,6 +576,22 @@ describe("PlanComposer's hydration remount", () => {
 
   afterEach(() => {
     window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps a crawl name typed before hydration", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    host = document.createElement("main");
+    host.innerHTML = renderToString(createElement(PlanComposer));
+    document.body.append(host);
+    const painted = host.querySelector<HTMLInputElement>("#plan-title")!;
+    expect(painted.readOnly).toBe(false);
+    typeInto(painted, "Friday pints");
+    await act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
+    expect(host.querySelector("#plan-title")).toBe(painted);
+    expect(painted.value).toBe("Friday pints");
   });
 
   it("keeps the server-painted form when there is nothing to recover", async () => {

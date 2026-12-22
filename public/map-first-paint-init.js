@@ -92,6 +92,7 @@
                 var location = {
                   lat: position && position.coords && position.coords.latitude,
                   lng: position && position.coords && position.coords.longitude,
+                  accuracy: position && position.coords && position.coords.accuracy,
                 };
                 settle(validLocation(location) ? location : null);
               } catch { settle(null); }

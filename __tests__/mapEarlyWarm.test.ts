@@ -49,7 +49,7 @@ describe("mapEarlyWarm", () => {
     }));
     const query = vi.fn(async () => ({ state: "granted" } as PermissionStatus));
     const getCurrentPosition = vi.fn((success: PositionCallback) => {
-      success({ coords: { latitude: 51.74, longitude: 0.25 } } as GeolocationPosition);
+      success({ coords: { latitude: 51.74, longitude: 0.25, accuracy: 40 } } as GeolocationPosition);
     });
     let firstPinsListener: (() => void) | undefined;
     const window = {
@@ -108,7 +108,7 @@ describe("mapEarlyWarm", () => {
     vi.stubGlobal("window", window);
     vi.stubGlobal("navigator", context.navigator);
     try {
-      await expect(readOpeningMapLocation()).resolves.toEqual({ lat: 51.74, lng: 0.25 });
+      await expect(readOpeningMapLocation()).resolves.toEqual({ lat: 51.74, lng: 0.25, accuracy: 40, granted: true });
       expect(query).toHaveBeenCalledTimes(2);
       expect(getCurrentPosition).toHaveBeenCalledOnce();
       await readOpeningMapLocation();

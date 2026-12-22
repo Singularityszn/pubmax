@@ -2,6 +2,7 @@ import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "fs";
 import path, { join } from "path";
@@ -22,7 +23,11 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
+import { searchPubPages } from "@/lib/searchPubPages.server";
+import { searchablePintPub } from "@/lib/searchPubPagesBuild.server";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
@@ -131,7 +136,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchableLondonMenus()).length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchPubPages()).size,
     editions,
     drinkBrands,
     drinkBrandAreas,
@@ -184,6 +189,41 @@ describe("sitemap()", () => {
     expect(entries.length).toBe(expected.total);
     for (const venueId of expectedClosedIds()) expect(urls).not.toContain(`${SITE}/pubs/${venueId}`);
     expect(urls).toContain(`${SITE}/pubs/venue-1mfxgww`);
+  });
+
+  it("lists a national pub exactly when its page lets search index it", async () => {
+    const listed = new Set(urls.filter((url) => url.startsWith(`${SITE}/pubs/venue-uk-`)).map((url) => url.slice(`${SITE}/pubs/`.length)));
+    expect(listed.size).toBeGreaterThan(0);
+    const priced = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).filter((pub) => pub.listedPint && !pub.curatedVenueId);
+    const others = priced.filter(({ id }) => !listed.has(id)).filter((_, index) => index % 20 === 0);
+    expect(others.length).toBeGreaterThan(0);
+    const titles: string[] = [];
+    for (const id of [...listed, ...others.map((pub) => pub.id)]) {
+      const { title, robots, alternates } = await pubMetadata({ params: Promise.resolve({ id }) });
+      if (listed.has(id)) {
+        expect(robots, id).toBeUndefined();
+        expect(alternates?.canonical).toBe(`/pubs/${id}`);
+        titles.push(String(title));
+      } else expect(robots, id).toMatchObject({ index: false });
+    }
+    expect(new Set(titles).size).toBe(titles.length);
+    // The curated Green Man, venue-1k5hygo, stands 280 m from this record of the same pub.
+    expect(listed).not.toContain("venue-uk-w837636082");
+  });
+
+  it("needs a listed pint of a stated size and five drinks from the pub's own menu", async () => {
+    const pub = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).find(({ id }) => id === "venue-uk-n1455197864")!;
+    const now = Date.parse("2026-12-22T12:00:00Z");
+    const row = (drinkLabel: string, category = "soft-drink", servingSize?: string): UkPriceBundleRow => ({
+      venueId: pub.id, name: pub.name, category, priceGbp: 5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.org/menu",
+      publisher: "example.org", observedAt: "2026-12-15T12:00:00Z", basis: null, sampleSize: null, drinkLabel, ...(servingSize ? { servingSize } : {}),
+    });
+    const soft = ["Coca-Cola", "Lemonade", "Orange Juice", "Tonic Water"].map((name) => row(name));
+    const search = (rows: UkPriceBundleRow[]) => searchablePintPub({ ...pub, listedPint: [500, "2026-12-15"] }, rows, now);
+    expect(search([row("Guinness", "beer", "Pint"), ...soft])).toMatchObject({ pint: { priceGbp: 5, pintName: "Guinness", observedOn: "2026-12-15" } });
+    expect(search([row("Guinness", "beer", "Pint"), ...soft.slice(1)])).toBeNull();
+    expect(search([row("Guinness", "beer"), ...soft])).toBeNull();
+    expect(search([row("Guinness", "beer", "Half"), ...soft])).toBeNull();
   });
 
   it("lists the four supported station networks without tram or National Rail-only stops", () => {

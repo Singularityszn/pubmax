@@ -664,6 +664,9 @@
   padding-block-start: var(--space-6);
 }
 
+/* A plan to recover holds the painted form back (PlanPaintedHold). */
+.planPaintedHold:not([hidden]) ~ * { display: none; }
+
 /* Before hydration, Suggest pubs opens this popover natively and the painted
    form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
@@ -691,6 +694,11 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* The document is painted in the wide order. A phone puts the search first (PlanManualStops). */
+@media (max-width: 640px) {
+  .planOwnCrawl__controls:not(:has(> .planComposer__stops)) > .planOwnCrawl__finder { order: -1; }
 }
 
 .planOwnCrawl__heading,
@@ -1087,6 +1095,8 @@
 .planDescribeFirst__oneTap { margin: var(--space-2) 0 0; display: grid; justify-items: start; gap: 6px; }
 .planDescribeFirst__chip--oneTap { display: inline-flex; align-items: center; gap: 8px; }
 .planDescribeFirst__chip[aria-busy="true"] { cursor: progress; color: var(--muted); }
+/* A tap on Plan it, held until the planner code arrives (planEarlyChoice.ts). */
+.planDescribeFirst [data-plan-early] { cursor: progress; opacity: 0.6; }
 .planDescribeFirst__oneTapNote { margin: 8px 0 0; max-width: 34rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 /* The Culture Crawl example sits in the same row as the pub nights, in the same
    neutral outline, because a suggestion is never a second primary action and

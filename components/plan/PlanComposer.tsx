@@ -43,7 +43,9 @@ import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import GuestPlanCleared from "@/components/plan/GuestPlanCleared";
 import { useShownPlanRecords, useTabPlanAccount } from "@/components/plan/useTabPlan";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
-import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import PlanManualStops from "@/components/plan/PlanManualStops";
+import { PLAN_EARLY_SUGGEST_ID, readPlanEarlyTitle, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
@@ -213,7 +215,6 @@ import {
 // Tune details loads its own CSS.
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
-const PlanManualStops = dynamic(() => import("@/components/plan/PlanManualStops"), { loading: () => null });
 const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
 const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"), { loading: () => null });
 const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
@@ -2200,6 +2201,16 @@ function PlanComposerForm({
     setTitle("");
     setOwnCrawl(true);
   }
+  // A name typed into the painted form is the reader's first use of the builder.
+  useLayoutEffect(() => {
+    const early = readPlanEarlyTitle(document);
+    if (canPersist || !early) return;
+    pendingDraftSave.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- adopted in the hydration commit, before the live value replaces it
+    setTitle(early.title);
+    if (!early.suggesting) setOwnCrawl(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hydration commit only
+  }, []);
   const askDraftConsumedRef = useRef(false);
   // The crawl an ask drafted, read from the same session draft. takePalDraft
   // owns when a generation spends it and when a failed one gives it back
@@ -3852,7 +3863,7 @@ function PlanComposerForm({
     <>
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
-        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Draft on this device. Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
@@ -4386,6 +4397,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
   if (question && !askBesideForm) return question;
   if (linkAsk !== null && !openedForAsk) setOpenedAsk(linkAsk);
   return <>
+    {hydrated ? null : <PlanPaintedHold />}
     {question ?? ((alternative || requestWaits || (incomingRequest && keepExisting)) ? <PlanSwitchOffer
       alternative={alternative} requestId={requestId} freshRequest={freshRequest} error={switchError} onReview={() => deferSwitch(true)}
       onSwitch={(archiveIndex) => requestWaits && archiveIndex === undefined ? setAskedByHand(true) : switchPlan(archiveIndex)}

@@ -50,7 +50,7 @@
 
 
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
-[chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
+[chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads the overview without pub shards and lists priced areas on the phone
 
 # https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
 [chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable

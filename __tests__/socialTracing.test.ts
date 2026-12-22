@@ -37,7 +37,7 @@ describe("Social data-file tracing", () => {
     expected.push(
       "./public/data/pint_prices_app_dataset.json",
       "./public/data/spoonme/rows.json",
-      "./public/data/uk_prices/rows.json",
+      "./data/generated/uk_price_index.bin",
       "./data/generated/uk_pub_search.json",
     );
     // The venue-id resolver loads all three alias packs and the joined pins.

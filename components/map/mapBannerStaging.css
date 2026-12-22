@@ -138,7 +138,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
   /* Without anchor positioning, the lane drops by an estimate of the toast's
      height: its padding and border plus its copy or the 44px button, whichever
      is taller. One line of copy is 1.4 times its size. Large text wraps the
-     copy to up to three lines, and the outside note stacks a title over a
+     copy to up to three lines, and the UK note stacks a title over a
      body, so each of those gets its own taller estimate. */
   @supports not (anchor-name: --a) {
     .mapStage:has(> .ukPlaceArrival) {
@@ -149,11 +149,11 @@ body:has(.mapConciergeAsk--open) .palSummon {
       --map-toast-copy-h: max(44px, 4.2 * var(--text-base));
     }
 
-    .mapStage:has(> .ukPlaceArrival[data-variant="outside"]) {
+    .mapStage:has(> .ukPlaceArrival[data-variant="national"]) {
       --map-toast-copy-h: max(44px, 1.4 * var(--text-base) + 3px + 2.8 * var(--text-xs));
     }
 
-    html[data-text-scale="large"] .mapStage:has(> .ukPlaceArrival[data-variant="outside"]) {
+    html[data-text-scale="large"] .mapStage:has(> .ukPlaceArrival[data-variant="national"]) {
       --map-toast-copy-h: calc(2.8 * var(--text-base) + 3px + 4.2 * var(--text-xs));
     }
 

@@ -34,6 +34,7 @@ import {
 } from "@/lib/planOneTap";
 import { normalizePlanStopCount, resolvePlanStopCountIntent, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
 import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
+import { PLAN_EARLY_BUSY_ID, PLAN_EARLY_FAILED_ID, PLAN_EARLY_SUBMIT_SCRIPT, takePlanEarlySubmit } from "@/components/plan/planEarlyChoice";
 
 export { DESCRIBE_FIRST_CHIPS };
 
@@ -96,7 +97,7 @@ export default function PlanDescribeFirst({
   /**
    * False until PlanComposer hydrates. Early words survive only when the same
    * field stays mounted, so recovery must keep this field hidden until then.
-   * No action is available while false.
+   * While false, only Plan it takes a tap: it is held and sent once the form is live.
    */
   ready?: boolean;
 }) {
@@ -203,6 +204,17 @@ export default function PlanDescribeFirst({
     onSubmit(withOptions(ask), requestedCountForQuery(ask));
   }
 
+  const submitRef = useRef(submit);
+  useEffect(() => { submitRef.current = submit; });
+  useEffect(() => {
+    if (!ready) return;
+    // After the composer's own first effects, as a tap would be.
+    const timer = window.setTimeout(() => {
+      if (takePlanEarlySubmit(document)) submitRef.current();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   function requestedCountForQuery(ask: string): PlanStopCount | undefined {
     return stopCountTouched ? stopCount : resolvePlanStopCountIntent(ask, initialStopCount, initialStopCountSource).stopCount;
   }
@@ -289,6 +301,7 @@ export default function PlanDescribeFirst({
       primary={
         <button
           type="button"
+          suppressHydrationWarning
           aria-disabled={ready ? undefined : true}
           aria-describedby={starter && !query.trim() ? "plan-starter-title" : undefined}
           onClick={submit}
@@ -344,6 +357,11 @@ export default function PlanDescribeFirst({
         ) : oneTapNote && !query.trim() ? (
           <p id="plan-describe-first-one-tap-note" className="planDescribeFirst__oneTapNote" role="status">{oneTapNote}</p>
         ) : null}
+        {ready ? null : <>
+          <p id={PLAN_EARLY_BUSY_ID} className="planDescribeFirst__oneTapNote" role="status" hidden suppressHydrationWarning>Finding pubs…</p>
+          <p id={PLAN_EARLY_FAILED_ID} className="planDescribeFirst__empty" role="alert" hidden suppressHydrationWarning>The planner hasn’t loaded. Check your signal, then tap Plan it again or reload.</p>
+          <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_SUBMIT_SCRIPT }} />
+        </>}
       </div>
       {/* The row names active options because they change the next request
           even while the native details element is closed. */}

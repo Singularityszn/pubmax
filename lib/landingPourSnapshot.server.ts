@@ -7,7 +7,8 @@ import { LONDON_BOROUGH_TILES, POUR_LANES, pickPourPreview, type PourDrinkRow, t
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
-import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
+import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -50,10 +51,10 @@ function cleanDrink(value: string): string | null {
 }
 
 export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
-  const [slimData, rawPints, rawBundle] = await Promise.all([
+  const [slimData, rawPints, { byVenue }] = await Promise.all([
     readTextOrNull(path.join(process.cwd(), "public", "data", "venues_slim.json")),
     readTextOrNull(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json")),
-    readTextOrNull(path.join(process.cwd(), "public", "data", "uk_prices", "rows.json")),
+    ukPriceBundleRowsByVenue(),
   ]);
   const slimRows = ((slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[]).filter((venue) => !isVerifiedClosedVenue(venue.id));
   const venues = new Map(slimRows.filter((venue) => typeof venue.id === "string" && typeof venue.name === "string").map((venue) => [venue.id, venue]));
@@ -63,7 +64,8 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   const recent = recentCheapestPintPrice(new Date().toISOString().slice(0, 10));
   addPintDatasetRows(rawPints, venues, venueByPoint, recent, rows.beer);
 
-  const bundleRows = authoritativeBundleRows(parseUkPriceBundleRows(rawBundle));
+  const mapped = [...byVenue.keys()].filter((id) => venues.has(id));
+  const bundleRows = authoritativeBundleRows(mapped.flatMap((id) => byVenue.get(id) ?? []));
   for (const item of bundleRows) {
     const lane = laneForCategory[item.category];
     const venue = venues.get(item.venueId);

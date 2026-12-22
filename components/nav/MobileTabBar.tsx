@@ -7,7 +7,8 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
-import { warmNavRoute } from "@/lib/mapWarmup";
+import { mapPanelWarmup, warmNavRoute } from "@/lib/mapWarmup";
+import { afterBasemapDrawn } from "@/lib/performanceMarks";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { readPreferredCity, subscribePreferredCity } from "@/lib/cityPreference";
 import {
@@ -182,8 +183,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
 
   // Slow-network measurements live in docs/rules/perf-budgets-and-measured-findings.md.
-  // On /map, prefetching competes with the pins. The Explore
-  // destination also requires intent rather than an idle warm.
+  // On /map the wire belongs to the map until it has drawn, then only Vibes is warmed, once.
+  // The Explore destination requires intent rather than an idle warm.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {
     if (!dock.current?.getClientRects().length) return;
@@ -192,6 +193,18 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
     }
   }, [pathname, tabs, warmTab]);
   useIdleTabWarm(!onMap, warmOtherTabs);
+  const nowHrefRef = useRef(nowHref);
+  useEffect(() => { nowHrefRef.current = nowHref; }, [nowHref]);
+  const vibesWarmed = useRef(false);
+  useEffect(() => {
+    if (!onMap || vibesWarmed.current) return;
+    return afterBasemapDrawn(() => {
+      if (document.hidden || mapPanelWarmup(navigator) !== "parallel" || !dock.current?.getClientRects().length) return;
+      vibesWarmed.current = true;
+      // Vibes renders per request and reads no account, so its whole page can wait here.
+      warmNavRoute<string>(router, nowHrefRef.current, warmedTabs, true);
+    });
+  }, [onMap, router]);
 
   return (
     <nav

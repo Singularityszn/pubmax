@@ -3,6 +3,9 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
+import { log } from "@/lib/log";
+import { UK_PRICE_BUNDLE_FILE, UK_PRICE_INDEX_FILE } from "@/lib/ukPriceIndexFile.mjs";
+import { UkPriceIndex } from "@/lib/ukPriceIndex";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 
 import {
@@ -11,12 +14,12 @@ import {
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
 
-// The bundle, read once per process and indexed by the venue each row is about.
+// The bundle, opened once per process and indexed by the venue each row is about.
 //
-// ONE READ, LIKE EVERY OTHER BUNDLED DATASET HERE. The file is a megabyte of
-// build-time data, so re-parsing it per render, per metadata read and per OG
-// card is the mistake lib/pintPriceLandingDataset.server.ts already exists to
-// stop. This memoises the parse and hands back a Map.
+// A production server opens the generated index (lib/ukPriceIndex.ts), which decodes one
+// pub at a time. Expanding all 600,000 rows cost a cold server seconds before its first
+// answer. Development, tests and the data builders read the committed bundle itself, so a
+// changed bundle never waits for a rebuild.
 //
 // A READ THAT FAILED IS NEVER CACHED, and it is never an empty bundle either.
 // The answer is THREE-WAY (`ready`, `empty`, `unavailable`) for the reason every
@@ -29,25 +32,37 @@ export type UkPriceBundleReadStatus = "ready" | "empty" | "unavailable";
 
 type UkPriceBundleRead = {
   status: UkPriceBundleReadStatus;
-  byVenue: Map<string, UkPriceBundleRow[]>;
+  byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>;
 };
 
-const BUNDLE_PATH = path.join(process.cwd(), "public", "data", "uk_prices", "rows.json");
+const BUNDLE_PATH = path.join(/* turbopackIgnore: true */ process.cwd(), UK_PRICE_BUNDLE_FILE);
+
+const INDEX_PATH = path.join(/* turbopackIgnore: true */ process.cwd(), UK_PRICE_INDEX_FILE);
 
 const UNAVAILABLE: UkPriceBundleRead = { status: "unavailable", byVenue: new Map() };
 
 let cached: UkPriceBundleRead | null = null;
 let pending: Promise<UkPriceBundleRead> | null = null;
 
+async function readIndex(): Promise<UkPriceIndex | null> {
+  if (process.env.NODE_ENV !== "production") return null;
+  try {
+    return new UkPriceIndex(await fs.readFile(/* turbopackIgnore: true */ INDEX_PATH));
+  } catch (error) {
+    log("error", "uk_price_index.read_failed", { error: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
+}
+
+async function readBundle(): Promise<UkPriceBundleRead["byVenue"]> {
+  const raw = await fs.readFile(/* turbopackIgnore: true */ BUNDLE_PATH, "utf8");
+  return bundleRowsByVenue(parseUkPriceBundleRows(JSON.parse(raw)));
+}
+
 async function load(): Promise<UkPriceBundleRead> {
   try {
-    /* turbopackIgnore: true */
-    const raw = await fs.readFile(BUNDLE_PATH, "utf8");
-    const rows = parseUkPriceBundleRows(JSON.parse(raw));
-    const read: UkPriceBundleRead = {
-      status: rows.length > 0 ? "ready" : "empty",
-      byVenue: bundleRowsByVenue(rows),
-    };
+    const byVenue = (await readIndex()) ?? (await readBundle());
+    const read: UkPriceBundleRead = { status: byVenue.size > 0 ? "ready" : "empty", byVenue };
     cached = read;
     return read;
   } catch {

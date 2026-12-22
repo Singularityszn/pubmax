@@ -3,7 +3,14 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 
 const STORAGE_KEY = "pubmax:map-opening-location:v1";
 
-export type MapOpeningLocation = { lat: number; lng: number };
+export type MapOpeningLocation = {
+  lat: number;
+  lng: number;
+  /** Radius in metres. */
+  accuracy?: number;
+  /** The browser said "granted" before the read, so the reader allowed it earlier. */
+  granted?: true;
+};
 
 declare global {
   interface Window {
@@ -88,6 +95,7 @@ export async function readOpeningMapLocation(
             const location = {
               lat: position?.coords?.latitude,
               lng: position?.coords?.longitude,
+              accuracy: position?.coords?.accuracy,
             };
             settle(validLocation(location) ? location : null);
           } catch {
@@ -110,9 +118,12 @@ export async function readOpeningMapLocation(
   try {
     const permission = await environment.permissions.query({ name: "geolocation" });
     if (permission?.state === "denied") return null;
-    if (permission?.state === "granted" && typeof window !== "undefined" &&
-        environment === navigator && window.__pubmaxShareOpeningRead) {
-      return window.__pubmaxShareOpeningRead("map", readCurrentLocation);
+    if (permission?.state === "granted") {
+      const share = typeof window !== "undefined" && environment === navigator
+        ? window.__pubmaxShareOpeningRead
+        : undefined;
+      const location = await (share ? share("map", readCurrentLocation) : readCurrentLocation());
+      return location && { ...location, granted: true };
     }
     if (permission?.state === "prompt") {
       options.onPermissionPrompt?.();

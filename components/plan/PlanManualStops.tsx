@@ -113,7 +113,7 @@ export default function PlanManualStops({
     </Fragment>
   );
   const pubPicker = canAdd ? (
-    <div key="finder" ref={finder}>
+    <div key="finder" ref={finder} className="planOwnCrawl__finder">
       <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={offered} selected={selected}
         lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
         replacing={replacement?.venueName}

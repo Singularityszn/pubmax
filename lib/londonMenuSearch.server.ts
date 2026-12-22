@@ -8,7 +8,7 @@ import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBun
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 
-export async function searchableLondonMenu(id: string, rows: readonly UkPriceBundleRow[]) {
+async function searchableLondonMenu(id: string, rows: readonly UkPriceBundleRow[]) {
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
   const ownMenu = rows.filter(row => row.venueId === id && row.name && row.lane === "site-harvest" && recent(row.observedAt));
   const types = new Set<string>();
@@ -24,22 +24,21 @@ export async function searchableLondonMenu(id: string, rows: readonly UkPriceBun
   const pub = (await nationalLondonMenuPubs()).find(candidate => candidate.id === id);
   if (!pub) return null;
   const lastModified = newestReadDate(authoritativeBundleRows(rows).map(row => row.observedAt));
-  const choices = new Intl.ListFormat("en-GB").format(types);
   return {
     id,
     name: pub.name,
     address: pub.address,
-    choices,
+    lat: pub.latitude,
+    lng: pub.longitude,
+    borough: pub.primaryBorough,
+    choices: new Intl.ListFormat("en-GB").format(types),
     lastModified,
-    title: `${pub.name}, ${pub.primaryBorough} | Drink prices`,
-    description: `See prices for ${choices} at ${pub.name} in ${pub.primaryBorough}, London. Find the pub on the map.`,
   };
 }
 
-export async function searchableLondonMenus(borough?: string) {
+export async function searchableLondonMenus() {
   const [pubs, bundle] = await Promise.all([nationalLondonMenuPubs(), ukPriceBundleReader()]);
   if (bundle.status !== "ready") throw new Error("London menu prices unavailable");
-  const candidates = borough === undefined ? pubs : pubs.filter(pub => pub.primaryBorough === borough);
-  const menus = await Promise.all(candidates.map(({ id }) => searchableLondonMenu(id, bundle.rowsFor(id))));
+  const menus = await Promise.all(pubs.map(({ id }) => searchableLondonMenu(id, bundle.rowsFor(id))));
   return menus.filter(menu => menu !== null);
 }

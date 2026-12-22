@@ -37,6 +37,7 @@ import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import HeaderSignInReason from "@/components/auth/HeaderSignInReason";
 import SignInNavLink from "@/components/auth/SignInNavLink";
 import {
   ARRIVAL_FROM_PARAM,
@@ -612,9 +613,10 @@ export default function SignInButton({
           </span>
         </button>
         {menuOpen ? (
-          <div className="authMenu" id={menuId} aria-label="Sign in options" ref={menuRef}>
+          <div className="authMenu" id={menuId} role="group" aria-label="Sign in options" aria-describedby={`${menuId}-reason`} ref={menuRef}>
             {configured || clerkSessionAvailable ? (
               <>
+                <HeaderSignInReason id={`${menuId}-reason`} />
                 {socialOptions(true)}
                 {configured ? (
                   <MagicLinkForm
