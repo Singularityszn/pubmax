@@ -63,7 +63,8 @@ describe("the pint price on a pub page is the price on the map", () => {
     return {
       heading: heading?.textContent ?? null,
       prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
-      comparesPrice: buttons.some((button) => button.textContent === "Find cheaper nearby"),
+      searches: buttons.some((button) => button.textContent === "Find cheaper nearby"),
+      saving: Array.from(root.querySelectorAll(".pubPage__nearby strong")).at(-1)?.textContent ?? null,
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
       description: (await pubMetadata(props)).description,
@@ -89,6 +90,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
     expect(before.description).toContain("Listed pint £4.19");
+    expect((await pubPage(PRICED, "Googlebot/2.1")).schema).toContain('"price":"4.19"');
     twoDrinkersLog(PRICED);
     try {
       const after = await pubPage(PRICED);
@@ -100,6 +102,8 @@ describe("the pint price on a pub page is the price on the map", () => {
       const robot = await pubPage(PRICED, "Googlebot/2.1");
       expect(robot.prices).toEqual(["£5.55"]);
       expect(robot.description).not.toContain("£");
+      expect(robot.schema).toContain("BarOrPub");
+      expect(robot.schema).not.toMatch(/price|offer/i);
     } finally {
       __resetPintDrops();
     }
@@ -134,11 +138,13 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(page.description).not.toContain("£");
   });
 
-  it("offers a cheaper pint beside a logged price, and not beside an estimate", async () => {
-    expect((await pubPage(ESTIMATED)).comparesPrice).toBe(false);
+  it("names a cheaper pub nearby beside a logged price, not beside an estimate, and never gives a second answer", async () => {
+    expect(await pubPage(ESTIMATED)).toMatchObject({ saving: null, searches: false });
     twoDrinkersLog(ESTIMATED);
     try {
-      expect(await pubPage(ESTIMATED)).toMatchObject({ heading: "£5.55Pint price", comparesPrice: true });
+      const page = await pubPage(ESTIMATED);
+      expect(page).toMatchObject({ heading: "£5.55Pint price", searches: false });
+      expect(page.saving).toMatch(/^(?:\d\dp|£\d+\.\d\d) cheaper · $/);
     } finally {
       __resetPintDrops();
     }
