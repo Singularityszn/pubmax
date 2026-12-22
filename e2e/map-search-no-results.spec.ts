@@ -69,14 +69,22 @@ async function openMapSearch(page: Page, width: number) {
 test("opening London search works without the hydrated map", async ({ page }) => {
   await page.setViewportSize(VIEWPORTS[0]);
   await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/, (route) => route.abort());
+  let releaseSearchScript = () => {};
+  const searchScriptHeld = new Promise<void>((resolve) => { releaseSearchScript = resolve; });
+  await page.route("**/map-opening-search.js*", async (route) => {
+    await searchScriptHeld;
+    await route.continue();
+  });
 
-  await page.goto("/map", { waitUntil: "domcontentloaded" });
+  await page.goto("/map", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Search pubs", exact: true });
   const search = dialog.getByRole("searchbox");
 
   await expect(search).toBeFocused();
+  // Typed before the search script arrives, then answered when it does.
   await search.fill("Ice Wharf");
+  releaseSearchScript();
   await expect(dialog.getByRole("link", { name: /Ice Wharf/i })).toHaveAttribute(
     "href",
     /^\/pubs\/venue-[a-z0-9]+$/,

@@ -4,8 +4,8 @@
 
 @media (max-width: 640px) {
   @supports selector(:popover-open) {
-    body:not(:has(.exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
-    .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
+    body:not(:has(.exploreMapDock)) .mapOpeningSearch .mapOpeningSearchTrigger,
+    .mapOpeningSearch .mapOpeningSearchTrigger:active {
       /* Where the top bar's search pill lands (MapTopBar.tsx, #3913), left
          of the Pal's door and Sign in, so the pill does not jump on mount.
          Sign in grows with the reader's text; the rest of the row does not. */
@@ -65,8 +65,8 @@
   }
 
   @supports selector(:popover-open) {
-    body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
-    .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
+    body:has(.mapSkeleton) .mapOpeningSearch .mapOpeningSearchTrigger,
+    .mapOpeningSearch .mapOpeningSearchTrigger:active {
       position: fixed;
       z-index: 25;
       inset-block-start: var(--space-4);

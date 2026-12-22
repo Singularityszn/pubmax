@@ -18,7 +18,7 @@ type Props = {
 export default function MapOpeningSearch({ version, summary, venues }: Props) {
   return (
     <>
-      <div className="mapOpeningSearch" suppressHydrationWarning>
+      <div className="mapOpeningSearch">
         <button
           className={buttonVariants({ variant: "secondary", shape: "pill", className: "uiButton--start mapOpeningSearchTrigger" })}
           type="button"
@@ -29,11 +29,13 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
           <span>Search<span className="mapOpeningSearchHint"> pubs or areas</span></span>
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search pubs">
-          <form role="search" className="mapOpeningSearchForm">
+          {/* Enter pressed before the script arrives opens the map on that search. */}
+          <form role="search" action="/map" className="mapOpeningSearchForm">
             <label className="houseSearchField flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-input)] px-3 focus-within:ring-2 focus-within:ring-[var(--color-focus)]">
               <Search size={16} aria-hidden="true" />
               <input
                 type="search"
+                name="q"
                 className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
                 aria-label="Search pubs"
                 placeholder="Pub, area or beer"
