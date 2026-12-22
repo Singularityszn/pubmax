@@ -30,13 +30,15 @@ type CanvasMap = { getCanvas(): HTMLCanvasElement };
 const softwareMaps = new WeakSet<CanvasMap>();
 
 /**
- * Note a new map that the processor, not a graphics card, draws. The question
- * waits for every draw already sent, so it is asked once, before the first one.
+ * Note a map that the processor, not a graphics card, draws, and hand it back.
+ * The question waits for every draw already sent, so it is asked once, as the
+ * app takes the map and before the app's own layers draw.
  */
-export function noteMapRenderer(map: CanvasMap): void {
+export function noteMapRenderer<T extends CanvasMap>(map: T): T {
   const gl = map.getCanvas().getContext("webgl2");
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
   if (gl && info && SOFTWARE_RENDERER.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) softwareMaps.add(map);
+  return map;
 }
 
 export function drawnInSoftware(map: CanvasMap): boolean {

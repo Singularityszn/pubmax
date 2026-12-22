@@ -1,4 +1,4 @@
-// The slight turn the map makes when it arrives, and the four cases where it
+// The slight turn the map makes when it arrives, and the cases where it
 // makes none.
 //
 // Captain, 7 Sep 2026: "I also want the map to rotate slightly." A flat map

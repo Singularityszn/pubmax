@@ -1707,8 +1707,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(reducedRef.current),
       };
       const adopted = adoptBootMap(options);
-      map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
-      noteMapRenderer(map);
+      map = noteMapRenderer(adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), }));
       if (style.release) {
         map.once("style.load", style.release);
         map.once("remove", style.release);
