@@ -10,6 +10,7 @@ async function main() {
     workingTreeSha: readWorkingTreeCommitSha(),
   });
   const [
+    { buildAboutFigures },
     { buildHuntBundleLane },
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
@@ -22,6 +23,7 @@ async function main() {
     { tonightCheapPints },
     { getPricedVenues },
   ] = await Promise.all([
+    import("../lib/aboutFigures.server.ts"),
     import("../lib/cheapestHunt.server.ts"),
     import("../lib/discoverBoard.ts"),
     import("../lib/dataFreshness.ts"),
@@ -45,6 +47,9 @@ async function main() {
     `${JSON.stringify({ revision: process.env.NEXT_PUBLIC_SW_VERSION, lane })}\n`,
     "utf8",
   );
+
+  const about = { revision: process.env.NEXT_PUBLIC_SW_VERSION, ...(await buildAboutFigures()) };
+  await writeFile(path.join("data", "generated", "about_figures.json"), `${JSON.stringify(about)}\n`, "utf8");
 
   const output = path.join("public", DISCOVER_BOARD_PATH);
   const rankedOn = londonDayKey(Date.now());
