@@ -195,7 +195,7 @@ export function MobilePlanActivation({
       setError("Pick an area first.");
       return;
     }
-    leaveMapRoute({ name: "The new plan", stays: true, go: () => void generate() });
+    leaveMapRoute({ name: "The new plan", stays: true, go: generate });
   }
 
   async function generate() {
@@ -280,6 +280,7 @@ export function MobilePlanActivation({
       // Keep the planner result responsive while the map derives and paints
       // the route layers. Route activation is non-urgent and remains ordered.
       startTransition(() => onGenerated(generated));
+      return stopIds;
     } catch (caught) {
       if (controller.signal.aborted) return;
       setError(caught instanceof Error ? caught.message : "PUBMAXX could not build that route.");

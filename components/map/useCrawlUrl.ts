@@ -12,9 +12,8 @@ import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { CRAWL_URL_OWNER } from "@/lib/mapRouteDoor";
-import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/deviceAccountIdentity";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
-import { keepTabRoute } from "@/lib/tabRoute";
+import { readDeviceAccountSessionRevision } from "@/lib/deviceAccountIdentity";
+import { keepLiveTabRoute } from "@/lib/liveTabRoute";
 
 // (a) seedCrawlState reads the URL once on mount for a lazy useState initializer;
 // (b) useCrawlUrlSync writes crawl state back to the URL via history.replaceState,
@@ -202,9 +201,7 @@ function useKeepTabRoute(state: CrawlUrlState, crawlPending: boolean): void {
     // A map that opens empty takes no route away. After a sign-out, the stops still on it are the departed person's.
     if (stops === last.current.stops && (!stops || session !== last.current.session)) return;
     last.current = { stops, session };
-    keepTabRoute(
-      safeSessionStorage(),
-      deviceAccountOwner(safeLocalStorage()),
+    keepLiveTabRoute(
       stops ? `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "" })}` : null,
     );
   }, [crawlPending, state]);

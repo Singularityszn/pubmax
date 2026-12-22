@@ -226,13 +226,17 @@ export function guestPlanIsSomebodyElses(
   userId: string,
   now = Date.now(),
 ): boolean {
-  const { guestOf, attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
-  if (guestOf === undefined || guestOf === userId) return false;
+  const { guestOf } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  return guestOf !== undefined && guestOf !== userId && !tabProvesSignIn(local, session, userId, now);
+}
+
+/** This tab signed `userId` in, or asked for the link that they came through. */
+export function tabProvesSignIn(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
+  const { attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
   const link = linkNote(local, userId);
-  if (planOf !== undefined) return !(madeBy(signedIn, userId, now) && signedIn?.address === planOf) && link?.address !== planOf;
-  if (madeBy(signedIn, userId, now)) return false;
-  if (!attempt || !(attempt.expiresAt > now)) return true;
-  return !link || !sameLink(link, attempt);
+  if (planOf !== undefined) return madeBy(signedIn, userId, now) && signedIn?.address === planOf || link?.address === planOf;
+  if (madeBy(signedIn, userId, now)) return true;
+  return Boolean(attempt && attempt.expiresAt > now && link && sameLink(link, attempt));
 }
 
 /** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */

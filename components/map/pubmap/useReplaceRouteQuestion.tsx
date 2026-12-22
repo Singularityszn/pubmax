@@ -6,9 +6,8 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 import { useQuestionEntry } from "@/components/map/pubmap/useQuestionEntry";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { keepLiveTabRoute } from "@/lib/liveTabRoute";
 import { MAP_ROUTE_DOOR_EVENT, type MapRouteDoor } from "@/lib/mapRouteDoor";
-import { safeSessionStorage } from "@/lib/safeStorage";
-import { keepTabRoute } from "@/lib/tabRoute";
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "The question did not open. Check your signal.");
 
@@ -61,9 +60,9 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
     const untouched = loaded.current?.name === name && loaded.current.stops === stops;
     const asks = own > 0 && stops !== next.stops && !untouched;
     const loadNext = () => {
-      loaded.current = next;
+      if (venueIds) loaded.current = next;
       // The reader gave this route up, so Explore on the next map must not bring it back.
-      if (asks && venueIds?.length === 0) keepTabRoute(safeSessionStorage(), null, null);
+      if (asks && venueIds?.length === 0) keepLiveTabRoute(null);
       load();
     };
     if (asks) setAsked({ name, load: loadNext, opener: document.activeElement });
@@ -81,12 +80,17 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
   useEffect(() => {
     const onDoor = (event: Event) => {
       syncUrl();
-      if (!current.current.ownStops) return;
-      event.preventDefault();
       const door = (event as CustomEvent<MapRouteDoor | null>).detail;
+      if (!current.current.ownStops && !door?.stays) return;
+      event.preventDefault();
       if (!door) return;
       nextCameraRequestToken();
-      replaceRoute(door.name, door.stays ? null : [], door.go);
+      const { name } = door;
+      if (!door.stays) return void replaceRoute(name, [], door.go);
+      replaceRoute(name, null, async () => {
+        const venueIds = await door.go();
+        if (venueIds) loaded.current = { name, stops: venueIds.join() };
+      });
     };
     window.addEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);
     return () => window.removeEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);

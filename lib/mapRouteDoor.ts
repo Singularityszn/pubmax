@@ -5,8 +5,13 @@ export const MAP_ROUTE_DOOR_EVENT = "pubmax:map-route-door";
 export type MapRouteDoor = {
   name: string;
   go: () => void;
+  stays?: false;
+} | {
+  name: string;
+  /** Answers with the new stops, if it can. The same door then replaces that route without a question, until a stop changes. */
+  go: () => void | Promise<readonly string[] | undefined>;
   /** The route stays on the map until the new one has its stops. */
-  stays?: boolean;
+  stays: true;
 };
 
 /** Marks a history entry whose address the map wrote itself. */

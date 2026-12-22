@@ -21,6 +21,9 @@ export function readTabRoute(session: TabStorage | null, owner: string | null): 
 
 export function keepTabRoute(session: TabStorage | null, owner: string | null, href: string | null): void {
   try {
+    // The same route, opened again by its address, still belongs to the account that made it.
+    const route = held(session);
+    if (href !== null && route?.href === href && route.owner !== null && route.owner !== owner) return;
     if (href === null) session?.removeItem(TAB_ROUTE_KEY);
     else session?.setItem(TAB_ROUTE_KEY, JSON.stringify({ owner, href } satisfies TabRoute));
   } catch { /* Without storage, the address and Back still hold the route. */ }
