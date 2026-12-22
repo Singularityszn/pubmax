@@ -1,7 +1,7 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 
 const INTENT_KEY = "pubmax:planning-intent:v1";
 const CARRIED = "Carried over from what you accepted";
@@ -162,10 +162,11 @@ test("existing Plan work wins without consuming a newer accepted Venue", async (
 });
 
 test("successful Plan creation consumes accepted Venue intent", async ({ page, request }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  // Signed in from the first load. A session that reaches a tab after it held a
+  // guest's work is somebody else until shown otherwise, and that work is cleared.
   const venue = await firstVenue(request);
   await seedAcceptedVenue(page, venue);
+  await signInForPlanner(page);
   const planId = "11111111-1111-4111-8111-111111111111";
   await page.route("**/api/plans", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
@@ -190,10 +191,11 @@ test("successful Plan creation consumes accepted Venue intent", async ({ page, r
 });
 
 test("failed Plan creation retains accepted Venue intent", async ({ page, request }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  // Signed in from the first load. A session that reaches a tab after it held a
+  // guest's work is somebody else until shown otherwise, and that work is cleared.
   const venue = await firstVenue(request);
   await seedAcceptedVenue(page, venue);
+  await signInForPlanner(page);
   await page.route("**/api/plans", async (route) => {
     if (route.request().method() !== "POST") return route.continue();
     await route.fulfill({
