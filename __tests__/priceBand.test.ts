@@ -14,6 +14,7 @@ import {
   priceBandNote,
   priceBandThresholdsFor,
   priceBandThresholdsFrom,
+  priceBandAreaAt,
   priceBandAreaForVenue,
   priceBandBasisNoun,
 } from "@/lib/priceBand";
@@ -139,28 +140,38 @@ describe("whose terciles a figure was cut against (F-21)", () => {
   const BASE_ID = "venue-uk-n251829660";
   const LONDON_ID = "venue-xjf3n0";
 
-  it("never labels a national base pub a London one", () => {
+  // One place has one set of limits, whichever layer its pub comes from.
+  const SOHO = { lat: 51.513, lng: -0.131 };
+  const INVERNESS = { latitude: 57.478, longitude: -4.225 };
+
+  it("reads a UK layer pub in the city whose map box holds it, as the key reads the view", () => {
+    expect(priceBandAreaForVenue(BASE_ID, SOHO)).toEqual({ city: "london" });
+    expect(priceBandAreaForVenue(BASE_ID, SOHO)).toEqual(priceBandAreaAt(SOHO.lat, SOHO.lng));
+    expect(priceBandAreaForVenue(BASE_ID, INVERNESS)).toEqual({ city: null });
+    // London's box ends at 0.35 east. The pub beyond it reads the whole dataset.
+    expect(priceBandAreaForVenue(BASE_ID, { lat: 51.4, lng: 0.35 })).toEqual({ city: "london" });
+    expect(priceBandAreaForVenue(BASE_ID, { lat: 51.4, lng: 0.351 })).toEqual({ city: null });
+  });
+
+  it("gives a UK layer pub no colour while its place is unknown", () => {
     // `venue-uk-…` carries no three-letter city prefix, so the old fallback
     // called every unpriced pub in the country London.
-    expect(priceBandAreaForVenue(BASE_ID)).toEqual({ city: null });
+    expect(priceBand(4, priceBandAreaForVenue(BASE_ID))).toBeNull();
+    expect(priceBandBucket(4, priceBandAreaForVenue(BASE_ID))).toBe(3);
     expect(priceBandAreaForVenue(LONDON_ID)).toEqual({ city: "london" });
     expect(priceBandAreaForVenue(MANCHESTER_ID)).toEqual({ city: "manchester" });
   });
 
   it("reads the whole dataset for a city with no terciles of its own", () => {
     expect(priceBandBasisFor(priceBandAreaForVenue(MANCHESTER_ID)).basis).toBe("city");
-    expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID)).basis).toBe("all");
+    expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID, INVERNESS)).basis).toBe("all");
     expect(priceBandBasisFor(priceBandAreaForVenue(LONDON_ID)).basis).toBe("city");
   });
 
   it("says so in the note rather than implying the pub's own city", () => {
-    for (const id of [BASE_ID]) {
-      const area = priceBandAreaForVenue(id);
-      expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");
-      expect(priceBandNote("cheap", area)).toContain(
-        "priced pubs across every city we hold",
-      );
-    }
+    const area = priceBandAreaForVenue(BASE_ID, INVERNESS);
+    expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");
+    expect(priceBandNote("cheap", area)).toContain("priced pubs across every city we hold");
     // London's own terciles keep the plain noun: they ARE the city's.
     const london = priceBandAreaForVenue(LONDON_ID);
     expect(priceBandBasisNoun(london)).toBe("priced pubs");
@@ -170,7 +181,7 @@ describe("whose terciles a figure was cut against (F-21)", () => {
   it("still paints a band, because the dataset is the honest fallback", () => {
     // A city with enough samples uses its own prices. The base uses all cities.
     expect(priceBand(4, priceBandAreaForVenue(MANCHESTER_ID))).toBe("cheap");
-    expect(priceBand(9, priceBandAreaForVenue(BASE_ID))).toBe("expensive");
+    expect(priceBand(9, priceBandAreaForVenue(BASE_ID, INVERNESS))).toBe("expensive");
   });
 });
 

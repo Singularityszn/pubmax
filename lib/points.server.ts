@@ -13,6 +13,9 @@ import {
   challengeProgress,
   type ChallengeSet,
 } from "@/lib/challenges";
+import { DAY_MS } from "@/lib/dayMs";
+import { londonDayKey } from "@/lib/londonHour";
+import { londonWeekOfDay } from "@/lib/londonWeek";
 import { getCity } from "@/lib/cities";
 import { readPlanActivityDates, type PlanActivityDates } from "@/lib/planPoints.server";
 import { socialPostStore } from "@/lib/socialPostStore";
@@ -27,6 +30,7 @@ import {
   PRICE_POINTS_EACH,
   type PointsBreakdown,
   type PointsStanding,
+  type BoardPricePoints,
 } from "@/lib/points";
 import {
   defaultPassportDeps,
@@ -42,7 +46,7 @@ import { readCityVenueIndex, type IndexedVenue } from "@/lib/venueIndex";
 import { venueSubmissionStore } from "@/lib/venueSubmissionStore";
 
 /** One of the owner's own Pint Drops, as the points read needs it. */
-type PointsDrop = { id?: string; venueId: string; createdAt: string; priced: boolean; checked: boolean };
+type PointsDrop = { id?: string; venueId: string; createdAt: string; priced: boolean; checked: boolean; isPublic?: boolean };
 
 export type PointsDeps = Pick<
   PassportDeps,
@@ -135,11 +139,39 @@ function profilePoints(owner: PointsOwner, userId: string, handle: string) {
   };
 }
 
+function priceScores(
+  priced: PointsDrop[],
+  awards: { failed: boolean; value: ReadonlyMap<string, PriceAward> | null },
+  boardTime?: number,
+) {
+  const priceTotals = { priceLogged: 0, priceChecked: 0 };
+  const today = boardTime === undefined ? null : londonDayKey(boardTime);
+  const pricePoints = today && !awards.failed ? { week: 0, month: 0 } : undefined;
+  if (!awards.failed && (pricePoints || awards.value?.size)) {
+    for (const drop of priced) {
+      const award = drop.id ? awards.value?.get(drop.id) : undefined;
+      const loggedPoints = award?.logged ?? PRICE_POINTS_EACH.priceLogged;
+      const checkedPoints = award?.checked ?? (drop.checked ? PRICE_POINTS_EACH.priceChecked : 0);
+      priceTotals.priceLogged += loggedPoints;
+      priceTotals.priceChecked += checkedPoints;
+      // A dated score would identify recent activity, so only public prices count.
+      if (!drop.isPublic || !pricePoints || !today || boardTime === undefined) continue;
+      const at = Date.parse(drop.createdAt);
+      if (!Number.isFinite(at) || at > boardTime || at < boardTime - 32 * DAY_MS) continue;
+      const day = londonDayKey(at);
+      if (londonWeekOfDay(day) === londonWeekOfDay(today)) pricePoints.week += loggedPoints + checkedPoints;
+      if (day.slice(0, 7) === today.slice(0, 7)) pricePoints.month += loggedPoints + checkedPoints;
+    }
+  }
+  return { priceTotals: awards.failed || awards.value?.size ? priceTotals : undefined, pricePoints };
+}
+
 async function readPointsRecords(
   owner: PointsOwner,
   deps: PointsDeps,
   scope: MemoryScope = "self",
-): Promise<{ breakdown: PointsBreakdown; visited: ReadonlySet<string> }> {
+  boardTime?: number,
+): Promise<{ breakdown: PointsBreakdown; visited: ReadonlySet<string>; pricePoints?: BoardPricePoints }> {
   const handle = normalizeHandle(owner.handle);
   const userId = owner.userId?.trim() || "";
   const readDrops = handle ? settle(() => deps.drops(handle), [] as PointsDrop[]) : none([] as PointsDrop[]);
@@ -168,14 +200,7 @@ async function readPointsRecords(
   const completeHistory = [drops, canonical].every((read) => !read.failed);
   const logged = firstLoggedDates(proof, canonical.value);
   const challenges = challengeProgress(challengeSet.value, visited, completeHistory ? logged : () => null);
-  const priceTotals = awards.failed ? { priceLogged: 0, priceChecked: 0 } : awards.value?.size
-    ? priced.reduce((totals, drop) => {
-      const award = drop.id ? awards.value?.get(drop.id) : undefined;
-      totals.priceLogged += award?.logged ?? PRICE_POINTS_EACH.priceLogged;
-      totals.priceChecked += award?.checked ?? (drop.checked ? PRICE_POINTS_EACH.priceChecked : 0);
-      return totals;
-    }, { priceLogged: 0, priceChecked: 0 })
-    : undefined;
+  const { priceTotals, pricePoints } = priceScores(priced, awards, drops.failed ? undefined : boardTime);
 
   const breakdown = buildPointsBreakdown(
     {
@@ -200,16 +225,17 @@ async function readPointsRecords(
     { progress: challenges, ofTheMonth: challengeOfTheMonthAt(new Date()) },
     priceTotals,
   );
-  return { breakdown, visited };
+  return { breakdown, visited, pricePoints };
 }
 
 export async function readPointsStanding(
   owner: PointsOwner,
   deps: PointsDeps = defaultPointsDeps(),
   scope: MemoryScope = "self",
-): Promise<PointsStanding> {
-  const { breakdown: { status, total, level } } = await readPointsRecords(owner, deps, scope);
-  return { status, total, level };
+  boardTime?: number,
+): Promise<PointsStanding & { pricePoints?: BoardPricePoints }> {
+  const { breakdown: { status, total, level }, pricePoints } = await readPointsRecords(owner, deps, scope, boardTime);
+  return { status, total, level, ...(pricePoints ? { pricePoints } : {}) };
 }
 
 type PointsFailure = Extract<PassportResult<never>, { ok: false }>;
@@ -301,6 +327,7 @@ function defaultPointsDeps(): PointsDeps {
           venueId: drop.venueId,
           createdAt: drop.createdAt,
           priced,
+          isPublic: drop.isPublic,
           checked: priced && (drop.priceEvidence === "receipt" || Boolean(drop.confirmation)),
         };
       });

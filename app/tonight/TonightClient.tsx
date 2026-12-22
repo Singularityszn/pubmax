@@ -6,6 +6,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
+import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -124,7 +125,7 @@ function FirstNight({ destination, signedOut }: { destination: TonightDestinatio
         <h3>Get your lot together.</h3>
         <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <Link<string> href={planHref(destination)} prefetch={false}>Plan a pub crawl <ArrowRight size={18} aria-hidden="true" /></Link>
+          <PendingLink href={planHref(destination)}>Plan a pub crawl <ArrowRight size={18} aria-hidden="true" /></PendingLink>
         </Button>
         {signedOut ? <p className="vibesSignIn">Got an invite? <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p> : null}
       </div>
@@ -197,7 +198,7 @@ function YourNights({ nights, full, past, now, mates, destination }: {
         <h2 id="vibes-nights-title"><Link href="/tonight?nights=all" prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
         {!showStart ? (
           <Button asChild variant={featured ? "ghost" : "primary"} className="vibesPlanCard" data-primary-action={featured ? undefined : ""}>
-            <Link<string> href={planHref(destination)} prefetch={false}><Plus size={16} aria-hidden="true" /> Plan a pub crawl</Link>
+            <PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a pub crawl</PendingLink>
           </Button>
         ) : null}
         {!signedOut || full ? (

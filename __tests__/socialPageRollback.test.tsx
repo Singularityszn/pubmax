@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
@@ -109,5 +110,35 @@ describe("public discovery access", () => {
     }
     expect(reads.rivalry).toHaveBeenCalledTimes(3);
     expect(reads.heritage).toHaveBeenCalledTimes(3);
+  });
+});
+
+// The session tokens of a returning sign-in are in the fragment. A redirect on
+// the return keys drops them, and the person stays signed out.
+describe("a sign-in that returns to Social", () => {
+  const post = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
+  const back = { _authCallback: "1", _authAttempt: "0".repeat(32) };
+  const open = (query: Record<string, string | undefined>) => SocialPage({ searchParams: Promise.resolve(query) });
+
+  beforeEach(() => vi.mocked(redirect).mockClear());
+
+  it.each([
+    ["/social", {}],
+    ["/social?feed=discover", { feed: "discover" }],
+    [`/social?post=${post}`, { post }],
+    [`/social?post=${post}&view=gallery`, { post, view: "gallery" }],
+  ])("keeps its place at %s, with a session and with an error", async (returnTo, query) => {
+    for (const answer of [back, { ...back, _referralSignupProof: "proof" }, { ...back, authError: "1" }]) {
+      expect((await open({ ...query, ...answer })).props.returnTo).toBe(returnTo);
+    }
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("still sends a key that no sign-in brought to /social", async () => {
+    for (const query of [{ code: "abc" }, { _authAttempt: back._authAttempt }, { ...back, other: "1" }]) {
+      vi.mocked(redirect).mockClear();
+      await open(query);
+      expect(redirect).toHaveBeenCalledWith("/social");
+    }
   });
 });

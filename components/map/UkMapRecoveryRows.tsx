@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { basePubPint } from "@/lib/loggedPints";
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import { MAP_RECOVERY_RADIUS_KM, RECOVERY_LIMIT } from "@/lib/mapRecovery";
 import { SAVED_ONLY_EMPTY_NOTE } from "@/lib/savedOnlyFilter";
@@ -21,7 +22,7 @@ export type UkRecovery = {
 
 function nearby(pubs: UkBasePub[], center: [number, number], { maxPrice, hides, savedIds }: UkRecovery) {
   const drawn = ukBasePubsForDrawableVenues(hides ? pubs.filter((pub) => !hides(pub)) : pubs, new Set(), maxPrice);
-  const eligible = drawn.filter((pub) => pub.listedPint &&
+  const eligible = drawn.filter((pub) => basePubPint(pub) &&
     (!savedIds || savedIds.has(pub.id) || (pub.curatedVenueId && savedIds.has(pub.curatedVenueId))));
   return buildUkBasePubListModel(eligible, center, RECOVERY_LIMIT)
     .rows.filter((row) => row.distanceKm !== undefined && row.distanceKm <= MAP_RECOVERY_RADIUS_KM);

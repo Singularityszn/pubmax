@@ -1378,10 +1378,10 @@ describe("small PubMap reads", () => {
 describe("the phone planner and the pill read the crawl being built", () => {
   // verify-preview-4, J04: one "Plan stop" read "6-stop plan" and the planner
   // sheet opened on the describe form with the picked pub a form below.
-  it("counts built stops only in build mode and only while nothing is mapped", () => {
+  it("counts built stops only in build mode, and a mapped crawl only while it is one pub", () => {
     expect(builtStopCountFor({ mode: "build", routeMappedActive: false, builtCount: 1 })).toBe(1);
     expect(builtStopCountFor({ mode: "suggest", routeMappedActive: false, builtCount: 1 })).toBe(0);
-    expect(builtStopCountFor({ mode: "build", routeMappedActive: true, builtCount: 3 })).toBe(0);
+    expect([1, 3].map((builtCount) => builtStopCountFor({ mode: "build", routeMappedActive: true, builtCount }))).toEqual([1, 0]);
   });
 
   it("leads the phone planner with the built crawl, and the desktop never", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Camera, Tag } from "lucide-react";
+import { Check, Tag } from "lucide-react";
 
 import {
   COMMUNITY_PRICE_MAX_GBP,
@@ -18,12 +18,10 @@ import { takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { drinkLaneNoun, submitCategoriesForLane } from "@/lib/drinkLanes";
 import { confirmationOutcomeLine } from "@/lib/pintDropSecondDrinker";
 import {
-  PHOTO_ACCEPT,
-  PINT_PHOTO_ACTION,
+  BILL_READY_LINE,
   PINT_PHOTO_FUN_LINE,
-  RECEIPT_PHOTO_ACTION,
   OPTIONAL_BILL_LINE,
-  photoRefusal,
+  chosenPhotoRefusal,
 } from "@/lib/pintDropReceipt";
 import {
   DEFAULT_DRINK_MEASURE,
@@ -42,11 +40,10 @@ import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
+import { PhotoChoice } from "@/components/map/PhotoChoice";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
-import { pickNativePhoto } from "@/lib/nativeCamera";
-import { isNativeApp } from "@/lib/nativePlatform";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
 import MeasureChips from "@/components/map/composer/MeasureChips";
@@ -214,12 +211,10 @@ export default function VenuePriceSubmit({
   const [price, setPrice] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pintPhoto, setPintPhoto] = useState<File | null>(null);
-  const pintPhotoInputRef = useRef<HTMLInputElement>(null);
   // THE BILL (captain 7 Sept 2026). A new price does not leave this composer
   // without one, and the same rule refuses it again at the route
   // (lib/pintDropReceipt.ts), because a browser is not a gate.
   const [receiptPhoto, setReceiptPhoto] = useState<File | null>(null);
-  const receiptPhotoInputRef = useRef<HTMLInputElement>(null);
   // WHAT SERVING THE FIGURE IS ABOUT (review finding F-2, battle test D04).
   // Asked on the beer lane alone, because the pint lane is the only lane a
   // measure changes the meaning of: a £12 cocktail is not a half of anything.
@@ -352,33 +347,14 @@ export default function VenuePriceSubmit({
 
   function clearPintPhoto() {
     setPintPhoto(null);
-    if (pintPhotoInputRef.current) pintPhotoInputRef.current.value = "";
   }
 
   function clearReceiptPhoto() {
     setReceiptPhoto(null);
-    if (receiptPhotoInputRef.current) receiptPhotoInputRef.current.value = "";
   }
 
-  // Inside the Capacitor shell the button opens the native sheet (camera or
-  // library, the person's choice) through lib/nativeCamera.ts rather than the
-  // file input, because WKWebView's own chooser is the thin-wrapper tell, and
-  // the Android chooser drops its camera entry outright. The chosen file lands
-  // in the SAME validator the input feeds, so the size and type rules cannot
-  // drift between the two doors.
-  async function choosePintPhoto() {
-    if (isNativeApp()) {
-      const pick = await pickNativePhoto("pint");
-      if (pick.outcome === "chosen") onPintPhotoChosen(pick.file);
-      else if (pick.outcome !== "cancelled") setError(pick.message);
-      return;
-    }
-    pintPhotoInputRef.current?.click();
-  }
-
-  function onPintPhotoChosen(file: File | undefined) {
-    if (!file) return;
-    const refusal = photoRefusal(file);
+  function onPintPhotoChosen(file: File) {
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       clearPintPhoto();
@@ -389,23 +365,8 @@ export default function VenuePriceSubmit({
     setPintPhoto(file);
   }
 
-  // The bill takes the SAME two doors as the pint photo: the native sheet
-  // inside the shell (camera or library, the person's choice) and the file
-  // input on the web. One validator behind both, so a rule cannot drift
-  // between the two ways in.
-  async function chooseReceiptPhoto() {
-    if (isNativeApp()) {
-      const pick = await pickNativePhoto("pint");
-      if (pick.outcome === "chosen") onReceiptPhotoChosen(pick.file);
-      else if (pick.outcome !== "cancelled") setError(pick.message);
-      return;
-    }
-    receiptPhotoInputRef.current?.click();
-  }
-
-  function onReceiptPhotoChosen(file: File | undefined) {
-    if (!file) return;
-    const refusal = photoRefusal(file);
+  function onReceiptPhotoChosen(file: File) {
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       clearReceiptPhoto();
@@ -652,78 +613,27 @@ export default function VenuePriceSubmit({
     const photoLocked = submitting || missionPending || (requestPending);
     return (
       <>
-        <div className="vpsubPhotoRow">
-          <input
-            ref={receiptPhotoInputRef}
-            className="vpsubPhotoInput"
-            type="file"
-            accept={PHOTO_ACCEPT}
-            aria-label={`Photo of the bill at ${venueName}`}
-            onChange={(event) => {
-              onReceiptPhotoChosen(event.target.files?.[0]);
-            }}
-          />
-          <button
-            type="button"
-            className="vpsubPhotoBtn"
-            data-testid="receipt-photo-btn"
-            onClick={() => void chooseReceiptPhoto()}
-            disabled={photoLocked}
-          >
-            <Camera size={16} aria-hidden="true" />
-            {receiptPhoto ? "Change the bill" : RECEIPT_PHOTO_ACTION}
-          </button>
-          {receiptPhoto ? (
-            <button
-              type="button"
-              className="vpsubPhotoClear"
-              onClick={clearReceiptPhoto}
-              disabled={photoLocked}
-            >
-              Remove
-            </button>
-          ) : null}
-        </div>
-        {receiptPhoto ? null : (
-          <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>
-        )}
-
+        <PhotoChoice
+          subject={`the bill at ${venueName}`}
+          why={OPTIONAL_BILL_LINE}
+          ready={receiptPhoto ? BILL_READY_LINE : null}
+          disabled={photoLocked}
+          testId="receipt-photo"
+          onPhoto={onReceiptPhotoChosen}
+          onRemove={clearReceiptPhoto}
+          onProblem={setError}
+        />
         {category === "beer" ? (
-          <>
-            <p className="vpsubPhotoWhy">{PINT_PHOTO_FUN_LINE}</p>
-            <div className="vpsubPhotoRow">
-              <input
-                ref={pintPhotoInputRef}
-                className="vpsubPhotoInput"
-                type="file"
-                accept={PHOTO_ACCEPT}
-                aria-label={`Optional pint photo for ${venueName}`}
-                onChange={(event) => {
-                  onPintPhotoChosen(event.target.files?.[0]);
-                }}
-              />
-              <button
-                type="button"
-                className="vpsubPhotoBtn"
-                data-testid="pint-photo-btn"
-                onClick={() => void choosePintPhoto()}
-                disabled={photoLocked}
-              >
-                <Camera size={16} aria-hidden="true" />
-                {pintPhoto ? "Change the pint" : PINT_PHOTO_ACTION}
-              </button>
-              {pintPhoto ? (
-                <button
-                  type="button"
-                  className="vpsubPhotoClear"
-                  onClick={clearPintPhoto}
-                  disabled={photoLocked}
-                >
-                  Remove
-                </button>
-              ) : null}
-            </div>
-          </>
+          <PhotoChoice
+            subject={`your pint at ${venueName}`}
+            why={PINT_PHOTO_FUN_LINE}
+            ready={pintPhoto ? "Pint photo ready" : null}
+            disabled={photoLocked}
+            testId="pint-photo"
+            onPhoto={onPintPhotoChosen}
+            onRemove={clearPintPhoto}
+            onProblem={setError}
+          />
         ) : null}
       </>
     );

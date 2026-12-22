@@ -68,7 +68,7 @@ export function requestNightModeEndingFromFlush(
       stops: result.plan.stops,
       actions: result.plan.actions,
       stopPosition: result.stopPosition,
-      outcome: result.outcome === "conflict" ? "rejected" : result.outcome,
+      outcome: result.outcome === "conflict" || result.outcome === "lost" ? "rejected" : result.outcome,
     }) !== "ending"
   ) {
     return false;

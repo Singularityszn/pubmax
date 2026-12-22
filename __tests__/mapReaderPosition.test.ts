@@ -9,9 +9,9 @@ import {
   mapReaderPositionFromGeolocation,
   mapReaderPositionGeoJSON,
   mapReaderPositionInView,
-  renewMapReaderLocationWatch,
   USER_LOCATION_ACCURACY_RADIUS_PX,
 } from "@/lib/mapReaderPosition";
+import { renewLocationWatches, requestCurrentPosition } from "@/lib/mapLocationExposure";
 import type { MapReaderPosition } from "@/lib/mapReaderPosition";
 import { attachMapReaderPositionWatch } from "@/lib/mapReaderPositionWatch";
 import { syncReaderPositionOnMap } from "@/components/map/canvas/readerPositionProbe";
@@ -251,18 +251,37 @@ describe("attachMapReaderPositionWatch", () => {
   it("lets go of the device while a new position is asked for, and keeps the dot", async () => {
     const updates: Array<MapReaderPosition | null> = [];
     const detach = attachMapReaderPositionWatch((position) => updates.push(position));
-    renewMapReaderLocationWatch();
+    renewLocationWatches();
     await Promise.resolve();
     expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
 
     latchMapReaderLocationWatch();
-    renewMapReaderLocationWatch();
+    renewLocationWatches();
+    expect(navigator.geolocation.clearWatch, "the browser may still be asking the person").not.toHaveBeenCalled();
+    watchError?.({ code: 3, message: "timeout" } as GeolocationPositionError);
+    renewLocationWatches();
     expect(navigator.geolocation.clearWatch).toHaveBeenCalledTimes(1);
     expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
 
     await Promise.resolve();
     expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
     expect(updates).toEqual([]);
+    detach();
+  });
+
+  it("lets go of the device for every new request, but not to read the stored position", async () => {
+    const detach = attachMapReaderPositionWatch(() => undefined);
+    latchMapReaderLocationWatch();
+    watchError?.({ code: 3, message: "timeout" } as GeolocationPositionError);
+    const { clearWatch, watchPosition } = navigator.geolocation;
+    const getCurrentPosition = vi.fn();
+    requestCurrentPosition(vi.fn(), null, { timeout: 0 }, { getCurrentPosition });
+    expect(clearWatch).not.toHaveBeenCalled();
+    getCurrentPosition.mockImplementation(() => expect(clearWatch).toHaveBeenCalledTimes(1));
+    requestCurrentPosition(vi.fn(), null, undefined, { getCurrentPosition });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    expect(watchPosition).toHaveBeenCalledTimes(2);
     detach();
   });
 });

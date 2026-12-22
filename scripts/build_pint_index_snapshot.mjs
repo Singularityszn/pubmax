@@ -49,7 +49,7 @@ async function main() {
     console.log("No durable store configured. Reading repository prices only.");
   }
   const [prices, bundle, { index, loadedCities }, aliases] = await Promise.all([
-    getVenuePriceDataset(), ukPriceBundleRowsByVenue(), getVenueIndexSnapshot(), loadVenueAliasResolver(),
+    getVenuePriceDataset(), ukPriceBundleRowsByVenue(), getVenueIndexSnapshot(), loadVenueAliasResolver({ joined: false }),
   ]);
   const catalog = getUkNationalPubCatalog();
   if (catalog.status !== "ready" || aliases.status !== "ready" || !loadedCities.has("london") ||

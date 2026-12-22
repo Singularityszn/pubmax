@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isPlanPresentation, planRevealScope, type PlanPresentation } from "@/lib/planPresentation";
 import { discardBody } from "@/lib/responseBody";
@@ -63,8 +64,10 @@ async function requestPresentation(url: string, options: RequestInit, controller
 
 export function usePlanNightPresentation() { return useContext(Context); }
 
-export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, children }: {
+export default function PlanNightPresentation({ planId, memberToken, ownerKey, revision, saved = null, children }: {
   planId: string; memberToken: string; ownerKey: string; revision: number; children: ReactNode;
+  /** The setting of a plan opened from this device's copy, which nothing live answers. */
+  saved?: PlanPresentation | null;
 }) {
   const scope = `${planId}:${ownerKey}:${memberToken}:${revision}`;
   const currentScope = useRef(scope);
@@ -74,7 +77,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
   const active = useRef(true);
   const writing = useRef(false);
   const requestVersion = useRef(0);
-  const value = read?.scope === scope ? read.value : null;
+  const value = saved ?? (read?.scope === scope ? read.value : null);
   const storageKey = value ? planRevealScope(planId, value.memberId, ownerKey, value.routeRevision) : null;
   const event = `pubmax:plan-presentation:${planId}`;
 
@@ -98,7 +101,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
   }, [storageKey]);
 
   useEffect(() => {
-    if (!memberToken) return;
+    if (!memberToken || saved) return;
     let mounted = true;
     const version = ++requestVersion.current;
     const controller = new AbortController();
@@ -111,7 +114,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
       if (mounted && active.current && currentScope.current === scope && version === requestVersion.current) setRead({ scope, value: null, message: "Mystery settings could not be read. The full route is available." });
     });
     return () => { mounted = false; controller.abort(); };
-  }, [planId, memberToken, scope, revision, tick]);
+  }, [planId, memberToken, scope, revision, saved, tick]);
 
   useEffect(() => {
     const refresh = () => setTick((n) => n + 1);
@@ -182,22 +185,33 @@ export function PlanMysteryControls({ host = false }: { host?: boolean }) {
   </section>;
 }
 
+/** A stop's name, open to its pub page. That page is the one the phone saves for a night without signal. */
+export function PlanStopLink({ venueId, name }: { venueId: string; name: string }) {
+  return <Link className="planStopLink" prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}`}>{name}</Link>;
+}
+
 export function MysteryStopTitle({ venueId, name, position, alreadyVisited = false }: {
   venueId: string; name: string; position: number; alreadyVisited?: boolean;
 }) {
   const context = usePlanNightPresentation();
   const hidden = context?.value?.mysteryEnabled && position > 0 && !alreadyVisited
     && !context.revealed.includes("*") && !context.revealed.includes(venueId);
-  if (!hidden) return <strong className="planMystery__revealed">{name}</strong>;
+  if (!hidden) return <strong className="planMystery__revealed"><PlanStopLink venueId={venueId} name={name} /></strong>;
   return <Button type="button" variant="secondary" className="planMystery__envelope" onClick={() => context.reveal(venueId)}>
     <Mail size={20} aria-hidden="true" /> Open stop {position + 1}
   </Button>;
 }
 
 export function MysteryGlanceLine({ venueId, position, alreadyVisited = false, children }: { venueId?: string; position: number; alreadyVisited?: boolean; children: ReactNode }) {
-  const context = usePlanNightPresentation();
-  if (venueId && position > 0 && !alreadyVisited && context?.value?.mysteryEnabled && !context.revealed.includes("*") && !context.revealed.includes(venueId)) {
-    return <>Stop {position + 1} is sealed below.</>;
-  }
+  const isSealed = useSealedStops();
+  if (venueId && !alreadyVisited && isSealed({ venueId, position })) return <>Stop {position + 1} is sealed below.</>;
   return <>{children}</>;
+}
+
+/** Tells whether a stop is still in its envelope, by the same rule as MysteryStopTitle. */
+export function useSealedStops(visitedPositions: readonly number[] = []) {
+  const context = usePlanNightPresentation();
+  return ({ venueId, position }: { venueId: string; position: number }): boolean =>
+    Boolean(context?.value?.mysteryEnabled) && position > 0 && !visitedPositions.includes(position)
+    && !context?.revealed.includes("*") && !context?.revealed.includes(venueId);
 }

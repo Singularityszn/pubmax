@@ -28,31 +28,14 @@ export function normalizeWetherspoonsMatchName(value: string): string {
     .replace(/^the\s+/, "");
 }
 
-/** Closest first-party directory row for a venue, or null when name/coords disagree. */
-export function matchWetherspoonsDirectoryPub(
-  venue: Omit<WetherspoonsMatchVenue, "id">,
+/**
+ * Closest first-party directory row for a venue, or null when name/coords
+ * disagree. Normalising is the cost of the join, so each directory name is
+ * normalised once here and never once per venue.
+ */
+export function wetherspoonsDirectoryMatcher(
   pubs: readonly WetherspoonsPub[],
-): WetherspoonsPub | null {
-  const venueName = normalizeWetherspoonsMatchName(venue.name);
-  if (!venueName) return null;
-  return (
-    pubs
-      .filter((pub) => normalizeWetherspoonsMatchName(pub.name) === venueName)
-      .filter((pub) => typeof pub.latitude === "number" && typeof pub.longitude === "number")
-      .map((pub) => ({
-        pub,
-        distance: haversineKm([venue.lng, venue.lat], [pub.longitude!, pub.latitude!]),
-      }))
-      .filter(({ distance }) => distance <= WETHERSPOONS_MATCH_MAX_KM)
-      .sort((left, right) => left.distance - right.distance)[0]?.pub ?? null
-  );
-}
-
-/** Venue ids that join the first-party directory under the shared name+distance rule. */
-export function matchedWetherspoonsVenueIds(
-  venues: readonly WetherspoonsMatchVenue[],
-  pubs: readonly WetherspoonsPub[],
-): ReadonlySet<string> {
+): (venue: Omit<WetherspoonsMatchVenue, "id">) => WetherspoonsPub | null {
   const byName = new Map<string, WetherspoonsPub[]>();
   for (const pub of pubs) {
     const key = normalizeWetherspoonsMatchName(pub.name);
@@ -61,13 +44,22 @@ export function matchedWetherspoonsVenueIds(
     if (list) list.push(pub);
     else byName.set(key, [pub]);
   }
-  const matched = new Set<string>();
-  for (const venue of venues) {
-    const key = normalizeWetherspoonsMatchName(venue.name);
-    if (!key) continue;
-    const candidates = byName.get(key);
-    if (!candidates) continue;
-    if (matchWetherspoonsDirectoryPub(venue, candidates)) matched.add(venue.id);
-  }
-  return matched;
+  return (venue) =>
+    (byName.get(normalizeWetherspoonsMatchName(venue.name)) ?? [])
+      .filter((pub) => typeof pub.latitude === "number" && typeof pub.longitude === "number")
+      .map((pub) => ({
+        pub,
+        distance: haversineKm([venue.lng, venue.lat], [pub.longitude!, pub.latitude!]),
+      }))
+      .filter(({ distance }) => distance <= WETHERSPOONS_MATCH_MAX_KM)
+      .sort((left, right) => left.distance - right.distance)[0]?.pub ?? null;
+}
+
+/** Venue ids that join the first-party directory under the shared name+distance rule. */
+export function matchedWetherspoonsVenueIds(
+  venues: readonly WetherspoonsMatchVenue[],
+  pubs: readonly WetherspoonsPub[],
+): ReadonlySet<string> {
+  const match = wetherspoonsDirectoryMatcher(pubs);
+  return new Set(venues.filter(match).map(({ id }) => id));
 }

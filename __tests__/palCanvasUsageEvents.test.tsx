@@ -449,7 +449,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
         const competing = action === "route" ? { routeRequestToken: otherToken }
           : action === "area" ? { focusPoint: nextAreaCameraFocus({ center: [-0.2, 51.6], zoom: 15 }) }
           : action === "search" ? { searchRecoveryToken: otherToken }
-          : { nearbyRequestToken: otherToken, userLocation: { lat: 51.55, lng: -0.15 } };
+          : { nearbyRequestToken: otherToken, userLocation: { lat: 51.502, lng: -0.102 } };
         const selectedVenueRequestToken = selectionNewest ? nextCameraRequestToken() : selectionToken;
         const selection = { venues: route, selectedVenueId: "venue-a", selectedVenueRequestToken };
         if (mounted) await render(selection);
@@ -463,7 +463,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
           expect(boundary.cameraMoves[0]?.[0]).toBe("bounds");
         } else {
           expect(boundary.cameraMoves[0]).toEqual(["ease", expect.objectContaining({
-            center: action === "area" ? [-0.2, 51.6] : [-0.15, 51.55],
+            center: action === "area" ? [-0.2, 51.6] : [-0.102, 51.502],
           })]);
         }
       });
@@ -480,7 +480,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     const competing = action === "route" ? { routeRequestToken: token }
       : action === "area" ? { focusPoint: nextAreaCameraFocus({ center: [-0.2, 51.6], zoom: 15 }) }
       : action === "search" ? { searchRecoveryToken: token }
-      : { nearbyRequestToken: token, userLocation: { lat: 51.55, lng: -0.15 } };
+      : { nearbyRequestToken: token, userLocation: { lat: 51.502, lng: -0.102 } };
     await render({ ...selection, ...competing });
     await frame();
     expect(boundary.cameraMoves).toHaveLength(1);

@@ -45,7 +45,7 @@ const orders = [
 ];
 
 export async function loadLondonDrinkExamples(now = Date.now()): Promise<LondonDrinkExample[]> {
-  const [pubs, aliases] = await Promise.all([loadPintPriceLandingVenues(), loadVenueAliasResolver()]);
+  const [pubs, aliases] = await Promise.all([loadPintPriceLandingVenues(), loadVenueAliasResolver({ joined: false })]);
   if (index.version !== 2 || aliases.status !== "ready") return [];
   const venues = new Map(pubs.map((pub) => [pub.id, pub]));
   const examples: LondonDrinkExample[] = [];

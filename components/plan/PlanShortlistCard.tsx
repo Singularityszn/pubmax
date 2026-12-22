@@ -36,7 +36,7 @@ function ShortlistPrice({ option }: { option: ShortlistOption }) {
   if (!price) return <p>No current listed pint price</p>;
   return (
     <div>
-      <PintPriceBadge priceGbp={price.priceGbp} venueId={option.venueId} /> {price.pintName || "Listed pint"}{price.pintName ? " · pint" : null}
+      <PintPriceBadge priceGbp={price.priceGbp} venueId={option.venueId} place={option} /> {price.pintName || "Listed pint"}{price.pintName ? " · pint" : null}
 
     </div>
   );

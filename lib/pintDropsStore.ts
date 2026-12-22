@@ -38,8 +38,10 @@ import {
   supabaseIdentityHandleStore,
   type WornHandles,
 } from "@/lib/identityHandleStore";
+import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
+import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
 import { forgetSignedUrls, resolveStorageUrl, resolveStorageUrlsBatch } from "@/lib/pintDropPhotoUrls.server";
 import {
@@ -192,16 +194,16 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
+type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure"> & { isPublic: boolean };
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
   const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
-  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
+  const isPublic = visibilityOf(drop) === "public" && !contributorHasRetired(drop.authorRetiredAt);
+  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure, isPublic };
 }
 
 /** The one seam the API route talks to. Both implementations below. */
 export type PintDropStore = {
-  publicPricedVenueIds(storedIds: readonly string[]): Promise<Set<string>>;
   /**
    * Persist a validated drop (photos where supported); returns the public DTO.
    * Throws on storage failure, and throws PintDropDailyCapError when the write
@@ -740,7 +742,7 @@ function dropWithdrawnFromViewer<T extends { handle: string }>(
 
 /** Each stored id of the requested venues, mapped to the requested id it answers for. */
 async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<string, string>> {
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   const requestedOf = new Map<string, string>();
   for (const venueId of venueIds) {
     for (const storedId of aliases.storedIds(venueId)) {
@@ -911,13 +913,6 @@ function createMemoryPairedDrop(
 }
 
 export const memoryPintDropStore: PintDropStore = {
-  async publicPricedVenueIds(storedIds) {
-    const wanted = new Set(storedIds);
-    const rows = listAllStoredPintDrops()
-      .filter((drop) => wanted.has(drop.venueId) && drop.provenance !== "demo" && isPubliclyReadableDrop(drop) && drop.priceGbp !== null);
-    return new Set((await dropWithdrawnFromViewer(rows)).map((drop) => drop.venueId));
-  },
-
   async currentActorCoverage(storedIdGroups, accountId, now) {
     const covered = new Set<string>();
     for (const keys of storedIdGroups) {
@@ -979,7 +974,7 @@ export const memoryPintDropStore: PintDropStore = {
         canViewOnPublicSurface(d, viewer) &&
         (!author || matchesAuthorFilter(d, author.current, viewer)),
     );
-    const published = await dropWithdrawnFromViewer(permitted, viewer);
+    const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     return {
       drops: newestFirstCapped(published).map((d) => toDTO(withVerifiedReportCount(d))),
       complete: rows.length < MAX_PUBLIC_DROPS,
@@ -1050,10 +1045,10 @@ export const memoryPintDropStore: PintDropStore = {
     return grantPintDropReceipt(id);
   },
   async listConfirmationCandidates(venueId) {
-    return (await storedVenueIds(venueId))
+    return oneKeyPerAccount((await storedVenueIds(venueId))
       .flatMap((id) => listVisiblePintDrops(id))
       .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
   async confirm(ids, confirmation, now = Date.now()) {
     let wrote = false;
@@ -1457,33 +1452,7 @@ async function durableAuthorVenueIds(
   return [...visited].sort();
 }
 
-export const supabasePintDropStore: PintDropStore = {
-  async publicPricedVenueIds(storedIds) {
-    const priced = new Set<string>();
-    let afterId: string | undefined;
-    for (;;) {
-      let query = admin().from(TABLE).select("*", { count: "exact" })
-        .in("venue_id", [...storedIds]).eq("status", "visible")
-        .not("price_gbp", "is", null).order("id", { ascending: true }).limit(MAX_PUBLIC_DROPS);
-      if (afterId) query = query.gt("id", afterId);
-      const { data, error, count } = await query;
-      if (error) throw new Error(error.message);
-      if (!Array.isArray(data) || count === null || count < data.length) throw new Error("Incomplete public price read.");
-      const rows = data.map(pintDropFromRow);
-      for (const drop of await dropWithdrawnFromViewer(rows.filter((drop) => drop.provenance !== "demo" && isPubliclyReadableDrop(drop)))) {
-        if (typeof drop.priceGbp !== "number" || !Number.isFinite(drop.priceGbp) || !storedIds.includes(drop.venueId)) {
-          throw new Error("Invalid public price row.");
-        }
-        priced.add(drop.venueId);
-      }
-      if (count === data.length) break;
-      const nextId = data.at(-1)?.id;
-      if (typeof nextId !== "string" || (afterId && nextId <= afterId)) throw new Error("Public price pagination did not advance.");
-      afterId = nextId;
-    }
-    return priced;
-  },
-
+const durablePintDropStore: PintDropStore = {
   async currentActorCoverage(storedIdGroups, accountId, now) {
     const currentOf = new Map(storedIdGroups.flatMap((keys) => keys.map((key) => [key, keys[0]] as const)));
     const authorityOf = new Map([...currentOf.keys()].map((key) => [key, pintDropAuthorityKey(key, accountId)]));
@@ -1799,7 +1768,7 @@ export const supabasePintDropStore: PintDropStore = {
       .filter((d) => venueId || dropMatchesCityScope(d.venueId, cityId))
       .filter((d) => canViewOnPublicSurface(d, viewer))
       .filter((d) => !author || matchesAuthorFilter(d, author.current, viewer));
-    const published = await dropWithdrawnFromViewer(permitted, viewer);
+    const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     const capped = newestFirstCapped(published);
     return {
       drops: await toDTOsWithBatchedPhotos(capped),
@@ -1980,7 +1949,7 @@ export const supabasePintDropStore: PintDropStore = {
         .limit(KEYSET_PAGE);
       return cursor === null ? query : query.gt("id", cursor);
     })).map(pintDropFromRow);
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return oneKeyPerAccount(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
 
   /**
@@ -2111,6 +2080,11 @@ export const supabasePintDropStore: PintDropStore = {
     return londonDayKey(latest.created_at) === londonDayKey(new Date(now));
   },
 };
+
+export const supabasePintDropStore: PintDropStore = droppingHeldPrices(
+  durablePintDropStore,
+  ["create", "grantBillMatch", "confirm", "report", "moderate"],
+);
 
 // PRD §7.2: we normalize EVERY upload to JPEG, so the stored object is always
 // `.jpg` / `image/jpeg` regardless of what the client sent. One output format

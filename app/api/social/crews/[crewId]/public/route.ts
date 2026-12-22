@@ -56,6 +56,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     hostHandle: card.hostHandle,
     startsAt: new Date(card.startsAt).toISOString(),
     meetingPoint,
+    ...(card.meetingPubClosure ? { meetingPubClosure: card.meetingPubClosure } : {}),
     area: card.area,
     placesLeft: card.placesLeft,
     spendBand: card.spendBand,

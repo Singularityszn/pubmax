@@ -10,14 +10,14 @@ import type { Locator, Page, Request } from "@playwright/test";
 const BILL_FIXTURE = join(process.cwd(), "e2e/fixtures/bill.jpg");
 
 /**
- * Attach the bill to the one-tap composer inside `scope`.
- *
- * The picker's input is visually hidden, which `setInputFiles` does not mind.
- * `.first()` is the BILL's input: the pint photo's own picker only renders once
- * the bill is in, and it renders after it.
+ * Attach the bill to the one-tap composer inside `scope`. The picker's input is
+ * visually hidden, which `setInputFiles` does not mind.
  */
 export async function attachBill(scope: Page | Locator): Promise<void> {
-  await scope.locator("input.vpsubPhotoInput").first().setInputFiles(BILL_FIXTURE);
+  await scope
+    .getByTestId("receipt-photo")
+    .locator("input[data-photo-source=library]")
+    .setInputFiles(BILL_FIXTURE);
 }
 
 /** The fields a `/api/price-submit` write carried, as a route double reads them. */
@@ -64,6 +64,7 @@ export function readPriceSubmission(request: Request): PriceSubmission {
 /** Attach the bill to the full Pint Drop composer (the Spill sheet). */
 export async function attachSpillBill(scope: Page | Locator): Promise<void> {
   await scope
-    .getByLabel(/Snap the bill|The bill: snap or upload/i)
+    .getByTestId("spill-receipt-step")
+    .locator("input[data-photo-source=library]")
     .setInputFiles(BILL_FIXTURE);
 }

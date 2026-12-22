@@ -42,6 +42,17 @@ export function isNonAlcoholicDrink(name: string): boolean {
   return NA_PATTERNS.some((pattern) => pattern.test(raw));
 }
 
+const ZERO_WORD_BEER = /\b(?:guinness|heineken|peroni|san miguel|corona|stella|birra moretti|moretti|estrella|madr[ií]|asahi)(?:\s+(?:galicia|nastro azzurro|artois))?\s+[zc]ero\b/i;
+
+/**
+ * An alcohol-free beer that its label names in words, such as "Heineken Zero"
+ * or "Corona Cero". Separate from `isNonAlcoholicDrink` because that rule also
+ * selects published prices, which change only with a data rebuild.
+ */
+export function namesZeroBeer(name: string): boolean {
+  return isNonAlcoholicDrink(name) || ZERO_WORD_BEER.test(name);
+}
+
 // Does this pub pour at least one non-alcoholic option?
 export function hasNonAlcoholic(pintNames: readonly string[]): boolean {
   return pintNames.some((name) => isNonAlcoholicDrink(name));

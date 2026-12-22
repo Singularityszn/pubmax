@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
+import { comparablePint } from "@/lib/comparablePint.mjs";
+import { CRAWL_PINT_DROP_SOURCE } from "@/lib/crawlPriceEvidence";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
 import type { NearPriceTrustResponse } from "@/lib/nearPriceTrust";
 import { discardBody } from "@/lib/responseBody";
@@ -40,13 +42,14 @@ function isNearPriceTrustResponse(value: unknown): value is NearPriceTrustRespon
       (item) =>
         item &&
         typeof item === "object" &&
-        Object.keys(item).length === 4 &&
+        Object.keys(item).length === (item.confirmed === undefined ? 4 : 5) &&
         ["venueId", "price", "publisher", "observedAt"].every((key) => Object.hasOwn(item, key)) &&
         typeof item.venueId === "string" &&
         typeof item.price === "number" &&
         Number.isFinite(item.price) &&
         (item.publisher === null || typeof item.publisher === "string") &&
-        (item.observedAt === null || typeof item.observedAt === "string"),
+        (item.observedAt === null || typeof item.observedAt === "string") &&
+        (item.confirmed === undefined || item.confirmed === true),
     )
   );
 }
@@ -83,6 +86,20 @@ function degradedResponse(): NearPriceTrustResponse {
     collectedAt: PINT_DATASET_OBSERVED_AT.toISOString().slice(0, 10),
     results: [],
   };
+}
+
+/** A logged pint is not in the listed evidence, so its card gives the price and the day. */
+function withLoggedCards(view: NearPriceTrustView, cards: readonly NearMeCard[]): NearPriceTrustView {
+  if (view === "loading") return view;
+  const logged = cards.flatMap((card) => {
+    const price = card.priceSource === CRAWL_PINT_DROP_SOURCE ? comparablePint(card) : null;
+    return price === null ? [] : [{
+      venueId: card.id, price, publisher: CRAWL_PINT_DROP_SOURCE, observedAt: card.priceObservedAt ?? null,
+    }];
+  });
+  if (logged.length === 0) return view;
+  const ids = new Set(logged.map((item) => item.venueId));
+  return { ...view, results: [...logged, ...view.results.filter((item) => !ids.has(item.venueId))] };
 }
 
 /** `/near` evidence read. The generation guard and abort keep old area reads out. */
@@ -123,6 +140,7 @@ export function useNearPriceTrust(
     return () => request.abort();
   }, [activeAnswerGeneration, answerComplete, enabled, requestUrl]);
 
-  if (!enabled || !requestUrl || !answerComplete) return undefined;
-  return resolved?.requestUrl === requestUrl ? resolved.view : "loading";
+  const view = resolved?.requestUrl === requestUrl ? resolved.view : "loading";
+  const shown = useMemo(() => withLoggedCards(view, cards), [cards, view]);
+  return enabled && requestUrl && answerComplete ? shown : undefined;
 }

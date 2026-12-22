@@ -257,7 +257,7 @@ async function getFallbackIndex(): Promise<Map<string, Venue>> {
     }
   }
   // A retired famous id is served under its canonical id, as the slim build does.
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await loadVenueAliasResolver({ joined: false });
   const canonicalIds = Object.fromEntries(
     anchored.flatMap((seed) => (aliases.canonical(seed.id) === seed.id ? [] : [[seed.id, aliases.canonical(seed.id)]])),
   );

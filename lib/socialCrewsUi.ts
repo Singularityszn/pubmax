@@ -238,6 +238,7 @@ function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO 
     ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
       ? { stopVenueName: value.stopVenueName }
       : {}),
+    ...(typeof value.meetingPubClosure === "string" ? { meetingPubClosure: value.meetingPubClosure } : {}),
     ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
   };
 }
@@ -326,12 +327,13 @@ const PUBLIC_CREW_PREVIEW_KEYS = [
 export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewDTO | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue", "acceptsRequests"]);
+  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "meetingPubClosure", "stillTrue", "acceptsRequests"]);
   const stillTrue = parseStillTrueField("stillTrue" in value ? value.stillTrue : null);
   if (
     !stillTrue.ok ||
     keys.some((key) => !allowed.has(key)) ||
     !PUBLIC_CREW_PREVIEW_KEYS.every((key) => keys.includes(key)) ||
+    ("meetingPubClosure" in value && (typeof value.meetingPubClosure !== "string" || !value.meetingPubClosure.trim())) ||
     ("acceptsRequests" in value && typeof value.acceptsRequests !== "boolean") ||
     value.kind !== "public" ||
     !isCrewId(value.crewId) ||
@@ -361,6 +363,7 @@ export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewD
       lat: value.meetingPoint.lat,
       lng: value.meetingPoint.lng,
     },
+    ...(typeof value.meetingPubClosure === "string" ? { meetingPubClosure: value.meetingPubClosure } : {}),
     area: value.area === null ? null : { name: value.area.name, relation: value.area.relation },
     placesLeft: value.placesLeft === null ? null : Number(value.placesLeft),
     spendBand: value.spendBand === null

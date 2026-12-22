@@ -6,10 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NightCrawlMode from "@/components/plan/NightCrawlMode";
 import PlanMutationOutboxHost from "@/components/plan/PlanMutationOutboxHost";
+import { QUIET_FOR_MS } from "@/components/plan/useCrawlOfflinePack";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
+import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ROUTE_CHANGED_NOTE } from "@/lib/nightCrawl";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
 import { __resetPlanMutationOutboxForTests, listPlanMutationOutbox } from "@/lib/planMutationOutbox";
+import { keepHeldCheckIns, loseGuestCheckIns } from "@/lib/planHeldCheckIns";
 import type { PlanState } from "@/lib/plan";
 import type { OutingStepsBridge } from "@/lib/nativeOutingSteps";
 import { OUTING_STEPS_STORAGE_KEY, type OutingStepsState } from "@/lib/outingSteps";
@@ -239,6 +243,36 @@ describe("Night mode action permissions and recovery", () => {
     });
   });
 
+  it.each(["removed", "removed, and the server has it", "a guest's, and an account signs in", "a guest's, and the page opens again"])("a held check-in that is %s", async (how) => {
+    actionStatus = "network";
+    await render("host", true);
+    await tap("We are here");
+    await settle(() => expect(host.textContent).toContain("Held on this phone"));
+    const sent = how.endsWith("has it");
+    vi.mocked(fetch).mockImplementation(async () => Response.json(sent
+      ? { ...plan, actions: [{ id: "sent", type: "arrived", stopPosition: 0, ending: null, createdAt: new Date().toISOString() }] }
+      : plan));
+    if (how.endsWith("again")) await act(async () => root.render(null));
+    await act(async () => {
+      if (how.startsWith("a guest's")) loseGuestCheckIns(localStorage, "user-a");
+      else keepHeldCheckIns(localStorage, () => false);
+      if (how.endsWith("again")) {
+        setProviderIdentity("supabase", "user-a");
+        setProviderAuthState("supabase", "authenticated");
+        localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+        root.render(createElement(NightCrawlMode, { planId, initialState: plan }));
+      }
+    });
+    await settle(() => {
+      expect(host.textContent).not.toContain("Held on this phone");
+      expect(host.querySelector(".nightCrawl__note")?.textContent).toBe(sent ? undefined : "Your check-in did not go out. Please check in again.");
+      expect(host.querySelector(".nightCrawl__doneMeta")?.textContent).toBe(sent ? "Checked in" : undefined);
+      expect(host.textContent).toContain(sent ? "Stop 2 of 2" : "Stop 1 of 2");
+    });
+    setProviderIdentity("supabase", null);
+    setProviderAuthState("supabase", "unresolved");
+  });
+
   it("shows a route change that refused a background replay once the drinker is back", async () => {
     actionStatus = "network";
     await render("host", true);
@@ -303,6 +337,23 @@ it.each([0, 1])("reveals the stamped completed pub with a stale device cursor at
   expect(host.textContent).toContain("Later Replacement");
   expect(calls.every((call) => call.method === "GET")).toBe(true);
   expect(readActivePlan()?.stopIndex).toBe(cursor);
+});
+
+it("asks to save the stops for offline before the night is on", async () => {
+  const startTime = new Date(Date.now() + 24 * 60 * 60_000).toISOString();
+  markActivePlan(planId, startTime);
+  const postMessage = vi.fn();
+  Object.defineProperty(navigator, "serviceWorker", {
+    value: Object.assign(new EventTarget(), { controller: { postMessage } }), configurable: true,
+  });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await act(async () => root.render(createElement(NightCrawlMode, {
+    planId, initialState: { plan: { ...plan.plan, startTime }, actions: [] }, savedStops: plan.stops,
+  })));
+  act(() => { vi.advanceTimersByTime(QUIET_FOR_MS); });
+  vi.useRealTimers();
+  Reflect.deleteProperty(navigator, "serviceWorker");
+  expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ venueIds: ["first", "second"] }));
 });
 
 describe("Night mode after Lock", () => {

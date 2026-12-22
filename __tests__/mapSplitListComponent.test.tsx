@@ -99,7 +99,7 @@ function props(overrides: Partial<Props> = {}): Props {
     filteredVenues: [CROWN, ANCHOR, LAMB],
     ukBaseModel: EMPTY_BASE,
     restaurantModel: EMPTY_RESTAURANTS,
-    dropSignals: new Map(),
+    venueSignals: new Map(),
     viewportCenter: [-0.13, 51.513],
     reader: null,
     loaded: true,
@@ -335,7 +335,7 @@ describe("the list beside the map, at desktop width", () => {
     pointer(list, "pointerover");
     const pressed = rows()[1]!;
     act(() => pressed.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
-    render({ onSelectVenue, dropSignals: new Map([[CROWN.id, {
+    render({ onSelectVenue, venueSignals: new Map([[CROWN.id, {
       hasPintDrops: true,
       latestContributorPrice: 3.5,
       latestContributorAt: Date.now(),

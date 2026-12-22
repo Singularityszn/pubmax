@@ -18,10 +18,12 @@ import {
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
 import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { basePubPint, basePubsWithLoggedPints } from "@/lib/loggedPints";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
 import { useBasePricePresence } from "./useBasePricePresence";
+import { useLoggedBasePints } from "./useLoggedBasePints";
 import type { VenueSignal } from "@/lib/venueSignal";
 
 // Streams the UK base layer (lib/ukBasePubs.ts) into the map's `uk-base`
@@ -56,6 +58,8 @@ type Options = {
   applyToMap: (key: string, fn: (map: maplibregl.Map) => void) => void;
   /** Reseeded by buildScene after a theme setStyle wipes every source. */
   ukBaseDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
+  /** Runs after `ukBaseDataRef` changes, so the key can name the bands it holds. */
+  onDataChange?: () => void;
   /** The count bubbles below the gate, reseeded the same way. */
   ukBaseOverviewDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
   drawableVenueIds: ReadonlySet<string>;
@@ -264,6 +268,7 @@ export function useUkBaseStreaming({
   mapReady,
   applyToMap,
   ukBaseDataRef,
+  onDataChange,
   ukBaseOverviewDataRef,
   drawableVenueIds,
   provisionalVenueIds = null,
@@ -286,6 +291,7 @@ export function useUkBaseStreaming({
   onStatusChange,
 }: Options): UkBaseStreamState {
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
+  const loggedPints = useLoggedBasePints(showListedPints && !held && !suspended, venueSignals);
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
   const onRestorePubRef = useRef(onRestorePub);
@@ -305,7 +311,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || basePubPint(pub) || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         // No signal and no provisional report is the same evidence as an empty pub sheet.
         const signal = venueSignals?.get(pub.id);
@@ -320,10 +326,11 @@ export function useUkBaseStreaming({
     if (published.scopeKey !== scopeKey || suspended) return;
     const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null);
     ukBaseDataRef.current = data;
+    onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, estimatePresence, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
@@ -337,7 +344,7 @@ export function useUkBaseStreaming({
   const publish = useCallback(
     (nextPubs: UkBasePub[], status: UkBaseStreamStatus) => {
       const searchable = ukBasePubsForDrawableVenues(
-        nextPubs,
+        basePubsWithLoggedPints(nextPubs, loggedPints),
         drawableVenueIds,
         maxListedPrice,
         showListedPints,
@@ -359,6 +366,7 @@ export function useUkBaseStreaming({
         }
       }
       ukBaseDataRef.current = data;
+      onDataChange?.();
       setPublished({
         scopeKey,
         status,
@@ -380,8 +388,10 @@ export function useUkBaseStreaming({
       applyToMap,
       drawableVenueIds,
       kindFilter,
+      loggedPints,
       mapRef,
       maxListedPrice,
+      onDataChange,
       provisionalVenueIds,
       scopeKey,
       showListedPints,
@@ -521,10 +531,10 @@ export function useUkBaseStreaming({
   const answer = useMemo(() => {
     const state = visibleUkBaseStreamState(published, scopeKey, suspended);
     if (!showEstimates || !estimatePresence.size) return state;
-    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, provisionalVenueIds, spoonsValue, estimatePresence);
+    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, spoonsValue, estimatePresence);
     const pubs = labelled(state.pubs);
     return { ...state, pubs, searchable: state.searchable === state.pubs ? pubs : labelled(state.searchable) };
-  }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
+  }, [published, scopeKey, suspended, showEstimates, estimatePresence, spoonsValue]);
   useEffect(() => {
     if (searchableRef) searchableRef.current = answer.searchable;
     onSearchableChange?.(answer.searchable);

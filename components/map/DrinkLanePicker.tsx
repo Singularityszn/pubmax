@@ -14,7 +14,7 @@ import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 import { GlassWater, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { MAP_DRINK_LANES } from "@/lib/drinkLanes";
+import { MAP_DRINK_LANES, type DrinkLane } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
   drinkLensCoverageNote,
@@ -26,6 +26,7 @@ import { MORE_DRINK_PINT_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips"
 import "./drinkLanePicker.css";
 
 type TapHandlesProps = {
+  lanes: readonly DrinkLane[];
   lane: DrinkCategory;
   onChange: (lane: DrinkCategory) => void;
 };
@@ -108,7 +109,8 @@ export default function DrinkLanePicker({
     if (variant === "sheet") return;
     const node = sectionRef.current;
     if (!node) return;
-    const measure = () => setRoomy(node.getBoundingClientRect().width >= TAP_ROW_MIN_WIDTH);
+    // offsetWidth, because the tray opens on a scale transform.
+    const measure = () => setRoomy(node.offsetWidth >= TAP_ROW_MIN_WIDTH);
     measure();
     if (typeof ResizeObserver !== "function") return;
     const observer = new ResizeObserver(measure);
@@ -162,7 +164,7 @@ export default function DrinkLanePicker({
         </div>
       )}
       {wantsTaps && TapHandles ? (
-        <TapHandles lane={lane} onChange={onChange} />
+        <TapHandles lanes={HOME_PAGE_ORDERED_DRINK_LANES} lane={lane} onChange={onChange} />
       ) : (
         <div
           className="drinkLanePickerOptions"

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
@@ -12,6 +13,7 @@ import { confirmedMeeting } from "@/lib/confirmedMeeting";
 import { planSignInHref } from "@/lib/planAccountGate";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "./usePlanMemberRead";
 import "./planMeeting.css";
@@ -82,6 +84,7 @@ function MemberMeeting({ active, retry }: { active: ActivePlanRef; retry: () => 
     return () => window.clearTimeout(timer);
   }, [answer]);
 
+  const closure = answer && typeof answer !== "string" && !answer.arrived ? pubClosureLabel(answer.pub.venueId) : null;
   if (answer === "loading") return <p role="status">Checking your Plan…</p>;
   return (
     <>
@@ -93,8 +96,11 @@ function MemberMeeting({ active, retry }: { active: ActivePlanRef; retry: () => 
         <>
           <p role="status">{answer.arrived ? "Last recorded arrival" : "First pub"}</p>
           <h2>{answer.pub.venueName}</h2>
+          {closure ? <p><strong>{closure}.</strong> Ask your crew where to meet instead.</p> : null}
           <Button asChild>
-            <Link<string> prefetch={false} href={venueMapUrl(answer.pub.venueId)}>Open pub on map</Link>
+            {closure
+              ? <Link<string> prefetch={false} href={`/plan/${encodeURIComponent(active.id)}` as Route}>Open the plan</Link>
+              : <Link<string> prefetch={false} href={venueMapUrl(answer.pub.venueId)}>Open pub on map</Link>}
           </Button>
         </>
       )}

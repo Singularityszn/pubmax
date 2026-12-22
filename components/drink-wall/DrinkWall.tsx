@@ -24,6 +24,7 @@ import {
   type DrinkWallPage,
   type DrinkWallPhotoDTO,
 } from "@/lib/drinkWall";
+import { coarsenViewerPoint } from "@/lib/geo";
 import { nearestVenueIds } from "@/lib/nearby";
 import { discardBody } from "@/lib/responseBody";
 import { loadSlimVenues } from "@/lib/venuesSlim";
@@ -108,7 +109,8 @@ export default function DrinkWall() {
             latitude: venue.lat,
             longitude: venue.lng,
           }));
-          setNearVenueIds(nearestVenueIds(pos.coords.latitude, pos.coords.longitude, venues, 60));
+          const point = coarsenViewerPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setNearVenueIds(nearestVenueIds(point.lat, point.lng, venues, 60));
         } catch {
           setNearVenueIds([]);
         } finally {

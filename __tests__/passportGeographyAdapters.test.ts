@@ -144,9 +144,12 @@ for (const [name, store] of [["memory", memoryPintDropStore], ["Supabase", supab
       seed(502, { handle: "other", priceGbp: 6 });
       seed(503, { status: "hidden", priceGbp: 7 });
       seed(504, { visibility: "legacy", priceGbp: 8 });
+      seed(505, { visibility: "friends", priceGbp: 5 });
+      seed(506, { authorRetiredAt: "2026-02-01T00:00:00Z", priceGbp: 5 });
       const records = await store.listOwnContributions(author);
-      expect(records).toHaveLength(502);
-      expect(records.filter((row) => row.priceGbp !== null)).toHaveLength(502);
+      expect(records.filter((row) => row.isPublic)).toHaveLength(501);
+      expect(records).toHaveLength(504);
+      expect(records.filter((row) => row.priceGbp !== null)).toHaveLength(504);
       expect(records.find((row) => row.venueId === "venue-mcr-owner")?.priceGbp).toBe(4);
     });
 

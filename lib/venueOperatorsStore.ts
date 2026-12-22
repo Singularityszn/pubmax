@@ -46,8 +46,7 @@ export type VenueOperatorStore = {
   /** Whether this account is a VERIFIED operator of this venue (the propose gate).
    *  Fail-soft: false on any storage error (no proposal slips through on a wobble). */
   isVerifiedOperator(accountId: string, venueId: string): Promise<boolean>;
-  /** The accounts that are VERIFIED operators of this venue, under any id it
-   *  was stored under (the table-request delivery's audience). Storage errors
+  /** The accounts that `isVerifiedOperator` accepts for this venue (the table-request delivery's audience). Storage errors
    *  throw because an unavailable audience must not appear empty. */
   verifiedOperatorAccountIds(venueId: string): Promise<string[]>;
   /** Moderator review queue: claims in a state, newest-first. Fail-soft ([]). */
@@ -126,11 +125,9 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
   },
 
   async verifiedOperatorAccountIds(venueId) {
-    const venueIds = await storedVenueIds(venueId);
-    const accounts = Array.from(byId.values())
-      .filter((c) => c.verificationState === "verified" && venueIds.includes(c.venueId))
-      .map((c) => c.accountId);
-    return [...new Set(accounts)];
+    const accounts = new Set([...byId.values()].map((claim) => claim.accountId));
+    const verified = await Promise.all([...accounts].map((account) => this.isVerifiedOperator(account, venueId)));
+    return [...accounts].filter((_, index) => verified[index]);
   },
 
   async listForReview(state) {
@@ -290,15 +287,25 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   },
 
   async verifiedOperatorAccountIds(venueId) {
+    const venueIds = await storedVenueIds(venueId);
     const { data, error } = await whereVenueIdIn(
       admin().from(TABLE).select("account_id").eq("verification_state", "verified"),
-      await storedVenueIds(venueId),
+      venueIds,
     );
     if (error) throw new Error(error.message);
-    const accounts = ((data ?? []) as Record<string, unknown>[])
+    const accounts = [...new Set(((data ?? []) as Record<string, unknown>[])
       .map((row) => (typeof row.account_id === "string" ? row.account_id : ""))
-      .filter(Boolean);
-    return [...new Set(accounts)];
+      .filter(Boolean))];
+    if (venueIds.length === 1 || accounts.length === 0) return accounts;
+    // A verified claim under a former id does not outlive a revoked one under the current id.
+    const { data: claims, error: claimsError } = await whereVenueIdIn(
+      admin().from(TABLE).select("account_id,venue_id,verification_state").in("account_id", accounts),
+      venueIds,
+    );
+    if (claimsError) throw new Error(claimsError.message);
+    const byAccount = Map.groupBy((claims ?? []) as Record<string, unknown>[], (row) => row.account_id);
+    return accounts.filter((account) =>
+      rowUnderCurrentVenueId(byAccount.get(account) ?? [], venueIds)?.verification_state === "verified");
   },
 
   async listForReview(state) {

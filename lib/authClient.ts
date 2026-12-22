@@ -15,12 +15,16 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
+import { holdsSession, noteRefreshAnswer } from "@/lib/authHeldSession";
 import { isAuthAttemptId } from "@/lib/authRedirect";
+import { forgetTabSignIn } from "@/lib/guestPlanProof";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { discardBody } from "@/lib/responseBody";
 import { resolveSupabaseConfig } from "@/lib/supabaseConfig";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { setSessionStorageSlot, withSessionAside } from "@/lib/browserSessionStore";
 
 // The default dynamic import keeps @supabase/supabase-js off unrelated routes.
 // Messages preload the factory through MessageAuthWarmup without constructing
@@ -69,6 +73,7 @@ export function discardCancelledNativeSessionInstallation(): void {
     const raw = storage.getItem(key);
     if (raw && sameNativeSession(JSON.parse(raw), pending.session)) storage.removeItem(key);
   } catch {}
+  forgetTabSignIn(safeSessionStorage(), pending.session.access_token);
   if (pending.settled && nativeInstallation === pending) nativeInstallation = null;
 }
 
@@ -88,14 +93,15 @@ export async function installNativeSession(
   nativeInstallation = pending;
   let established = false;
   try {
-    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-    const installed = await withPlanPushAccount(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    const { withTabSignIn } = await import("@/lib/planPushRegistration");
+    const installed = await withTabSignIn(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null), true);
     if (!installed) return null;
     established = current() && !installed.error && sameNativeSession(installed.data.session, session);
     return current() ? installed : null;
   } catch { return null; }
   finally {
     pending.settled = true;
+    if (!established) forgetTabSignIn(safeSessionStorage(), session.access_token);
     try { discardCancelledNativeSessionInstallation(); }
     finally { if (!established && nativeInstallation === pending) nativeInstallation = null; }
   }
@@ -205,6 +211,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
       }
     } catch {}
     canonicalStorage = storage ? { storage, key: storageKey } : null;
+    setSessionStorageSlot(canonicalStorage);
     const browserStorage = storage;
     const request = globalThis.fetch.bind(globalThis);
     cached = createClient(config.url, config.key, {
@@ -225,6 +232,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
           }
           const pending = nativeInstallation;
           const response = await request(input, init);
+          await noteRefreshAnswer(response, init?.body, browserStorage, storageKey);
           if (pending?.auth === cached?.auth && pending && !response.ok &&
               new URL(String(input)).pathname === "/auth/v1/user") {
             for (const [name, value] of new Headers(init?.headers)) {
@@ -238,7 +246,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
         }), browserStorage),
       },
       auth: {
-        ...(browserStorage ? { storage: {
+        ...(browserStorage ? { storage: withSessionAside({
           getItem: (key: string) => browserStorage.getItem(key),
           setItem: (key: string, value: string) => {
             const recovering = recoveryInstallation;
@@ -251,8 +259,8 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
             }
             browserStorage.setItem(key, value);
           },
-          removeItem: (key: string) => browserStorage.removeItem(key),
-        } } : {}),
+          removeItem: (key: string) => { if (!holdsSession(key)) browserStorage.removeItem(key); },
+        }) } : {}),
         // Keep the session in this browser and refresh it in the background.
         persistSession: true,
         autoRefreshToken: true,
@@ -339,6 +347,20 @@ export function ensureSupabaseBrowserForSession(): Promise<SupabaseClient | null
  * Missing or unreadable storage returns false without loading supabase-js.
  */
 export function hasStoredBrowserSession(storage: Pick<Storage, "getItem"> | null): boolean {
+  return storedBrowserSession(storage) !== null;
+}
+
+/** The account of the stored session, also when that session has expired. */
+export function storedBrowserSessionUser(storage: Pick<Storage, "getItem"> | null): string | null {
+  try {
+    const userId = (JSON.parse(storedBrowserSession(storage) ?? "null") as { user?: { id?: unknown } } | null)?.user?.id;
+    return typeof userId === "string" ? userId : null;
+  } catch {
+    return null;
+  }
+}
+
+function storedBrowserSession(storage: Pick<Storage, "getItem"> | null): string | null {
   const config = resolveSupabaseConfig(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -347,12 +369,11 @@ export function hasStoredBrowserSession(storage: Pick<Storage, "getItem"> | null
       allowUnknownKeyRole: process.env.NODE_ENV !== "production",
     },
   );
-  if (!config) return false;
-  if (!storage) return false;
+  if (!config || !storage) return null;
   try {
-    return storage.getItem(browserSessionStorageKey(config.url)) !== null;
+    return storage.getItem(browserSessionStorageKey(config.url));
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -4,3 +4,8 @@
   background: var(--brass);
   color: var(--color-on-accent-strong);
 }
+
+/* A long answer beside the button never breaks its label. */
+.dropComposer.spillComposer .composerActions > button[type="submit"] {
+  flex: none;
+}
