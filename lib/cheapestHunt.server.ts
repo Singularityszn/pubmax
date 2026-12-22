@@ -36,7 +36,12 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { log } from "@/lib/log";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
-import { tonightCheapPintCandidates, tonightCheapPintRows, type TonightCheapPint } from "@/lib/tonightCheapPints";
+import {
+  tonightCheapPintCandidates,
+  tonightCheapPintRows,
+  type TonightCheapPint,
+  type TonightCheapPintCandidate,
+} from "@/lib/tonightCheapPints";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -186,9 +191,14 @@ export async function loadCityHuntPintsOrNull(cityId: CityId): Promise<HuntPint[
  * /about read this one ranking, so they name one figure. Null on a failed read.
  */
 export async function loadRecentCityPintsOrNull(cityId: CityId): Promise<TonightCheapPint[] | null> {
+  const candidates = await loadCityPintCandidatesOrNull(cityId);
+  return candidates && tonightCheapPintRows(candidates);
+}
+
+/** The same pints before the recent window, which moves each day. */
+export async function loadCityPintCandidatesOrNull(cityId: CityId): Promise<TonightCheapPintCandidate[] | null> {
   const [pints, venues] = await Promise.all([loadCityHuntPintsOrNull(cityId), getPricedVenues()]);
-  if (!pints) return null;
-  return tonightCheapPintRows(tonightCheapPintCandidates(pints, new Map(venues.map((venue) => [venue.id, venue])), new Set()));
+  return pints && tonightCheapPintCandidates(pints, new Map(venues.map((venue) => [venue.id, venue])), new Set());
 }
 
 export async function loadLondonHuntPintsOrNull(): Promise<HuntPint[] | null> {

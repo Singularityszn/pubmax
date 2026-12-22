@@ -1,8 +1,7 @@
 import Link from "next/link";
 
+import { GUIDE_ZERO_DRINKS, loadGuideLinks } from "@/lib/guideLinks.server";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
-import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -79,34 +78,25 @@ const occasions: Occasion[] = [
     slug: "alcohol-free", title: "Alcohol-free drinks", action: "Drinks menu",
     advice: "Check the label and ask which alcohol-free drinks are in stock.",
     pubs: [
-      { id: "venue-6yj07d", postcode: "SW9 8AG", area: "Brixton",
-        drink: "Guinness 0.0", reason: "Ferndale Road",
-        source: "https://dukeofedinburghpub.com/drinks-menu/" },
-      { id: "venue-1belpvq", postcode: "NW4 3UT", area: "Hendon",
-        drink: "Peroni 0.0", reason: "Vivian Avenue",
-        source: "https://www.thebodhranpub.com/drinks-menu" },
+      { ...GUIDE_ZERO_DRINKS.dukeOfEdinburgh, postcode: "SW9 8AG", area: "Brixton", reason: "Ferndale Road" },
+      { ...GUIDE_ZERO_DRINKS.bodhran, postcode: "NW4 3UT", area: "Hendon", reason: "Vivian Avenue" },
     ],
   },
 ];
 
-async function checkedPick(pick: Pick) {
+async function checkedPick(pick: Pick, zeroDrinkPubs: readonly string[]) {
   if (isVerifiedClosedVenue(pick.id)) return null;
   const venue = await getVenueDetail(pick.id);
   if (!venue || venue.id !== pick.id || !isPubVenueKind(venue.kind) ||
       mapSearchPostcode(venue.address) !== pick.postcode) return null;
-  if (pick.drink) {
-    const read = await ukPriceBundleRowsFor(pick.id);
-    if (read.status !== "ready" || !authoritativeBundleRows(read.rows).some((row) =>
-      row.venueId === pick.id && row.category === "alcohol-free" && row.standing === "listed" &&
-      row.drinkLabel === pick.drink && row.sourceUrl === pick.source,
-    )) return null;
-  }
+  if (pick.drink && !zeroDrinkPubs.includes(pick.id)) return null;
   return { ...pick, name: venue.name };
 }
 
 export async function londonNights() {
+  const { zeroDrinkPubs } = await loadGuideLinks(Date.now());
   const sections = await Promise.all(occasions.map(async (occasion) => {
-    const choices = await Promise.all(occasion.pubs.map(checkedPick));
+    const choices = await Promise.all(occasion.pubs.map((pick) => checkedPick(pick, zeroDrinkPubs)));
     return { ...occasion, pubs: choices.filter((pub) => pub !== null) };
   }));
   return sections.filter(({ pubs }) => pubs.length);

@@ -61,7 +61,7 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import PlanComposer from "@/components/plan/PlanComposer";
-import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { openPlanSuggestions, openPlanWizard, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import {
   bindDeviceAccountOwner,
   clearDepartedTabSession,
@@ -217,7 +217,7 @@ describe("mounted Plan wizard area ownership", () => {
         select.dispatchEvent(new Event("change", { bubbles: true }));
       });
     }
-    await act(async () => { document.querySelector<HTMLButtonElement>(".planIntake__tune")!.click(); });
+    await openPlanWizard();
     if (choice) {
       await act(async () => {
         const button = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Choose an area"] button')]
@@ -249,7 +249,7 @@ describe("a newer area choice wins over a waiting Plan response", () => {
     }
   }
   async function chooseSohoInWizard() {
-    await act(async () => { document.querySelector<HTMLButtonElement>(".planIntake__tune")!.click(); });
+    await openPlanWizard();
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>('[aria-label="Choose an area"] button')]
         .find((candidate) => candidate.textContent?.trim() === "Soho")!.click();

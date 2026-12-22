@@ -46,8 +46,13 @@ function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; c
   return use(priceGbp) === null ? null : children;
 }
 
-/** `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one. */
-export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shownPriceGbp: Promise<number | null> }) {
+/**
+ * `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one.
+ * With `listsCheaper` the page already compares the pubs nearby, so a second search never gives a second answer.
+ */
+export default function PubPageActions({ pub, listsCheaper = false, shownPriceGbp }: {
+  pub: Pub; listsCheaper?: boolean; shownPriceGbp: Promise<number | null>;
+}) {
   const visit = useContext(PubVisitContext);
   const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
   const [feedback, share, sharing] = useActionState(async () => sharePub({ ...pub, priceGbp: await shownPriceGbp }), null);
@@ -77,7 +82,7 @@ export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shown
             Send to mates
           </span>
         </Button>
-        {pub.priceGbp !== null ? cheaper : (
+        {listsCheaper ? null : pub.priceGbp !== null ? cheaper : (
           <Suspense fallback={null}>
             <WithPrice priceGbp={shownPriceGbp}>{cheaper}</WithPrice>
           </Suspense>
