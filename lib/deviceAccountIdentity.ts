@@ -30,7 +30,7 @@ import {
 } from "@/lib/nightProfileDeviceProvenance";
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
-import { pintDropDraftStorageKey } from "@/lib/pintDropDraft";
+import { isEmptyPintDropDraft, normalisePintDropDraft, PINT_DROP_DRAFT_PREFIX, pintDropDraftStorageKey } from "@/lib/pintDropDraft";
 import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
@@ -59,7 +59,6 @@ const ACCOUNT_CHANGE_KEY = "pubmax:account-change:v1";
 const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
 /** The composer of each pub whose price draft went the same way says so once. */
 const GUEST_PRICE_CLEARED_KEY = "pubmax:guest-price-cleared:v1";
-const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";
 const ROUND_ROTA_KEY = "pubmax:wild-round-rota:v1";
 const REFERRAL_FOLLOW_KEY = "pubmax:referral-follow-handle";
 
@@ -282,21 +281,34 @@ function typedWork(session: SweepableStorage | null): Record<string, string> {
   }));
 }
 
+/** This tab holds something a guest typed besides the Plan, which a late proof may keep. */
+export function tabHoldsTypedWork(session: SweepableStorage | null): boolean {
+  return Object.keys(typedWork(session)).length > 0;
+}
+
 /**
  * It stays with the guest's Plan on the same proof, and a sign-in that clears the tab puts it back. An account that
  * this tab had before may have typed it, and its session may have ended without a sign-out. Then only that account keeps it.
  */
-function guestTypedWork(session: SweepableStorage | null, userId: string, tabOwner: string | null): Record<string, string> {
+function typedWorkToKeep(session: SweepableStorage | null, userId: string, tabOwner: string | null): Record<string, string> {
   if (!isGuestTab(session)) return {};
-  const typed = typedWork(session);
-  if (tabOwner === null || tabOwner === userId) return typed;
-  noteClearedPrices(session, Object.keys(typed));
+  if (tabOwner === null || tabOwner === userId) return typedWork(session);
+  dropTypedWork(session);
   return {};
 }
 
-function noteClearedPrices(session: SweepableStorage | null, keys: string[]): void {
-  const prices = keys.filter((key) => key.startsWith(PINT_DROP_DRAFT_PREFIX));
-  if (prices.length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, JSON.stringify([...clearedPrices(session), ...prices]));
+/** Removes what was typed in this tab, and notes each pub whose composer held something, so it can say so once. */
+function dropTypedWork(session: SweepableStorage | null): void {
+  const typed = typedWork(session);
+  const drafts = Object.entries(typed).flatMap(([key, raw]) => {
+    if (!key.startsWith(PINT_DROP_DRAFT_PREFIX)) return [];
+    try {
+      const draft = normalisePintDropDraft(JSON.parse(raw));
+      return draft && !isEmptyPintDropDraft(draft) ? [key] : [];
+    } catch { return []; }
+  });
+  if (drafts.length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, JSON.stringify([...clearedPrices(session), ...drafts]));
+  for (const key of Object.keys(typed)) removeKey(session, key);
 }
 
 function putBackTypedWork(session: SweepableStorage | null, typed: Record<string, string>): void {
@@ -304,13 +316,10 @@ function putBackTypedWork(session: SweepableStorage | null, typed: Record<string
 }
 
 /** Drops a guest's Plan and what they typed before the account that reached this tab can read it. */
-export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
+export function dropSomebodyElsesGuestWork(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => readKey(session, key) !== null);
   if (hadPlan) writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
-  const typed = Object.keys(typedWork(session));
-  noteClearedPrices(session, typed);
-  for (const key of typed) removeKey(session, key);
   dropGuestPlan(session, openPage);
   return true;
 }
@@ -322,7 +331,7 @@ function clearedPrices(session: WritableStorage | null): string[] {
   } catch { return []; }
 }
 
-/** True once, when the guest's price for this pub went because somebody else signed in. */
+/** True once, when what a guest typed for this pub went because an account signed in. */
 export function takeGuestPriceCleared(venueId: string): boolean {
   const session = safeSessionStorage();
   const keys = clearedPrices(session);
@@ -334,8 +343,10 @@ export function takeGuestPriceCleared(venueId: string): boolean {
   return true;
 }
 
+/** Drops a guest's Plan and everything else they typed in this tab. */
 function dropGuestPlan(session: SweepableStorage | null, openPage: boolean): void {
   if (openPage) strangerArrivals += 1;
+  dropTypedWork(session);
   showLegRouteOnMap(null);
   for (const key of GUEST_PLAN_SESSION_KEYS) removeKey(session, key);
   removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX]);
@@ -350,7 +361,7 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean): voi
  */
 export function dropPlanOfDepartedGuest(local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): void {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
-  if (owner) dropSomebodyElsesPlan(owner, local, session, openPage);
+  if (owner) dropSomebodyElsesGuestWork(owner, local, session, openPage);
   else if (guestTabIsFromBefore(session, readKey(local, ACCOUNT_CHANGE_KEY))) {
     dropGuestPlan(session, openPage);
     markGuestTab(local, session);
@@ -394,9 +405,9 @@ export function bindDeviceAccountOwner(
   const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
-  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
+  const guestDropped = dropSomebodyElsesGuestWork(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  const typed = guestTypedWork(session, userId, tabOwner);
+  const typed = typedWorkToKeep(session, userId, tabOwner);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
@@ -455,6 +466,7 @@ export function releaseDeviceAccountOwner(
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
   removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
+  removeKey(session, GUEST_PRICE_CLEARED_KEY);
   clearDeviceAccountArtifacts(local, session);
   // Sign-out runs this twice. Only the first one changes anything that other tabs hear of.
   if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) !== null) noteAccountChange(local);

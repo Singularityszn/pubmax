@@ -33,7 +33,7 @@ export type PintDropDraft = {
 };
 type PintDropDraftV2 = PintDropDraft & { version: 2 };
 
-const DRAFT_KEY_PREFIX = "pubmax_pint_drop_draft:";
+export const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";
 const MAX_FIELD_LENGTH = 500;
 const MAX_VIBE_TAGS = 4;
 const VIBE_TAG_SET: ReadonlySet<string> = new Set(VIBE_TAGS);
@@ -103,7 +103,7 @@ export function seededPintDropDraftForm(
 }
 
 export function pintDropDraftStorageKey(venueId: string): string {
-  return `${DRAFT_KEY_PREFIX}${encodeURIComponent(venueId)}`;
+  return `${PINT_DROP_DRAFT_PREFIX}${encodeURIComponent(venueId)}`;
 }
 
 export function normalisePintDropDraft(value: unknown): PintDropDraft | null {

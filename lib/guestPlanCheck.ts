@@ -3,7 +3,7 @@
 // browser promises an order between them. So a tab that asked for a link holds
 // the arrival back for a moment. Its Plan is hidden until that moment ends.
 
-import { deviceAccountOwner, dropSomebodyElsesPlan } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, dropSomebodyElsesGuestWork, tabHoldsTypedWork } from "@/lib/deviceAccountIdentity";
 import { guestPlanAwaitsProof } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
@@ -28,10 +28,10 @@ function publish(next: Check | null): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** This tab holds the Plan, or only the older one that it can restore, and asked for the link. */
+/** This tab holds the Plan, the older one that it can restore, or other typed work, and asked for the link. */
 function tabAwaitsProof(userId: string): boolean {
   const session = safeSessionStorage();
-  return [...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => safeStorageGet(session, key) !== null)
+  return ([...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => safeStorageGet(session, key) !== null) || tabHoldsTypedWork(session))
     && guestPlanAwaitsProof(safeLocalStorage(), session, userId);
 }
 
@@ -92,7 +92,7 @@ export function afterGuestPlanCheck(userId: string, act: () => void): void {
   if (check) { check.held.push(act); return; }
   if (!awaitsProof(userId)) { act(); return; }
   // A tab that asked for no link owes its own Plan no wait.
-  if (!tabAwaitsProof(userId)) dropSomebodyElsesPlan(userId, safeLocalStorage(), safeSessionStorage(), true);
+  if (!tabAwaitsProof(userId)) dropSomebodyElsesGuestWork(userId, safeLocalStorage(), safeSessionStorage(), true);
   const next: Check = { userId, held: [act], startedAt: 0, slept: false };
   window.addEventListener("storage", recheckGuestPlan);
   startClock(next);

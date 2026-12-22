@@ -68,7 +68,7 @@ describe("a guest's Plan in this tab", () => {
   });
 
   const PRICE = "pubmax_pint_drop_draft:pub-1";
-  const typed = { [PRICE]: "6.40", "pubmax:referral-follow-handle": "sam", "pubmax:wild-round-rota:v1": "Sam, Alex" };
+  const typed = { [PRICE]: JSON.stringify({ version: 2, form: { price: "6.40" } }), "pubmax:referral-follow-handle": "sam", "pubmax:wild-round-rota:v1": "Sam, Alex" };
   function typeHere(session: ReturnType<typeof sweepableStorage>) {
     for (const [key, value] of Object.entries(typed)) session.setItem(key, value);
   }
@@ -81,6 +81,8 @@ describe("a guest's Plan in this tab", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
     for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
     expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe(JSON.stringify([PRICE]));
+    releaseDeviceAccountOwner(local, session);
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
   it("never gives what the tab's last account typed to another person who signs in there after its session ended", () => {
@@ -313,6 +315,18 @@ describe("a guest's Plan in this tab", () => {
     session.setItem("pubmax:plan-draft:v2", "next request");
     dropPlanOfDepartedGuest(local, session, false);
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("next request");
+  });
+
+  it("gives what a guest typed to nobody who signs in after the tab was closed while an account came and went", () => {
+    const { local, session } = guestTab(false);
+    typeHere(session);
+    const other = sweepableStorage();
+    bindDeviceAccountOwner("user-b", local, other);
+    releaseDeviceAccountOwner(local, other);
+    dropPlanOfDepartedGuest(local, session, false);
+    noteTabSignIn(session, token("user-c"));
+    bindDeviceAccountOwner("user-c", local, session);
+    for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
   });
 
   it("goes as soon as another tab stamps the device, before this tab hears of the session", () => {

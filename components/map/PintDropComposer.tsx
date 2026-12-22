@@ -306,7 +306,7 @@ function AccountPintDropComposer({
         {signedOutGate ? (
           <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
         ) : null}
-        {priceCleared ? <p className="spillSignedOutNote" role="status">We cleared the price typed here before you signed in.</p> : null}
+        {priceCleared ? <p className="spillSignedOutNote" role="status">What was typed here earlier was cleared when someone signed in.</p> : null}
       </div>
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
