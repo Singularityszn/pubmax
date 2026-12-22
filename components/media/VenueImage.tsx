@@ -62,6 +62,11 @@ type VenueImageProps = {
   maxWidth?: VenueImageWidth;
 };
 
+// A priority picture is the largest paint. Next preloads it, and the browser fetches it first.
+function paintFirst(priority: boolean) {
+  return priority ? { priority, fetchPriority: "high" as const } : {};
+}
+
 export default function VenueImage({
   sources,
   alt,
@@ -141,8 +146,7 @@ export default function VenueImage({
           sizes={sizes ?? "(max-width: 640px) 100vw, 420px"}
           className="venueImage__img"
           style={fit ? { objectFit: fit } : undefined}
-          priority={priority}
-          fetchPriority={priority ? "high" : undefined}
+          {...paintFirst(priority)}
           {...sizing}
           onLoad={waitingForCover ? () => setLoadedCover(src) : undefined}
           onError={markFailed}
@@ -156,8 +160,7 @@ export default function VenueImage({
           {...(sizes ? { sizes } : {})}
           className="venueImage__img"
           style={fit ? { objectFit: fit } : undefined}
-          priority={priority}
-          fetchPriority={priority ? "high" : undefined}
+          {...paintFirst(priority)}
           {...sizing}
           onError={markFailed}
         />
