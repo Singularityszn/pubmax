@@ -35,6 +35,7 @@ import PintDropsList from "@/components/map/inspector/PintDropsList";
 import { computeVenuePriceStory } from "@/lib/thenVsNow";
 import { buildOptimisticSpillRetryFormData, readOptimisticSpills } from "@/lib/optimisticSpillPost";
 import { trackEvent } from "@/lib/analytics";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -73,9 +74,7 @@ function DropListProbe() {
   });
 }
 
-function photo(name: string): File {
-  return new File([new Uint8Array(8)], name, { type: "image/jpeg" });
-}
+const photo = (name: string) => jpegFile(name);
 
 const revoked = () => vi.mocked(URL.revokeObjectURL).mock.calls.map(([url]) => url);
 
@@ -270,7 +269,7 @@ describe("Pint Drop preview URL lifetime", () => {
 
   it("retries a failed half with its original bill after leaving Map", async () => {
     // A live bill must survive retry, even when CSP blocks blob fetches.
-    const bill = new File(["original bill bytes"], "bill.jpg", { type: "image/jpeg" });
+    const bill = new File([jpegFile("bill.jpg"), "original bill bytes"], "bill.jpg", { type: "image/jpeg" });
     io.post.mockRejectedValueOnce(new TypeError("Offline"));
     await act(async () => {
       drops.pickPhoto("receipt", bill, null);
@@ -298,7 +297,7 @@ describe("Pint Drop preview URL lifetime", () => {
       reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsText(receipt);
-    })).toBe("original bill bytes");
+    })).toContain("original bill bytes");
 
     await act(async () => root.unmount());
     root = createRoot(container);
@@ -317,7 +316,7 @@ describe("Pint Drop preview URL lifetime", () => {
       reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsText(retried.get("receipt_photo") as File);
-    })).toBe("original bill bytes");
+    })).toContain("original bill bytes");
     expect(readOptimisticSpills(localStorage)[0]?.drop.id).toBe("recovered-drop");
     expect(revoked()).toEqual(["blob:preview-1"]);
     await expect(buildOptimisticSpillRetryFormData(entry.retry!)).rejects.toThrow("Photo preview is no longer available.");

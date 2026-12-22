@@ -13,9 +13,11 @@ import { usePlanRoutePriceEstimates } from "@/components/plan/usePlanRoutePriceE
 // source of truth (lib/planGetIn) so the shapes cannot drift. Erased at build,
 // so no server code reaches the client bundle.
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
+import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
+import type { PlanState } from "@/lib/plan";
 import PlanReceipt from "@/components/plan/PlanReceipt";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
-import { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
+import { MysteryStopTitle, useSealedStops } from "@/components/plan/PlanNightPresentation";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
@@ -69,6 +71,7 @@ export default function PlanRoute({
   receiptTitle,
   anchorVenueId,
   onSwapStop,
+  copyOf,
 }: {
   planId: string;
   startTime: string;
@@ -83,6 +86,8 @@ export default function PlanRoute({
   anchorVenueId?: string | null;
   /** Present for a member who can change the route. */
   onSwapStop?: (venueId: string) => void;
+  /** The member's plan, kept on this device for a night without signal. */
+  copyOf?: { night: PlanState; answer: object };
 }) {
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
@@ -134,6 +139,7 @@ export default function PlanRoute({
     return () => controller.abort();
   }, [venueKey, startTime]);
 
+  const isSealed = useSealedStops(visitedPositions);
   const signals = new Map((report?.stops ?? []).map((stop) => [stop.venueId, stop]));
   const groupSize = report?.groupSize ?? 0;
   // Keep the ordered walk when selecting one stop. A mixed-city list falls
@@ -158,13 +164,14 @@ export default function PlanRoute({
 
   return (
     <div className="planRoute">
+      {copyOf ? <KeepPlanCopy {...copyOf} listedPints={listedPints} estimates={priceEstimates.estimates} /> : null}
       {/* Route card (T8): a read-only MapLibre preview of the crawl, numbered
           stops on the walking line, straight-then-routed with the same
           solid/dashed honesty rule as the big map. Tapping it opens the same
           map deep link. Degrades to nothing when it can't locate ≥2 stops or
           WebGL2 is unavailable, so the deep link below always stands on its own. */}
       {stops.length >= 2 && !stops.some((stop) => stop.closure) ? (
-        <PlanRouteMiniMap stops={stops} mapHref={walkRouteHref} />
+        <PlanRouteMiniMap stops={stops} mapHref={walkRouteHref} sealedVenueIds={stops.filter(isSealed).map((stop) => stop.venueId)} />
       ) : null}
       {walkRouteHref ? (
         <Button asChild variant="secondary" className="planRoute__walk">
@@ -199,7 +206,7 @@ export default function PlanRoute({
                         {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                       </small>
                       <StopEventBadge event={events.get(stop.venueId)} />
-                      {isVerifiedClosedVenue(stop.venueId) ? null : <Link<string> href={walkRouteHref
+                      {isVerifiedClosedVenue(stop.venueId) || isSealed(stop) ? null : <Link<string> href={walkRouteHref
                         ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
                         : venueMapUrl(stop.venueId)}>Open on the map</Link>}
                       <StopGetIn state={state} signal={signal} />
