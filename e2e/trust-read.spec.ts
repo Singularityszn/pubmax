@@ -125,8 +125,8 @@ async function dismissFirstRunChrome(page: Page): Promise<void> {
   });
 }
 
-// The Overview's own chip. The hero price at the top of the same sheet repeats
-// the price with its trust state, so it is left out here and read on its own below.
+// The Overview's own chip. The hero price at the top of the same sheet can
+// carry a trust state too, so it is left out here and read on its own below.
 const chip = (page: Page, state: TrustState) =>
   page.locator(
     `.venueInspector [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]:not(.venueActionCard *):not([data-venue-hero-price] *)`,
