@@ -9,6 +9,7 @@
 // not said when the pub opens.
 
 import type { OpeningWindow, WeeklyOpeningHours } from "../busyness.ts";
+import { reviewedVenueId } from "../reviewedSeparatePubs.mjs";
 import { parseStatedClock } from "./chainDeals.ts";
 
 type DogPolicy = "welcome" | "not-allowed";
@@ -467,7 +468,7 @@ export function siteFactsRows(input: {
     candidates.push({
       osmId,
       name: read.name ?? "",
-      venueId: read.venueId ?? null,
+      venueId: reviewedVenueId(osmId, read.venueId),
       sourceUrl: read.sourceUrl,
       readOn: page.readAt.slice(0, 10),
       ...(dogs ? { dogs } : {}),

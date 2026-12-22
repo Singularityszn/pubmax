@@ -13,7 +13,7 @@
     "linked": 2322,
     "multiValueTag": 10,
     "unreadableTag": 0,
-    "curatedLinked": 447,
+    "curatedLinked": 446,
     "curatedAmbiguous": 6
   },
   "links": [
@@ -1240,7 +1240,7 @@
     ["w157452542",484160,null],
     ["w157757561",1025458,null],
     ["w157767122",414101,null],
-    ["w157771389",1788606,"venue-phqazo"],
+    ["w157771389",1788606,null],
     ["w157779556",412181,null],
     ["w157991592",1571400,"venue-ak3588"],
     ["w157991596",1571837,"venue-1aibna"],

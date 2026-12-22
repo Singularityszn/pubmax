@@ -7,6 +7,7 @@
 // answered alone.
 
 import { haversineMeters } from "../greatCircle.mjs";
+import { areReviewedSeparatePubs } from "../reviewedSeparatePubs.mjs";
 
 export const PUB_WEBSITE_AMENITY_KEYS = [
   "food",
@@ -801,10 +802,9 @@ export function matchPubToVenue(
 ): VenueAnchor | null {
   let best: { venue: VenueAnchor; metres: number } | null = null;
   for (const venue of venues) {
-    if (!namesMatch(pub.name, venue.name)) continue;
+    if (!namesMatch(pub.name, venue.name) || areReviewedSeparatePubs(pub, venue.venueId)) continue;
     const metres = haversineMeters(pub.lat, pub.lng, venue.lat, venue.lng);
-    if (metres > maxMetres) continue;
-    if (!best || metres < best.metres) best = { venue, metres };
+    if (metres <= maxMetres && (!best || metres < best.metres)) best = { venue, metres };
   }
   return best?.venue ?? null;
 }

@@ -1,11 +1,11 @@
 {
   "generatedAt": "2026-10-06T00:13:28.684Z",
   "ukPubs": 38122,
-  "matchedTotal": 3667,
-  "uniqueToUk": 34455,
+  "matchedTotal": 3666,
+  "uniqueToUk": 34456,
   "byMatchType": {
     "osm-id": 2978,
-    "name-distance": 689
+    "name-distance": 688
   },
   "matchRadiusM": 150,
   "sources": [
@@ -67,7 +67,7 @@
     {
       "source": "curated-london-slim",
       "entries": 1986,
-      "matched": 683
+      "matched": 682
     },
     {
       "source": "outer-london-osm-seed",

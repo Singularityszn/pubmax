@@ -101,6 +101,7 @@ export const REGENERATED_LANES = [
       /^data\/cities\/[^/]+\/osm_pubs\.json$/,
       /^lib\/outerLondonOwnership\.mjs$/,
       /^lib\/reviewedLondonLinks\.json$/,
+      /^lib\/reviewedSeparatePubs\.(?:mjs|json)$/,
       /^lib\/cityVenueId\.mjs$/,
       /^scripts\/build_city_slim_index\.mjs$/,
       /^scripts\/fetch_city_osm_pubs\.mjs$/,
