@@ -111,7 +111,7 @@ export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
   if (view.underGbp !== null) return view.underGbp;
   if (!view.text) return "none";
   if (view.beer) return "beer";
-  return view.drink !== null && !view.nameText ? "drink" : "name";
+  return view.drink !== null && (!view.nameText || view.anyPint || view.areas.length > 0) ? "drink" : "name";
 }
 
 /** Read each price once for the pins, the camera and the cheapest results. */

@@ -115,6 +115,7 @@ describe("mapSearchAnswer priceRows", () => {
   it("answers a cap beside a place among the pubs that place keeps", () => {
     expect(mapSearchAnswer(pubs, answerMode("camden under £5"), prices).priceRows?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);
     expect(mapSearchAnswer(pubs, answerMode("wine soho"), prices).priceRows).toBeNull();
+    expect(mapSearchAnswer(pubs, answerMode("cheapest pint in soho"), prices, 1).priceRows?.map((row) => row.venue.id)).toEqual(["cheap"]);
   });
 
   it("says so when nothing is under the cap", () => {
