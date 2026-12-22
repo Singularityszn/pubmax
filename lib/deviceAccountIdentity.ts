@@ -39,7 +39,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
@@ -56,6 +56,8 @@ const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 const ACCOUNT_CHANGE_KEY = "pubmax:account-change:v1";
 /** `/plan` says once that a guest's Plan was cleared. The clearing sweep keeps this, and it holds nothing from the Plan. */
 const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
+/** The price form says once that a guest's draft was cleared. It names no pub and no price. */
+const GUEST_PRICE_CLEARED_KEY = "pubmax:guest-price-cleared:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -127,7 +129,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmaxx:price-mission-dismiss:v1",
 ] as const;
 
-const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", "pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
+const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";
+const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", PINT_DROP_DRAFT_PREFIX, COMMENT_DRAFT_PREFIX] as const;
 
 let sessionRevision = 0;
 let strangerArrivals = 0;
@@ -154,7 +157,7 @@ function readKey(storage: WritableStorage | null, key: string): string | null {
   }
 }
 
-function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
+function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly string[]): string[] {
   const prefixed: string[] = [];
   try {
     const length = storage?.length ?? 0;
@@ -163,7 +166,11 @@ function removePrefixed(storage: SweepableStorage | null, prefixes: readonly str
       if (key && prefixes.some((prefix) => key.startsWith(prefix))) prefixed.push(key);
     }
   } catch {}
-  for (const key of prefixed) removeKey(storage, key);
+  return prefixed;
+}
+
+function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
+  for (const key of prefixedKeys(storage, prefixes)) removeKey(storage, key);
 }
 
 function removeKey(storage: WritableStorage | null, key: string): void {
@@ -260,8 +267,9 @@ export function readStrangerArrivals(): number {
 const GUEST_PLAN_SESSION_KEYS = [
   ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
 ] as const;
+const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-follow-handle"] as const;
 
-/** Drops a guest's Plan before the account that reached this tab can read it. Their other drafts are not its business. */
+/** Drops a guest's Plan and their other unfinished work before the account that reached this tab can read it. */
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => readKey(session, key) !== null);
@@ -274,7 +282,9 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean): voi
   if (openPage) strangerArrivals += 1;
   showLegRouteOnMap(null);
   for (const key of GUEST_PLAN_SESSION_KEYS) removeKey(session, key);
-  removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX]);
+  if (prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, "1");
+  for (const key of GUEST_WORK_SESSION_KEYS) removeKey(session, key);
+  removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX, ...DEVICE_IDENTITY_SESSION_PREFIXES]);
   forgetTabPlan(session);
   announceSessionChange();
 }
@@ -308,6 +318,14 @@ export function guestPlanWasCleared(): boolean {
 
 export function forgetGuestPlanWasCleared(): void {
   removeKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
+}
+
+export function guestPriceWasCleared(): boolean {
+  return readKey(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY) !== null;
+}
+
+export function forgetGuestPriceWasCleared(): void {
+  removeKey(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY);
 }
 
 /**
@@ -358,11 +376,15 @@ export function bindDeviceAccountOwner(
   const bookmark = previousOwner === null ? readPubSave(local) : null;
   const lostCheckIns = readHeldCheckIns(local).filter((row) => row.status === "lost");
   const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(session) : null;
+  // Work typed as a guest stays with the guest who proved to be this account.
+  const priceDrafts = tabOwner === null && !guestDropped && isGuestTab(session)
+    ? prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).map((key) => [key, readKey(session, key)] as const) : [];
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
+  for (const [key, draft] of priceDrafts) if (draft !== null) writeKey(session, key, draft);
   putBackPubImportReview(session, importedList);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
