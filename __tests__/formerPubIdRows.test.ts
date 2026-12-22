@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { __resetKitchenReports, memoryKitchenReportsStore } from "@/lib/kitchenReportsStore";
 import { createMemorySocialPostReviewStore, reviewsOnCurrentPubs } from "@/lib/socialPostReviewStore";
-import type { SocialLotVenueReview } from "@/lib/socialPostReviews";
 import { createMemorySocialPubRankingStore, onePlacePerPub } from "@/lib/socialPubRankingStore";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 
@@ -75,29 +74,22 @@ describe("a ranked list with a pub under two ids", () => {
 });
 
 it("counts each friend once in the lot's score of a pub with two ids, also behind many newer posts", async () => {
-  const review = (postId: string, authorProfileId: string, rating: number, day: number): SocialLotVenueReview => ({
-    postId, authorProfileId, authorHandle: `${authorProfileId}_name`, rating, body: "", photo: null,
+  const score = (postId: string, author: string, rating: number, day: number, venueId: string) => ({
+    postId, venueId, authorProfileId: author, authorHandle: `${author}_name`, rating,
     createdAt: `2026-12-${String(day).padStart(2, "0")}T12:00:00Z`,
   });
-  const ada = Array.from({ length: 20 }, (_, index) => review(`a${index}`, "ada", 5, 30 - index));
-  const posts: Record<string, SocialLotVenueReview[]> = {
-    [OLD]: [review("p1", "ada", 1, 1), review("p2", "bob", 3, 2)],
-    [PUB]: ada,
-  };
-  const row = (venueId: string, averageRating: number, raterCount: number) => ({
-    venueId, averageRating, raterCount, raterHandles: ["ada_name"], lastReviewedAt: "2026-12-03T12:00:00Z",
-  });
+  const ada = Array.from({ length: 20 }, (_, index) => score(`a${index}`, "ada", 5, 30 - index, PUB));
+  const scores = [score("p1", "ada", 1, 1, OLD), score("p2", "bob", 3, 2, OLD), ...ada, score("p3", "bob", 4.5, 3, "other")];
   const store = reviewsOnCurrentPubs({
     ...createMemorySocialPostReviewStore(),
-    lotRanking: async () => [row(PUB, 5, 1), row("other", 4.5, 1), row(OLD, 2, 2)],
-    lotVenue: async (_actor, venueId, limit) => {
-      const reviews = posts[venueId] ?? [];
-      return { reviews: reviews.slice(0, limit), scores: reviews };
-    },
+    lotScores: async (_actor, venueIds) => scores.filter((row) => !venueIds || venueIds.includes(row.venueId)),
+    lotPosts: async (postIds) => new Map(postIds.map((id) => [id, { body: id, photo: null }])),
   });
-  expect((await store.lotVenue(me, PUB)).reviews.map((entry) => entry.postId)).toEqual(ada.map((entry) => entry.postId));
+  const pub = await store.lotVenue(me, PUB);
+  expect(pub.reviews.map((entry) => entry.postId)).toEqual(ada.map((entry) => entry.postId));
+  expect(pub.scores.map((entry) => entry.rating).sort()).toEqual([3, 5]);
   expect((await store.lotRanking(me)).map((entry) => [entry.venueId, entry.averageRating, entry.raterCount, entry.raterHandles]))
-    .toEqual([["other", 4.5, 1, ["ada_name"]], [PUB, 4, 2, ["ada_name", "bob_name"]]]);
+    .toEqual([["other", 4.5, 1, ["bob_name"]], [PUB, 4, 2, ["ada_name", "bob_name"]]]);
 });
 
 it("reads a kitchen report from the joined pin at the pub, where only another drinker confirms it", async () => {
