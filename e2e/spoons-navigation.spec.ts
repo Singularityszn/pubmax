@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { parseSpoonsValuePack } from "@/lib/spoonsValue";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { openHeaderMore } from "./helpers/headerThemeControl";
+
+// The ranking lists every pub in the imported edition except a closed one, as lib/spoonsValue.server.ts reads it.
+const OPEN_PUBS = parseSpoonsValuePack(JSON.parse(readFileSync("public/data/spoonme/rows.json", "utf8")))!
+  .rows.filter((row) => !row.venueId || !isVerifiedClosedVenue(row.venueId)).length;
 
 // Spoons lives in the header's More menu. It opens the searchable ranking of
 // recorded costs.
@@ -39,14 +46,14 @@ for (const width of [1440]) {
     await expect(page).toHaveURL(/\/spoons-value$/);
     await expect(search).toHaveValue("");
     const caption = page.locator(".spoonsTableCaption");
-    await expect(caption).toHaveText(/^Showing 1 to 24 of 805 matching pubs\./);
+    await expect(caption).toHaveText(new RegExp(`^Showing 1 to 24 of ${OPEN_PUBS} matching pubs\\.`));
     await expect(rows).toHaveCount(24);
     const pages = page.getByRole("navigation", { name: "Spoons ranking pages" });
-    await expect(pages).toContainText("Page 1 of 34");
+    await expect(pages).toContainText(`Page 1 of ${Math.ceil(OPEN_PUBS / 24)}`);
     const firstPub = await rows.first().locator("a").first().innerText();
     await pages.getByRole("link", { name: "Next" }).click();
     await expect(page).toHaveURL(/\/spoons-value\?page=2#spoons-ranking$/);
-    await expect(caption).toHaveText(/^Showing 25 to 48 of 805 matching pubs\./);
+    await expect(caption).toHaveText(new RegExp(`^Showing 25 to 48 of ${OPEN_PUBS} matching pubs\\.`));
     await expect(rows).toHaveCount(24);
     await expect(rows.first()).not.toContainText(firstPub);
     expect(errors).toEqual([]);
