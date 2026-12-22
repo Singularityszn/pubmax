@@ -19,6 +19,9 @@
   transform: translateX(-50%);
 }
 
+.ukPlaceArrival[role="alert"] { align-items: center; padding-block: 4px; }
+.ukPlaceArrival[role="alert"] .ukPlaceArrivalIcon { margin-top: 0; }
+
 /* The button drops under the words when they no longer have room beside it. */
 .ukPlaceArrivalAsk {
   display: flex;

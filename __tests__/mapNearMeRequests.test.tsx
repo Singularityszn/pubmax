@@ -324,7 +324,12 @@ it.each(["tap", "crawl"] as const)("a %s in another of our cities opens that cit
   expect([callbacks.length, push.mock.calls.length]).toEqual([1, 1]);
 });
 
-it.each(["tap", "crawl"] as const)("says that the city did not load when the browser had to open its page again after a %s", async (mode) => {
+it.each([
+  ["tap", "Use my location", false],
+  ["tap", "Near me", true],
+  ["crawl", "Pubs near me", false],
+] as const)("says that the city did not load when the browser had to open its page again after a %s on “%s”", async (mode, button, phone) => {
+  vi.stubGlobal("matchMedia", () => ({ matches: phone, addEventListener() {}, removeEventListener() {} }));
   act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
   act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
   act(() => root.unmount());
@@ -340,7 +345,7 @@ it.each(["tap", "crawl"] as const)("says that the city did not load when the bro
     });
     return null;
   }
-  for (const says of [[[`Leeds didn’t load the first time. Press “${mode === "crawl" ? "Pubs near me" : "Near me"}” again.`]], []]) {
+  for (const says of [[[`Leeds didn’t load the first time. Press “${button}” again.`]], []]) {
     setNearbyError.mockClear();
     root = createRoot(host);
     act(() => root.render(createElement(Leeds)));

@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import type { Map as LiveMap } from "maplibre-gl";
-import { MapPin, MapPinned, X } from "lucide-react";
+import { LocateOff, MapPin, MapPinned, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { closedPubsLine } from "@/lib/verifiedClosedPubs";
@@ -15,6 +15,19 @@ export function SelectionNotice({ notice, retiredName, onDismiss }: {
       <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy"><strong>{mapSelectionNoticeCopy(notice, retiredName)}</strong></span>
       <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss pub lookup note">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </aside>
+  );
+}
+
+/** Why a location request failed. The phone map says it above its dock, and the open planner beside its own button. */
+export function NearMeNotice({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <aside className="ukPlaceArrival" role="alert">
+      <LocateOff className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
+      <span className="ukPlaceArrivalCopy">{message}</span>
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss the location message">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>

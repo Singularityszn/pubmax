@@ -10,6 +10,7 @@ import {
   isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
 import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
+import { isMobileViewport } from "@/lib/usePhoneLayout";
 import { initialFilters } from "@/lib/venues";
 
 type UserLocation = { lat: number; lng: number };
@@ -156,7 +157,8 @@ export function useNearMeRequests({
     const trip = takeTrip();
     if (carried?.cityId !== cityId) {
       if (trip?.cityId === cityId && Date.now() - Number(trip.at) < TRIP_LASTS_MS) {
-        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${trip.crawl ? "Pubs near me" : "Near me"}” again.`);
+        const button = trip.crawl ? "Pubs near me" : isMobileViewport() ? "Near me" : "Use my location";
+        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${button}” again.`);
         if (trip.crawl) openPlanning();
       }
       return;
