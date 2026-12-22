@@ -2,7 +2,7 @@
 
 import { drinkLaneIcon } from "@/components/map/drinkLaneIcons";
 import { Dock, DockIcon, DockItem, DockLabel } from "@/components/ui/dock";
-import { MAP_DRINK_LANES } from "@/lib/drinkLanes";
+import type { DrinkLane } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 
 /**
@@ -21,9 +21,11 @@ import type { DrinkCategory } from "@/lib/drinks";
  * room for the row, so framer-motion never rides the map's first load.
  */
 export default function DrinkLaneTapHandles({
+  lanes,
   lane,
   onChange,
 }: {
+  lanes: readonly DrinkLane[];
   lane: DrinkCategory;
   onChange: (lane: DrinkCategory) => void;
 }) {
@@ -37,7 +39,7 @@ export default function DrinkLaneTapHandles({
       distance={120}
       panelHeight={64}
     >
-      {MAP_DRINK_LANES.map((option) => {
+      {lanes.map((option) => {
         const selected = option.category === lane;
         const Icon = drinkLaneIcon(option.category);
         return (
