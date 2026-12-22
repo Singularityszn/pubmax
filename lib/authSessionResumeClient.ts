@@ -139,7 +139,7 @@ export async function persistSessionForResume(
   }
 }
 
-// The cookie only changes when the refresh token does, and its 30-day window
+// The cookie only changes when the refresh token does, and its window
 // only needs extending now and then. Persisting on every page load spent one
 // write of /api/auth/session's 60-per-hour budget per IP per load, so a shared
 // pub or office address ran out and its sign-ins stopped being durable.

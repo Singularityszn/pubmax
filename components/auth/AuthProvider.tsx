@@ -828,7 +828,7 @@ export function AuthProvider({
           );
           emitDeviceAccountSessionsChanged();
           // Keep the durable resume cookie current: every sign-in, restore and
-          // background token rotation re-extends its 30-day window and stores
+          // background token rotation re-extends its window and stores
           // the newest refresh token (lib/authSessionResume.ts). A switch lands
           // here too, which is the whole of how the cookie follows the ACTIVE
           // account: `setSession` fires SIGNED_IN, this re-persists, and

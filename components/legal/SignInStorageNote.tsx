@@ -5,12 +5,12 @@ export default function SignInStorageNote() {
       A sign-in session, if you signed in, so you stay signed in. It lives
       in your browser and refreshes in the background. A first-party
       sign-in cookie also keeps a session renewal token and your sign-in
-      email address on this device for up to 30 days, renewed while you
+      email address on this device for up to 400 days, renewed while you
       use the site, so clearing browser storage does not sign you out.
       Signing out removes it. When you sign out, a second cookie notes
       that you left, so nobody is signed back in if you had no signal. It
       doesn&rsquo;t say who you are. It goes once our server has removed the
-      first one, when someone signs in again, or after 31 days.
+      first one, when someone signs in again, or after 400 days.
     </li>
   );
 }
