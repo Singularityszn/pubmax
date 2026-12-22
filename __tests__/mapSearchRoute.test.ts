@@ -32,13 +32,24 @@ describe("GET /api/map-search", () => {
     expect(response.status).toBe(200);
     const prices = new Map<string, number>((await response.json()).prices);
     const { venueMenuForInspector } = await import("@/lib/venueMenu");
+    const { listedBeerPintRow } = await import("@/lib/beerPintServing");
+    const { curatedVenuePriceUpdatesFor } = await import("@/lib/curatedVenuePriceUpdates.server");
     const { loadPintPriceLandingVenuesOrThrow } = await import("@/lib/pintPriceLandingDataset.server");
-    // A Wetherspoon whose newer Guinness price is only in its menu updates.
-    const pub = (await loadPintPriceLandingVenuesOrThrow()).find((venue) => venue.name === "The Wrong Un")!;
-    const sheet = await (await readPub(new Request(`http://localhost/api/venue/${pub.id}`), { params: Promise.resolve({ id: pub.id }) })).json();
-    const line = venueMenuForInspector(sheet.venue, sheet.venue.priceUpdates.drink).find((drink) => /^guinness$/i.test(drink.name))!;
-    expect(line.provenance.lane).toBe("drink-price-update");
-    expect(prices.get(pub.id)).toBe(line.priceGbp);
+    // A pub whose newest Guinness price is a menu update that differs from its older dataset row.
+    let pub: { id: string } | undefined;
+    for (const venue of await loadPintPriceLandingVenuesOrThrow()) {
+      const older = venue.prices.find((row) => row.pint_name === "Guinness")?.price_gbp;
+      if (!older || !prices.has(venue.id)) continue;
+      const update = (await curatedVenuePriceUpdatesFor(venue))?.drink.find((row) => /^guinness$/i.test(row.drinkName));
+      if (update && update.priceGbp !== older) { pub = venue; break; }
+    }
+    if (!pub) throw new Error("no pub in the data has a newer Guinness price");
+    const { id } = pub;
+    const sheet = await (await readPub(new Request(`http://localhost/api/venue/${id}`), { params: Promise.resolve({ id }) })).json();
+    const printed = venueMenuForInspector(sheet.venue, sheet.venue.priceUpdates.drink)
+      .filter((drink) => /^guinness$/i.test(drink.name) && listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
+      .map((drink) => drink.priceGbp);
+    expect(printed).toEqual([prices.get(id)]);
   });
 
   it("returns intent and national pub hits", async () => {

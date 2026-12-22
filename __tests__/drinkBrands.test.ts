@@ -95,7 +95,7 @@ describe("drinkBrands", () => {
     expect(haystackMatchesBrand("Beavertown Gamma Ray, Beavertown Neck Oil", neckOil)).toBe(true);
     const budweiser = findBrand("budweiser")!.brand;
     expect(haystackMatchesBrand("Budweiser Budvar", budweiser)).toBe(false);
-    expect(haystackMatchesBrand("Budweiser", budweiser)).toBe(true);
+    expect(haystackMatchesBrand("Budweiser, Budvar", budweiser)).toBe(true);
   });
 
   it("matches category tokens in haystacks", () => {

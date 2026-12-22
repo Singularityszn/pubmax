@@ -77,6 +77,11 @@ describe("normalizeBeer", () => {
     expect(normalizeBeer("  guinness  ")).toBe("guinness");
   });
 
+  it("does not resolve a different beer that shares the name", () => {
+    expect(normalizeBeer("BEAVERTOWN GAMMA RAY")).toBeNull();
+    expect(normalizeBeer("Budweiser Budvar")).toBeNull();
+  });
+
   it("resolves Beavertown Neck Oil via alias", () => {
     expect(normalizeBeer("BEAVERTOWN NECK OIL")).toBe("neck-oil");
   });

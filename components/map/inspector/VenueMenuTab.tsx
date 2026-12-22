@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatPrice, type Venue } from "@/lib/venues";
 import { venueBundlePrices } from "@/lib/venuePriceLane";
-import { listedBeerPintRow } from "@/lib/beerPintServing";
-import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
 import { isPublicRankablePub, venueKindNoun } from "@/lib/venueKindFilters";
@@ -16,6 +14,7 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import type { VenueDetailStatus } from "@/lib/pubMap";
 import VenueActionStrip from "@/components/map/VenueActionStrip";
+import { listedMenuPint } from "@/lib/listedMenuPint";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { venueFoodMenuForInspector } from "@/lib/venueFoodMenu";
 import { venuePriceUpdatesOf } from "@/lib/venuePriceUpdates";
@@ -36,11 +35,10 @@ const MenuBasket = lazyPanel(
 const BOOKING_ONLY_ON_OVERVIEW = ["book"] as const;
 const NO_PINT_DROPS: readonly PintDrop[] = [];
 
-function listedMenuPint(venue: Venue) {
-  const listed = venueBundlePrices(venue).listed;
-  const drinkLabel = headlineDrink(listed?.drinkLabel);
-  if (!listed || !drinkLabel || !isPintServingField(listed.servingSize)
-    || !listedBeerPintRow({ category: "beer", drinkLabel, servingSize: listed.servingSize })) return null;
+function listedPintOf(venue: Venue) {
+  const listed = listedMenuPint(venueBundlePrices(venue).listed);
+  if (!listed) return null;
+  const { drinkLabel } = listed;
   return (
     <>
       <p className="menuHubEmptyTitle">
@@ -144,7 +142,7 @@ export default function VenueMenuTab({
           <VenueActionStrip venue={venue} omitKinds={BOOKING_ONLY_ON_OVERVIEW} />
           <MenuCategoryGrid
             tiles={hubTiles}
-            listedDrink={menuDrinks.length ? null : listedMenuPint(venue)}
+            listedDrink={menuDrinks.length ? null : listedPintOf(venue)}
             drinksRead={detailStatus}
             venueKind={venue.kind}
             onAddDrink={onAddDrink}
