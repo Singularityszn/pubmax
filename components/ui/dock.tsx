@@ -240,7 +240,7 @@ function Dock({
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
         onKeyDown={moveDockFocus}
         className={cn(
-          "mx-auto flex w-fit items-end gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--panel-raised)] px-3",
+          "flex w-fit items-end gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--panel-raised)] px-3",
           className,
         )}
         style={{ height: panelHeight, paddingBottom: restingPad }}

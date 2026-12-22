@@ -33,7 +33,7 @@ export default function DrinkLaneTapHandles({
       role="group"
       aria-label="Drink prices shown on the map"
       // The panel reads from the left edge, so the bar of taps starts there too.
-      className="drinkTapRail mx-0"
+      className="drinkTapRail"
       magnification={64}
       distance={120}
       panelHeight={64}
