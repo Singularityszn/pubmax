@@ -246,7 +246,7 @@ test("signed out, the door still reaches the seeded composer and asks for the ac
   const signIn = page.getByRole("link", { name: "Sign in to post" });
   await expect(signIn).toBeVisible();
   const href = await signIn.getAttribute("href");
-  expect(href).toContain("/login?mode=signin&from=");
+  expect(href).toContain("/login?mode=signup&from=");
   const from = new URL(href ?? "", "http://localhost").searchParams.get("from") ?? "";
   expect(from).toContain(`sel=${VENUE_ID}`);
   expect(from).toContain("log=1");

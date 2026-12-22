@@ -244,7 +244,7 @@ test.describe("price-first Spill composer", () => {
     await expect(form.locator('[data-testid="spill-price-step"]')).toBeVisible();
     const gate = form.locator("a.spillSubmitLink");
     await expect(gate).toBeVisible();
-    await expect(gate).toHaveAttribute("href", /\/login\?mode=signin&from=/);
+    await expect(gate).toHaveAttribute("href", /\/login\?mode=signup&from=/);
     await expect(form.locator('button[type="submit"]')).toHaveCount(0);
     await expect(form.getByLabel("Handle")).toHaveCount(0);
 
