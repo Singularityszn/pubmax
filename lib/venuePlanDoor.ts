@@ -1,6 +1,5 @@
 import { freshestCommunityPrice, type CommunityPrice } from "@/lib/communityPrice";
 import { isRecentReport } from "@/lib/priceAskWindow";
-import { LANDING_RECEIPT_LABEL } from "@/lib/landingHero";
 import type { CrawlMode, SummaryDrop } from "@/lib/venues";
 
 const ADD_TO_PLAN_LABEL = "Add to plan";
@@ -36,8 +35,6 @@ export function phoneVenuePlanDoor(input: {
   }
   return input.canAcceptStop1 ? { kind: "stop-1", label: ADD_TO_PLAN_LABEL } : null;
 }
-
-export const LOG_WHAT_YOU_PAID_LABEL = LANDING_RECEIPT_LABEL;
 
 export function hasFreshDrinkerPrice(
   input: {
