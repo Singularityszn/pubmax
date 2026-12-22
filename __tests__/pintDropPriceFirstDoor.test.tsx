@@ -313,14 +313,14 @@ describe("price-first Pint Drop door", () => {
     expect(container.querySelector('button[type="submit"]')).toBeNull();
     const gate = container.querySelector("a.spillSubmitLink");
     expect(gate).toBeTruthy();
-    expect(gate!.getAttribute("href")).toContain("/login?mode=signin");
+    expect(gate!.getAttribute("href")).toContain("/login?mode=signup");
     expect(gate!.getAttribute("href")).toContain(encodeURIComponent(VENUE_ID));
     expect(
       gate!.compareDocumentPosition(extrasToggle("Add a story")) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
     // And the door says so up front, in words that name the account rule.
-    expect(container.textContent).toContain("Sign in to post it under your name.");
+    expect(container.textContent).toContain("Set the price now. Sign in to post it.");
   });
 
   it("counts one deliberate price edit and ignores the seed", async () => {

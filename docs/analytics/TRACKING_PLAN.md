@@ -418,7 +418,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
-| `contribution_gate` | Where identity added friction, and which step. |
+| `contribution_gate` | Where identity added friction, and which step. On a pub, `sign_in_required` needs a tap on the price button or a price link: the panel does not mount while a person only browses. It can fire again when the same panel opens again, so count people. |
 | `mission_viewed` | A ranked price mission was shown. |
 | `mission_opened` | It was opened. |
 | `mission_dismissed` | It was skipped. |

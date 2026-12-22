@@ -174,7 +174,7 @@ async function quietFirstRun(page: Page): Promise<void> {
   await installDeterministicMapBasemap(page);
 }
 
-/** Which tab of the login page the new drinker uses: the default, or the one a stranger reads as theirs. */
+/** Which tab of the login page the new drinker uses: "New here" is the default from a price. */
 type LoginDoor = "Sign in" | "New here";
 
 async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<string[]> {
@@ -224,14 +224,18 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     page.getByRole("link", { name: "More ways to sign in", exact: true }),
     "More ways to sign in",
-    page.getByRole("heading", { name: "Sign in to keep your prices", level: 1, exact: true }),
+    page.getByRole("heading", { name: "Make an account", level: 1, exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
-  await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
-  if (door === "New here") {
-    const tab = page.getByRole("tab", { name: "New here", exact: true });
-    await selectTab(tab, "New here");
-    await expect(page.getByRole("heading", { name: "Make an account" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "New here", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByText("A free account lets you post your price. Pint prices earn points.", { exact: true }),
+    "the sign-up page keeps the reason for the ask",
+  ).toBeVisible();
+  if (door === "Sign in") {
+    await selectTab(page.getByRole("tab", { name: "Sign in", exact: true }), "Sign in");
+    await expect(page.getByRole("heading", { name: "Sign in to keep your prices", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();
   }
   const emailForm = page.locator("form.authMagicLink");
   const emailField = emailForm.locator('input[type="email"]');
