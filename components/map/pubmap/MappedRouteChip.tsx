@@ -1,10 +1,14 @@
+import { useLayoutEffect, useRef } from "react";
 import { Footprints, Route as RouteIcon, TrainFront, X } from "lucide-react";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 
 export function showMappedRouteChip(input: {
-  mobile: boolean; mapped: boolean; mode: string; stopCount: number; walk: boolean; planningOpen: boolean;
+  mobile: boolean; mapped: boolean; mode: string; stopCount: number; walk: boolean; crawl: boolean; planningOpen: boolean;
 }): boolean {
-  return !input.mobile && (input.mapped || (input.mode === "build" && input.stopCount === 1))
+  // A phone plans from Layers, so its map shows the bar only for a crawl
+  // link, which has no other way to list its stops or leave.
+  return (!input.mobile || (input.crawl && !input.planningOpen))
+    && (input.mapped || (input.mode === "build" && input.stopCount === 1))
     && (!input.walk || !input.planningOpen);
 }
 
@@ -30,10 +34,27 @@ export function MappedRouteChip({
   onHide?: () => void;
   walk?: CuratedWalk;
 }) {
+  const chip = useRef<HTMLDivElement>(null);
+  // The phone frames a walk above the bar, so it publishes its height for
+  // the route refit (components/map/canvas/useOwnedRouteRefit.ts).
+  useLayoutEffect(() => {
+    const node = chip.current;
+    const stage = node?.closest<HTMLElement>(".mapStage");
+    if (!node || !stage || typeof ResizeObserver === "undefined") return;
+    const measure = () => stage.style.setProperty("--route-chip-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      stage.style.removeProperty("--route-chip-height");
+    };
+  }, []);
   return (
     // An exempt surface of the desktop venue drawer's focus trap
     // (lib/useFocusTrap.ts): the chip stays pressable while a pub is open.
     <div
+      ref={chip}
       className="mappedRouteChip"
       role="status"
       aria-live="polite"

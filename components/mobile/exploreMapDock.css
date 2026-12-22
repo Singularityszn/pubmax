@@ -486,8 +486,26 @@
     display: none;
   }
 
-  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar),
-  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar) {
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar, .mappedRouteChip),
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar, .mappedRouteChip),
+  .mapStage:has(.exploreMapDock[hidden]) .mappedRouteChip {
     visibility: hidden;
+  }
+
+  /* A curated walk's bar stands above the Near me row, so Find pubs, the
+     tabs and the safe area keep their berths. */
+  .mapStage:has(.exploreMapDock) .mappedRouteChip {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(var(--float-stack-top-plan) + 10px);
+  }
+
+  .mapStage:has(.exploreMapDock) .mappedRouteChip > div {
+    flex: 1 1 auto;
+  }
+
+  .mapStage:has(.exploreMapDock) .mappedRouteChip :is(strong, span) {
+    white-space: normal;
   }
 }

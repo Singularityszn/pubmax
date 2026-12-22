@@ -337,7 +337,8 @@ function routeFitPadding(
       // full disc diameter as well as the Pal's measured berth.
       return { ...inset, bottom: Math.max(inset.bottom, container.getBoundingClientRect().bottom - bounds.top + 48) };
     }, { bottom: 0, right: 0 });
-  const phoneBottomBounds = isWalk && isPhone ? Array.from(document.querySelectorAll(".palSummon, .exploreMapDock, .mobileTabBar"))
+  const phoneBottomBounds = isPhone ? Array.from(document.querySelectorAll(isWalk ? ".palSummon, .exploreMapDock, .mobileTabBar, .mappedRouteChip" : ".mappedRouteChip"))
+    .filter((element) => getComputedStyle(element).visibility !== "hidden")
     .map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0) : [];
   const padding = walkPadding ?? (isPhone
     ? { ...phonePadding,
