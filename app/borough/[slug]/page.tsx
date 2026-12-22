@@ -277,23 +277,11 @@ export default async function BoroughPage({ params }: PageProps) {
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
         photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
-        <BoroughRound pubs={pubs} comparison={comparison} />
-        <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
-        {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
             Only {pubs.length} pubs mapped in {name} so far. Every pin&rsquo;s a real
             pub. We just haven&rsquo;t covered every street yet.
           </p>
-        ) : null}
-
-        {/* Only current news shows. An overdue or empty feed hides the section. */}
-        {areaNewsRead.status === "ready" && areaNews.length > 0 ? (
-          <AreaNewsList
-            areaLabel={name}
-            entries={areaNews}
-            headingId="boroughAreaNewsHeading"
-          />
         ) : null}
 
         {pubs.length === 0 ? (
@@ -320,6 +308,19 @@ export default async function BoroughPage({ params }: PageProps) {
             <PubDirectory places={directory} area={name} />
           </section>
         )}
+
+        <BoroughRound pubs={pubs} comparison={comparison} />
+        <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
+        {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
+
+        {/* Only current news shows. An overdue or empty feed hides the section. */}
+        {areaNewsRead.status === "ready" && areaNews.length > 0 ? (
+          <AreaNewsList
+            areaLabel={name}
+            entries={areaNews}
+            headingId="boroughAreaNewsHeading"
+          />
+        ) : null}
 
         {menus.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughMenusHeading">
