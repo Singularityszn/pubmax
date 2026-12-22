@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { signInPageHref, signInPageHrefFromLocation } from "@/lib/arrivalWelcome";
+import { keepTabPlanForSignIn } from "@/lib/planSignIn";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 /**
  * Shared sign-in navigation link that preserves the live URL query string on
@@ -49,7 +50,7 @@ export default function SignInNavLink({
       onNavigate={(event) => {
         onPress?.();
         event.preventDefault();
-        keepPlanAtHeaderSignIn(fallbackPath);
+        keepTabPlanForSignIn(safeLocalStorage(), safeSessionStorage());
         const target = signInPageHrefFromLocation(window.location, safeFallback);
         if (fullPage) window.location.assign(target);
         else router.push<string>(target);

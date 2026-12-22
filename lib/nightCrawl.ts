@@ -205,6 +205,12 @@ export function nightCrawlActionNote(
   return "That did not save. Try again when you have signal.";
 }
 
+/** A held tap that the app removed before the server had it. The next person may read this, so it names no pub. */
+export function nightCrawlLostNote(type: NightCrawlActionType, mayRepeat: boolean): string {
+  const [what, again] = type === "arrived" ? ["check-in", "check in"] : ["skip", "skip it"];
+  return `Your ${what} did not go out.${mayRepeat ? ` Please ${again} again.` : ""}`;
+}
+
 /** Resolve temporary action state after the write returns (or is queued). */
 export function reconcileNightCrawlAction({
   outcome,

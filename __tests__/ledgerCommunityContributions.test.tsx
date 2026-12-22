@@ -2,7 +2,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -85,6 +85,9 @@ async function pickPhoto() {
   await act(async () => picker.dispatchEvent(new Event("change", { bubbles: true })));
 }
 
+// The photo form is fetched when it opens. These tests are about the section, not the wait.
+beforeAll(() => import("@/components/venue/VenuePhotoComposer"));
+
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   photos.read.mockReset();
@@ -152,6 +155,7 @@ describe("Ledger contributions during pending reads", () => {
     expect(container.querySelector('input[type="file"]')).toBe(picker);
     expect(button("Use photo")).toBeDefined();
     await act(async () => button("Cancel crop").click());
+    await act(async () => button("Cancel").click());
     expect(container.querySelector("details")?.open).toBe(false);
   });
 
@@ -220,15 +224,29 @@ describe("Ledger contributions during pending reads", () => {
     expect(container.querySelector("summary")?.hidden).toBe(false);
   });
 
-  it.each(["Write a visit", "Add a photo"])("folds after pending reads with a blank %s composer", async (label) => {
+  it("folds after pending reads with a blank visit composer", async () => {
     const pending = deferredResponse();
     photos.read.mockImplementation(() => pending.promise);
     vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
       url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
     )));
     await renderCommunity();
-    await act(async () => button(label).click());
+    await act(async () => button("Write a visit").click());
     await act(async () => pending.resolve(emptyPhotos()));
+    expect(container.querySelector("details")?.open).toBe(false);
+  });
+
+  it("stays open when the empty reads arrive while the photo form opens", async () => {
+    const pending = deferredResponse();
+    photos.read.mockImplementation(() => pending.promise);
+    vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
+      url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
+    )));
+    await renderCommunity();
+    await act(async () => button("Add a photo").click());
+    await act(async () => pending.resolve(emptyPhotos()));
+    expect(container.querySelector("details")?.open).toBe(true);
+    await act(async () => button("Cancel").click());
     expect(container.querySelector("details")?.open).toBe(false);
   });
 

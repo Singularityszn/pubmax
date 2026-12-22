@@ -1,11 +1,10 @@
 /** @vitest-environment jsdom */
 
 // One tap to a route. Most people who opened /plan left without typing, so the
-// empty page offers one tap that plans tonight in a crawl-ready area: the one
-// the device last chose, or the one the reader is standing in, asked for only
-// on the tap. It submits a sentence through the typed path, so it can plan
-// nothing a typed description could not, and never an area the app calls not
-// crawl-ready.
+// empty page offers one tap that plans tonight: in the crawl-ready area the
+// device last chose, or in the area nearest the reader, asked for only on the
+// tap. It submits a sentence through the typed path, so it can plan nothing a
+// typed description could not.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,7 +16,7 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import { trackEvent } from "@/lib/analytics";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
-import { getNightArea, NIGHT_AREAS, isNightAreaRouteReady } from "@/lib/nightAreas";
+import { getNightArea, getNightAreasForCity } from "@/lib/nightAreas";
 import { inferNightContext } from "@/lib/nightPlanning";
 import {
   locatedOneTapArea,
@@ -30,11 +29,12 @@ import {
 const NOW = new Date("2026-10-17T18:00:00Z");
 const CLAPHAM_COMMON = { lat: 51.4613, lng: -0.1386 };
 const OXFORD = { lat: 51.752, lng: -1.2577 };
-const readyLondon = NIGHT_AREAS.filter((area) => area.cityId === "london" && isNightAreaRouteReady(area, NOW));
+// 5 km north of Putney, the area nearest to it.
+const FAR_IN_LONDON = { lat: 51.56, lng: -0.26 };
 
 describe("the sentence a tap submits", () => {
   it("is read back as the same area by the parser typed text goes through", () => {
-    for (const area of [getNightArea("clapham"), getNightArea("victoria")]) {
+    for (const area of getNightAreasForCity("london")) {
       expect(inferNightContext(oneTapQuery(area)).context.nightArea).toBe(area.slug);
     }
   });
@@ -59,21 +59,21 @@ describe("which area a tap plans", () => {
     expect(rememberedOneTapArea(null, NOW)).toBeNull();
   });
 
-  it("does not select an unreviewed area from a location", () => {
-    expect(locatedOneTapArea(CLAPHAM_COMMON.lat, CLAPHAM_COMMON.lng, NOW)).toBeNull();
+  it("plans the nearest area, also one the app has not reviewed", () => {
+    expect(locatedOneTapArea(CLAPHAM_COMMON.lat, CLAPHAM_COMMON.lng)?.slug).toBe("clapham");
+    for (const area of getNightAreasForCity("london")) {
+      expect(locatedOneTapArea(area.centre.lat, area.centre.lng)).toBe(area);
+    }
   });
 
   it("does not call somewhere far away near", () => {
-    expect(locatedOneTapArea(OXFORD.lat, OXFORD.lng, NOW)).toBeNull();
+    for (const far of [OXFORD, FAR_IN_LONDON]) expect(locatedOneTapArea(far.lat, far.lng)).toBeNull();
   });
 
-  it("says why it could not, and names the areas that can be typed", () => {
-    const message = oneTapMessage("out-of-range", NOW);
-    expect(message).toBe("No crawl-ready area near you yet. Type an area instead.");
-    for (const area of readyLondon) expect(message).toContain(area.name);
-    for (const reason of ["denied", "timeout", "position", "unsupported", "out-of-range"] as const) {
-      expect(oneTapMessage(reason, NOW)).not.toMatch(/[—!]/);
-    }
+  it("gives each reason its own words, and the way to type an area", () => {
+    const messages = (["denied", "timeout", "position", "unsupported", "out-of-range"] as const).map(oneTapMessage);
+    expect(new Set(messages).size).toBe(messages.length);
+    for (const message of messages) expect(message).toMatch(/\. Type an area instead\.$/);
   });
 });
 
@@ -159,25 +159,31 @@ describe("the tap on the empty page", () => {
     });
   }
 
-  it("does not plan an unreviewed remembered area", async () => {
+  it("does not offer an unreviewed remembered area by name", async () => {
     window.localStorage.setItem("pubmax:nightPatch:v1", JSON.stringify({ kind: "patch", id: "clapham" }));
     stubLocation({ coords: { latitude: CLAPHAM_COMMON.lat, longitude: CLAPHAM_COMMON.lng } });
     const { onSubmit, button } = await mount();
     expect(button()?.textContent).toBe("Tonight near me");
-    await act(async () => button()!.click());
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(host!.querySelector(".planDescribeFirst__oneTapNote")?.textContent).toContain("Type an area instead.");
-    expect(document.activeElement?.id).toBe("plan-describe-first-query");
   });
 
-  it("asks for location on tap and falls back to typing when the area is unreviewed", async () => {
+  it("asks for location on tap and plans the area nearest the reader", async () => {
     stubLocation({ coords: { latitude: CLAPHAM_COMMON.lat, longitude: CLAPHAM_COMMON.lng } });
     const { onSubmit, button } = await mount();
     expect(onSubmit).not.toHaveBeenCalled();
     await act(async () => button()!.click());
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("Clapham tonight", undefined);
+    expect(trackEvent).toHaveBeenCalledWith("plan_one_tap", { outcome: "located" });
+  });
+
+  it("lets words typed while the device looks win over the place it finds", async () => {
+    let answer: PositionCallback = () => undefined;
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: (ok: PositionCallback) => { answer = ok; } } });
+    const { onSubmit, button } = await mount();
+    await act(async () => button()!.click());
+    await type("quiet in Victoria");
+    await act(async () => answer({ coords: { latitude: CLAPHAM_COMMON.lat, longitude: CLAPHAM_COMMON.lng } } as GeolocationPosition));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(host!.querySelector(".planDescribeFirst__oneTapNote")?.textContent).toContain("Type an area instead.");
-    expect(trackEvent).toHaveBeenCalledWith("plan_one_tap", { outcome: "out-of-range" });
   });
 
   it("says so, plans nothing, and hands the caret to the field when location is refused", async () => {
@@ -191,13 +197,13 @@ describe("the tap on the empty page", () => {
     expect(trackEvent).toHaveBeenCalledWith("plan_one_tap", { outcome: "no-location" });
   });
 
-  it("says so when the reader is nowhere near a crawl-ready area", async () => {
+  it("says so when the reader is nowhere near an area", async () => {
     stubLocation({ coords: { latitude: OXFORD.lat, longitude: OXFORD.lng } });
     const { onSubmit, button } = await mount();
     await act(async () => button()!.click());
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(host!.querySelector(".planDescribeFirst__oneTapNote")?.textContent).toMatch(/^No crawl-ready area near you yet\./);
+    expect(host!.querySelector(".planDescribeFirst__oneTapNote")?.textContent).toBe("You're more than 3 km from the areas we can plan. Type an area instead.");
     expect(trackEvent).toHaveBeenCalledWith("plan_one_tap", { outcome: "out-of-range" });
   });
 

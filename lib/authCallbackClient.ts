@@ -2,7 +2,7 @@ import type { AuthCallbackTokens } from "@/lib/authRedirect";
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
 import type { DeviceAccountSwitchDeps, MintOutcome } from "@/lib/deviceAccountSwitch";
-import { noteLinkSignIn } from "@/lib/guestPlanProof";
+import { noteLinkSignIn, tokenAddress } from "@/lib/guestPlanProof";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 export type AuthSessionEstablishClient<SessionValue> = {
@@ -207,7 +207,7 @@ async function completeLink<SessionValue>(
   tokens: AuthCallbackTokens,
   attemptId: string | null,
 ): Promise<AuthCallbackSessionResult<SessionValue>> {
-  const takeBack = noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken);
+  const takeBack = noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken, await tokenAddress(tokens.accessToken));
   const result = await establishAuthCallbackSession(auth, tokens);
   if (!result.session) takeBack();
   return result;
@@ -227,7 +227,7 @@ export async function establishAuthCallbackSession<SessionValue>(
     const { data, error } = await withTabSignIn(tokens.accessToken, () => auth.setSession({
       access_token: tokens.accessToken,
       refresh_token: tokens.refreshToken,
-    }));
+    }), true);
     if (error) {
       return {
         session: data.session ?? null,

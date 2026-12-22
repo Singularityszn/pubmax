@@ -30,6 +30,8 @@ import {
 } from "@/lib/nightProfileDeviceProvenance";
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
+import { PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
@@ -37,10 +39,10 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
+import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -87,6 +89,10 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:plan-route-draft:v2",
   "pubmax:plan-intake:v1",
   PLAN_OWNER_HOLD_KEY,
+  // The plans this member can open without signal.
+  PLAN_COPIES_KEY,
+  // Check-ins that the server does not have yet, with their pubs.
+  PLAN_MUTATION_OUTBOX_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",
@@ -319,10 +325,12 @@ export function bindDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
-  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
-  // Read before the stamp: the tab that binds first removes this copy only after it wrote the stamp.
-  const linkPlan = guestPlanFromLink(local, session, userId);
+  dropPlanCopiesOfOthers(local, userId);
+  // Read before the stamp: the tab that takes this copy removes it only after it wrote the stamp.
+  const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
+  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
@@ -330,11 +338,14 @@ export function bindDeviceAccountOwner(
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     removeKey(session, TAB_SIGN_IN_KEY);
-    removeKey(local, PLAN_LINK_SIGN_IN_KEY);
+    if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId]);
-    giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId, current?.local ?? linkPlan);
+    restoreGuestPlanAfterSignIn(linkPlan && { ...linkPlan, local: {} }, local, session, userId);
+    // The copy of the list still names no owner.
+    if (linkPlan) claimPubImportReview(session, userId);
+    giveBackOwnerPlan(local, session, userId, current !== null || Object.keys(linkPlan?.session ?? {}).length > 0, tabOwner === userId, current?.local ?? linkPlan?.local, shownDeviceHalf(session));
     const wasGuest = current?.owner === null;
     // A pending Save must never send another Plan than the one this tab showed.
     const action = !wasGuest || putBackDeviceHalf(local, current.local) ? current?.action : undefined;
@@ -345,19 +356,22 @@ export function bindDeviceAccountOwner(
     return tabOwnerChanged || guestDropped || wasGuest;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
+  const lostCheckIns = readHeldCheckIns(local).filter((row) => row.status === "lost");
   const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(session) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
-  clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? (previousOwner === null ? linkPlan : null) ?? {});
+  clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
   putBackPubImportReview(session, importedList);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   // Only after the stamp: a tab that waits for this answer then finds the device already bound.
-  removeKey(local, PLAN_LINK_SIGN_IN_KEY);
+  if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
+  if (lostCheckIns.length > 0) writeHeldCheckIns(local, lostCheckIns);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
-  restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
+  restoreGuestPlanAfterSignIn(guestPlan ?? linkPlan, local, session, userId);
+  if (linkPlan) claimPubImportReview(session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }
@@ -379,6 +393,7 @@ export function releaseDeviceAccountOwner(
   if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) !== null) noteAccountChange(local);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   removeKey(local, LINK_SIGN_IN_KEY);
+  forgetAttemptAddress(local, true);
   removeKey(local, PLAN_LINK_SIGN_IN_KEY);
   markGuestTab(local, session);
 }
@@ -452,7 +467,13 @@ export function deviceAccountOwner(local: WritableStorage | null): string | null
 
 /** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
 export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: WritableStorage | null): void {
-  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null);
+  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null, readKey(local, ACCOUNT_CHANGE_KEY));
+}
+
+/** Another tab exchanged the owner's Plan and the one in front. */
+export function settleOwnerPlanSave(local: WritableStorage | null, session: WritableStorage | null): void {
+  const owner = deviceAccountOwner(local);
+  settleLateSave(local, session, owner !== null && readKey(session, TAB_ACCOUNT_OWNER_KEY) === owner);
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */

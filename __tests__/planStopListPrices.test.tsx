@@ -41,6 +41,23 @@ describe("PlanStopList prices", () => {
     expect(cards()[1]?.textContent).toContain("Long walk");
   });
 
+  it("says that a pub has closed and leaves its price out of the total", async () => {
+    const closed = { ...picked, venueId: "venue-1fabngq", venueName: "The Kentish Drovers" };
+    await mount({
+      ownCrawl: true,
+      stops: [generated, closed],
+      venues: [{
+        id: closed.venueId,
+        name: closed.venueName,
+        listedPint: { pence: 243, observedAt: null, sourceLabel: null, sourceUrl: null },
+      }],
+    });
+    expect(cards()[1]?.textContent).toContain("The Kentish Drovers");
+    expect(cards()[1]?.textContent).toContain("Permanently closed");
+    expect(dom.host!.textContent).not.toContain("£2.43");
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("1 priced stop");
+  });
+
   it("includes the straight-line leg in a mixed walking total", async () => {
     await mount({
       ownCrawl: true,

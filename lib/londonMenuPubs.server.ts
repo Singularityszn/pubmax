@@ -31,7 +31,7 @@ export function londonMenuDrinkType({ category, drinkName }: DrinkPriceUpdate) {
 async function loadNationalMenus() {
   const { latMin: south, latMax: north, lonMin: west, lonMax: east } = CITIES.london.bounds;
   const [curated, bundle, aliases, local] = await Promise.all([
-    loadPintPriceLandingVenuesOrThrow(), ukPriceBundleRowsByVenue(), loadVenueAliasResolver(),
+    loadPintPriceLandingVenuesOrThrow(), ukPriceBundleRowsByVenue(), loadVenueAliasResolver({ joined: false }),
     ukBasePubsInBounds({ south, north, west, east }),
   ]);
   if (bundle.status === "unavailable" || aliases.status !== "ready") throw new Error("London menu index unavailable");

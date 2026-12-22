@@ -55,7 +55,7 @@ type Venue
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import {
 venueBundlePrices,
-venuePriceLane,
+venuePriceLane, venuePriceLanePintGbp,
 venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
@@ -69,7 +69,7 @@ TYPED_SEARCH_MIN_QUERY,
 import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
-import { nearestVenueIds } from "@/lib/nearby";
+import { crawlVenueIdsNear, noCrawlNearCopy } from "@/lib/nearby";
 import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
@@ -90,6 +90,7 @@ SAVED_ONLY_ARIA_LABEL,
 SAVED_ONLY_EMPTY_NOTE,
 } from "@/lib/savedOnlyFilter";
 import { useTonightLaneCue } from "@/components/map/usePersonaTonight";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import { findPersonaByIdAsync, personaHighlightsPubs, loadPersonaDrinksModule } from "@/lib/personaDrinks.async";
 import type { PersonaDrink } from "@/lib/personaDrinks";
@@ -175,6 +176,7 @@ import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
 import { trackEvent } from "@/lib/analytics";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
+import { priceBandAreasInView } from "@/lib/priceBand";
 import { useSheetDrag } from "@/components/map/useSheetDrag";
 import {
 revealForm,
@@ -195,6 +197,8 @@ import { PlannerDrawerHeader } from "@/components/map/route/PlannerDrawerHeader"
 import { useCuratedWalkFocus } from "@/components/map/route/useCuratedWalkFocus";
 import { MappedRouteChip, showMappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
 import { BandOnboardingChip } from "@/components/map/pubmap/BandOnboardingChip";
+import { useNearMeNotice } from "@/components/map/pubmap/useNearMeNotice";
+import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useActivePlanPalNextStop, useActivePlanRoute } from "@/components/map/pubmap/useActivePlanRoute";
 import { useCrewPals } from "@/components/map/pubmap/useCrewPals";
 import { useActiveCuratedCrawl, useMapPlanCoordinator, useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
@@ -243,7 +247,6 @@ requestLogIntentReveal,
 } from "@/lib/logIntentReveal";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
-import DetailLoadNotice from "@/components/map/DetailLoadNotice";
 import {
 createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
@@ -252,7 +255,7 @@ import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairP
 import { supportsFairPint } from "@/lib/fairPint";
 import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceChrome";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
-import { MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
+import { ClosedStopsNotice, MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useMapQueryArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
@@ -691,7 +694,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     secondaryStreamsHeld, viewShardsLanding, mapRecoverySlow, mapLoadingActive,
   } = model.viewport;
   const {
-    venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
+    venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
     nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, residentUkBasePubs,
@@ -825,14 +828,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     planningOpen,
     setPlanningOpen,
     plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
-    walkRequest, altStyle, setAltStyle,
+    walkRequest, altStyle, setAltStyle, closedStops, dismissClosedStops,
   } = useMapPlanCoordinator({
     mode: seed.mode,
     builtIds: seed.builtIds,
     routeMapped: seed.routeMapped,
     nightArea: restoredSession.nightArea,
     planningOpen: restoredSession.plannerOpen,
-    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle,
+    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle, closedStops: seed.closedStops,
   }, reactiveAcceptanceSearch, adoptWalkDrink);
   // Live landmark selection for shareable ?landmark= URLs (seeded once, then
   // updated when the user opens/dismisses a landmark card on the map).
@@ -846,6 +849,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Lights ActiveRoundChip immediately after Plan-drawer Start Round (stay-on-map).
   const [activeRoundStartedCode, setActiveRoundStartedCode] = useState<string | null>(null);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const nearMeNotice = useNearMeNotice({ error: nearbyError, planningOpen, onDismiss: () => setNearbyError(null) });
   // Purpose-limited copy used only after the viewer explicitly asks for travel
   // times. A location granted for "Pubs near me" must not silently become a
   // precise journey request for every venue they inspect.
@@ -1054,19 +1058,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // The planner's own exits go Back when it is the top entry, so its browser entry goes too.
   const exitPlanning = useCallback(() => surfaceLeaveRef.current("planner", closePlanning), [closePlanning]);
   const togglePlanning = useCallback(() => (planningOpen ? exitPlanning() : openPlanning()), [exitPlanning, openPlanning, planningOpen]);
-  // The ambient lane describes the MAP. With the map's own venue view in the
-  // canvas's place, a road-closure or another-city banner is a claim about
-  // something the reader cannot see, and at 1440 it landed straight over the
-  // card's sentence and first pub row.
-  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
-  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
-  // banner and the card at 1440 before a pin was tapped). The closure banner
-  // is not lost, only deferred: it arrives the moment the ask is answered, and
-  // on this surface the reader's own first move answers it.
-  const ambientBannerLaneOpen =
-    ambientBannerLane
-    && !showMapArrivalCard && !(curatedWalk && planningOpen)
-    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   // Greater London locality gazetteer (public/data/london_localities.json) —
   // hundreds of neighbourhood names the basemap paints, so map search can fly to
@@ -1219,12 +1210,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           renderedMapState,
           spoonsValueLane,
         }),
-        { city: cityId },
+        ...priceBandAreasInView(mapViewport.center, mapBounds),
       ),
     [
-      activeLensLabel,
-      activeLensNoun,
-      cityId,
+      activeLensLabel, activeLensNoun,
+      mapViewport.center, mapBounds,
       drinkIndexStatus,
       experienceLens,
       renderedMapState,
@@ -1288,6 +1278,19 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // camera had drawn anything.
     viewportSettled: mapBounds !== null,
   });
+  // The ambient lane describes the MAP. With the map's own venue view in the
+  // canvas's place, a road-closure or another-city banner is a claim about
+  // something the reader cannot see, and at 1440 it landed straight over the
+  // card's sentence and first pub row.
+  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
+  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
+  // banner and the card at 1440 before a pin was tapped). The closure banner
+  // is not lost, only deferred: it arrives the moment the ask is answered, and
+  // on this surface the reader's own first move answers it.
+  const ambientBannerLaneOpen =
+    ambientBannerLane && !baseLedChrome
+    && !showMapArrivalCard && !(curatedWalk && planningOpen)
+    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   const shouldBuildSuggestedRoute = suggestedRouteWanted({
     hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent: hasReactiveLogIntent || hasCategoryPriceIntent,
@@ -1432,12 +1435,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   // Load the venue's community Pint Drops whenever the inspected venue changes.
   const selectedId = mapSelection.selectedId;
+  const dropVenueId = selectedId ?? (mapSelection.basePubOpen ? selectedVenueId : "");
   useEffect(() => {
-    if (!selectedId) {
-      return;
-    }
-    return refreshVenueDrops(selectedId);
-  }, [selectedId, refreshVenueDrops]);
+    if (!dropVenueId) return;
+    return refreshVenueDrops(dropVenueId);
+  }, [dropVenueId, refreshVenueDrops]);
 
   const currentVenueRevealRequest = useVenueRevealPriceView(
     venueRevealRequest, selectedId, communityPrices.byVenueId,
@@ -1539,21 +1541,21 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
   // Only a confirmed PlanningIntent write may hand the pub to Plan.
   const acceptStop1 = useCallback(() => {
-    const venue = selectedVenue;
-    if (!venue) return;
+    if (!selectedVenue) return false;
     const result = acceptMapVenue({
       cityId,
-      acceptedVenueId: venue.id,
+      acceptedVenueId: selectedVenue.id,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
       setAcceptanceError(VENUE_ACCEPTANCE_STORAGE_ERROR);
-      return;
+      return false;
     }
     setAcceptanceError(null);
     trackEvent("venue_accepted", result.telemetry);
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
     if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
+    return true;
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
@@ -1694,6 +1696,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [openPlanning, selectVenue],
   );
 
+  const { replaceRoute, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl });
   useEffect(() => {
     const request = pendingNearMeRequest;
     if (request && !request.isCurrent()) return;
@@ -1713,7 +1716,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
       }
-      const ids = nearestVenueIds(
+      const ids = crawlVenueIdsNear(
         location.lat,
         location.lng,
         filteredPubVenues,
@@ -1722,14 +1725,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       request.finish();
       const [first] = ids;
       if (first === undefined) {
-        setNearbyError("Nothing within reach matches those filters. Loosen one and the map fills back up.");
+        setNearbyError(noCrawlNearCopy(location.lat, location.lng, pubVenues));
         return;
       }
-      setMode("build");
-      setBuiltIds(ids);
-      mapRoute(request.requestToken);
-      setActiveCrawl(null);
-      showLoadedRoute(first, request.requestToken);
+      replaceRoute("Pubs near me", ids, () => {
+        setMode("build");
+        setBuiltIds(ids);
+        mapRoute(request.requestToken);
+        setActiveCrawl(null);
+        showLoadedRoute(first, request.requestToken);
+      });
     };
     if (!loader) {
       return;
@@ -1782,7 +1787,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       cancelled = true;
     };
   }, [
-       setNearbyLoadedPoint, setNearbyMapResult, slimLoaderGenerationRef, slimLoaderRef,
+       setNearbyLoadedPoint, setNearbyMapResult, slimLoaderGenerationRef, slimLoaderRef, pubVenues,
     cityId,
     filteredPubVenues,
     filteredVenues,
@@ -1792,11 +1797,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     openingLocationResolved,
     pendingNearMeRequest,
     refreshCountCoverage,
-    setActiveCrawl,
-    setBuiltIds,
-    setMode,
-    mapRoute,
-    showLoadedRoute,
+    setActiveCrawl, setBuiltIds, setMode,
+    mapRoute, showLoadedRoute, replaceRoute,
     logPickerLocation,
     logPickerActive,
     userLocation,
@@ -1986,7 +1988,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // persona is active so the card can render. Conditions cross-link: personas
   // whose category fits tonight sort first (useTonightLaneCue reuses the
   // shared /api/tonight-conditions verdict, no duplicated weather rules).
-  const tonightLaneCue = useTonightLaneCue(isLondon);
+  const tonightLaneCue = useTonightLaneCue(isLondon && londonWeatherCovers(mapViewport.center[1], mapViewport.center[0]));
   const personaTonightCategory = tonightLaneCue.category;
 
   const selectPersona = useCallback((persona: PersonaDrink | null) => {
@@ -2083,13 +2085,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       const label = op.place?.name?.trim() || op.title.trim();
       if (!label) return;
       const venueId = venueIdByNormalisedName.get(normaliseTonightVenueLookup(label));
-      if (venueId) {
-        selectVenue(venueId);
-        return;
-      }
+      if (venueId) return selectVenue(venueId);
+      setSearchPickedVenueId("");
       setFilters((current) => ({ ...current, query: label }));
     },
-    [selectVenue, venueIdByNormalisedName, setFilters],
+    [selectVenue, venueIdByNormalisedName, setFilters, setSearchPickedVenueId],
   );
 
   const dismissTonightOverlay = useCallback(() => {
@@ -2341,8 +2341,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
 
   // Load a named curated crawl into Build mode. URL-sync makes it shareable.
-  const loadCuratedCrawl = useCallback(
+  const openCuratedCrawl = useCallback(
     (crawl: CuratedCrawl) => {
+      if (crawl.placeStoryBandId === activeBandId) dismissBandChip();
       setMode("build");
       setBuiltIds(crawl.venueIds);
       mapRoute();
@@ -2353,6 +2354,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       dismissOnboarding(); // picking a crawl from the overlay closes + remembers it
     },
     [
+      activeBandId, dismissBandChip,
       dismissOnboarding,
       setActiveCrawl,
       setAltStyle,
@@ -2363,6 +2365,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       showLoadedRoute, openPlanning,
     ],
   );
+  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)), [openCuratedCrawl, replaceRoute]);
 
   // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
   // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
@@ -2424,7 +2427,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setUserLocation,
     setNearbyRequestToken,
     setPendingNearMeRequest,
-    openChooseAreaRef,
+    openChooseAreaRef, openPlanning, replaceRoute,
   });
 
   const useLocationFromArrivalCard = useCallback(
@@ -2732,7 +2735,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       cityId,
       query: filters.query,
       onQueryChange: changeMapSearchQuery,
-      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : venues,
+      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
       drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,
@@ -2982,7 +2985,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
     listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
-    mappedRouteActive: routeForMap.length >= 2,
+    mappedRouteActive: routeForMap.length > 0,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
     onVenueClose: setCloseVenueRequestToken,
@@ -3457,7 +3460,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null && !pairedPint ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} pintGbp={venuePriceLanePintGbp(peekLane)} />
           ) : favoriteBeer && !pairedPint ? (
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
@@ -3479,15 +3482,15 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined };
+    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail };
   }
 
   function renderVenuePanel() {
     if (basePubOpen && selectedBasePub) {
       return (
         <UnverifiedPubSheet
-          pub={selectedBasePub}
-          priceRequested={hasCategoryPriceIntent}
+          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent}
+          dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={mapDrinkLensCategory}
@@ -3533,9 +3536,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
                   revealForm={skeletonRevealRequest?.form ?? null}
                   revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
                 />
-              )}
-              {selectedDetailStatus === "unavailable" && (
-                <DetailLoadNotice label={selectedVenueLabels.unavailableLabel} onRetry={retrySelectedVenueDetail} />
               )}
               <SavedVenueNote savedAt={savedVenueCopyAt} />
             </>
@@ -3654,7 +3654,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMobileLayersPanel() {
     const door = mobilePlanDoor();
     return (
-      <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
+      <Tabs className="mobileLayersPanel" value={(!isLondon || baseLedChrome) && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
           className="mobileMapControlTabs"
           aria-label="Map control sections"
@@ -3665,7 +3665,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             <TabsTrigger value="prices">Prices</TabsTrigger>
           ) : null}
           <TabsTrigger value="events">Events</TabsTrigger>
-          {isLondon ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
+          {isLondon && !baseLedChrome ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
@@ -3784,7 +3784,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             onDismissOverlay={dismissTonightOverlay}
           />
         </TabsContent>
-        {isLondon ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
+        {isLondon && !baseLedChrome ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
       </Tabs>
     );
   }
@@ -4103,7 +4103,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
+        venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
@@ -4136,16 +4136,18 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   /* One toast at a time. A soft retry owns the surface outright, so the arrival and
      national-browse banners stand down with the selection note rather than stacking under it. */
   function renderMapSurfaceToast() {
+    // The open sheet says itself that the read of its pub failed.
+    const shownNotice = selectionNotice === "lookup-failed" && selectedVenueResolvable ? null : selectionNotice;
     return (
       pickMapSurfaceToast({
-        selectionNotice: selectionNotice !== null,
+        selectionNotice: shownNotice !== null,
         selectionNoticePriority: arrivalSelectionNotice !== null,
         softRetry: mapSoftRetryActive,
         canvasUnavailable: mapCanvasUnavailable,
-      }) === "soft-retry" ? null : selectionNotice ? (
-        <SelectionNotice notice={selectionNotice} retiredName={retiredSelectionName}
+      }) === "soft-retry" ? null : shownNotice ? (
+        <SelectionNotice notice={shownNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
-      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
+      ) : closedStops ? <ClosedStopsNotice closed={closedStops} onDismiss={dismissClosedStops} /> : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
@@ -4263,6 +4265,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
         searchableVenueCount={venues.length}
+        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus} savedOnly={savedOnly}
         zoneIndex={zoneIndex}
         cityId={cityId}
         onUseMyLocation={showNearbyMap}
@@ -4299,10 +4302,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           view (design judgement 2026-08-01,
           finding 2.15). They used to park in the exact centre of the
           viewport, over the pins the map exists to show. */}
-      {ambientBannerLaneOpen && !baseLedChrome ? (
+      {ambientBannerLaneOpen ? (
         <CitySuggestBanner
           cityId={cityId}
           onLocationFound={(location) => {
+            setNearbyError(null);
             invalidatePrivateCamera();
             setUserLocation(location);
             latchMapReaderLocationWatch();
@@ -4356,11 +4360,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {/* G3: Place story deep-link chip when `?band=` resolves. Distinct
           dismiss key from curated onboarding; suppresses that overlay while
           visible. */}
-      {showBandChip ? (
+      {replaceRouteQuestion}
+      {showBandChip && activeBand ? (
         <BandOnboardingChip
-          title={activeBand?.title ?? "Place story"}
-          copy={activeBand?.copy ?? "Loading place story."}
-          onWalkStory={dismissBandChip}
+          band={activeBand}
+          crawls={cityCuratedCrawls} activeCrawl={activeCrawl}
+          onWalkStory={loadCuratedCrawl}
           onDismiss={dismissBandChip}
         />
       ) : null}
@@ -4617,7 +4622,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         walkOpen: Boolean(curatedWalk && planningOpen),
         navigation: renderSiteNav(),
         list: renderDesktopSplitList(),
-        notice: mobileViewport ? null : renderMapSurfaceToast(),
+        notice: mobileViewport ? null : nearMeNotice ?? renderMapSurfaceToast(),
         controls: {
           route: routeForMap,
           walkRouting: mapRouting,

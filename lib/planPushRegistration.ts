@@ -3,8 +3,8 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
-import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
-import { holdGuestPlanForTabSignIn } from "@/lib/planSignIn";
+import { forgetTabSignIn, noteTabSignIn, tokenAddress } from "@/lib/guestPlanProof";
+import { holdGuestPlanForTabSignIn, keepTabPlanForSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -286,11 +286,14 @@ function sessionInstalled(result: InstalledSession): boolean {
 /**
  * A person signing in on this tab, so the guest here is this account. Never for a session restored without them.
  * The proof goes again when the session was not installed.
+ * `returned` is a link or a provider that came back: the tab that asked kept its Plan then, and this page may show another guest's.
  */
-export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>): Promise<T> {
+export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>, returned = false): Promise<T> {
   return withPlanPushAccount(accessToken, async () => {
-    noteTabSignIn(safeSessionStorage(), accessToken);
-    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken);
+    if (!returned) keepTabPlanForSignIn(safeLocalStorage(), safeSessionStorage());
+    const address = await tokenAddress(accessToken);
+    noteTabSignIn(safeSessionStorage(), accessToken, address);
+    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken, address);
     let installed = false;
     try {
       const result = await install();

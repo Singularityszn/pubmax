@@ -1,14 +1,12 @@
 import { haversineKm } from "@/lib/haversine";
 import { mapReaderPositionMeasures } from "@/lib/mapReaderPosition";
+import { LONGEST_SHOWN_WALK_MINUTES } from "@/lib/walkMinutes";
 
 /** The one painted control the card carries, by class. Pinned by the card's tests. */
 export const ACTION_CARD_CORAL_CLASS = "mobileVenuePeekPlanDoor";
 
 /** Minutes a kilometre takes on foot, at the pace the phone peek always used. */
 const WALK_MINUTES_PER_KM = 12.5;
-
-/** Past this walk a position the reader never offered is only "far". */
-const SHOWN_POSITION_WALK_CEILING_MINUTES = 60;
 
 /**
  * The walk from where the reader stands to the pub, in whole minutes and never
@@ -32,7 +30,7 @@ export type VenueActionCardWalk = number | "far" | "rough" | null;
  * The walk the card prints. `from` is the location the reader offered. `shown`
  * is the current position the map paints for a reader who granted location
  * earlier. A measurable shown position takes priority and answers "far" past
- * an hour, because a reader looking across the city did not ask for a long walk.
+ * LONGEST_SHOWN_WALK_MINUTES, because a reader looking across the city did not ask for a long walk.
  * The offered position is a fallback when the shown position cannot supply minutes.
  * A coarse fix without an offered position answers "rough", because minutes
  * from it would claim a precision nobody measured. Neither may read as location
@@ -45,7 +43,7 @@ export function venueActionCardWalk(
 ): VenueActionCardWalk {
   if (shown && mapReaderPositionMeasures(shown)) {
     const minutes = venueActionCardWalkMinutes(shown, to);
-    if (minutes !== null) return minutes > SHOWN_POSITION_WALK_CEILING_MINUTES ? "far" : minutes;
+    if (minutes !== null) return minutes > LONGEST_SHOWN_WALK_MINUTES ? "far" : minutes;
   }
   if (from) return venueActionCardWalkMinutes(from, to);
   return shown && !mapReaderPositionMeasures(shown) ? "rough" : null;

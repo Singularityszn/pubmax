@@ -2,7 +2,6 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
 // and provenance. No tool invents a price.
 
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
@@ -11,7 +10,7 @@ import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolCon
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import { palCommunityPrices } from "@/lib/ask/palCommunityPrices.server";
+import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -42,9 +41,6 @@ import {
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
 import {
   buildWhatsOnAnswer,
   detectWhatsOnIntent,
@@ -478,18 +474,11 @@ async function toolVenuePrices(
   }
 
   const communityRead = await readCommunityPricesWithStatus(venue.id);
-  const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  const bundle = runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
-  const lane = venuePriceLane({ cheapestPrice: venue.cheapestPrice }, null, null, bundle);
-  const recordedPrice = lane ? venuePriceLaneObservedGbp(lane) : null;
-  const listing = lane?.lane === "listed" ? lane.listed : null;
-  const recordedVenue = listing
-    ? { ...venue, cheapestPrice: recordedPrice, priceSource: listing.publisher ?? "Published menu", priceObservedAt: listing.observedAt }
-    : venue;
+  const { bundle, recordedPrice, recordedVenue, unavailable: bundleUnavailable } = await palRecordedPint(venue);
   const intent = resolveAskPriceIntent(ctx.query);
   const trusted = await palCommunityPrices(communityRead.prices, recordedVenue, { pintOnly: intent.kind === "pint", cityId: ctx.cityId, now: ctx.now });
   const publicPresence = (await readPublicPricePresence([venue.id]))[venue.id] ?? "unknown";
-  const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleRead.status === "unavailable";
+  const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleUnavailable;
   const pintDropPriceAbsent = publicPresence === "absent" && !pricesUnavailable;
   // Only complete public-price absence permits an estimate: the one the pin and sheet show.
   // It is never price evidence and never the card's price.
@@ -522,7 +511,9 @@ async function toolVenuePrices(
   }));
 
   curatedCard.priceContext = true;
-  const cards = [...communityCards, curatedCard];
+  // A logged pint is the price on the map, so the listed one does not stand beside it.
+  const listedPrice = trusted.some((price) => price.drinkCategory === "beer") ? null : recordedPrice;
+  const cards = listedPrice === recordedPrice ? [...communityCards, curatedCard] : communityCards;
   const provenance: AskProvenance[] = [
     directoryProvenance(),
     ...communityCards
@@ -540,7 +531,7 @@ async function toolVenuePrices(
 
   const priceAnswer =
     trusted.length > 0
-      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
+      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(listedPrice !== null ? [formatGbp(listedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
         ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
         : estimate
@@ -571,7 +562,7 @@ async function toolVenuePrices(
     cards,
     priceEvidence: [
       ...trusted.map((price, index) => communityCategoryEvidence(`${venue.id}:c-${index}`, venue.id, price)),
-      ...(recordedPrice !== null ? [listedPintEvidence(`${venue.id}:curated`, venue.id, recordedPrice)] : []),
+      ...(listedPrice !== null ? [listedPintEvidence(`${venue.id}:curated`, venue.id, listedPrice)] : []),
     ],
     proposals,
     answerHint,

@@ -14,7 +14,7 @@ import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
-import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
+import { canonicalPlanRoute, closedStopLine, pastClosedStops, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
@@ -154,17 +154,15 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
   const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);
   const hasStops = body.stops !== undefined;
-  const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops) : undefined;
   const expectedRouteRevision = typeof body.expectedRouteRevision === "number" && Number.isInteger(body.expectedRouteRevision) && body.expectedRouteRevision > 0 ? body.expectedRouteRevision : undefined;
   if (body.context !== undefined && !nightContext) return publicApiError("Add valid Plan details.", "NIGHT_CONTEXT_INVALID", 400);
   if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
   if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
-  if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
   const seat = await planSeatToken(request, id, body.memberToken);
   if ("response" in seat) return seat.response;
   let current: PlanState | null = null;
-  if (canonicalStops || editDetails) {
+  if (hasStops || editDetails) {
     const read = await planStateResult(id);
     if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
@@ -173,6 +171,9 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       return planUpdateError("conflict");
     }
   }
+  const past = hasStops && current && seat.identity ? pastClosedStops(current, editDetails?.startTime) : [];
+  const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops, past) : undefined;
+  if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError((canonicalStops ? null : closedStopLine(body.stops, past)) ?? `Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   let stops = canonicalStops;
   const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));
   let firstStopChanged = false;

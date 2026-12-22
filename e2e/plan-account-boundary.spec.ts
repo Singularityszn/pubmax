@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -6,9 +7,12 @@ import { test, expect } from './helpers/ownClientIp';
 import { type Stub, ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
+import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
 
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
+import { claimPublicHandle, completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
+import { emailedSignInLink } from "./helpers/emailedSignInLink";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { expectHydrated } from "./helpers/streamedPage";
 // Oracle: #2539 and the recorded account-departure decisions. A departing
 // person's unpublished Plan must not survive, while their Pal survives a
 // transient provider sign-out. Cases that save use genuine disposable accounts.
@@ -591,6 +595,90 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
   await shot(page, `${door}-guest-plan-back-after-sign-in`);
 });
 }
+
+async function askForEmailedLink(page: Page): Promise<string> {
+  const email = `plan-guest-${randomBytes(8).toString('hex')}@example.test`;
+  const form = page.locator('form.authMagicLink');
+  await expectHydrated(form.locator('input[type="email"]'));
+  await form.locator('input[type="email"]').fill(email);
+  await form.locator('button[type="submit"]').click();
+  await expect(page.getByText(MAGIC_LINK_SENT_MESSAGE)).toBeVisible();
+  return emailedSignInLink(page, email);
+}
+
+/** Only this tab holds a Plan that was built by hand. A generated route is on the device too. */
+async function buildByHand(page: Page) {
+  for (const pub of ['The Black Cap', 'The Dog & Duck']) {
+    await page.getByRole('searchbox', { name: 'Find a pub' }).fill(pub);
+    await page.getByRole('button', { name: `Add ${pub}`, exact: true }).first().click();
+    await expect(page.locator('.planStop__name').filter({ hasText: pub })).toBeVisible();
+  }
+}
+
+async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in', build = generate): Promise<{ link: string; names: string[] }> {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.context().route(/^https:\/\/([a-z0-9-]+\.)*pubmaxxing\.com\//, route => route.abort());
+  await page.context().addInitScript(() => {
+    localStorage.setItem('pubmax-tour-v1-done', '1');
+    localStorage.setItem('pubmaxx:analytics-consent:v1', 'denied');
+  });
+  await page.goto('/plan');
+  // The next dev badge sits on the More door at this width.
+  await page.addStyleTag({ content: 'nextjs-portal { display: none; }' });
+  await build(page);
+  const names = await page.locator('.planStop__name').allTextContents();
+  if (door === 'header') await page.locator('.authUserNav .authCompactTrigger:visible').click();
+  else {
+    await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
+    const more = page.getByRole('button', { name: 'More sign-in options', exact: true });
+    await expect(more.or(page.locator('form.authMagicLink')).first()).toBeVisible();
+    if (await more.isVisible()) await more.click();
+  }
+  await expect(page).toHaveURL(/\/login\?/);
+  return { link: await askForEmailedLink(page), names };
+}
+
+/** The last step opens the Plan with a full page load. Its scripts can arrive long after its URL. */
+async function finishNewAccount(page: Page) {
+  // The link signs in on one page and asks for the handle on the next, so each page has its own wait.
+  await expect(page).toHaveURL(/\/u\/you\?/);
+  await claimPublicHandle(page);
+  for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
+    await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
+  }
+  await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
+}
+
+for (const door of ['header', 'Lock it in'] as const) {
+  test(`a guest Plan is waiting in the new tab that the emailed link from ${door} opens`, { tag: '@disposable-plan-auth' }, async ({ page }) => {
+    const { link, names } = await guestAsksForEmailedLink(page, door, door === 'header' ? buildByHand : generate);
+    const opened = await page.context().newPage();
+    await opened.goto(link);
+    await finishNewAccount(opened);
+    await expect(opened.locator('.planStop__name')).toHaveText(names);
+    await shot(opened, `emailed-${door}-new-tab`);
+  });
+}
+
+test("another account's emailed link opened on the guest's device never receives the guest Plan", { tag: '@disposable-plan-auth' }, async ({ page, ownClientIp }) => {
+  const { names } = await guestAsksForEmailedLink(page, 'header');
+  const elsewhere = await page.context().browser()!.newContext({
+    baseURL: new URL(page.url()).origin, serviceWorkers: 'block', extraHTTPHeaders: { 'x-real-ip': ownClientIp },
+  });
+  const other = await elsewhere.newPage();
+  await other.goto('/login?from=%2Fplan');
+  const link = await askForEmailedLink(other);
+  await elsewhere.close();
+  const opened = await page.context().newPage();
+  await opened.goto(link);
+  await opened.getByRole('button', { name: 'Continue', exact: true }).click();
+  await finishNewAccount(opened);
+  await expect(opened.getByRole('searchbox', { name: 'Find a pub', exact: true })).toBeVisible();
+  await shot(opened, 'emailed-other-account-new-tab');
+  await expect(opened.locator('.planStop__name')).toHaveCount(0);
+  for (const name of names) await expect(opened.locator('body')).not.toContainText(name);
+  expect(await opened.evaluate(() => Object.entries(localStorage).filter(([key]) => /plan-(route-draft|intake|email)/.test(key)))).toEqual([]);
+});
 
 for (const stage of ['generation', 'creation', 'metadata'] as const) {
   test(`B draft survives A pending ${stage} completion`, { tag: stage === 'generation' ? [] : ['@disposable-plan-auth'] }, async ({ page, ownClientIp }) => {

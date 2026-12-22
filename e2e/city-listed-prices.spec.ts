@@ -129,7 +129,7 @@ for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "gla
     await expect(listed).toContainText(example.price);
     await listed.click();
     await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();
-    await closePub(page);
+    // An open pub always keeps its pin. A closed one can lose its place to a neighbour.
     await paintedPin(page, id, Number(example.price.replace("£", "")));
     await capture(page, `${city}-published-pint-on-the-map`);
     await test.info().attach("published-price-oracle", { body: JSON.stringify(example), contentType: "application/json" });

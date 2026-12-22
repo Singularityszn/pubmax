@@ -14,7 +14,7 @@
 // house precedent for a denied browser permission.
 
 import { haversineKm } from "@/lib/haversine";
-import { renewLocationWatches, requestCurrentPosition } from "@/lib/mapLocationExposure";
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 
 /** Shared request options. The timeout is what makes a failure ARRIVE. */
 export const NEAR_ME_LOCATION_OPTIONS: PositionOptions = {
@@ -56,7 +56,6 @@ export function requestNearMePosition(
   onFix: (fix: NearMeFix) => void,
   onError: PositionErrorCallback,
 ): void {
-  renewLocationWatches();
   if (!last) {
     requestCurrentPosition((position) => onFix(nearMeFix(position)), onError, NEAR_ME_LOCATION_OPTIONS);
     return;

@@ -83,6 +83,8 @@ export type CommunityPriceMapCandidate = {
   submittedAt: number;
   /** Independent submitters backing the candidate figure. */
   corroborations: number;
+  /** Set when nothing here is corroborated and this is the newest report of an account. */
+  accountVerified?: true;
 };
 
 /** One community-submitted price observation, as stored and as returned. */
@@ -118,8 +120,9 @@ export type CommunityPrice = {
   corroborations?: number;
   /**
    * The category's newest corroborated figure, riding alongside the freshest
-   * (sheet) row this object is. Absent when the category has no priced row -
-   * the cautious reading falls back to the row itself.
+   * (sheet) row this object is. When none is corroborated it is the newest
+   * account report, else the newest row. Absent when the category has no priced
+   * row - the cautious reading falls back to the row itself.
    */
   mapCandidate?: CommunityPriceMapCandidate;
 };
@@ -435,6 +438,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
     submittedAt: candidate.submittedAt,
     source: "community",
     corroborations: candidate.corroborations,
+    ...(candidate.accountVerified ? { accountVerified: true as const } : {}),
   };
 }
 
@@ -470,16 +474,24 @@ export function canReplaceEstimate(
 }
 
 /** A pint report that the server tied to a signed-in account. */
-export function isAccountPint(
+function isAccountPint(
   price: Pick<CommunityPrice, "drinkCategory" | "accountVerified" | "submittedAt">,
 ): boolean {
   return price.drinkCategory === "beer" && price.accountVerified === true;
 }
 
+/** The newest pint report of an account that this row carries: the row itself, or the candidate that rides with it. */
+function accountPintOf(price: CommunityPrice): CommunityPrice | null {
+  if (isAccountPint(price)) return price;
+  const candidate = mapCandidateOf(price);
+  return isAccountPint(candidate) ? candidate : null;
+}
+
 /**
  * The pint figure the map paints from a venue's freshest beer row, or null.
  * A corroborated candidate always wins. Otherwise the freshest account report
- * paints, but only where the venue has nothing but an estimate.
+ * paints, but only where the venue has nothing but an estimate. A newer report
+ * that no account made does not take its place (ADR 0010).
  */
 export function mapPintOf(
   price: CommunityPrice,
@@ -489,9 +501,10 @@ export function mapPintOf(
   if (price.drinkCategory !== "beer" || price.source !== "community") return null;
   const candidate = acceptedMapPrice(price, price.venueId, now);
   if (candidate) return candidate;
-  return !price.pending && isAccountPint(price) && Number.isFinite(observationOrder(price.submittedAt, now))
-    && price.priceGbp >= COMMUNITY_PRICE_MIN_GBP && price.priceGbp <= COMMUNITY_PRICE_MAX_GBP
-    && replacesEstimate() ? price : null;
+  const report = accountPintOf(price);
+  return !price.pending && report && Number.isFinite(observationOrder(report.submittedAt, now))
+    && report.priceGbp >= COMMUNITY_PRICE_MIN_GBP && report.priceGbp <= COMMUNITY_PRICE_MAX_GBP
+    && replacesEstimate() ? report : null;
 }
 
 /**
@@ -612,7 +625,7 @@ export function marksMapProvisionally(
 ): boolean {
   if (price.drinkCategory !== "beer" || price.pending) return false;
   if (mapCandidateDrivesMap(price)) return false;
-  return !(isAccountPint(price) && replacesEstimate());
+  return !((price.accountVerified || price.mapCandidate?.accountVerified) && replacesEstimate());
 }
 
 /**
@@ -648,11 +661,9 @@ export function paintsMap(
  *
  *   paint - a curated pin. It carries the mark now and, once the figure is
  *           corroborated, the price itself;
- *   mark  - a UK base pin. It carries the mark and NOTHING else, ever: base
- *           features hold no band, no cheapest price and no pin label, and
- *           `mergeCommunityPriceSignals` never reaches a `venue-uk-*` id. A
- *           second report here confirms the figure on the pub's page; no
- *           amount of corroboration colours the pin;
+ *   mark  - a UK base pin. It carries the mark now. The price follows once
+ *           the report is the pub's price (lib/loggedPints.ts), because
+ *           `mergeCommunityPriceSignals` never reaches a `venue-uk-*` id;
  *   page  - a surface with no pin at all.
  */
 export type CommunityPriceMapReach = "paint" | "mark" | "page";

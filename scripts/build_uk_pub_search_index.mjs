@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,7 +38,7 @@ async function main() {
   const rows = [];
   for (const pub of pubs) {
     if (excludedOsmIds.has(pub.osmId)) continue;
-    const name = typeof pub?.name === "string" ? pub.name.trim() : "";
+    const name = publishedOsmName(pub);
     if (!name) continue;
     const lat = pub.lat;
     const lng = pub.lng;

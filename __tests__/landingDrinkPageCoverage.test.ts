@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { BEERS } from "@/lib/beers";
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { DEFAULT_DRINK_LANE, activeDrinkLane } from "@/lib/drinkLanes";
 import {
   DRINK_BRAND_LANDING_CATALOG,

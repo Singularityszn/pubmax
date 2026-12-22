@@ -23,8 +23,8 @@ import { tonightCheapPintChain } from "@/lib/tonightCheapPints";
 import { getPricedVenues, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
 import {
   loadWetherspoonsDirectoryPubs,
-  matchWetherspoonsDirectoryPub,
   matchedWetherspoonsVenueIds,
+  wetherspoonsDirectoryMatcher,
 } from "@/lib/wetherspoonsMatch.server";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -65,7 +65,7 @@ describe("the Wetherspoon directory never names a pub the chain has sold", () =>
       const [row] = rows;
 
       expect(
-        matchWetherspoonsDirectoryPub({ name: defined(row).name, lat: defined(row).latitude, lng: defined(row).longitude }, pubs),
+        wetherspoonsDirectoryMatcher(pubs)({ name: defined(row).name, lat: defined(row).latitude, lng: defined(row).longitude }),
       ).toBeNull();
 
       const matchedIds = await matchedWetherspoonsVenueIds(

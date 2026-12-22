@@ -215,8 +215,9 @@ export default function ControlRail({
         type="button"
         className="nearbyBtn"
         aria-label="Build a crawl from the pubs nearest to me"
-        onClick={onNearbyCrawl}
-        disabled={nearbyLoading}
+        // Not `disabled`: that drops the focus, and the route question then has no button to give it back to.
+        onClick={nearbyLoading ? undefined : onNearbyCrawl}
+        aria-disabled={nearbyLoading || undefined}
       >
         <LocateFixed size={16} />
         {nearbyLoading ? "Finding your location…" : "Pubs near me"}

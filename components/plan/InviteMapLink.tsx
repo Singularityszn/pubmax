@@ -5,6 +5,7 @@ import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 export type InviteMapLinkProps = {
   venueIds: string[];
@@ -18,7 +19,7 @@ export type InviteMapLinkProps = {
 export default function InviteMapLink({ venueIds, drink }: InviteMapLinkProps) {
   const ids = venueIds
     .map((venueId) => venueId.trim())
-    .filter((venueId) => venueId.length > 0);
+    .filter((venueId) => venueId.length > 0 && !isVerifiedClosedVenue(venueId));
   if (ids.length === 0) return null;
 
   const href =

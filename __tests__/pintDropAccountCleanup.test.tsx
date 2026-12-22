@@ -19,6 +19,8 @@ vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "disposable-tok
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 const haptic = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/nativeHaptics", () => ({ haptic }));
+const fitMomentPhoto = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto }));
 
 import { writeActiveRoundCode } from "@/lib/activeRound";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -26,6 +28,7 @@ import { publishAuthActionState } from "@/lib/authedFetch";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpillPost";
 import { trackEvent } from "@/lib/analytics";
+import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
@@ -34,6 +37,7 @@ import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCO
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
 import { defined } from "@/__tests__/helpers/defined";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 type PriceRequest = {
   signal: AbortSignal;
@@ -78,9 +82,7 @@ function Probe({ composer = false, feedback = false, venueId = "venue-1" }: { co
     : createElement("p", { role: "status" }, state.dropMsg?.text);
 }
 
-function photo(name: string): File {
-  return new File([new Uint8Array(8)], name, { type: "image/jpeg" });
-}
+const photo = jpegFile;
 
 const revoked = () => vi.mocked(URL.revokeObjectURL).mock.calls.map(([url]) => url);
 const mapIds = () => drops.dropsByVenueId.get("venue-1")?.map((drop) => drop.id);
@@ -92,10 +94,11 @@ function switchAccount(id: string, handle: string) {
   setProviderIdentity("supabase", id);
 }
 
-async function startPrice(withBill: boolean, withPint = true) {
+async function startPrice(withBill: boolean, withPint = true, heavyBill = 0) {
   await act(async () => {
     if (withPint) drops.pickPhoto("pint", photo("pint.jpg"), null);
     if (withBill) drops.pickPhoto("receipt", photo("bill.jpg"), null);
+    if (heavyBill) drops.pickPhoto("receipt", photo("bill.jpg", heavyBill), null);
     drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" }));
   });
   let pending: void | Promise<void>;
@@ -105,6 +108,7 @@ async function startPrice(withBill: boolean, withPint = true) {
 
 beforeEach(async () => {
   haptic.mockReset();
+  fitMomentPhoto.mockReset();
   vi.mocked(trackEvent).mockClear();
   auth.id = "pending-account-a";
   auth.handle = "alice";
@@ -289,6 +293,32 @@ it("opens the normal composer when a normal log action follows a timed deal", as
   expect(drops.dealComposerOpen).toBe(false);
 });
 
+it("sends nothing when the account changes while a heavy bill is made smaller", async () => {
+  let fitted: (result: unknown) => void = () => {};
+  fitMomentPhoto.mockReturnValue(new Promise((resolve) => { fitted = resolve; }));
+  const { pending } = await startPrice(false, false, UPLOAD_PHOTO_MAX_BYTES + 1);
+  expect(fitMomentPhoto).toHaveBeenCalledOnce();
+  await act(async () => {
+    switchAccount("pending-account-b", "bob");
+    fitted({ outcome: "fitted", file: photo("smaller.jpg") });
+    await pending;
+  });
+  expect(requests).toEqual([]);
+  expect(mapIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
+  expect(storedIds()).toEqual(["existing-public-price", "optimistic-other-request"]);
+});
+
+it("keeps the form and all that it holds when a heavy bill does not open", async () => {
+  await act(async () => { drops.setComposerOpen(true); });
+  fitMomentPhoto.mockResolvedValue({ outcome: "unreadable" });
+  const { pending } = await startPrice(false, false, UPLOAD_PHOTO_MAX_BYTES + 1);
+  await act(async () => { await pending; });
+  expect(drops.dropMsg).toMatchObject({ ok: false, text: "Could not open that photo. Remove it, then choose another one." });
+  expect([drops.composerOpen, drops.submitting, drops.dropForm.price, drops.dropForm.drink]).toEqual([true, false, "5.50", "Pale ale"]);
+  expect(drops.receiptPhoto).not.toBeNull();
+  expect(requests).toEqual([]);
+});
+
 it("removes a pending price with no photo after the account changes", async () => {
   const { pending, optimistic } = await startPrice(false, false);
   expect(optimistic.optimistic?.state).toBe("pending");
@@ -439,7 +469,7 @@ it.each(["owner-change", "tab-departure", "sign-out"])(
   },
 );
 
-it.each(["schema lag", "network failure"])("keeps rated submissions open and retries the same request after %s", async (failure) => {
+it.each(["schema lag", "pub price failure", "network failure"])("keeps rated submissions open and retries the same request after %s", async (failure) => {
   await act(async () => {
     root.render(createElement(Probe, { composer: "when-open" }));
     drops.setComposerOpen(true);
@@ -453,6 +483,8 @@ it.each(["schema lag", "network failure"])("keeps rated submissions open and ret
   await act(async () => {
     if (failure === "schema lag") {
       first.resolve(new Response(JSON.stringify({ drop: serverDrop("rated-drop"), ratingSaved: false }), { status: 201 }));
+    } else if (failure === "pub price failure") {
+      first.resolve(new Response(JSON.stringify({ drop: { ...serverDrop("rated-drop"), rating: 4 }, ratingSaved: true, communityPriceSaved: false }), { status: 201 }));
     } else {
       first.reject(new Error("offline"));
     }

@@ -1,12 +1,11 @@
 "use client";
 
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, type ComponentProps } from "react";
+import { useCallback } from "react";
 
 import { warmNavRoute } from "@/lib/mapWarmup";
-import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
+import PendingLink, { type PendingLinkProps } from "@/components/nav/PendingLink";
 
 // A link to a chip destination, warmed on intent rather than on sight.
 //
@@ -23,7 +22,7 @@ import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 
 const warmed = new Set<string>();
 
-export type IntentLinkProps = Omit<ComponentProps<typeof Link>, "prefetch">;
+export type IntentLinkProps = PendingLinkProps;
 
 /** The intent warm on its own, for a link that needs its own element. */
 function useIntentWarm(): (href: Route) => void {
@@ -42,8 +41,6 @@ export default function IntentLink({
   onPointerDown,
   onFocus,
   onTouchStart,
-  children,
-  className,
   ...props
 }: IntentLinkProps) {
   const warm = useIntentWarm();
@@ -54,9 +51,8 @@ export default function IntentLink({
     if (target) warm(target);
   };
   return (
-    <Link<string>
+    <PendingLink
       href={href}
-      prefetch={false}
       onPointerEnter={(event) => {
         warmTarget();
         onPointerEnter?.(event);
@@ -74,11 +70,6 @@ export default function IntentLink({
         onTouchStart?.(event);
       }}
       {...props}
-      className={[className, "navPendingLink"].filter(Boolean).join(" ")}
-    >
-      {children}
-      {/* An unnamed link derives its name from its children. Keep the hint decorative there. */}
-      <NavPendingIndicator announce={Boolean(props["aria-label"] || props["aria-labelledby"])} />
-    </Link>
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 
 /** Whether a map arrival needs the deferred curated-crawl catalog. */

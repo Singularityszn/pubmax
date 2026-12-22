@@ -21,6 +21,8 @@ const TABLE = "harvest_venue_overlays";
 const MIGRATION_HINT = "apply migration 0123";
 const STORE_TAG = "harvest-overlay";
 const UPSERT_BATCH = 500;
+// The pub page waits for this read, which only adds links and lore. The whole live page takes about 0.2 s.
+const READ_TIMEOUT_MS = 500;
 
 type HarvestOverlayWriteOutcome = {
   written: number;
@@ -150,6 +152,8 @@ const supabaseHarvestOverlayStore: HarvestOverlayStore = {
           .from(TABLE)
           .select("osm_id, osm_ref, website, menu_url, lore_text, lore_citations, sources, lore_match_name, lore_match_town")
           .eq("osm_id", osmId)
+          .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS))
+          .retry(false)
           .maybeSingle();
         if (error) throw error;
         if (!data) return { status: "ready" as const, overlay: null };

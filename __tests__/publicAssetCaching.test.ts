@@ -135,7 +135,7 @@ const REVALIDATING_METADATA = [
   "/.well-known/apple-app-site-association",
   "/.well-known/assetlinks.json",
 ];
-const WORKERS = ["/sw.js", "/sw-plan-cache.js", "/sw-shelf.js", "/offline.html", "/offline-area.js"];
+const WORKERS = ["/sw.js", "/sw-plan-cache.js", "/sw-shelf.js", "/sw-crawl-pack.js", "/offline.html", "/offline-area.js"];
 
 const BUILD_WRITTEN_FIXED_URLS = [
   {

@@ -3,10 +3,15 @@
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useEffect, useRef, useState } from "react";
 
-import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { emitBeenHereChanged } from "@/lib/beenHere";
+
+const RankAfterVisitCard = lazyPanel(
+  () => import("@/components/pubs/RankAfterVisitCard"),
+  "The ranking did not open.",
+);
 
 export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled, onStart }: {
   venueId: string;

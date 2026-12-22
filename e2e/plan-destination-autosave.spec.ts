@@ -61,7 +61,7 @@ const addFirstListedPub = (page: Page) =>
 test("the first edit keeps the new area's intake and route details", async ({ page }) => {
   await signInForPlanner(page);
   await page.goto("/plan?to=manchester-city-centre");
-  await addFirstListedPub(page);
+  await page.getByRole("textbox", { name: "Name the crawl" }).fill("Manchester night");
   await expect.poll(() => page.evaluate(() => {
     const raw = sessionStorage.getItem("pubmax:plan-draft:v2");
     return raw ? JSON.parse(raw).draft.cityId : null;

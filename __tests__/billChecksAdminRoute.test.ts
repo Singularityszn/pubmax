@@ -273,6 +273,17 @@ describe("POST /api/admin/bill-checks", () => {
     expect(await memoryBillCheckStore.listMismatchesForReview()).toEqual([]);
   });
 
+  it("hides the community price that a retry wrote after the bill was read", async () => {
+    const check = await seedMismatch();
+    const submittedAt = Date.parse("2026-11-05T19:30:00.000Z");
+    const saved = { venueId: VENUE, drinkCategory: "beer" as const, priceGbp: 4.5 };
+    const { price } = await memoryCommunityPriceStore.submit({ ...saved, actor: "billed-drinker" }, submittedAt);
+    await memoryCommunityPriceStore.submit({ ...saved, actor: "other-drinker" }, submittedAt + 1_000);
+    expect((await post({ id: check.id, decision: "hidden" })).status).toBe(200);
+    expect(seams.hidePrice).toHaveBeenCalledOnce();
+    expect(seams.hidePrice).toHaveBeenCalledWith(price!.id, true, expect.any(String), { submittedAt, priceGbp: 4.5 });
+  });
+
   it("returns a failed community hide to the queue and completes another attempt", async () => {
     const check = await seedMismatch({ communityPriceId: "price-1" });
     seams.hidePrice.mockResolvedValueOnce({ status: "unavailable" } as never);

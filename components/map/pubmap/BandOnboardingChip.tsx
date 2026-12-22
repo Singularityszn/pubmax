@@ -1,19 +1,28 @@
 import { X } from "lucide-react";
 
+import "@/components/map/pubmap/bandOnboardingChip.css";
+import { curatedCrawlsForBandIn } from "@/lib/curatedCrawlStoryLinks";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import type { StoryBand } from "@/lib/storyBands";
+
 // G3: Place story deep-link chip. Story copy wraps in full because its closing
 // conditions can qualify the route; the showBandChip/activeBand guard stays in
 // PubMap.
 export function BandOnboardingChip({
-  title,
-  copy,
+  band: { id, title, copy },
+  crawls,
+  activeCrawl,
   onWalkStory,
   onDismiss,
 }: {
-  title: string;
-  copy: string;
-  onWalkStory: () => void;
+  band: StoryBand;
+  crawls: readonly CuratedCrawl[];
+  activeCrawl: CuratedCrawl | null;
+  onWalkStory: (walk: CuratedCrawl) => void;
   onDismiss: () => void;
 }) {
+  // Some stories have no walk, and a link can open the story with its walk already on the map.
+  const walk = activeCrawl?.placeStoryBandId === id ? undefined : curatedCrawlsForBandIn(id, crawls)[0];
   return (
     <div className="bandOnboardingChip" role="status" aria-live="polite">
       <div className="bandOnboardingText" role="region" aria-label={title} tabIndex={0} onKeyDown={(event) => {
@@ -24,9 +33,11 @@ export function BandOnboardingChip({
         <strong>{title}</strong>
         <span>{copy}</span>
       </div>
-      <button type="button" onClick={onWalkStory}>
-        Walk this story
-      </button>
+      {walk ? (
+        <button type="button" onClick={() => onWalkStory(walk)}>
+          Walk this story
+        </button>
+      ) : null}
       <button type="button" onClick={onDismiss} aria-label="Dismiss Place story intro">
         <X size={14} aria-hidden="true" />
       </button>
