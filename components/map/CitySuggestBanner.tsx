@@ -22,9 +22,11 @@ import {
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
 import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
 import { nearestEnabledCity } from "@/lib/nearestCity";
+import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 
 type CitySuggestBannerProps = {
   cityId: CityId;
+  leaveMap: LeaveMap;
   onLocationFound?: (location: { lat: number; lng: number }) => void;
 };
 
@@ -37,6 +39,7 @@ type CitySuggestBannerProps = {
  */
 export default function CitySuggestBanner({
   cityId,
+  leaveMap,
   onLocationFound,
 }: CitySuggestBannerProps) {
   const visible = useSyncExternalStore(
@@ -111,7 +114,13 @@ export default function CitySuggestBanner({
           href={href}
           prefetch={false}
           className="citySuggestBannerSwitch"
-          onClick={() => writePreferredCity(suggested)}
+          onNavigate={(event) => {
+            event.preventDefault();
+            leaveMap(city.displayName, () => {
+              writePreferredCity(suggested);
+              window.location.assign(href);
+            });
+          }}
         >
           Switch
         </Link>

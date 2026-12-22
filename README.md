@@ -343,7 +343,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Large portraits use the seven authorised original species models, with pointer and keyboard controls. Original images remain visible until the model draws, and return if it fails. Reduced motion and compact avatars keep the still artwork. Local browser acceptance and live voice verification remain separate requirements. The [setup guide](docs/PUB_PAL_SETUP.md) explains provider requirements and verification limits.
 
-- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**. [Sign in and claim a handle](#plan-sign-in) to create a shortlist.
+- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Vote with mates**. [Sign in and claim a handle](#plan-sign-in) to create a shortlist.
 
   1. Choose a London area and a vibe. Optionally enter **Maximum per pint** and **Whole outing budget per person**.
   2. Select **Find pubs**. Review each pub's reasons and prices. Choose up to three pubs, then select **Create shortlist**.

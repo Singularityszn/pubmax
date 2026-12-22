@@ -14,7 +14,7 @@ import { isPublicRankablePub } from "@/lib/venueKindFilters";
 //     the sheet. A `?q=` browse leaves the phone looking at all of London, and
 //     an area with almost nothing priced in it is not worth a tap either
 //     (MIN_ARRIVAL_PRICED_PUBS).
-//   • Area links open map prices. The league uses the latest dated price per pub.
+//   • Area links open map prices. The league uses the same price per pub.
 
 import type { Route } from "next";
 import { canonicalBorough, slugifyBorough } from "@/lib/boroughs";

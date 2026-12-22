@@ -5,6 +5,9 @@ import { drinkSubtypeFromText } from "../lib/drinkSubtypes.ts";
 import { isPublicHttpUrl } from "../lib/harvest/sourcePolicy.ts";
 import { isNonPublicVenue } from "../lib/venueKindFilters.ts";
 import { selectListedPourObservations } from "../lib/landingNonBeerEligibility.ts";
+import { genuineTeaListing } from "../lib/genuineTea.ts";
+import { formatDrinkTagName } from "../lib/drinkTagName.ts";
+import { cheapestDrinkOfNewestReading } from "../lib/priceObservationDate.ts";
 import { recentCheapestPintPrice } from "../lib/cheapestPintFreshness.ts";
 import { authoritativeBundleRows, bundleRowSupersedes, parseUkPriceBundleRows } from "../lib/ukPriceBundle.ts";
 
@@ -33,7 +36,31 @@ for (const row of rows) {
     sourceUrl: row.sourceUrl, observedAt: row.observedAt,
   });
 }
-// Keep tea separate from map filters. A Green Tea shot or an iced tea cocktail is not a pot of tea.
+// The tea lens: the cheapest hot tea for one on each pub's newest menu reading.
+const teaRows = new Map();
+for (const row of rows) {
+  const tea = row.standing === "listed" ? genuineTeaListing(row) : null;
+  const venue = tea && venues.get(row.venueId);
+  if (!venue || isNonPublicVenue(venue) || !isPublicHttpUrl(row.sourceUrl) || !recent(row.observedAt)) continue;
+  const pricePence = Math.round(row.priceGbp * 100);
+  if (!Number.isSafeInteger(pricePence) || pricePence <= 0 || pricePence / 100 !== row.priceGbp) continue;
+  const drink = formatDrinkTagName(row.drinkLabel.trim());
+  const list = teaRows.get(row.venueId) ?? [];
+  list.push({ priceColumn: row.priceColumn, observation: {
+    pricePence, drink, servingSize: tea.serving, sourceUrl: row.sourceUrl, observedAt: row.observedAt,
+  } });
+  teaRows.set(row.venueId, list);
+}
+prices.tea = Object.create(null);
+for (const [venueId, list] of teaRows) {
+  const best = cheapestDrinkOfNewestReading(
+    list,
+    ({ observation, priceColumn }) => `${observation.drink.toLowerCase()}\0${observation.servingSize ?? ""}\0${priceColumn ?? ""}`,
+    ({ observation }) => ({ observedAt: observation.observedAt, priceGbp: observation.pricePence / 100 }),
+  );
+  if (best) prices.tea[venueId] = best.observation;
+}
+// Keep tea pots for search examples separate from map filters. A Green Tea shot or an iced tea cocktail is not a pot of tea.
 const pots = new Map();
 for (const row of rows) {
   if (row.category !== "other" || row.lane !== "site-harvest" || row.standing !== "listed" ||

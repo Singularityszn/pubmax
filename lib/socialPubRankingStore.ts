@@ -136,10 +136,10 @@ const inListOrder = (left: SocialPubRankingRow, right: SocialPubRankingRow) =>
 
 /**
  * One list on current pub ids. A pub ranked under a former id and under its
- * current one shows once, where the person put it last. The older row is hidden,
- * so a write clears it: a hidden row would otherwise stand between two
- * neighbours and refuse every placement there. A ranked pub keeps its stored id
- * when it moves, so the database moves it in one step and dates it again.
+ * current one shows once, where the person put it last. The older row is hidden
+ * and stays stored until the person removes the pub. The database wants the two
+ * stored rows next to the new place, so a hidden row can be one of them. A ranked
+ * pub keeps its stored id when it moves, so the database dates that row again.
  */
 export function onePlacePerPub(stored: StoredSocialPubRankings): SocialPubRankingStore {
   async function held(actor: RankingActor) {
@@ -158,7 +158,7 @@ export function onePlacePerPub(stored: StoredSocialPubRankings): SocialPubRankin
       if (newest.get(pub) === row) shown.set(pub, row);
       else hidden.push(row);
     }
-    return { canonical: aliases.canonical, shown, hidden };
+    return { canonical: aliases.canonical, inOrder, shown, hidden };
   }
   return {
     readStored: (actor) => stored.read(actor),
@@ -166,10 +166,18 @@ export function onePlacePerPub(stored: StoredSocialPubRankings): SocialPubRankin
       return [...(await held(actor)).shown].map(([venueId, row]) => ({ ...row, venueId }));
     },
     async place(actor, venueId, band, aboveVenueId, belowVenueId) {
-      const { canonical, shown, hidden } = await held(actor);
+      const { canonical, inOrder, shown, hidden } = await held(actor);
       const storedId = (id: string) => shown.get(canonical(id))?.venueId ?? canonical(id);
-      for (const row of hidden) await stored.remove(actor, row.venueId);
-      await stored.place(actor, storedId(venueId), band, aboveVenueId && storedId(aboveVenueId), belowVenueId && storedId(belowVenueId));
+      const moved = storedId(venueId);
+      let above = aboveVenueId && storedId(aboveVenueId);
+      const below = belowVenueId && storedId(belowVenueId);
+      const others = inOrder.filter((row) => row.band === band && row.venueId !== moved);
+      const start = above ? others.findIndex((row) => row.venueId === above) : -1;
+      const end = below ? others.findIndex((row) => row.venueId === below) : others.length;
+      const between = others.slice(start + 1, Math.max(end, 0));
+      // A neighbour that is gone, or a shown pub between the two, goes to the database as asked, and it refuses.
+      if (between.length && (!above || start >= 0) && between.every((row) => hidden.includes(row))) above = between.at(-1)!.venueId;
+      await stored.place(actor, moved, band, above, below);
     },
     async remove(actor, venueId) {
       const { canonical, shown, hidden } = await held(actor);

@@ -15,6 +15,8 @@ import { publicPricedDropsByVenue } from "../lib/publicPintDropPrices.server.ts"
 import { isSupabaseConfigured } from "../lib/supabase.ts";
 import { getVenueIndexSnapshot } from "../lib/venueIndex.ts";
 import { getVenuePriceDataset } from "../lib/venuePriceIndex.ts";
+import { runtimeBundlePricesForCategory } from "../lib/runtimeBundlePrices.ts";
+import { applyListedPint } from "../lib/slimListedPints.ts";
 import { ukPriceBundleRowsByVenue } from "../lib/ukPriceBundle.server.ts";
 import { getUkNationalPubCatalog } from "../lib/ukNationalPubSearch.server.ts";
 import { loadVenueAliasResolver } from "../lib/venueAliases.ts";
@@ -23,6 +25,7 @@ import { isVerifiedClosedVenue } from "../lib/verifiedClosedPubs.ts";
 
 const ROOT = process.cwd();
 const SNAPSHOT_PATH = path.join(ROOT, "public/data/pint_index_snapshot.json");
+const SLIM_PATH = path.join(ROOT, "public/data/venues_slim.json");
 const BOUNDARIES_PATH = path.join(ROOT, "data/london_boroughs_simplified.json");
 
 // The site publishes the Index, and one citation resolves to the Pint Drop's
@@ -35,6 +38,22 @@ const LICENCE = null;
 function die(message) {
   console.error(`build_pint_index_snapshot: ${message}`);
   process.exit(1);
+}
+
+/** The slim pin's own pint, or the listing the map puts on a pin without one. */
+function mapPintsOf(slimRows, bundleByVenue, now) {
+  const pins = new Map(slimRows.map((row) => [row.id, row]));
+  for (const [id, rows] of bundleByVenue) {
+    const pin = { ...pins.get(id) };
+    if (pin.fairPint) continue;
+    if (applyListedPint(pin, runtimeBundlePricesForCategory(rows, "beer", now).listed, now)) pins.set(id, pin);
+  }
+  return [...pins].flatMap(([venueId, { fairPint, priceSource }]) => {
+    const [pricePence, sourceUrl, observedAt] = fairPint ?? [];
+    return pricePence && sourceUrl && observedAt && priceSource
+      ? [{ venueId, pricePence, sourceUrl, observedAt, publisher: priceSource }]
+      : [];
+  });
 }
 
 async function main() {
@@ -69,14 +88,18 @@ async function main() {
   const allowedNames = new Set(LONDON_BOROUGH_NAMES);
   const classify = (lat, lng) => boroughNameForPoint(lat, lng, boundaries, allowedNames);
 
+  const clock = buildClock();
+  const slim = JSON.parse(await readFile(SLIM_PATH, "utf8"));
+
   const built = buildPintIndexSnapshot({
     drops,
     prices: prices.rows,
     bundle: [...bundle.byVenue.values()].flat(),
+    mapPints: mapPintsOf(slim.rows, bundle.byVenue, clock.getTime()),
     canonical: aliases.canonical,
     venues,
     classify,
-    generatedAt: buildClock().toISOString(),
+    generatedAt: clock.toISOString(),
     classification: {
       version: LONDON_BOROUGH_CLASSIFIER_VERSION,
       method: "point_in_polygon",

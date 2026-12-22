@@ -27,7 +27,7 @@ public class PageSystemBarsTest {
             });
             scenario.onActivity(activity -> assertEquals(0xFF0A0A0B,
                 ((ColorDrawable) activity.getWindow().getDecorView().getBackground()).getColor()));
-            applyAndAssert(scenario, "LIGHT", 0xFFF8F2EC);
+            applyAndAssert(scenario, "LIGHT", 0xFFFFFFFF);
             applyAndAssert(scenario, "DARK", 0xFF0A0A0B);
         }
     }

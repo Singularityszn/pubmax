@@ -486,8 +486,68 @@
     display: none;
   }
 
-  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar),
-  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar) {
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar, .mappedRouteChip),
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapTopBar, .mappedRouteChip),
+  .mapStage:has(.exploreMapDock[hidden]) .mappedRouteChip {
     visibility: hidden;
+  }
+
+  /* A crawl link's bar stands above the Near me row, so Find pubs, the tabs
+     and the safe area keep their berths. An open map credit lifts it, and the
+     story card and Retry stand above it. The bar publishes its height as
+     --route-chip-height (MappedRouteChip.tsx). */
+  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip) {
+    --route-chip-bottom: calc(var(--float-stack-top-plan) + 10px);
+    --route-chip-top: calc(var(--route-chip-bottom) + var(--route-chip-height, 64px) + var(--float-stack-gap));
+  }
+
+  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip):has(.maplibregl-compact-show) {
+    --route-chip-bottom: max(
+      calc(var(--float-stack-top-plan) + 10px),
+      calc(var(--mobile-map-credit-bottom) + var(--mobile-map-credit-stack-h, 0px) - 10px + var(--float-stack-gap))
+    );
+  }
+
+  .mapStage:has(.exploreMapDock) .mappedRouteChip {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    bottom: var(--route-chip-bottom);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    container: route-chip / inline-size;
+  }
+
+  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip) .bandOnboardingChip {
+    --band-story-bottom: var(--route-chip-top);
+  }
+
+  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip) .mapSoftRetry {
+    bottom: var(--route-chip-top);
+  }
+
+  /* Retry and the story card share one place. The story waits for the map. */
+  body .appShell .mapStage:has(.mapSoftRetry) .bandOnboardingChip {
+    visibility: hidden;
+  }
+
+  /* The words never run under the actions. When both do not fit, the
+     actions take a row of their own. */
+  .mapStage:has(.exploreMapDock) .mappedRouteChip > div {
+    flex: 1 1 0;
+    min-width: min-content;
+  }
+
+  .mapStage:has(.exploreMapDock) .mappedRouteChip :is(strong, span) {
+    white-space: normal;
+  }
+
+  /* When the text is large for the width, the bar keeps its stop count and
+     its actions. The walk's distance and notes stay in its stops view. */
+  @container route-chip (max-width: 14em) {
+    .mappedRouteChip > svg,
+    .mappedRouteChip > div > span {
+      display: none;
+    }
   }
 }

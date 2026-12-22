@@ -4,6 +4,7 @@ import { allBoroughHeritageCounts } from "@/lib/boroughHeritage";
 import { listBoroughs, type BoroughSummary } from "@/lib/boroughs";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
+import type { Venue } from "@/lib/venues";
 
 // The two derived tables the borough index page prints, each computed ONCE per
 // process rather than once per request.
@@ -23,22 +24,27 @@ import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server
 // A DEGRADED read is never cached. An empty list is what both loaders answer when
 // they could not read, so caching one would turn a single failed render into a
 // borough index that is empty for the life of the process.
+//
+// The summaries are held for the venue list they came from. The landing loader
+// answers a new list when the price bundle recovers or the day changes, and the
+// summaries follow it. The same list is never derived twice.
 
-let summaries: BoroughSummary[] | null = null;
+let summaries: { source: Venue[]; value: BoroughSummary[] } | null = null;
 let heritageCounts: ReadonlyMap<string, number> | null = null;
 
 /** Show the lowest listed pints first, with unpriced boroughs at the end. */
 export async function getBoroughSummaries(): Promise<BoroughSummary[]> {
-  if (summaries) return summaries;
   const venues = await loadPintPriceLandingVenues();
+  if (summaries?.source === venues) return summaries.value;
   const derived = listBoroughs(venues);
   if (derived.length === 0) return derived;
-  summaries = derived.sort((a, b) =>
+  const value = derived.sort((a, b) =>
     (a.cheapestGbp ?? Infinity) - (b.cheapestGbp ?? Infinity) ||
     (a.cheapestPint?.venueName ?? "").localeCompare(b.cheapestPint?.venueName ?? "") ||
     a.name.localeCompare(b.name),
   );
-  return summaries;
+  summaries = { source: venues, value };
+  return value;
 }
 
 /** Borough slug → cited historic-pub count, for the index card's badge. */

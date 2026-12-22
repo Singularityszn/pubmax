@@ -44,7 +44,7 @@ type WithProposal = {
   subject?: "drop" | "diary";
   id: string;
   dropId: string | null;
-  taggerHandle: string;
+  taggerHandle: string | null;
   venueId: string | null;
   venueName: string | null;
   state: "proposed" | "approved";
@@ -232,7 +232,7 @@ export default function SocialTagInbox() {
               <article key={item.id} className="socialTagItem">
                 {isWith(item) ? (
                   <>
-                    <strong>@{item.taggerHandle}</strong>
+                    <strong>{item.taggerHandle ? `@${item.taggerHandle}` : "a PUBMAXXER"}</strong>
                     <p>
                       {item.venueName && item.venueId ? (
                         <>

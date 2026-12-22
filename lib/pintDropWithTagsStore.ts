@@ -86,7 +86,7 @@ type WithTagInboxItem = {
   /** What the tag sits on. A diary entry's id never leaves the owner. */
   subject: "drop" | "diary";
   dropId: string | null;
-  taggerHandle: string;
+  taggerHandle: string | null;
   venueId: string | null;
   venueName: string | null;
   state: WithTagLane;
@@ -411,6 +411,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const page = fetched.slice(0, input.limit);
       const items: WithTagInboxItem[] = [];
       const taggers = await deps.currentHandles([...new Set(page.map((row) => row.taggerProfileId))]);
+      const hidden = await deps.hiddenHandles([...taggers.values()]);
       for (const row of page) {
         // A proposal from somebody the reader has since blocked is not shown.
         if (await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
@@ -436,7 +437,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
           kind: "with",
           subject: row.dropId ? "drop" : "diary",
           dropId: row.dropId,
-          taggerHandle,
+          taggerHandle: hidden.has(taggerHandle) ? null : taggerHandle,
           venueId,
           venueName,
           state: input.lane,

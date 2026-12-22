@@ -841,5 +841,290 @@
     "observedAt": "2026-12-21",
     "sourceUrl": "https://gazette-news.co.uk/news/26471174.walkabout-colchester-closing-weekend-nine-years",
     "sourceName": "Colchester Gazette"
+  },
+  {
+    "venueId": "venue-uk-n980880667",
+    "osmRef": "n980880667",
+    "name": "Admiral Owen, Sandwich",
+    "reopensBy": "2027-04-01",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/admiral-owen-sandwich-142494",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n196244232",
+    "osmRef": "n196244232",
+    "name": "King's Head, Chepstow",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/kings-head-chepstow-161697",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n437605257",
+    "osmRef": "n437605257",
+    "name": "Old Roan, Aintree",
+    "goneForGood": "Demolished in 2025",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://liverpoolecho.co.uk/news/liverpool-news/get-cracking-old-roan-pub-34103037",
+    "sourceName": "Liverpool Echo"
+  },
+  {
+    "venueId": "venue-uk-n1217457227",
+    "osmRef": "n1217457227",
+    "name": "Ponsonby Arms, Llangollen",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/ponsonby-arms-llangollen-136780",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1260208513",
+    "osmRef": "n1260208513",
+    "name": "Tavern, Alltami",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/tavern-bar-alltami-136680",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n9796647466",
+    "osmRef": "n9796647466",
+    "name": "Claremont Inn, Bognor Regis",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/claremont-bognor-regis-135351",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n13393722462",
+    "osmRef": "n13393722462",
+    "name": "Dog & Duck, Bognor Regis",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/claremont-bognor-regis-135351",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1109643987",
+    "osmRef": "w1109643987",
+    "name": "Clock and Key, Trispen",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/clock-key-trispen-139313",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n325182132",
+    "osmRef": "n325182132",
+    "name": "Cyder House Inn, Shackleford",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/cyder-house-inn-shackleford-150290",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w238877942",
+    "osmRef": "w238877942",
+    "name": "Gwysaney Arms Hotel, Rhydymwyn",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/136466",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w997355498",
+    "osmRef": "w997355498",
+    "name": "Maple Tree, Penge",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/128193",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w474164194",
+    "osmRef": "w474164194",
+    "name": "Plough, Thatcham",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/plough-thatcham-119120",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w657747070",
+    "osmRef": "w657747070",
+    "name": "Ram, Whittlesey",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/ram-whittlesey-157524",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1333557962",
+    "osmRef": "w1333557962",
+    "name": "Rose & Crown, Elham",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/rose-crown-elham-113405",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w542304640",
+    "osmRef": "w542304640",
+    "name": "Stork Inn, Billinge",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://www.sthelensstar.co.uk/news/25988371.work-begins-historic-stork-inn-billinge-torus-scheme/",
+    "sourceName": "St Helens Star"
+  },
+  {
+    "venueId": "venue-uk-w478520949",
+    "osmRef": "w478520949",
+    "name": "Sun in the Wood, Ashmore Green",
+    "goneForGood": "Homes since 2018",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/sun-in-the-wood-ashmore-green-119007",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n290491009",
+    "osmRef": "n290491009",
+    "name": "Sundowner, Widnes",
+    "goneForGood": "Homes, read in 2026",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/sundowner-widnes-179527",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w326768661",
+    "osmRef": "w326768661",
+    "name": "Douglas Arms, Bethesda",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/douglas-arms-hotel-bethesda-146131",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w230987439",
+    "osmRef": "w230987439",
+    "name": "Prince of Wales, Staunton",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/prince-of-wales-staunton-130849",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w178156069",
+    "osmRef": "w178156069",
+    "name": "Blagdon Inn, Paignton",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/blagdon-inn-paignton-149008",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1274521855",
+    "osmRef": "w1274521855",
+    "name": "Highwayman, Skelmersdale",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/highwayman-skelmersdale-172188",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w375712396",
+    "osmRef": "w375712396",
+    "name": "Hunworth Bell, Hunworth",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/hunworth-bell-hunworth-189505",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w222433447",
+    "osmRef": "w222433447",
+    "name": "Red Lion, Theale",
+    "goneForGood": "Homes since 2014",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/155866",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n571436615",
+    "osmRef": "n571436615",
+    "name": "Sparsholt, Sparsholt",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/star-sparsholt-133335",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w722873220",
+    "osmRef": "w722873220",
+    "name": "Globe, Bude",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/globe-hotel-bude-139063",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w301158385",
+    "osmRef": "w301158385",
+    "name": "King Charles Tavern, Newbury",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/king-charles-tavern-newbury-119085",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w578522658",
+    "osmRef": "w578522658",
+    "name": "Greyhound, Wargrave",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/greyhound-wargrave-155944",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n2153030788",
+    "osmRef": "n2153030788",
+    "name": "Oxymoron at the Royal Oak, Kennington",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/oxymoron-at-the-royal-oak-kennington-158530",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1417053232",
+    "osmRef": "n1417053232",
+    "name": "Manby Arms, Manby",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://camra.org.uk/pubs/lancaster-manby-172429",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n4829005475",
+    "osmRef": "n4829005475",
+    "name": "Bottle Shop, Druid Street",
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://bermondsey-beer-mile.co.uk/2025/09/29/the-bottle-shop",
+    "sourceName": "Bermondsey Beer Mile"
+  },
+  {
+    "venueId": "venue-uk-n5607947252",
+    "osmRef": "n5607947252",
+    "name": "Trough of Bowland, Lancaster University",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
+    "sourceName": "The Tab"
+  },
+  {
+    "venueId": "venue-uk-n6291947060",
+    "osmRef": "n6291947060",
+    "name": "Red Lion, Lancaster University",
+    "longTerm": true,
+    "observedAt": "2026-12-22",
+    "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
+    "sourceName": "The Tab"
   }
 ]

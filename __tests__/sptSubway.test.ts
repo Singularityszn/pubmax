@@ -1,24 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { GET } from "@/app/api/last-subway/route";
 import { lastRideApiPath, lastRideFetchUrl } from "@/lib/lastRide";
-import {
-  computeSptSubwayLastRide,
-  loadSptSubwayStations,
-  nearestSptSubwayStation,
-  resetSptSubwayStationsCache,
-  typicalLastSubwayForDayType,
-} from "@/lib/sptSubway";
-
-beforeEach(() => {
-  resetSptSubwayStationsCache();
-  vi.useRealTimers();
-});
-
-afterEach(() => {
-  resetSptSubwayStationsCache();
-  vi.useRealTimers();
-});
+import { sptSubway } from "@/lib/sptSubway";
+import seed from "@/public/data/cities/glasgow/subway_stations.json";
 
 describe("lastRide routing (Glasgow)", () => {
   it("maps glasgow → /api/last-subway", () => {
@@ -31,7 +16,7 @@ describe("lastRide routing (Glasgow)", () => {
 
 describe("SPT Subway stations", () => {
   it("loads all 15 Clockwork Orange stops", () => {
-    const stations = loadSptSubwayStations();
+    const { stations } = seed;
     expect(stations).toHaveLength(15);
     const names = stations.map((s) => s.name);
     expect(names).toEqual(
@@ -56,7 +41,7 @@ describe("SPT Subway stations", () => {
   });
 
   it("finds the nearest stop to Glasgow city centre (55.86, -4.25)", () => {
-    const nearest = nearestSptSubwayStation(55.86, -4.25);
+    const nearest = sptSubway.nearestStation(55.86, -4.25);
     expect(nearest).not.toBeNull();
     expect(nearest!.name.length).toBeGreaterThan(0);
     expect(nearest!.distanceM).toBeLessThan(1500);
@@ -66,22 +51,22 @@ describe("SPT Subway stations", () => {
   });
 
   it("returns null for empty station lists", () => {
-    expect(nearestSptSubwayStation(55.86, -4.25, [])).toBeNull();
+    expect(sptSubway.nearestStation(55.86, -4.25, [])).toBeNull();
   });
 });
 
 describe("typical last subway + decision", () => {
   it("uses honest ~23:00 typical close (Fri/Sat similar)", () => {
-    expect(typicalLastSubwayForDayType("mon-thu")).toEqual({ hour: 23, minute: 0 });
-    expect(typicalLastSubwayForDayType("fri")).toEqual({ hour: 23, minute: 0 });
-    expect(typicalLastSubwayForDayType("sat")).toEqual({ hour: 23, minute: 0 });
-    expect(typicalLastSubwayForDayType("sun")).toEqual({ hour: 22, minute: 45 });
+    expect(sptSubway.typicalLast["mon-thu"]).toEqual({ hour: 23, minute: 0 });
+    expect(sptSubway.typicalLast["fri"]).toEqual({ hour: 23, minute: 0 });
+    expect(sptSubway.typicalLast["sat"]).toEqual({ hour: 23, minute: 0 });
+    expect(sptSubway.typicalLast["sun"]).toEqual({ hour: 22, minute: 45 });
   });
 
   it("returns order_one_more with plenty of margin mid-evening Mon–Thu", () => {
     // Wednesday 20:00 Europe/London (BST) = 19:00 UTC in July.
     const now = new Date("2026-07-08T19:00:00.000Z");
-    const result = computeSptSubwayLastRide({ lat: 55.86, lng: -4.25, now });
+    const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
     expect(result.provider).toBe("spt-subway");
     expect(result.modeLabel).toBe("subway");
     expect(result.provenance).toMatch(/Typical SPT Subway last service/i);
@@ -94,7 +79,7 @@ describe("typical last subway + decision", () => {
   it("returns train_risk when the typical last subway has already gone", () => {
     // Wednesday 23:10 Europe/London — past Mon–Thu typical last (23:00).
     const now = new Date("2026-07-08T22:10:00.000Z");
-    const result = computeSptSubwayLastRide({ lat: 55.86, lng: -4.25, now });
+    const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
     expect(result.decision?.decision).toBe("train_risk");
   });
 
@@ -102,13 +87,13 @@ describe("typical last subway + decision", () => {
     // Thursday 00:30 Europe/London (BST) is still Wednesday's service day, and
     // its Mon–Thu 23:00 last service left before midnight.
     const now = new Date("2026-07-08T23:30:00.000Z");
-    const result = computeSptSubwayLastRide({ lat: 55.86, lng: -4.25, now });
+    const result = sptSubway.computeLastRide({ lat: 55.86, lng: -4.25, now });
     expect(result.decision?.decision).not.toBe("order_one_more");
     expect(result.decision?.decision).toBe("train_risk");
   });
 
   it("marks live_data_unavailable when no stations are available", () => {
-    const result = computeSptSubwayLastRide({
+    const result = sptSubway.computeLastRide({
       lat: 55.86,
       lng: -4.25,
       stations: [],
@@ -151,13 +136,5 @@ describe("GET /api/last-subway", () => {
     );
     expect(body.decision.destinationLabel).toBeNull();
     expect(res.headers.get("cache-control")).toMatch(/s-maxage=300/);
-  });
-
-  it("never 500s on unexpected failure paths (empty seed still 200)", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/last-subway?lat=55.86&lng=-4.25"),
-    );
-    expect(res.status).not.toBe(500);
-    expect(res.status).toBe(200);
   });
 });

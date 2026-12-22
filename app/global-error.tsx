@@ -42,7 +42,7 @@ export default function GlobalError({
             display: grid;
             place-items: center;
             padding: 24px;
-            background: #f8f2ec;
+            background: #ffffff;
             color: #17171a;
             font-family: system-ui, -apple-system, sans-serif;
           }

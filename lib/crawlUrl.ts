@@ -14,7 +14,7 @@ import {
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
-import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
+import { parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
@@ -269,6 +269,10 @@ function decodeDrinkLens(params: URLSearchParams, filters: Partial<Filters>): bo
   if (drinkRaw === "low-no" || drinkRaw === "non-alcoholic") {
     filters.requireNonAlcoholic = true;
     mocktail = true;
+  } else if (drinkRaw === "tea") {
+    // Tea is the soft-drink lane under its refinement. It re-encodes as the canonical pair.
+    filters.drinkCategory = "soft-drink";
+    filters.drinkSubtype = TEA_SUBTYPE_ID;
   } else {
     const drinkCategory = parseDrinkCategoryParam(drinkRaw);
     if (drinkCategory) {

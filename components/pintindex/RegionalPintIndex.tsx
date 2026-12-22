@@ -13,7 +13,7 @@ function day(value: string) {
   return <time dateTime={value}>{formatObservedDate(new Date(value))}</time>;
 }
 
-export default function RegionalPintIndex({ regions }: { regions: RegionalPints[] }) {
+export default function RegionalPintIndex({ regions }: { regions: readonly RegionalPints[] }) {
   const rows = regions.flatMap(({ displayName, pubs }) => {
     if (pubs.length < MIN_PUBS) return [];
     const last = pubs[0]?.observedOn;

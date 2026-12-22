@@ -290,7 +290,7 @@ export function useLiveMapPins(
   // The name a heading wears is not always the name a sentence wants: the
   // no-alcohol lens is titled with a negative, and "no no-alcohol price
   // logged" hides the one fact that is about the pub.
-  const activeLensNoun = activeLensNounFor(mapDrinkLensCategory, experienceLens);
+  const activeLensNoun = activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const mapVenueListVenues = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center });
   const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
     () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,

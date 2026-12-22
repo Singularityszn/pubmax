@@ -295,6 +295,16 @@ async function loadCuratedVenueOwners() {
   return { owners, ownersByOsmId, curatedVenues, londonVenues, excludedOsmIds };
 }
 
+// Doors and rooms of one golf clubhouse, Vale Royal Abbey in Whitegate, that OSM
+// tags as bars. None is a place to drink that a person can walk into.
+// https://cheshiregolf.org.uk/venue/vale-royal-abbey-golf-club
+const CLUBHOUSE_ROOM_IDS = new Set([
+  "node/3236468978", // Banqueting Hall
+  "node/3236472571", // Side Bar and Staff Entrance
+  "node/3236475706", // Executive Entrance
+  "node/3236475707", // Residential
+]);
+
 /**
  * The bars, from the drink pack's `bar` kind (`amenity=bar` and
  * `amenity=biergarten`, data/osm/uk/VENUES.md). A bar already in the pub pack
@@ -305,7 +315,7 @@ function barsFromDrinkPack(drinkPack, pubOsmIds) {
   const bars = [];
   for (const venue of venues) {
     if (venue?.kind !== "bar") continue;
-    if (pubOsmIds.has(String(venue.osmId))) continue;
+    if (pubOsmIds.has(String(venue.osmId)) || CLUBHOUSE_ROOM_IDS.has(venue.osmId)) continue;
     bars.push(venue);
   }
   return bars;

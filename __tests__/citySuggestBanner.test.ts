@@ -87,7 +87,7 @@ describe("CitySuggestBanner opt-in geo", () => {
       await import("@/components/map/CitySuggestBanner")
     ).default;
     const html = renderToStaticMarkup(
-      React.createElement(CitySuggestBanner, { cityId: "london" }),
+      React.createElement(CitySuggestBanner, { cityId: "london", leaveMap: () => false }),
     );
     expect(html).toBe("");
   });

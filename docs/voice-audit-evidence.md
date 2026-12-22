@@ -66,7 +66,7 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | “The app comes as it is”; availability not promised | Terms | This is the legal service boundary, not a factual claim about current availability. |
 | Pint Index includes only prices with public source and date | Live and archived Pint Index pages, metadata, JSON-LD | `lib/pintIndex.ts` eligibility requires source URL and observation date before an observation enters the live snapshot, CSV, or JSON-LD. |
 | The league includes older map listings | Pint Index | The builder takes dated pints from every saved source and excludes estimates. |
-| Dataset coverage counts and borough rankings | Pint Index | The league counts each pub once and uses its latest dated price. |
+| Dataset coverage counts and borough rankings | Pint Index | The league counts each pub once and uses its map price. |
 | “Prices seen” observation window | Pint Index | `snapshot.observationWindow.start` and `.end` are derived from eligible observation dates. |
 | Borough assignment and unclassified points | Pint Index | The index uses versioned Greater London polygons and leaves a point outside all shapes without a borough. |
 | Zone median uses listed cheapest pints | Pint Index | Zone aggregation reads each venue’s listed cheapest pint and computes the median for the nearest-station fare-zone approximation. |

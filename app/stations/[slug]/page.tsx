@@ -49,7 +49,7 @@ const stationGuide = cache(async (slug: string) => {
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = first || places.some(({ venue }) => venue.kind !== "bar");
   const kind = hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const title = first ? `Cheapest pints near ${station.name} station` : `${kind} near ${station.name} station`;
+  const title = first ? `Pubs near ${station.name} station, cheapest pints first` : `${kind} near ${station.name} station`;
   const evidence = first?.evidence;
   const stale = evidence?.observedAt && priceConfidence({
     priceObservedAt: Date.parse(evidence.observedAt),

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installAuthDoubles } from "./helpers/authDoubles";
+import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 test("a signed-in drinker without a handle can enter a price before choosing one", async ({ page }) => {
@@ -14,7 +15,7 @@ test("a signed-in drinker without a handle can enter a price before choosing one
   await page.goto("/");
   await auth.signedInAs("A");
   auth.setServerHandle(null);
-  await page.goto("/map?sel=venue-1k89h7u&log=1");
+  await page.goto(`/map?sel=${COMMUNITY_SHEET_FIXTURE_VENUE_ID}&log=1`);
   const composer = page.locator(".dropComposer");
   await composer.getByLabel("What did it cost?").fill("4.40");
   await expect(composer.getByRole("link", { name: "Choose a handle to post" })).toBeVisible();

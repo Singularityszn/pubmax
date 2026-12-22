@@ -50,8 +50,13 @@ function mockClaude(): ClaudeClient {
   return { stream: (body, options) => sdk.messages.stream(body, options) };
 }
 
+/** The first cold read of the venue data counts against the loop's deadline. Only the deadline case sets a short one. */
+const UNHURRIED_MODEL_MS = 60_000;
+
 function ask(query: string, extra: Partial<RunAskInput> = {}) {
-  return runAsk({ query, cityId: "london", now, fetchImpl: offlineFetch, claude: mockClaude(), ...extra });
+  return runAsk({
+    query, cityId: "london", now, fetchImpl: offlineFetch, claude: mockClaude(), modelTimeoutMs: UNHURRIED_MODEL_MS, ...extra,
+  });
 }
 
 function modelRequests(): JournalEntry[] {

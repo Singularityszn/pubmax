@@ -28,10 +28,15 @@ async function shot(page: Page, name: string) {
 
 async function accountSurface(page: Page, account: 'A' | 'B' | null) {
   if (new URL(page.url()).pathname === '/map' && (page.viewportSize()?.width ?? 0) < 768) return;
+  // A phone header swaps the account menu for the person's own You link once their handle loads.
+  const you = page.locator('.siteNavYouAvatar');
   if (account) await expect(page.getByRole('button', {
     name: `Account options for ${ACCOUNTS[account].name}`, exact: true,
-  })).toBeVisible();
-  else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+  }).or(you.and(page.locator(`[href="/u/${ACCOUNTS[account].handle}"]`))).filter({ visible: true })).toBeVisible();
+  else {
+    await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+    await expect(you).toHaveCount(0);
+  }
 }
 
 async function setup(page: Page, width = 390) {

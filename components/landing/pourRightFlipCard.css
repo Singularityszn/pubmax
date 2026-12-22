@@ -1,6 +1,5 @@
 .prfcCard {
   --prfc-pink: var(--dp-pink, #ec5677);
-  --prfc-cream: var(--dp-cream, #f0dccb);
   --prfc-white: var(--dp-white, #ffffff);
   --prfc-emerald: var(--dp-emerald, #078673);
   --prfc-bottle: var(--dp-bottle, #0b2e28);
@@ -39,7 +38,7 @@
   padding: 2px;
   border-radius: 999px;
   border: 1px solid rgb(20 26 24 / 0.08);
-  background: #f4f1ed;
+  background: #eff1f1;
   min-width: 0;
 }
 
@@ -133,7 +132,7 @@
   }
 
   .prfcFlipBtn:hover {
-    background: #faf6f1;
+    background: #f4f5f5;
     border-color: rgb(20 26 24 / 0.24);
   }
 }
@@ -221,13 +220,13 @@
 
 .prfcBoroughTile--above {
   border: 1.5px solid rgb(20 26 24 / 0.45);
-  background: #faf6f1;
+  background: #f4f5f5;
   color: var(--prfc-ink);
 }
 
 .prfcBoroughTile--none {
   border: 1px dashed rgb(20 26 24 / 0.16);
-  background: #f4f1ed;
+  background: #eff1f1;
   color: var(--prfc-muted);
 }
 
@@ -263,12 +262,12 @@
 
 .prfcLegDot--above {
   border: 1.5px solid rgb(20 26 24 / 0.45);
-  background: #faf6f1;
+  background: #f4f5f5;
 }
 
 .prfcLegDot--none {
   border: 1px dashed rgb(20 26 24 / 0.25);
-  background: #f4f1ed;
+  background: #eff1f1;
 }
 
 .prfcBackContent {
@@ -284,7 +283,7 @@
   min-height: 0;
   padding: 5px 8px;
   border-radius: 12px;
-  background: var(--prfc-cream);
+  background: #eff1f1;
   display: grid;
   align-content: center;
   gap: 4px;
@@ -340,7 +339,7 @@
   min-height: 0;
   padding: 5px 8px;
   border-radius: 9px;
-  background: #f8f5f1;
+  background: #f4f5f5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -394,7 +393,7 @@
   margin: 0;
   padding: 18px;
   border-radius: 12px;
-  background: #faf6f1;
+  background: #f4f5f5;
   color: var(--prfc-muted);
   display: grid;
   place-items: center;

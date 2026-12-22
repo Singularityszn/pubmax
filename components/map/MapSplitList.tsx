@@ -53,6 +53,7 @@ import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 import { useMapSplitListInspectionHold } from "./useMapSplitListInspectionHold";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 
+import { MAP_LIST_COUNTING, MapSplitListHeadline } from "./MapSplitListOpening";
 import "./mapSplitList.css";
 
 type Point = { lng: number; lat: number };
@@ -196,7 +197,7 @@ type EmptyListState = "failed" | "awaiting" | "unavailable" | "zoom" | "nothing"
 
 const EMPTY_LIST_STATUS: Record<EmptyListState, string> = {
   failed: VENUE_LIST_READ_FAILED.status,
-  awaiting: "Counting them up…",
+  awaiting: MAP_LIST_COUNTING,
   unavailable: "Unlisted pubs unavailable",
   zoom: "Zoom in to list pubs",
   nothing: "Nothing in view",
@@ -678,10 +679,7 @@ export default function MapSplitList({
       {...{ [FOCUS_TRAP_EXEMPT_ATTRIBUTE]: "" }}
     >
       <header className="mapSplitListHead">
-        <div className="mapSplitListHeadline">
-          <h2 className="mapSplitListTitle">Pubs in this view</h2>
-          <p className="mapSplitListCount" role="status" aria-live="polite">{status}</p>
-        </div>
+        <MapSplitListHeadline status={status} />
         <div
           className="mapSplitListControls"
           onPointerEnter={() => setPointerOnControls(true)}

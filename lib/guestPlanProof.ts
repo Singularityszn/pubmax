@@ -98,6 +98,9 @@ export function noteGuestTab(session: WritableStorage | null, deviceOwner: strin
   if (read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === undefined) note(session, { guestOf: deviceOwner ?? "", since: lastChange ?? "" });
 }
 
+/** This tab was noted as a guest's, and no account has taken it since. */
+export const isGuestTab = (session: ReadableStorage | null): boolean => read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf !== undefined;
+
 /** An account came and went on this device after this tab's guest was here. */
 export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange: string | null): boolean {
   const { guestOf, since } = read<TabRecord>(session, TAB_SIGN_IN_KEY);

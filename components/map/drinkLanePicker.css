@@ -177,7 +177,7 @@ html[data-text-scale="large"] .drinkLanePicker--sheet .drinkLanePickerOptions {
    the toolbar's width up to the size that holds them. */
 @media (hover: hover) and (pointer: fine) {
   .mapToolbar .mapToolbarDrinkChoices {
-    width: clamp(min(460px, calc(100vw - 32px)), 100%, 760px);
+    width: clamp(min(460px, calc(100vw - 32px)), 100%, 800px);
   }
 }
 
