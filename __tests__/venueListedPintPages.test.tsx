@@ -218,7 +218,8 @@ describe("pint receipts on venue pages", () => {
     const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
     expect(rows.filter((row) => row?.startsWith("Best Bitter, 4.5%, Almasty (Newcastle)")))
       .toEqual(["Best Bitter, 4.5%, Almasty (Newcastle)pint£5.50"]);
-    expect(root.querySelector("#pub-pints-title")).toBeNull();
+    expect(root.querySelector("h2#pub-pints-title")).toBeNull();
+    expect(root.querySelector(".pubPage__drinks > ul#pub-pints-title")?.textContent).toContain("Best Bitter");
   });
 
   it("keeps the recorded pint when the menu only has a different pour, name or earlier price", async () => {
@@ -249,7 +250,11 @@ describe("pint receipts on venue pages", () => {
     const id = "venue-o98nz5";
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
-    expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+    expect(root.querySelectorAll("h2#pub-drinks-title, h2#pub-pints-title")).toHaveLength(1);
+    const pints = root.querySelectorAll("#pub-pints-title");
+    expect(pints).toHaveLength(1);
+    expect(pints[0]?.matches('.pubPage__drinks > ul[aria-label="Pint prices"]')).toBe(true);
+    expect(pints[0]?.querySelector("li")?.textContent).toBe("Bud LightPint£1.99");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe("19 Nov");
     expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£1.99");
     const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
@@ -274,7 +279,7 @@ describe("pint receipts on venue pages", () => {
     try {
       const root = document.createElement("div");
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
-      expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+      expect(root.querySelectorAll("h2#pub-drinks-title, h2#pub-pints-title")).toHaveLength(1);
       const menu = root.querySelector(".pubPage__drinks");
       expect(menu?.textContent).toContain("Original house pale");
       expect(menu?.textContent).toContain("£4.89");
@@ -333,7 +338,9 @@ describe("pint receipts on venue pages", () => {
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
     const recommendations = root.querySelectorAll(".pubPage__nearby a");
     expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
-    expect(Array.from(recommendations, (link) => link.getAttribute("href"))).not.toContain("/pubs/venue-1ye0ic4");
+    const hrefs = Array.from(recommendations, (link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/pubs/venue-1ye0ic4");
+    expect(hrefs).toContain("/borough/barnet");
   });
 
   it("marks the Kentish Drovers closed and excludes both map identities", async () => {

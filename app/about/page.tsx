@@ -295,7 +295,7 @@ export default async function AboutPage() {
             {leagueReady ? (
               <p className="aboutBody">
                 The <Link href="/pint-index" prefetch={false} className="aboutLink">London Pint Index</Link>{" "}
-                uses each pub&rsquo;s latest recorded pint price. It can include pubs outside this list.
+                uses the pint price that each pub shows on our map. It can include pubs outside this list.
               </p>
             ) : null}
           </>

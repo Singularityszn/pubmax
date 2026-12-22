@@ -6,8 +6,10 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -17,26 +19,33 @@ const question = () => document.querySelector("[role=alertdialog]");
 /** The question closes when its history entry has gone. */
 const answer = (press: () => void) => act(async () => { press(); await vi.waitFor(() => expect(question()).toBeNull()); });
 
+let closeMap = () => {};
 async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first = "Walk") {
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
-    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({
+    const [selectedVenueId, openPub] = useState("");
+    const { replaceRoute, leaveMap, loadPlan, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
-      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
+      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId }), [stops, selectedVenueId])),
     });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
+    const planArrives = () => loadPlan(["p1", "p2"], () => setStops(["p1", "p2"]));
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
       <button onClick={() => near(["n1", "n2"])}>Near</button>
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
+      <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planArrives(); } })}>Plan</button>
+      <button onClick={planArrives}>Plan arrives</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
+      <button onClick={() => openPub("n1")}>Open pub</button>
       {replaceRouteQuestion}
     </>;
   }
   const root = createRoot(document.body.appendChild(document.createElement("div")));
+  closeMap = () => act(() => root.unmount());
   onTestFinished(() => { act(() => root.unmount()); document.body.replaceChildren(); });
   await act(async () => root.render(<Door />));
   await act(async () => { button(first)!.click(); await vi.dynamicImportSettled(); });
@@ -93,6 +102,23 @@ it("Back closes the question alone and keeps the route, at every door", async ()
   expect(onLoad).not.toHaveBeenCalled();
 });
 
+it("asks before a plan replaces a route the reader made, and not over its own untouched stops", async () => {
+  const onLoad = await press(["a"], null, "Plan");
+  expect(question()?.textContent).toContain("A new plan replaces your 1 stop.");
+  await answer(() => button("Replace my route")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
+  await act(async () => button("Add stop")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
+  // The stop was added while the plan was on its way.
+  await act(async () => button("Plan arrives")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+});
+
 it("a stop added just before the question, or under it, stays in the address", async () => {
   window.history.replaceState(stampMapSurfaceHistory(null, [{ id: "planner", title: "Plan" }], ""), "", "/map");
   const pubs = () => new URLSearchParams(window.location.search).get("pubs");
@@ -138,4 +164,54 @@ it("the city that is already open keeps a route with no question, and opens agai
   expect(kept).not.toHaveBeenCalled();
   document.body.replaceChildren();
   expect(await press([], null, "London, open now")).toHaveBeenCalledExactlyOnceWith("London");
+});
+
+it("asks for a door outside the map, and keeps the map open for one that only comes back to it", async () => {
+  const go = vi.fn();
+  const door = { name: "A new crawl", go };
+  await press(["a", "b", "c"], null, "London, open now");
+  expect(stayOnMapRoute()).toBe(true);
+  expect(question()).toBeNull();
+  await act(async () => leaveMapRoute(door));
+  expect(question()?.textContent).toContain("A new crawl replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+  expect(go).not.toHaveBeenCalled();
+  await act(async () => leaveMapRoute(door));
+  await answer(() => button("Replace my route")!.click());
+  expect(go).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ["an empty map", [], null],
+  ["a featured crawl", crawl!.venueIds, crawl!],
+] as const)("lets a door outside the map go at once over %s", async (_map, builtIds, activeCrawl) => {
+  const go = vi.fn();
+  await press([...builtIds], activeCrawl, "London, open now");
+  expect(stayOnMapRoute()).toBe(false);
+  leaveMapRoute({ name: "A new crawl", go });
+  expect(go).toHaveBeenCalledOnce();
+  expect(question()).toBeNull();
+});
+
+it("keeps the route while the map is open, and after it closes until the account it belongs to leaves", async () => {
+  const signIn = (id: string) => { setProviderAuthState("supabase", "authenticated"); setProviderIdentity("supabase", id); };
+  const signOut = () => { setProviderAuthState("supabase", "signed-out"); setProviderIdentity("supabase", null); };
+  onTestFinished(() => { holdMapRoute(null); signOut(); });
+  window.history.replaceState(null, "", "/map/leeds");
+  const own = "/map/leeds?mode=build&pubs=a%2Cb%2Cadded-2";
+  await press(["a", "b"], null, "Add stop");
+  signOut();
+  signIn("first");
+  signOut();
+  await act(async () => button("Open pub")!.click());
+  expect(heldMapRoute()).toBe(own);
+  closeMap();
+  expect(heldMapRoute()).toBeNull();
+
+  await press(["a", "b"], null, "Add stop");
+  closeMap();
+  signIn("first");
+  expect(heldMapRoute()).toBe(own);
+  signIn("second");
+  expect(heldMapRoute()).toBeNull();
 });

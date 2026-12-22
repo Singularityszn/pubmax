@@ -26,6 +26,7 @@
 
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
+import { refusesRefreshToken } from "@/lib/authRefreshRefusal";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import {
   markDeviceAccountNeedsSignIn,
@@ -124,7 +125,7 @@ export async function mintSessionFromRefreshToken(
     return { status: "unavailable" };
   }
   if (!response.ok) {
-    if (response.status < 400 || response.status >= 500) {
+    if (!(await refusesRefreshToken(response))) {
       discardBody(response);
       return { status: "unavailable" };
     }

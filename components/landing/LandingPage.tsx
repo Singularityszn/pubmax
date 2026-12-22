@@ -88,6 +88,8 @@ export default function LandingPage({
               <Link prefetch={false} href="/tonight">Vibes</Link>
               <Link prefetch={false} href="/plan">Plan a night</Link>
               <Link prefetch={false} href="/crawls">London pub crawl routes</Link>
+              <Link prefetch={false} href="/borough">Cheapest pints in London</Link>
+              <Link prefetch={false} href="/stations">Pubs near London stations</Link>
               <Link prefetch={false} href="/drink/guinness">Guinness prices in London</Link>
             </div>
             <div className="lpFooterCol">
@@ -97,6 +99,7 @@ export default function LandingPage({
               <Link prefetch={false} href="/spoons-value">Spoons</Link>
               <Link prefetch={false} href="/places">Pick your city</Link>
               <Link prefetch={false} href="/pint-index">London Pint Index</Link>
+              <Link prefetch={false} href="/connect">Use in Claude and ChatGPT</Link>
               <Link prefetch={false} href="/about">About</Link>
             </div>
           </nav>

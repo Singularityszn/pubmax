@@ -29,6 +29,7 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
 
 vi.mock("@/lib/venueAliases", () => ({
   resolveCanonicalVenueId: async (id: string) => id,
+  storedVenueIds: async (id: string) => [id],
 }));
 
 vi.mock("@/lib/profileStore", () => {

@@ -38,9 +38,6 @@ const ruleBaseline = {
     "d63ac0146d51ee75e81e8414b8d5da17df69a4b0d5780fd3ce6c0edb6755015b": 1,
     "f6f2766c251d87c6cf0f525f527c399aac9f924ed344aac626385278087a7e82": 1
   },
-  "components/map/inspector/venueActionCard.css": {
-    "63763379fd38128624b595bdf163019d2f0c9821055a9f132c362ff982dd45fa": 1
-  },
   "components/map/inspector/venueHero.css": {
     "e1f260e1db09c20378b3ff4770c66b4bcfe587563ddac7f5a92bed35fae538f9": 1,
     "9599d43d4e6dec83763fcc608a3c0f2794a7343539a61057aa22258a878b39da": 1
@@ -56,9 +53,6 @@ const ruleBaseline = {
   },
   "components/messages/messageThreadActions.css": {
     "5f149f8029dfba6a711cf8208ef633f0f395da67ac2adf03cae616fa08566586": 1
-  },
-  "components/mobile/mobileMapShell.css": {
-    "4efbda5113baa44e6388123ac43e9ca425875b6805ed03918445709d6f1448d9": 1
   },
   "components/plan/planAccountGate.css": {
     "150141bff6582e29d3c3cd9d102b823fce5557c86f257705bdf18dbbdd05ce03": 1

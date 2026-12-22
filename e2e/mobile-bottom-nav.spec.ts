@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
@@ -156,9 +155,8 @@ test.describe("mobile bottom-tab navigation", () => {
   for (const width of [390, 440]) {
     test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
-      // Sign in so the planner test can resume an account-owned draft.
-      await installAuthDoubles(page);
-      await seedSignedIn(page, "A");
+      // Signed in from the first load, so the planner test can resume an account-owned draft.
+      // A session that reaches a guest's tab counts as somebody else until this tab's own sign-in shows otherwise.
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
       await signInForPlanner(page);
       await page.goto("/today");
@@ -166,7 +164,8 @@ test.describe("mobile bottom-tab navigation", () => {
       await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
       if (width === 440) {
-        // The draft in progress is the signed-in account's own.
+        // The draft in progress is the signed-in account's own, written once the tab is bound to it.
+        await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:tab-account-owner:v1"))).toBe(ACCOUNTS.A.id);
         await page.evaluate((owner) => localStorage.setItem("pubmax_account_owner", owner), ACCOUNTS.A.id);
         await page.evaluate(() => sessionStorage.setItem("pubmaxx:plan-draft:v1", JSON.stringify({
           title: "Dock fixture", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",

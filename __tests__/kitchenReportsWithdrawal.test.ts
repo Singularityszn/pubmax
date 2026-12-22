@@ -30,6 +30,7 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
 }));
 vi.mock("@/lib/venueAliases", () => ({
   resolveCanonicalVenueId: async (id: string) => id,
+  storedVenueIds: async (id: string) => [id],
 }));
 
 const access = vi.hoisted(() => ({ unavailable: false }));

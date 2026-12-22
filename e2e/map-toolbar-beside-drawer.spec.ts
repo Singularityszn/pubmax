@@ -126,7 +126,7 @@ test.describe("desktop toolbar beside the venue drawer", () => {
     await drinkButton.click();
     await expect(page.locator(".drinkLanePicker")).toBeVisible();
     // With no drawer open the tray has room for the desktop tap handles.
-    await expect(page.locator(".drinkTapHandle")).toHaveCount(11);
+    await expect(page.locator(".drinkTapHandle")).toHaveCount(12);
 
     await selectFirstToolbarVenue(page, "Princess Louise");
     await expectSoleDesktopDrawer(page, "venue");
@@ -145,7 +145,7 @@ test.describe("desktop toolbar beside the venue drawer", () => {
     await expect(tray).toBeVisible();
     // One set of drink choices (F24): no second strip of chips under the tabs.
     // From 1024px the list beside the map (MapSplitList) and the drawer leave
-    // the bar a lane of about 368px at 1440, so the eleven choices wrap there:
+    // the bar a lane of about 368px at 1440, so the twelve choices wrap there:
     // each one stays whole inside the tray, in no more than three rows.
     await expect(page.locator(".mapToolbar .drinkShapeChips")).toHaveCount(0);
     const options = await tray.locator(".drinkLanePickerOption").evaluateAll((nodes) => {
@@ -159,7 +159,7 @@ test.describe("desktop toolbar beside the venue drawer", () => {
         };
       });
     });
-    expect(options.length).toBe(11);
+    expect(options.length).toBe(12);
     expect(options.filter((option) => !option.inside || option.clipped)).toEqual([]);
     expect(new Set(options.map((option) => option.top)).size).toBeLessThanOrEqual(3);
 

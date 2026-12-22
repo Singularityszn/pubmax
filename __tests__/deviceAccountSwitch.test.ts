@@ -279,18 +279,22 @@ describe("activating a remembered account", () => {
     expect(readDeviceAccounts(local)[0]?.refreshToken).toBeNull();
   });
 
-  it("keeps a token it could not ask about, and installs nothing", async () => {
+  it.each([
+    ["a server fault", () => jsonResponse({}, 503)],
+    ["a limit", () => jsonResponse({ code: 429, error_code: "over_request_rate_limit", msg: "Request rate limit reached" }, 429)],
+    ["the page of a network login", () => new Response("<html>Sign in to this network</html>", { status: 403 })],
+  ])("keeps a token it could not ask about after %s, and installs nothing", async (_, answer) => {
     const setSession = vi.fn(async () => ({ ok: true }));
     const outcome = await activateDeviceAccount(
       "b",
       deps({
         storage: local,
         setSession,
-        fetchImpl: (async () => jsonResponse({}, 503)) as typeof fetch,
+        fetchImpl: (async () => answer()) as typeof fetch,
       }),
     );
 
-    // A network fault is not evidence a credential died, and the live session is
+    // None of these is evidence a credential died, and the live session is
     // untouched either way: only a successful mint ever reaches `setSession`.
     expect(outcome).toEqual({ status: "unavailable" });
     expect(setSession).not.toHaveBeenCalled();

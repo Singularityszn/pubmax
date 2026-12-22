@@ -9,7 +9,7 @@
 
 export const BROWSER_BAR_COLOR = {
   /** The light page floor: --paper as the DOM paints it (app/globals.css, the light body remap). */
-  light: "#f8f2ec",
+  light: "#ffffff",
   /** The dark page floor: --paper under html[data-theme="dark"] (app/theme.css). */
   dark: "#0a0a0b",
 } as const;

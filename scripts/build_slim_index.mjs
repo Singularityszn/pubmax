@@ -29,7 +29,7 @@ import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 
 import {
   CORE_FILE,
-  buildShardPayload,
+  buildShardPayload, hashedShardPayload,
   MANIFEST_FILE,
   SPATIAL_GRID,
   buildSpatialShardManifest,
@@ -1141,9 +1141,7 @@ async function main() {
   const coreCell = cells.get(coreId);
   if (!coreCell) throw new Error(`Spatial core cell ${coreId} is missing`);
   const coreText = JSON.stringify({ ...buildShardPayload([]), ...compactFairPintPayload(coreCell.venues), d: priceDatasetDigest });
-  const manifestText = JSON.stringify(manifest);
   await writeFile(path.join(DATA_DIR, CORE_FILE), coreText);
-  await writeFile(path.join(DATA_DIR, MANIFEST_FILE), manifestText);
 
   // The previous borough pack is generated output. Remove only its known
   // venue-slim shard family before writing the new cell family.
@@ -1156,7 +1154,9 @@ async function main() {
   const shardReport = [];
   for (const [id, { lat, lon, venues }] of cells) {
     if (id === coreId) continue;
-    const text = JSON.stringify({ ...buildShardPayload([]), ...compactFairPintPayload(venues), d: priceDatasetDigest });
+    const payload = hashedShardPayload({ ...buildShardPayload([]), ...compactFairPintPayload(venues), d: priceDatasetDigest });
+    manifest.shards.find((shard) => shard.id === id).hash = payload.hash;
+    const text = JSON.stringify(payload);
     spatialBytesTotal += Buffer.byteLength(text);
     await writeFile(path.join(DATA_DIR, spatialShardFile(lat, lon, SPATIAL_GRID)), text);
     shardReport.push({
@@ -1165,6 +1165,8 @@ async function main() {
       bytes: Buffer.byteLength(text),
     });
   }
+  const manifestText = JSON.stringify(manifest);
+  await writeFile(path.join(DATA_DIR, MANIFEST_FILE), manifestText);
 
   const manifestBytes = Buffer.byteLength(manifestText);
   const coreBytes = Buffer.byteLength(coreText);

@@ -12,10 +12,15 @@ for (const width of [390, 1440]) {
   for (const ending of ["keep_going", "food", "get_home"] as const) {
   test(`Night ${ending} ending requires explicit confirmation at ${width}px`, async ({ page }, testInfo) => {
     const id = "11111111-1111-4111-8111-111111111111";
-    const startTime = new Date().toISOString();
-    const plan = { plan: { id, title: "Tonight", startTime, createdAt: startTime, routeRevision: 1, status: "active" }, stops: [{ venueId: "venue-1jbkio1", venueName: "The Landor", position: 1 }], context: { nightArea: "clapham" }, crew: [], actions: [] };
     // The evidence is valid only from when it was observed, so read it at that moment.
     const observedAt = Date.parse(lateFoodEvidence.areas.clapham.options[0]!.source.observedAt);
+    // The night card says a food place is closed outside its hours, so the night
+    // starts at 19:00 UTC on the day the hours were read, while the place is open.
+    const nightAt = new Date(observedAt);
+    nightAt.setUTCHours(19, 0, 0, 0);
+    await page.clock.setFixedTime(nightAt);
+    const startTime = nightAt.toISOString();
+    const plan = { plan: { id, title: "Tonight", startTime, createdAt: startTime, routeRevision: 1, status: "active" }, stops: [{ venueId: "venue-1jbkio1", venueName: "The Landor", position: 1 }], context: { nightArea: "clapham" }, crew: [], actions: [] };
     const food = getLateFoodForArea("clapham", [], { now: observedAt })[0]!;
     await prepare(page, { width, height: 900 });
     // Vibes needs a claimed account. The consent card stays up, as prepare set it.

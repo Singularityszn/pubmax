@@ -23,6 +23,7 @@ export default function OverviewFold({
   present = true,
   openOnMount = false,
   compact = false,
+  drinkNoun = null,
   children,
 }: {
   foldKey: OverviewFoldKey;
@@ -30,9 +31,11 @@ export default function OverviewFold({
   present?: boolean;
   openOnMount?: boolean;
   compact?: boolean;
+  /** The map's selected drink, when it is not the pint. */
+  drinkNoun?: string | null;
   children: ReactNode;
 }) {
-  const fold = overviewFold(foldKey, venueKind);
+  const fold = overviewFold(foldKey, venueKind, drinkNoun);
   const [open, setOpen] = useState(openOnMount || (!compact && fold.defaultOpen));
   // Keep closed phone details off the urgent pin tap. Open requests and
   // price entry must work immediately, even before the background render.

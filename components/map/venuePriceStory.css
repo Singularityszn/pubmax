@@ -50,6 +50,13 @@
   color: var(--ink-soft);
 }
 
+.vpsPriceDrink {
+  max-width: 100%;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
 .vpsPriceValue {
   padding: 4px 10px;
   /* The shared PriceBadge uses the mono data face, which looks great in compact
@@ -159,9 +166,9 @@
 .vpsInflation {
   margin-top: 12px;
   padding: 11px 12px;
-  border: 1px solid rgba(176, 129, 58, 0.32);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgba(176, 129, 58, 0.09);
+  background: var(--panel);
 }
 
 .vpsInflationLine {

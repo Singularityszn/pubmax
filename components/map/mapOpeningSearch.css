@@ -7,18 +7,63 @@
     body:not(:has(.exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
       /* Where the top bar's search pill lands (MapTopBar.tsx, #3913), left
-         of the Pal's door and Sign in, so the pill does not jump on mount. */
+         of the Pal's door and Sign in, so the pill does not jump on mount.
+         Sign in grows with the reader's text; the rest of the row does not. */
       position: fixed;
       z-index: 25;
       inset-block-start: var(--mobile-map-top);
-      inset-inline: 12px 176px;
-      min-height: var(--mobile-map-bar-h);
+      inset-inline: 12px calc(100px + 3.275rem);
+      min-height: 44px;
       display: inline-flex;
+      container: map-opening-search / inline-size;
+      gap: 10px;
+      padding: 0 8px 0 16px;
+      border-color: var(--glass-edge);
+      background: var(--glass-fill);
+      box-shadow: var(--glass-shadow);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
+      font-weight: 400;
+      letter-spacing: normal;
     }
   }
 }
 
+.mapOpeningSearchTrigger > svg {
+  flex: none;
+}
+
+/* Large text leaves room for one word, as in the live bar (exploreMapDock.css).
+   That bar is measured before its 24px of padding, and this one after. */
+@container map-opening-search (max-width: calc(12.5rem - 24px)) {
+  .mapOpeningSearchHint {
+    display: none;
+  }
+}
+
+@container map-opening-search (max-width: calc(8rem - 24px)) {
+  .mapOpeningSearchTrigger > svg {
+    display: none;
+  }
+
+  .mapOpeningSearchTrigger > span {
+    margin-inline: auto;
+  }
+}
+
+.mapOpeningSearchTrigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (min-width: 641px) {
+  .mapOpeningSearchHint {
+    display: none;
+  }
+
   @supports selector(:popover-open) {
     body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {

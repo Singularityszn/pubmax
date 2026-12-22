@@ -23,6 +23,7 @@ import TabHopHeldFrame from "@/components/nav/TabHopHeldFrame";
 import { useIdleTabWarm } from "@/components/nav/useIdleTabWarm";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
+import { stayOnMapRoute, useHeldMapRoute } from "@/lib/mapRouteDoor";
 import { requestMobileSheetDismiss } from "@/lib/mobileSheetDismiss";
 import {
   readSoftKeyboardOpen,
@@ -145,7 +146,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
   const socialLabel = useSocialSurfaceName();
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
-  const exploreHref = `${cityAwareMapPath(preferredCity)}#explore` as NextRoute;
+  const heldRoute = useHeldMapRoute();
+  const exploreHref = `${heldRoute ?? cityAwareMapPath(preferredCity)}#explore` as NextRoute;
   const tabs = useMemo(
     () => buildTabs(socialLabel),
     [socialLabel],
@@ -246,7 +248,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
                 onPointerDown={() => warmTab(href)}
                 onNavigate={(event) => {
                   setSheetNavigationKey(null);
-                  if (requestMobileSheetDismiss(() => {
+                  if ((tab.key === "map" && stayOnMapRoute()) || requestMobileSheetDismiss(() => {
                     setSheetNavigationKey(tab.key);
                     startSheetNavigation(() => router.push<string>(href));
                   })) event.preventDefault();

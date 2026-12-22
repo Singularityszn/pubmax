@@ -7,6 +7,7 @@ import { venueShareMapUrl } from "@/lib/venueMapUrl";
 import type { ShareFeedback } from "@/lib/venueShare";
 import type { Venue } from "@/lib/venues";
 import { isPubVenue } from "@/lib/venueKindFilters";
+import type { VenueShareLens } from "@/lib/venueShareLens";
 
 /**
  * Optional people-logged pint already on the map-authority signal (merged
@@ -23,6 +24,8 @@ export function useVenueShare(
   venue: Venue,
   loggedPint: VenueShareLoggedPint | null = null,
   selectionHint = "",
+  /** The drink view the sheet shows (lib/venueShareLens.ts), or null for the pint. */
+  lens: VenueShareLens | null = null,
 ) {
   const [shareFeedback, setShareFeedback] = useState<ShareFeedback | null>(null);
   const currentShareFeedback =
@@ -30,7 +33,8 @@ export function useVenueShare(
 
   const shareVenue = useCallback(async () => {
     if (typeof window === "undefined") return;
-    const url = new URL(venueShareMapUrl(venue.id, selectionHint), window.location.origin).href;
+    const path = venueShareMapUrl(venue.id, selectionHint);
+    const url = new URL(lens ? `${path}&${lens.query}` : path, window.location.origin).href;
     const title = venue.name;
     const setShareStatus = (tone: ShareFeedback["tone"], text: string) => {
       setShareFeedback({ venueId: venue.id, tone, text });
@@ -59,6 +63,7 @@ export function useVenueShare(
         cheapestPintGbp: pub ? venue.cheapestPrice : null,
         loggedPintGbp,
         loggedDay: loggedPintGbp !== null ? loggedDay : null,
+        ...(lens ? { lens: lens.price } : {}),
       }),
       url,
       surface: "venue",
@@ -81,7 +86,7 @@ export function useVenueShare(
     } catch {
       setShareStatus("error", "Couldn't copy the link. Copy it from your browser bar.");
     }
-  }, [venue, loggedPint, selectionHint]);
+  }, [venue, loggedPint, selectionHint, lens]);
 
   return { currentShareFeedback, shareVenue };
 }

@@ -14,7 +14,7 @@ import {
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
-import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
+import { parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
@@ -170,6 +170,13 @@ function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
   encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
 }
 
+/** The drink lens keys alone, from typed state, as a shared map link encodes them. */
+export function encodeDrinkLensSearch(filters: Filters, drinkMaxPence: number | null): string {
+  const params = new URLSearchParams();
+  encodeDrinkLens(params, { mode: "suggest", filters, builtIds: [], selectedVenueId: "", drinkMaxPence });
+  return params.toString();
+}
+
 export function appendCrawlStyle(params: URLSearchParams, style?: AltCrawlStyle) {
   if (style && style !== "pint") params.set("alt", style);
   else params.delete("alt");
@@ -262,6 +269,10 @@ function decodeDrinkLens(params: URLSearchParams, filters: Partial<Filters>): bo
   if (drinkRaw === "low-no" || drinkRaw === "non-alcoholic") {
     filters.requireNonAlcoholic = true;
     mocktail = true;
+  } else if (drinkRaw === "tea") {
+    // Tea is the soft-drink lane under its refinement. It re-encodes as the canonical pair.
+    filters.drinkCategory = "soft-drink";
+    filters.drinkSubtype = TEA_SUBTYPE_ID;
   } else {
     const drinkCategory = parseDrinkCategoryParam(drinkRaw);
     if (drinkCategory) {

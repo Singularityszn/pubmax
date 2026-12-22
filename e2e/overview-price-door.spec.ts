@@ -22,7 +22,8 @@ test.use({
   serviceWorkers: "block",
 });
 
-const UNPRICED = "venue-1k89h7u";
+// The curated open pub with no published price. Each test serves its drops, or none.
+const UNPRICED = DROP_ONLY;
 const LISTED_ONLY = "venue-133bdp8";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const priceProof = { tag: "@map-price-proof" };
@@ -227,8 +228,11 @@ test("keeps the price neutral until the selected pub's drops answer", priceProof
     await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-pending.png");
     await expect(peek).toContainText(PRICE_PENDING_LINE);
     releaseRead();
-    await expect(peek).toContainText("£4.70", { timeout: 20_000 });
+    // One unconfirmed report stands below the pub's estimate and never takes its place (#5375).
+    await expect(sheet.locator(".venueInspector")).toContainText("A drinker logged £4.70.", { timeout: 20_000 });
     await expect(peek).not.toContainText(PRICE_PENDING_LINE);
+    await expect(peek).toContainText(/£\d+\.\d{2}/);
+    await expect(peek).not.toContainText("£4.70");
     await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-settled.png");
   } finally {
     releaseRead();
@@ -273,7 +277,7 @@ test("a failed pub price read ends checking and names the unavailable read", pri
   await expect(sheet.locator("[data-venue-hero-price]")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
-  await capturePrice(page, UNPRICED, "The Paviours Arms", "price-read-unavailable.png");
+  await capturePrice(page, UNPRICED, DROP_ONLY_NAME, "price-read-unavailable.png");
 });
 
 const refreshViews = [
@@ -541,9 +545,11 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       releaseRead();
       await renewedRead;
       if (fixture.shown === "pint") {
-        await expect(peek).toContainText("£4.70");
+        // The estimate comes back as the price. The unconfirmed report stands below it (#5375).
+        await expect(peek).toContainText("£6.50");
         await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-        await expect(peek).not.toContainText("£6.50");
+        await expect(peek).not.toContainText("£4.70");
+        await expect(sheet.locator(".venueInspector")).toContainText("A drinker logged £4.70.");
       } else await expectLensEvidence();
     } finally {
       releaseRead();

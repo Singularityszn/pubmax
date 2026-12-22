@@ -33,6 +33,7 @@ import {
   buildSpatialShardManifest,
   classifySlimShards,
   classifySpatialShards,
+  shardContentHash,
   spatialCellId,
   spatialCellIndex,
 } from "./lib/slimShards.mjs";
@@ -1806,6 +1807,10 @@ function validateSlimShardBodies(
         rows = [];
       } else {
         rows = payload.rows.map((row) => expandFairPintPin(row, payload));
+      }
+      // Every cell but the core names its content hash.
+      if (exp.core ? got.hash !== undefined : got.hash !== payload?.hash || got.hash !== shardContentHash(payload)) {
+        errs.add(`shard "${exp.id}": hash ${got.hash} does not name its body`);
       }
       const bytes = Buffer.byteLength(raw);
       totalBytes += bytes;

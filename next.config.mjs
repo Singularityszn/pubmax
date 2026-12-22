@@ -556,6 +556,13 @@ const nextConfig = {
           { key: "Cache-Control", value: UNHASHED_PUBLIC_ASSET_CACHE_CONTROL },
         ],
       },
+      // The current UK base generation is a folder named by a hash of every
+      // file in it (scripts/lib/atomicDirectoryPublish.mjs), so its packs never
+      // change. Any other generation keeps the hour: those in
+      // LEGACY_UK_BASE_GENERATIONS are rewritten above to the current content.
+      ...(ukBaseGeneration
+        ? [cacheRule(`/data/uk_base/packs/${ukBaseGeneration}/:file*`, HASHED_STATIC_CACHE_CONTROL)]
+        : []),
       cacheRule("/_next/static/:path*", HASHED_STATIC_CACHE_CONTROL),
       cacheRule("/landing/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/vendor/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),

@@ -1,7 +1,6 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
 import { getCity } from "@/lib/cities";
-import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { MOBILE_SHEET_DISMISS_EVENT } from "@/lib/mobileShell";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { paintedPoints, projectOnMap, readCamera, type PaintedPoint } from "./helpers/mapCameraProbe";
@@ -52,8 +51,8 @@ const MIN_PITCH_CHANGE = 8;
 // (maplibre-gl/src/ui/handler/tap_recognizer.ts). The tilt travels past that.
 const MIN_TILT_TRAVEL_PX = 40;
 // MapLibre's `bearingSnap` default, which the canvas keeps: a gesture that ends
-// within this many degrees of north eases the map to north. The 4-degree
-// arrival turn is inside it.
+// within this many degrees of north eases the map to north. Both resting
+// bearings, 0 and the 4-degree arrival turn, are inside it.
 const MAPLIBRE_BEARING_SNAP_DEG = 7;
 
 /** What the compass promises to hand back. The control reads the same table. */
@@ -198,13 +197,12 @@ async function openMap(page: Page): Promise<void> {
   // mistaken for the reader's own.
   await expect.poll(async () => (await readCamera(page)).moving, { timeout: ARRIVAL_TIMEOUT_MS })
     .toBe(false);
-  // And it has to have ARRIVED. A cold map opens flat north and then makes its
-  // opening turn, and a gesture driven into that half-arrived camera is
-  // measuring the wrong map. The turned bearing is the honest signal that
-  // arrival is done.
+  // And it has to have ARRIVED. A gesture driven into a half-arrived camera is
+  // measuring the wrong map. A software-drawn map makes no opening turn
+  // (lib/mapArrivalBearing.ts), so the bearing cannot say arrival is done.
   await expect.poll(async () => {
     const camera = await readCamera(page);
-    return Math.abs(camera.bearing - MAP_ARRIVAL_BEARING_DEG) < 0.5
+    return !camera.settling && !camera.moving
       && Math.abs(camera.pitch - LONDON_ATTITUDE.pitch) < 0.5;
   }, { timeout: ARRIVAL_TIMEOUT_MS }).toBe(true);
   // The probe polls above run queryRenderedFeatures, which occupies the render

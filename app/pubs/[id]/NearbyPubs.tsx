@@ -1,8 +1,13 @@
+import type { Route } from "next";
 import Link from "next/link";
 
+import { canonicalBorough, slugifyBorough } from "@/lib/boroughs";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
+import { STATION_RADIUS_METRES } from "@/lib/stationPages";
+import { stations } from "@/lib/stationPageStations";
+import { stationSlug } from "@/lib/stationSearch";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -22,12 +27,32 @@ export async function nearbyPubs(origin: Venue) {
   return pubs.sort((a, b) => a.metres - b.metres || a.id.localeCompare(b.id)).slice(0, 3);
 }
 
-export default function NearbyPubs({ pubs }: { pubs: Awaited<ReturnType<typeof nearbyPubs>> }) {
-  if (!pubs.length) return null;
+/** The London guides that can list this pub: its borough, and the nearest station whose guide reaches it. */
+export function pubGuides(venue: Venue) {
+  const borough = isPublicRankablePub(venue) && !cityIdFromVenueId(venue.id) ? canonicalBorough(venue) : null;
+  if (!borough) return [];
+  const nearest = stations
+    .map((station) => ({
+      station,
+      metres: haversineKm([venue.longitude, venue.latitude], [station.lng, station.lat]) * 1000,
+    }))
+    .filter(({ metres }) => metres <= STATION_RADIUS_METRES)
+    .sort((a, b) => a.metres - b.metres)[0]?.station;
+  return [
+    { href: `/borough/${slugifyBorough(borough)}` as Route, label: `Cheapest pints in ${borough}` },
+    ...(nearest ? [{ href: `/stations/${stationSlug(nearest.name)}` as Route, label: `Pubs near ${nearest.name} station` }] : []),
+  ];
+}
+
+export default function NearbyPubs({ pubs, guides }: {
+  pubs: Awaited<ReturnType<typeof nearbyPubs>>;
+  guides: ReturnType<typeof pubGuides>;
+}) {
+  if (!pubs.length && !guides.length) return null;
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
       <h2 id="pub-nearby-title">Pubs nearby</h2>
-      <p className="pubPage__note">Distances are as the crow flies.</p>
+      {pubs.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
       <ul className="pubPage__nearby">
         {pubs.map(({ id, name, metres }) => (
           <li key={id}>
@@ -35,6 +60,11 @@ export default function NearbyPubs({ pubs }: { pubs: Awaited<ReturnType<typeof n
               <span>{name}</span>
               <span>{Math.max(1, Math.round(metres))} m</span>
             </Link>
+          </li>
+        ))}
+        {guides.map(({ href, label }) => (
+          <li key={href}>
+            <Link<string> href={href} prefetch={false}>{label}</Link>
           </li>
         ))}
       </ul>

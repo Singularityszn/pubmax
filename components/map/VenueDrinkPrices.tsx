@@ -64,8 +64,8 @@ export default function VenueDrinkPrices({
   venueName: string;
   /** The pub's freshest community price per drink, unfiltered by trust. */
   rows: readonly CommunityPrice[] | undefined;
-  /** The drink the map is under. Its row leads; its absence is the invite. */
-  activeLane: DrinkCategory;
+  /** Null when no category-level report can answer the selected drink. */
+  activeLane: DrinkCategory | null;
   /** That lane inside a sentence: "no cocktail price logged here yet". */
   laneNoun: string;
   /** Still reading, could not read, or read and found none: three findings. */
@@ -97,14 +97,15 @@ export default function VenueDrinkPrices({
 }) {
   const ordered = orderVenueDrinkPrices(rows, activeLane);
   const others = ordered.filter((row) => !row.inActiveLane);
-  const lead = part === "others" ? undefined : part === "lane" ? ordered.find((row) => row.inActiveLane) : ordered[0];
-  const rest = part === "others" ? others : part === "lane" ? [] : ordered.slice(1);
+  const laneRow = ordered.find((row) => row.inActiveLane) ?? null;
+  const onlyOthers = part === "others" || !activeLane;
+  const lead = onlyOthers ? null : part === "lane" ? laneRow : ordered[0];
+  const rest = part === "lane" ? [] : onlyOthers ? others : ordered.slice(1);
   // A beer figure wears its price BAND (lib/priceBand.ts); the pint terciles
   // say nothing about a wine or a cocktail, so every other row stays in ink.
   const bandArea = priceBandAreaForVenue(venueId);
   const beerBand = (category: string, priceGbp: number) =>
     category === "beer" ? priceBand(priceGbp, bandArea) : null;
-  const laneRow = ordered.find((row) => row.inActiveLane) ?? null;
   // The empty statement is the shared helper's, so a read that failed or one
   // still running can never settle as "nobody has logged this here".
   const laneEmptyNote =
@@ -112,7 +113,7 @@ export default function VenueDrinkPrices({
       ? null
       : drinkLensEmptyVenueNote(laneNoun, readStatus);
   const invite =
-    laneRow || laneLoggedPriceShown || !canLog || inviteOwnedElsewhere
+    !activeLane || laneRow || laneLoggedPriceShown || !canLog || inviteOwnedElsewhere
       ? null
       : drinkLaneLogInvite(
           laneNoun,

@@ -1,5 +1,9 @@
 "use client";
 
+import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import type { MapLensPrice } from "@/lib/mapExperienceLens";
+import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import PriceBadge from "@/components/PriceBadge";
 import type { SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
@@ -7,22 +11,55 @@ import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { formatPrice } from "@/lib/venues";
 
+export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
+  price?: MapLensPrice;
+  drinkCategory?: string;
+  pub?: PubSuggestion;
+  distance?: string;
+}) {
+  const selected = price && price.category === drinkCategory && drinkCategory !== "beer" ? price : null;
+  if (!selected && !pub?.priceLabel && !distance) return null;
+  const label = selected?.drinkLabel
+    ? listedPourDrinkLabel({ drink: selected.drinkLabel, servingSize: selected.servingSize ?? null })
+    : selected?.categoryLabel;
+  return (
+    <span className="mapSearchSuggestMeta">
+      {selected ? (
+        <span className="mapSearchSuggestPrice">
+          <span>{formatPrice(selected.priceGbp)} {label}</span>
+        </span>
+      ) : pub?.priceLabel ? (
+        <CompactVenuePrice
+          priceLabel={drinkCategory && drinkCategory !== "beer" && !pub.anchor ? `${pub.priceLabel} Pint` : pub.priceLabel}
+          anchor={pub.anchor}
+          className="mapSearchSuggestPrice"
+        />
+      ) : null}
+      {distance ? <span className="mapSearchSuggestDistance">{distance}</span> : null}
+    </span>
+  );
+}
+
 /**
  * The answer to "guinness" or "under £5": the cheapest pubs for the drink the
  * search shows, each with its price. The evidence that qualifies a row stays
  * internal: the row never names a source or a date. A cap is strict.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, underGbp, banded, onSelectVenue }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
+  /** "Guinness": the one beer the rows price. */
+  beerLabel?: string;
+  loading?: boolean;
   underGbp: number | null;
   /** The pint lane paints price bands. A drink lens does not. */
   banded: boolean;
   onSelectVenue: (id: string) => void;
 }) {
-  const drink = laneLabel.toLowerCase();
-  const head = underGbp === null ? `Cheapest ${drink}` : `${laneLabel} under ${pintPriceCapFigure(underGbp)}`;
+  const label = beerLabel ?? laneLabel;
+  const drink = beerLabel ?? laneLabel.toLowerCase();
+  const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
   return (
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
@@ -30,7 +67,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, underGbp, bande
       </p>
       {rows.length === 0 ? (
         <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">
-          No {drink} logged under {pintPriceCapFigure(underGbp ?? 0)} yet.
+          {loading ? "Checking prices…" : `No ${drink} logged under ${pintPriceCapFigure(underGbp ?? 0)} yet.`}
         </p>
       ) : (
         rows.map(({ venue, evidence }) => (

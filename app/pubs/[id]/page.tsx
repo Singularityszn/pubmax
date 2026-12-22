@@ -5,9 +5,10 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubOffers } from "@/components/offers/OfferWindow";
+import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
-import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
+import NearbyPubs, { nearbyPubs, pubGuides } from "./NearbyPubs";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -200,10 +201,10 @@ function PubPriceSections({ venueId, record }: {
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more, branchMenu } = record;
-  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord />;
+  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord />
+      <DrinkPricesSection prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -234,8 +235,9 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 }
 
 function PubDeals({ venueId }: { venueId: string }) {
-  if (!publishedOffers.some((offer) => offer.venueId === venueId)) return null;
-  return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
+  const pub = publishedOffers.find((offer) => offer.venueId === venueId);
+  if (!pub) return null;
+  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
 }
 
 async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>) {
@@ -278,7 +280,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
-        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} />
+        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -568,6 +570,7 @@ async function renderPub(venue: Venue) {
           width={960}
           height={540}
           sizes="(max-width: 700px) 100vw, 360px"
+          maxWidth={1080}
           priority
         />
 
@@ -590,8 +593,8 @@ async function renderPub(venue: Venue) {
             ) : null}
             <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
             {shortlistArea ? (
-              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
-                Shortlist
+              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
+                Vote with mates
               </PendingLink>
             ) : null}
             {venue.website ? (
@@ -601,7 +604,7 @@ async function renderPub(venue: Venue) {
           </div>
         </PubPageSaveReturn>
 
-        <NearbyPubs pubs={nearby} />
+        <NearbyPubs pubs={nearby} guides={pubGuides(venue)} />
         <PubPriceSections venueId={venue.id} record={record} />
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}

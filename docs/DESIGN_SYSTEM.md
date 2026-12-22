@@ -13,7 +13,7 @@ Explored in [`docs/design-explorations/`](./design-explorations/README.md).
 
 | Theme | Direction | Thesis |
 |---|---|---|
-| **Light (default)** | **A Candle Coral** | Warm peach paper + coral Plan CTA (`--brass` ≈ `#ff5a5f`) |
+| **Light (default)** | **A Candle Coral** | White paper + coral Plan CTA (`--brass` ≈ `#ff5a5f`) |
 | **Dark** | **B Night Out** | Deep ink + coral CTA (`--brass`) + amber route (`--night-amber`) + muted pint green - **no purple glow** |
 
 Field Guide jobs retained: `--river` / `--pint` / `--brick` stay semantic for
@@ -381,6 +381,7 @@ fills keep fixed text colours. Exact values live in `app/globals.css` and
 --color-on-accent          theme-aware text on regular brass
 --color-on-inverse         cream text on solid ink-deep
 --color-on-accent-strong   dark text on coral or brass-bright
+--color-on-tile            white text on deep tile green, such as the map's Plan button
 --color-on-photo           white text on a photo-scrim overlay
 ```
 
@@ -522,7 +523,7 @@ its reason is written beside it in the allowlist. The allowlist only shrinks.
 
 `--shadow` and `--shadow-sm` use the values in the theme stylesheets.
 
-- **Light (`app/globals.css`):** Warm brown drop shadows over Candle Coral paper.
+- **Light (`app/globals.css`):** Neutral drop shadows over white paper.
 - **Dark (`app/theme.css`):** Black drop shadows, a dark outline, and a faint white inset highlight. No amber bloom.
 
 `--shadow-inset-press` uses a dark inset edge and a white inset highlight in
@@ -739,7 +740,7 @@ surfaces — both now resolve via `--surface-tint-river` /
 stay in the current theme's tonal range automatically.
 
 The browser bar follows the same rule. `<meta name="theme-color">` paints the
-light page floor (`#f8f2ec`) under a light OS appearance and the dark page
+light page floor (`#ffffff`) under a light OS appearance and the dark page
 floor (`#0a0a0b`) under a dark one. The root layout's viewport reads them from
 `lib/browserBarColor.ts`, and `public/manifest.webmanifest` repeats the light
 one, held to it by the fence. It used to

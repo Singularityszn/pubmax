@@ -3,6 +3,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { socialPostStore, SocialPostStoreError } from "@/lib/socialPostStore";
 import { prepareSocialPhoto, reconcileSocialPhotoUpload, reserveSocialPhotoUpload, SocialPhotoError, uploadPreparedSocialPhoto, type UploadedSocialPhoto } from "@/lib/socialPostMedia.server";
 import { parseSocialEditSubmission } from "@/lib/socialPostSubmission";
@@ -171,7 +172,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       ? {
           ...(uploaded ? { media: uploaded } : {}),
           ...(validation.photoAltText && !uploaded ? { existingPhotoAltText: validation.photoAltText } : {}),
-          ...(validation.tagsProvided ? { tagHandles: validation.tagHandles } : {}),
+          ...(validation.tagsProvided ? { tagHandles: await socialPostConsentStore.editedTagHandles(access.actor, postId, validation.tagHandles) } : {}),
         }
       : undefined;
     const post = editOptions
