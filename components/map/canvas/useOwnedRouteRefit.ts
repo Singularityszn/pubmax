@@ -4,10 +4,12 @@ import type * as maplibregl from "maplibre-gl";
 /** The reserve exploreMapDock.css keeps until the dock has measured itself. */
 const DOCK_RESERVE_PX = 120;
 
-/** The height the phone's foot controls publish on the map stage. */
-export function phoneDockHeight(): number {
-  const published = document.querySelector<HTMLElement>(".mapStage")?.style.getPropertyValue("--explore-dock-height");
-  return Number.parseFloat(published ?? "") || DOCK_RESERVE_PX;
+/** The height the phone's foot controls and a crawl's bar publish on the map stage. */
+export function phoneFootHeight(): number {
+  const style = document.querySelector<HTMLElement>(".mapStage")?.style;
+  const dock = Number.parseFloat(style?.getPropertyValue("--explore-dock-height") ?? "");
+  if (!dock) return DOCK_RESERVE_PX;
+  return dock + (Number.parseFloat(style?.getPropertyValue("--route-chip-height") ?? "") || 0);
 }
 
 /**
@@ -26,10 +28,10 @@ export function useOwnedRouteRefit({ mapRef, mapReady, selectedIdRef, fitOwnedRo
     const container = map.getContainer();
     let width = container.clientWidth;
     let height = container.clientHeight;
-    let dock = phoneDockHeight();
+    let dock = phoneFootHeight();
     const refit = () => {
-      const lifted = phoneDockHeight() > dock;
-      dock = phoneDockHeight();
+      const lifted = phoneFootHeight() > dock;
+      dock = phoneFootHeight();
       if (!lifted && width === container.clientWidth && height === container.clientHeight) return;
       width = container.clientWidth;
       height = container.clientHeight;
