@@ -31,6 +31,7 @@ import {
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
+import { PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
@@ -90,6 +91,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   PLAN_OWNER_HOLD_KEY,
   // The plans this member can open without signal.
   PLAN_COPIES_KEY,
+  // Check-ins that the server does not have yet, with their pubs.
+  PLAN_MUTATION_OUTBOX_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",
@@ -353,6 +356,7 @@ export function bindDeviceAccountOwner(
     return tabOwnerChanged || guestDropped || wasGuest;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
+  const lostCheckIns = readHeldCheckIns(local).filter((row) => row.status === "lost");
   const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(session) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
@@ -364,6 +368,7 @@ export function bindDeviceAccountOwner(
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   // Only after the stamp: a tab that waits for this answer then finds the device already bound.
   if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
+  if (lostCheckIns.length > 0) writeHeldCheckIns(local, lostCheckIns);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan ?? linkPlan, local, session, userId);
   if (linkPlan) claimPubImportReview(session, userId);
