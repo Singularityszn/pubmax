@@ -10,6 +10,7 @@ import { readPreferredCity, writePreferredCity } from "@/lib/cityPreference";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { readMapChosenArea } from "@/lib/mapChosenArea";
 import { openingPlaceFor } from "@/lib/mapOpeningPlace";
+import { safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 import { openingLocationCancellationAfterAttempt } from "@/lib/slimShards";
 import { DEFAULT_CITY_ID, getCity, type CityId } from "@/lib/cities";
 import { slimVenuesToPins } from "@/lib/slimPins";
@@ -59,6 +60,8 @@ export type MapEntry = {
    */
   zonePintIndex?: ZonePintIndex | null;
 };
+const SELF_OPENED_CITY_KEY = "pubmax:self-opened-city:v1";
+
 export function useMapSession(
   cityId: CityId,
   { placeArrival = null, nationalBrowse = false }: MapEntry,
@@ -125,10 +128,13 @@ export function useMapSession(
   }, []);
   // Deep-link /map/<city> (and CitySwitcher arrivals) stick as the Map/Drop
   // preference so the next tab tap does not bounce back to London.
-  // A first open of the default map is nobody's choice of London, so it saves none.
+  // A map that opened by itself is nobody's choice of city, so it saves none.
   const [savedCity] = useState(readPreferredCity);
   useEffect(() => {
-    if (cityId !== DEFAULT_CITY_ID || readPreferredCity()) writePreferredCity(cityId);
+    const openedByItself = cityId === DEFAULT_CITY_ID
+      ? !readPreferredCity()
+      : safeStorageGet(safeSessionStorage(), SELF_OPENED_CITY_KEY) === cityId;
+    if (!openedByItself) writePreferredCity(cityId);
   }, [cityId]);
   // Seed the crawl from the shareable URL (falls back to defaults / honors
   // ?style=heritage from the landing page). Lazy useState keeps this off effects
@@ -188,6 +194,11 @@ export function useMapSession(
     if (!shouldResolveOpeningLocation) return;
     invalidatePrivateCamera();
     let cancelled = false;
+    // A tap or a key means the reader is already choosing: a search, a pub, a sheet or an area.
+    let readerActed = false;
+    const noteReaderActed = () => { readerActed = true; };
+    window.addEventListener("pointerdown", noteReaderActed, true);
+    window.addEventListener("keydown", noteReaderActed, true);
     void readOpeningMapLocation(undefined, {
       onPermissionPrompt: () => {
         if (!cancelled) setOpeningLocationPromptActive(true);
@@ -199,13 +210,18 @@ export function useMapSession(
       const place = location && !openingLocationCancelledRef.current
         ? openingPlaceFor({
             cityId, location, savedCity,
-            placeChosen: Boolean(readPlanningIntent()) || (chosenArea !== null && chosenArea.kind !== "near-me"),
+            placeChosen: readerActed || Boolean(window.location.search) ||
+              document.activeElement instanceof HTMLInputElement || Boolean(readPlanningIntent()) ||
+              (chosenArea !== null && chosenArea.kind !== "near-me"),
           })
         : null;
       if (place === "here") {
         invalidatePrivateCamera();
         setGrantedOpeningLocation(location);
-      } else if (place && !window.location.search) {
+      } else if (place) {
+        try { safeSessionStorage()?.setItem(SELF_OPENED_CITY_KEY, place); } catch {
+          // Without the note this open saves the city, as any city link does.
+        }
         // This map keeps loading, so a page that fails to open leaves no dead end.
         router.replace<string>(cityAwareMapPath(place));
       }
@@ -214,6 +230,8 @@ export function useMapSession(
     });
     return () => {
       cancelled = true;
+      window.removeEventListener("pointerdown", noteReaderActed, true);
+      window.removeEventListener("keydown", noteReaderActed, true);
     };
   }, [cityId, invalidatePrivateCamera, router, savedCity, shouldResolveOpeningLocation]);
   // Everything this arrival already knows, read once. Every field below is a
