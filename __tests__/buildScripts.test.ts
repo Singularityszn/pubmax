@@ -131,6 +131,7 @@ describe("build scripts", () => {
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
+      "build:uk-town-pints",
       "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");

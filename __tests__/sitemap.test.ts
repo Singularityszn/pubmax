@@ -15,6 +15,7 @@ import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { stationFromSlug, stations } from "@/lib/stationPages";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
@@ -135,7 +136,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     drinkBrands,
     drinkBrandAreas,
     drinkBrandPlaces: listDrinkBrandPlaceLandings("borough", venues).length + listDrinkBrandPlaceLandings("station", venues).length,
-    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0),
+    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0) + (await loadTownPages()).size,
     areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
