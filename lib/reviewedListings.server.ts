@@ -2,6 +2,7 @@ import "server-only";
 
 import { promises as fs } from "fs";
 import path from "path";
+import { crc32 } from "zlib";
 
 import { log } from "@/lib/log";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
@@ -12,6 +13,19 @@ import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 export type ReviewedPub = { rows: number[]; guinnessReadOnly?: true };
 type ReviewedPubs = Readonly<Record<string, ReviewedPub | undefined>>;
 
+/** The file's text. The checksum covers every position, because a wrong one names an unreviewed price. */
+export function encodeReviewedListings(revision: string, pubs: ReviewedPubs): string {
+  const body = JSON.stringify(pubs);
+  return JSON.stringify({ revision, checksum: crc32(body), body });
+}
+
+export function decodeReviewedListings(raw: string, expectedRevision: string): ReviewedPubs {
+  const { revision, checksum, body } = JSON.parse(raw) as { revision: string; checksum: number; body: string };
+  if (revision !== expectedRevision) throw new Error("prepared for another revision");
+  if (crc32(body) !== checksum) throw new Error("damaged");
+  return JSON.parse(body) as ReviewedPubs;
+}
+
 let prepared: Promise<ReviewedPubs | null> | undefined;
 
 /** The answers the build worked out, or null where no production build made them. */
@@ -19,9 +33,7 @@ async function readPrepared(): Promise<ReviewedPubs | null> {
   if (process.env.NODE_ENV !== "production") return null;
   try {
     const raw = await fs.readFile(path.join(/* turbopackIgnore: true */ process.cwd(), REVIEWED_LISTINGS_FILE), "utf8");
-    const { revision, pubs } = JSON.parse(raw) as { revision: string; pubs: ReviewedPubs };
-    if (revision !== MAP_DATA_REVISION) throw new Error("prepared for another revision");
-    return pubs;
+    return decodeReviewedListings(raw, MAP_DATA_REVISION);
   } catch (error) {
     log("error", "reviewed_listings.prepared_unread", { error: error instanceof Error ? error.message : String(error) });
     return null;

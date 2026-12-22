@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 
 import { readWorkingTreeCommitSha, requireDataRevision } from "@/lib/dataRevision.mjs";
 import { reviewedVenueIds, reviewListings } from "@/lib/reviewedListingRules.server";
+import { encodeReviewedListings } from "@/lib/reviewedListings.server";
 import { REVIEWED_LISTINGS_FILE } from "@/lib/reviewedListingsFile.mjs";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 
@@ -15,7 +16,7 @@ async function main() {
   if (!Object.values(pubs).some((pub) => pub?.rows.length)) throw new Error("reviewed listings: no reviewed price was found");
   const revision = requireDataRevision(process.env, { workingTreeSha: readWorkingTreeCommitSha() });
   await mkdir(dirname(REVIEWED_LISTINGS_FILE), { recursive: true });
-  await writeFile(REVIEWED_LISTINGS_FILE, JSON.stringify({ revision, pubs }));
+  await writeFile(REVIEWED_LISTINGS_FILE, encodeReviewedListings(revision, pubs));
 }
 
 void main();

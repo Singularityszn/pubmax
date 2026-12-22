@@ -8,6 +8,7 @@ import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import { authoritativeBundleRows, isListedMenuRow, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
+import { decodeReviewedListings, encodeReviewedListings } from "@/lib/reviewedListings.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
 it("accepts a named price on the pub's own listing with a dated receipt and no guessed volume", () => {
@@ -135,4 +136,12 @@ it("keeps each additional Haywain quote on the menu without displacing the pubâ€
   expect(authoritativeBundleRows(extra)).toEqual([]);
   expect(runtimeBundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(4);
   expect(runtimeBundlePricesForCategory(extra, "other").listed).toBeNull();
+});
+
+it("refuses prepared listing positions that changed after the build", () => {
+  const pubs = { "venue-1le6bdi": { rows: [3, 14] } };
+  const raw = encodeReviewedListings("build-1", pubs);
+  expect(decodeReviewedListings(raw, "build-1")).toEqual(pubs);
+  expect(() => decodeReviewedListings(raw.replace("14", "15"), "build-1")).toThrow("damaged");
+  expect(() => decodeReviewedListings(raw, "build-2")).toThrow("another revision");
 });
