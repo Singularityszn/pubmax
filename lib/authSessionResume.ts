@@ -24,8 +24,8 @@ import { carriesSignOutMark } from "@/lib/signOutMark";
 
 export const AUTH_RESUME_COOKIE = "pubmax_session_resume";
 
-/** Durable window: 30 days, re-extended on every sign-in, refresh and redeem. */
-export const AUTH_RESUME_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+/** 400 days, the longest life Chrome gives a cookie. Every sign-in, refresh and redeem re-extends it. */
+export const AUTH_RESUME_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 export type AuthResumeCookiePayload = {
   /** Supabase refresh token, absent once a redeem proved it dead. */
