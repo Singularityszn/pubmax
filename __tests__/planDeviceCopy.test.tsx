@@ -88,7 +88,11 @@ it.each(["signs out", "is another account", "is a visitor after a guest seat"])(
   if (then === "signs out") { releaseDeviceAccountOwner(localStorage, sessionStorage); Object.assign(session, { state: "signed-out", owner: null }); }
   else { bindDeviceAccountOwner("user-b", localStorage, sessionStorage); Object.assign(session, { state: "authenticated", owner: "user-b" }); }
   expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
-  expect(localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+  const left = localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY);
+  // A guest who signs in reads that the check-in did not go out. The row names no pub.
+  if (then.endsWith("guest seat")) expect(JSON.parse(left!)).toMatchObject([{ owner: "user-b", status: "lost", venueName: "" }]);
+  else expect(left).toBeNull();
+  expect(left ?? "").not.toMatch(/The Harp|venue-/);
   await openWithoutSignal();
   expect(host.textContent).toBe("preview");
 });

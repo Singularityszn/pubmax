@@ -26,8 +26,8 @@ import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
-import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
-import { planCopyOwner } from "@/lib/planCopyOwner";
+import { readPlanMemberResult, useAccountScopedState } from "@/components/plan/usePlanMemberRead";
+import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import { planCopyMystery, savePlanCopyActions, type PlanCopy } from "@/lib/planDeviceCopy";
 import { formatPlanStartLabel, planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -53,6 +53,7 @@ import {
   nightCrawlHandoffTarget,
   nightCrawlHero,
   nightCrawlIdempotencyScope,
+  nightCrawlLostNote,
   nightCrawlNextStop,
   nightCrawlStack,
   reconcileNightCrawlAction,
@@ -70,6 +71,7 @@ import {
   flushPlanMutationOutbox,
   hasPendingPlanMutation,
   listPlanMutationOutbox,
+  resultFromEntry,
   subscribePlanMutationOutbox,
   takeRefusedPlanMutations,
   type PlanMutationFlushResult,
@@ -109,7 +111,9 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const plan = memberPlan ?? emptyState;
   const [optimistic, setOptimistic] = useState<Record<number, NightCrawlActionType>>({});
   const [busy, setBusy] = useState<NightCrawlActionType | null>(null);
-  const [note, setNote] = useState<{ text: string; tone: NoteTone } | null>(null);
+  const [note, setNote] = useState<{ text: string; tone: NoteTone } | { lost: NightCrawlActionType; mayRepeat: boolean; tone: "rejected" } | null>(null);
+  /** The held taps that this screen shows, with the account that made each one. */
+  const shown = useRef(new Map<string, { tap: PlanMutationFlushResult; by: string | null }>());
   const [isMobile, setIsMobile] = useState(false);
   const [activeNow, setActiveNow] = useState(false);
   const [open, setOpen] = useState(false);
@@ -293,6 +297,49 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     [handOffConfirmedStop, planId, setPlan],
   );
 
+  // The app removed these taps. Another tab may have sent one, or its answer was
+  // cut, so the server's own log decides before the screen says anything.
+  const settleLost = useCallback(async (taps: readonly PlanMutationFlushResult[]) => {
+    const answer = await readPlanMemberResult(planId, "refresh");
+    const body = answer.state === "received" ? answer.body as Partial<PlanState> | null : null;
+    const live = !isPlanPreviewProjection(body) && Array.isArray(body?.stops) ? body as PlanState : null;
+    if (live) setPlan(live);
+    const settled = taps.filter((tap) => !hasPendingPlanMutation(planId, tap.entryId)).map((tap) => {
+      const sent = live?.actions?.some((action) => action.type === tap.type && action.stopPosition === tap.stopPosition);
+      return sent ? { ...tap, outcome: "confirmed" as const } : tap;
+    });
+    applyActivePlanFlushRollbacks(settled);
+    setOptimistic((previous) => {
+      const next = { ...previous };
+      for (const tap of settled) delete next[tap.stopPosition];
+      return next;
+    });
+    const first = settled.find((tap) => tap.outcome === "lost");
+    const mayRepeat = (readActivePlan()?.stopIndex ?? 0) <= (first?.previousCursor ?? 0);
+    const waiting = hasPendingPlanMutation(planId);
+    setNote((current) => first ? { lost: first.type, mayRepeat, tone: "rejected" } : current?.tone === "pending" && !waiting ? null : current);
+  }, [planId, setPlan]);
+
+  const followHeld = useCallback((results: readonly PlanMutationFlushResult[]) => {
+    for (const result of results) if (result.outcome !== "offline") shown.current.delete(result.entryId);
+    const here = planCopyOwner();
+    const rows = listPlanMutationOutbox(planId);
+    for (const row of rows) {
+      if (row.status !== "pending" || shown.current.has(row.id)) continue;
+      shown.current.set(row.id, { tap: resultFromEntry(row, "lost"), by: row.owner === undefined ? heldSessionAccount() : row.owner });
+    }
+    // While nobody can say who is here, the outbox shows no row of an account.
+    if (here === undefined) return;
+    const gone = [...shown.current].filter(([id]) => !rows.some((row) => row.id === id));
+    if (gone.length === 0) return;
+    for (const [id] of gone) shown.current.delete(id);
+    const mine = gone.filter(([, { by }]) => by === null || here === null || by === here).map(([, { tap }]) => tap);
+    if (mine.length > 0) return void settleLost(mine);
+    // Another account is here. It reads nothing about them.
+    setOptimistic({});
+    setNote(null);
+  }, [planId, settleLost]);
+
   // Restore pending hold marks after reload so the advanced cursor stays honest.
   // setState fires from an async callback, never the effect body, so
   // react-hooks/set-state-in-effect stays clean (same rule as AuthProvider).
@@ -323,6 +370,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       void flushPlanMutationOutbox({ planId }).then((results) => {
         applyActivePlanFlushRollbacks(results);
         for (const result of results) applyFlushResult(result);
+        followHeld(results);
       });
     };
     flush();
@@ -332,7 +380,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       window.removeEventListener("online", flush);
       unsub();
     };
-  }, [planId, showSurface, applyFlushResult]);
+  }, [planId, showSurface, applyFlushResult, followHeld]);
 
   // A refused replay waits in the outbox, wherever it ran, until this surface
   // is open to show it. Taking it clears it, so the note shows once.
@@ -341,7 +389,11 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     let active = true;
     const showRefused = () => {
       if (!active) return;
-      const refused = takeRefusedPlanMutations(planId);
+      const taken = takeRefusedPlanMutations(planId);
+      for (const result of taken) shown.current.delete(result.entryId);
+      const lost = taken.filter((result) => result.outcome === "lost");
+      if (lost.length > 0) void settleLost(lost);
+      const refused = taken.filter((result) => result.outcome !== "lost");
       const latest = refused.at(-1);
       if (!latest) return;
       setOptimistic((previous) => {
@@ -361,7 +413,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
       active = false;
       unsub();
     };
-  }, [planId, showSurface]);
+  }, [planId, showSurface, settleLost]);
 
   // Refresh on capability changes even while the Crawl overlay is closed. A final
   // action may have confirmed through the site-wide outbox on another route;
@@ -662,7 +714,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
 
                 {note ? (
                   <p className="nightCrawl__note" data-tone={note.tone} role="status" aria-live="polite">
-                    {note.text}
+                    {"text" in note ? note.text : nightCrawlLostNote(note.lost, note.mayRepeat && canUpdatePlan)}
                   </p>
                 ) : null}
               </div>

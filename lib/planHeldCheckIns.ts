@@ -32,7 +32,8 @@ export type PlanMutationOutboxEntry = {
   createdAt: number;
   attempts: number;
   lastAttemptAt?: number;
-  status: "pending" | "conflict" | "forbidden" | "rejected";
+  /** Lost: the app removed the tap before the server had it. The row names no pub, and night mode shows it once. */
+  status: "pending" | "conflict" | "forbidden" | "rejected" | "lost";
   lastHttpStatus?: number;
   retryAt?: number;
   /** The replay was refused because the route changed after the tap. */
@@ -81,6 +82,22 @@ export function writeHeldCheckIns(local: CheckInStorage | null, rows: readonly P
   } catch {
     return false;
   }
+}
+
+/** What stays of a tap that nobody sends any more, for the person who is here now. */
+export function lostCheckIn(row: PlanMutationOutboxEntry, owner: string | null): PlanMutationOutboxEntry {
+  const { type, stopPosition, memberToken } = row.body;
+  return { ...row, owner, status: "lost", venueName: "", fingerprint: "", retryAt: undefined, body: { type, stopPosition, memberToken } };
+}
+
+/** A guest's check-in is not sent for the account that signs in. That person reads that it did not go out. */
+export function loseGuestCheckIns(local: CheckInStorage | null, userId: string): void {
+  const rows = readHeldCheckIns(local);
+  if (!rows.some((row) => row.owner === null)) return;
+  const own = rows.filter((row) => row.owner !== null);
+  const lost = rows.filter((row) => row.owner === null && !own.some((other) => other.id === row.id));
+  if (!writeHeldCheckIns(local, [...own, ...lost.map((row) => lostCheckIn(row, userId))])) return;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
 }
 
 /** Drops every row that fails `keep`, and every row that names no owner. */

@@ -152,6 +152,23 @@ describe("planMutationOutbox", () => {
     expect(hasPendingPlanMutation("plan-1")).toBe(true);
   });
 
+  it("does not take the login page of a pub's Wi-Fi for the server's answer", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("<html>Sign in to the Wi-Fi</html>", { status: 200 }));
+    const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
+    try {
+      await enqueueNightCrawlAction({ planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1 });
+      expect((await flushPlanMutationOutbox())[0]?.outcome).toBe("offline");
+      expect(hasPendingPlanMutation("plan-1")).toBe(true);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(listPlanMutationOutbox()).toEqual([]);
+    } finally {
+      unsubscribe();
+      vi.useRealTimers();
+    }
+  });
+
   it.each([408, 425, 429].flatMap((status) => ["seconds", "date"].map((format) => ({ status, format }))))("automatically retries $status after Retry-After in $format form", async ({ status, format }) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-20T09:00:00Z"));
