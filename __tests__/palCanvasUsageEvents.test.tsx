@@ -54,8 +54,7 @@ vi.mock("@/components/map/canvas/buildScene", async (original) => ({
   assembleSceneDeferred: () => {},
 }));
 vi.mock("maplibre-gl", () => ({
-  addProtocol: vi.fn(),
-  setWorkerUrl: () => {},
+  addProtocol: () => {}, setWorkerUrl: () => {},
   NavigationControl: class {},
   Map: class {
     removed = false;
