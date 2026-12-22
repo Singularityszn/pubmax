@@ -2293,7 +2293,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     } catch {
       // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
-    let basemapDrawn = false;
     const markBasemapDrawn = () => {
       if (
         !streetsInViewDrawn({
@@ -2307,8 +2306,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       map.off("render", markBasemapDrawn);
       removeOpeningStreets(map);
       markPubmaxTiming(BASEMAP_DRAWN_EVENT);
-      basemapDrawn = true;
-      deferredTransitHandler?.();
     };
     map.on("render", markBasemapDrawn);
     // The moment the venue rows are paintable: the pubs GeoJSON has been
@@ -2630,12 +2627,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           }
         };
         // Prefer first full idle (basemap + pins settled). Continuous tile
-        // repaint can starve `idle` on some GPUs, so the drawn streets also start
-        // the overlay. The timer is for streets that never finish: on a slow
-        // link a short one put 126 KB of lines in front of them.
+        // repaint can starve `idle` on some GPUs — fall back after 2.5s so the
+        // overlay still appears without riding the critical path.
         deferredTransitHandler = loadDeferredTransit;
         map.on("idle", loadDeferredTransit);
-        transitFallbackTimer = window.setTimeout(loadDeferredTransit, basemapDrawn ? 2500 : 10_000);
+        transitFallbackTimer = window.setTimeout(loadDeferredTransit, 2500);
         deferredTransitFallbackTimer = transitFallbackTimer;
       }
 
