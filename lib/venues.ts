@@ -29,6 +29,7 @@ import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
 import { WALK_KMH } from "@/lib/routeLegs";
 import { firstHttp } from "@/lib/httpUrl";
+import { directVenueImageUrl } from "@/lib/venueImages";
 import {
   findBrand,
   haystackMatchesBrand,
@@ -699,7 +700,7 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
       ...(prices.length > sortedPrices.length ? { amenityStatus: venueAmenityStatus({ amenities, prices }) } : {}),
       website: firstHttp(...prices.map((price) => price.website)),
       bookingLink: firstHttp(...prices.map((price) => price.booking_link)),
-      imageUrl: prices.find((price) => price.image_url)?.image_url ?? "",
+      imageUrl: prices.map((price) => directVenueImageUrl(price.image_url)).find(Boolean) ?? "",
       description: prices.find((price) => price.description)?.description ?? "",
       dataQualityNotes: Array.from(dataQualityNotes),
       sourceDatasets: Array.from(sourceDatasets),
