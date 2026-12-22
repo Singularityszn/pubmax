@@ -1694,7 +1694,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [openPlanning, selectVenue],
   );
 
-  const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl });
+  const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl: syncLandedCrawlContext });
   useEffect(() => {
     const request = pendingNearMeRequest;
     if (request && !request.isCurrent()) return;

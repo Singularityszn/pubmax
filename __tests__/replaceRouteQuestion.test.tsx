@@ -1,12 +1,14 @@
 /** @vitest-environment jsdom */
 
-import { act, useState } from "react";
+import { act, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
+import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
+import { initialFilters } from "@/lib/venues";
 
 const [crawl, other] = curatedCrawls;
 const button = (name: string) => [...document.querySelectorAll("button")].find((item) => item.textContent === name);
@@ -18,7 +20,10 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
-    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds: stops, activeCrawl });
+    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({
+      builtIds: stops, activeCrawl,
+      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
+    });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
@@ -26,7 +31,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
-      <button onClick={() => setStops((held) => [...held, "added"])}>Add stop</button>
+      <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
       {replaceRouteQuestion}
     </>;
   }
@@ -80,11 +85,24 @@ it("Back closes the question alone and keeps the route, at every door", async ()
   expect(question()?.textContent).toContain("The Leeds map replaces your 3 stops.");
   expect(readEntriesAboveRoot(window.history.state)).toBe(2);
   await answer(() => window.history.back());
-  expect(window.history.state).toEqual(entry);
+  expect(window.history.state).toMatchObject(entry);
   expect(mapHears).not.toHaveBeenCalled();
   await act(async () => button("Walk")!.click());
   await answer(() => window.history.back());
   expect(onLoad).not.toHaveBeenCalled();
+});
+
+it("a stop added just before the question, or under it, stays in the address", async () => {
+  window.history.replaceState(stampMapSurfaceHistory(null, [{ id: "planner", title: "Plan" }], ""), "", "/map");
+  const pubs = () => new URLSearchParams(window.location.search).get("pubs");
+  await press(["a", "b"], null, "Add stop");
+  await act(async () => button("Leeds")!.click());
+  await answer(() => button("Keep my route")!.click());
+  expect(pubs()).toBe("a,b,added-2");
+  await act(async () => button("Leeds")!.click());
+  await act(async () => button("Add stop")!.click());
+  await answer(() => window.history.back());
+  expect(pubs()).toBe("a,b,added-2,added-3");
 });
 
 it("the city that is already open keeps a route with no question, and opens again without one", async () => {

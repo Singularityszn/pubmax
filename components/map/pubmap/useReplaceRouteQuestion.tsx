@@ -18,13 +18,15 @@ export type ReplaceRoute = (name: string, venueIds: readonly string[], load: () 
 export type LeaveMap = (name: string | null, go: () => void) => boolean;
 
 /** A ready-made route never takes the place of a route the reader made until they say so. */
-export function useReplaceRouteQuestion({ builtIds, activeCrawl }: {
+export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
   builtIds: readonly string[];
   /** The featured crawl on the map. A stop change clears it, and the route is then the reader's own. */
   activeCrawl: CuratedCrawl | null;
+  /** Writes the map to the address. The question's own entry holds back a change made just before it, or under it. */
+  syncUrl: () => void;
 }): { replaceRoute: ReplaceRoute; leaveMap: LeaveMap; replaceRouteQuestion: ReactNode } {
   const [asked, setAsked] = useState<{ name: string; load: () => void; opener: Element | null } | null>(null);
-  const close = useCallback(() => setAsked(null), []);
+  const close = useCallback(() => { syncUrl(); setAsked(null); }, [syncUrl]);
   const answer = useQuestionEntry(asked !== null, close);
   const ownStops = activeCrawl ? 0 : builtIds.length;
   const current = useRef({ ownStops, stops: "" });
