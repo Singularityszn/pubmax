@@ -28,7 +28,7 @@ import {
   type UkBasePubListModel,
 } from "@/lib/mapVenueList";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
-import { hasDrinkListPrice } from "@/lib/mapDrinkList";
+import { basePubsWithinPintCap, hasDrinkListPrice } from "@/lib/mapDrinkList";
 import { peekPriceChip } from "@/lib/pubMap";
 import { filterVenuesByDrinkMax } from "@/lib/pourBudgetFilter";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -387,7 +387,10 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   const noCocktailPrices = input.drinkList && input.lensNoun?.toLowerCase() === "cocktail" &&
     input.lensStatus === "ready" && input.lensPrices != null &&
     !venueRows.some((row) => hasDrinkListPrice(row.price, true));
-  const baseRows = ((input.drinkList || input.lensNoun != null) && !noCocktailPrices ? [] : input.basePubs).map<MapSplitListRow>((row) => ({
+  const pintCapPence = input.drinkList && input.lensNoun == null && input.lensPrices == null ? input.maxDrinkPence ?? null : null;
+  const basePubs = pintCapPence !== null ? basePubsWithinPintCap(input.basePubs, pintCapPence)
+    : (input.drinkList || input.lensNoun != null) && !noCocktailPrices ? [] : input.basePubs;
+  const baseRows = basePubs.map<MapSplitListRow>((row) => ({
     id: row.id,
     name: row.name,
     lng: row.pub.lng,
@@ -438,7 +441,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
   }));
   const selectedRows = noCocktailPrices ? venueRows : filterVenuesByDrinkMax(pricedRows, prices, input.maxDrinkPence ?? null);
   const venues = sortMapSplitListRows(selectedRows, input.sort);
-  const orderedRows = !input.drinkList && input.lensNoun == null && input.maxDrinkPence == null
+  const orderedRows = pintCapPence !== null || (!input.drinkList && input.lensNoun == null && input.maxDrinkPence == null)
     ? sortMapSplitListRows([...venues, ...cafeRows, ...baseRows, ...restaurantRows], input.sort) : undefined;
   return {
     venues,

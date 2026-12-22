@@ -162,6 +162,19 @@ describe("which venues the list shows", () => {
     const groups = buildMapSplitListGroups(input({ venues: prices, drinkList: true, maxDrinkPence: 500 }));
     expect(groups.venues.map((row) => row.id)).toEqual(["pint"]);
   });
+  it("ranks the UK layer's pubs within a pint cap with the other pubs, and leaves them out of a Wine list", () => {
+    const base = (id: string, rankGbp: number | null, estimate?: number) => ({
+      id, name: id, priceLabel: "", rankGbp,
+      pub: { id, name: id, lng: -0.13, lat: 51.513, ...(estimate ? { estimate: { priceGbp: estimate }, mapEstimateLabel: `£${estimate}` } : {}) } as UkBasePub,
+    });
+    const basePubs = [base("at-cap", 5), base("over", 5.01), base("unpriced", null), base("estimate", null, 4.5), base("dear-estimate", null, 5.5)];
+    const venues = [venue({ id: "pint", cheapestPrice: 4.8, priceSource: "Pub menu", priceObservedAt: "2026-07-01" })];
+    const capped = buildMapSplitListGroups(input({ venues, basePubs, sort: "cheapest", drinkList: true, maxDrinkPence: 500 }));
+    expect(capped.orderedRows?.map((row) => row.id)).toEqual(["pint", "at-cap", "estimate"]);
+    expect(capped.total).toBe(3);
+    const wine = buildMapSplitListGroups(input({ venues, basePubs, lensPrices: new Map(), lensNoun: "wine", drinkList: true, maxDrinkPence: 500 }));
+    expect(wine.total).toBe(0);
+  });
   it("shows the selected Guinness price beside the map, named by its drink alone", () => {
     const lager = { ...listedRow(2.43, "2026-10-01"), pint_name: "Bud Light" };
     const guinness = { ...listedRow(3.32, "2026-10-28"), pint_name: "Guinness", pub_url: "https://www.pint-prices.com/pub/example" };
