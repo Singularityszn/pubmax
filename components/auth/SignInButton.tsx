@@ -181,18 +181,18 @@ export default function SignInButton({
     };
   }, []);
   const [error, setError] = useState<string | null>(null);
-  // A popover belongs to the account it was opened for. When a sign-in or a
-  // sign-out swaps the account under it, it is closed, so neither menu opens
-  // by itself.
-  const accountKey = user?.id ?? null;
-  const [openFor, setOpenFor] = useState<{ account: string | null } | null>(null);
-  const menuOpen = openFor !== null && openFor.account === accountKey;
+  // A popover belongs to the side it was opened on. A sign-in or sign-out
+  // closes it, so neither menu opens by itself. A switch between two accounts
+  // keeps the account menu open.
+  const signedInSide = Boolean(user);
+  const [openFor, setOpenFor] = useState<{ signedIn: boolean } | null>(null);
+  const menuOpen = openFor !== null && openFor.signedIn === signedInSide;
   const setMenuOpen = useCallback((next: boolean | ((open: boolean) => boolean)) => {
     setOpenFor((previous) => {
-      const open = previous !== null && previous.account === accountKey;
-      return (typeof next === "function" ? next(open) : next) ? { account: accountKey } : null;
+      const open = previous !== null && previous.signedIn === signedInSide;
+      return (typeof next === "function" ? next(open) : next) ? { signedIn: signedInSide } : null;
     });
-  }, [accountKey]);
+  }, [signedInSide]);
   const [phoneLogin, setPhoneLogin] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -307,8 +307,12 @@ export default function SignInButton({
     const onFocusIn = (event: FocusEvent) => {
       focusInside.current = Boolean(rootRef.current && event.target instanceof Node && rootRef.current.contains(event.target));
     };
+    // Chrome fires focusout while it removes the focused node, so the check
+    // waits: a node still connected afterwards means focus truly left.
     const onFocusOut = (event: FocusEvent) => {
-      if (!event.relatedTarget && event.target instanceof Node && event.target.isConnected) focusInside.current = false;
+      const target = event.target;
+      if (event.relatedTarget || !(target instanceof Node)) return;
+      setTimeout(() => { if (target.isConnected) focusInside.current = false; }, 0);
     };
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
@@ -323,6 +327,7 @@ export default function SignInButton({
     if (active && active !== document.body) return;
     triggerRef.current?.focus();
   }, []);
+  const accountKey = user?.id ?? null;
   useLayoutEffect(() => { restoreFocus(); }, [accountKey, restoreFocus]);
 
   const onProviderSignIn = useCallback(async (
