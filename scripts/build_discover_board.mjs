@@ -10,12 +10,13 @@ async function main() {
     workingTreeSha: readWorkingTreeCommitSha(),
   });
   const [
-    { buildAboutFigures },
+    { buildAboutPack },
     { buildHuntBundleLane },
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
     { buildDrinkBrandPlaceLanding },
     { loadLondonPintCandidates },
+    { buildGuidePack },
     { londonDayKey },
     { loadSocialAlternatives },
     { STREET_ROUND_PLACES },
@@ -29,6 +30,7 @@ async function main() {
     import("../lib/dataFreshness.ts"),
     import("../lib/drinkBrandPlaceLanding.ts"),
     import("../lib/londonPintRanking.server.ts"),
+    import("../lib/guideLinks.server.ts"),
     import("../lib/londonHour.ts"),
     import("../lib/socialAlternatives.server.ts"),
     import("../lib/streetRound.server.ts"),
@@ -48,8 +50,11 @@ async function main() {
     "utf8",
   );
 
-  const about = { revision: process.env.NEXT_PUBLIC_SW_VERSION, ...(await buildAboutFigures()) };
-  await writeFile(path.join("data", "generated", "about_figures.json"), `${JSON.stringify(about)}\n`, "utf8");
+  // Read by lib/buildPack.server.ts.
+  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack]]) {
+    const pack = { revision: process.env.NEXT_PUBLIC_SW_VERSION, pack: await build() };
+    await writeFile(path.join("data", "generated", `${name}.json`), `${JSON.stringify(pack)}\n`, "utf8");
+  }
 
   const output = path.join("public", DISCOVER_BOARD_PATH);
   const rankedOn = londonDayKey(Date.now());
