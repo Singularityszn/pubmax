@@ -21,7 +21,7 @@
     const response = await fetch(`/api/map-search?${new URLSearchParams({ opening: "1", sel: id })}`, { priority: "high" });
     const pub = response.ok ? (await response.json()).results[0] : null;
     const card = document.querySelector(".mapOpeningPub");
-    if (ended || !pub || !card) return;
+    if (ended || !pub || !card || document.querySelector(".mapDrawer")) return;
     const link = document.createElement("a");
     link.href = pub.href;
     const name = document.createElement("div");
