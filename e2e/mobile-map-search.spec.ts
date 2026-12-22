@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
 const MOBILE = { width: 390, height: 844 };
