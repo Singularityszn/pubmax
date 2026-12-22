@@ -10,7 +10,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
-import { answerOpeningSearch } from "@/lib/openingSearchAnswer.server";
+import { answerOpeningSearch, type OpeningSearchAnswer } from "@/lib/openingSearchAnswer.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -49,10 +49,10 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (url.searchParams.get("opening") === "1") {
-      const answer = url.searchParams.get("pints") === "1"
+      const { partial, ...answer }: OpeningSearchAnswer = url.searchParams.get("pints") === "1"
         ? { results: await searchOpeningMap(q) }
         : await answerOpeningSearch(q);
-      return Response.json(answer, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
+      return Response.json(answer, { headers: { "cache-control": partial ? "no-store" : SHIPPED_DATA_CACHE_CONTROL } });
     }
 
     const intent = classifyMapSearchIntent(q);
