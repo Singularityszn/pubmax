@@ -228,8 +228,11 @@ test("keeps the price neutral until the selected pub's drops answer", priceProof
     await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-pending.png");
     await expect(peek).toContainText(PRICE_PENDING_LINE);
     releaseRead();
-    await expect(peek).toContainText("£4.70", { timeout: 20_000 });
+    // One unconfirmed report stands below the pub's estimate and never takes its place (#5375).
+    await expect(sheet.locator(".venueInspector")).toContainText("A drinker logged £4.70.", { timeout: 20_000 });
     await expect(peek).not.toContainText(PRICE_PENDING_LINE);
+    await expect(peek).toContainText(/£\d+\.\d{2}/);
+    await expect(peek).not.toContainText("£4.70");
     await capturePrice(page, DROP_ONLY, DROP_ONLY_NAME, "price-settled.png");
   } finally {
     releaseRead();
@@ -542,9 +545,11 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       releaseRead();
       await renewedRead;
       if (fixture.shown === "pint") {
-        await expect(peek).toContainText("£4.70");
+        // The estimate comes back as the price. The unconfirmed report stands below it (#5375).
+        await expect(peek).toContainText("£6.50");
         await expect(peek).not.toContainText(PRICE_PENDING_LINE);
-        await expect(peek).not.toContainText("£6.50");
+        await expect(peek).not.toContainText("£4.70");
+        await expect(sheet.locator(".venueInspector")).toContainText("A drinker logged £4.70.");
       } else await expectLensEvidence();
     } finally {
       releaseRead();

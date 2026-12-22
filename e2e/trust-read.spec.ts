@@ -125,8 +125,8 @@ async function dismissFirstRunChrome(page: Page): Promise<void> {
   });
 }
 
-// The Overview's own chip. The hero price at the top of the same sheet repeats
-// the price with its trust state, so it is left out here and read on its own below.
+// The Overview's own chip. The hero price at the top of the same sheet can
+// carry a trust state too, so it is left out here and read on its own below.
 const chip = (page: Page, state: TrustState) =>
   page.locator(
     `.venueInspector [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]:not(.venueActionCard *):not([data-venue-hero-price] *)`,
@@ -172,22 +172,24 @@ for (const viewport of [
           expect(text.toLowerCase(), absence).not.toContain(absence.toLowerCase());
         }
 
-        if (viewport.name === "phone") {
-          // The peek chip a phone shows over the sheet carries the same state.
-          // Neighbouring pubs' sheets stay mounted out of view, so read the selected one.
-          const hero = page.getByRole("dialog", { name: COMMUNITY_SHEET_FIXTURE_VENUE_NAME, exact: true }).locator("[data-venue-hero-price]");
-          const peek = hero.locator(`[data-pint-trust="${state}"]`);
-          await expect(peek).toBeVisible({ timeout: 15_000 });
-          await expect(peek).toContainText("£4.50");
-          await expect(hero).not.toContainText("No price yet");
+        // The price at the top of the sheet: the peek on a phone, the action card on a desktop.
+        // Neighbouring pubs' sheets stay mounted out of view, so read the selected one.
+        const hero = viewport.name === "phone"
+          ? page.getByRole("dialog", { name: COMMUNITY_SHEET_FIXTURE_VENUE_NAME, exact: true }).locator("[data-venue-hero-price]")
+          : page.locator(".venueInspector [data-venue-hero-price]");
+        if (state === "confirmed") {
+          // A confirmed price leads, and the top of the sheet carries the same state.
+          const top = viewport.name === "phone" ? hero.locator(`[data-pint-trust="${state}"]`) : actionCardChip(page, state);
+          await expect(top).toBeVisible({ timeout: 15_000 });
+          await expect(top).toContainText("£4.50");
         } else {
-          // The action card at the top of the desktop sheet carries the same
-          // state, so the two prices on one sheet can never disagree.
-          const card = actionCardChip(page, state);
-          await expect(card).toBeVisible({ timeout: 15_000 });
-          await expect(card).toContainText("£4.50");
-          await expect(page.locator(".venueInspector .venueActionCard")).not.toContainText("No price yet");
+          // One unconfirmed report stands below the pub's estimate and never takes its place (#5375).
+          await expect(hero).toContainText(/£\d+\.\d{2}/, { timeout: 15_000 });
+          await expect(hero).not.toContainText("£4.50");
+          await expect(hero.locator(`[data-pint-trust="${state}"]`)).toHaveCount(0);
+          await expect(chip(page, state)).toContainText("A drinker logged £4.50.");
         }
+        await expect(hero).not.toContainText("No price yet");
       });
     }
   });

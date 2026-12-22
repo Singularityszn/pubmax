@@ -131,8 +131,16 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     await expectBand(page, pill, band);
   });
 
-  test("a £4.50 pint logged here is green, on the sheet and on the phone peek", async ({ page }) => {
+  // One unconfirmed report stands below the estimate without a band (#5375), so the
+  // logged price that leads, and wears its band, is one that two drinkers confirmed.
+  test("a £4.50 pint two drinkers confirmed here is green, on the sheet and on the phone peek", async ({ page }) => {
     test.setTimeout(120_000);
+    const confirmation = {
+      confirmationId: "conf-1",
+      confirmedAt: new Date(Date.now() - DAY_MS).toISOString(),
+      basis: "second_reporter",
+      confirmingDropId: "drop-2",
+    };
     const drop = {
       id: "e3f592df-0dc3-434e-a6a4-a154e5358bbc",
       venueId: VENUE_ID,
@@ -144,26 +152,34 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
       provenance: "contributor",
       status: "visible",
       visibility: "public",
-      createdAt: new Date(Date.now() - 4 * DAY_MS).toISOString(),
+      createdAt: new Date(Date.now() - 2 * DAY_MS).toISOString(),
       pintPhotoUrl: null,
       venuePhotoUrl: null,
       venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
       venueMapUrl: `/map?sel=${VENUE_ID}`,
+      confirmation,
     };
+    const drops = [drop, {
+      ...drop,
+      id: "drop-2",
+      handle: "second_drinker",
+      authorityKey: "account-second",
+      createdAt: new Date(Date.now() - 3 * DAY_MS).toISOString(),
+    }];
     await page.route("**/api/pint-drops**", (route) => {
       const venueId = new URL(route.request().url()).searchParams.get("venueId");
-      const drops = venueId && venueId !== VENUE_ID ? [] : [drop];
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ drops }) });
+      const body = venueId && venueId !== VENUE_ID ? [] : drops;
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ drops: body }) });
     });
     const response = await page.goto(`/map?sel=${VENUE_ID}`);
     expect(response?.status()).toBe(200);
 
     await page.locator(".venueInspector summary", { hasText: "Price details" }).first().click();
-    const chip = page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]:not([data-venue-hero-price] *)`);
+    const chip = page.locator(`.venueInspector [data-pint-trust="confirmed"][data-venue-id="${VENUE_ID}"]:not([data-venue-hero-price] *)`);
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expectBand(page, chip.locator(".priceBadge"), "cheap");
 
-    const peek = page.locator('[data-venue-hero-price] [data-pint-trust="logged-once"] .priceBadge');
+    const peek = page.locator('[data-venue-hero-price] [data-pint-trust="confirmed"] .priceBadge');
     await expect(peek).toBeVisible({ timeout: 15_000 });
     await expect(peek).toHaveText("£4.50");
     await expectBand(page, peek, "cheap");
