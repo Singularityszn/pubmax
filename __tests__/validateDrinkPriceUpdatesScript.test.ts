@@ -510,8 +510,7 @@ afterEach(() => {
 describe("validate-data.mjs full run", () => {
   it("passes a clean scratch tree with no drink_price_updates files present", () => {
     const scriptsDir = setupScratch({});
-    // The scratch tree holds the committed packs, not rebuilt ones.
-    const { code, stdout } = runValidate(scriptsDir, { PUBMAX_VERIFY_COMMITTED_DATA: "1" });
+    const { code, stdout } = runValidate(scriptsDir);
     expect(code).toBe(0);
     expect(stdout).toContain("SKIP public/data/drink_price_updates/: no .json files present");
     expect(stdout).toContain("PASS public/data/venues_slim.json");
