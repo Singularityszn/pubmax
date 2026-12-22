@@ -90,7 +90,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
     if (viewport.name === "phone") {
       refuse = true;
-      await page.getByRole("button", { name: "Search the map" }).click();
+      await page.getByRole("button", { name: /search/i }).first().click();
     }
     const failed = page.locator(".lazyPanelFailed");
     await expect(failed).toBeVisible();

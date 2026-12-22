@@ -114,6 +114,10 @@
     if (first) first.click();
     else queryChanged();
   });
+  // `required` stops an empty Enter from reloading the map before this file is here.
+  document.addEventListener("invalid", (event) => {
+    if (event.target === part("input")) event.preventDefault();
+  }, true);
   // Text typed before this file arrived has not been searched yet.
   if (part("input")?.value) queryChanged();
 })();

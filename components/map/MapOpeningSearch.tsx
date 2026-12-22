@@ -36,6 +36,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
               <input
                 type="search"
                 name="q"
+                required
                 className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
                 aria-label="Search pubs"
                 placeholder="Pub, area or beer"
