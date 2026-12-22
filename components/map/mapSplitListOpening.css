@@ -38,8 +38,10 @@
   display: none;
 }
 
-@media (min-width: 1024px) {
-  body:has(:is(.mapSkeleton, .mapLoading)):not(:has(.mapSplitList)) .mapOpeningList {
+/* Only while the live list is on its way: never without scripts, and never
+   beside the notice that the map could not load. */
+@media (min-width: 1024px) and (scripting: enabled) {
+  body:has(:is(.mapSkeleton, .mapLoading)):not(:has(.mapSplitList, .fairPintCard[role="alert"])) .mapOpeningList {
     position: fixed;
     /* Over the loading paper (.mapSkeleton is 20), under the early search. */
     z-index: 21;
@@ -56,7 +58,7 @@
   }
 
   /* The loading line centres on the map lane, where the live frame puts it. */
-  body:has(.mapOpeningList) .mapSkeleton {
+  body:has(.mapOpeningList):not(:has(.fairPintCard[role="alert"])) .mapSkeleton {
     left: var(--desktop-split-list-width);
   }
 }
