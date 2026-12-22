@@ -16,6 +16,7 @@ import type { Venue } from "@/lib/venues";
 import { LONG_JUMP_CURVE, easeOutCubic } from "./easing";
 import { createCameraIntentCoordinator, nextCameraRequestToken, type CameraIntentKind, type CameraIntentOwner } from "@/lib/cameraIntent";
 import { mapArrivalBearingPlan } from "@/lib/mapArrivalBearing";
+import { drawnInSoftware } from "./webgl";
 import { cameraIntentBlocked, type GestureCameraState } from "@/lib/mapGestureGuard";
 import type { MapCameraFocus } from "@/lib/mapCameraFocus";
 import { SHEET_SNAP_ORDER, mobileSelectCameraOffset, sheetTopReserveY, sheetTranslateY } from "@/lib/sheetSnap";
@@ -566,6 +567,7 @@ export function useMapCamera(refs: CameraRefs) {
     const plan = mapArrivalBearingPlan({
       currentBearing: map.getBearing(),
       reducedMotion: reducedRef.current,
+      softwareDrawn: drawnInSoftware(map),
       deepLinkedVenue,
     });
     if (!plan) return;

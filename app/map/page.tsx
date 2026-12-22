@@ -3,6 +3,7 @@ import MapEngineBoot from "@/components/map/MapEngineBoot";
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
 import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
+import { MapSplitListOpeningHead } from "@/components/map/MapSplitListOpening";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
@@ -69,6 +70,7 @@ export default async function MapPage() {
         src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`}
         strategy="afterInteractive"
       />
+      <div className="mapOpeningList"><MapSplitListOpeningHead /></div>
       <MapOpeningSearch summary={summary} version={mapWarmVersion} venues={openingLayers.earlyVenues} />
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}

@@ -168,37 +168,6 @@
   }
 }
 
-.mapSplitListHead {
-  flex: 0 0 auto;
-  display: grid;
-  gap: 12px;
-  padding: 16px 18px 15px;
-  background: linear-gradient(180deg, var(--panel-raised) 0%, var(--panel) 100%);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
-}
-
-.mapSplitListHeadline {
-  display: grid;
-  gap: 4px;
-}
-
-.mapSplitListTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.55rem, 2vw, 1.9rem);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.mapSplitListCount {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
 .mapSplitListControls {
   display: flex;
   flex-wrap: wrap;

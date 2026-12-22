@@ -18,7 +18,7 @@ import "./map/mapCameraControls.css";
 import * as maplibregl from "maplibre-gl";
 
 import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
-import { followMapPixelRatio, mapPixelRatio, probeWebGl2 } from "@/components/map/canvas/webgl";
+import { followMapPixelRatio, mapPixelRatio, noteMapRenderer, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
 import { legRouteForCurrentLeg, readLegRouteOnMap, subscribeLegRouteOnMap } from "@/lib/legRouteOnMap";
@@ -1708,6 +1708,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       };
       const adopted = adoptBootMap(options);
       map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
+      noteMapRenderer(map);
       if (style.release) {
         map.once("style.load", style.release);
         map.once("remove", style.release);

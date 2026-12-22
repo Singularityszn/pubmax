@@ -11,11 +11,28 @@
       position: fixed;
       z-index: 25;
       inset-block-start: var(--mobile-map-top);
-      inset-inline: 12px 176px;
-      min-height: var(--mobile-map-bar-h);
+      inset-inline: 12px 152px;
+      min-height: 44px;
       display: inline-flex;
+      gap: 10px;
+      padding: 0 8px 0 16px;
+      border-color: var(--glass-edge);
+      background: var(--glass-fill);
+      box-shadow: var(--glass-shadow);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+      color: var(--color-text-muted);
+      font-size: var(--text-base);
+      font-weight: 400;
+      letter-spacing: normal;
     }
   }
+}
+
+.mapOpeningSearchTrigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (min-width: 641px) {

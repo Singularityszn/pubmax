@@ -1,0 +1,62 @@
+/* The head of the list beside the map (mapSplitList.css), and the still column
+   the /map document paints in its place until the app mounts the live one. The
+   document holds the same heading at the same size and place, so a wide screen
+   opens on its final layout. */
+
+.mapSplitListHead {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px 15px;
+  background: linear-gradient(180deg, var(--panel-raised) 0%, var(--panel) 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.mapSplitListHeadline {
+  display: grid;
+  gap: 4px;
+}
+
+.mapSplitListTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.mapSplitListCount {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.mapOpeningList {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  body:has(:is(.mapSkeleton, .mapLoading)):not(:has(.mapSplitList)) .mapOpeningList {
+    position: fixed;
+    /* Over the loading paper (.mapSkeleton is 20), under the early search. */
+    z-index: 21;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: block;
+    box-sizing: border-box;
+    width: var(--desktop-split-list-width);
+    /* The live column starts under the site nav (desktopMapShell.css). */
+    padding-top: 64px;
+    border-right: 1px solid var(--line-soft);
+    background: var(--color-surface);
+    color: var(--ink);
+  }
+
+  /* The loading line centres on the map lane, where the live frame puts it. */
+  body:has(.mapOpeningList) .mapSkeleton {
+    left: var(--desktop-split-list-width);
+  }
+}

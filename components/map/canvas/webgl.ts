@@ -23,6 +23,26 @@ export function probeWebGl2(): { hasContext: boolean; status: string } {
   }
 }
 
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+type CanvasMap = { getCanvas(): HTMLCanvasElement };
+
+const softwareMaps = new WeakSet<CanvasMap>();
+
+/**
+ * Note a new map that the processor, not a graphics card, draws. The question
+ * waits for every draw already sent, so it is asked once, before the first one.
+ */
+export function noteMapRenderer(map: CanvasMap): void {
+  const gl = map.getCanvas().getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  if (gl && info && SOFTWARE_RENDERER.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) softwareMaps.add(map);
+}
+
+export function drawnInSoftware(map: CanvasMap): boolean {
+  return softwareMaps.has(map);
+}
+
 /**
  * The most canvas pixels the map draws for each CSS pixel.
  *
