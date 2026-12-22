@@ -14,10 +14,12 @@ import { withinWait } from "./withinWait";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
+import { LedgerLiveProvider, LedgerReadAloud } from "@/components/ledger/LedgerLive";
+import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import VenueImage from "@/components/media/VenueImage";
 import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
+import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
@@ -71,15 +73,15 @@ import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
-import BarTabSection from "./BarTabSection";
+import AddToThisPub from "./AddToThisPub";
 import BoardSection from "./BoardSection";
+import LinkedDetails from "./LinkedDetails";
+import NoiseNote from "./NoiseNote";
 import PriceRecordSection from "./PriceRecordSection";
 import SearchPageLinks from "./SearchPageLinks";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
-import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
-import PubPriceAction from "./PubPriceAction";
-import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
@@ -123,7 +125,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <PendingLink className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href}>
+    <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
       Start a crawl
     </PendingLink>
   );
@@ -276,7 +278,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
               <PubVisitProvider venueId={pub.id} venueName={pub.name}>
                 <PubPageActions key={pub.id} pub={{
                   id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
-                }} shownPriceGbp={observedPint(shown, priceGbp)} />
+                }} logHref={venuePriceContributionUrl(pub.id)} shownPriceGbp={observedPint(shown, priceGbp)} />
               </PubVisitProvider>
             )}
             {priceLink ? (
@@ -526,15 +528,35 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   return renderPub(venue);
 }
 
+function MoreActions({ venue }: { venue: Venue }) {
+  const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
+  const shortlistArea = shortlistAreaForVenue(venue);
+  const actions = (
+    <div className="pubPage__actions pubPage__actions--details">
+      <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
+      <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
+      {shortlistArea ? (
+        <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
+          Vote with mates
+        </PendingLink>
+      ) : null}
+      {venue.website ? (
+        <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
+      ) : null}
+      <LedgerReadAloud intro={[`The Ledger for ${venue.name}, ${venueAreaLabel(venue)}.`, venue.curation.heritageNote ?? ""]} />
+      <ShareWithFamilyButton venueName={venue.name} url={`${pageUrl}#ledger`} label="Share this ledger" />
+    </div>
+  );
+  return isPubVenueKind(venue.kind) ? <LinkedDetails className="pubPage__group" summary="More actions">{actions}</LinkedDetails> : actions;
+}
+
 async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
-  const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const nearby = nearbyPubs(venue);
   const priced = pricedNearbyPubs(venue, nearby);
   const [listed, record, nearest, finished, finishedNearby] = await Promise.all([
     getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced),
   ]);
-  const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) =>
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
@@ -546,13 +568,10 @@ async function renderPub(venue: Venue) {
   const hours = venue.openingHours;
   const story = venueStory(venue);
   const priceRecord = <PriceRecordSection venue={priceVenue} bundle={bundle} publishedPrice={publishedPrice} />;
-  const barTab = <BarTabSection venueId={venue.id} venueName={venue.name} />;
   const isPub = isPubVenueKind(venue.kind);
   const mapHref = venueMapUrl(venue.id);
 
-  const logHref = `${mapHref}&log=1` as Route;
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
-
   return (
     <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null} venueName={venue.name}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
@@ -572,8 +591,8 @@ async function renderPub(venue: Venue) {
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
-              }} listsCheaper={nearest.length > 0} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
-              {priceLink || venue.menuUrl || band || listed || venue.address ? (
+              }} listsCheaper={nearest.length > 0} logHref={venuePriceContributionUrl(venue.id)} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
+              {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
                   {venue.menuUrl ? (
@@ -586,6 +605,9 @@ async function renderPub(venue: Venue) {
                     <li>
                       <a href={listed.url} target="_blank" rel="noopener noreferrer">Grade {listed.grade} listed</a>
                     </li>
+                  ) : null}
+                  {isPub ? (
+                    <li><a data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a></li>
                   ) : null}
                   {venue.address ? <li>{venue.address}</li> : null}
                 </ul>
@@ -620,33 +642,14 @@ async function renderPub(venue: Venue) {
         />
 
         <PubPageSaveReturn venueId={venue.id} kind={venue.kind}>
-          <div className="pubPage__actions pubPage__actions--details">
-            {isPub ? (
-              <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
-            ) : null}
-            {venue.bookingLink ? (
-              <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+          {venue.bookingLink ? (
+            <div className="pubPage__actions">
+              <a className="pubPage__action" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
                 Book a table
               </a>
-            ) : null}
-            {isPub ? (
-              <PubPriceAction secondary>
-                <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
-                  {LOG_WHAT_YOU_PAID_LABEL}
-                </Link>
-              </PubPriceAction>
-            ) : null}
-            <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
-            {shortlistArea ? (
-              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
-                Vote with mates
-              </PendingLink>
-            ) : null}
-            {venue.website ? (
-              <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
-            ) : null}
-            <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
-          </div>
+            </div>
+          ) : null}
+          <MoreActions venue={venue} />
         </PubPageSaveReturn>
 
         <PubPriceSections venueId={venue.id} record={record} />
@@ -690,11 +693,14 @@ async function renderPub(venue: Venue) {
           </section>
         ) : null}
 
-        {barTab}
-        {isPubVenueKind(venue.kind) ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
-        <section className="pubPage__section" aria-label="Regular nights">
-          <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
-        </section>
+        <AddToThisPub venueId={venue.id} venueName={venue.name}>
+          {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
+          <section className="pubPage__section" aria-label="Regular nights">
+            <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
+          </section>
+          {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
+          <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
+        </AddToThisPub>
       </div>
     </main></PubVisitProvider></LedgerLiveProvider>
   );

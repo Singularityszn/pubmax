@@ -1,7 +1,4 @@
-import { freshestCommunityPrice, type CommunityPrice } from "@/lib/communityPrice";
-import { isRecentReport } from "@/lib/priceAskWindow";
-import { LANDING_RECEIPT_LABEL } from "@/lib/landingHero";
-import type { CrawlMode, SummaryDrop } from "@/lib/venues";
+import type { CrawlMode } from "@/lib/venues";
 
 const ADD_TO_PLAN_LABEL = "Add to plan";
 const IN_PLAN_LABEL = "In plan";
@@ -35,24 +32,4 @@ export function phoneVenuePlanDoor(input: {
     return { kind: "crawl", label: inCrawl ? IN_PLAN_LABEL : ADD_TO_PLAN_LABEL, inCrawl };
   }
   return input.canAcceptStop1 ? { kind: "stop-1", label: ADD_TO_PLAN_LABEL } : null;
-}
-
-export const LOG_WHAT_YOU_PAID_LABEL = LANDING_RECEIPT_LABEL;
-
-export function hasFreshDrinkerPrice(
-  input: {
-    drops: readonly Pick<SummaryDrop, "createdAt" | "priceGbp" | "provenance">[] | undefined;
-    communityPrices: readonly CommunityPrice[] | undefined;
-  },
-  now: number = Date.now(),
-): boolean {
-  const freshDrop = input.drops?.some((drop) => {
-    const submittedAt = Date.parse(drop.createdAt);
-    return drop.provenance !== "demo"
-      && typeof drop.priceGbp === "number" && Number.isFinite(drop.priceGbp) && drop.priceGbp > 0
-      && submittedAt <= now && isRecentReport({ submittedAt }, now);
-  });
-  if (freshDrop) return true;
-  const price = freshestCommunityPrice(input.communityPrices);
-  return price !== null && price.submittedAt <= now && isRecentReport(price, now);
 }

@@ -367,6 +367,7 @@ test.describe("first ten ranking", () => {
     const identity = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/identity/handle/current" && response.ok());
     await page.goto("/pubs/venue-7qifhm");
     await identity;
+    await page.locator("summary", { hasText: "More actions" }).click();
     await expect(async () => {
       await page.getByRole("button", { name: "Rank it" }).click();
       await expect(dialog(page)).toBeVisible({ timeout: 1_000 });

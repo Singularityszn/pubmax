@@ -61,6 +61,7 @@ test("pub entry limits selection to three and explains separate budgets at each 
   host = await seedRealPlanHost(page);
   await completeRealPlanHostOnboarding(page);
   await page.goto(`/pubs/${options[0].venueId}`);
+  await page.locator("summary", { hasText: "More actions" }).click();
   await page.getByRole("link", { name: "Vote with mates" }).click();
   await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();
   await page.getByLabel("Maximum per pint").fill("6");
