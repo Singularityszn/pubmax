@@ -1,3 +1,4 @@
+import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { LONDON_NIGHT_AREA_SLUGS, type LondonNightAreaSlug, type NightAreaSlug } from "@/lib/nightAreas";
 
 // [lat, lng] centroids per LONDON night area: the established set the scheduled
@@ -31,4 +32,9 @@ export const LONDON_NIGHT_AREA_COORDS: Record<LondonNightAreaSlug, readonly [num
 export function coordsForNightArea(slug: NightAreaSlug): [number, number] | null {
   if (!LONDON_NIGHT_AREA_SLUGS.includes(slug as LondonNightAreaSlug)) return null;
   return [...LONDON_NIGHT_AREA_COORDS[slug as LondonNightAreaSlug]];
+}
+
+/** The snapshot holds London only, so a map whose middle is anywhere else has no weather to show. */
+export function londonWeatherCovers(lat: number, lng: number): boolean {
+  return pointInCityBounds(lat, lng, CITIES.london);
 }

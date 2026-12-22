@@ -90,6 +90,7 @@ SAVED_ONLY_ARIA_LABEL,
 SAVED_ONLY_EMPTY_NOTE,
 } from "@/lib/savedOnlyFilter";
 import { useTonightLaneCue } from "@/components/map/usePersonaTonight";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import { findPersonaByIdAsync, personaHighlightsPubs, loadPersonaDrinksModule } from "@/lib/personaDrinks.async";
 import type { PersonaDrink } from "@/lib/personaDrinks";
@@ -1985,7 +1986,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // persona is active so the card can render. Conditions cross-link: personas
   // whose category fits tonight sort first (useTonightLaneCue reuses the
   // shared /api/tonight-conditions verdict, no duplicated weather rules).
-  const tonightLaneCue = useTonightLaneCue(isLondon);
+  const tonightLaneCue = useTonightLaneCue(isLondon && londonWeatherCovers(mapViewport.center[1], mapViewport.center[0]));
   const personaTonightCategory = tonightLaneCue.category;
 
   const selectPersona = useCallback((persona: PersonaDrink | null) => {
