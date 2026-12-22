@@ -7,10 +7,12 @@ import { socialLazy } from "@/app/social/SocialLazy";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import ReelsPending from "@/components/social/ReelsPending";
+import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import type { SocialPostDTO } from "@/lib/socialPosts";
+import "@/app/social/social.css";
 
 const SocialPostCard = socialLazy(
   () => import("@/components/social/SocialPostCard"),
@@ -65,7 +67,7 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
   if (state === "error") return (
     <div role="alert">
       <p>We couldn&rsquo;t load this post.</p>
-      <button type="button" onClick={() => { setState("loading"); setAttempt((value) => value + 1); }}>Try again</button>
+      <Button type="button" variant="secondary" onClick={() => { setState("loading"); setAttempt((value) => value + 1); }}>Try again</Button>
     </div>
   );
   return <p role="status">Loading post…</p>;
