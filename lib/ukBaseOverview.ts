@@ -111,3 +111,22 @@ export function loadUkBaseOverview(): Promise<UkBaseOverviewPoint[] | null> {
   }
   return overviewPromise;
 }
+
+const NOTHING_DRAWN: readonly UkBaseOverviewPoint[] = [];
+let drawn = NOTHING_DRAWN;
+const drawnListeners = new Set<() => void>();
+
+/** The map says which points it draws, so a list beside it needs no read of its own. */
+export function publishDrawnUkBaseOverview(points: readonly UkBaseOverviewPoint[] | null): void {
+  drawn = points ?? NOTHING_DRAWN;
+  for (const listener of drawnListeners) listener();
+}
+
+export function drawnUkBaseOverview(): readonly UkBaseOverviewPoint[] {
+  return drawn;
+}
+
+export function subscribeDrawnUkBaseOverview(listener: () => void): () => void {
+  drawnListeners.add(listener);
+  return () => { drawnListeners.delete(listener); };
+}

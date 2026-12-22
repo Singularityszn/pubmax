@@ -6,6 +6,7 @@ import type * as maplibregl from "maplibre-gl";
 import { UK_BASE_OVERVIEW_SOURCE } from "@/components/map/canvas/ukBaseOverviewLayers";
 import {
   loadUkBaseOverview,
+  publishDrawnUkBaseOverview,
   ukBaseOverviewToGeoJSON,
   ukBaseOverviewWithin,
   type UkBaseOverviewPoint,
@@ -63,6 +64,11 @@ export function useUkBaseOverview({
     () => (points && !suspended ? ukBaseOverviewWithin(points, maxPintGbp) : null),
     [maxPintGbp, points, suspended],
   );
+
+  useEffect(() => {
+    publishDrawnUkBaseOverview(drawn);
+    return () => publishDrawnUkBaseOverview(null);
+  }, [drawn]);
 
   useEffect(() => {
     const data = drawn ? ukBaseOverviewToGeoJSON(drawn) : EMPTY;

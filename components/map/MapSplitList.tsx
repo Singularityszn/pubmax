@@ -17,6 +17,7 @@ import type { CoffeePilotListRow } from "@/lib/coffeePilot";
 
 import PriceBadge from "@/components/PriceBadge";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
+import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/lib/venueSignal";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import {
   type MapSplitListRow,
   type MapSplitListSort,
 } from "@/lib/mapSplitList";
+import { mapPriceAreasStatus, type MapPriceArea } from "@/lib/mapPriceAreas";
 import { MAP_SPLIT_LIST_ID } from "@/lib/mapSplitListFocus";
 import {
   VENUE_LIST_READ_FAILED,
@@ -293,6 +295,7 @@ export default function MapSplitList({
   onSelectVenue,
   onSelectUkBasePub,
   onPrefetchVenue,
+  onSelectPriceArea,
   sidebarFeatures,
 }: {
   cityName: string;
@@ -334,6 +337,8 @@ export default function MapSplitList({
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
   onPrefetchVenue: (id: string) => void;
+  /** Zooms the map to an area. Without it a zoomed-out list gives zoom guidance alone. */
+  onSelectPriceArea?: (area: MapPriceArea) => void;
   sidebarFeatures?: ReactNode;
 }) {
   const [sort, setSort] = useState<MapSplitListSort>("nearest");
@@ -583,7 +588,8 @@ export default function MapSplitList({
   );
   const total = groups.total;
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
-  const status = listStatusLine(total, emptyState, shownView !== null, order);
+  const areas = useMapPriceAreas(map, emptyState === "zoom" && onSelectPriceArea !== undefined);
+  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : listStatusLine(total, emptyState, shownView !== null, order);
 
   const renderGroup = (group: MapSplitListRow["group"] | "all", rows: MapSplitListRow[]) =>
     rows.length === 0 ? null : (
@@ -685,7 +691,7 @@ export default function MapSplitList({
           onPointerEnter={() => setPointerOnControls(true)}
           onPointerLeave={() => setPointerOnControls(false)}
         >
-          {drinkList && lensPrices !== null ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
+          {(drinkList && lensPrices !== null) || emptyState === "zoom" ? null : <div className="mapSplitListSort" role="group" aria-label="Sort the list">
             <button
               type="button"
               className="mapSplitListSortChip"
@@ -725,9 +731,9 @@ export default function MapSplitList({
       {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
-        {lensPrices === null ? <CheaperNowList venues={filteredVenues} signals={venueSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
+        {lensPrices === null && emptyState !== "zoom" ? <CheaperNowList venues={filteredVenues} signals={venueSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
         {total === 0 ? (
-          emptyState === "awaiting" || emptyState === "zoom" ? null : emptyState === "failed" ? (
+          emptyState === "zoom" ? (onSelectPriceArea && areas.length > 0 ? <MapPriceAreas areas={areas} onSelect={onSelectPriceArea} /> : null) : emptyState === "awaiting" ? null : emptyState === "failed" ? (
             readFailed(VENUE_LIST_READ_FAILED.line)
           ) : (
             <p className="mapSplitListEmpty">
