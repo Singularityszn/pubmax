@@ -5,7 +5,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubOffers } from "@/components/offers/OfferWindow";
+import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
 
@@ -234,8 +235,9 @@ function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, 
 }
 
 function PubDeals({ venueId }: { venueId: string }) {
-  if (!publishedOffers.some((offer) => offer.venueId === venueId)) return null;
-  return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
+  const pub = publishedOffers.find((offer) => offer.venueId === venueId);
+  if (!pub) return null;
+  return <Suspense fallback={null}><PubOffers key={venueId} pub={pub} branch={untimedBranchOffers(venueId)} /></Suspense>;
 }
 
 async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>) {
@@ -568,6 +570,7 @@ async function renderPub(venue: Venue) {
           width={960}
           height={540}
           sizes="(max-width: 700px) 100vw, 360px"
+          maxWidth={1080}
           priority
         />
 

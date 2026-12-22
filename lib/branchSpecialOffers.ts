@@ -21,4 +21,36 @@ export const specialOfferEntries: [string, SpecialOfferBranch][] = [
 
 export const untimedDealVenueIds = [...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 
-export const specialOfferNotice = independent.notice;
+export type UntimedDeal = { title: string; terms: string; url?: string };
+
+// One branch's untimed deals, resolved to what its card shows.
+// A chain card carries the operator's shared terms. An independent card links its own source.
+export type UntimedBranchOffers = {
+  checkedAt: string;
+  notice: string;
+  deals: UntimedDeal[];
+  chainTerms?: { text: string; source: string };
+  source?: string;
+};
+
+const chainBranches = new Map(Object.entries(craftUnion.branches));
+const independentBranches = new Map(specialOfferEntries);
+
+export function untimedBranchOffers(venueId: string): UntimedBranchOffers | undefined {
+  const branch = chainBranches.get(venueId);
+  if (branch) {
+    return {
+      checkedAt: branch.checkedAt,
+      notice: craftUnion.notice,
+      deals: branch.offers.flatMap((index) => {
+        const item = craftUnion.variants[index];
+        if (!item) return [];
+        const url = `https://www.craftunionpubs.com/pubs/${branch.slug}/offers/${item.pattern}`;
+        return [{ title: item.title, terms: item.terms, url }];
+      }),
+      chainTerms: { text: craftUnion.terms, source: craftUnion.termsSource },
+    };
+  }
+  const own = independentBranches.get(venueId);
+  return own && { checkedAt: own.checkedAt, notice: independent.notice, deals: own.offers, source: own.source };
+}

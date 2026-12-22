@@ -142,6 +142,7 @@ export default function VenueImage({
           className="venueImage__img"
           style={fit ? { objectFit: fit } : undefined}
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           {...sizing}
           onLoad={waitingForCover ? () => setLoadedCover(src) : undefined}
           onError={markFailed}
@@ -156,6 +157,7 @@ export default function VenueImage({
           className="venueImage__img"
           style={fit ? { objectFit: fit } : undefined}
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
           {...sizing}
           onError={markFailed}
         />
