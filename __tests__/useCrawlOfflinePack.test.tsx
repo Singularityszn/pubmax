@@ -12,6 +12,9 @@ import { CRAWL_OFFLINE_PACK_MESSAGE } from "@/lib/crawlOfflinePack";
 // controllerchange event, without the stops changing.
 class FakeContainer extends EventTarget {
   controller: { postMessage: ReturnType<typeof vi.fn> } | null = null;
+  /** Resolves once a worker is active, also for a page that it does not control. */
+  ready = new Promise<{ active: FakeContainer["controller"] }>((resolve) => { this.starts = (active) => resolve({ active }); });
+  starts!: (active: FakeContainer["controller"]) => void;
 }
 
 /** The page's network, as the browser reports it: each finished download reaches the observer. */
@@ -90,6 +93,16 @@ describe("useCrawlOfflinePack", () => {
       container.dispatchEvent(new Event("controllerchange"));
     });
     expect(postMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([[false, 1], [true, 0]])("asks a worker that started without taking this page over (data saver %s)", async (saveData, asked) => {
+    Object.defineProperty(navigator, "connection", { value: { saveData }, configurable: true });
+    const postMessage = vi.fn();
+    render(["venue-a"]);
+    pass(QUIET_FOR_MS);
+    // The first worker claimed the open pages while this one was still loading, so no controllerchange comes.
+    await act(async () => { container.starts({ postMessage }); await container.ready; });
+    expect(postMessage).toHaveBeenCalledTimes(asked);
   });
 
   it("stops listening once the crawl screen closes", () => {
