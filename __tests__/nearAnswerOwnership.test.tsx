@@ -131,6 +131,10 @@ it("answers for the city that the person stands in, until they pick an area", as
   expect(geolocate).toHaveBeenCalledOnce();
   await open("patch=soho");
   expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+  // The first address again does not bring the old place back.
+  await open("locate=1");
+  expect(host.textContent).not.toContain("Leeds pub");
+  expect(geolocate).toHaveBeenCalledTimes(2);
 });
 
 const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };

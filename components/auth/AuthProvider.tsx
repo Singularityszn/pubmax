@@ -30,6 +30,7 @@ import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
+import { useUnconfirmedSignOut } from "@/components/auth/useUnconfirmedSignOut";
 import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
 import { addressHash } from "@/lib/guestPlanProof";
 import IdentityNudge from "@/components/identity/IdentityNudge";
@@ -42,8 +43,6 @@ import { readNativeEmailReceipt, removeNativeEmailReceipt } from "@/lib/nativeEm
 import { nativePlatform } from "@/lib/nativePlatform";
 import { completeNativeIOSOAuth } from "@/lib/nativeIOSOAuth";
 import {
-  forgetAllAppleSignInTokens,
-  forgetAppleSignInToken,
   keepAppleSignInToken,
   markAppleSignInAttempt,
   webSignInProvider,
@@ -71,7 +70,6 @@ import {
   type AuthCallbackSessionResult,
   type PreparedAuthCallbackSession,
 } from "@/lib/authCallbackClient";
-import { signOutThisDevice } from "@/lib/authHeldSession";
 import { captureRecoverySessionBaseline, discardCancelledNativeSessionInstallation, ensureSupabaseBrowser, ensureSupabaseBrowserForSession, finishNativeSessionInstallation, hasStoredBrowserSession, ignoreStaleRecoverySessionEvent, installNativeSession, installResumedSession, isAuthConfigured, nativeSessionInstallationPending } from "@/lib/authClient";
 import { authClientTurn, type AuthClientTurn } from "@/lib/authClientTurn";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
@@ -100,8 +98,6 @@ import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftS
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
-  forgetAllDeviceAccounts,
-  forgetDeviceAccount,
   nextSignedInDeviceAccount,
   readDeviceAccounts,
   rememberDeviceAccount,
@@ -146,6 +142,8 @@ import {
   type ResumeHint,
 } from "@/lib/authSessionResumeClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { dropSessionAside } from "@/lib/browserSessionStore";
+import { beginSignOut, forgetDepartedAccounts, leaveBrowserSession } from "@/lib/signOutDeparture";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -430,6 +428,9 @@ export function AuthProvider({
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
   useOwnerPlanHold(providerAuthState);
+  useUnconfirmedSignOut(useCallback(() => {
+    if (accountActionInFlight.current === 0) updateSession(null, "SIGNED_OUT");
+  }, [updateSession]));
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
@@ -892,7 +893,7 @@ export function AuthProvider({
         if (exchange.banned) {
           setAuthBannedNotice(true);
           setAuthCallbackError(null);
-          void signOutThisDevice(supabase.auth);
+          void supabase.auth.signOut({ scope: "local" });
         } else if (exchange.failed) setAuthCallbackError(AUTH_CALLBACK_ERROR_MESSAGE);
 
         const exchangedSession = exchange.session;
@@ -1592,11 +1593,14 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       const endPlanPushDeparture = beginPlanPushDeparture();
       try {
+        const stay = beginSignOut();
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
         if (scope === "deleted-account") {
           if (departing) forgetDeletedAccountPlanPush(departing);
-        } else await releasePlanPush();
+        } else await releasePlanPush().catch((error: unknown) => { stay(); throw error; });
+        const marked = leaveBrowserSession();
+        forgetDepartedAccounts(departing, scope === "device");
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
@@ -1612,22 +1616,18 @@ export function AuthProvider({
         // Clear device data after that final event, before another account takes over.
         // Local scope: signing out here ends this device's session, not the
         // account's sessions on its other devices.
-        await signOutThisDevice(supabase.auth);
+        await supabase.auth.signOut({ scope: "local" });
         // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
+        dropSessionAside();
         await browserResumePersistence.clear();
-        await browserResumePersistence.clearCookie();
+        await browserResumePersistence.clearCookie(marked);
         // The same set the account boundary clears, and the owner stamp with it.
         // Leaving the handle behind is what let the next account inherit it: the
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        if (scope === "device") {
-          forgetAllDeviceAccounts(browserLocalStorage());
-          forgetAllAppleSignInTokens(browserLocalStorage());
-        } else if (departing) {
-          forgetDeviceAccount(browserLocalStorage(), departing);
-          forgetAppleSignInToken(browserLocalStorage(), departing);
-        }
+        // Again: a refresh during the clean-up can have put the account back.
+        forgetDepartedAccounts(departing, scope === "device");
         emitDeviceAccountSessionsChanged();
         setWelcomeBack(null);
         if (scope === "device" || scope === "refused-session") return;
@@ -1643,6 +1643,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        dropSessionAside();
         endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }

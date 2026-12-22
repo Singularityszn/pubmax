@@ -63,7 +63,9 @@ function afterPageIsQuiet(run: () => void): () => void {
  * On a first visit no worker controls the page yet: registration runs after
  * load, so the first ask finds no controller. The screen therefore asks again
  * whenever control changes (that first claim, or a worker update), without
- * waiting for the stops to change. Data saver is checked on every ask.
+ * waiting for the stops to change. A page that is still loading at that first
+ * claim is left out and hears of no change, so with no controller the screen
+ * asks the active worker itself. Data saver is checked on every ask.
  */
 export function useCrawlOfflinePack(venueIds: readonly string[], planId: string): CrawlOfflineGap | null {
   const stopIds = venueIds.join(",");
@@ -92,8 +94,14 @@ export function useCrawlOfflinePack(venueIds: readonly string[], planId: string)
     };
     // A person who pressed Try again is waiting for the saving itself.
     let quiet = attempt > 0;
+    let open = true;
     const ask = () => {
-      if (quiet && requestCrawlOfflinePack(ids, planId)) listen();
+      if (!quiet) return;
+      if (workers && !workers.controller) {
+        void workers.ready.then(({ active }) => {
+          if (open && !workers.controller && requestCrawlOfflinePack(ids, planId, undefined, active)) listen();
+        });
+      } else if (requestCrawlOfflinePack(ids, planId)) listen();
     };
     listen();
     workers?.addEventListener("message", onMessage);
@@ -101,6 +109,7 @@ export function useCrawlOfflinePack(venueIds: readonly string[], planId: string)
     const stopWaiting = quiet || !canRetry ? undefined : afterPageIsQuiet(() => { quiet = true; ask(); });
     ask();
     return () => {
+      open = false;
       stopWaiting?.();
       window.clearTimeout(silence);
       workers?.removeEventListener("message", onMessage);

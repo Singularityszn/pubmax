@@ -25,6 +25,7 @@ import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -244,6 +245,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
     };
   }, [planId, readPlan]);
   const tonight = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  usePlanScheduledEnd(state?.plan.startTime);
   const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);
   // The card leads with the stop the crew goes to next: the first one in route

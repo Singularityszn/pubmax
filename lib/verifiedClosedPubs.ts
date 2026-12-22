@@ -96,6 +96,21 @@ export function pubClosureLabel(id: string): string | null {
   return isVerifiedClosedVenue(id) ? confirmedPubClosure(id)?.label ?? "Closed" : null;
 }
 
+/** The same label as a sentence, where "Meet at" would send a person there. */
+export function closedPubLine(name: string, label: string): string {
+  return `${name} is ${label.toLowerCase()}.`;
+}
+
+/** Names closed pubs under the label that a plan prints beside each: "Permanently closed: The Kentish Drovers." */
+export function closedPubsLine(ids: readonly string[]): string {
+  const names = new Map<string, string[]>();
+  for (const id of ids) {
+    const label = pubClosureLabel(id) ?? "Closed";
+    names.set(label, [...(names.get(label) ?? []), confirmedPubClosure(id)?.name ?? "a pub we cannot name"]);
+  }
+  return [...names].map(([label, pubs]) => `${label}: ${pubs.join(", ")}.`).join(" ");
+}
+
 /**
  * Drop pubs with a verified or sourced closure. The OSM row stays in
  * the shard; this only decides what the existing map loader may draw.

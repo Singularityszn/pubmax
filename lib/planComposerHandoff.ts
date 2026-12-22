@@ -487,12 +487,13 @@ export function composerAcceptanceStorage(
   if (!storage || !owner) return storage;
   function write(key: string, value: string | null) {
     if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
+    const changed = scope === "local" && storage!.getItem(key) !== value;
     if (scope === "local") noteTabSave(safeLocalStorage(), safeSessionStorage(), key, value);
     if (value === null) storage!.removeItem(key);
     else storage!.setItem(key, value);
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-    showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local);
+    showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed);
   }
   return {
     getItem: (key) => storage.getItem(key),

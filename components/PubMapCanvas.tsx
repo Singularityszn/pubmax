@@ -196,6 +196,7 @@ import {
   useRouteCameraFraming,
   whenBottomSheetSettles,
 } from "@/components/map/canvas/useMapCamera";
+import { useOwnedRouteRefit } from "@/components/map/canvas/useOwnedRouteRefit";
 import { easeOutCubic, PUB_SELECT_PITCH, PUB_SELECT_PITCH_MOBILE, PUB_SELECT_DURATION_MS } from "@/components/map/canvas/easing";
 import {
   deepLinkSelectionCamera,
@@ -519,6 +520,8 @@ type PubMapCanvasProps = {
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
   hideLayersControl?: boolean;
+  /** The weather is London's, so the line shows only while the map does. */
+  showConditions?: boolean;
   /**
    * Hands the owner the compass reset while the camera is off the city's
    * designed attitude, and null once it is back. The phone has no Layers
@@ -673,6 +676,7 @@ function withPubMapCanvasDefaults({
   userLocation = null,
   readerPosition = null,
   hideLayersControl = false,
+  showConditions,
   onCameraResetChange,
   venueDataFailed = false,
   listOpen = false,
@@ -714,6 +718,7 @@ function withPubMapCanvasDefaults({
     userLocation,
     readerPosition,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     venueDataFailed,
     listOpen,
@@ -854,6 +859,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     layersReaderKey,
     layersReaderPriceFilter,
@@ -4478,7 +4484,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
   useNearbyCameraFraming({
     mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
-    routeLength: route.length, venues, fitNearby,
+    routeLength: route.length, venues, cityId, fitNearby,
     framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 
@@ -4500,21 +4506,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     closeRequestToken: closeVenueRequestToken, gestureCameraRef,
   });
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) return;
-    const container = map.getContainer();
-    let width = container.clientWidth;
-    let height = container.clientHeight;
-    const refit = () => {
-      if (width === container.clientWidth && height === container.clientHeight) return;
-      width = container.clientWidth;
-      height = container.clientHeight;
-      if (!selectedIdRef.current) fitOwnedRoute();
-    };
-    map.on("resize", refit);
-    return () => { map.off("resize", refit); };
-  }, [mapReady, fitOwnedRoute]);
+  useOwnedRouteRefit({ mapRef, mapReady, selectedIdRef, fitOwnedRoute });
 
   // Cinematic fly-to on venue selection (after the route framing above).
   // `selectedPresent` closes the ?sel= deep-link race: on first load the
@@ -4983,7 +4975,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       {!hideLayersControl ? (
         <MapLayersControl
           cameraActions={mapViewActions}
-          conditions={<ConditionsChip />}
+          conditions={showConditions ? <ConditionsChip /> : null}
           poiHidden={poiHidden}
           onPoiHiddenChange={setPoiHidden}
           activeBandId={activeBandId}

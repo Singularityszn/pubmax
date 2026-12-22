@@ -122,7 +122,7 @@ export type NearMeNowProps = {
   onOtherCity?: (cityId: CityId, at: { lat: number; lng: number }) => void;
   /** Map mode: the reader stands outside our cities, so the answer says that we do not cover the place yet. */
   uncovered?: boolean;
-  /** Map mode: told which pubs the price list names. */
+  /** Map mode: told which pubs the price list names. A failed read is not a list. */
   onListed?: (ids: readonly string[]) => void;
   /**
    * Map mode: set while the map's filters hide pubs. A short or empty list then
@@ -460,7 +460,7 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
-  useEffect(() => { if (state === "ready") onListed?.([...cards, nearestPub].flatMap((pub) => pub?.id ?? [])); }, [cards, nearestPub, onListed, state]);
+  useEffect(() => { if (state === "ready" && !pintsUnread) onListed?.([...cards, nearestPub].flatMap((pub) => pub?.id ?? [])); }, [cards, nearestPub, onListed, pintsUnread, state]);
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
