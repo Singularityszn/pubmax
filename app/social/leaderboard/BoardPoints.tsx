@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import { usePassportRead } from "@/components/profile/PassportData";
+import type { OwnerPointsRead } from "@/components/profile/PassportData";
 import PointsAwardBurst from "@/components/ui/PointsAwardBurst";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { BOARD_EARN_RULES, type PointsBreakdown } from "@/lib/points";
@@ -30,7 +29,7 @@ function lineCount(points: PointsBreakdown, key: "priceLogged" | "been"): number
 }
 
 /** Your points and level from your own records. The figures wait for the server's answer. */
-function PointsCard({ read }: { read: ReturnType<typeof usePassportRead<PointsBreakdown>> }) {
+function PointsCard({ read }: { read: OwnerPointsRead }) {
   if (read.status === "unavailable") return <ReadUnavailable subject="your points" onRetry={read.retry} />;
   if (read.status === "refused") return null;
   const points = read.body;
@@ -57,9 +56,7 @@ function PointsCard({ read }: { read: ReturnType<typeof usePassportRead<PointsBr
 }
 
 /** The head of the Board: your points, then what earns them. Social is only open to a handle, so the card waits for it. */
-export default function BoardPoints() {
-  const handle = useViewerHandle();
-  const read = usePassportRead<PointsBreakdown>("points", handle ?? "");
+export default function BoardPoints({ read, handle }: { read: OwnerPointsRead; handle: string | null }) {
   const previous = useRef<{ handle: string; total: number } | null>(null);
   const [award, setAward] = useState<{ points: number; key: number; handle: string } | null>(null);
   useEffect(() => {

@@ -361,6 +361,29 @@ describe("readPointsBreakdown", () => {
 });
 
 describe("readPointsStanding", () => {
+  it("ranks only public price awards by London week and month without changing lifetime points", async () => {
+    const drop = { venueId: "lamb", priced: true, checked: true, isPublic: true };
+    const records = deps("u-owner", {
+      drops: async () => [
+        { ...drop, createdAt: "2026-06-28T22:59:00Z" },
+        { ...drop, createdAt: "2026-06-28T23:00:00Z" },
+        { ...drop, id: "award", createdAt: "2026-06-30T23:00:00Z" },
+        { ...drop, id: "reversed", createdAt: "2026-07-01T10:00:00Z" },
+        { ...drop, isPublic: false, createdAt: "2026-07-01T10:00:00Z" },
+        { ...drop, createdAt: "2026-07-01T15:00:00Z" },
+      ],
+      priceAwards: async () => new Map([
+        ["award", { logged: 15, checked: 2 }],
+        ["reversed", { logged: 0, checked: 0 }],
+      ]),
+    });
+    const lifetime = await readPointsStanding(OWNER, records, "mutual");
+    const now = Date.parse("2026-07-01T11:00:00Z");
+    expect(await readPointsStanding(OWNER, records, "mutual", now)).toEqual({
+      ...lifetime, pricePoints: { week: 32, month: 17 },
+    });
+  });
+
   it("keeps private Plan points in the owner's standing only", async () => {
     const id = "points-privacy-test";
     memoryPlans.set(id, {
