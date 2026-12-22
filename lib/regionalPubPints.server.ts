@@ -24,7 +24,7 @@ type RegionalPubPint = VenueListedPint & {
 export type RegionalPints = {
   city: CityId;
   displayName: string;
-  pubs: RegionalPubPint[];
+  pubs: readonly RegionalPubPint[];
 };
 
 /** One priced regional pub: its published pint, its pin and its listed beer rows at a pint serving. */
@@ -95,18 +95,22 @@ async function regionalPubPints(options: { now?: number; days?: number }): Promi
   return regions?.map(({ city, displayName, pubs }) => ({ city, displayName, pubs: pubs.map(({ pint }) => pint) })) ?? null;
 }
 
-// The prices ship with the deploy and the window counts London days, so today's
-// answer is worked out once per server. A read that failed is asked again.
-let todaysPints = { day: "", byWindow: new Map<number | undefined, readonly RegionalPints[]>() };
+// The prices ship with the deploy, so today's answer is worked out once per server.
+// The window turns at London midnight and a closure at UTC midnight, so both days
+// key it. A read that failed is asked again.
+let todaysPints = { days: "", byWindow: new Map<number | undefined, Promise<readonly RegionalPints[] | null>>() };
 
 export async function loadRegionalPubPints(options: { now?: number; days?: number } = {}): Promise<readonly RegionalPints[] | null> {
   if (options.now !== undefined) return regionalPubPints(options);
-  const day = londonDayKey(Date.now());
-  if (todaysPints.day !== day) todaysPints = { day, byWindow: new Map() };
+  const now = Date.now();
+  const days = `${londonDayKey(now)} ${new Date(now).toISOString().slice(0, 10)}`;
+  if (todaysPints.days !== days) todaysPints = { days, byWindow: new Map() };
   const { byWindow } = todaysPints;
   const known = byWindow.get(options.days);
   if (known) return known;
-  const pints = await regionalPubPints(options);
-  if (pints) byWindow.set(options.days, pints);
-  return pints;
+  const pending = regionalPubPints({ ...options, now });
+  byWindow.set(options.days, pending);
+  const forget = () => { byWindow.delete(options.days); };
+  void pending.then((pints) => { if (!pints) forget(); }, forget);
+  return pending;
 }
