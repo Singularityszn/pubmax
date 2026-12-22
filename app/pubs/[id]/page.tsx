@@ -512,7 +512,7 @@ async function renderPub(venue: Venue) {
   return (
     <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
-      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
+      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPint)} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner pubPage__inner--venue">
