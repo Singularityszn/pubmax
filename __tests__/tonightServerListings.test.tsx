@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, type ComponentProps } from "react";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TonightClient from "@/app/tonight/TonightClient";
@@ -53,6 +53,15 @@ const out = {
   pending: false,
 };
 
+/** The whole document, with the offers their own chunk brings. */
+async function streamedHost(props: ComponentProps<typeof TonightClient>) {
+  const stream = await renderToReadableStream(createElement(TonightClient, props));
+  await stream.allReady;
+  const host = document.createElement("div");
+  host.innerHTML = await new Response(stream).text();
+  return host;
+}
+
 function documentFor(answer: LoadWhatsOnResult | null) {
   return renderToStaticMarkup(createElement(TonightClient, {
     initialListings: { whatsOn: answer, out, renderedAt: NOW },
@@ -86,20 +95,16 @@ describe("Tonight's server listing composition", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens Offers on the first tap before JavaScript loads and keeps the destination", () => {
+  it("opens Offers on the first tap before JavaScript loads and keeps the destination", async () => {
     const renderedAt = Date.parse("2026-12-20T12:30Z");
-    const page = (offers: boolean) => {
+    const page = async (offers: boolean) => {
       const initial = window.location.href;
       window.history.replaceState(null, "", offers ? "/tonight?view=offers" : "/tonight");
-      const host = document.createElement("div");
-      host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
-        initialListings: { whatsOn, out, renderedAt },
-        city: "glasgow",
-      }));
+      const host = await streamedHost({ initialListings: { whatsOn, out, renderedAt }, city: "glasgow" });
       window.history.replaceState(null, "", initial);
       return host;
     };
-    const home = page(false);
+    const home = await page(false);
     const button = Array.from(home.querySelectorAll("button")).find((el) => el.textContent === "Offers")!;
     expect(button.type).toBe("submit");
     const form = button.closest("form")!;
@@ -108,7 +113,7 @@ describe("Tonight's server listing composition", () => {
     const fields = new FormData(form, button);
     expect(fields.get("view")).toBe("offers");
     expect(fields.get("city")).toBe("glasgow");
-    const opened = page(true);
+    const opened = await page(true);
     const cards = opened.querySelectorAll(".pubOfferPub");
     expect(Array.from(cards, (card) => card.textContent)).toEqual([
       "The Scallion · Glasgow", "Fayre Play · Glasgow", "Bar Home · Glasgow",
@@ -124,32 +129,29 @@ describe("Tonight's server listing composition", () => {
     expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("keeps the visit in an Offers link and never substitutes another night or area", () => {
+  it("keeps the visit in an Offers link and never substitutes another night or area", async () => {
     const initial = window.location.href;
-    function open(query: string) {
+    async function open(query: string) {
       window.history.replaceState(null, "", "/tonight?view=offers&" + query);
-      const host = document.createElement("div");
-      host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
-        initialListings: { whatsOn, out, renderedAt: Date.parse("2026-12-17T13:57Z") },
-      }));
+      const host = await streamedHost({ initialListings: { whatsOn, out, renderedAt: Date.parse("2026-12-17T13:57Z") } });
       return host.querySelector(".pubOffers")!;
     }
     try {
-      const overnight = open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=00:30");
+      const overnight = await open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=00:30");
       expect(overnight.querySelector(".pubOfferTime")?.textContent).toBe("Fri 18 Dec 11:00 to Sat 19 Dec 01:00");
-      expect(open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=01:00").textContent).not.toContain("Faradays");
-      const visit = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=18:00");
+      expect((await open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=01:00")).textContent).not.toContain("Faradays");
+      const visit = await open("offerArea=Peckham&offerDay=2026-12-17&offerTime=18:00");
       const whiteHorse = visit.querySelectorAll('a[href*="sel=venue-uk-w71299826"]');
       expect(whiteHorse).toHaveLength(1);
       expect(whiteHorse[0]?.closest("li")?.querySelector(".pubOfferTitle")?.textContent).toBe("£5 Negronis");
       const greyhound = Array.from(visit.querySelectorAll('a[href*="sel=venue-uk-w291700402"]'));
       expect(greyhound).toHaveLength(2);
       expect(new Set(greyhound.map((link) => link.getAttribute("href"))).size).toBe(2);
-      const later = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=19:00");
+      const later = await open("offerArea=Peckham&offerDay=2026-12-17&offerTime=19:00");
       expect(later.textContent).not.toContain("£4 pints until 7pm");
       expect(later.textContent).toContain("£6 margaritas");
       for (const invalid of ["offerDay=2026-12-16", "offerArea=Nowhere", "offerTime=25:00"]) {
-        const result = open(invalid);
+        const result = await open(invalid);
         expect(result.querySelector(".pubOfferPub")).toBeNull();
         expect(result.querySelector('[role="status"]')?.textContent).toMatch(/choose/i);
       }
