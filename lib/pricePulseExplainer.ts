@@ -95,7 +95,6 @@ export function splitPintPrice(
   return { vatGbp, dutyGbp, restGbp };
 }
 
-/** "£1.00" for a pound or more, "50p" under one. */
 export type ExplainerView = {
   id: "tax" | "tie";
   heading: string;
