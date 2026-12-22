@@ -13,8 +13,8 @@
 
 const SIGN_OUT_MARK_COOKIE = "pubmax_signed_out";
 
-/** One day longer than the resume cookie, so the mark never ends first. */
-const SIGN_OUT_MARK_MAX_AGE_SECONDS = 31 * 24 * 60 * 60;
+/** 400 days, the longest life Chrome gives a cookie. The resume cookie takes its own life from this one, so the mark never ends first. */
+export const SIGN_OUT_MARK_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 
 export const SIGN_OUT_MARK_CLEAR = `${SIGN_OUT_MARK_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0`;
 

@@ -20,12 +20,12 @@
 // travels in a URL. Only the short-lived session tokens cross to the browser,
 // exactly as they already do on every existing sign-in and refresh.
 
-import { carriesSignOutMark } from "@/lib/signOutMark";
+import { carriesSignOutMark, SIGN_OUT_MARK_MAX_AGE_SECONDS } from "@/lib/signOutMark";
 
 export const AUTH_RESUME_COOKIE = "pubmax_session_resume";
 
-/** 400 days, the longest life Chrome gives a cookie. Every sign-in, refresh and redeem re-extends it. */
-export const AUTH_RESUME_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
+/** 399 days: one day less than the sign-out mark, which must outlive it. Every sign-in, refresh and redeem re-extends it. */
+export const AUTH_RESUME_MAX_AGE_SECONDS = SIGN_OUT_MARK_MAX_AGE_SECONDS - 24 * 60 * 60;
 
 export type AuthResumeCookiePayload = {
   /** Supabase refresh token, absent once a redeem proved it dead. */

@@ -1576,7 +1576,7 @@ The [password recovery contract](rules/app-auth-and-account-routes.md#password-r
 
 ### `app/api/auth/session` - durable sign-in resume cookie
 
-- **What it writes:** an HttpOnly, SameSite=Lax, 30-day first-party cookie
+- **What it writes:** an HttpOnly, SameSite=Lax, 399-day first-party cookie
   holding the caller's Supabase refresh token and verified account email
   (`lib/authSessionResume.ts`). No database row is written; the cookie is the
   only state. The page writes one more cookie at sign-out, `pubmax_signed_out=1`
