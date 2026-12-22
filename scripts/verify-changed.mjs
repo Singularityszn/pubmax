@@ -97,10 +97,9 @@ export function importGraph(files, readText, resolverCandidates = []) {
  *   importers: Map<string, Set<string>>,
  *   testFiles: string[],
  *   readText: (path: string) => string,
- *   prTests?: boolean,
  * }} input
  */
-export function planChecks({ changed, importers, testFiles, readText, prTests = false }) {
+export function planChecks({ changed, importers, testFiles, readText }) {
   const present = changed.filter((file) => file.status !== "D").map((file) => file.path);
   const paths = changed.map((file) => file.path);
   const touches = (patterns) => paths.some((path) => matchesAny(patterns, path));
@@ -134,8 +133,9 @@ export function planChecks({ changed, importers, testFiles, readText, prTests = 
       return false;
     }
     // Deleted paths too: a fence that reads a deleted doc must fail here.
+    // A test that builds its path from parts names only the file.
     return paths.some((path) => path !== test && (text.includes(path) ||
-      (prTests && /^(?:docs|data|public\/data)\/|\.md$/.test(path) && text.includes(posix.basename(path)))));
+      (/^(?:docs|data|public\/data)\/|\.md$/.test(path) && text.includes(posix.basename(path)))));
   });
 
   // Vitest treats package and runner config paths as requests to run every test.
@@ -171,6 +171,10 @@ function relatedTests(tests, prTests = false) {
       "related",
       "--run",
       "--maxWorkers=2",
+      // The last reporter keeps late parts cold, and the disk cache would warm them again.
+      "--fsModuleCache=false",
+      ...["default", ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []), "./scripts/ci/coldLateImports.mjs"]
+        .map((reporter) => `--reporter=${reporter}`),
       ...(prTests ? [] : ["--passWithNoTests"]),
       ...POSTGRES_BACKED_SUITES.flatMap((suite) => ["--exclude", suite]),
       ...tests.map((path) => path.startsWith("-") ? `./${path}` : path),
@@ -312,7 +316,6 @@ function main() {
   const readText = (path) => readFileSync(join(REPO_ROOT, path), "utf8");
   const plan = planChecks({
     changed,
-    prTests,
     importers: importGraph(sources, readText, changed.map((file) => file.path)),
     testFiles: sources.filter((path) => TEST_FILE.test(path)),
     readText,

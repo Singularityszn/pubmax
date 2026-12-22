@@ -237,7 +237,7 @@ function TargetCard({
       ) : null}
       <h2 className="pcName">{target.name}</h2>
       <div className="pcPriceRow">
-        <PriceBadge band={priceBand(target.price, priceBandAreaForVenue(target.id))}>
+        <PriceBadge band={priceBand(target.price, priceBandAreaForVenue(target.id, target))}>
           {formatPrice(target.price)}
         </PriceBadge>
         <span className="pcWalkMeta">

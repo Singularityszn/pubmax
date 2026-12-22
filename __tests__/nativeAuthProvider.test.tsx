@@ -94,6 +94,7 @@ import { liveLocationRequest, liveShareSnapshot, reconcileLiveLocationShare, sta
 import { memoryPlanStore } from "@/lib/planStore";
 import { operatePlanLiveLocation } from "@/lib/planLiveLocationStore";
 import { memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 
 const token = ["e30", Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url"), "unsigned"].join(".");
@@ -109,7 +110,7 @@ let root: Root;
 let container: HTMLDivElement;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  localStorage.clear(); sessionStorage.clear(); vi.clearAllMocks();
+  localStorage.clear(); sessionStorage.clear(); document.cookie = SIGN_OUT_MARK_CLEAR; vi.clearAllMocks();
   h.platform = "ios"; h.session = null; h.available = true; h.bootstrapOffline = false; h.clientOffline = false;
   Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (_name: string, callback: () => Promise<unknown>) => callback() } });
   window.history.replaceState(null, "", "/map");
@@ -242,7 +243,8 @@ describe("tab-local private state across account events", () => {
     // The inputs wait for account A, out of reach of whoever uses the device next.
     for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
     const waiting = () => Object.keys(localStorage).filter((key) => key.startsWith(PLAN_OWNER_HOLD_PREFIX));
-    expect(waiting().map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
+    const holdsInput = (key: string) => localStorage.getItem(key)!.includes("account-a-plan-input");
+    expect(waiting().filter(holdsInput).map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });

@@ -14,7 +14,7 @@ import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 import { GlassWater, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { MAP_DRINK_PICKS, mapDrinkPickLane, type MapDrinkPick } from "@/lib/drinkLanes";
+import { MAP_DRINK_PICKS, mapDrinkPickLane, type MapDrinkPick, type MapDrinkPickOption } from "@/lib/drinkLanes";
 import {
   drinkLensCoverageNote,
   type CategoryPriceIndexStatus,
@@ -25,6 +25,7 @@ import { MORE_DRINK_PINT_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips"
 import "./drinkLanePicker.css";
 
 type TapHandlesProps = {
+  lanes: readonly MapDrinkPickOption[];
   lane: MapDrinkPick;
   onChange: (lane: MapDrinkPick) => void;
 };
@@ -162,7 +163,7 @@ export default function DrinkLanePicker({
         </div>
       )}
       {wantsTaps && TapHandles ? (
-        <TapHandles lane={lane} onChange={onChange} />
+        <TapHandles lanes={HOME_PAGE_ORDERED_DRINK_LANES} lane={lane} onChange={onChange} />
       ) : (
         <div
           className="drinkLanePickerOptions"

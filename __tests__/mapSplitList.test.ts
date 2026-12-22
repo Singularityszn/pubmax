@@ -94,7 +94,7 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
     venues: [],
     basePubs: [],
     restaurants: [],
-    dropSignals: new Map(),
+    venueSignals: new Map(),
     viewportCenter: CENTRE,
     reader: null,
     sort: "cheapest",
@@ -161,6 +161,19 @@ describe("which venues the list shows", () => {
     ];
     const groups = buildMapSplitListGroups(input({ venues: prices, drinkList: true, maxDrinkPence: 500 }));
     expect(groups.venues.map((row) => row.id)).toEqual(["pint"]);
+  });
+  it("ranks the UK layer's pubs within a pint cap with the other pubs, and leaves them out of a Wine list", () => {
+    const base = (id: string, rankGbp: number | null, estimate?: number) => ({
+      id, name: id, priceLabel: "", rankGbp,
+      pub: { id, name: id, lng: -0.13, lat: 51.513, ...(estimate ? { estimate: { priceGbp: estimate }, mapEstimateLabel: `£${estimate}` } : {}) } as UkBasePub,
+    });
+    const basePubs = [base("at-cap", 5), base("over", 5.01), base("unpriced", null), base("estimate", null, 4.5), base("dear-estimate", null, 5.5)];
+    const venues = [venue({ id: "pint", cheapestPrice: 4.8, priceSource: "Pub menu", priceObservedAt: "2026-07-01" })];
+    const capped = buildMapSplitListGroups(input({ venues, basePubs, sort: "cheapest", drinkList: true, maxDrinkPence: 500 }));
+    expect(capped.orderedRows?.map((row) => row.id)).toEqual(["pint", "at-cap", "estimate"]);
+    expect(capped.total).toBe(3);
+    const wine = buildMapSplitListGroups(input({ venues, basePubs, lensPrices: new Map(), lensNoun: "wine", drinkList: true, maxDrinkPence: 500 }));
+    expect(wine.total).toBe(0);
   });
   it("shows the selected Guinness price beside the map, named by its drink alone", () => {
     const lager = { ...listedRow(2.43, "2026-10-01"), pint_name: "Bud Light" };
@@ -311,11 +324,13 @@ describe("a row's price is the venue sheet's own reading", () => {
       provisionalContributorAt: Date.parse("2026-10-30T20:00:00.000Z"),
       pintTrust: "logged-once",
     } as VenueSignal;
-    const price = mapSplitListPrice(venue({ id: "venue-drop", cheapestPrice: 5.5 }), signal);
+    const price = mapSplitListPrice(venue({ id: "venue-drop" }), signal);
     expect(price.figure).toBe("£3.90");
     expect(price.caption).toBe("");
     expect(price.trust).toBe("logged-once");
     expect(price.rankGbp).toBeNull();
+    const listed = mapSplitListPrice(venue({ id: "venue-drop", cheapestPrice: 5.5 }), signal);
+    expect(listed.figure).toBe("£5.50");
   });
 
   it("says when the map holds no price at all", () => {
@@ -365,7 +380,7 @@ describe("the list's order", () => {
     const once = venue({ id: "once", name: "Logged Once", cheapestPrice: 5.5, longitude: -0.2 });
     const none = venue({ id: "none", name: "No Price", longitude: -0.1301 });
     const groups = buildMapSplitListGroups(
-      input({ venues: [none, once], dropSignals: new Map([["once", signal]]) }),
+      input({ venues: [none, once], venueSignals: new Map([["once", signal]]) }),
     );
     expect(groups.venues.map((row) => row.id)).toEqual(["once", "none"]);
   });

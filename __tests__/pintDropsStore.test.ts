@@ -174,6 +174,25 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
   };
 }
 
+it.each([
+  ["a new log", () => supabasePintDropStore.create(drop(), { pint: null, venue: null, receipt: null })],
+  ["a confirmation", () => supabasePintDropStore.confirm(["d1"], { confirmationId: "c1", confirmedAt: "2026-01-01T00:00:00.000Z", basis: "second_reporter" })],
+  ["a hide or restore", () => supabasePintDropStore.moderate("d1", "hidden")],
+  ["a report that can hide it", () => supabasePintDropStore.report("d1", undefined, verifiedReportIdentity("actor"))],
+  ["a checked bill", () => supabasePintDropStore.grantBillMatch("d1")],
+])("%s takes the old prices off the pub page at once, also those read during the write", async (_, write) => {
+  // A build gives the page its own copy of the module.
+  vi.resetModules();
+  const page = await import("@/lib/heldLoggedPrices");
+  const read = (rows: string) => page.heldLoggedPrices(async () => rows);
+  await read("before");
+  const writing = write().catch(() => null);
+  expect(await read("during")).toBe("during");
+  await writing;
+  expect(await read("after")).toBe("after");
+  expect(await read("within the minute")).toBe("after");
+});
+
 describe("confirmation candidate history", () => {
   it("includes an older memory candidate beyond 500 newer drops", async () => {
     for (let i = 0; i <= 500; i++) {

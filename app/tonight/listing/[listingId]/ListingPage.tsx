@@ -32,7 +32,7 @@ export default function ListingPage({ listing }: { listing: Listing }) {
       <h2 id="listing-where">Where</h2>
       <h3>{venue?.name ?? row.placeName}</h3>
       <div className="listingAddress">{venue?.address ? <span>{venue.address}</span> : null}
-        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} /></span> : <span>No pint price listed</span>}
+        {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price listed</span>}
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
         : <p className="listingMuted">This place is not matched to a pub on our map.</p>}

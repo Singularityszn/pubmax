@@ -1,5 +1,6 @@
 import "server-only";
 
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import {
   CRAWL_ENDINGS,
   PLAN_ANCHOR_SOURCES,
@@ -572,6 +573,8 @@ function projectPreviewSnapshot(value: unknown): SocialCrewReadDTO {
   }
   if (value.stopVenueId === null || typeof value.stopVenueId === "string") {
     preview.stopVenueId = value.stopVenueId;
+    const closure = crawlMeetingClosure(value.stopVenueId, preview.startsAt);
+    if (closure) preview.meetingPubClosure = closure;
   }
   if (value.stopVenueName === null || typeof value.stopVenueName === "string") {
     preview.stopVenueName = value.stopVenueName;

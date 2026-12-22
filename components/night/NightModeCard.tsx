@@ -131,6 +131,9 @@ import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
+import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const SWIPE_DISMISS_PX = 72;
 
@@ -705,6 +708,11 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  usePlanScheduledEnd(plan?.plan.startTime);
+  const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
+  const currentClosure = currentStop ? closures.get(currentStop.position) : null;
+  const nextClosure = nextStop ? closures.get(nextStop.position) : null;
+
   // At the final stop there is no next leg, so a way chosen for the last one
   // leaves the map (the map also draws one only for tonight's current leg).
   const atFinalStop = currentStop !== null && currentStop !== undefined && !nextStop;
@@ -1231,15 +1239,15 @@ function NightModeSheet({
           <span className="nightCard__marker">{cursor + 1}</span>
           <div className="nightCard__stopBody">
             <strong className="nightCard__now">{currentStop.venueName}</strong>
-            <NightStopSignal signal={currentSignal} />
+            {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
           </div>
-          <Link<string>
+          {isVerifiedClosedVenue(currentStop.venueId) ? null : <Link<string>
             href={venueMapUrl(currentStop.venueId)}
             className="nightCard__logBtn"
           >
             <PlusCircle size={16} aria-hidden="true" />
             Log this pint
-          </Link>
+          </Link>}
         </div>
       ) : routeFetchSettled ? (
         <div className="nightCard__routeEmpty" role="status">
@@ -1271,14 +1279,18 @@ function NightModeSheet({
           className="nightCard__next"
           onClick={advance}
           aria-label={`Next, ${nextStop.venueName}${
-            nextStopWalkMinutes !== null
-              ? `, ${nextStopWalkDescription(nextStopWalkMinutes)}`
-              : ""
+            nextClosure
+              ? `, ${nextClosure}`
+              : nextStopWalkMinutes !== null
+                ? `, ${nextStopWalkDescription(nextStopWalkMinutes)}`
+                : ""
           }. Mark here now.`}
         >
           <span className="nightCard__nextLabel">Next</span>
           <strong className="nightCard__nextName">{nextStop.venueName}</strong>
-          {nextStopWalkMinutes !== null ? (
+          {nextClosure ? (
+            <span className="nightCard__nextWalk">{nextClosure}</span>
+          ) : nextStopWalkMinutes !== null ? (
             <span className="nightCard__nextWalk">
               <Footprints size={16} aria-hidden="true" />
               {nextStopWalkDescription(nextStopWalkMinutes)}
@@ -1292,7 +1304,7 @@ function NightModeSheet({
         renderLastStop(currentStop)
       ) : null}
 
-      {nextStop && currentStop && currentCoord && nextCoord ? (
+      {nextStop && currentStop && currentCoord && nextCoord && !nextClosure ? (
         <NightWaysThere
           legKey={legKeyFor(currentStop.venueId, nextStop.venueId)}
           from={currentCoord}
@@ -1625,8 +1637,9 @@ function NightEndingResult({
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
+  const lastPubClosed = isVerifiedClosedVenue(currentStop.venueId);
   if (ending === "food") {
-    const mapHref = lateFoodNearMapUrl(currentStop.venueId);
+    const mapHref = lastPubClosed ? "/map" : lateFoodNearMapUrl(currentStop.venueId);
     return (
       <div className="nightCard__endingResult" data-ending="food">
         <strong>{chosenFood ? chosenFood.label : "Food nearby"}</strong>
@@ -1654,7 +1667,7 @@ function NightEndingResult({
         </p>
         <Link<string>
           className="nightCard__endingLink"
-          href={venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
+          href={!keepGoingExtension && lastPubClosed ? "/map" : venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
         >
           {keepGoingExtension
             ? `Open ${keepGoingExtension.name} on the map`

@@ -11,7 +11,7 @@ import { palTasteAllowed } from "@/lib/pubPal";
 import { getPubPalResult } from "@/lib/pubPalStore";
 import { savedPubsStore } from "@/lib/savedPubsStore";
 import { getVenueIndex, type VenueRef } from "@/lib/venueIndex";
-import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 
 /**
@@ -172,7 +172,7 @@ export async function readPalVisitedVenues(ownerId: string): Promise<PalVisited>
     const [handle, diary, aliases] = await Promise.all([
       profileStore().getHandleByUserId(ownerId),
       diaryStore().listForOwner(ownerId),
-      loadVenueAliasResolver(),
+      requireVenueAliasResolver(),
     ]);
     if (diary.status !== "ready") return { kind: "unavailable" };
     const profile = handle ? await profileStore().getByHandle(handle) : null;

@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { crawlShareMapHref, curatedCrawlMapHref, curatedCrawls, curatedCrawlsForBand, discoveredCuratedCrawls, placeStoryMapHref } from "@/lib/curatedCrawls";
 import { curatedWalkKm } from "@/lib/curatedWalk";
+import { listEnabledCities } from "@/lib/cities";
+import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { landmarks } from "@/lib/landmarks";
-import { ALT_CRAWL_STYLES, seedCrawlState } from "@/lib/crawlUrl";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { seedCrawlState } from "@/lib/crawlSeed";
+import { ALT_CRAWL_STYLES } from "@/lib/crawlUrl";
 import { groupVenuePrices, type CrawlStyle, type VenuePrice } from "@/lib/venues";
 import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import { haversineKm } from "@/lib/haversine";
@@ -24,6 +28,10 @@ const validStyles: CrawlStyle[] = [
 ];
 
 describe("curated crawls", () => {
+  it("puts the crawl that is named after the story first", () => {
+    expect(curatedCrawlsForBand("coding-pint").map((crawl) => crawl.id)).toEqual(["barbican-coding-pint", "pint-park-view"]);
+  });
+
   it("keeps a story link in the chosen city's catalogue and preserves the London fallback", () => {
     const crawl = curatedCrawls.find((entry) => entry.placeStoryBandId === "river-history")!;
     expect(curatedCrawlsForBand("river-history", [crawl])).toEqual([crawl]);
@@ -108,6 +116,16 @@ describe("curated crawls", () => {
         crawl.venueIds.length,
       );
     }
+  });
+
+  it("sends nobody to a pub on our closure list, in any city", async () => {
+    const cities = await Promise.all(listEnabledCities().map(({ id }) => curatedCrawlsForCityAsync(id)));
+    const crawls = cities.flat();
+    expect(crawls).toEqual(expect.arrayContaining(curatedCrawls));
+    expect(crawls.length).toBeGreaterThan(curatedCrawls.length);
+    const closed = crawls.flatMap(({ id, venueIds }) =>
+      venueIds.filter(isVerifiedClosedVenue).map((venueId) => `${id}: ${venueId}`));
+    expect(closed, "Take the closed pub out of the written walk, and correct the number of pubs in its words. Until then the map skips a stop number and draws no line.").toEqual([]);
   });
 
   it("every startLandmarkId, when set, resolves to a real landmark (story 27)", () => {

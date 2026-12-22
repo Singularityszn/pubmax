@@ -25,6 +25,8 @@ import {
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
 import { parsePlanningIntent, settlePlanningIntent, writePlanningIntent, type PlanningIntentInput, type PlanningIntentArea, type PlanningIntentSource, type PlanningIntentStorage, type PlanningIntentV1 } from "@/lib/planningIntent";
+import { noteTabSave, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
+import { showTabPlan } from "@/lib/planSignIn";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import type { CityId } from "@/lib/cities";
 import type { PlanTemplate } from "@/lib/planTemplates";
@@ -457,6 +459,8 @@ export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "ide
 
 export function ownsAcceptance(owner: ComposerRequestOwner | null, pendingIntent?: string): boolean {
   if (!owner) return true;
+  // The device's half belongs to the Plan in front there, so a tab with another Plan leaves it alone.
+  if (!tabHoldsDevicePlan(safeLocalStorage(), safeSessionStorage())) return false;
   const current = readComposerAcceptanceRecords();
   const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
   const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
@@ -483,10 +487,13 @@ export function composerAcceptanceStorage(
   if (!storage || !owner) return storage;
   function write(key: string, value: string | null) {
     if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
+    const changed = scope === "local" && storage!.getItem(key) !== value;
+    if (scope === "local") noteTabSave(safeLocalStorage(), safeSessionStorage(), key, value);
     if (value === null) storage!.removeItem(key);
     else storage!.setItem(key, value);
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
+    showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed);
   }
   return {
     getItem: (key) => storage.getItem(key),

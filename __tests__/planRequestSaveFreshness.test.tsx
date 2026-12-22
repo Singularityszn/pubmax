@@ -283,9 +283,12 @@ describe("request save age with an unchanged stale route", () => {
     { field: "start time", selector: "#plan-time", value: "2026-11-03T20:00", stored: "startTime" },
     { field: "description", selector: "#plan-concierge-query", value: "Clapham tonight", stored: "conciergeQuery" },
     { field: "title", selector: "#plan-title", value: "Our night", stored: "title" },
-  ].flatMap((testCase) => [false, true].map((routeBlocked) => ({ ...testCase, routeBlocked }))))("dates a $field edit without redating the route, blocked: $routeBlocked", async ({ selector, value, stored, routeBlocked }) => {
+  ].flatMap((testCase) => [false, true].map((routeBlocked) => ({ ...testCase, routeBlocked }))))("dates a $field edit without redating or renaming the route, blocked: $routeBlocked", async ({ selector, value, stored, routeBlocked }) => {
     const advance = pinClock();
     seedStaleRoute();
+    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({
+      ...JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!), routeNight: { nightArea: "clapham", daypart: "evening" },
+    }));
     const local = routeBlocked ? rejectRouteWrites([PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]) : localStorage;
     const route = local.getItem(PLAN_ROUTE_DRAFT_KEY);
     await mountComposer();
@@ -299,6 +302,7 @@ describe("request save age with an unchanged stale route", () => {
     expect(local.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(route);
     advance(2000);
     await remountComposer();
+    expect(document.querySelector("#plan-result-title")?.textContent).toBe("Tonight in Clapham");
     if (selector === "#plan-concierge-query") await openTune();
     expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(value);
   });

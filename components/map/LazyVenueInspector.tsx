@@ -22,13 +22,13 @@ import "./inspector/venueActionCard.css";
 // out, in the card's own frame, and the real card replaces it in place. The
 // pub's price read starts here too: an estimate reads "Loading prices…" until
 // it lands, and inside the chunk it started 12 s after the tap.
-type Props = ComponentProps<typeof VenueInspectorView> & { retryDetail?: () => void };
+type Props = ComponentProps<typeof VenueInspectorView>;
 
 const VenueInspector = lazyPanel<Props>(
   loadVenueSheet,
   (props, retry) => (
     <PendingVenue {...props} onRetry={() => {
-      props.retryDetail?.();
+      if (props.detailStatus === "unavailable") props.retryDetail?.();
       props.communityPrices.loadVenue(props.venue.id);
       if (props.pintDrops.venueDropStatus.get(props.venue.id) === "unavailable") {
         props.pintDrops.refreshAllDrops();

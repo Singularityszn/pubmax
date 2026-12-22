@@ -4,7 +4,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 //
 // Server-safe: NO "use client", no window/DOM reads, no React. These live off
 // PubMap's complexity budget and are unit-tested in __tests__/pubMap.test.ts.
-// seedCrawlState is imported from the pure @/lib/crawlUrl (NOT the client
+// seedCrawlState is imported from the pure @/lib/crawlSeed (NOT the client
 // @/components/map/useCrawlUrl re-export) so this module never pulls a client
 // boundary in.
 
@@ -20,7 +20,7 @@ import { CATEGORY_META, isMapLensDrinkCategory, type DrinkCategory } from "@/lib
 import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobileShell";
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
@@ -36,6 +36,7 @@ import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
 import {
   venuePriceLaneObservedGbp,
+  venuePriceLaneIsDrinkerLog,
   venuePriceLaneUncheckedBy,
   type VenueBundlePrices,
   type VenuePriceLane,
@@ -133,7 +134,7 @@ export function buildMapSeed(search: string, _cityId: CityId = DEFAULT_CITY_ID):
     filters: filtersForCuratedCrawlHint(arrivalFilters, hintedAltStyle),
     altStyle: hintedAltStyle ?? seeded.altStyle,
     activeCrawl: null,
-    routeMapped: seeded.builtIds.length >= 2,
+    routeMapped: seeded.builtIds.length > 0,
   };
 }
 
@@ -851,10 +852,8 @@ export function ukBaseSelectionSuccessor(
 }
 
 const REVIEWED_LONDON_OWNERS: ReadonlyMap<string, string> = new Map(
-  reviewedLondonLinks.map(({ osmId, id }): [string, string] => [
-    ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")),
-    id,
-  ]),
+  reviewedLondonLinks.flatMap(({ osmId, id }): [string, string][] =>
+    osmId ? [[ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")), id]] : []),
 );
 
 export function reviewedLondonOwnerFor(
@@ -1160,13 +1159,15 @@ export function peekPriceChip(
   if (observedGbp === null) return null;
   // The chip carries the same state the Overview chip carries, read from the
   // signal rather than re-derived: the peek holds no confirmation of its own.
-  const trust = trustChipStateFor(lane, pintTrust === "confirmed" ? "confirmed" : "none");
+  // A report below another price says nothing about that price.
+  const drinkerLog = venuePriceLaneIsDrinkerLog(lane);
+  const trust = drinkerLog ? trustChipStateFor(lane, pintTrust === "confirmed" ? "confirmed" : "none") : null;
   // An unchecked price (lib/pintDropReceipt.ts) keeps its figure and loses
   // its band: `priceGbp` is what the chip bands, so it is withheld exactly as
   // a split withholds it.
   return {
     figure: formatPrice(observedGbp),
-    priceGbp: venuePriceLaneUncheckedBy(lane) === null ? observedGbp : null,
+    priceGbp: drinkerLog && venuePriceLaneUncheckedBy(lane) !== null ? null : observedGbp,
     observed: true,
     trust,
   };
@@ -1184,7 +1185,8 @@ export function builtStopCountFor(input: {
   routeMappedActive: boolean;
   builtCount: number;
 }): number {
-  return input.mode === "build" && !input.routeMappedActive ? input.builtCount : 0;
+  // One pub is still a crawl to add stops to, mapped or not.
+  return input.mode === "build" && (!input.routeMappedActive || input.builtCount === 1) ? input.builtCount : 0;
 }
 
 /**

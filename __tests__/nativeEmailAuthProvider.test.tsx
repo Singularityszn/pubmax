@@ -114,7 +114,7 @@ beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear(); vi.clearAllMocks();
   h.platform = "ios"; h.realIdentity = false; h.session = null; h.realAuth = null; h.available = true; h.providerRefused = false; h.persist.mockResolvedValue("stored"); h.stopAutoRefresh.mockResolvedValue(undefined);
   h.identityUnavailable = false;
-  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (_name: string, callback: () => Promise<unknown>) => callback() } });
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)() } });
   window.history.replaceState(null, "", "/map");
   h.listeners.clear(); h.launchUrl = null; h.callbackUrl = ""; h.otpBody = null; h.tokenBody = null; h.tokenRequests = 0; h.referralBodies = []; h.tokenDelay = null; h.resumeBody = null;
   h.identityRequests = 0; h.identityDelay = null; h.referralDelay = null; h.resumeHold = null; h.resumeHeld = false;

@@ -27,7 +27,7 @@ import { isBuiltInListType } from "@/lib/savedListPolicy";
 import { isProfileTombstoned, memoryProfileStore, profileStore, supabaseProfileStore, type ProfileStore } from "@/lib/profileStore";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
-import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
+import { requireVenueAliasResolver, storedVenueIds, type VenueAliasResolver } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -161,11 +161,14 @@ async function enrichRows(
       ...(row.note ? { note: row.note } : {}),
       savedAt: row.savedAt,
     };
-  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    // A pub saved under two of its ids is one save. Unsaving it removes both rows.
+    .filter((row, index, all) =>
+      all.findIndex((other) => other.venueId === row.venueId && other.listType === row.listType) === index);
 }
 
 async function enrich(rows: SavedRow[]): Promise<SavedPubDTO[]> {
-  const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
+  const [index, aliases] = await Promise.all([getVenueIndex(), requireVenueAliasResolver()]);
   return enrichRows(rows, index, aliases);
 }
 
@@ -266,7 +269,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
         rowsByHandle.set(handle, rows);
       }
 
-      const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
+      const [index, aliases] = await Promise.all([getVenueIndex(), requireVenueAliasResolver()]);
       for (const handle of keys) {
         result.set(handle, {
           status: "ready",
@@ -316,7 +319,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
       if (!profileId || !input.venueId || !listType) {
         return this.readSaved({ handle: input.handle });
       }
-      const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
+      const venueIds = await storedVenueIds(input.venueId);
       const venueId = venueIds[0];
 
       const { data: existing, error: readError } = await admin()
@@ -363,7 +366,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
       return { outcome: "unavailable" };
     }
     try {
-      const [venueId, ...formerIds] = (await loadVenueAliasResolver()).storedIds(input.venueId);
+      const [venueId, ...formerIds] = await storedVenueIds(input.venueId);
       if (formerIds.length > 0) {
         const { data: former, error: formerError } = await admin()
           .from(TABLE)
@@ -422,24 +425,13 @@ export const memorySavedPubsStore: SavedPubsStore = {
   async readSavedByHandles({ handles }) {
     const keys = normalizedHandleKeys(handles);
     if (keys.length === 0) return new Map();
-    const [index, aliases] = await Promise.all([getVenueIndex(), loadVenueAliasResolver()]);
-    const result = readyBatch(keys);
-    for (const handle of keys) {
-      const partition = memoryRows.get(ownerKey(handle));
-      result.set(handle, {
-        status: "ready",
-        rows: await enrichRows(partition ? [...partition.values()] : [], index, aliases),
-      });
-    }
-    return result;
+    return new Map(await Promise.all(keys.map(async (handle) => [handle, await this.readSaved({ handle })] as const)));
   },
 
   async readSaved({ handle, actorHash }) {
     const partition = memoryRows.get(ownerKey(handle, actorHash));
-    return {
-      status: "ready",
-      rows: await enrich(partition ? [...partition.values()] : []),
-    };
+    const rows = await enrich(partition ? [...partition.values()] : []).catch(() => null);
+    return rows ? { status: "ready", rows } : { status: "unavailable" };
   },
 
   async listSaved(input) {
@@ -453,7 +445,8 @@ export const memorySavedPubsStore: SavedPubsStore = {
     if (!input.venueId || !listType) {
       return this.readSaved({ handle: input.handle, actorHash: input.actorHash });
     }
-    const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
+    const venueIds = await storedVenueIds(input.venueId).catch(() => null);
+    if (!venueIds) return { status: "unavailable" };
     const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
     const savedKeys = venueIds.map((id) => rowKey(id, listType)).filter((key) => partition.has(key));
     const saved = savedKeys.length > 0;
@@ -479,7 +472,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
     if (!input.profileId.trim() || !normalizeHandle(input.handle) || !input.venueId || !listType) {
       return { outcome: "unavailable" };
     }
-    const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
+    const venueIds = await storedVenueIds(input.venueId).catch((): string[] => []);
     const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
     if (venueIds.some((id) => partition.has(rowKey(id, listType)))) return { outcome: "already_saved" };
     const [storedId] = venueIds;

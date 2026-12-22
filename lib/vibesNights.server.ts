@@ -3,6 +3,7 @@ import "server-only";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { accountPlanInviteReplies } from "@/lib/planInviteRsvpStore";
+import { planMeetingStop } from "@/lib/planStopsAhead";
 import { planStateResult } from "@/lib/planStore";
 import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { readPlanCover } from "@/lib/planCoverStore";
@@ -59,7 +60,7 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     if (ended !== past) return null;
     const token = seated ? await ownPlanInviteToken(id, userId) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
-    const stop = seated ? [...state.stops].sort((a, b) => a.position - b.position)[0] : undefined;
+    const stop = seated ? planMeetingStop(state, state.stops) : null;
     return {
       id, title: state.plan.title, startsAt: state.plan.startTime,
       status: host ? "hosting" : statuses.get(id) === "maybe" ? "maybe" : "going",

@@ -368,7 +368,8 @@ function AccountOnboardingForUser({
 
   useReconnectRecovery(status === "unavailable", retryStatus);
 
-  const onboardingVisible = (status === "needed" || status === "welcome") && !claimDeferred;
+  // The page under the steps can already be the one the person came for, and that page may never ask for a handle.
+  const onboardingVisible = status === "welcome" || (status === "needed" && !claimDeferred);
   // The claim and the steps after it are two dialogs, each with its own trap.
   useFocusTrap(onboardingVisible && status === "needed", dialogRef, "strict-modal");
   useFocusTrap(onboardingVisible && status === "welcome", welcomeRef, "strict-modal");
@@ -537,10 +538,10 @@ function AccountOnboardingForUser({
       onDismiss={onDismissAuthBannedNotice}
     />
   ) : null;
-  if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
   if (status === "welcome") {
     return <NewAccountSteps dialogRef={welcomeRef} auth={auth} handle={claimedHandle} onDone={finish} />;
   }
+  if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
   if (status === "unavailable") {
     return (
       <>

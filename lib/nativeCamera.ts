@@ -9,15 +9,15 @@
 // THE SHEET IS A PICKER, NOT A CAMERA. `CameraSource.Prompt` offers Camera and
 // Photo Library side by side, which is the native answer to the same law
 // `__tests__/profilePhotoPicker.test.ts` holds the web inputs to: a person
-// choosing a pub photo may already have taken it. Never narrow a surface here
-// to `CameraSource.Camera` without the law changing first.
+// choosing a pub photo may already have taken it. A surface may ask for one
+// source only when it shows the other one beside it (components/map/PhotoChoice.tsx).
 //
 // A permission read confirms a refusal. Android also needs the plugin's
 // camera-denial error because library access can remain granted after refusal.
 // Picker cancellation stays silent. See docs/CAPACITOR_WRAP.md for permissions.
 
 import type { Photo } from "@capacitor/camera";
-import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
+import { isNativeApp } from "@/lib/nativePlatform";
 
 /**
  * The surfaces that take a photo inside the shell. A surface is named rather
@@ -27,6 +27,9 @@ import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
  * the shell.
  */
 export type NativePhotoSurface = "moment" | "pint" | "venue" | "board";
+
+/** `either` asks the person in the native sheet. */
+export type NativePhotoSource = "either" | "camera" | "library";
 
 /** Longest edge in pixels. The upload path re-encodes anyway (the cropper on
  * the wall, the server on every slot), so a full 12 MP frame is bytes a phone
@@ -58,6 +61,9 @@ function nativePhotoFileName(
 const NATIVE_CAMERA_BLOCKED_LINE =
   "The camera is switched off for this app. Turn it on in Settings, or pick a photo you already have.";
 
+const NATIVE_PHOTOS_BLOCKED_LINE =
+  "Photos are switched off for this app. Turn them on in Settings, or take a new photo.";
+
 export type NativePhotoPick =
   | { outcome: "chosen"; file: File }
   | { outcome: "cancelled" }
@@ -74,17 +80,21 @@ const FAILED: NativePhotoPick = {
   message: "Couldn't read that photo. Try choosing it again.",
 };
 
-async function cameraPermissionDenied(error: unknown): Promise<boolean> {
+async function permissionRefusal(error: unknown): Promise<NativePhotoPick | null> {
   try {
     const { Camera } = await import("@capacitor/camera");
     const permissions = await Camera.checkPermissions();
-    return (permissions.camera === "denied" && permissions.photos === "denied") || (
-      nativePlatform() === "android" &&
-      (permissions.camera === "denied" || permissions.camera === "prompt-with-rationale") &&
-      error instanceof Error && error.message === "User denied access to camera"
-    );
+    const reason = error instanceof Error ? error.message : "";
+    if (reason === "User denied access to photos" && permissions.photos === "denied") {
+      return { outcome: "blocked", message: NATIVE_PHOTOS_BLOCKED_LINE };
+    }
+    const cameraRefused = permissions.camera === "denied" || permissions.camera === "prompt-with-rationale";
+    return (permissions.camera === "denied" && permissions.photos === "denied") ||
+      (cameraRefused && reason === "User denied access to camera")
+      ? BLOCKED
+      : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -94,6 +104,7 @@ async function cameraPermissionDenied(error: unknown): Promise<boolean> {
  */
 export async function pickNativePhoto(
   surface: NativePhotoSurface = "moment",
+  source: NativePhotoSource = "either",
 ): Promise<NativePhotoPick> {
   if (!isNativeApp()) return CANCELLED;
   let photo: Photo;
@@ -102,14 +113,17 @@ export async function pickNativePhoto(
     // URI reads cross connect-src when the shell loads a remote page.
     photo = await Camera.getPhoto({
       resultType: CameraResultType.Base64,
-      source: CameraSource.Prompt,
+      source:
+        source === "camera" ? CameraSource.Camera
+        : source === "library" ? CameraSource.Photos
+        : CameraSource.Prompt,
       quality: PHOTO_QUALITY,
       width: MAX_PHOTO_EDGE,
       height: MAX_PHOTO_EDGE,
       correctOrientation: true,
     });
   } catch (error) {
-    return (await cameraPermissionDenied(error)) ? BLOCKED : CANCELLED;
+    return (await permissionRefusal(error)) ?? CANCELLED;
   }
   try {
     if (!photo.base64String) return FAILED;

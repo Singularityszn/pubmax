@@ -7,6 +7,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
 import type { EstimatedPriceInput } from "@/lib/priceTier";
 import { isSampledPintEstimate } from "@/lib/sampledPintEstimate";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
@@ -94,6 +95,11 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
       ...(listedPint ? { listedPint } : {}),
     }];
   });
+}
+
+/** The pubs a plan may still add. A closed stop already on a plan keeps its name and place. */
+export function offeredPlanPubs(pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
+  return pubs.filter(({ id }) => !isVerifiedClosedVenue(id));
 }
 
 export function isSearchablePlanQuery(query: string): boolean {

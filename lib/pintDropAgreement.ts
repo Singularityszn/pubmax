@@ -173,6 +173,11 @@ export function joinPriceFigures(prices: readonly number[]): string {
   return `${figures.slice(0, -1).join(", ")} and ${figures[figures.length - 1]}`;
 }
 
+/** What drinkers logged and nobody has confirmed, in words. It stands below the price that the pub keeps. */
+export function loggedPricesSentence(prices: readonly number[], drinkNoun?: string): string {
+  return `${prices.length > 1 ? "Drinkers" : "A drinker"} logged ${joinPriceFigures(prices)}${drinkNoun ? ` for ${drinkNoun}` : ""}.`;
+}
+
 /** The range a compact chip prints when it has room for one string: "£4.50-£4.70". */
 export function pintPriceSplitRange(split: PintPriceSplit): string {
   const first = split.prices[0];

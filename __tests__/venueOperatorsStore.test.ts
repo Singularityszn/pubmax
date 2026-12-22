@@ -1,3 +1,7 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Hermetic tests for BOTH backends of the venue-operator claims store. Memory is
@@ -6,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // verification lifecycle, preview schema-miss fallback, and production
 // fail-closed writes.
 
+import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 import {
   __resetVenueOperators,
   memoryVenueOperatorStore,
@@ -184,6 +189,26 @@ describe("supabaseVenueOperatorStore", () => {
     await supabaseVenueOperatorStore.setState(claim.id, "verified");
     expect(await supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-1")).toEqual(["acct-1"]);
     expect(await supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-other")).toEqual([]);
+  });
+
+  it.each([
+    ["pin verified, pub revoked", "verified", "revoked", []],
+    ["pin revoked, pub verified", "revoked", "verified", ["acct-1"]],
+    ["pin verified, no claim at the pub", "verified", null, ["acct-1"]],
+  ] as const)("gives the audience of a joined pub the claim under its current id: %s", async (_name, pin, pub, audience) => {
+    const PIN = "venue-uk-n1";
+    const file = path.join(mkdtempSync(path.join(tmpdir(), "operator-ids-")), "aliases.json");
+    writeFileSync(file, JSON.stringify({ aliases: { [PIN]: "venue-1" } }));
+    for (const store of [supabaseVenueOperatorStore, memoryVenueOperatorStore]) {
+      // The two claims date from before the join, when each id was its own pub.
+      for (const [venueId, state] of [[PIN, pin], ["venue-1", pub]] as const) {
+        if (state) await store.setState((await store.claim(fields({ venueId }))).id, state);
+      }
+      setVenueAliasesPathForTests(file);
+      expect(await store.verifiedOperatorAccountIds("venue-1")).toEqual(audience);
+      expect(await store.isVerifiedOperator("acct-1", "venue-1")).toBe(audience.length > 0);
+      resetVenueAliasesForTests();
+    }
   });
 
   it.each(["read", "schema"])("preserves a failed %s lookup instead of reporting no operators", async (failure) => {

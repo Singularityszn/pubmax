@@ -14,11 +14,11 @@
 import ReadUnavailable from "@/components/ui/read-unavailable";
 
 import "./tonightLane.css";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CalendarClock, MapPin, MoonStar, Tv, X } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
+import PendingLink from "@/components/nav/PendingLink";
 import { formatGbp } from "@/lib/formatGbp";
 import { trackEvent } from "@/lib/analytics";
 import { TONIGHT_LISTINGS_LABEL } from "@/lib/mapChromeTiers";
@@ -424,13 +424,13 @@ function TonightLaneOpen({
               )}
               {sourceRow && sourceRow.kind !== "deal" ? <SourceCredit source={sourceRow.source} /> : null}
               <FootballDataCredit rowId={card.id} />
-              <Link
+              <PendingLink
                 href="/plan?src=tonight-lane"
                 className="tonightLanePlan pressable"
                 onClick={() => trackEvent("lane_card_tap")}
               >
                 Plan a round
-              </Link>
+              </PendingLink>
             </li>
           );
         })}

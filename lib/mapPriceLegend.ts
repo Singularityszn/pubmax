@@ -1,5 +1,7 @@
 import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
-import { priceBandLegendLabel, type PriceBandArea } from "@/lib/priceBand";
+import { getCity } from "@/lib/cities";
+import { formatGbp } from "@/lib/formatGbp";
+import { priceBandLegendLabel, priceBandThresholdsFor, type PriceBandArea } from "@/lib/priceBand";
 import {
   SPOONS_VALUE_BANDS,
   SPOONS_VALUE_LENS_LABEL,
@@ -47,6 +49,8 @@ type MapKeyCluster = {
 
 export type MapPriceLegendModel = {
   rows: MapPriceLegendRow[];
+  /** What the rows do not cover: pins in this view that another area's limits colour. */
+  otherLimits: string | null;
   /** Whether a maximum-pint-price cap belongs beside this key. */
   priceCapFilter: boolean;
   ariaLabel: string;
@@ -248,6 +252,22 @@ function renderedRows(
   );
 }
 
+/** Two other areas can each be named. A wider view gets one line for all of them. */
+function otherLimitsNote(
+  area: PriceBandArea,
+  others: readonly PriceBandArea[],
+): string | null {
+  if (others.length === 0) return null;
+  if (others.length > 2) return "Other places in this view have their own limits. Zoom in to see them.";
+  return others
+    .map((other) => {
+      const place = other?.city ? `In ${getCity(other.city).displayName}` : `Outside ${getCity(area?.city).displayName}`;
+      const { cheapMaxGbp, averageMaxGbp } = priceBandThresholdsFor(other);
+      return `${place}, the colours change at ${formatGbp(cheapMaxGbp)} and ${formatGbp(averageMaxGbp)}.`;
+    })
+    .join(" ");
+}
+
 function mixedPriceRows(area?: PriceBandArea): MapPriceLegendRow[] {
   return [
     {
@@ -333,7 +353,7 @@ function renderedBuckets(
 
 type MapKeyDeclarations = Pick<
   MapPriceLegendModel,
-  "cluster" | "shapes" | "marks" | "routeMarks" | "noAlcoholNote" | "priceCapFilter"
+  "otherLimits" | "cluster" | "shapes" | "marks" | "routeMarks" | "noAlcoholNote" | "priceCapFilter"
 >;
 
 function declaredLegend(
@@ -342,6 +362,7 @@ function declaredLegend(
 ): MapPriceLegendModel {
   return {
     ...legend,
+    otherLimits: null,
     priceCapFilter: true,
     cluster: null,
     shapes: [],
@@ -493,9 +514,13 @@ function spoonsRenderedRows(
 export function mapPriceLegend(
   context: MapPriceLegendContext,
   area?: PriceBandArea,
+  otherAreas: readonly PriceBandArea[] = [],
 ): MapPriceLegendModel {
   const { priceBands, storyColour, clusterPrices } = context.renderedState;
   const priceBuckets = renderedBuckets(priceBands);
+  const otherLimits = priceBands.some((band) => band.meaning === "pint" && band.bucket !== 3)
+    ? otherLimitsNote(area, otherAreas)
+    : null;
   if (context.kind === "spoons") {
     const rows = spoonsRenderedRows(priceBands, context.modalMilliunits);
     const hasRankedBand = rows.some((row) => row.symbol !== "?");
@@ -577,6 +602,7 @@ export function mapPriceLegend(
         hint: drinkHint(drink, context.status, hasKnownBand),
       },
       {
+        otherLimits,
         cluster: drinkCluster(
           drink,
           context.status,
@@ -608,6 +634,7 @@ export function mapPriceLegend(
         hint: "Show pubs at or under this pint price.",
       },
       {
+        otherLimits,
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
@@ -673,6 +700,7 @@ export function mapPriceLegend(
         "Pub pins use pint thresholds. Each other venue pin is low, middle, or high within its own type.",
     },
     {
+      otherLimits,
       cluster: defaultCluster(priceBuckets, clusterPrices),
       shapes: MAP_SHAPES,
       marks: mapMarks(

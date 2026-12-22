@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { priceBandLegendLabel } from "@/lib/priceBand";
+import { priceBandAreasInView, priceBandLegendLabel, priceBandThresholdsFor } from "@/lib/priceBand";
+import { formatGbp } from "@/lib/formatGbp";
 
 import {
   drinkLensPriceNoun,
@@ -54,6 +55,27 @@ describe("mapPriceLegend", () => {
       `${average}; middle for its venue type`,
       expensive,
     ]);
+  });
+
+  it("names the limits of the other side when a view crosses a city's edge", () => {
+    const changes = (city: string | null) => {
+      const { cheapMaxGbp, averageMaxGbp } = priceBandThresholdsFor({ city });
+      return `the colours change at ${formatGbp(cheapMaxGbp)} and ${formatGbp(averageMaxGbp)}.`;
+    };
+    const view = (lng: number, lat: number, half: number) =>
+      priceBandAreasInView([lng, lat], { west: lng - half, east: lng + half, south: lat - half, north: lat + half });
+    const note = (...areas: ReturnType<typeof view>) =>
+      mapPriceLegend({ kind: "default", renderedState: ALL_RENDERED_STATE }, ...areas).otherLimits;
+
+    expect(note(...view(-2.18, 53.549, 0.005))).toBe(`Outside Manchester, ${changes(null)}`);
+    expect(note(...view(-2.18, 53.551, 0.005))).toBe(`In Manchester, ${changes("manchester")}`);
+    expect(note(...view(-2.24, 53.48, 0.005))).toBeNull();
+    // Durham has no limits of its own, so its edge changes no colour.
+    expect(note(...view(-1.57, 54.76, 0.01))).toBeNull();
+    expect(note(...view(-1.25, 52, 1.5))).toMatch(/^Other places in this view/);
+    expect(mapPriceLegend(
+      { kind: "default", renderedState: UNKNOWN_RENDERED_STATE }, ...view(-2.18, 53.549, 0.005),
+    ).otherLimits).toBeNull();
   });
 
   it("takes default price meaning from rendered scene state", () => {

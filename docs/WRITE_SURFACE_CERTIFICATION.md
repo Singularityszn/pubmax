@@ -1579,7 +1579,9 @@ The [password recovery contract](rules/app-auth-and-account-routes.md#password-r
 - **What it writes:** an HttpOnly, SameSite=Lax, 30-day first-party cookie
   holding the caller's Supabase refresh token and verified account email
   (`lib/authSessionResume.ts`). No database row is written; the cookie is the
-  only state.
+  only state. The page writes one more cookie at sign-out, `pubmax_signed_out=1`
+  (`lib/signOutMark.ts`). It can only make this route refuse the sign-in
+  cookies. The DELETE answer removes it, and so does the page after a save.
 - **Boundaries:** every mutating action consults `isLimited` per hashed IP
   (`persist`/`clear` 60/hour, `redeem` 60/hour, `resume` 6 per 15 minutes -
   `resume` sends a magic-link email, so it mirrors the manual form's budget).

@@ -18,6 +18,7 @@ import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
+import { openWalks } from "@/lib/openWalks";
 import {
   GUIDES_PATH,
   GUIDES_TITLE,
@@ -83,7 +84,7 @@ export default async function GuidesPage() {
   const monthly = challengeOfTheMonthAt(now);
   const challenges = [...CHALLENGE_IDS].sort((a, b) => Number(b === monthly) - Number(a === monthly));
   const famous = londonFamousPubs(pubs);
-  const guides = shortGuides(curatedCrawls);
+  const guides = shortGuides(openWalks(curatedCrawls));
 
   return (
     <div className="guidesPage">

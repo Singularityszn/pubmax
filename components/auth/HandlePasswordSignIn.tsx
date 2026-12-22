@@ -134,8 +134,8 @@ export default function HandlePasswordSignIn({
         return;
       }
 
-      const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-      const { data, error: sessionError } = await withPlanPushAccount(session.access_token, () => supabase.auth.setSession({
+      const { withTabSignIn } = await import("@/lib/planPushRegistration");
+      const { data, error: sessionError } = await withTabSignIn(session.access_token, () => supabase.auth.setSession({
         access_token: session.access_token as string,
         refresh_token: session.refresh_token as string,
       }));
