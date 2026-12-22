@@ -12,7 +12,7 @@ import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAut
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import {
-  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
+  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
 } from "@/lib/planHeldCheckIns";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import type { NightCrawlActionType } from "@/lib/nightCrawl";
@@ -26,7 +26,7 @@ const RETRY_DELAY_MS = 10_000;
 export type PlanMutationFlushResult = {
   planId: string;
   entryId: string;
-  outcome: NightCrawlOutcome | "conflict";
+  outcome: NightCrawlOutcome | "conflict" | "lost";
   /** A conflict because the route changed after the tap (PLAN_ROUTE_CHANGED). */
   routeChanged?: boolean;
   plan?: PlanState;
@@ -92,7 +92,9 @@ function settleOwner({ row, answered, expected, account }: UnsavedRow): PlanMuta
   const owner = planCopyOwner();
   if (owner === undefined) return [row];
   const samePerson = owner === expected || (answered && readProviderAuthState("supabase") === "authenticated");
-  return owner !== null && samePerson ? [{ ...row, owner }] : [];
+  if (owner !== null && samePerson) return [{ ...row, owner }];
+  // Another account reads nothing about it. A guest may be the same person.
+  return owner === null || expected === null ? [lostCheckIn(row, owner)] : [];
 }
 
 function readAll(): PlanMutationOutboxEntry[] {
@@ -125,7 +127,7 @@ function maySend(row: PlanMutationOutboxEntry): boolean {
   return unsaved.some((held) => held.row.id === row.id && held.answered && !held.account.aborted);
 }
 
-function resultFromEntry(
+export function resultFromEntry(
   entry: PlanMutationOutboxEntry,
   outcome: PlanMutationFlushResult["outcome"],
   plan?: PlanState,
@@ -310,7 +312,8 @@ export function flushPlanMutationOutbox(options?: {
               results.push({ ...resultFromEntry(entry, "conflict"), ...refusal });
               continue;
             }
-            const outcome = classifyActionOutcome(status);
+            // A login page of a pub's Wi-Fi also answers 200. The server answers with the plan.
+            const outcome = response.ok && !body ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
               removePlanMutationOutboxEntry(entry.id);
               results.push(
@@ -337,7 +340,7 @@ export function flushPlanMutationOutbox(options?: {
             const retryAt = retryAfter && /^\d+$/.test(retryAfter.trim())
               ? now + Number(retryAfter.trim()) * 1000
               : retryAfter ? Date.parse(retryAfter) : NaN;
-            const fallbackRetryAt = status === 408 || status === 425 || status === 429 ? now + RETRY_DELAY_MS : undefined;
+            const fallbackRetryAt = response.ok || status === 408 || status === 425 || status === 429 ? now + RETRY_DELAY_MS : undefined;
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
           } catch {
@@ -365,14 +368,13 @@ export function flushPlanMutationOutbox(options?: {
 }
 
 /**
- * Hand over this plan's refused replays and drop them from the outbox. A
- * refused row stays put until Night mode takes it, so a refusal the site-wide
+ * Hand over this plan's refused and lost taps and drop them from the outbox. Such
+ * a row stays put until Night mode takes it, so a refusal the site-wide
  * host replayed on another page is still shown once when the drinker is back.
  */
 export function takeRefusedPlanMutations(planId: string): PlanMutationFlushResult[] {
   const refused = listPlanMutationOutbox(planId).filter(
-    (row): row is PlanMutationOutboxEntry & { status: "conflict" | "forbidden" | "rejected" } =>
-      row.status === "conflict" || row.status === "forbidden" || row.status === "rejected",
+    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending",
   );
   if (refused.length === 0) return [];
   writeAll(readAll().filter((row) => !refused.some((gone) => gone.id === row.id)));
@@ -407,7 +409,8 @@ export function applyActivePlanFlushRollbacks(results: readonly PlanMutationFlus
     if (
       result.outcome !== "forbidden" &&
       result.outcome !== "rejected" &&
-      result.outcome !== "conflict"
+      result.outcome !== "conflict" &&
+      result.outcome !== "lost"
     ) {
       floored.add(result.planId);
       continue;

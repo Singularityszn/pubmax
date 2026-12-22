@@ -9,7 +9,7 @@
 import type { PlanActionDTO, PlanDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanDrink } from "@/lib/planDrinkServing";
 import { isPlanId } from "@/lib/planId";
-import { keepHeldCheckIns } from "@/lib/planHeldCheckIns";
+import { keepHeldCheckIns, loseGuestCheckIns } from "@/lib/planHeldCheckIns";
 import type { PlanPresentation } from "@/lib/planPresentation";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
 
@@ -121,6 +121,7 @@ export function dropPlanCopy(local: CopyStorage | null, planId: string): void {
 /** `userId` is signed in on this device: a guest's copy, or another account's, is not theirs. */
 export function dropPlanCopiesOfOthers(local: CopyStorage | null, userId: string): void {
   keepOnly(local, (copy) => copy.owner === userId);
+  loseGuestCheckIns(local, userId);
   keepHeldCheckIns(local, (row) => row.owner === userId);
 }
 
