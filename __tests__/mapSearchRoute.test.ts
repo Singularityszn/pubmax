@@ -23,6 +23,35 @@ describe("GET /api/map-search", () => {
     });
   });
 
+  it("answers a beer search with the price each pub's own page prints", async () => {
+    const [{ GET }, { GET: readPub }] = await Promise.all([
+      import("@/app/api/map-search/route"),
+      import("@/app/api/venue/[id]/route"),
+    ]);
+    const response = await GET(new Request("http://localhost/api/map-search?beer=guinness"));
+    expect(response.status).toBe(200);
+    const prices = new Map<string, number>((await response.json()).prices);
+    const { venueMenuForInspector } = await import("@/lib/venueMenu");
+    const { listedBeerPintRow } = await import("@/lib/beerPintServing");
+    const { curatedVenuePriceUpdatesFor } = await import("@/lib/curatedVenuePriceUpdates.server");
+    const { loadPintPriceLandingVenuesOrThrow } = await import("@/lib/pintPriceLandingDataset.server");
+    // A pub whose newest Guinness price is a menu update that differs from its older dataset row.
+    let pub: { id: string } | undefined;
+    for (const venue of await loadPintPriceLandingVenuesOrThrow()) {
+      const older = venue.prices.find((row) => row.pint_name === "Guinness")?.price_gbp;
+      if (!older || !prices.has(venue.id)) continue;
+      const update = (await curatedVenuePriceUpdatesFor(venue))?.drink.find((row) => /^guinness$/i.test(row.drinkName));
+      if (update && update.priceGbp !== older) { pub = venue; break; }
+    }
+    if (!pub) throw new Error("no pub in the data has a newer Guinness price");
+    const { id } = pub;
+    const sheet = await (await readPub(new Request(`http://localhost/api/venue/${id}`), { params: Promise.resolve({ id }) })).json();
+    const printed = venueMenuForInspector(sheet.venue, sheet.venue.priceUpdates.drink)
+      .filter((drink) => /^guinness$/i.test(drink.name) && listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
+      .map((drink) => drink.priceGbp);
+    expect(printed).toEqual([prices.get(id)]);
+  });
+
   it("returns intent and national pub hits", async () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [

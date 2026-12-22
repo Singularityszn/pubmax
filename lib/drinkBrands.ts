@@ -4,7 +4,7 @@
 // without inventing a full menu DB. Identity is the `id`; matching uses the
 // normalised label + optional aliases against venue search text / hints.
 
-import { BEERS } from "@/lib/beers";
+import { BEERS, withoutOtherBeers } from "@/lib/beers";
 import {
   DRINK_CATEGORIES,
   type DrinkCategory,
@@ -217,12 +217,13 @@ export function brandMatchNeedles(brand: DrinkBrand): string[] {
 
 /** True when haystack contains any brand needle as a word-ish token. */
 export function haystackMatchesBrand(haystack: string, brand: DrinkBrand): boolean {
-  const hay = normalizeDrinkHaystack(haystack);
-  if (!hay) return false;
+  const ownText = (text: string) => withoutOtherBeers(normalizeDrinkHaystack(text), brand.id);
   const listSegments = haystack
     .split(/(?:[&,;+/]|\band\b)/i)
-    .map(normalizeDrinkHaystack)
+    .map(ownText)
     .filter(Boolean);
+  const hay = listSegments.join(" ");
+  if (!hay) return false;
   return brandMatchNeedles(brand).some((needle) => {
     if (!needle) return false;
     // Multi-word brand names may not bridge a menu-list separator: "Pepsi &

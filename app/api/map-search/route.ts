@@ -9,7 +9,6 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
-import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
@@ -39,6 +38,8 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (beerId) {
+      // The menus are large, so a name search never loads them.
+      const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
       const prices = await listedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
       return Response.json({ prices }, { headers: { "cache-control": CACHE_CONTROL } });
