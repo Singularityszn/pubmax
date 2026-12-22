@@ -101,8 +101,9 @@ export type VenuePriceLane =
        *  in `mergePriceUpdates`, so the attribution row carries no price of its
        *  own and a surface printing one number needs it here. */
       cheapestPrice: number | null;
+      report?: DrinkerReportLane;
     }
-  | { lane: "listed"; listed: ListedPriceInput; assumedPint?: true }
+  | { lane: "listed"; listed: ListedPriceInput; assumedPint?: true; report?: DrinkerReportLane }
   | DrinkerReportLane
   | {
       lane: "baseline";
@@ -129,11 +130,12 @@ export type VenuePriceLane =
        * without a link rather than invent one.
        */
       listedIndex?: { label: string; observedOn: string } | null;
+      report?: DrinkerReportLane;
     }
   | {
       lane: "estimate";
       estimate: EstimatedPriceInput;
-      /** What drinkers logged here that nobody has confirmed. The estimate stays the price until then. */
+      /** What drinkers logged here that nobody has confirmed. The lane's own price leads until then. */
       report?: DrinkerReportLane;
     };
 
@@ -191,34 +193,30 @@ export function venuePriceLane(
   if (latestContributorPrice !== null && latestContributorPrice !== undefined) {
     return { lane: "contributor", contributorPrice: latestContributorPrice };
   }
-  if (sourcedPrice) return { lane: "sourced", sourcedPrice, cheapestPrice };
+  // ONE DRINKER'S REPORT TAKES NO OTHER PRICE'S PLACE. It rides below a sourced, listed, baseline or modelled
+  // figure, because the pin prints that figure, and it is the price only where nothing else is recorded.
+  const report = drinkerReport(provisional, disputed);
+  const below = report ? { report } : {};
+  if (sourcedPrice) return { lane: "sourced", sourcedPrice, cheapestPrice, ...below };
   // A LISTED BUNDLE ROW OUTRANKS THE BASELINE, because it carries the page it
   // was published at and the day it was read, and the baseline carries a
   // hand-maintained stamp and often no publisher at all.
   if (bundle.listed) {
     const assumed = listedPintIsAssumed(bundle.listed, venue.priceUpdates?.drink);
-    return { lane: "listed", listed: bundle.listed, ...(assumed ? { assumedPint: true } : {}) };
+    return { lane: "listed", listed: bundle.listed, ...(assumed ? { assumedPint: true } : {}), ...below };
   }
-  // ONE DRINKER'S REPORT SITS BELOW THE LISTED ROW AND ABOVE THE BASELINE. Below,
-  // for the same reason the listed row outranks the baseline: it carries a page
-  // a reader can open and this carries a drinker. Above, because a report from
-  // this month is about tonight and a hand-stamped dataset row is not. It never
-  // reaches a band, a bucket or a pin figure; only this area.
-  // Where nothing else is recorded, the pin prints the estimate, so the estimate leads here too and the report rides with it.
-  const report = drinkerReport(provisional, disputed);
-  if (report && (cheapestPrice !== null || !bundle.estimate)) return report;
   if (cheapestPrice !== null) {
     // Lazy detail can contain a different drink at the same price. The pin carries its own serving.
     const name = venue.cheapestPint?.trim();
     const drinkLabel = name && listedBeerPintRow({ category: "beer", drinkLabel: name, servingSize: venue.measure })
       ? name : null;
-    return { lane: "baseline", cheapestPrice, drinkLabel, ...heldPriceEvidence(venue, cheapestPrice) };
+    return { lane: "baseline", cheapestPrice, drinkLabel, ...heldPriceEvidence(venue, cheapestPrice), ...below };
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
   // about is better than a blank.
-  if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate, ...(report ? { report } : {}) };
-  return null;
+  if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate, ...below };
+  return report;
 }
 
 /**
@@ -243,10 +241,10 @@ function drinkerReport(
   };
 }
 
-/** The unconfirmed report a lane prints, as the price or below an estimate. */
+/** The unconfirmed report a lane prints, as the price or below another one. */
 export function venuePriceLaneReport(lane: VenuePriceLane | null): DrinkerReportLane | null {
-  if (lane?.lane === "estimate") return lane.report ?? null;
-  return lane?.lane === "provisional" || lane?.lane === "disputed" ? lane : null;
+  if (lane?.lane === "provisional" || lane?.lane === "disputed") return lane;
+  return lane && "report" in lane ? lane.report ?? null : null;
 }
 
 /** The modelled figure a surface shows: the decided lane's own, else the bundle's. */
@@ -326,16 +324,14 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
   }
 }
 
-/**
- * Whether this lane's figure is a DRINKER'S OWN LOG.
- *
- * The prices-by-drink block words its absence as "no beer price logged here
- * yet", and a Pint Drop IS a log, so that line may not stand over one (#1426 follow-up).
- * A sourced, listed, baseline or modelled figure was not logged by a drinker,
- * so the line stays true beside those, and an anchor is not a pint at all.
- */
+/** The pint of a pub's pin, for a line beside another drink. Null for an estimate and for a report nobody confirmed. */
+export function venuePriceLanePintGbp(lane: VenuePriceLane | null): number | null {
+  return lane === null || lane.lane === "anchor" || lane.lane === "provisional" ? null : venuePriceLaneObservedGbp(lane);
+}
+
+/** Whether this lane's own figure is a DRINKER'S LOG. A report below another price does not make it one. */
 export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
-  return lane.lane === "contributor" || venuePriceLaneReport(lane) !== null;
+  return lane.lane === "contributor" || lane.lane === "provisional" || lane.lane === "disputed";
 }
 
 /**

@@ -622,13 +622,14 @@ describe("the provisional lane", () => {
     });
   });
 
-  it("sits above the baseline and below the listed row", () => {
+  it("rides below every other price, and leads only where none is recorded", () => {
     expect(
       venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null, {}, REPORT)?.lane,
-    ).toBe("provisional");
+    ).toBe("baseline");
+    expect(venuePriceLane(makeVenue(), null, null, {}, REPORT)?.lane).toBe("provisional");
     expect(
-      venuePriceLane(makeVenue(), null, null, { listed: LISTED }, REPORT)?.lane,
-    ).toBe("listed");
+      venuePriceLane(makeVenue(), null, null, { listed: LISTED }, REPORT),
+    ).toMatchObject({ lane: "listed", report: { lane: "provisional" } });
   });
 
   it("keeps the corroborated contributor price and a sourced price above it", () => {

@@ -18,6 +18,7 @@ import { usePublicPriceVenues } from "@/components/map/pubmap/usePublicPriceVenu
 import { usePinPriceStandings } from "@/components/map/pubmap/usePinPriceStandings";
 import { useMapPriceBandVenues } from "@/components/map/pubmap/useMapPriceBandVenues";
 import { venuesInNearbyMembership } from "@/lib/mapNearbyMembership";
+import { withPinPrices } from "@/lib/mapPinPrice";
 import { useMapVenueListVenues } from "@/components/map/pubmap/useMapVenueListVenues";
 import { type CityId } from "@/lib/cities";
 import { isUkBaseId, type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
@@ -99,6 +100,7 @@ export function useLiveMapPins(
     [zonePintIndex, pubVenues],
   );
   const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
+  const searchVenues = useMemo(() => withPinPrices(venues, venueSignals), [venues, venueSignals]);
   // The OTHER half of the same loop: the pubs whose first report is in but not
   // yet confirmed. Ungated on purpose - a first submitter has to see the map
   // change under their thumb, or there is no reason to log a second price
@@ -346,7 +348,7 @@ export function useLiveMapPins(
   ]);
 
   return {
-    venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
+    venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
     openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, baseKindFilter, hiddenOverview, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,

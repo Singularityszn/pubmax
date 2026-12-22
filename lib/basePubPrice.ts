@@ -14,12 +14,16 @@ type BasePubPrice = {
   lead: BasePubPriceLead;
   /** What a drinker logged, for the line below the price. Null when the lead is that report. */
   note: CommunityPrice | null;
+  /** The Pint Drop figures that nobody has confirmed. Null when the lead or the note already gives them. */
+  dropNote: readonly number[] | null;
 };
+
+type DropPrice = Partial<PintTrustSignalFields>;
 
 /** The confirmed pint: two matching community reports or a Pint Drop that has earned the map, the newest first. */
 function confirmedPint(
   rows: readonly CommunityPrice[],
-  drop: Pick<PintTrustSignalFields, "latestContributorPrice" | "latestContributorAt"> | null | undefined,
+  drop: DropPrice | null | undefined,
 ): Extract<BasePubPriceLead, { kind: "logged" }> | null {
   const row = rows.map((price) => mapPintOf(price, () => false)).find((price) => price !== null) ?? null;
   const dropGbp = drop?.latestContributorPrice ?? null;
@@ -34,16 +38,38 @@ function confirmedPint(
  * A report that nobody has confirmed stands below them. It is the price only where every read answered and none of
  * them holds another one, because an unfinished read is not a "no".
  */
-export function basePubPrice({ rows = [], drop, listed, listedOnRecord, estimate, presence, readsAnswered }: {
+export function basePubPrice(input: BasePubPriceInput): BasePubPrice {
+  const { lead, note } = leadAndNote(input);
+  return { lead, ...belowLead(lead, note, input.drop) };
+}
+
+/** One sentence below the price: the newer of the report and the Pint Drop. */
+function belowLead(
+  lead: BasePubPriceLead, note: CommunityPrice | null, drop: DropPrice | null | undefined,
+): Pick<BasePubPrice, "note" | "dropNote"> {
+  const lone = drop?.provisionalContributorPrice ?? null;
+  const figures = drop?.disputedPrices?.prices ?? (lone === null ? [] : [lone]);
+  const at = drop?.disputedPrices ? drop.disputedAt : drop?.provisionalContributorAt;
+  const shown = figures.length === 1 && lead.kind === "logged" && lead.priceGbp === figures[0];
+  if (figures.length === 0 || shown) return { note, dropNote: null };
+  // One log can write both records, and only the report has a "Report" button.
+  const sameLog = figures.length === 1 && note?.priceGbp === figures[0];
+  if (note && (sameLog || note.submittedAt > (at ?? 0))) return { note, dropNote: null };
+  return { note: null, dropNote: figures };
+}
+
+type BasePubPriceInput = {
   rows: readonly CommunityPrice[] | undefined;
-  drop: Pick<PintTrustSignalFields, "latestContributorPrice" | "latestContributorAt"> | null | undefined;
+  drop: DropPrice | null | undefined;
   listed: ListedPriceInput | null;
   /** The base record says that a listed pint exists, whether or not this sheet has read it. */
   listedOnRecord: boolean;
   estimate: EstimatedPriceInput | null;
   presence: PublicPricePresence | undefined;
   readsAnswered: boolean;
-}): BasePubPrice {
+};
+
+function leadAndNote({ rows = [], drop, listed, listedOnRecord, estimate, presence, readsAnswered }: BasePubPriceInput): Pick<BasePubPrice, "lead" | "note"> {
   const newest = freshestCommunityPrice(rows);
   // An entry that the server has not answered yet stands aside for the one it covers.
   const answered = rows.flatMap((price) => (price.pending ? price.confirmed ?? [] : price));
@@ -54,7 +80,8 @@ export function basePubPrice({ rows = [], drop, listed, listedOnRecord, estimate
   }
   if (listed) return { lead: { kind: "listed", listed }, note: newest };
   if (!readsAnswered || listedOnRecord) return { lead: { kind: "none" }, note: newest };
-  const account = answered.find((price) => mapPintOf(price, () => true));
+  // A newer report from a signed-out drinker does not take the place of an account's.
+  const account = answered.map((price) => mapPintOf(price, () => true)).find((price) => price !== null);
   const report = account ?? (estimate ? null : newest);
   if (report) {
     return { lead: { kind: "logged", priceGbp: report.priceGbp, report }, note: newest === report ? null : newest };

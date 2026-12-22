@@ -602,7 +602,9 @@ function contributorCountsFromRows(
  * The category's MAP candidate, over the one cluster owner in
  * lib/communityPrice.ts: the sheet row stays freshest-wins while the map
  * follows the newest corroborated figure until a contradiction itself reaches
- * the threshold. Null when the category has no priced row at all.
+ * the threshold. With none corroborated it is the newest account report, so a
+ * newer signed-out one cannot take its place (ADR 0010). Null when the category
+ * has no priced row at all.
  */
 function bestCorroboratedCandidate(
   categoryRows: StoredPrice[],
@@ -610,11 +612,18 @@ function bestCorroboratedCandidate(
 ): CommunityPriceMapCandidate | null {
   const best = bestCorroboratedRow(categoryRows, now);
   if (!best) return null;
+  const account = isCorroborated(best) ? null : bestCorroboratedRow(categoryRows.filter(isAccountRow), now);
+  const { row } = account ?? best;
   return {
-    priceGbp: best.row.priceGbp,
-    submittedAt: best.row.submittedAt,
-    corroborations: best.corroborations,
+    priceGbp: row.priceGbp,
+    submittedAt: row.submittedAt,
+    corroborations: account ? countCorroborations(categoryRows, row) : best.corroborations,
+    ...(account ? { accountVerified: true as const } : {}),
   };
+}
+
+function isAccountRow(row: StoredPrice): boolean {
+  return Boolean(row.actor?.startsWith("profile:") && row.actor.length > 8);
 }
 
 /**
@@ -758,7 +767,7 @@ function published(stored: StoredPrice): CommunityPrice {
     priceGbp: stored.priceGbp,
     submittedAt: stored.submittedAt,
     source: "community",
-    ...(stored.actor?.startsWith("profile:") && stored.actor.length > 8 ? { accountVerified: true as const } : {}),
+    ...(isAccountRow(stored) ? { accountVerified: true as const } : {}),
   };
 }
 

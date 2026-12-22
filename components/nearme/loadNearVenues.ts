@@ -1,36 +1,23 @@
-import type { CityId } from "@/lib/cities";
-import { loadSlimVenuesForCityResult, type SlimVenueLoadResult } from "@/lib/venuesSlim";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
+import { withLoggedPints } from "@/lib/loggedPints";
+import { loadNearbyPricedVenues, loadSlimVenuesForCityResult, type SlimVenueLoadResult } from "@/lib/venuesSlim";
 
-import { startNearPriceTrustRequest } from "./useNearPriceTrust";
+import { fetchLoggedPints } from "./fetchLoggedPints";
 
-/** The list does not wait longer than this for the logged prices. */
-const LOGGED_PINTS_WAIT_MS = 3_000;
-
-async function readLoggedPints() {
-  const request = startNearPriceTrustRequest("/api/near-price-trust?logged=1");
-  const timer = setTimeout(request.abort, LOGGED_PINTS_WAIT_MS);
-  return request.promise.then(({ results }) => results, () => []).finally(() => clearTimeout(timer));
+/** The city's pubs at the prices the map shows. When the logs cannot be read, the listed prices stay. */
+export async function loadNearVenues(cityId: CityId | string | null | undefined): Promise<SlimVenueLoadResult> {
+  const [listed, logged] = await Promise.all([loadSlimVenuesForCityResult(cityId), fetchLoggedPints()]);
+  return { ...listed, rows: withLoggedPints(listed.rows, logged ?? []) };
 }
 
-/**
- * The city's pubs at the prices the map shows: a pint that drinkers logged takes the place of the listed one.
- * When the logs cannot be read, the listed prices stay.
- */
-export async function loadNearVenues(cityId: CityId | string | null | undefined): Promise<SlimVenueLoadResult> {
-  const [listed, logged] = await Promise.all([loadSlimVenuesForCityResult(cityId), readLoggedPints()]);
-  if (logged.length === 0) return listed;
-  const byVenue = new Map(logged.map((pint) => [pint.venueId, pint]));
-  return {
-    ...listed,
-    rows: listed.rows.map((venue) => {
-      const pint = byVenue.get(venue.id);
-      return pint ? {
-        ...venue,
-        cheapestPrice: pint.price,
-        priceSource: pint.publisher ?? undefined,
-        priceObservedAt: pint.observedAt ?? undefined,
-        cheapestPint: undefined, measure: undefined, fairPint: undefined, bundlePint: undefined,
-      } : venue;
-    }),
-  };
+/** The same prices for the Nearby list, whose London file holds only the pubs with a listed price. */
+export async function loadNearbyVenues(cityId: CityId): Promise<SlimVenueLoadResult> {
+  const [priced, answer] = await Promise.all([loadNearbyPricedVenues(cityId), fetchLoggedPints()]);
+  const logged = answer ?? [];
+  const missing = new Set(cityId === DEFAULT_CITY_ID ? logged.map(({ venueId }) => venueId).filter(usesLondonPriceIndex) : []);
+  for (const venue of priced.rows) missing.delete(venue.id);
+  const others = missing.size > 0 && priced.status === "ready"
+    ? (await loadSlimVenuesForCityResult(cityId)).rows.filter((venue) => missing.has(venue.id)) : [];
+  return { ...priced, rows: withLoggedPints([...priced.rows, ...others], logged) };
 }

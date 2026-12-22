@@ -33,7 +33,7 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
+import { branchMenuWithPints, DrinkPricesSection, DrinkPricesUnlessLogged, pintsOutsideMenu } from "./DrinkPricesSection";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { searchableLondonMenu } from "@/lib/londonMenuSearch.server";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
@@ -41,7 +41,7 @@ import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
-import { readVenuePintDisplay, readVenuePintDisplays, type VenuePintDisplay } from "@/lib/venuePintDisplay.server";
+import { readBasePubLog, readVenuePintDisplay, readVenuePintDisplays, readVenueReport, slimBasePub, type VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
@@ -143,16 +143,18 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
 
 const SHOWN_PINT_WAIT_MS = 2_000;
 
-async function withinWait(read: Promise<VenuePintDisplay | null>): Promise<ShownPintRead> {
+async function withinWait(read: Promise<{ pint: VenuePintDisplay | null; logged?: readonly number[] }>): Promise<ShownPintRead> {
   let timer: ReturnType<typeof setTimeout>;
   const tooLong = new Promise<ShownPintRead>((resolve) => {
     timer = setTimeout(resolve, SHOWN_PINT_WAIT_MS, { answered: false });
   });
-  const answer = read.then((pint): ShownPintRead => ({ answered: true, pint }), (): ShownPintRead => ({ answered: false }));
+  const answer = read.then((shown): ShownPintRead => ({ answered: true, ...shown }), (): ShownPintRead => ({ answered: false }));
   return Promise.race([answer, tooLong]).finally(() => clearTimeout(timer));
 }
 
-const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId, { heldLogs: true })));
+const shownPint = cache((venueId: string) => withinWait(
+  Promise.all([readVenuePintDisplay(venueId, { heldLogs: true }), readVenueReport(venueId)]).then(([pint, logged]) => ({ pint, logged })),
+));
 
 /** The answer, for a robot that reads one finished page. Null for all others, who never wait for it. */
 async function readForRobot(read: Promise<ShownPintRead>) {
@@ -160,10 +162,8 @@ async function readForRobot(read: Promise<ShownPintRead>) {
 }
 
 function shownBasePint(pub: UkBasePub) {
-  return withinWait(readVenuePintDisplays([{
-    id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
-    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null, hasRecordedPrice: Boolean(pub.listedPint),
-  }], { heldLogs: true }).then((shown) => shown.get(pub.id) ?? null));
+  return withinWait(Promise.all([readVenuePintDisplays([slimBasePub(pub)], { heldLogs: true }), readBasePubLog(pub)])
+    .then(([pints, logged]) => ({ pint: pints.get(pub.id) ?? null, logged })));
 }
 
 function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
@@ -278,7 +278,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
-        <DrinkPricesSection prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} />
+        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}

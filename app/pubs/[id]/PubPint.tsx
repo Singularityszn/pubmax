@@ -2,13 +2,19 @@ import { Suspense } from "react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import { loggedPricesSentence } from "@/lib/pintDropAgreement";
 import type { PriceBandPlace } from "@/lib/priceBand";
 import { pintDisplayName } from "@/lib/pubPintRows";
 import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 export type StoredPint = { priceGbp: number; pintName?: string | null; observedOn: string | null; estimated?: boolean };
 /** What the map shows once the logged prices are read, or no answer. */
-export type ShownPintRead = { answered: true; pint: VenuePintDisplay | null } | { answered: false };
+export type ShownPintRead = {
+  answered: true;
+  pint: VenuePintDisplay | null;
+  /** What drinkers logged. One sentence below a different price, or alone where the pub has none. */
+  logged?: readonly number[];
+} | { answered: false };
 
 export function formatRecordedPriceDay(day: string | null, full = false): string | null {
   if (!day) return null;
@@ -35,13 +41,16 @@ function PubPintLabel({ pint, room = false }: { pint: StoredPint; room?: boolean
 }
 
 /** `replaces` holds the height of the lines it takes the place of, so the page under it stays still. */
-function PubPintHeading({ venueId, place, pint, replaces }: { venueId: string; place?: PriceBandPlace; pint: StoredPint; replaces?: StoredPint | null }) {
+function PubPintHeading({ venueId, place, pint, replaces, logged }: {
+  venueId: string; place?: PriceBandPlace; pint: StoredPint; replaces?: StoredPint | null; logged?: readonly number[];
+}) {
   return (
     <div className="pubPage__price">
       <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} place={place} />
       <div className="pubPage__priceLabels">
         <PubPintLabel pint={pint} />
         {replaces ? <PubPintLabel pint={replaces} room /> : null}
+        {logged?.length ? <small>{loggedPricesSentence(logged)}</small> : null}
       </div>
     </div>
   );
@@ -51,8 +60,12 @@ type PubPintProps<Shown> = { venueId: string; place?: PriceBandPlace; stored: St
 
 function ReadPint({ venueId, place, stored, shown }: PubPintProps<ShownPintRead>) {
   const pint = shown.answered ? shown.pint : null;
-  if (!pint || pint.priceGbp === stored?.priceGbp) return stored && <PubPintHeading venueId={venueId} place={place} pint={stored} />;
-  return <PubPintHeading venueId={venueId} place={place} pint={{ ...pint, observedOn: null }} replaces={stored} />;
+  const kept = !pint || pint.priceGbp === stored?.priceGbp;
+  const price = kept ? stored : { ...pint, observedOn: null };
+  const figures = shown.answered ? shown.logged : undefined;
+  const logged = figures?.length === 1 && figures[0] === price?.priceGbp ? undefined : figures;
+  if (!price) return logged?.length ? <p className="pubPage__note">{loggedPricesSentence(logged)}</p> : null;
+  return <PubPintHeading venueId={venueId} place={place} pint={price} replaces={kept ? null : stored} logged={logged} />;
 }
 
 async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>) {
