@@ -32,6 +32,7 @@ const pubHref = (id: string) => `/pubs/${encodeURIComponent(id)}`;
 const PRICE_WORDS = new Set(["beer", "beers", "cheap", "cheapest", "pint", "pints"]);
 const FILLER_WORDS = new Set(["a", "best", "for", "in", "london", "of", "pub", "pubs", "the"]);
 const PUB_WORDS = new Set(["pub", "pubs"]);
+const NEAR_ME = /\b(?:near me|nearby|around here|near here)$/;
 const NEAR_WORD = /\s+(?:in|near|around)$/;
 
 export type OpeningSearchAnswer = {
@@ -118,6 +119,8 @@ function townRows(query: string): OpeningSearchRow[] {
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
   const { text, underGbp: cap } = readMapSearchView(query);
+  // Near me asks for the location itself, so this answer never needs one.
+  if (NEAR_ME.test(text)) return { results: [{ name: "Find my pint", area: "Pubs near you, cheapest first", href: "/near" }] };
   const near = askedArea(text, cap !== null);
   const question = near?.rest ?? text;
   const beer = askedBeer(question);
