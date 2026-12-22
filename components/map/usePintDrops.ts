@@ -4,7 +4,6 @@ import type { Route } from "next";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
-import { takeGuestProof } from "@/lib/deviceAccountIdentity";
 import { readProviderAccountRevision, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { barTabPath, profilePath } from "@/lib/appLink";
 import { readActiveRoundCode } from "@/lib/activeRound";
@@ -589,7 +588,7 @@ export function usePintDrops(
 
   // `keepPreviews` is the post: the slots empty, but their URLs now belong to
   // the optimistic row that is about to render them.
-  const resetComposer = useCallback((options?: { keepPreviews?: boolean; keepForm?: boolean }) => {
+  const resetComposer = useCallback((options?: { keepPreviews?: boolean }) => {
     composerRevision.current += 1;
     setSubmitting(false);
     setDropMsg((current) => current?.retry ? null : current);
@@ -602,9 +601,6 @@ export function usePintDrops(
     setPintPhoto(release);
     setVenuePhoto(release);
     setReceiptPhoto(release);
-    if (pintInputRef.current) pintInputRef.current.value = "";
-    if (venueInputRef.current) venueInputRef.current.value = "";
-    if (options?.keepForm) return;
     setDropForm({
       price: "",
       drink: "",
@@ -617,16 +613,19 @@ export function usePintDrops(
     setVibeTags([]);
     setRating(null);
     setVisibility(DEFAULT_VISIBILITY);
+    if (pintInputRef.current) pintInputRef.current.value = "";
+    if (venueInputRef.current) venueInputRef.current.value = "";
   }, [setDropMsg]);
 
-  // Only a guest who proved to be this account keeps the fields. Deferred (react-hooks/set-state-in-effect).
+  // A different account does not inherit an unsent draft: its text, price and
+  // photos belong to the account that typed and picked them. Deferred out of
+  // the effect body (react-hooks/set-state-in-effect).
   const composerAccount = useRef(accountRevision);
   useEffect(() => {
     if (composerAccount.current === accountRevision) return;
     composerAccount.current = accountRevision;
-    const keepForm = takeGuestProof(getCurrentUserId());
-    void Promise.resolve().then(() => resetComposer({ keepForm }));
-  }, [accountRevision, getCurrentUserId, resetComposer]);
+    void Promise.resolve().then(() => resetComposer());
+  }, [accountRevision, resetComposer]);
 
   // Revoke composer previews on unmount, but leave stored retries their photos. Empty
   // deps on purpose: a cleanup keyed on the slots ran with the previous

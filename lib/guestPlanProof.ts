@@ -219,14 +219,6 @@ function takeBackLinkSignIn(local: (WritableStorage & RemovableStorage) | null, 
   }
 }
 
-/** This tab's own sign-in, or the link that it asked for, signed `userId` in. A guest marker that names `userId` is no proof. */
-export function guestProvedToBe(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
-  const { attempt, signedIn } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
-  if (madeBy(signedIn, userId, now)) return true;
-  const link = linkNote(local, userId);
-  return Boolean(link && attempt && attempt.expiresAt > now && sameLink(link, attempt));
-}
-
 /** True when an unowned tab holds a guest's Plan that `userId` has not proved is theirs. */
 export function guestPlanIsSomebodyElses(
   local: ReadableStorage | null,

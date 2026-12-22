@@ -39,7 +39,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestProvedToBe, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
+import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
@@ -169,10 +169,6 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
     }
   } catch {}
   return prefixed;
-}
-
-function guestProofOf(local: SweepableStorage | null, session: SweepableStorage | null, userId: string, tabOwner: string | null): string | null {
-  return tabOwner === null && guestProvedToBe(local, session, userId) ? userId : null;
 }
 
 /** A notice in a tab that nobody owned is from a clearing since the last sign-out. The arrival's sweep must keep it. */
@@ -340,15 +336,6 @@ export function forgetGuestPlanWasCleared(): void {
   removeKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
 }
 
-let provenGuest: string | null = null;
-
-/** The last arrival on this page proved that the guest of this tab is `userId`. Read once. */
-export function takeGuestProof(userId: string | null): boolean {
-  const proven = userId !== null && provenGuest === userId;
-  provenGuest = null;
-  return proven;
-}
-
 export function guestPriceWasCleared(): boolean {
   return readKey(safeSessionStorage(), GUEST_PRICE_CLEARED_KEY) !== null;
 }
@@ -378,7 +365,6 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  provenGuest = guestProofOf(local, session, userId, tabOwner);
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const priceNotice = unownedTabNotice(session, tabOwner);
   const importedList = claimPubImportReview(session, userId);
