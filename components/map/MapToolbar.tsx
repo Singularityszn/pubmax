@@ -602,6 +602,7 @@ export default function MapToolbar({
           onUseMyLocation={onUseMyLocation}
           onOpenArea={onOpenChooseArea}
           onOpenDestination={onOpenDestination}
+          leaveMap={searchProps?.leaveMap}
           locationBusy={locationBusy}
         />
         {desktopDiscovery}

@@ -264,11 +264,11 @@
   .mobileSharedSheet .venueHeroPrice small.venuePeekDrink {
     max-inline-size: 11rem;
     justify-content: end;
-    white-space: normal;
   }
 
   .mobileSharedSheet .venueHeroPrice .venuePeekDrink > span:first-child {
     overflow: visible;
+    white-space: normal;
   }
 
   .mobileSharedSheet .venueInspector > .venueTabPanel {

@@ -44,6 +44,7 @@ describe("routeAskDeterministically", () => {
     "Cheap pints in Soho for four on Friday",
     "Cheap pints in Soho for 8 of us on Friday night",
     "Cheap pints in Soho for four this Friday",
+    "Where can we find cheap pints in Soho for four on Friday?",
   ])("keeps a pint ask with a group size and a day supported: %s", (query) => {
     expect(unsupportedPriceComparison(query)).toBeNull();
     expect(routeAskDeterministically(query).map(({ name }) => name)).toEqual(["search_venues"]);
@@ -788,17 +789,19 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     expect(routeAskDeterministically(query).length).toBeGreaterThan(0);
   });
 
-  it("routes a cheapest-pint ask to cheapest_pint_near with the area", () => {
-    const calls = routeAskDeterministically("Cheapest pint in Camden");
-    expect(calls).toEqual([
-      { name: "cheapest_pint_near", args: { area: "Camden" } },
-    ]);
-  });
-
-  it("strips a trailing tonight from a cheapest area ask", () => {
-    expect(routeAskDeterministically("Cheapest pint in Camden tonight")).toEqual([
-      { name: "cheapest_pint_near", args: { area: "Camden" } },
-    ]);
+  it.each([
+    ["Cheapest pint in Camden", "Camden"],
+    ["Cheapest pint in Camden tonight", "Camden"],
+    ["Where is the cheapest pint in Enfield?", "Enfield"],
+    ["Where’s the cheapest pint in Camden?", "Camden"],
+    ["Where are the cheapest pints in Camden?", "Camden"],
+    ["Where can we find the cheapest pints in Camden?", "Camden"],
+    ["Where can I get a cheap pint in Camden?", "Camden"],
+    ["Where is the cheapest pint in Barking and Dagenham?", "Barking and Dagenham"],
+    ["Cheapest pint in Kensington and Chelsea", "Kensington and Chelsea"],
+    ["Where are the cheapest pints in Hammersmith & Fulham?", "Hammersmith and Fulham"],
+  ])("keeps the area on a cheapest-pint question: %s", (query, area) => {
+    expect(routeAskDeterministically(query)).toEqual([{ name: "cheapest_pint_near", args: { area } }]);
   });
 
   it("strips a trailing tonight from a now-ask so the area stays a place", () => {
