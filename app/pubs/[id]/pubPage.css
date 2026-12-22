@@ -32,6 +32,15 @@
   padding-inline: 0;
 }
 
+/* The map and crawl buttons follow the head, so its empty action row and foot take no room. */
+.pubPage__inner--venue .screenHead {
+  padding-block-end: 0;
+}
+
+.pubPage__inner--venue .screenActions:empty {
+  display: none;
+}
+
 .pubPage__hero {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -591,6 +600,17 @@
   aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: var(--radius);
+}
+
+.pubPage__group > summary {
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.pubPage__group > summary::marker {
+  color: var(--ink-soft);
 }
 
 .pubPage__visit {

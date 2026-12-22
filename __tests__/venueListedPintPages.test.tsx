@@ -382,13 +382,12 @@ describe("pint receipts on venue pages", () => {
     expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");
     expect(root.querySelectorAll('a[data-pub-action="menu"]')).toHaveLength(1);
     expect(root.querySelector('.pubPage__answer a[data-pub-action="menu"]')?.getAttribute("href")).toBe(read.venue.menuUrl);
-    const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
+    const directions = root.querySelector<HTMLAnchorElement>('.pubPage__answer a[data-pub-action="directions"]');
     expect(directions?.textContent).toBe("Directions");
     expect(new URL(directions!.href).searchParams.get("destination")).toBe(
       `${read.venue.latitude},${read.venue.longitude}`,
     );
-    expect(root.querySelectorAll('a[href*="log=1"]')).toHaveLength(1);
-    expect(root.querySelectorAll('a[href*="via=pub"]')).toHaveLength(1);
+    expect(root.querySelectorAll('a[href*="log=1"], a[href*="via=pub"]')).toHaveLength(1);
   });
 
   it("distinguishes identically named pubs in one borough by their recorded postcodes", async () => {

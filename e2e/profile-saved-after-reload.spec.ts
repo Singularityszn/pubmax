@@ -63,11 +63,13 @@ test.describe("profile saved venues after a full reload", () => {
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
     const picker = page.getByRole("region", { name: "Save this venue to a list" });
     const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
+    await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
 
     await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
     await page.reload();
+    await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
     await wantToVisit.click();
