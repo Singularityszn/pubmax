@@ -32,7 +32,7 @@
 }
 .planCreateOverlay .planComposer__lock { position: static; bottom: auto; margin-top: var(--space-2); }
 .planCreateOverlay .planComposer__lock::after { display: none; }
-/* Create stays at the foot of the sheet. On a phone it steps aside for the keyboard, keyboard focus and large text. */
+/* Create stays at the foot of the sheet. On a narrow or short screen, such as a phone held sideways, it steps aside for the keyboard, keyboard focus and large text. */
 .planCreateOverlay { scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px)); }
 .planCreateOverlay .planCreateSheet__save {
   position: sticky;
@@ -43,7 +43,7 @@
   border-top: 1px solid var(--line);
   background: var(--sheet-material-solid);
 }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   html[data-text-scale="large"] .planCreateOverlay .planCreateSheet__save,
   .planCreateOverlay:has(input:focus, textarea:focus, :focus-visible:not([tabindex="-1"])) .planCreateSheet__save { position: static; }
 }

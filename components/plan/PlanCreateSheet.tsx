@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
 import "./planCreateSheet.css";
@@ -43,6 +43,8 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
   const router = useRouter();
   const phone = usePhoneLayout();
   const essentials = useRef<HTMLDivElement>(null);
+  const searchArrival = useRef<MutationObserver | null>(null);
+  useEffect(() => () => searchArrival.current?.disconnect(), []);
   const cost = perHead ? (
     <div className="planCreateSheet__cost">
       <p>{perHead.amount} a head</p>
@@ -65,9 +67,16 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
   }
 
   function findPub() {
+    searchArrival.current?.disconnect();
     if (focusPubSearch() || !essentials.current) return;
-    // The pub search loads after the sheet, so an early press waits for it.
-    const arrival = new MutationObserver(() => { if (focusPubSearch()) arrival.disconnect(); });
+    // The pub search loads after the sheet, so an early press waits for it,
+    // unless the person has moved to another field by then.
+    const pressedFrom = document.activeElement;
+    const arrival = new MutationObserver(() => {
+      const moved = document.activeElement !== pressedFrom && document.activeElement !== document.body;
+      if (moved || focusPubSearch()) arrival.disconnect();
+    });
+    searchArrival.current = arrival;
     arrival.observe(essentials.current, { childList: true, subtree: true });
   }
 
