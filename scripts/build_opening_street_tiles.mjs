@@ -204,7 +204,7 @@ function slim(bytes, styleLayers) {
 
 const styles = await Promise.all(Object.values(MAP_STYLES).map(async (url) => (await read(url)).json()));
 const styleLayers = styles.flatMap(({ layers }) => layers).filter((layer) =>
-  layer["source-layer"] && (layer.minzoom ?? 0) <= ZOOM && (layer.maxzoom ?? 24) > ZOOM);
+  layer["source-layer"] && Math.floor(layer.minzoom ?? 0) <= ZOOM && (layer.maxzoom ?? 24) > ZOOM);
 const { tiles: [template] } = await (await read(styles[0].sources.openmaptiles.url)).json();
 
 await mkdir(DIR, { recursive: true });
