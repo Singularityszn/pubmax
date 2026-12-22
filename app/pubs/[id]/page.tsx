@@ -531,128 +531,132 @@ async function renderPub(venue: Venue) {
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner pubPage__inner--venue">
-        <Screen
-          as="section"
-          kicker={venueAreaLabel(venue)}
-          title={venue.name}
-          titleId="pub-title"
-          answer={
-            <div className="pubPage__answer">
-              <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
-                ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
-              {isPub && <PubPageActions key={venue.id} pub={{
-                id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
-                priceGbp: listedPint?.priceGbp ?? null,
-              }} listsCheaper={nearest.length > 0} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
-              {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
-                <ul className="pubPage__facts" aria-label="At a glance">
-                  {priceLink ? <li>{priceLink}</li> : null}
-                  {venue.menuUrl ? (
-                    <li>
-                      <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
-                    </li>
-                  ) : null}
-                  {band ? <li>{priceBandLabel(band)} for the area</li> : null}
-                  {listed ? (
-                    <li>
-                      <a href={listed.url} target="_blank" rel="noopener noreferrer">Grade {listed.grade} listed</a>
-                    </li>
-                  ) : null}
-                  {isPub ? (
-                    <li><a data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a></li>
-                  ) : null}
-                  {venue.address ? <li>{venue.address}</li> : null}
-                </ul>
-              ) : null}
+        <div className="pubPage__lead">
+          <Screen
+            as="section"
+            kicker={venueAreaLabel(venue)}
+            title={venue.name}
+            titleId="pub-title"
+            answer={
+              <div className="pubPage__answer">
+                <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
+                  ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
+                {isPub && <PubPageActions key={venue.id} pub={{
+                  id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
+                  priceGbp: listedPint?.priceGbp ?? null,
+                }} listsCheaper={nearest.length > 0} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
+                {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
+                  <ul className="pubPage__facts" aria-label="At a glance">
+                    {priceLink ? <li>{priceLink}</li> : null}
+                    {venue.menuUrl ? (
+                      <li>
+                        <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
+                      </li>
+                    ) : null}
+                    {band ? <li>{priceBandLabel(band)} for the area</li> : null}
+                    {listed ? (
+                      <li>
+                        <a href={listed.url} target="_blank" rel="noopener noreferrer">Grade {listed.grade} listed</a>
+                      </li>
+                    ) : null}
+                    {isPub ? (
+                      <li><a data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a></li>
+                    ) : null}
+                    {venue.address ? <li>{venue.address}</li> : null}
+                  </ul>
+                ) : null}
+              </div>
+            }
+          />
+          <nav className="pubPage__visit" aria-label="Visit this pub">
+            <div className="pubPage__map" data-primary-action="">
+              <Button asChild size="large">
+                <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                  <span className="pubPage__mapDefault">Open on the map</span>
+                  <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+                </Link>
+              </Button>
             </div>
-          }
-        />
-        <nav className="pubPage__visit" aria-label="Visit this pub">
-          <div className="pubPage__map" data-primary-action="">
-            <Button asChild size="large">
-              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
-                <span className="pubPage__mapDefault">Open on the map</span>
-                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
-              </Link>
-            </Button>
-          </div>
-          <PubPlanLink venue={venue} />
-        </nav>
-        <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} guides={pubGuides(venue)} />
-        <PubDeals venueId={venue.id} />
-        <VenueImage
-          className="pubPage__hero venueImage--cover"
-          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
-          alt={`${venue.name}, outside or in`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          width={960}
-          height={540}
-          sizes="(max-width: 700px) 100vw, 360px"
-          maxWidth={1080}
-          priority
-        />
+            <PubPlanLink venue={venue} />
+          </nav>
+          <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} guides={pubGuides(venue)} />
+          <PubDeals venueId={venue.id} />
+          <VenueImage
+            className="pubPage__hero venueImage--cover"
+            sources={[{ url: venue.imageUrl, provenance: "chain" }]}
+            alt={`${venue.name}, outside or in`}
+            venueName={venue.name}
+            venueArea={venueAreaLabel(venue)}
+            width={960}
+            height={540}
+            sizes="(max-width: 700px) 100vw, (max-width: 1023px) 360px, 550px"
+            maxWidth={1080}
+            priority
+          />
 
-        <PubPageSaveReturn venueId={venue.id} kind={venue.kind}>
-          {venue.bookingLink ? (
-            <div className="pubPage__actions">
-              <a className="pubPage__action" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
-                Book a table
-              </a>
-            </div>
+          <PubPageSaveReturn venueId={venue.id} kind={venue.kind}>
+            {venue.bookingLink ? (
+              <div className="pubPage__actions">
+                <a className="pubPage__action" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+                  Book a table
+                </a>
+              </div>
+            ) : null}
+            <MoreActions venue={venue} />
+          </PubPageSaveReturn>
+        </div>
+
+        <div className="pubPage__rest">
+          <PubPriceSections venueId={venue.id} record={record} />
+          <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
+          {priceRecord}
+
+          {hours ? (
+            <section className="pubPage__section" aria-labelledby="pub-hours-title">
+              <h2 id="pub-hours-title">Opening hours</h2>
+              <dl className="pubPage__hours">
+                {WEEK_ORDER.map((day) => (
+                  <div key={day}>
+                    <dt>{DAYS[day]}</dt>
+                    <dd>{hoursLine(hours[day])}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ) : null}
-          <MoreActions venue={venue} />
-        </PubPageSaveReturn>
 
-        <PubPriceSections venueId={venue.id} record={record} />
-        <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
-        {priceRecord}
+          {amenities.length > 0 ? (
+            <section className="pubPage__section" aria-labelledby="pub-here-title">
+              <h2 id="pub-here-title">What&rsquo;s here</h2>
+              <ul className="pubPage__chips">
+                {amenities.map(({ key, label }) => (
+                  <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-        {hours ? (
-          <section className="pubPage__section" aria-labelledby="pub-hours-title">
-            <h2 id="pub-hours-title">Opening hours</h2>
-            <dl className="pubPage__hours">
-              {WEEK_ORDER.map((day) => (
-                <div key={day}>
-                  <dt>{DAYS[day]}</dt>
-                  <dd>{hoursLine(hours[day])}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ) : null}
+          <PubLotReviews venueId={venue.id} venueName={venue.name} />
+          <PubSocialPosts venueId={venue.id} />
 
-        {amenities.length > 0 ? (
-          <section className="pubPage__section" aria-labelledby="pub-here-title">
-            <h2 id="pub-here-title">What&rsquo;s here</h2>
-            <ul className="pubPage__chips">
-              {amenities.map(({ key, label }) => (
-                <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+          {story.text || listed ? (
+            <section className="pubPage__section" aria-labelledby="pub-story-title">
+              <h2 id="pub-story-title">The story</h2>
+              {story.text ? <p className="pubPage__story">{story.text}</p> : null}
+              {story.source ? <p className="pubPage__note"><a href={story.source} target="_blank" rel="noreferrer">Story source</a></p> : null}
+              {listed ? <p className="pubPage__note">{listed.fact} <DataCreditsLink /></p> : null}
+            </section>
+          ) : null}
 
-        <PubLotReviews venueId={venue.id} venueName={venue.name} />
-        <PubSocialPosts venueId={venue.id} />
-
-        {story.text || listed ? (
-          <section className="pubPage__section" aria-labelledby="pub-story-title">
-            <h2 id="pub-story-title">The story</h2>
-            {story.text ? <p className="pubPage__story">{story.text}</p> : null}
-            {story.source ? <p className="pubPage__note"><a href={story.source} target="_blank" rel="noreferrer">Story source</a></p> : null}
-            {listed ? <p className="pubPage__note">{listed.fact} <DataCreditsLink /></p> : null}
-          </section>
-        ) : null}
-
-        <AddToThisPub venueId={venue.id} venueName={venue.name}>
-          {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
-          <section className="pubPage__section" aria-label="Regular nights">
-            <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
-          </section>
-          {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
-          <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
-        </AddToThisPub>
+          <AddToThisPub venueId={venue.id} venueName={venue.name}>
+            {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
+            <section className="pubPage__section" aria-label="Regular nights">
+              <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
+            </section>
+            {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
+            <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
+          </AddToThisPub>
+        </div>
       </div>
     </main></PubVisitProvider></LedgerLiveProvider>
   );

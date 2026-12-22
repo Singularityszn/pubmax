@@ -27,7 +27,7 @@
   margin: 0 auto;
 }
 
-.pubPage__inner > .screen {
+:is(.pubPage__inner, .pubPage__lead) > .screen {
   width: 100%;
   padding-inline: 0;
 }
@@ -645,7 +645,12 @@
   overflow-wrap: anywhere;
 }
 
-.pubPage__inner--venue > .pubPage__hero {
+.pubPage__lead,
+.pubPage__rest {
+  display: contents;
+}
+
+.pubPage__lead > .pubPage__hero {
   aspect-ratio: 16 / 7;
 }
 
@@ -654,26 +659,54 @@
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 
-  .pubPage__inner--venue > * {
+  :is(.pubPage__lead, .pubPage__rest) > * {
     grid-column: 1 / -1;
   }
 
-  .pubPage__inner--venue > .screen {
+  .pubPage__lead > .screen {
     grid-area: 1 / 1;
   }
 
-  .pubPage__inner--venue > .pubPage__hero {
+  .pubPage__lead > .pubPage__hero {
     grid-area: 1 / 2;
     align-self: center;
     aspect-ratio: 4 / 3;
   }
 }
 
+/* The pub, its actions and the pubs nearby stand beside the prices. */
+@media (min-width: 1024px) {
+  .pubPage__inner--venue {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    column-gap: var(--space-12);
+    max-width: var(--content-max-wide);
+  }
+
+  .pubPage__lead,
+  .pubPage__rest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .pubPage__rest > :first-child {
+    border-top: 0;
+  }
+
+  .pubPage__lead > .pubPage__hero {
+    grid-area: auto;
+    aspect-ratio: 16 / 9;
+  }
+}
+
 /* Guide links can scroll to a fragment without setting :target. */
-.pubPage__visit ~ .pubPage__section[id],
-.pubPage__visit ~ .pubPage__section h2[id],
-.pubPage__visit ~ .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
-.pubPage__visit ~ * :focus-visible {
+.pubPage__rest > .pubPage__section[id],
+:is(.pubPage__lead, .pubPage__rest) > .pubPage__section h2[id],
+.pubPage__rest > .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
+.pubPage__visit ~ * :focus-visible,
+.pubPage__rest > * :focus-visible {
   scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
 }
 
