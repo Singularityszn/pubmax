@@ -28,7 +28,7 @@ export function stayOnMapRoute(): boolean {
 export const MAP_ROUTE_ENTRY = "pubmaxCrawlUrl";
 
 type RouteOwner = "unsettled" | "guest" | "account";
-let held: { href: string; owner: RouteOwner; account: AbortSignal; mapOpen: boolean } | null = null;
+let held: { href: string; stops: string; owner: RouteOwner; account: AbortSignal; mapOpen: boolean } | null = null;
 const listeners = new Set<() => void>();
 
 function currentOwner(): RouteOwner {
@@ -52,11 +52,11 @@ function changeHeld(next: typeof held): void {
   if (before !== heldMapRoute()) for (const listener of listeners) listener();
 }
 
-/** The open map gives the address of the route the reader made, or null. */
-export function holdMapRoute(href: string | null): void {
-  changeHeld(href === null ? null : {
-    href, owner: currentOwner(), account: readProviderAnsweredAccountSignal(), mapOpen: true,
-  });
+/** The open map gives the route the reader made, or null. A new filter or an open pub does not make it another person's route. */
+export function holdMapRoute(route: { href: string; stops: string } | null): void {
+  const owned = held?.mapOpen && held.stops === route?.stops
+    ? held : { owner: currentOwner(), account: readProviderAnsweredAccountSignal() };
+  changeHeld(route && { ...route, owner: owned.owner, account: owned.account, mapOpen: true });
 }
 
 /** The map has gone. Its route stays for another page to open again. */

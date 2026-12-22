@@ -24,9 +24,10 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
+    const [selectedVenueId, openPub] = useState("");
     const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
-      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
+      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId }), [stops, selectedVenueId])),
     });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
     return <>
@@ -36,6 +37,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
+      <button onClick={() => openPub("n1")}>Open pub</button>
       {replaceRouteQuestion}
     </>;
   }
@@ -181,6 +183,7 @@ it("keeps the route while the map is open, and after it closes until the account
   signOut();
   signIn("first");
   signOut();
+  await act(async () => button("Open pub")!.click());
   expect(heldMapRoute()).toBe(own);
   closeMap();
   expect(heldMapRoute()).toBeNull();
