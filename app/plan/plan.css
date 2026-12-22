@@ -1096,7 +1096,7 @@
 .planDescribeFirst__chip--oneTap { display: inline-flex; align-items: center; gap: 8px; }
 .planDescribeFirst__chip[aria-busy="true"] { cursor: progress; color: var(--muted); }
 /* A tap on Plan it, held until the planner code arrives (planEarlyChoice.ts). */
-.planDescribeFirst .screenPrimary > button[aria-busy="true"] { cursor: progress; opacity: 0.6; }
+.planDescribeFirst [data-plan-early] { cursor: progress; opacity: 0.6; }
 .planDescribeFirst__oneTapNote { margin: 8px 0 0; max-width: 34rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 /* The Culture Crawl example sits in the same row as the pub nights, in the same
    neutral outline, because a suggestion is never a second primary action and
