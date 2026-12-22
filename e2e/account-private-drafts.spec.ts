@@ -503,13 +503,23 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
 }
 
 // The visitor's tab hears of nothing while the browser has it closed. Its stored Plan is still there when it loads again.
-for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'light'], ['returns twice', 390, 'dark']] as const) {
+for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'light'], ['returns twice', 390, 'dark'], ['signs in after an update of the app', 1440, 'dark']] as const) {
   test(`a visitor's Plan in a discarded tab never reaches A, who ${meanwhile} in another tab`, async ({ page }) => {
     const auth = await setup(page, width, theme);
     await settledPlan(page, '/plan', 'A');
     await signOutForReal(page, auth);
     await settledPlan(page, '/plan', null);
     await planRoute(page, 'Two pubs in Camden');
+    if (meanwhile === 'signs in after an update of the app') {
+      // The build before the update wrote no `aside` note in the tab's record.
+      const noted = await page.evaluate(() => {
+        const key = 'pubmax:plan-owner-hold:v1';
+        const { aside, ...older } = JSON.parse(sessionStorage.getItem(key)!);
+        sessionStorage.setItem(key, JSON.stringify(older));
+        return aside;
+      });
+      expect(noted).toBeTruthy();
+    }
     await page.goto('about:blank');
 
     const other = await page.context().newPage();
@@ -519,12 +529,13 @@ for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'l
       await signOutForReal(other, otherAuth);
       await settledPlan(other, '/plan', null);
       await planRoute(other, 'Three pubs in Soho');
-    } else {
+      await signInAgain(other, otherAuth, 'A');
+    } else if (meanwhile === 'signs in, out and in again') {
       await other.getByRole('button', { name: /Account options/ }).first().click();
       await other.locator('.authAccountMenu').getByRole('button', { name: `Sign out of @${ACCOUNTS.A.handle}`, exact: true }).click();
       await expect(other.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+      await signInAgain(other, otherAuth, 'A');
     }
-    await signInAgain(other, otherAuth, 'A');
 
     await page.goto('/plan');
     await expectTabOwner(page, 'A');

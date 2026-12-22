@@ -25,10 +25,11 @@ type HoldStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type Write = readonly [storage: HoldStorage, key: string, value: string | null];
 type Named = { owner: string; /** The Plan the ordinary keys hold. */ front: string };
 /**
- * `aside`: this tab set the owner's half aside, and they have not come back to it. It is written with the move itself,
+ * `aside` is 1 when this tab set the owner's half aside, and 0 once they are back. It is written with the move itself,
  * so a browser with no room for it did not move that half either, and the ordinary keys still hold what the owner left.
+ * Both values have one length, so a full browser can still take the note back. A record without it is from an older build.
  */
-type Tab = Named & { aside?: true };
+type Tab = Named & { aside?: 0 | 1 };
 type Device = Named & {
   /** The Plan the owner left behind when they were last signed out. */
   left: string;
@@ -164,7 +165,7 @@ function holds(halves: readonly Half[], id: string): boolean {
 }
 
 /** Puts the Plan `id` in front, in both halves. What was there waits. True when a record moved. */
-function turnTo(local: HoldStorage, session: HoldStorage | null, device: Device, tabFront: string, id: string, aside?: true): boolean {
+function turnTo(local: HoldStorage, session: HoldStorage | null, device: Device, tabFront: string, id: string, aside: 0 | 1 = 0): boolean {
   const waiting = device.waiting.filter((item) => item !== id);
   const moves = halvesOf(local, session, device, tabFront).flatMap((half) => {
     const front = half[2];
@@ -204,7 +205,7 @@ export function setAsideOwnerPlan(
     const id = leaves ? `${lastChange}-${departures}` : held.front;
     // A tab the owner never used holds only a visitor's work.
     const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab ? firstPlan(device) : id);
-    if (turnTo(local, session, device, tabFront, id, true) || state.withheld || state.backTo) exchanged(null);
+    if (turnTo(local, session, device, tabFront, id, 1) || state.withheld || state.backTo) exchanged(null);
   } catch {
     if (!state.withheld) exchanged(null, true);
   }
@@ -225,7 +226,10 @@ export function giveBackOwnerPlan(
     const held = local ? read<Device>(local, owner) : null;
     const tab = read<Tab>(session, owner);
     // A sign-out in another tab can have removed the device's record, and the owner still is back in this tab.
-    if (session && tab?.aside) session.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner, front: tab.front } satisfies Tab));
+    if (session && tab && tab.aside !== 0) {
+      try { session.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner, front: tab.front, aside: 0 } satisfies Tab)); }
+      catch { /* Only a record of an older build grows here, and it still says what it said. */ }
+    }
     // Once the owner is back, the device's half is theirs, and a tab that comes later changes nothing in it.
     const theirs = shows ?? (held?.ended ? {} : null);
     if (local && held && !held.back && theirs) {
@@ -263,8 +267,14 @@ export function ownerIsAway(local: HoldStorage | null, owner: string): boolean {
   return device !== null && !device.back && device.ended === true;
 }
 
-/** This tab's ordinary keys are a visitor's, because it set what the owner left there aside. */
-export const tabSetOwnerPlanAside = (session: HoldStorage | null, owner: string): boolean => read<Tab>(session, owner)?.aside === true;
+/** This tab did not set the owner's Plan aside, so its ordinary keys still hold what the owner left there. */
+export function tabKeepsOwnerPlan(local: HoldStorage | null, session: HoldStorage | null, owner: string, ownsTab: boolean): boolean {
+  const tab = read<Tab>(session, owner);
+  if (!tab) return ownsTab;
+  if (tab.aside !== undefined) return ownsTab && tab.aside === 0;
+  const device = read<Device>(local, owner);
+  return device ? tab.front === device.left : ownsTab;
+}
 
 function readFrontRecord(local: HoldStorage, id: string): Values | null {
   try { return JSON.parse(local.getItem(frontRecord(id)) ?? "null"); } catch { return null; }
@@ -306,7 +316,7 @@ export function settleLateSave(local: HoldStorage | null, session: HoldStorage |
     const tab = read<Tab>(session, device.owner);
     const own = tab?.front ?? (ownsTab ? firstPlan(device) : device.front);
     // A tab with no name for its Plan gets one here, so its next save cannot land on another Plan.
-    if (!tab && ownsTab) session.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner: device.owner, front: own }));
+    if (!tab && ownsTab) session.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner: device.owner, front: own, aside: 0 } satisfies Tab));
     if (!saved || own === device.front || saved.front !== (tab?.front ?? null)) return;
     const waits = under(own);
     const known = readFrontRecord(local, device.front);

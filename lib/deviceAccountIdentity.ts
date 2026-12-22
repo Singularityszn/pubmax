@@ -41,7 +41,7 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
-import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabSetOwnerPlanAside } from "@/lib/planOwnerHold";
+import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -288,7 +288,7 @@ const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-f
 /** Drops a guest's Plan and their other unfinished work before the account that reached this tab can read it. */
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
-  const kept = isGuestTabOf(session, userId) ? ownersOwnKeys(userId, session) : [];
+  const kept = isGuestTabOf(session, userId) ? ownersOwnKeys(userId, local, session) : [];
   const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => {
     const value = kept.includes(key) ? null : readKey(session, key);
     return value !== null && !emptyDraft(key, value);
@@ -299,14 +299,14 @@ export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | 
 }
 
 /** What the device's owner left in this tab before a visitor used it. Every record here names them, or was never the visitor's to write. */
-function ownersOwnKeys(owner: string, session: SweepableStorage | null): readonly string[] {
+function ownersOwnKeys(owner: string, local: SweepableStorage | null, session: SweepableStorage | null): readonly string[] {
   const ownsTab = readKey(session, TAB_ACCOUNT_OWNER_KEY) === owner;
   return [
     PLAN_OWNER_HOLD_KEY, ...prefixedKeys(session, [PLAN_OWNER_HOLD_PREFIX]),
     ...(ownsTab ? [ASK_PLAN_DRAFT_STORAGE_KEY] : []),
     ...(readPubImportReview(session, owner) ? [PUB_IMPORT_REVIEW_KEY] : []),
     ...(olderPlanIsOf(session, owner) ? [PLAN_ONBOARDING_ALTERNATIVE_KEY] : []),
-    ...(ownsTab && !tabSetOwnerPlanAside(session, owner) ? PLAN_SESSION_KEYS : []),
+    ...(tabKeepsOwnerPlan(local, session, owner, ownsTab) ? PLAN_SESSION_KEYS : []),
   ];
 }
 
