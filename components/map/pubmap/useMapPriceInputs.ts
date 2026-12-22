@@ -13,6 +13,7 @@ import { useCommunityPrices } from "@/components/map/useCommunityPrices";
 import { EMPTY_MAP_RENDERED_STATE, sameMapRenderedState, type MapRenderedState } from "@/lib/mapRenderedState";
 import { useLiveDrops } from "@/components/map/useLiveDrops";
 import { getFavoritePint } from "@/lib/favoritePint";
+import { readMapSearchView } from "@/lib/mapSearchView";
 import { getSaved } from "@/lib/savedPubs";
 import { type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
 import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
@@ -372,6 +373,10 @@ export function useMapPriceInputs(
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
   useLiveDrops(pintDrops.refreshAllDrops);
 
+  // A beer named in the search box is the question, so the stored favourite
+  // stops deciding which pins stay lit until the box is cleared.
+  const pinFavoritePint = readMapSearchView(filters.query).beer ? null : favoritePint;
+
   return {
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
     lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, spoonsValueOn, setSpoonsValueOn,
@@ -379,7 +384,7 @@ export function useMapPriceInputs(
     setMapViewport, areaFocus, setAreaFocus, awaitingFirstFocus, mapBounds, setMapBounds,
     settledMapBoundsCityId, setSettledMapBoundsCityId, poiHidden, setPoiHidden, venueKindVisibility,
     setVenueKindVisibility, nearbyMapResult, setNearbyMapResult, nearbyRequestToken, setNearbyRequestToken,
-    nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint,
+    nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint, pinFavoritePint,
     setFavoritePintState, savedOnly, setSavedOnly, savedIds, setSavedIds, nearbyLoading, setNearbyLoading,
     userLocation, setUserLocation, readerPosition, showMapArrivalCard, logIntentFallbackVisible,
     setLogIntentFallbackVisible, clearLogIntent, restoreLogIntent, hasReactiveLogIntent,

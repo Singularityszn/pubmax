@@ -86,6 +86,13 @@ export function normalizeBeer(pintName: string): string | null {
   return bestId;
 }
 
+/** The beer `text` names and nothing else. A bare "camden" is the place, not the lager. */
+export function beerNamed(text: string): Beer | null {
+  const name = normalise(text);
+  if (!name || name === "camden") return null;
+  return BEERS.find((beer) => [beer.label, ...(beer.aliases ?? [])].some((label) => normalise(label) === name)) ?? null;
+}
+
 // The cheapest known price for `beerId` at this venue, or null when the venue
 // serves no matching pint (the "dim it" signal for the map). Null prices are
 // ignored; a venue that only has price-less rows for the beer returns null.

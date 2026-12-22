@@ -55,7 +55,7 @@ export function useLiveMapPins(
   } = session;
   const {
     filters, lastOrdersIds, lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility, setVenueKindVisibility,
-    nearbyMapResult, favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
+    nearbyMapResult, pinFavoritePint: favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
     activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
     coffeeRowsInView, listLensStatus, noAlcoholLensPrices, drinkIndexStatus,

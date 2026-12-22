@@ -40,6 +40,8 @@ vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
 vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
+// The composer loads the budget ledger on demand. Held loaded, it shows as soon as the route settles.
+import "@/components/plan/PlanBudgetLedger";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";

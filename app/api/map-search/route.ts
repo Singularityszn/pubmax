@@ -9,6 +9,7 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
+import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
@@ -25,7 +26,8 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
     const q = raw.trim().slice(0, MAX_Q);
-    if (q.length < 2) {
+    const beerId = url.searchParams.get("beer");
+    if (!beerId && q.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -34,6 +36,12 @@ export async function GET(request: Request): Promise<Response> {
       return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
         retryable: true,
       });
+    }
+
+    if (beerId) {
+      const prices = await listedBeerPrices(beerId);
+      if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
+      return Response.json({ prices }, { headers: { "cache-control": CACHE_CONTROL } });
     }
 
     if (url.searchParams.get("opening") === "1") {

@@ -9,7 +9,7 @@ import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { heldMapRoute, holdMapRoute, leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -25,17 +25,20 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   function Door() {
     const [stops, setStops] = useState(builtIds);
     const [selectedVenueId, openPub] = useState("");
-    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({
+    const { replaceRoute, leaveMap, loadPlan, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
       syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId }), [stops, selectedVenueId])),
     });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
+    const planArrives = () => loadPlan(["p1", "p2"], () => setStops(["p1", "p2"]));
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
       <button onClick={() => near(["n1", "n2"])}>Near</button>
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
+      <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planArrives(); } })}>Plan</button>
+      <button onClick={planArrives}>Plan arrives</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
       <button onClick={() => openPub("n1")}>Open pub</button>
       {replaceRouteQuestion}
@@ -97,6 +100,23 @@ it("Back closes the question alone and keeps the route, at every door", async ()
   await act(async () => button("Walk")!.click());
   await answer(() => window.history.back());
   expect(onLoad).not.toHaveBeenCalled();
+});
+
+it("asks before a plan replaces a route the reader made, and not over its own untouched stops", async () => {
+  const onLoad = await press(["a"], null, "Plan");
+  expect(question()?.textContent).toContain("A new plan replaces your 1 stop.");
+  await answer(() => button("Replace my route")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
+  await act(async () => button("Add stop")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
+  // The stop was added while the plan was on its way.
+  await act(async () => button("Plan arrives")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
 });
 
 it("a stop added just before the question, or under it, stays in the address", async () => {

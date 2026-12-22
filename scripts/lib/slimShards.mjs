@@ -22,6 +22,7 @@
 // and total budgets. Data drift that blows a budget fails CI rather than
 // silently regressing first paint.
 
+import { createHash } from "node:crypto";
 import { readWorkingTreeCommitSha, requireDataRevision } from "../../lib/dataRevision.mjs";
 
 // A borough is a LAZY outer shard when it is dominated by unpriced presence
@@ -66,6 +67,25 @@ export function dataUrl(fileName) {
 
 export function buildShardPayload(rows) {
   return { revision: DATA_REVISION, rows };
+}
+
+// A cell's content hash: its payload without the deploy revision. The client
+// reads a cell as ?h=<hash> and accepts only a body that carries the same hash,
+// so a deploy that leaves the cell alone leaves its address, and every cached
+// copy, valid. The payload holds `d`, the London price snapshot digest, which
+// also covers eight price source files: any price or price-code change gives
+// every cell a new address. The core has no hash; the page reads it before the
+// manifest.
+export function shardContentHash(payload) {
+  const content = { ...payload };
+  delete content.revision;
+  delete content.hash;
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex").slice(0, 16);
+}
+
+/** A cell payload that carries its own content hash. */
+export function hashedShardPayload(payload) {
+  return { ...payload, hash: shardContentHash(payload) };
 }
 
 /** File-safe borough slug, matching the OSM raw-file naming (barking_and_dagenham). */

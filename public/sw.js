@@ -560,17 +560,13 @@ self.addEventListener("fetch", (event) => {
       event.respondWith(networkFirstWithCache(event, request));
       return;
     }
-    event.respondWith(
-      staleWhileRevalidate(
-        event,
-        request,
-        DATA_CACHE,
-        MAX_DATA_ENTRIES,
-        () => true,
-        false,
-        scheduleDataMigration,
-      ),
-    );
+    const hashedCell = isVenueShardPath(url.pathname) && /^[a-f0-9]{16}$/.test(url.searchParams.get("h") ?? "");
+    event.respondWith(staleWhileRevalidate(event, request, {
+      cacheName: DATA_CACHE,
+      maxEntries: MAX_DATA_ENTRIES,
+      afterStore: scheduleDataMigration,
+      revalidate: !hashedCell,
+    }));
     return;
   }
 
@@ -593,10 +589,10 @@ self.addEventListener("fetch", (event) => {
   // Map tiles / glyphs / sprites use stale-while-revalidate.
   if (url.hostname === TILE_HOST) {
     event.respondWith(
-      staleWhileRevalidate(
-        event, request, SWR_CACHE, MAX_TILE_ENTRIES,
-        (candidate) => new URL(candidate.url).hostname === TILE_HOST,
-      ),
+      staleWhileRevalidate(event, request, {
+        maxEntries: MAX_TILE_ENTRIES,
+        belongsToCache: (candidate) => new URL(candidate.url).hostname === TILE_HOST,
+      }),
     );
     return;
   }
@@ -671,10 +667,12 @@ async function isCompatibleVenueShard(request, response, options = {}) {
   const requestUrl = new URL(request.url);
   if (!isVenueShardPath(requestUrl.pathname) || !response) return true;
   const requestRevision = requestUrl.searchParams.get("v");
-  if (!options.network && requestRevision && requestRevision !== VERSION) return false;
-  if (!options.network && !requestRevision && VERSION !== "local") return false;
+  const hash = requestUrl.searchParams.get("h");
+  if (!hash && !options.network && requestRevision && requestRevision !== VERSION) return false;
+  if (!hash && !options.network && !requestRevision && VERSION !== "local") return false;
   try {
     const payload = await response.clone().json();
+    if (hash) return Array.isArray(payload?.rows) && (options.anyRevision || payload.hash === hash);
     const expectedRevision = requestedVenueRevision(request);
     return (
       (options.anyRevision || expectedRevision === null || payload?.revision === expectedRevision) &&
@@ -871,15 +869,14 @@ async function cacheFirstAsset(event, request, mapAsset = false) {
   }
 }
 
-async function staleWhileRevalidate(
-  event,
-  request,
+async function staleWhileRevalidate(event, request, {
   cacheName = SWR_CACHE,
   maxEntries = MAX_SWR_ENTRIES,
   belongsToCache = () => true,
   preferNetworkForLegacy = false,
   afterStore = async () => undefined,
-) {
+  revalidate = true,
+} = {}) {
   const cache = await caches.open(cacheName);
   const current = await cache.match(request);
   const cachedCandidate = current ?? await matchCacheFamily(cacheName, request);
@@ -887,7 +884,7 @@ async function staleWhileRevalidate(
   const cachedShard = await isCompatibleVenueShard(request, cachedCandidate);
   const cached = cachedManifest && cachedShard ? cachedCandidate : undefined;
   let skewed;
-  const network = fetch(request)
+  const network = (cached && !revalidate ? Promise.resolve(undefined) : fetch(request))
     .then(async (response) => {
       if (
         (await isCompatibleVenueManifest(request, response, { network: true })) &&

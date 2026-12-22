@@ -473,6 +473,28 @@ describe("service worker map cache", () => {
     await expect(event.response).resolves.toBe(shard);
   });
 
+  it("answers a hashed cell saved under another deploy without a round trip, and refuses one its hash does not name", async () => {
+    const cell = (hash: string) => {
+      const response = { ok: true, type: "cors" as const, clone: vi.fn(),
+        json: vi.fn(async () => ({ revision: "previous", hash, rows: [] })) };
+      response.clone.mockReturnValue(response);
+      return response;
+    };
+    const url = "https://pubmaxxing.com/data/venues_slim.cell.51.500_-0.100.json?h=0123456789abcdef";
+    const saved = cell("0123456789abcdef");
+    const hit = workerHarness({ cached: saved, response: fakeResponse("cors") });
+    await expect(dispatchFetch(hit.listeners.get("fetch")!, new Request(url)).response).resolves.toBe(saved);
+    expect(hit.doFetch).not.toHaveBeenCalled();
+
+    const served = cell("fedcba9876543210");
+    const miss = workerHarness({ cached: cell("fedcba9876543210"), response: served });
+    const event = dispatchFetch(miss.listeners.get("fetch")!, new Request(url));
+    await expect(event.response).resolves.toBe(served);
+    await Promise.all(event.lifetime);
+    expect(miss.doFetch).toHaveBeenCalledOnce();
+    expect(miss.put).not.toHaveBeenCalled();
+  });
+
   it("does not serve a prior-revision cached venue shard", async () => {
     const shard = {
       ok: true,

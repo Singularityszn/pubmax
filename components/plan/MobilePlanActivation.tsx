@@ -24,6 +24,7 @@ import { budgetCeiling, clearPlannerHandoff, readPlannerHandoff } from "@/lib/on
 import { inferNightContext, type NightContext } from "@/lib/nightPlanning";
 import type { PlanBudgetSummary, PlanEndingRecommendation, PlanningConfidence, PlanRouteTotals } from "@/lib/planIntelligence";
 import type { MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
+import { leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { planRouteTotalsFallbackLabel, resolvePlanRouteTotalLabel } from "@/lib/planRouteTotalsClient";
@@ -194,7 +195,8 @@ export function MobilePlanActivation({
       setError("Pick an area first.");
       return;
     }
-    void generate();
+    // Asked before the plan is made. Asked after, a kept route would leave this form with another plan.
+    leaveMapRoute({ name: NEW_PLAN, go: () => void generate() });
   }
 
   async function generate() {
