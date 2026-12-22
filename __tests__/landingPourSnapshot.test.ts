@@ -18,7 +18,7 @@ vi.mock("node:fs/promises", () => ({
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
-import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
+import { countPourPubs, pickPourPreview, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); });
@@ -35,6 +35,31 @@ describe("landing pour snapshot", () => {
     expect(countPourPubs(beer.priceHistogram, 310)).toBe(11);
     expect(countPourPubs(beer.priceHistogram, 320)).toBe(20);
     expect(beer.boroughMinPence.Camden).toBe(300);
+  });
+});
+
+describe("landing pour preview rows", () => {
+  const row = (pub: string, drink: string, pricePence: number) => ({ pub, drink, pricePence });
+
+  it("shows four pubs with varied drinks, cheapest first", () => {
+    const rows = [
+      row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199),
+      row("Swan", "Carling", 258), row("Hand", "Carlsberg, Pint", 310), row("Bell", "Carlsberg", 320), row("Crown", "Stout", 340),
+    ];
+    expect(pickPourPreview(rows)).toEqual([rows[0], rows[4], rows[5], rows[7]]);
+  });
+
+  it("keeps branches as separate rows when a budget reaches nothing else", () => {
+    const rows = [row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199)];
+    expect(pickPourPreview(rows)).toEqual(rows);
+  });
+
+  it("sends every row a budget can show, with its place", async () => {
+    const beer = (await loadLandingPourLanes())[0]!;
+    for (const budget of [300, 310, 320]) {
+      const shown = pickPourPreview(beer.rows.filter((item) => item.pricePence <= budget));
+      expect(shown.every((item) => item.point)).toBe(true);
+    }
   });
 });
 

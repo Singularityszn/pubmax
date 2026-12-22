@@ -1,7 +1,7 @@
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
 
-export const POUR_PREVIEW_SIZE = 4;
+const POUR_PREVIEW_SIZE = 4;
 
 export type PourLaneId = "beer" | "wine" | "cocktail" | "af" | "coffee";
 
@@ -16,6 +16,27 @@ export type PourDrinkRow = {
   borough: string;
   point?: [lng: number, lat: number];
 };
+
+/**
+ * The rows the panel shows for a budget: the cheapest first, then pubs and drinks not yet shown.
+ * `rows` is in price order. A chain's branches stay separate pubs; only this short list varies the name.
+ */
+export function pickPourPreview<Row extends Pick<PourDrinkRow, "pub" | "drink">>(rows: readonly Row[]): Row[] {
+  const picked = new Set<Row>();
+  // A label can end with its serving ("Flat White, Cup"). The drink is the part before it.
+  const key = (row: Row, field: "pub" | "drink") => row[field].split(",")[0]!.trim().toLowerCase();
+  const isNew = (row: Row, field: "pub" | "drink") => ![...picked].some((shown) => key(shown, field) === key(row, field));
+  const take = (wanted: (row: Row) => boolean) => {
+    for (const row of rows) {
+      if (picked.size === POUR_PREVIEW_SIZE) return;
+      if (!picked.has(row) && wanted(row)) picked.add(row);
+    }
+  };
+  take((row) => isNew(row, "pub") && isNew(row, "drink"));
+  take((row) => isNew(row, "pub"));
+  take(() => true);
+  return rows.filter((row) => picked.has(row));
+}
 
 export function straightLineForStops(stops: readonly PourDrinkRow[]): string | null {
   if (stops.length < 2) return null;
