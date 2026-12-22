@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LogIn } from "lucide-react";
-import { useSyncExternalStore, type ReactElement } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SignInAskShown from "@/components/auth/SignInAskShown";
 import { guestBrowseHref, loginPageHeadCopy } from "@/lib/loginPageFraming";
@@ -44,21 +44,40 @@ export function LoginAskShown({ from, adding }: { from: string | null; adding: b
 
 /**
  * The one-tap providers, with their place held while the provider read runs.
- * They lead on both doors, as in the header panel. The two held rows are the two
- * providers that are live, so the email field below does not move.
+ * If a field below is in use when the read ends, the slot keeps its
+ * height, so a read that finds fewer buttons cannot move it.
  */
 export function ProviderSlot({ resolved, buttons }: {
   resolved: boolean;
   buttons: ReactElement;
 }): React.JSX.Element {
-  if (resolved) return buttons;
+  const slot = useRef<HTMLDivElement>(null);
+  const [heldHeight, setHeldHeight] = useState<number>();
+  useEffect(() => {
+    const options = slot.current?.nextElementSibling ? slot.current.parentElement : null;
+    if (resolved || !options) return;
+    const hold = () => setHeldHeight(slot.current?.offsetHeight);
+    // The server sends the form, so a person can reach a field before this runs.
+    if (options.contains(document.activeElement) || [...options.querySelectorAll("input")].some((field) => field.value)) hold();
+    options.addEventListener("focusin", hold);
+    options.addEventListener("input", hold);
+    return () => {
+      options.removeEventListener("focusin", hold);
+      options.removeEventListener("input", hold);
+    };
+  }, [resolved]);
+  if (resolved && heldHeight === undefined) return buttons;
   return (
-    <div className="authProviders" aria-hidden="true">
-      {Array.from({ length: 2 }, (_, index) => (
-        <span key={index} className="authSignIn loginPageSkeletonProvider">
-          <span className="authProviderMark" />
-        </span>
-      ))}
+    <div ref={slot} style={{ minHeight: heldHeight }}>
+      {resolved ? buttons : (
+        <div className="authProviders" aria-hidden="true">
+          {Array.from({ length: 2 }, (_, index) => (
+            <span key={index} className="authSignIn loginPageSkeletonProvider">
+              <span className="authProviderMark" />
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

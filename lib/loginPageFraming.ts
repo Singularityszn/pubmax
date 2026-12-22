@@ -59,6 +59,11 @@ export function loginPageTitle(intent: ArrivalIntent): string {
   return intent === "signup" ? "Create an account" : "Sign in";
 }
 
+/** A person whose session on this device ended already has an account, whichever door they came by. */
+export function loginPageDoorIntent(intent: ArrivalIntent, returning: boolean): ArrivalIntent {
+  return returning ? "signin" : intent;
+}
+
 const LOGIN_SIGNED_IN_TITLE = "You are signed in";
 const LOGIN_SIGNED_IN_LEAD =
   "Your account is ready. Jump back into the map, or sign out.";
