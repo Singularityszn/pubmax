@@ -206,7 +206,7 @@ import { useCuratedCrawlHydration } from "@/components/map/pubmap/useCuratedCraw
 import type { CuratedCrawlHydration } from "@/lib/mapSeedCrawl";
 import { planStopsToRouteVenues } from "@/lib/activePlanRoute";
 import { explicitBeerForStops, seedCrawlState, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
-import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
+import { encodeDrinkLensSearch, unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import {
 clearFavoritePint, setFavoritePint as persistFavoritePint
 } from "@/lib/favoritePint";
@@ -2377,6 +2377,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setBuiltIds,
     mapRoute,
     setActiveCrawl,
+    replaceRoute,
     setPlanningOpen: (open) => {
       if (open) openPlanning();
       else closePlanning();
@@ -2731,7 +2732,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       query: filters.query,
       onQueryChange: changeMapSearchQuery,
       venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
-      drinkCategory: filters.drinkCategory,
+      drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,
       includeLocalResults: !limitedCoverageSearch,
@@ -3477,7 +3478,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail };
+    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence) };
   }
 
   function renderVenuePanel() {
@@ -3504,8 +3505,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       );
     }
-    const showsAcceptedArrivalReceipt =
-      acceptedArrivalSource !== null
+    const showsAcceptedArrivalReceipt = acceptedArrivalSource !== null
       && selectedVenue.id === acceptanceQuery().selectedVenueId;
     const skeletonRevealRequest =
       venueRevealRequest?.venueId === selectedVenue.id &&
@@ -3556,9 +3556,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           initialTab={venueInitialTab}
           gettingHomeRequestId={gettingHomeRequestId}
           pintDrops={pintDrops}
+          lensNoun={activeLensNoun}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
-          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPriceShown={!pairedPint && Boolean(activeLensPrices?.get(selectedVenue.id))} lensPriceStatus={drinkIndexStatus}
+          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPrice={pairedPint ? null : activeLensPrices?.get(selectedVenue.id) ?? null} lensPriceStatus={drinkIndexStatus}
           onGrabDragStart={mobileViewport ? undefined : onVenueSheetDragStart}
           onGrabDragMove={mobileViewport ? undefined : onVenueSheetDragMove}
           onGrabDragEnd={mobileViewport ? undefined : onVenueSheetDragEnd}
@@ -3664,7 +3665,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
-          <MapKey legend={activePriceLegend} />
+          <MapKey legend={activePriceLegend} onTips={mapSurfaceTrail.home} />
           <MapCredits provider={basemapProvider} />
           <Button asChild variant="secondary"><Link prefetch={false} href="/u/you">Your profile</Link></Button>
         </TabsContent>
@@ -4476,10 +4477,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           // Back is the story. The canvas retires it on screen on selection.
           handleVenueClick(venueId);
         }}
-        onStartCrawl={(pubIds) => {
-          closeStory();
-          startCrawlFromPubs(pubIds);
-        }}
+        onStartCrawl={(pubIds) => startCrawlFromPubs(activeLandmark.name, pubIds, closeStory)}
         onAskPubmaxxer={(venueId) => {
           closeStory();
           askPubmaxxerAtPub(venueId);

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerHandle } from "@/components/auth/useViewerHandle";
+import { usePassportRead, type OwnerPointsRead } from "@/components/profile/PassportData";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -20,13 +22,13 @@ import {
   CREW_BOARD_COPY,
   MATES_BOARD_COPY,
   parseMatesBoard,
-  rankMatesBoard,
   type MatesBoardAnswer,
 } from "@/lib/matesBoard";
 import { crewBoardPath, crewPath } from "@/lib/socialCrewsUi";
-import { BOARD_EARN_RULES } from "@/lib/points";
+import { BOARD_EARN_RULES, type PointsBreakdown } from "@/lib/points";
 import { discardBody } from "@/lib/responseBody";
 
+import BoardChart from "./BoardChart";
 import BoardPoints, { BoardSpendingNote } from "./BoardPoints";
 import "./matesBoard.css";
 
@@ -41,34 +43,36 @@ function nf(value: number): string {
   return value.toLocaleString("en-GB");
 }
 
-function Board({ board }: { board: MatesBoardAnswer }) {
+function Board({ board, read }: { board: MatesBoardAnswer; read: OwnerPointsRead }) {
   const copy = board.crewTitle ? CREW_BOARD_COPY : MATES_BOARD_COPY;
   const hasMates = board.rows.some((row) => !row.self);
   return (
     <>
-      <RowList label={board.crewTitle ?? MATES_BOARD_COPY.title}>
-        {rankMatesBoard(board.rows).map((row) => (
-          <RowListItem
-            key={row.handle}
-            href={profilePath(row.handle)}
-            className={row.self ? "matesBoardRow matesBoardRow--you" : "matesBoardRow"}
-            lead={
-              <>
-                <span className="matesBoardPlace">{row.place}</span>
-                <HandleAvatar handle={row.handle} size={36} className="matesBoardAvatar" />
-              </>
-            }
-            title={row.self ? MATES_BOARD_COPY.you : `@${row.handle}`}
-            meta={`Level ${row.level}`}
-            trailing={
-              <span className="matesBoardPoints">
-                {nf(row.total)}
-                <span className="sr-only"> {row.total === 1 ? "point" : "points"}</span>
-              </span>
-            }
-          />
-        ))}
-      </RowList>
+      <BoardChart board={board} read={read} list={rows => (
+        <RowList label={board.crewTitle ?? MATES_BOARD_COPY.title}>
+          {rows.map((row) => (
+            <RowListItem
+              key={row.handle}
+              href={profilePath(row.handle)}
+              className={row.self ? "matesBoardRow matesBoardRow--you" : "matesBoardRow"}
+              lead={
+                <>
+                  <span className="matesBoardPlace">{row.place}</span>
+                  <HandleAvatar handle={row.handle} size={36} className="matesBoardAvatar" />
+                </>
+              }
+              title={row.self ? MATES_BOARD_COPY.you : `@${row.handle}`}
+              meta={`Level ${row.level}`}
+              trailing={
+                <span className="matesBoardPoints">
+                  {nf(row.total)}
+                  <span className="sr-only"> {row.total === 1 ? "point" : "points"}</span>
+                </span>
+              }
+            />
+          ))}
+        </RowList>
+      )} />
       {!hasMates ? (
         <EmptyState title={copy.noMatesTitle} action={board.crewTitle ? undefined : <Link prefetch={false} href="/social">Find your lot</Link>}>
           {copy.noMatesBody}
@@ -96,6 +100,8 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
   const state: State = signedOut
     ? { status: "signed-out" }
     : !unresolved && result.revision === accountRevision ? result.value : { status: "loading" };
+  const handle = useViewerHandle();
+  const read = usePassportRead<PointsBreakdown>("points", handle ?? "", !unresolved && !signedOut && state.status !== "signed-out");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -155,50 +161,36 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
       }
     />
   ) : (
-    <Board board={state.board} />
+    <Board key={accountRevision} board={state.board} read={read} />
   );
-
-  if (!crewId) {
-    return (
-      <div className="matesBoardShell">
-        <SiteNav />
-        <div className="matesBoardTabs">
-          <SocialSectionTabs active="board" />
-        </div>
-        <Screen
-          as="main"
-          id="main"
-          title={<span className="sr-only">Board</span>}
-          titleId="mates-board-page-title"
-          answer={state.status === "signed-out" ? undefined : <BoardPoints />}
-          primary={<Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>{`Log a price · +${BOARD_EARN_RULES[0].points}`}</Link>}
-          secondary={<Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
-        >
-          {state.status === "signed-out" ? null : <BoardSpendingNote />}
-          <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
-            <h2 id="mates-board-title" className="matesBoardHeading">{MATES_BOARD_COPY.title}</h2>
-            {boardBody}
-          </section>
-        </Screen>
-      </div>
-    );
-  }
 
   return (
     <div className="matesBoardShell">
       <SiteNav />
+      <div className="matesBoardTabs">
+        <SocialSectionTabs active="board" />
+      </div>
       <Screen
         as="main"
         id="main"
-        kicker={state.status === "ready" ? CREW_BOARD_COPY.title : MATES_BOARD_COPY.kicker}
-        title={state.status === "ready" && state.board.crewTitle ? state.board.crewTitle : copy.title}
-        titleId="mates-board-title"
-        lede={copy.lede}
-        secondary={<Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>}
+        title={<span className="sr-only">{copy.title}</span>}
+        titleId="mates-board-page-title"
+        actionsAfterContent
+        primary={<Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>{`Log a price · +${BOARD_EARN_RULES[0].points}`}</Link>}
+        secondary={crewId
+          ? <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
+          : <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
       >
         <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
+          {state.status !== "ready" && <h2 id="mates-board-title" className="matesBoardHeading">{copy.title}</h2>}
           {boardBody}
         </section>
+        {state.status !== "signed-out" && state.status !== "closed" && (
+          <div className="boardGuide">
+            <BoardPoints read={read} handle={handle} />
+            <BoardSpendingNote />
+          </div>
+        )}
       </Screen>
     </div>
   );

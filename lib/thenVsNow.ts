@@ -14,6 +14,7 @@ import { drinkMeasureName, measureFromServingSize, measureNamedInDrinkText, stat
 import { drinkAgreementKey } from "@/lib/pintDropAgreement";
 import { isComparablePintServing, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { firstHttp } from "@/lib/httpUrl";
+import type { MapLensPrice } from "@/lib/mapExperienceLens";
 
 // "Then vs Now" — connect a venue's baseline dataset price ("then") to the most
 // recent community-reported Pint Drop price ("now"). Pure/testable: no fetch, no
@@ -275,10 +276,11 @@ export function reportedServing(drop: Pick<VenuePriceStoryDrop, "drink" | "measu
   return drinkMeasureName(measure).toLowerCase();
 }
 
+const drinkKey = (stamp: VenuePriceStamp) => drinkAgreementKey({ drink: stamp.evidence.drink ?? "", priceGbp: stamp.gbp });
+const servingKey = (stamp: VenuePriceStamp) => measureFromServingSize(stamp.evidence.serving)
+  ?? (stamp.evidence.serving?.trim().toLowerCase().replace(/\s+/g, " ") || null);
+
 function comparableStoryPrices(baseline: VenuePriceStamp, report: VenuePriceStamp, now: number): boolean {
-  const drinkKey = (stamp: VenuePriceStamp) => drinkAgreementKey({ drink: stamp.evidence.drink ?? "", priceGbp: stamp.gbp });
-  const servingKey = (stamp: VenuePriceStamp) => measureFromServingSize(stamp.evidence.serving)
-    ?? (stamp.evidence.serving?.trim().toLowerCase().replace(/\s+/g, " ") || null);
   const baselineAt = pintObservationTime(baseline.evidence.recordedAt, now);
   const reportAt = pintObservationTime(report.evidence.recordedAt, now);
   return report.isFresh === true && baseline.gbp > 0 && report.gbp > 0
@@ -462,6 +464,56 @@ export function computeVenuePriceStory(
     now: nowStamp,
     deltaGbp,
     pct,
+    inflation: null,
+    isEmpty: !baseline && !nowStamp,
+  };
+}
+
+function lensPriceStamp(price: MapLensPrice, now: number): VenuePriceStamp {
+  const community = price.source === "community";
+  const at = community && isFiniteNumber(price.submittedAt) ? new Date(price.submittedAt).toISOString() : price.observedAt;
+  return {
+    gbp: price.priceGbp,
+    provenance: community ? "contributor" : "sourced",
+    label: community ? "Community price on record" : trustPillLabel("listed"),
+    evidence: {
+      drink: price.drinkLabel?.trim() || price.categoryLabel,
+      serving: price.servingSize?.trim() || null,
+      publisher: null,
+      sourceUrl: firstHttp(price.sourceUrl) || null,
+      recordedAt: priceRecordDate(at, now),
+      dateKind: community ? "logged" : "read",
+    },
+  };
+}
+
+/**
+ * The story for a selected drink: the figure the sheet heads with, and the
+ * newest Pint Drop that names that same drink in the same serving. A category
+ * alone never selects a price, and a pint never stands in for the drink.
+ */
+export function computeDrinkLensPriceStory(
+  venue: Pick<Venue, "id" | "name">,
+  drops: VenuePriceStoryDrop[],
+  price: MapLensPrice | null,
+  now: number = Date.now(),
+): VenuePriceStory {
+  const baseline = price ? lensPriceStamp(price, now) : null;
+  const sameDrink = baseline && drinkKey(baseline) !== null ? drops.filter((drop) => {
+    if (drop.optimistic || drop.venueId !== venue.id) return false;
+    const stamp = communityPriceStamp(drop, now);
+    return stamp !== null && drinkKey(stamp) === drinkKey(baseline) && servingKey(stamp) === servingKey(baseline);
+  }) : [];
+  const nowDrop = mostRecentPricedDrop(sameDrink) as VenuePriceStoryDrop | null;
+  const nowStamp = nowDrop ? communityPriceStamp(nowDrop, now) : null;
+  const comparable = baseline && nowStamp && comparableStoryPrices(baseline, nowStamp, now);
+  return {
+    venueId: venue.id,
+    venueName: venue.name,
+    baseline,
+    now: nowStamp,
+    deltaGbp: comparable ? nowStamp.gbp - baseline.gbp : null,
+    pct: comparable ? ((nowStamp.gbp - baseline.gbp) / baseline.gbp) * 100 : null,
     inflation: null,
     isEmpty: !baseline && !nowStamp,
   };

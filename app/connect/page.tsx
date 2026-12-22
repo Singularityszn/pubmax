@@ -8,6 +8,7 @@ import "./connect.css";
 
 const title = "Use PUBMAXX in Claude and ChatGPT";
 const endpoint = "https://pubmaxxing.com/api/mcp";
+const claudeListing = "https://claude.ai/directory/pubmaxx";
 export const metadata = infoPageMetadata("/connect", title, "Compare UK drink prices and plan a crawl from your chat.");
 
 export default function ConnectPage() {
@@ -24,6 +25,10 @@ export default function ConnectPage() {
       >
         <section className="aboutSection">
           <h2 className="aboutH2">Claude on the web or desktop</h2>
+          <p className="aboutBody">
+            <a className="aboutLink" href={claudeListing} rel="noreferrer">Add PUBMAXX from Claude&rsquo;s directory</a>
+          </p>
+          <p className="aboutBody">Or add it by hand:</p>
           <ol className="connectSteps">
             <li>Open <strong>Customise</strong>, then <strong>Connectors</strong>.</li>
             <li>Choose <strong>Add</strong>, then <strong>Custom</strong> and <strong>Web</strong>.</li>

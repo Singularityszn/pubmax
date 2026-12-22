@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { cutOwnOpeningStreets, installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 test.describe.configure({ mode: "serial" });
@@ -384,6 +384,7 @@ test("/map keeps the honest retry visible while basemap tiles keep failing", asy
   let landedVectorTiles = 0;
   let abortedRequests = 0;
   let failedVectorRequests = 0;
+  await cutOwnOpeningStreets(page);
   await page.route(/\.pbf(?:\?|$)/, async (route) => {
     if (!abortTiles) {
       if (/\/planet\//.test(route.request().url())) {
@@ -534,6 +535,7 @@ test("/map surfaces Retry for a post-paint production vector-tile abort", async 
   let abortVectorTiles = false;
   let landedVectorTiles = 0;
   let abortedRequests = 0;
+  await cutOwnOpeningStreets(page);
   await page.route(/\.pbf(?:\?|$)/, async (route) => {
     if (!abortVectorTiles) {
       if (/\/planet\//.test(route.request().url())) {

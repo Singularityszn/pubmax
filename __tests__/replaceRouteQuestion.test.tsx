@@ -8,6 +8,7 @@ import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRoute
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -138,4 +139,31 @@ it("the city that is already open keeps a route with no question, and opens agai
   expect(kept).not.toHaveBeenCalled();
   document.body.replaceChildren();
   expect(await press([], null, "London, open now")).toHaveBeenCalledExactlyOnceWith("London");
+});
+
+it("asks for a door outside the map, and keeps the map open for one that only comes back to it", async () => {
+  const go = vi.fn();
+  const door = { name: "A new crawl", go };
+  await press(["a", "b", "c"], null, "London, open now");
+  expect(stayOnMapRoute()).toBe(true);
+  expect(question()).toBeNull();
+  await act(async () => leaveMapRoute(door));
+  expect(question()?.textContent).toContain("A new crawl replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+  expect(go).not.toHaveBeenCalled();
+  await act(async () => leaveMapRoute(door));
+  await answer(() => button("Replace my route")!.click());
+  expect(go).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ["an empty map", [], null],
+  ["a featured crawl", crawl!.venueIds, crawl!],
+] as const)("lets a door outside the map go at once over %s", async (_map, builtIds, activeCrawl) => {
+  const go = vi.fn();
+  await press([...builtIds], activeCrawl, "London, open now");
+  expect(stayOnMapRoute()).toBe(false);
+  leaveMapRoute({ name: "A new crawl", go });
+  expect(go).toHaveBeenCalledOnce();
+  expect(question()).toBeNull();
 });

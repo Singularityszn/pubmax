@@ -100,7 +100,7 @@ export function cappedDailyCount(dates: readonly string[]): number {
 type PointsLine = { key: PointsLineKey; count: number; each: number | null; points: number };
 
 /** Only the owner's complete points read and the Passport's London stamps feed these badges. */
-export function discoveryBadges(lines: readonly PointsLine[], areas: readonly string[]) {
+export function discoveryBadgeCollection(lines: readonly PointsLine[], areas: readonly string[]) {
   const pubs = lines.find((line) => line.key === "been")?.count ?? 0;
   const prices = lines.find((line) => line.key === "priceLogged")?.count ?? 0;
   const stamped = LONDON_BOROUGH_NAMES.filter((name) => areas.includes(name)).length;
@@ -109,7 +109,11 @@ export function discoveryBadges(lines: readonly PointsLine[], areas: readonly st
     { id: "across-town", label: "Across town", description: "Filled three squares on your Borough bingo card.", earned: stamped >= 3 },
     { id: "price-scout", label: "Price scout", description: "Logged your first price.", earned: prices >= 1 },
   ] as const satisfies readonly Badge[];
-  return badges.filter((badge) => badge.earned);
+  return badges;
+}
+
+export function discoveryBadges(lines: readonly PointsLine[], areas: readonly string[]) {
+  return discoveryBadgeCollection(lines, areas).filter((badge) => badge.earned);
 }
 
 export type PointsBreakdown = {
@@ -128,6 +132,8 @@ export type PointsBreakdown = {
   /** The challenge of the month at the time of the read. */
   challengeOfTheMonth: ChallengeId | null;
 };
+
+export type BoardPricePoints = { week: number; month: number };
 
 export type PointsStanding = Pick<PointsBreakdown, "status" | "total" | "level">;
 

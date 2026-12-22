@@ -109,6 +109,7 @@ import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
 import type { VenueSignal } from "@/lib/venueSignal";
 import { openingStyle } from "@/lib/mapEngineWarm";
+import { openingStreetRequests } from "@/lib/openingStreetTiles";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
   OSM_ATTRIBUTION, DASH_SEQ,
@@ -1691,8 +1692,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const options: maplibregl.MapOptions = {
         container,
         style: style.url, transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
-        ...mapViewRef.current,
-        maxBounds: maxBoundsRef.current,
+        ...mapViewRef.current, maxBounds: maxBoundsRef.current,
+        transformRequest: openingStreetRequests(maplibregl),
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
         fadeDuration: 0,
         // Map-level ODbL credit survives style changes in every city.

@@ -3,6 +3,7 @@ import boundaries from "@/data/london_boroughs_simplified.json";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { isComparisonPub } from "@/lib/comparisonPubs.server";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { genuineTeaListing } from "@/lib/genuineTea";
 import { haversineKm } from "@/lib/haversine";
 import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
@@ -20,10 +21,10 @@ export function menuBorough(lat: number, lng: number) {
     ? boroughNameForPoint(lat, lng, boundaries as BoroughBoundaryCollection) : null;
 }
 
-export function londonMenuDrinkType({ category, drinkName }: DrinkPriceUpdate) {
+export function londonMenuDrinkType({ category, drinkName, servingSize }: DrinkPriceUpdate) {
+  if (genuineTeaListing({ category, drinkLabel: drinkName, servingSize })) return "tea";
   if (category === "coffee") return "coffee";
   if (category === "soft-drink") return "soft drinks";
-  if (category === "other" && /\btea$/i.test(drinkName)) return "tea";
   if (category === "other" && /^hot chocolate$/i.test(drinkName)) return "hot chocolate";
   return null;
 }

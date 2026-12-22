@@ -18,7 +18,7 @@ import {
   type MatesBoardRow,
 } from "@/lib/matesBoard";
 import { normalizeViewerHandle } from "@/lib/pintDrops";
-import type { PointsStanding } from "@/lib/points";
+import type { BoardPricePoints, PointsStanding } from "@/lib/points";
 import { readPointsStanding } from "@/lib/points.server";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
@@ -34,15 +34,15 @@ export type MatesBoardDependencies = {
   /** The handles moderation withdrew from public view. Throws when it cannot tell. */
   withdrawn(handles: readonly string[]): Promise<ReadonlySet<string>>;
   profile(handle: string): Promise<ProfileRecord | null>;
-  standing(owner: ProfileRecord, scope: "self" | "mutual"): Promise<PointsStanding>;
+  standing(owner: ProfileRecord, scope: "self" | "mutual"): Promise<PointsStanding & { pricePoints?: BoardPricePoints }>;
 };
 
-const defaultDependencies = (): MatesBoardDependencies => ({
+const defaultDependencies = (now = Date.now()): MatesBoardDependencies => ({
   listMutuals: (handle) => followStore().listMutuals(handle),
   isMate: (viewer, handle) => isUnmutedMate(viewer, handle),
   withdrawn: withdrawnHandles,
   profile: (handle) => profileStore().getByHandle(handle),
-  standing: (owner, scope) => readPointsStanding(owner, undefined, scope),
+  standing: (owner, scope) => readPointsStanding(owner, undefined, scope, now),
 });
 
 /** `read` over every item, a few at a time, in order. */
@@ -110,6 +110,7 @@ async function readBoard(
       self: handle === self,
       total: standing.total,
       level: standing.level,
+      ...(standing.pricePoints ? { pricePoints: standing.pricePoints } : {}),
     };
   });
   return {

@@ -3,9 +3,9 @@
 import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
-import { publishedOffers } from "@/lib/publishedOffers";
 import { weeklyDeals, dayDealChosen, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { trackOffer } from "@/lib/offerAnalytics";
+import type { UntimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { Button } from "@/components/ui/button";
 import { UntimedBranchDeals } from "./UntimedBranchDeals";
 import "./offers.css";
@@ -63,11 +63,11 @@ export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: Ret
   </>;
 }
 
-export function PubHappyHour({ venueId }: { venueId: string }) {
-  const pub = publishedOffers.find((offer) => offer.venueId === venueId);
+// The caller looks this pub up. This file carries no offer dataset to the browser.
+export function PubOffers({ pub, branch }: { pub?: PubOffer; branch?: UntimedBranchOffers }) {
   return <>
-    {pub && <PubSchedule key={venueId} pub={pub} />}
-    <UntimedBranchDeals venueId={venueId} />
+    {pub && <PubSchedule pub={pub} />}
+    {branch && <UntimedBranchDeals branch={branch} />}
   </>;
 }
 
