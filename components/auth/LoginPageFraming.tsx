@@ -47,15 +47,14 @@ export function LoginAskShown({ from, adding }: { from: string | null; adding: b
  * A new account starts with them. A sign-in keeps them below the email door,
  * so providers that arrive late cannot move the field in use.
  */
-export function ProviderSlot({ resolved, first, buttons }: {
+export function ProviderSlot({ resolved, buttons }: {
   resolved: boolean;
-  first: boolean;
   buttons: ReactElement;
 }): React.JSX.Element {
   if (resolved) return buttons;
   return (
     <div className="authProviders" aria-hidden="true">
-      {Array.from({ length: first ? 1 : 2 }, (_, index) => (
+      {Array.from({ length: 2 }, (_, index) => (
         <span key={index} className="authSignIn loginPageSkeletonProvider">
           <span className="authProviderMark" />
         </span>

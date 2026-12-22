@@ -714,7 +714,6 @@ export default function LoginPage({
   const providers = (
     <ProviderSlot
       resolved={socialProvidersResolved}
-      first={providersFirst}
       buttons={(
         <SocialSignInButtons
           availability={socialProviders}
