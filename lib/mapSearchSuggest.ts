@@ -6,7 +6,7 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
-import { distanceKmFrom, formatSuggestDistance, matchTier, appendStationMatches } from "@/lib/mapSearchAreaMatches";
+import { distanceKmFrom, formatSuggestDistance, matchTier, appendNearbyPlaceMatch, appendStationMatches } from "@/lib/mapSearchAreaMatches";
 import type { Station } from "@/lib/stationPageStations";
 export { formatSuggestDistance } from "@/lib/mapSearchAreaMatches";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -321,6 +321,8 @@ export function buildMapPlaceSuggestions(input: {
   places: readonly UkPlace[];
   /** Names already shown as local areas — dropped to avoid a double row. */
   excludedNames?: readonly string[];
+  /** The one place already shown as an area. Its namesakes elsewhere stay. */
+  excludedPlace?: UkPlace | null;
   /** Curated city currently on screen — its own guide row is not re-offered. */
   currentCityId?: CityId;
   userLocation: { lat: number; lng: number } | null;
@@ -341,9 +343,10 @@ export function buildMapPlaceSuggestions(input: {
     input.query,
     listEnabledCities(),
     input.places,
-    Math.max(limit + excluded.size, limit),
+    limit + excluded.size + (input.excludedPlace ? 1 : 0),
   )) {
     if (excluded.has(normalizeSearchText(result.name))) continue;
+    if (result.lat === input.excludedPlace?.lat && result.lng === input.excludedPlace.lng) continue;
     if (
       result.kind === "curated" &&
       input.currentCityId !== undefined &&
@@ -642,6 +645,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
   const areaMatches: { tier: number; suggestion: AreaSuggestion }[] = [];
   const modelledLabels = new Set<string>();
 
+  let nearbyPlace: UkPlace | null = null;
   if (includeLocalResults) {
     const areas = getNightAreasForCity(cityId);
     for (const area of areas) {
@@ -686,6 +690,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
       originPoint,
       origin,
     });
+    nearbyPlace = appendNearbyPlaceMatch(areaMatches, { cityId, places, query, mapCenter, originPoint, origin });
   }
 
   const areaLimit = input.areaLimit ?? (isEmptyQuery ? SUGGEST_EMPTY_AREA_LIMIT : SUGGEST_AREA_LIMIT);
@@ -705,7 +710,8 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
       : buildMapPlaceSuggestions({
           query: input.query,
           places,
-          excludedNames: rankedAreas.map((area) => area.name),
+          excludedNames: rankedAreas.filter((area) => area.name !== nearbyPlace?.name).map((area) => area.name),
+          excludedPlace: nearbyPlace,
           currentCityId: cityId,
           userLocation,
           mapCenter,
