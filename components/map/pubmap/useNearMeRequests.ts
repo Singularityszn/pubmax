@@ -110,9 +110,8 @@ export function useNearMeRequests({
       noteTrip(place, crawlStops !== null);
       router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
     };
-    if (crawlStops === null) go();
-    // The stops of this city do not go along, so a crawl in another city replaces them too.
-    else if (replaceRoute("Pubs near me", [], go)) request.finish();
+    // The stops of this city do not go along, so a map of another city replaces them too.
+    if (replaceRoute(crawlStops === null ? `The ${getCity(place).displayName} map` : "Pubs near me", [], go)) request.finish();
     return true;
   }, [cityId, replaceRoute, router]);
 

@@ -125,6 +125,8 @@ test.describe("desktop toolbar beside the venue drawer", () => {
     const drinkButton = toolbar.getByRole("button", { name: /^Drink:/ });
     await drinkButton.click();
     await expect(page.locator(".drinkLanePicker")).toBeVisible();
+    // With no drawer open the tray has room for the desktop tap handles.
+    await expect(page.locator(".drinkTapHandle")).toHaveCount(11);
 
     await selectFirstToolbarVenue(page, "Princess Louise");
     await expectSoleDesktopDrawer(page, "venue");

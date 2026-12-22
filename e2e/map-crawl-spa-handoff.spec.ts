@@ -4,7 +4,9 @@ import { expect, test } from "./helpers/realPlanHost";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
 
-test("a reused plain map adopts the saved walking route without reloading", { tag: "@disposable-plan-auth" }, async ({ page }) => {
+test("the saved walking route opens on the map without a page reload", { tag: "@disposable-plan-auth" }, async ({ page }) => {
+  // CI draws the map in software, where the motion of the map costs this test about 5 s.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax-tour-v2-done", "1");
@@ -18,7 +20,7 @@ test("a reused plain map adopts the saved walking route without reloading", { ta
   const openedAt = await page.evaluate(() => performance.timeOrigin);
   await expect(routeStops).toHaveAttribute("data-route-stops", "0", { timeout: 60_000 });
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 60_000 });
-  // Plan has no desktop tab. The command palette is a client-side door, so the map stays mounted.
+  // Plan has no desktop tab. The command palette is a client-side door, so the page does not reload.
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search commands" }).fill("Start a plan");
   await page.getByRole("option", { name: /Start a plan/ }).click();

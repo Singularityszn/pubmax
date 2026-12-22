@@ -2093,6 +2093,7 @@ export async function countCorroboratedCommunityCategories(
   now: number = Date.now(),
 ): Promise<CorroboratedCategoryCount> {
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { count: 0, truncated: false, degraded: true };
   return communityPriceStore().countCorroboratedCategories(aliases.canonical, now);
 }
 
@@ -2109,6 +2110,7 @@ export async function readCommunityPricesWithStatus(
   now: number = Date.now(),
 ): Promise<CommunityPriceReadResult> {
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { prices: [], degraded: true };
   return communityPriceStore().latestForVenue(aliases.storedIds(venueId), now);
 }
 
@@ -2125,6 +2127,7 @@ export async function readCurrentCommunityPriceActorCoverage(
   }
   if (venueIds.length === 0) return { pairs: [], degraded: false };
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { pairs: [], degraded: true };
   const groups = venueIds.map((venueId) => aliases.storedIds(venueId));
   let coverage: CommunityPriceActorCoverageReadResult;
   let pintVenueIds: Set<string>;
@@ -2163,6 +2166,7 @@ export async function readCommunityVenueSignalsWithStatus(
   now: number = Date.now(),
 ): Promise<CommunityVenueSignalReadResult> {
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { signals: [], degraded: true };
   return communityPriceStore().latestSignalsForVenue(aliases.storedIds(venueId), now);
 }
 
@@ -2177,6 +2181,7 @@ export async function readProvisionalCommunityPriceVenueIds(
   now: number = Date.now(),
 ): Promise<ProvisionalVenueIdReadResult> {
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { venueIds: [], degraded: true };
   const groups = groupsOf([...new Set(venueIds)], MAX_PROVISIONAL_BASE_VENUE_IDS);
   const reads = await Promise.all(groups.map((group) =>
     communityPriceStore().latestProvisionalVenueIds(
@@ -2227,9 +2232,9 @@ export function readCommunityPriceCategoryIndex(
     }
   };
   const pending = loadVenueAliasResolver()
-    .then((aliases) =>
-      communityPriceStore().latestForCategories(categories, aliases.canonical, now),
-    )
+    .then((aliases) => aliases.status === "ready"
+      ? communityPriceStore().latestForCategories(categories, aliases.canonical, now)
+      : { prices: [], truncated: false, degraded: true })
     .then((result) => {
       if (result.degraded) drop();
       return result;
@@ -2634,6 +2639,7 @@ export async function listCommunityPriceObservationsForPairs(
   pairs: readonly CommunityPriceObservationPair[],
 ): Promise<{ observations: CommunityPriceObservation[]; degraded: boolean }> {
   const aliases = await loadVenueAliasResolver();
+  if (aliases.status !== "ready") return { observations: [], degraded: true };
   const read = await observations().listForPairs(
     pairs.flatMap(({ venueId, drinkCategory }) =>
       aliases.storedIds(venueId).map((storedId) => ({ venueId: storedId, drinkCategory })),
@@ -2676,6 +2682,7 @@ export async function findCommunityPriceObservation(
     loadVenueAliasResolver(),
     observations().findById(id),
   ]);
+  if (aliases.status !== "ready") return { observation: null, degraded: true };
   return found.observation
     ? { ...found, observation: underCurrentId(found.observation, aliases) }
     : found;

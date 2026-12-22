@@ -25,8 +25,10 @@ export async function readPublicBasePricePresence(ids: readonly string[]): Promi
 async function readGroup(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
   const result = Object.fromEntries(ids.map((id) => [id, "unknown" as PublicPricePresence]));
   try {
-    const [pubs, aliases] = await Promise.all([lookupUkBasePubs(ids), loadVenueAliasResolver()]);
-    if (aliases.status !== "ready") return result;
+    const [pubs, aliases, published] = await Promise.all([
+      lookupUkBasePubs(ids), loadVenueAliasResolver(), loadVenueAliasResolver({ joined: false }),
+    ]);
+    if (aliases.status !== "ready" || published.status !== "ready") return result;
     const owners = [...new Set([...pubs.values()].flatMap((lookup) => lookup.status === "ready" && lookup.pub.curatedVenueId ? [lookup.pub.curatedVenueId] : []))];
     const [logged, bundle, ownerPresence] = await Promise.allSettled([
       readLoggedPintVenueIds(ids),
@@ -36,7 +38,7 @@ async function readGroup(ids: readonly string[]): Promise<Record<string, PublicP
     await Promise.all(ids.map(async (id) => {
       const pub = pubs.get(id);
       if (pub?.status !== "ready") return;
-      const keys = aliases.storedIds(id);
+      const keys = published.storedIds(id);
       const owner = pub.pub.curatedVenueId;
       const menuKeys = [...keys, ...venueMenuLookupKeys({ id, name: pub.pub.name, sourceName: pub.pub.sourceName, address: pub.pub.address, latitude: pub.pub.lat, longitude: pub.pub.lng, prices: [] })];
       const updates = await venuePriceUpdatesFor(menuKeys).catch(() => null);

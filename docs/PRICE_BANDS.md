@@ -85,8 +85,10 @@ key, the pub sheet, the lists and the search all read this rule from
 
 The box is a hard line. A pub just outside it reads the whole dataset, and a
 pub just inside it reads the city. So near the edge two pubs with one price can
-have two colours. The key has one set of limits at a time. When a view crosses
-the edge, the key describes the side that holds the middle of the view.
+have two colours. The rows of the key have one set of limits at a time: the side
+that holds the middle of the view. When the view crosses the edge, a line below
+the rows gives the limits of the other side (`priceBandAreasInView`). A view with
+more than two other sets says so, and gives no figures.
 
 ## A city under the sample floor
 

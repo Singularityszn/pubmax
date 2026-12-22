@@ -97,14 +97,14 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("releases stale %s locat
   expect(readMapChosenArea()).toEqual(area);
 });
 
-it("keeps the map and its own route until the reader agrees to a crawl in another city", () => {
+it.each([["crawl", "/map/leeds?stops=4"], ["map", "/map/leeds"]] as const)("keeps the map and its own route until the reader agrees to a %s in another city", (kind, address) => {
   ownRoute = true;
-  act(() => actions.startNearbyCrawl());
+  act(() => kind === "crawl" ? actions.startNearbyCrawl() : actions.showNearbyMap());
   act(() => callbacks[0]!.success({ ...position, coords: { ...position.coords, latitude: 53.79965, longitude: -1.54912 } }));
   expect(push).not.toHaveBeenCalled();
   expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ request: null, loading: false });
   act(() => ask!());
-  expect(push).toHaveBeenCalledExactlyOnceWith("/map/leeds?stops=4");
+  expect(push).toHaveBeenCalledExactlyOnceWith(address);
 });
 
 it.each(["tap", "arrival", "resume", "crawl"] as const)("releases a superseded pending %s request", (mode) => {

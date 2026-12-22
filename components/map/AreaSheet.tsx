@@ -9,6 +9,7 @@ import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { rememberMapChosenAreaSelection } from "@/lib/mapChosenArea";
 import DestinationAreaControls, { DestinationReasons, DestinationMoodControl } from "./DestinationAreaControls";
 import CitySwitcher from "@/components/map/CitySwitcher";
+import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 
 import type { CityId } from "@/lib/cities";
 import {
@@ -117,6 +118,7 @@ type AreaSheetProps = {
   baseLed?: boolean;
   /** Close the sheet (the map is already in view). */
   onClose: () => void;
+  leaveMap?: LeaveMap;
   onChooseArea?: () => void;
 };
 
@@ -202,6 +204,7 @@ export default function AreaSheet({
   locationNote = null,
   baseLed = false,
   onClose,
+  leaveMap,
   onChooseArea,
 }: AreaSheetProps) {
   const destination = useDestinationIntent();
@@ -401,6 +404,7 @@ export default function AreaSheet({
           cityId={cityId}
           variant="list"
           onClose={onClose}
+          leaveMap={leaveMap}
         />
         <ul className="areaSheetGrid">
           {elsewhere.map((option) => {

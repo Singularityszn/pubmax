@@ -12,6 +12,7 @@ import {
   evaluateHandleRename,
   isReservedContributorHandle,
 } from "@/lib/pubmaxxIdentity";
+import { groupsOf } from "@/lib/groupsOf";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { admin as storeAdmin, selectStore } from "@/lib/storeBackend";
 
@@ -68,6 +69,8 @@ type HandleResolution = {
 
 export type IdentityHandleStore = {
   aliasProfileId(handle: string): Promise<string | null>;
+  /** The account behind each handle in the alias history. A handle that no account holds is absent. */
+  aliasProfileIds(handles: readonly string[]): Promise<Map<string, string>>;
   claimWindows(profileId: string): Promise<Array<{ handle: string; claimedAt: string; retiredAt: string | null }>>;
   availability(handle: string): Promise<HandleAvailability>;
   claim(ownerId: string, handle: string): Promise<HandleClaimResult>;
@@ -118,6 +121,12 @@ function rpcClaim(row: Record<string, unknown>): HandleClaimResult {
 export const memoryIdentityHandleStore: IdentityHandleStore = {
   async aliasProfileId(handle) {
     return memoryAliases.get(handle)?.profileId ?? null;
+  },
+  async aliasProfileIds(handles) {
+    return new Map(handles.flatMap((handle): Array<[string, string]> => {
+      const alias = memoryAliases.get(handle);
+      return alias ? [[handle, alias.profileId]] : [];
+    }));
   },
   async claimWindows(profileId) {
     return [...memoryAliases.values()]
@@ -391,6 +400,14 @@ export const supabaseIdentityHandleStore: IdentityHandleStore = {
       .limit(1);
     if (error) throw new Error(error.message);
     return data?.[0]?.profile_id ? String(data[0].profile_id) : null;
+  },
+  async aliasProfileIds(handles) {
+    const pages = await Promise.all(groupsOf(handles, 100).map((group) =>
+      storeAdmin().from("profile_handle_aliases").select("handle,profile_id").in("handle", group)));
+    return new Map(pages.flatMap(({ data, error }) => {
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row): [string, string] => [String(row.handle), String(row.profile_id)]);
+    }));
   },
   async availability(handle) {
     if (isReservedContributorHandle(handle)) {
