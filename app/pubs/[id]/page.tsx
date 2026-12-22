@@ -161,7 +161,7 @@ async function readForRobot(read: Promise<ShownPintRead>) {
 function shownBasePint(pub: UkBasePub) {
   return withinWait(readVenuePintDisplays([{
     id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
-    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null,
+    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null, hasRecordedPrice: Boolean(pub.listedPint),
   }], { heldLogs: true }).then((shown) => shown.get(pub.id) ?? null));
 }
 

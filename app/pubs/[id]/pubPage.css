@@ -263,7 +263,8 @@
   --shared-press-scale: 1;
 }
 
-.pubPage__rankingStatus {
+.pubPage__rankingStatus,
+.pubPage__actions > .lazyPanelFailed {
   order: 1;
   flex-basis: 100%;
   grid-column: 1 / -1;

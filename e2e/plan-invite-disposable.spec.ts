@@ -3,13 +3,20 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
-import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost, trackRealPlanSessionPersistence } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, createReadyPlan, planReadHeaders, seedRealPlanHost, trackRealPlanSessionPersistence } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // The invite loop against the real server and a real database: two real
 // accounts, the host's member cookie and the guest's seat. It runs only on the
 // disposable Plan auth runner (scripts/e2e/run-disposable-plan-auth.mjs),
 // because a reply needs an account GoTrue verifies.
+
+// Listed pubs, so the server accepts the saved route.
+const SAVED_STOPS = [
+  { venueId: "venue-yhodj6", venueName: "The Alexandra" },
+  { venueId: "venue-11e0hkh", venueName: "The Belle Vue" },
+  { venueId: "venue-e7wfn7", venueName: "The Coach & Horses" },
+];
 
 async function lockInAPlan(page: Page): Promise<string> {
   await page.goto("/plan");
@@ -42,10 +49,26 @@ async function reply(page: Page, status: "Going" | "Maybe"): Promise<void> {
   ]);
 }
 
-const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+type Account = Awaited<ReturnType<typeof seedRealPlanHost>>;
+const accounts: Account[] = [];
 test.afterEach(async () => {
   for (const account of accounts.splice(0)) await account.cleanup();
 });
+
+async function enterAccount(page: Page): Promise<Account> {
+  const account = await seedRealPlanHost(page);
+  accounts.push(account);
+  await completeRealPlanHostOnboarding(page);
+  return account;
+}
+
+async function inviteToSavedPlan(page: Page, ownClientIp: string, accessToken: string): Promise<{ planId: string; token: string }> {
+  const { planId } = await createReadyPlan(page.context(), ownClientIp, accessToken, "Clapham evening", SAVED_STOPS);
+  const response = await page.context().request.get(`/api/plans/${planId}`, { headers: planReadHeaders(accessToken) });
+  const { inviteToken } = await response.json() as { inviteToken?: string | null };
+  expect(inviteToken).toBeTruthy();
+  return { planId, token: inviteToken! };
+}
 
 for (const consent of ["granted", "denied"] as const) {
   test(`invite loop: keep the previous crew off the clipboard with consent ${consent}`, async ({ page, context }, info) => {
@@ -97,23 +120,17 @@ for (const consent of ["granted", "denied"] as const) {
 }
 
 test("invite loop: a guest account replies, leaves, is removed by the host and rejoins", async ({ page, browser, ownClientIp }, testInfo) => {
-  const host = await seedRealPlanHost(page);
-  accounts.push(host);
-  await completeRealPlanHostOnboarding(page);
-  const planId = await lockInAPlan(page);
-  const state = await page.evaluate(async ({ id, headers }) => (await fetch(`/api/plans/${id}`, { headers })).json() as Promise<{ inviteToken?: string | null }>, { id: planId, headers: planReadHeaders(host.accessToken) });
-  expect(state.inviteToken).toBeTruthy();
-  const token = state.inviteToken as string;
-
   const guestContext = await browser.newContext({
     ...testInfo.project.use,
     extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
   });
   try {
     const guestPage = await guestContext.newPage();
-    const guest = await seedRealPlanHost(guestPage);
-    accounts.push(guest);
-    await completeRealPlanHostOnboarding(guestPage);
+    // Both people set up at the same time. The consent tests above lock a Plan in through the page.
+    const [{ planId, token }, guest] = await Promise.all([
+      enterAccount(page).then((host) => inviteToSavedPlan(page, ownClientIp, host.accessToken)),
+      enterAccount(guestPage),
+    ]);
     await guestPage.goto(`/invite/${token}`);
     const replyingAs = guestPage.locator(".inviteRsvp__as");
     await expect(replyingAs).toHaveText(/^Replying as @/);

@@ -521,10 +521,10 @@ export function useUkBaseStreaming({
   const answer = useMemo(() => {
     const state = visibleUkBaseStreamState(published, scopeKey, suspended);
     if (!showEstimates || !estimatePresence.size) return state;
-    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, provisionalVenueIds, spoonsValue, estimatePresence);
+    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, spoonsValue, estimatePresence);
     const pubs = labelled(state.pubs);
     return { ...state, pubs, searchable: state.searchable === state.pubs ? pubs : labelled(state.searchable) };
-  }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
+  }, [published, scopeKey, suspended, showEstimates, estimatePresence, spoonsValue]);
   useEffect(() => {
     if (searchableRef) searchableRef.current = answer.searchable;
     onSearchableChange?.(answer.searchable);

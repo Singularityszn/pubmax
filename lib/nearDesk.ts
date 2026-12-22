@@ -420,10 +420,6 @@ export function deskEmptyLine(
   return `No ${deskKindFilterNoun(kindFilter)} listed within 2.5 km${area}. Try another type or area.`;
 }
 
-export function deskLoadFailedLine(): string {
-  return "Could not check work spots near here.";
-}
-
 /** Why a desk answer is about an area rather than about the reader. */
 export type DeskPatchReason = "denied" | "unavailable";
 
