@@ -2,9 +2,9 @@
 //
 // supabase-js keeps the session in localStorage and reads it from there on
 // every call, so that one key is the same answer for every tab. A sign-out
-// takes the session out of it at once, before any request leaves. The page that
-// signs out keeps a copy in memory, because its clean-up requests still need
-// the bearer. A tab that closes in the middle leaves no session behind.
+// takes the session out of it before its clean-up. The page that signs out keeps
+// a copy in memory, because its clean-up requests still need the bearer. A tab
+// that closes in the clean-up leaves no session behind.
 
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
 
@@ -57,17 +57,12 @@ export function browserHoldsSignIn(accessToken: string): boolean | undefined {
   return raw ? sameSession(raw, accessToken) : raw === null ? false : undefined;
 }
 
-/** A sign-out starts. Returns the way back, for a sign-out that is refused. */
-export function setSessionAside(): () => void {
+/** Take the session out of the browser and keep it for this page's clean-up. */
+export function setSessionAside(): void {
   const raw = read();
-  if (!slot || !raw) return () => {};
-  const { storage, key } = slot;
+  if (!slot || !raw) return;
   aside = raw;
-  storage.removeItem(key);
-  return () => {
-    if (aside !== null && storage.getItem(key) === null) storage.setItem(key, aside);
-    aside = null;
-  };
+  slot.storage.removeItem(slot.key);
 }
 
 export function dropSessionAside(): void {

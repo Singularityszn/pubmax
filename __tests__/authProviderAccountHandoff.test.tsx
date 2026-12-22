@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   refreshSession: vi.fn(),
   refusal: null as "user_banned" | "invalid_grant" | null,
   onboardingComplete: true,
+  releasePlanPush: null as null | (() => Promise<void>),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -50,6 +51,10 @@ vi.mock("@/lib/authClient", async (original) => ({
     },
   } }),
 }));
+vi.mock("@/lib/planPushRegistration", async (original) => {
+  const real = await original<typeof import("@/lib/planPushRegistration")>();
+  return { ...real, releasePlanPush: () => h.releasePlanPush?.() ?? real.releasePlanPush() };
+});
 vi.mock("@/lib/authSessionBootstrap", () => ({
   AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS: 20_000,
   bootstrapAuthSession: async () => h.session ? ({ status: "local", session: h.session }) : ({ status: "none" }),
@@ -68,7 +73,9 @@ vi.mock("@/lib/identityClient", async (original) => ({
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropDraft";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readDeviceAccounts, rememberDeviceAccount } from "@/lib/deviceAccountSessions";
-import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
+import { setSessionStorageSlot } from "@/lib/browserSessionStore";
+import { SIGN_OUT_MARK_CLEAR, signOutUnconfirmed } from "@/lib/signOutMark";
+import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 
 const SUPABASE_URL = "https://handoff.supabase.co";
@@ -102,6 +109,7 @@ beforeEach(() => {
   h.session = leaving; h.log = [];
   h.refusal = null;
   h.onboardingComplete = true;
+  h.releasePlanPush = null;
   vi.clearAllMocks();
   h.signOut.mockImplementation(async () => {
     h.log.push("provider sign-out");
@@ -170,6 +178,33 @@ describe("an account sign-out that hands the device to the next account", () => 
     expect(h.log).toContain("cookie DELETE done");
     expect(container.textContent).toBe("next");
   });
+  it("keeps what the other tabs share until the sign-out can no longer be refused", async () => {
+    await mountProvider();
+    const slot = "sb-handoff-auth-token";
+    setSessionStorageSlot({ storage: localStorage, key: slot });
+    localStorage.setItem(slot, JSON.stringify(leaving));
+    localStorage.setItem("pubmaxx:plan-route-draft:v1", "an unfinished Plan");
+    const shared = () => [slot, "pubmaxx:plan-route-draft:v1", "pubmax_account_owner"].map((key) => localStorage.getItem(key));
+    const before = shared();
+    const seen: unknown[] = [];
+    h.releasePlanPush = async () => {
+      // A tab comes to the front. This resolves after the page's own answer to the same event.
+      await new Promise<void>((resolve) => {
+        subscribeToReconnectRecovery(resolve, { events: ["focus"] });
+        window.dispatchEvent(new Event("focus"));
+      });
+      seen.push(signOutUnconfirmed(), shared());
+      throw new Error("Could not turn off Plan alerts. Try again.");
+    };
+    await act(async () => { await expect(actions.signOut("account")).rejects.toThrow(); });
+    expect(seen).toEqual([true, before]);
+    expect(shared()).toEqual(before);
+    expect(signOutUnconfirmed()).toBe(false);
+    expect(h.log).toEqual([]);
+    expect(container.textContent).toBe("leaving");
+    setSessionStorageSlot(null);
+  });
+
   it("finishes the cookie DELETE before it installs the next account", async () => {
     await mountProvider();
     let pending!: Promise<void>;

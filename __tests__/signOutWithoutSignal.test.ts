@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createResumePersistence } from "@/lib/authResumePersistence";
 import { fetchResumeHint, persistSessionForResume, redeemPersistedSession } from "@/lib/authSessionResumeClient";
 import { setSessionStorageSlot, withSessionAside } from "@/lib/browserSessionStore";
-import { beginSignOut } from "@/lib/signOutDeparture";
+import { leaveBrowserSession } from "@/lib/signOutDeparture";
 import { markSignOut, SIGN_OUT_MARK_CLEAR, signOutUnconfirmed } from "@/lib/signOutMark";
 
 const KEY = "sb-test-auth-token";
@@ -94,8 +94,7 @@ describe.each(["readable", "blocked"])("with %s session storage", (storage) => {
     await vi.waitFor(() => expect(requests).toEqual(["rt_1"]));
     const waiting = createResumePersistence().persist(signIn(1, "rt_1_waiting"), localStorage);
     const fromForm = persistSessionForResume(signIn(1, "rt_1_form"));
-    const signingOut = beginSignOut();
-    const cleared = createResumePersistence().clearCookie(signingOut.marked);
+    const cleared = createResumePersistence().clearCookie(leaveBrowserSession());
     release();
     await Promise.all([first, waiting, fromForm, cleared]);
     expect(requests).toEqual(["rt_1", "DELETE"]);
@@ -108,7 +107,7 @@ it("never clears the cookie of a new sign-in when the old sign-out ends late", a
   setSessionStorageSlot({ storage: localStorage, key: KEY });
   hold(signIn(1));
   const leaving = createResumePersistence();
-  const { marked } = beginSignOut();
+  const marked = leaveBrowserSession();
   hold(signIn(2));
   await createResumePersistence().persist(signIn(2), localStorage);
   await leaving.clear();
@@ -126,7 +125,7 @@ it("drops the retry of an old save after the server confirmed the sign-out and t
   await vi.advanceTimersByTimeAsync(0);
   online = true;
   const other = createResumePersistence();
-  await other.clearCookie(beginSignOut().marked);
+  await other.clearCookie(leaveBrowserSession());
   hold(signIn(2));
   await other.persist(signIn(2), localStorage);
   await vi.runAllTimersAsync();
@@ -139,13 +138,9 @@ it("leaves no session behind when the tab closes in the clean-up, and keeps it f
   setSessionStorageSlot({ storage: localStorage, key: KEY });
   const client = withSessionAside(localStorage);
   hold(signIn(1));
-  const signingOut = beginSignOut();
+  leaveBrowserSession();
   expect(signOutUnconfirmed()).toBe(true);
   client.setItem(KEY, JSON.stringify(signIn(1, "rt_refreshed")));
   expect(localStorage.getItem(KEY)).toBeNull();
   expect(client.getItem(KEY)).toContain("rt_refreshed");
-
-  signingOut.refused();
-  expect(localStorage.getItem(KEY)).toContain("rt_refreshed");
-  expect(signOutUnconfirmed()).toBe(false);
 });

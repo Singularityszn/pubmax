@@ -143,7 +143,7 @@ import {
 } from "@/lib/authSessionResumeClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { dropSessionAside } from "@/lib/browserSessionStore";
-import { beginSignOut, forgetDepartedAccounts } from "@/lib/signOutDeparture";
+import { beginSignOut, forgetDepartedAccounts, leaveBrowserSession } from "@/lib/signOutDeparture";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -1590,12 +1590,13 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       const endPlanPushDeparture = beginPlanPushDeparture();
       try {
-        const signingOut = beginSignOut();
+        const stay = beginSignOut();
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
         if (scope === "deleted-account") {
           if (departing) forgetDeletedAccountPlanPush(departing);
-        } else await releasePlanPush().catch((error: unknown) => { signingOut.refused(); throw error; });
+        } else await releasePlanPush().catch((error: unknown) => { stay(); throw error; });
+        const marked = leaveBrowserSession();
         forgetDepartedAccounts(departing, scope === "device");
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
@@ -1616,7 +1617,7 @@ export function AuthProvider({
         // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
         dropSessionAside();
         await browserResumePersistence.clear();
-        await browserResumePersistence.clearCookie(signingOut.marked);
+        await browserResumePersistence.clearCookie(marked);
         // The same set the account boundary clears, and the owner stamp with it.
         // Leaving the handle behind is what let the next account inherit it: the
         // session went and its name stayed.
