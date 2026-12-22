@@ -12,9 +12,8 @@ export function showMappedRouteChip(input: {
   return !waits && (input.mapped || (input.mode === "build" && input.stopCount === 1));
 }
 
-// Presentational "N stops mapped" chip with edit / last-train / hide actions.
-// Global CSS (mappedRouteChip) is already imported by PubMap. Extracted
-// verbatim from PubMap (F1); the routeMappedActive guard stays in PubMap.
+// "N stops mapped" chip with edit / last-train / hide actions. Global CSS
+// (mappedRouteChip) is already imported by PubMap, which owns the guard.
 export function MappedRouteChip({
   stopCount,
   totalKm,

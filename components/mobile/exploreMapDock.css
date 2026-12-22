@@ -526,6 +526,11 @@
     bottom: var(--route-chip-top);
   }
 
+  /* Retry and the story card share that place. The story waits for the map. */
+  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip):has(.mapSoftRetry) .bandOnboardingChip {
+    visibility: hidden;
+  }
+
   /* The words never run under the actions. When both do not fit, the
      actions take a row of their own. */
   .mapStage:has(.exploreMapDock) .mappedRouteChip > div {
