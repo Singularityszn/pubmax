@@ -18,6 +18,7 @@ import { cleanSelectedDrinkPriceEvidence, selectedDrinkReportDate } from "@/lib/
 import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence } from "@/lib/planStopDrinkPrice";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 
 // The saved page does not name this file. Without it, the saved route below is the whole page.
 const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode").catch(() => ({ default: () => null })));
@@ -58,6 +59,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
   const held = useHeldActions(copy.plan.id);
   const finished = isPlanTerminal(copy.plan.status) || Boolean(copy.ending);
   const visited = planVisitedRevealPositions(night);
+  usePlanScheduledEnd(copy.plan.startTime);
   const stops = planStopsAhead(night, copy.stops);
   const usesPints = planUsesPintPrices(copy.drink);
   const drinkName = planDrinkName(copy.drink);
