@@ -3,7 +3,8 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
-import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "@/lib/venueAliasesFile.mjs";
+import { UK_BASE_JOINED_IDS_FILE, VENUE_ALIAS_FILES, flattenVenueAliasChains } from "@/lib/venueAliasesFile.mjs";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // Venue-id alias resolution (D1). An id a reader may still hold can stop naming
 // a venue in three ways, and each is recorded as `oldId -> currentId`:
@@ -25,6 +26,11 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "@/lib/venueAliasesFi
 // successor is RETIRED: its alias file keeps its name, area and last point, so
 // a reference to it still names that pub while the map no longer lists it.
 //
+// A fourth file, data/uk_base_joined_ids.json, names the curated venue that a
+// LIVE `venue-uk-*` pin stands for. The pin keeps its id, its deep link and its
+// listed prices, so only readers of what people wrote follow it. See
+// `loadVenueAliasResolver`.
+//
 // Reads the alias artifacts with `fs`, so import ONLY from server code (route
 // handlers, server components), same rule as lib/venueIndex.ts. A missing or
 // corrupt alias file returns unavailable from lookupCanonicalVenueId, so page
@@ -35,7 +41,7 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "@/lib/venueAliasesFi
 export type RetiredVenue = { id: string; name: string; area: string; lat: number; lng: number };
 
 type AliasDoc = { aliases?: Record<string, unknown>; retired?: Record<string, unknown> };
-type AliasMaps = { aliases: Map<string, string>; retired: Map<string, RetiredVenue> };
+type AliasMaps = { aliases: Map<string, string>; joined: Map<string, string>; retired: Map<string, RetiredVenue> };
 type AliasLoadResult = ({ status: "ready" } & AliasMaps) | { status: "unavailable" };
 
 export type CanonicalVenueIdLookup =
@@ -43,9 +49,11 @@ export type CanonicalVenueIdLookup =
   | { status: "unavailable" };
 
 let cached: AliasMaps | null = null;
+let resolvers: { people?: VenueAliasResolver; published?: VenueAliasResolver } = {};
 let aliasPaths = VENUE_ALIAS_FILES.map((file) =>
   path.join(/* turbopackIgnore: true */ process.cwd(), file),
 );
+let joinedPath: string | null = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_JOINED_IDS_FILE);
 
 async function readAliasDoc(file: string): Promise<AliasDoc | null> {
   const doc = JSON.parse(
@@ -65,9 +73,20 @@ function retiredVenueFrom(id: string, value: unknown): RetiredVenue | null {
   return { id, name, area, lat, lng };
 }
 
+/** A closed pub stays closed, so its pin is never answered as the pub it was joined to. */
+async function readJoinedPairs(file: string): Promise<Array<[string, string]>> {
+  const { joined } = JSON.parse(await fs.readFile(/* turbopackIgnore: true */ file, "utf8")) as {
+    joined: Record<string, string>;
+  };
+  return Object.entries(joined).flatMap(([ref, owner]): Array<[string, string]> => {
+    const id = `venue-uk-${ref}`;
+    return isVerifiedClosedVenue(id) || isVerifiedClosedVenue(owner) ? [] : [[id, owner]];
+  });
+}
+
 async function loadAliases(): Promise<AliasLoadResult> {
   if (cached) return { status: "ready", ...cached };
-  const maps: AliasMaps = { aliases: new Map(), retired: new Map() };
+  const maps: AliasMaps = { aliases: new Map(), joined: new Map(), retired: new Map() };
   const pairs: Array<[string, string]> = [];
   try {
     for (const file of aliasPaths) {
@@ -86,10 +105,14 @@ async function loadAliases(): Promise<AliasLoadResult> {
     // One map across all three files, each id pointing at the end of its chain
     // (A -> B -> C reads A -> C). A cycle throws, so it degrades like a corrupt file.
     maps.aliases = flattenVenueAliasChains(pairs);
+    maps.joined = joinedPath
+      ? flattenVenueAliasChains([...await readJoinedPairs(joinedPath), ...pairs])
+      : maps.aliases;
     // Cache only a successful load. A file that's missing/corrupt now but
     // created/repaired later must be picked up on the next call — never poison
     // the cache with an empty map from a transient failure.
     cached = maps;
+    resolvers = {};
     return { status: "ready", ...cached };
   } catch {
     // Cache no failure, so the next call can retry the alias read.
@@ -146,10 +169,25 @@ export async function venueAliasesReady(): Promise<boolean> {
   return (await loadAliases()).status === "ready";
 }
 
-export async function loadVenueAliasResolver(): Promise<VenueAliasResolver> {
+/**
+ * By default a base pin joined to a curated venue resolves to that venue, so
+ * prices, photos, ratings and saves that people wrote at the pin are read at
+ * the pub. A reader of listed prices or map data passes `joined: false`,
+ * because the pin and the venue publish their own rows.
+ */
+export async function loadVenueAliasResolver({ joined = true }: { joined?: boolean } = {}): Promise<VenueAliasResolver> {
   const result = await loadAliases();
-  const aliases = result.status === "ready" ? result.aliases : new Map<string, string>();
-  const retired = result.status === "ready" ? result.retired : new Map<string, RetiredVenue>();
+  if (result.status === "unavailable") return resolverFrom("unavailable", new Map(), new Map());
+  return joined
+    ? (resolvers.people ??= resolverFrom("ready", result.joined, result.retired))
+    : (resolvers.published ??= resolverFrom("ready", result.aliases, result.retired));
+}
+
+function resolverFrom(
+  status: VenueAliasResolver["status"],
+  aliases: ReadonlyMap<string, string>,
+  retired: ReadonlyMap<string, RetiredVenue>,
+): VenueAliasResolver {
   const formerIds = new Map<string, string[]>();
   for (const [from, to] of aliases) {
     const list = formerIds.get(to);
@@ -158,7 +196,7 @@ export async function loadVenueAliasResolver(): Promise<VenueAliasResolver> {
   }
   const canonical = (id: string) => aliases.get(id) ?? id;
   return {
-    status: result.status,
+    status,
     canonical,
     storedIds(id) {
       const current = canonical(id);
@@ -180,10 +218,11 @@ export function resetVenueAliasesForTests(): void {
     aliasPaths = VENUE_ALIAS_FILES.map((file) =>
       path.join(/* turbopackIgnore: true */ process.cwd(), file),
     );
+    joinedPath = path.join(/* turbopackIgnore: true */ process.cwd(), UK_BASE_JOINED_IDS_FILE);
   }
 }
 
-export function setVenueAliasesPathForTests(file: string | string[]): void {
+export function setVenueAliasesPathForTests(file: string | string[], joinedFile: string | null = null): void {
   if (
     process.env.NODE_ENV === "test" ||
     Boolean(process.env.VITEST) ||
@@ -191,5 +230,6 @@ export function setVenueAliasesPathForTests(file: string | string[]): void {
   ) {
     cached = null;
     aliasPaths = Array.isArray(file) ? file : [file];
+    joinedPath = joinedFile;
   }
 }

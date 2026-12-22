@@ -62,7 +62,7 @@ async function readRegionalNames(byVenue: ReadonlyMap<string, readonly UkPriceBu
   const regionalPubNames = new Map<string, string>();
   const unavailableCities = new Set<CityId>();
   if (!needed.size) return { regionalPubNames, unavailableCities };
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await loadVenueAliasResolver({ joined: false });
   await Promise.all([...needed].map(async ([city, ids]) => {
     const index = await readCityVenueIndex(CITIES[city]);
     if (aliases.status !== "ready" || !index?.size) {

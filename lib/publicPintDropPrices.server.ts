@@ -3,6 +3,7 @@ import "server-only";
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { heldLoggedPrices } from "@/lib/heldLoggedPrices";
 import { everyIdPage, KEYSET_PAGE } from "@/lib/keysetPages";
+import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import { isPubliclyReadableDrop, listAllStoredPintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
 import { pintDropFromRow, toDTO, type PintDropDTO } from "@/lib/pintDropsStore";
@@ -54,7 +55,7 @@ async function pricedDropsByVenue(venueIds: VenueIds, readDurable: typeof readDu
   const publicPrices = drops.filter((drop) =>
     drop.priceGbp !== null && isPubliclyReadableDrop(drop) && drop.provenance !== "demo",
   );
-  for (const drop of await dropWithdrawnAuthors(publicPrices, (drop) => drop.handle)) {
+  for (const drop of await oneKeyPerAccount(await dropWithdrawnAuthors(publicPrices, (drop) => drop.handle))) {
     const venueId = aliases.canonical(drop.venueId);
     const group = byVenue.get(venueId) ?? [];
     group.push(toDTO(drop));

@@ -161,7 +161,10 @@ async function enrichRows(
       ...(row.note ? { note: row.note } : {}),
       savedAt: row.savedAt,
     };
-  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    // A pub saved under two of its ids is one save. Unsaving it removes both rows.
+    .filter((row, index, all) =>
+      all.findIndex((other) => other.venueId === row.venueId && other.listType === row.listType) === index);
 }
 
 async function enrich(rows: SavedRow[]): Promise<SavedPubDTO[]> {
