@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { LedgerCommunity, LedgerPriceRecord } from "@/components/ledger/LedgerLive";
 import { buildVenueClaims } from "@/lib/ledger";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -26,7 +27,9 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
           history={priceHistoryForVenue(id)}
         />
       ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
-      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)} prefetch={false}>{LOG_PRICE_DOOR_LABEL}</Link>
+      {isPubVenueKind(venue.kind) ? null : (
+        <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)} prefetch={false}>{LOG_PRICE_DOOR_LABEL}</Link>
+      )}
       <LedgerCommunity venueId={id} venueName={venue.name} ledgerUrl={`/pubs/${encodeURIComponent(id)}#ledger`} curatedClaims={buildVenueClaims(venue.curation)} />
     </section>
   );

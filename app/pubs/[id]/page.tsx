@@ -78,7 +78,7 @@ import NoiseNote from "./NoiseNote";
 import PriceRecordSection from "./PriceRecordSection";
 import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
-import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
@@ -543,7 +543,7 @@ async function renderPub(venue: Venue) {
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
-              }} listsCheaper={nearest.length > 0} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
+              }} listsCheaper={nearest.length > 0} logHref={venuePriceContributionUrl(venue.id)} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
               {isPub || priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
