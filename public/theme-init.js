@@ -236,6 +236,22 @@
   } catch {}
 })();
 
+// The early search box on /map (components/map/MapOpeningSearch.tsx) stays
+// hidden unless this link opens the plain map or a search. Any other link can
+// open a sheet, which takes the focus and loses what a person types. An app
+// navigation from another page also keeps it hidden.
+(function () {
+  try {
+    var url = window.location;
+    var plain = url.pathname === "/map" && (!url.hash || url.hash === "#explore");
+    var keys = new URLSearchParams(url.search).keys();
+    for (var key = keys.next(); !key.done; key = keys.next()) {
+      if (!/^(q|utm_\w+|fbclid|gclid)$/.test(key.value)) plain = false;
+    }
+    if (!plain) document.documentElement.dataset.mapSearch = "off";
+  } catch {}
+})();
+
 // The display and body faces on a cold map visit (lib/faceHold.ts). Both use
 // display: optional, so on a cold phone they land seconds after the 100 ms
 // block and this visit paints their matched fallbacks anyway, while their

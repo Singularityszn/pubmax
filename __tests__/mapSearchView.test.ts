@@ -40,6 +40,13 @@ describe("readMapSearchView", () => {
     expect(["The Pint Shop", "a"].map((query) => readMapSearchView(query).anyPint)).toEqual([false, false]);
   });
 
+  it("reads a question the same with the mark a phone or a person ends it with", () => {
+    for (const query of ["guinness in soho?", "cheapest pint in Soho?!", "under £5.", "The Harp. "]) {
+      expect(readMapSearchView(query)).toEqual(readMapSearchView(query.replace(/[?!. ]+$/, "")));
+    }
+    expect(readMapSearchView("cheapest guinness?")).toMatchObject({ nameText: "", beer: { id: "guinness" } });
+  });
+
   it("reads under £N as a cap and takes it out of the name text", () => {
     expect(readMapSearchView("guinness under £5")).toMatchObject({ nameText: "", drink: "beer", underGbp: 5 });
     expect(readMapSearchView("under 4.50")).toMatchObject({ nameText: "", drink: null, underGbp: 4.5 });

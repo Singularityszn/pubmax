@@ -21,7 +21,7 @@ test.describe("mobile landing entry", () => {
       origin: new URL(page.url()).origin,
     });
 
-    // The near-me answer is the one primary, and it is the one-tap route to an
+    // The near-me answer is a quiet door, and it is the one-tap route to an
     // answer with no account and no wall in front of it.
     await page
       .locator(".lpHero .screenSecondary")
@@ -109,7 +109,7 @@ test.describe("mobile landing entry", () => {
     await page.goto("/?home=1");
 
     // The map offers a price door that asks which pub first.
-    const mapLink = page.locator(".lpHero .screenSecondary a").first();
+    const mapLink = page.locator(".lpHero [data-primary-action] a");
     await expect(mapLink).toHaveText(LANDING_MAP_NAME);
     await expect(async () => {
       if (await mapLink.isVisible()) await mapLink.click();

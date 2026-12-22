@@ -120,8 +120,8 @@ export type NearMeNowProps = {
   priceForNearest?: (id: string, listedGbp?: number) => NearestPubPrice | null;
   /** `/near` only: the reader stands in another of our cities, so the page answers from that city's list. */
   onOtherCity?: (cityId: CityId, at: { lat: number; lng: number }) => void;
-  /** Map mode: the reader stands outside our cities, so the answer says that we do not cover the place yet. */
-  uncovered?: boolean;
+  /** What the answer says when it has no pint price. The map says more outside our cities, where it also holds pubs with no price. */
+  emptyLine?: string;
   /** Map mode: told which pubs the price list names. A failed read is not a list. */
   onListed?: (ids: readonly string[]) => void;
   /**
@@ -201,10 +201,10 @@ function nearIntroLede(): string {
 /** What a screen reader hears when an answer replaces a pressed button. An empty filtered answer speaks for itself. */
 function landedHeadline(
   count: number, at: Pick<Parameters<typeof nearMeAnswerHeadline>[0], "scope" | "borough" | "patchLabel">,
-  areaLabel: string | null, filter: NearMeFilterView | null, unread: boolean,
+  areaLabel: string | null, filter: NearMeFilterView | null, unread: boolean, emptyLine: string,
 ): string {
   if (count > 0) return nearMeAnswerHeadline({ ...at, loadedOnly: filter?.loadedOnly, unchecked: Boolean(filter?.read) });
-  return filter || unread ? "" : `No recent pint prices to show ${areaLabel ? `around ${areaLabel}` : "near you"}`;
+  return filter || unread ? "" : areaLabel ? `No recent pint prices to show around ${areaLabel}` : emptyLine;
 }
 
 /** The active browse area as an acceptance area, or null for a located answer. */
@@ -356,7 +356,7 @@ export default function NearMeNow({
   filter = null,
   priceForNearest,
   onListed,
-  uncovered = false,
+  emptyLine = "No recent pint prices to show near you",
   onOtherCity,
   initialLocation = null,
   hostLocate,
@@ -780,7 +780,8 @@ export default function NearMeNow({
   // after the pints. Borough view carries no patch profile, so it is skipped.
   const patchEvidenceNote = filter ? null : patchCoverageNote(patch, patchProfile);
   const patchLimited = !filter && patchCoverageIsLimited(patch, patchProfile);
-  const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread);
+  const nearestShown = nearestPubOnScreen(state, nearestPub, answerContext, activeAnswerGeneration, borough, patch);
+  const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread, emptyLine);
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
   const onUpdate: PressHandler = (event) => press(event, locate);
@@ -788,7 +789,6 @@ export default function NearMeNow({
   const areaPicker = update && update !== "waiting"
     ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
-  const nearestShown = nearestPubOnScreen(state, nearestPub, answerContext, activeAnswerGeneration, borough, patch);
 
   return (
     <section ref={sectionRef} tabIndex={-1} className="nmn" aria-label="Find nearby cheap pints">
@@ -809,7 +809,6 @@ export default function NearMeNow({
         <NearMeFallbackStatus />
       ) : null}
 
-      <UncoveredNote shown={uncovered} state={state} areaLabel={areaLabel} pubs={[...cards, nearestShown]} />
       <NearestPubAnswer
         priceFor={priceForNearest}
         pub={nearestShown}
@@ -831,6 +830,7 @@ export default function NearMeNow({
       {state === "ready" && !outsideCoverage && !borough && !patch ? (
         <NearMeLocatedAnswer
           scope={scope}
+          emptyLine={emptyLine}
           filter={filter}
           onRetryPints={onRetryPints}
           onClearFilters={onClearFilters}
@@ -987,7 +987,7 @@ function NearMeFallbackStatus() {
 }
 
 const UNCOVERED_NOTE: Partial<Record<NearMePlace, string>> = {
-  uncovered: "Tap Near me on the map to see the pubs we have here so far.",
+  uncovered: "Tap Near me on the map to look for pubs around you.",
   "outside-uk": OUTSIDE_UK_COPY,
 };
 
@@ -1012,6 +1012,7 @@ function NearMeOutsideCoverage({
         nearest={nearest}
         source="near-empty"
         evidenceNote={note}
+        onMap={note === UNCOVERED_NOTE.uncovered}
         onPickPatch={onPickPatch}
       />
       <footer className="nmnFoot nmnFootArea">
@@ -1051,11 +1052,6 @@ function pubsOnlyIn(ranked: readonly PricedPoint[], slim: readonly PricedPoint[]
 /** The pubs a located answer already names: its cards and its saving line's pub. */
 function answerPubIds(answer: NearMeAnswer): string[] {
   return [...answer.cards.map((card) => card.id), ...(answer.nearest ? [answer.nearest.id] : [])];
-}
-
-function UncoveredNote({ shown, state, areaLabel, pubs }: { shown: boolean; state: LocateState; areaLabel: string | null; pubs: readonly unknown[] }) {
-  if (!shown || state !== "ready" || areaLabel) return null;
-  return <p className="nmnWiden">We don&rsquo;t cover this area yet.{pubs.some(Boolean) ? " This is what the map has here so far." : null}</p>;
 }
 
 function NearestPubAnswer({
@@ -1106,6 +1102,7 @@ function NearestPubAnswer({
 
 function NearMeLocatedAnswer({
   scope,
+  emptyLine,
   filter,
   onRetryPints,
   onClearFilters,
@@ -1126,6 +1123,7 @@ function NearMeLocatedAnswer({
   onUpdate,
 }: {
   scope: NearMeScope;
+  emptyLine: string;
   filter: NearMeFilterView | null;
   onRetryPints: PressHandler | null;
   onClearFilters: PressHandler;
@@ -1154,7 +1152,7 @@ function NearMeLocatedAnswer({
       {explained ? <NearMeEmptyAnswer place="near you" filter={filter} onRetry={onRetryPints} onClear={onClearFilters} /> : (
         <header className="nmnHead">
           <AnswerHeadline
-            text={scope !== "none" ? nearMeAnswerHeadline({ scope, loadedOnly, unchecked }) : "No recent pint prices to show near you"}
+            text={scope !== "none" ? nearMeAnswerHeadline({ scope, loadedOnly, unchecked }) : emptyLine}
             titledByHost={titledByHost}
           />
           {scope === "widened" ? (

@@ -7,10 +7,9 @@ import JsonLd from "@/components/seo/JsonLd";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { loadAboutStats } from "@/lib/aboutStats";
+import { loadAboutFigures } from "@/lib/aboutFigures.server";
 import { buildLeagueTable, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady } from "@/lib/pintIndex";
 import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
-import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
@@ -31,7 +30,8 @@ import "./about.css";
 // from the bundled datasets and the site's design tokens.
 //
 // Provenance rule (CONTEXT.md / PRODUCT.md): every number in the traction band
-// is computed at request time from the same data the map reads (lib/aboutStats)
+// is computed from the same data the map reads (lib/aboutStats), at build in
+// production (lib/aboutFigures.server.ts)
 // — no invented users, revenue, or growth metrics. The prose sticks to public
 // product decisions and founder-led wording already on this page; no invented
 // biography, co-founder names, or fake counts (docs/VOICE.md).
@@ -94,13 +94,11 @@ function roundOfFour(averagePint: number | null): number | null {
 }
 
 export default async function AboutPage() {
-  const [stats, pintIndexSnapshot, pricedPubs, editions] = await Promise.all([
-    // A failed price read prints an unavailable line, never zeros.
-    loadAboutStats().catch(() => null),
+  const [{ stats, pricedPubs }, pintIndexSnapshot, editions] = await Promise.all([
+    // A failed price read prints an unavailable line, never zeros. The priced-pub
+    // count is the same read /pint-index makes, so the two pages print one number.
+    loadAboutFigures(),
     loadPublicPintIndexSnapshot(),
-    // The ONE priced-pub count (lib/pricedPubCount.ts), the same read
-    // /pint-index makes, so the two pages print one number on one base.
-    loadPricedPubCount(),
     loadPintIndexArchive().catch(() => []),
   ]);
   const leagueReady = pintIndexLeagueReady(pintIndexSnapshot);

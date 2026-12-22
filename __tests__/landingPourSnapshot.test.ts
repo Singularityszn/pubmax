@@ -8,8 +8,19 @@ vi.mock("@/lib/ukPriceBundle", () => ({ parseUkPriceBundleRows: () => [
   { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 8 },
   { category: "wine", venueId: "venue-1fabngq", standing: "listed", name: "Closed Pub", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 1 },
 ], authoritativeBundleRows: (rows: unknown[]) => rows }));
+const chain = vi.hoisted(() => ({
+  on: false,
+  pubs: [
+    ...[0, 1, 2, 3].map((i) => ({ id: `moon-${i}`, name: "Moon", drink: "Bud Light" })),
+    { id: "oak", name: "Oak", drink: "Bud Light" },
+    { id: "yew", name: "Yew", drink: "Ale" },
+    { id: "zed", name: "Zed", drink: "Stout" },
+  ].map((pub, i) => ({ ...pub, lat: 40 + i, lng: 40 + i })),
+}));
 vi.mock("node:fs/promises", () => ({
   readFile: async (file: string) => {
+    if (chain.on && file.endsWith("venues_slim.json")) return JSON.stringify({ rows: chain.pubs.map((pub) => ({ ...pub, borough: "Camden" })) });
+    if (chain.on && file.endsWith("pint_prices_app_dataset.json")) return JSON.stringify(chain.pubs.map((pub) => ({ app_price_id: pub.id, pub_name: pub.name, pint_name: pub.drink, price_gbp: 3, latitude: pub.lat, longitude: pub.lng, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true })));
     if (file.endsWith("venues_slim.json")) return JSON.stringify({ rows: [...Array.from({ length: 20 }, (_, i) => ({ id: `venue-${i}`, name: `Pub ${i}`, borough: "Camden", lat: i, lng: i })), { id: "venue-1fabngq", name: "Closed Pub", borough: "Camden", lat: 21, lng: 21 }] });
     if (file.endsWith("pint_prices_app_dataset.json")) return JSON.stringify([...Array.from({ length: 21 }, (_, i) => ({ app_price_id: `price-${i}`, pub_name: `Pub ${i}`, pint_name: "Lager", price_gbp: 3 + i / 100, latitude: i, longitude: i, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true })), { app_price_id: "closed", pub_name: "Closed Pub", pint_name: "Lager", price_gbp: 1, latitude: 21, longitude: 21, primary_borough: "Camden", pub_url: "https://example.com", scraped_at_values: "2026-12-01", has_individual_pub_page_row: true }]);
     return "[]";
@@ -18,7 +29,7 @@ vi.mock("node:fs/promises", () => ({
 
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
-import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
+import { countPourPubs, pickPourPreview, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-12-05T18:00:00Z")); });
@@ -35,6 +46,40 @@ describe("landing pour snapshot", () => {
     expect(countPourPubs(beer.priceHistogram, 310)).toBe(11);
     expect(countPourPubs(beer.priceHistogram, 320)).toBe(20);
     expect(beer.boroughMinPence.Camden).toBe(300);
+  });
+});
+
+describe("landing pour preview rows", () => {
+  const row = (pub: string, drink: string, pricePence: number) => ({ pub, drink, pricePence });
+
+  it("shows four pubs with varied drinks, cheapest first", () => {
+    const rows = [
+      row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199),
+      row("Swan", "Carling", 258), row("Hand", "Carlsberg, Pint", 310), row("Bell", "Carlsberg", 320), row("Crown", "Stout", 340),
+    ];
+    expect(pickPourPreview(rows)).toEqual([rows[0], rows[4], rows[5], rows[7]]);
+  });
+
+  it("keeps branches as separate rows when a budget reaches nothing else", () => {
+    const rows = [row("Moon", "Bud Light", 199), row("Moon", "Bud Light", 199), row("Oak", "Bud Light", 199)];
+    expect(pickPourPreview(rows)).toEqual(rows);
+  });
+
+  it("treats a diet mark as the same drink", () => {
+    const rows = [row("A", "Flat White", 220), row("B", "Flat White, Cup", 300), row("C", "Flat White", 310), row("D", "Flat White", 320), row("E", "Flat White (V)", 350)];
+    expect(pickPourPreview(rows)).toEqual(rows.slice(0, 4));
+  });
+
+  it("sends the varied pubs with their places when one chain fills the cheapest price", async () => {
+    chain.on = true;
+    try {
+      const beer = (await loadLandingPourLanes())[0]!;
+      const shown = pickPourPreview(beer.rows);
+      expect(shown.map((item) => item.venueId)).toEqual(["moon-0", "oak", "yew", "zed"]);
+      expect(shown.every((item) => item.point)).toBe(true);
+    } finally {
+      chain.on = false;
+    }
   });
 });
 

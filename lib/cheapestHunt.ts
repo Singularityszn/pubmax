@@ -146,9 +146,9 @@ export type HuntPint = {
   mapHref: Route;
 };
 
-/** Where a pub stands, as the claim prints it: always a city on the map. */
+/** Where a pub stands, as the claim prints it. The hunt's own resolver always names a map city. The UK town pages place pubs outside one. */
 type HuntPlace = {
-  cityId: CityId;
+  cityId: CityId | null;
   placeName: string;
   /** The pub's name when the bundle row does not state one. */
   pubName: string | null;
@@ -169,7 +169,7 @@ export type HuntPlaceSources = {
   regionalPubNames?: ReadonlyMap<string, string>;
   /** Our London pub list, by venue id: the name a row may not state, the address and the point. */
   londonPubs: ReadonlyMap<string, { name: string; address: string; lat?: number; lng?: number }>;
-  /** Every open national base pub, by venue id, with its own point and address. */
+  /** The national base pubs, by venue id, each with its own point and address. It may hold closed pubs, which readHunt drops by date. */
   basePubs: ReadonlyMap<string, { name: string; address: string; lat: number; lng: number }>;
   /**
    * Whether a point is inside one of London's 33 boroughs. London's map box
@@ -188,7 +188,7 @@ type HuntCityRow = {
   pint: HuntPint | null;
   /**
    * True when the city has no winner but DOES hold a published pint price that
-   * names no pint (`citiesWithUnnamedPints`), so its row may not say it has no
+   * names no pint (`bundlePintCities`), so its row may not say it has no
    * prices.
    */
   unnamedPricesHeld: boolean;
@@ -442,18 +442,14 @@ export function bundleHuntPints(
 }
 
 /**
- * Cities holding published, dated prices that fail the headline naming bar.
- * Consumers distinguish these from cities with no published price.
+ * Pubs holding a published, dated price, whether or not it clears the headline naming bar.
+ * Consumers distinguish their cities from cities with no published price.
  */
-export function citiesWithUnnamedPints(
+export function bundlePintCities(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-): Set<CityId> {
-  const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
-    if (pint.cityId) cities.add(pint.cityId);
-  }
-  return cities;
+): { venueId: string; cityId: CityId }[] {
+  return bundlePubPints(byVenue, placeOf, false).flatMap(({ venueId, cityId }) => cityId ? [{ venueId, cityId }] : []);
 }
 
 function huntPintRows(
@@ -542,7 +538,7 @@ export function huntPlaceResolver(sources: HuntPlaceSources): HuntPlaceResolver 
     const rowPoint = own ? { lat: own.lat as number, lng: own.lng as number } : null;
     if (isNationalBaseVenueId(venueId)) {
       const base = sources.basePubs.get(venueId);
-      // The catalogue only holds open pubs, so a pub it does not know is not named.
+      // An id the catalogue does not know is not named. Closed pubs are dropped later, by readHunt.
       if (!base) return null;
       const point = rowPoint ?? { lat: base.lat, lng: base.lng };
       const city = enabledCityContainingPoint(point.lat, point.lng);
@@ -614,7 +610,7 @@ export function huntCityPints(pints: readonly HuntPint[], cityId: CityId): HuntP
  */
 export function buildCheapestHunt(
   pints: readonly HuntPint[],
-  /** Cities holding a published pint price that names no pint (`citiesWithUnnamedPints`). */
+  /** Cities holding a published pint price that names no pint (`bundlePintCities`). */
   unnamedPriceCities: ReadonlySet<CityId> = new Set(),
 ): CheapestHunt {
   const perPub = cheapestPerPub(pints);

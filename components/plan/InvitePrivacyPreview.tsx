@@ -1,6 +1,19 @@
 "use client";
 
+import type { MouseEvent } from "react";
+
 import type { InvitePrivacyPreviewDTO } from "@/lib/invitePrivacyPreview";
+
+/** Moves to the crew block without touching the address, whose #invite= is the way in. */
+export function showPlanCrew(event: MouseEvent) {
+  event.preventDefault();
+  const crew = document.getElementById("crew");
+  const heading = document.getElementById("plan-crew-title");
+  if (!crew || !heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  crew.scrollIntoView({ block: "start" });
+}
 
 /**
  * Pre-acceptance plan privacy preview (Wayfinder 4.2).
@@ -55,15 +68,7 @@ export default function InvitePrivacyPreview({ preview }: { preview: InvitePriva
       <a
         href="#plan-crew-title"
         className="invitePreview__join"
-        onClick={(event) => {
-          event.preventDefault();
-          const crew = document.getElementById("crew");
-          const heading = document.getElementById("plan-crew-title");
-          if (!crew || !heading) return;
-          heading.tabIndex = -1;
-          heading.focus({ preventScroll: true });
-          crew.scrollIntoView({ block: "start" });
-        }}
+        onClick={showPlanCrew}
       >
         Join the crew to see the route
       </a>

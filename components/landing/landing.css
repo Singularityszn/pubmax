@@ -257,6 +257,12 @@ body:has(.lp) {
   .lp *, .lp *::before, .lp *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
 
+.lpHero .screenAnswer { display: grid; gap: var(--space-4); margin-bottom: var(--space-2); }
+
+.lpPricedPubs { margin: 0; text-wrap: balance; color: var(--ink-soft); font-size: var(--text-base); line-height: var(--leading-snug); }
+
+.lpPricedPubs strong { color: var(--ink); font-weight: 700; }
+
 /* The second quiet door on the hero row (#1488, Plan a crawl since 1 Nov
    2026). It takes the shared quiet-link weight from .screenSecondary; all it
    states here is the width half of the 44px tap floor, which a short label

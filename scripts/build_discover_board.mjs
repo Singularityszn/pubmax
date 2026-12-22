@@ -10,10 +10,13 @@ async function main() {
     workingTreeSha: readWorkingTreeCommitSha(),
   });
   const [
+    { buildAboutPack },
+    { buildHuntBundleLane },
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
     { buildDrinkBrandPlaceLanding },
     { loadLondonPintCandidates },
+    { buildGuidePack },
     { londonDayKey },
     { loadSocialAlternatives },
     { STREET_ROUND_PLACES },
@@ -21,10 +24,13 @@ async function main() {
     { tonightCheapPints },
     { getPricedVenues },
   ] = await Promise.all([
+    import("../lib/aboutFigures.server.ts"),
+    import("../lib/cheapestHunt.server.ts"),
     import("../lib/discoverBoard.ts"),
     import("../lib/dataFreshness.ts"),
     import("../lib/drinkBrandPlaceLanding.ts"),
     import("../lib/londonPintRanking.server.ts"),
+    import("../lib/guideLinks.server.ts"),
     import("../lib/londonHour.ts"),
     import("../lib/socialAlternatives.server.ts"),
     import("../lib/streetRound.server.ts"),
@@ -32,6 +38,24 @@ async function main() {
     import("../lib/tonightCheapPints.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
+  // First, because the rankings below read the hunt.
+  const lane = await buildHuntBundleLane();
+  if (lane.pints.length === 0 || lane.unavailableCities.length > 0) {
+    throw new Error("cheapest hunt: the national price read is incomplete");
+  }
+  await mkdir(path.join("data", "generated"), { recursive: true });
+  await writeFile(
+    path.join("data", "generated", "cheapest_hunt.json"),
+    `${JSON.stringify({ revision: process.env.NEXT_PUBLIC_SW_VERSION, lane })}\n`,
+    "utf8",
+  );
+
+  // Read by lib/buildPack.server.ts.
+  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack]]) {
+    const pack = { revision: process.env.NEXT_PUBLIC_SW_VERSION, pack: await build() };
+    await writeFile(path.join("data", "generated", `${name}.json`), `${JSON.stringify(pack)}\n`, "utf8");
+  }
+
   const output = path.join("public", DISCOVER_BOARD_PATH);
   const rankedOn = londonDayKey(Date.now());
   const candidates = await loadLondonPintCandidates();

@@ -116,8 +116,9 @@ function clusterRow(cluster) {
     .map((row) => row.kind)
     .sort((left, right) => KIND_RANK.get(left) - KIND_RANK.get(right))[0];
   const context = mostFrequent(cluster.map((row) => row.context));
-  const lat = Number(point.lat.toFixed(5));
-  const lng = Number(point.lng.toFixed(5));
+  // Four decimals are 11 m, enough for a town, and they keep the layer in its size budget.
+  const lat = Number(point.lat.toFixed(4));
+  const lng = Number(point.lng.toFixed(4));
   return context
     ? [name, lat, lng, kind, context]
     : [name, lat, lng, kind];

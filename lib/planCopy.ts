@@ -19,6 +19,8 @@ export const PLAN_RESUBMIT_LABEL = "Plan it again";
 
 /** The submit action on the new crawl builder. */
 export const PLAN_CREATE_SAVE_LABEL = "Create & get invite link";
+/** The same button while the crawl has no pub. It takes the reader to the pub search. */
+export const PLAN_CREATE_NEEDS_PUB_LABEL = "Add a pub to create it";
 export const PLAN_CREATE_SAVING_LABEL = "Saving crawl…";
 
 /** The quiet way into the step-by-step form instead of typing. */

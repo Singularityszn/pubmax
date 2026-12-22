@@ -42,7 +42,7 @@ import {
   type UkBasePubSuggestion,
 } from "@/lib/ukBasePubSearch";
 import type { UkBasePub } from "@/lib/ukBasePubs";
-import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
+import { kebabSlug, normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { mapSearchLabelName, mapSearchNameTier, mapSearchPintRank, mapSearchPostcode, mapSearchVenueScore, type MapSearchIndex, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { placeNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
@@ -634,7 +634,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
   const localities = includeLocalResults ? (input.localities ?? []) : [];
   const places = input.places ?? [];
   const pubLimit = input.pubLimit ?? SUGGEST_PUB_LIMIT;
-  const query = normalizeSearchText(input.query);
+  const query = normalizeSearchText(trimTypedSearch(input.query));
   const isEmptyQuery = query.length === 0;
 
   const origin: SuggestOrigin = userLocation ? "user" : "map-centre";
@@ -708,7 +708,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
     isEmptyQuery || places.length === 0
       ? []
       : buildMapPlaceSuggestions({
-          query: input.query,
+          query,
           places,
           excludedNames: rankedAreas.filter((area) => area.name !== nearbyPlace?.name).map((area) => area.name),
           excludedPlace: nearbyPlace,

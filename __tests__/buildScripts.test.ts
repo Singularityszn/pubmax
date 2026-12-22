@@ -131,6 +131,7 @@ describe("build scripts", () => {
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
+      "build:uk-town-pints",
       "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");
@@ -178,6 +179,10 @@ describe("build scripts", () => {
       "lib",
       "node_modules",
       "data/generated/uk_pub_search.json",
+      "data/uk_base_joined_ids.json",
+      "public/data/cities",
+      "public/data/uk_base_venue_id_aliases.json",
+      "public/data/venue_id_aliases.json",
       "public/data/drink_price_updates",
       "public/data/food_price_updates",
       "public/data/pint_prices_app_dataset.json",
@@ -255,7 +260,7 @@ describe("build scripts", () => {
 
   it("regenerates the UK overview and place search index with the UK base layer", () => {
     expect(packageJson.scripts?.["build:uk-base"]).toBe(
-      "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_pub_search_index.mjs",
+      "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_pub_search_index.mjs",
     );
   });
 

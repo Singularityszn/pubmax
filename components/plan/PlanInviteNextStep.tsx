@@ -58,7 +58,8 @@ type PlanInviteNextStepProps = {
   text: string;
   startClock?: string | null;
   initialVibeSlug: string | null;
-  showSavedLink?: boolean;
+  /** The plan takes no more joins, so nobody is told to find an invite. */
+  closed?: boolean;
 };
 
 // A crew-join link leaves the site, so it carries a host: the canonical one
@@ -81,7 +82,7 @@ export default function PlanInviteNextStep({
   text,
   startClock,
   initialVibeSlug,
-  showSavedLink,
+  closed,
 }: PlanInviteNextStepProps) {
   const { signedIn } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
@@ -187,7 +188,7 @@ export default function PlanInviteNextStep({
     return (
       <div className="planInviteNext" id="share">
         <p className="planInviteNext__whatsapp planInviteNext__whatsapp--pending" role="status">
-          {NOT_IN_CREW_LINE}
+          {closed ? "Only the crew can share this plan." : NOT_IN_CREW_LINE}
         </p>
       </div>
     );
@@ -197,7 +198,7 @@ export default function PlanInviteNextStep({
     <div className="planInviteNext" id="share">
       {dialog}
       <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
-      {showSavedLink && signedIn && role === "host" ? (
+      {!closed && signedIn && role === "host" ? (
         <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
           Plan saved. My crawls
         </Link>
