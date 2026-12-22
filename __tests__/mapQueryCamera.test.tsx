@@ -22,6 +22,8 @@ import { nextAreaCameraFocus, type MapCameraFocus } from "@/lib/mapCameraFocus";
 import { requestMobileSheetDismiss } from "@/lib/mobileShell";
 import type { Venue } from "@/lib/venues";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
 

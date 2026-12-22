@@ -45,6 +45,9 @@ export const AUTH_CALLBACK_MARKER = "_authCallback";
 const AUTH_ACCOUNT_BANNED_PARAM = "authBanned";
 export const AUTH_ATTEMPT_PARAM = "_authAttempt";
 export const REFERRAL_SIGNUP_PROOF_PARAM = "_referralSignupProof";
+const AUTH_RETURN_PARAMS: readonly string[] = [
+  "code", AUTH_CALLBACK_MARKER, AUTH_ATTEMPT_PARAM, REFERRAL_SIGNUP_PROOF_PARAM, "authError", AUTH_ACCOUNT_BANNED_PARAM,
+];
 export const AUTH_ATTEMPT_IN_PROGRESS_MESSAGE =
   "A sign-in is already in progress in this browser. Finish that attempt before starting another.";
 export const AUTH_STORAGE_UNAVAILABLE_MESSAGE =
@@ -236,6 +239,18 @@ export function isAuthAttemptId(raw: unknown): raw is string {
   return typeof raw === "string" && AUTH_ATTEMPT_ID_PATTERN.test(raw);
 }
 
+function dropAuthReturnParams(params: URLSearchParams): void {
+  for (const name of AUTH_RETURN_PARAMS) params.delete(name);
+}
+
+/** The search of a page that a sign-in returns to. A redirect on these keys
+ *  would lose the token fragment before the browser reads it. Without the
+ *  marker, every key stays. */
+export function withoutAuthReturnParams<T>(search: Record<string, T>): Record<string, T> {
+  if (search[AUTH_CALLBACK_MARKER] !== "1") return search;
+  return Object.fromEntries(Object.entries(search).filter(([name]) => !AUTH_RETURN_PARAMS.includes(name)));
+}
+
 function authDestination(currentUrl: string, requestedNext?: string): URL | null {
   try {
     const current = new URL(currentUrl);
@@ -244,12 +259,7 @@ function authDestination(currentUrl: string, requestedNext?: string): URL | null
       current.searchParams.get(AUTH_CALLBACK_MARKER) === "1" ||
       current.searchParams.get("authError") === "1"
     ) {
-      current.searchParams.delete("code");
-      current.searchParams.delete(AUTH_CALLBACK_MARKER);
-      current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-      current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-      current.searchParams.delete("authError");
-      current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+      dropAuthReturnParams(current.searchParams);
     }
     // A leftover token/error fragment is a one-time credential, never a
     // destination. Stripping it here keeps it out of the stored return
@@ -574,12 +584,7 @@ export function cancelAuthAttempt(
 function cleanAuthCallbackUrl(currentUrl: string): string | null {
   try {
     const current = new URL(currentUrl);
-    current.searchParams.delete("code");
-    current.searchParams.delete(AUTH_CALLBACK_MARKER);
-    current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-    current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-    current.searchParams.delete("authError");
-    current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+    dropAuthReturnParams(current.searchParams);
     // The implicit-flow response fragment carries the session tokens (or an
     // error). It must leave the address bar with the marker parameters.
     if (parseAuthResponseFragment(current.hash)) current.hash = "";
@@ -672,12 +677,7 @@ function claimAuthCallback(
     if (raw) {
       const record = JSON.parse(raw) as Partial<StoredAuthFragment>;
       const current = new URL(currentUrl);
-      current.searchParams.delete("code");
-      current.searchParams.delete(AUTH_CALLBACK_MARKER);
-      current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-      current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-      current.searchParams.delete("authError");
-      current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+      dropAuthReturnParams(current.searchParams);
       const path = `${current.pathname}${current.search}`;
       if (
         record.id === attemptId &&

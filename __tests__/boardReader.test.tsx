@@ -36,6 +36,7 @@ import BoardReader from "@/components/board/BoardReader";
 import BarTabSection from "@/app/pubs/[id]/BarTabSection";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import { BOARD_READ_KEYLESS_LINE } from "@/lib/boardRead";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 const READ_ANSWER = {
   venueId: "venue-eltcmh",
@@ -52,7 +53,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 function boardPhoto(): File {
-  return new File([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], "board.jpg", { type: "image/jpeg" });
+  return jpegFile("board.jpg");
 }
 
 async function render(): Promise<void> {
