@@ -946,7 +946,7 @@ jobs:
     # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     # The weekly and manual runs read every commit of every ref, so they get more time.
-    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 170 || 45 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
     # Git aborts an HTTP transfer that stays below 1000 bytes a second for 180
     # seconds, so a stalled fetch fails the step instead of the job limit.
     # GitHub can send nothing for over a minute while it packs a long history.
@@ -1097,7 +1097,7 @@ jobs:
       # read every ref, so a secret on any branch is still found.
       - name: gitleaks
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 120 || 15 }}
+        timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 60 || 15 }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
