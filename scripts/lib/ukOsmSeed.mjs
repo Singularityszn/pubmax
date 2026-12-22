@@ -273,8 +273,9 @@ export function dropReviewedSeparateRefs(pack, report) {
   const pubs = pack.pubs.map((pub) => {
     if (!pub.curatedRef || !areReviewedSeparatePubs(pub.osmId, pub.curatedRef.id)) return pub;
     dropped.push(pub);
-    const { curatedRef: _wrong, ...rest } = pub;
-    return rest;
+    const kept = { ...pub };
+    delete kept.curatedRef;
+    return kept;
   });
   const count = (key, value) => dropped.filter((pub) => pub.curatedRef[key] === value).length;
   const matchedTotal = report.matchedTotal - dropped.length;
