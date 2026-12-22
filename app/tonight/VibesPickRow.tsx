@@ -34,10 +34,10 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
   return <li className="vibesPickRow" data-testid="tonight-row">
     <Link<string> className="vibesPickLink" href={href} prefetch={false}>
       <VibesCover title={row.placeName} venue={venue} />
-      <div className="vibesRowBody"><div className="vibesWho"><HandleAvatar handle={row.placeName} size={18} className="vibesHostAvatar" /><span>{row.placeName}</span>{amount !== null ? <PintPriceBadge priceGbp={amount} label={label ?? undefined} venueId={row.venueId} size="compact" /> : null}</div>
+      <div className="vibesRowBody">
         <h4 className="vibesRowTitle">{row.title}</h4>
         <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time to be confirmed"}</span></p>
-        <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span></p>{distance ? <p className="vibesMeta">{distance}</p> : null}
+        <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{amount !== null ? <PintPriceBadge priceGbp={amount} label={label ?? undefined} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
       </div>
     </Link>
     <div className="vibesCredits"><SourceCredit source={row.source} /><FootballDataCredit rowId={row.id} /></div>

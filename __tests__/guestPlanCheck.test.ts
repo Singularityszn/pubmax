@@ -49,17 +49,6 @@ it.each([0, 400, 1_500])("keeps the guest's Plan when the proof of their link co
   expect(sessionStorage.getItem("pubmax:tab-account-owner:v1")).toBe("user-a");
 });
 
-it("keeps the price that is all a guest typed when the proof of their link comes after the account", () => {
-  const price = "pubmax_pint_drop_draft:pub-1";
-  sessionStorage.removeItem(PLAN);
-  sessionStorage.setItem(price, JSON.stringify({ version: 2, form: { price: "6.40" } }));
-  noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
-  arrive("SIGNED_IN", { user: { id: "user-a" } });
-  vi.advanceTimersByTime(400);
-  proof("user-a");
-  expect(sessionStorage.getItem(price)).not.toBeNull();
-});
-
 it.each([["never comes", () => {}], ["names another account", () => proof("user-a")], ["names another link", () => proof("user-b", "another-link")]])(
   "clears the Plan when the wait ends and the proof %s, and a later proof brings nothing back", (_, meanwhile) => {
     askForLink();

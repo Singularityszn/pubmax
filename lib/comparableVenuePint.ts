@@ -1,6 +1,7 @@
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { legacyCheapestPriceEvidence, type LegacyPriceEvidenceRow } from "@/lib/legacyPriceEvidence.mjs";
+import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -28,6 +29,26 @@ export function selectedVenuePintEvidence(venue: ComparablePintVenue, now?: numb
         cheapestPint: venue.cheapestPint,
         measure: venue.measure,
       };
+}
+
+/**
+ * The listed pub's own evidence for its figure. Its price record may name the
+ * drink only when that record states the same figure, publisher and read day.
+ */
+export function listedVenuePintEvidence(
+  listed: ComparablePintVenue,
+  record: ComparablePintVenue | undefined,
+  now?: number,
+) {
+  const own = selectedVenuePintEvidence(listed, now);
+  if (own.cheapestPint?.trim() || !record || record.cheapestPrice !== listed.cheapestPrice) return own;
+  const named = selectedVenuePintEvidence(record, now);
+  const readDay = (at: string | undefined) => at ? priceRowReadDay({ scraped_at_values: at }) : null;
+  const sameRead = Boolean(own.priceSource?.trim()) && named.priceSource === own.priceSource &&
+    readDay(own.priceObservedAt) !== null && readDay(named.priceObservedAt) === readDay(own.priceObservedAt);
+  return sameRead && named.cheapestPint?.trim()
+    ? { ...own, cheapestPint: named.cheapestPint, measure: own.measure ?? named.measure }
+    : own;
 }
 
 /** Other drink lenses retain their own serving and ranking rules. */

@@ -37,10 +37,10 @@ export async function GET(request: Request): Promise<Response> {
         ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
         : publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: NO_STORE });
     }
-    const reviews = await socialPostReviewStore().lotVenueReviews(access.actor, venue.venueId, 20);
+    const { reviews, scores } = await socialPostReviewStore().lotVenue(access.actor, venue.venueId, 20);
     // People are counted by account on the server; the browser gets the
     // reviews without the account ids.
-    const summary = lotVenueAverage(reviews);
+    const summary = lotVenueAverage(scores);
     const shown = reviews.map((review) => ({
       postId: review.postId,
       authorHandle: review.authorHandle,

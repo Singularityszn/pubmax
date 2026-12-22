@@ -44,6 +44,8 @@ import { PINT_DROP_SIGN_IN_RETURN_PARAM, pintDropDraftForPersistence, writePintD
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { pintDropDoorHref } from "@/lib/landingHero";
 import {
+  forgetGuestPriceWasCleared,
+  guestPriceWasCleared,
   readDeviceAccountSessionRevision,
   subscribeDeviceAccountSession,
 } from "@/lib/deviceAccountIdentity";
@@ -90,7 +92,12 @@ export default function PintDropComposer(props: PintDropComposerProps) {
     readDeviceAccountSessionRevision,
     () => 0,
   );
-  return <AccountPintDropComposer key={revision} {...props} />;
+  // True for the rest of this visit once somebody else's draft went.
+  const cleared = useSyncExternalStore(subscribeDeviceAccountSession, guestPriceWasCleared, () => false);
+  const [draftCleared, setDraftCleared] = useState(false);
+  if (cleared && !draftCleared) setDraftCleared(true);
+  useEffect(() => { if (draftCleared) forgetGuestPriceWasCleared(); }, [draftCleared]);
+  return <AccountPintDropComposer key={revision} {...props} draftCleared={draftCleared} />;
 }
 
 function AccountPintDropComposer({
@@ -99,7 +106,8 @@ function AccountPintDropComposer({
   venueName,
   lastTrainDecision = null,
   recordedPintGbp = null,
-}: PintDropComposerProps) {
+  draftCleared,
+}: PintDropComposerProps & { draftCleared: boolean }) {
   const mapLocation = useSyncExternalStore(subscribeMapLocation, readMapLocation, serverMapLocation);
   const {
     handle,
@@ -151,7 +159,7 @@ function AccountPintDropComposer({
   }, []);
 
   const draftRating = isPintDropRating(rating) ? rating : undefined;
-  const { draftReady, beerReport, priceCleared } = useVenueDraft({
+  const { draftReady, beerReport } = useVenueDraft({
     venueId,
     resetComposer,
     setDropForm,
@@ -306,7 +314,9 @@ function AccountPintDropComposer({
         {signedOutGate ? (
           <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
         ) : null}
-        {priceCleared ? <p className="spillSignedOutNote" role="status">What was typed here earlier was cleared when someone signed in.</p> : null}
+        {draftCleared ? (
+          <p className="spillSignedOutNote" role="status">We cleared an unfinished price from this tab to keep it private.</p>
+        ) : null}
       </div>
 
       {/* ── The price step: the first thing the composer shows ──────────── */}

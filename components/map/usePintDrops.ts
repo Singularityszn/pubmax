@@ -588,7 +588,7 @@ export function usePintDrops(
 
   // `keepPreviews` is the post: the slots empty, but their URLs now belong to
   // the optimistic row that is about to render them.
-  const resetComposer = useCallback((options?: { keepPreviews?: boolean; keepForm?: boolean }) => {
+  const resetComposer = useCallback((options?: { keepPreviews?: boolean }) => {
     composerRevision.current += 1;
     setSubmitting(false);
     setDropMsg((current) => current?.retry ? null : current);
@@ -601,9 +601,6 @@ export function usePintDrops(
     setPintPhoto(release);
     setVenuePhoto(release);
     setReceiptPhoto(release);
-    if (pintInputRef.current) pintInputRef.current.value = "";
-    if (venueInputRef.current) venueInputRef.current.value = "";
-    if (options?.keepForm) return;
     setDropForm({
       price: "",
       drink: "",
@@ -616,15 +613,18 @@ export function usePintDrops(
     setVibeTags([]);
     setRating(null);
     setVisibility(DEFAULT_VISIBILITY);
+    if (pintInputRef.current) pintInputRef.current.value = "";
+    if (venueInputRef.current) venueInputRef.current.value = "";
   }, [setDropMsg]);
 
-  // A different account does not inherit unsent photos. The composer reloads its fields from the tab, which the
-  // account bind has already proof-checked. Deferred out of the effect body (react-hooks/set-state-in-effect).
+  // A different account does not inherit an unsent draft: its text, price and
+  // photos belong to the account that typed and picked them. Deferred out of
+  // the effect body (react-hooks/set-state-in-effect).
   const composerAccount = useRef(accountRevision);
   useEffect(() => {
     if (composerAccount.current === accountRevision) return;
     composerAccount.current = accountRevision;
-    void Promise.resolve().then(() => resetComposer({ keepForm: true }));
+    void Promise.resolve().then(() => resetComposer());
   }, [accountRevision, resetComposer]);
 
   // Revoke composer previews on unmount, but leave stored retries their photos. Empty

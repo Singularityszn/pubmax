@@ -73,7 +73,7 @@ describe("getBoroughSummaries", () => {
     expect(boroughs[1]).toMatchObject({ name: "Camden", pubCount: 2, cheapestGbp: 4.9 });
   });
 
-  it("reads the dataset once however many renders ask for it", async () => {
+  it("derives the table once however many renders ask for the same dataset", async () => {
     loadPintPriceLandingVenues.mockResolvedValue([
       venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5 }),
     ]);
@@ -82,7 +82,17 @@ describe("getBoroughSummaries", () => {
     const second = await getBoroughSummaries();
 
     expect(second).toBe(first);
-    expect(loadPintPriceLandingVenues).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows the loader when a read without the listed pints recovers", async () => {
+    const older = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5 })];
+    const listed = [venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 4 })];
+    loadPintPriceLandingVenues.mockResolvedValueOnce(older).mockResolvedValue(listed);
+
+    expect((await getBoroughSummaries())[0]?.cheapestGbp).toBe(5);
+    const recovered = await getBoroughSummaries();
+    expect(recovered[0]?.cheapestGbp).toBe(4);
+    expect(await getBoroughSummaries()).toBe(recovered);
   });
 
   it("never caches a degraded read, so one failure does not empty the index", async () => {

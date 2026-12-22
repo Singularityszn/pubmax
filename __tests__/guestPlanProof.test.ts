@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   bindDeviceAccountOwner,
-  clearDepartedTabSession,
   DEVICE_ACCOUNT_OWNER_KEY,
   dropPlanOfDepartedGuest,
   markGuestTab,
@@ -68,57 +67,42 @@ describe("a guest's Plan in this tab", () => {
     expect(readPubImportReview(session, "user-b") !== null).toBe(given);
   });
 
-  const PRICE = "pubmax_pint_drop_draft:pub-1";
-  const typed = { [PRICE]: JSON.stringify({ version: 2, form: { price: "6.40" } }), "pubmax:referral-follow-handle": "sam", "pubmax:wild-round-rota:v1": "Sam, Alex" };
-  function typeHere(session: ReturnType<typeof sweepableStorage>) {
-    for (const [key, value] of Object.entries(typed)) session.setItem(key, value);
-  }
-
-  it.each([[true, "this tab"], [false, "another tab"]])("clears a stranger's Plan and what the guest typed, and notes the price that went until a sign-out (another tab binds first: %s, sign-out in %s)", (first, out) => {
+  it.each([true, false])("clears a stranger's Plan and their other unfinished work (that tab binds first: %s)", (first) => {
     const { local, session } = guestTab(false);
-    typeHere(session);
+    const others = { "pubmax_pint_drop_draft:pub-1": "6.40", "pubmax:referral-follow-handle": "sam" };
+    for (const [key, value] of Object.entries(others)) session.setItem(key, value);
     otherTabBinds(local, "user-b", first);
     bindDeviceAccountOwner("user-b", local, session);
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
-    for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
-    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe(JSON.stringify([PRICE]));
-    if (out === "this tab") releaseDeviceAccountOwner(local, session);
-    else clearDepartedTabSession(session);
-    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
+    for (const key of Object.keys(others)) expect(session.getItem(key)).toBeNull();
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe("1");
   });
 
-  it("never gives what the tab's last account typed to another person who signs in there after its session ended", () => {
-    const local = sweepableStorage();
-    const session = sweepableStorage();
+  it.each([true, false])("keeps the price draft of the guest who signs in on this tab (another tab binds first: %s)", (first) => {
+    const { local, session } = guestTab(false);
+    session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+    noteTabSignIn(session, token("user-a"));
+    otherTabBinds(local, "user-a", first);
     bindDeviceAccountOwner("user-a", local, session);
-    typeHere(session);
-    markGuestTab(local, session);
-    noteTabSignIn(session, token("user-b"));
-    bindDeviceAccountOwner("user-b", local, session);
-    for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
-    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe(JSON.stringify([PRICE]));
+    expect(session.getItem("pubmax_pint_drop_draft:pub-1")).toBe("6.40");
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
   it("stays with the guest who signs in on this tab, whatever another guest saved on the device since", () => {
     const { local, session } = guestTab(true);
-    typeHere(session);
     local.setItem("pubmax:plan-route-draft:v2", "somebody else's route");
     noteTabSignIn(session, token("user-a"));
     bindDeviceAccountOwner("user-a", local, session);
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
     expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
-    for (const [key, value] of Object.entries(typed)) expect(session.getItem(key)).toBe(value);
   });
 
   it.each([true, false])("stays with the guest whose own emailed link opens in another tab (that tab binds first: %s)", (first) => {
     const { local, session } = guestTab(true);
-    typeHere(session);
     noteLinkSignIn(local, "guest-link", token("user-a"));
     otherTabBinds(local, "user-a", first);
     bindDeviceAccountOwner("user-a", local, session);
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
-    for (const [key, value] of Object.entries(typed)) expect(session.getItem(key)).toBe(value);
-    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
   /** Two tabs of the device each wait to sign in with a Plan. The first hears of the account before the one that made it. */
@@ -317,18 +301,6 @@ describe("a guest's Plan in this tab", () => {
     session.setItem("pubmax:plan-draft:v2", "next request");
     dropPlanOfDepartedGuest(local, session, false);
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("next request");
-  });
-
-  it("gives what a guest typed to nobody who signs in after the tab was closed while an account came and went", () => {
-    const { local, session } = guestTab(false);
-    typeHere(session);
-    const other = sweepableStorage();
-    bindDeviceAccountOwner("user-b", local, other);
-    releaseDeviceAccountOwner(local, other);
-    dropPlanOfDepartedGuest(local, session, false);
-    noteTabSignIn(session, token("user-c"));
-    bindDeviceAccountOwner("user-c", local, session);
-    for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
   });
 
   it("goes as soon as another tab stamps the device, before this tab hears of the session", () => {

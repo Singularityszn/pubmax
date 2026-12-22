@@ -23,7 +23,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { confirmPintPriceSeed } from "@/lib/pintDropSecondDrinker";
 import type { JourneyPoint } from "@/lib/venueJourney";
 import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
-import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
+import type { CategoryPriceIndexStatus, MapExperienceLens, MapLensPrice } from "@/lib/mapExperienceLens";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
 import type { DisputedPriceInput, ProvisionalPriceInput } from "@/lib/venuePriceLane";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -50,6 +50,7 @@ import type { VenueDetailStatus } from "@/lib/pubMap";
 import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
+import { venueShareLens } from "@/lib/venueShareLens";
 import PubSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import { loadVenueOverview } from "./loadVenueSheet";
@@ -117,6 +118,8 @@ type VenueInspectorProps = {
   shareLoggedPintGbp?: number | null;
   /** Epoch ms for shareLoggedPintGbp. */
   shareLoggedAt?: number | null;
+  /** The map's drink lens keys from typed state (encodeDrinkLensSearch), for the share link. */
+  shareDrinkLensSearch?: string;
   onSelectVenue?: (id: string) => void;
   /** Why the last "Make it Stop 1" could not hand the pub to Plan, or null. */
   acceptanceError?: string | null;
@@ -154,8 +157,10 @@ type VenueInspectorProps = {
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
-  lensPriceShown?: boolean;
+  /** The lens figure the sheet's price shows for this venue, or null. */
+  lensPrice?: MapLensPrice | null;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   /** Per-zone median pint index for the Overview area-price compare line. */
   zoneIndex?: ZonePintIndex | null;
   /** Refresh this venue's Pint Drops after a successful Log it. */
@@ -241,6 +246,7 @@ export default function VenueInspector({
   disputedPrice,
   shareLoggedPintGbp = null,
   shareLoggedAt = null,
+  shareDrinkLensSearch = "",
   onSelectVenue,
   acceptanceError = null,
   initialTab = DEFAULT_TAB,
@@ -261,8 +267,9 @@ export default function VenueInspector({
   onClearLocation,
   experienceLens = "all",
   drinkLensCategory = null,
-  lensPriceShown = false,
+  lensPrice = null,
   lensPriceStatus = "ready",
+  lensNoun = null,
   zoneIndex = null,
   onLogged,
   onOpenComposerForLog,
@@ -371,10 +378,14 @@ export default function VenueInspector({
   );
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
+  const shareLens = useMemo(
+    () => venueShareLens({ experienceLens, drinkLensCategory, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
+    [experienceLens, drinkLensCategory, shareDrinkLensSearch, lensPrice],
+  );
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,
     atMs: shareLoggedAt,
-  });
+  }, "", shareLens);
 
   function startPintDrop() {
     if (!pubVenue) return;
@@ -566,8 +577,9 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={drinkLensCategory}
-        lensPriceShown={lensPriceShown}
+        lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
+        lensNoun={lensNoun}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}
         leavePresenceHere={leavePresenceHere}
@@ -628,6 +640,7 @@ export default function VenueInspector({
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
+            lens={drinkLensCategory ? { category: drinkLensCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
             isLondon={cityId === "london"}
             returnArea={returnArea}
           />
