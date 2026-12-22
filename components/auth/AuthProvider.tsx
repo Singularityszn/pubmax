@@ -784,8 +784,7 @@ export function AuthProvider({
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
         // Nobody here asked for this SIGNED_OUT, so the cookie decides whether the session has ended.
-        const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 &&
-          (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
+        const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 && (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
         if (nextSession) {
           sessionRecoveryVersion.current += 1;
           lostSessionUserId.current = null;
