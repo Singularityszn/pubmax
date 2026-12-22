@@ -17,7 +17,8 @@
  *
  * Strategy table:
  *   /data/*.json (slim index, POIs, heritage)
- *       → stale-while-revalidate (versioned, bounded)
+ *       → stale-while-revalidate (versioned, bounded); a venue cell asked
+ *         for under ?h=<its content hash> answers from any deploy's copy
  *   tiles.openfreemap.org
  *       → stale-while-revalidate, trimmed at MAX_TILE_ENTRIES
  *   /_next/static/*
@@ -550,27 +551,17 @@ self.addEventListener("fetch", (event) => {
 
   // Static data JSON: stale-while-revalidate for versioned-ish indices. Price
   // updates retain network-first behaviour because their observed-at claim has
-  // a shorter honest window than the map index.
+  // a shorter honest window than the map index. A venue cell under ?h= names
+  // its content, prices and price snapshot included, so a checked copy from
+  // any deploy answers without a round trip, and new prices are a new address.
   if (sameOrigin && url.pathname.startsWith("/data/") && url.pathname.endsWith(".json")) {
-    if (
-      url.pathname.includes("/price_updates/") ||
-      url.pathname.includes("/drink_price_updates/") ||
-      url.pathname.includes("/food_price_updates/")
-    ) {
+    if (/\/(?:drink_|food_)?price_updates\//.test(url.pathname)) {
       event.respondWith(networkFirstWithCache(event, request));
       return;
     }
-    event.respondWith(
-      staleWhileRevalidate(
-        event,
-        request,
-        DATA_CACHE,
-        MAX_DATA_ENTRIES,
-        () => true,
-        false,
-        scheduleDataMigration,
-      ),
-    );
+    const hashedCell = isVenueShardPath(url.pathname) && /^[a-f0-9]{16}$/.test(url.searchParams.get("h") ?? "");
+    event.respondWith(staleWhileRevalidate(event, request, DATA_CACHE, MAX_DATA_ENTRIES,
+      () => true, false, scheduleDataMigration, !hashedCell));
     return;
   }
 
@@ -671,10 +662,12 @@ async function isCompatibleVenueShard(request, response, options = {}) {
   const requestUrl = new URL(request.url);
   if (!isVenueShardPath(requestUrl.pathname) || !response) return true;
   const requestRevision = requestUrl.searchParams.get("v");
-  if (!options.network && requestRevision && requestRevision !== VERSION) return false;
-  if (!options.network && !requestRevision && VERSION !== "local") return false;
+  const hash = requestUrl.searchParams.get("h");
+  if (!hash && !options.network && requestRevision && requestRevision !== VERSION) return false;
+  if (!hash && !options.network && !requestRevision && VERSION !== "local") return false;
   try {
     const payload = await response.clone().json();
+    if (hash) return Array.isArray(payload?.rows) && (options.anyRevision || payload.hash === hash);
     const expectedRevision = requestedVenueRevision(request);
     return (
       (options.anyRevision || expectedRevision === null || payload?.revision === expectedRevision) &&
@@ -879,6 +872,7 @@ async function staleWhileRevalidate(
   belongsToCache = () => true,
   preferNetworkForLegacy = false,
   afterStore = async () => undefined,
+  revalidate = true,
 ) {
   const cache = await caches.open(cacheName);
   const current = await cache.match(request);
@@ -887,7 +881,7 @@ async function staleWhileRevalidate(
   const cachedShard = await isCompatibleVenueShard(request, cachedCandidate);
   const cached = cachedManifest && cachedShard ? cachedCandidate : undefined;
   let skewed;
-  const network = fetch(request)
+  const network = (cached && !revalidate ? Promise.resolve(undefined) : fetch(request))
     .then(async (response) => {
       if (
         (await isCompatibleVenueManifest(request, response, { network: true })) &&

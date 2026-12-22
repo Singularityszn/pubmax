@@ -126,6 +126,11 @@ export type SlimVenueLoadOptions = {
   expectedRevision?: string;
   expectedPriceDatasetDigest?: string;
   /**
+   * The content hash a cell must carry. It stands in for the revision: a cell
+   * from any deploy with this hash is the cell its manifest names.
+   */
+  expectedHash?: string;
+  /**
    * A self-contained pack (a whole index, never one shard of a manifest) whose
    * revision still disagrees after a cache-bypassed read is painted as served
    * rather than refused: one file cannot be mixed with itself, and an empty map
@@ -213,7 +218,11 @@ export function normalizedRowsFromPayload(
   value: unknown,
   expectedRevision?: string,
   expectedPriceDatasetDigest?: string,
+  expectedHash?: string,
 ): { rows: SlimVenue[]; complete: boolean } | null {
+  if (expectedHash !== undefined &&
+      (!value || typeof value !== "object" || Array.isArray(value) ||
+        (value as { hash?: unknown }).hash !== expectedHash)) return null;
   if (expectedPriceDatasetDigest !== undefined &&
       (!value || typeof value !== "object" || Array.isArray(value) ||
         (value as { d?: unknown }).d !== expectedPriceDatasetDigest)) return null;
@@ -239,6 +248,18 @@ function revisionSkewedRows(
       ? (value as { revision?: unknown }).revision
       : undefined;
   return served === expectedRevision ? null : { rows: payload.rows, served };
+}
+
+/** Whether a read must match a revision, a price snapshot or a content hash. */
+function checksIdentity(options: SlimVenueLoadOptions): boolean {
+  return options.expectedRevision !== undefined ||
+    options.expectedPriceDatasetDigest !== undefined || options.expectedHash !== undefined;
+}
+
+function servedHash(value: unknown): unknown {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as { hash?: unknown }).hash
+    : undefined;
 }
 
 async function readOfflineFallback(
@@ -353,19 +374,20 @@ async function loadSlimVenuesFromPathUnshared(
   wire?: SlimWire,
 ): Promise<SlimVenueLoadResult> {
   const offlineKey = offlineKeyForPath(path);
+  const checked = checksIdentity(options);
   try {
     let data: unknown = await readSlimPayload(path, options, wire);
-    let payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest);
+    let payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest, options.expectedHash);
     if (
-      (options.expectedRevision !== undefined || options.expectedPriceDatasetDigest !== undefined) &&
+      checked &&
       (!payload || !payload.complete)
     ) {
       data = await readSlimPayload(path, options, wire, "no-store");
-      payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest);
+      payload = normalizedRowsFromPayload(data, options.expectedRevision, options.expectedPriceDatasetDigest, options.expectedHash);
     }
     if (
       !payload ||
-      ((options.expectedRevision !== undefined || options.expectedPriceDatasetDigest !== undefined) && !payload.complete)
+      (checked && !payload.complete)
     ) {
       const fallback = await readOfflineFallback(
         offlineKey,
@@ -386,6 +408,7 @@ async function loadSlimVenuesFromPathUnshared(
         return { rows: omitClosedCuratedVenues(skewed.rows), status: "ready" };
       }
       if (skewed) options.onRevisionSkew?.(skewed.served);
+      else if (!payload && options.expectedHash !== undefined) options.onRevisionSkew?.(servedHash(data));
       return { rows: [], status: "unavailable" };
     }
     const { rows: parsedRows, complete } = payload;

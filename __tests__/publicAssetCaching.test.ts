@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -101,7 +101,13 @@ const FIXED_ASSETS = filesOutsideData.filter((file) =>
 );
 
 const VERSIONED_MAPLIBRE_DIR = /^\/vendor\/maplibre\/\d+\.\d+\.\d+[^/]*\//;
-const CONTENT_NAMED_ASSETS = filesOutsideData.filter((file) => VERSIONED_MAPLIBRE_DIR.test(file));
+// The UK base packs sit in a folder named by a hash of the whole generation.
+const UK_BASE_PREFIX = (JSON.parse(
+  readFileSync(join(PUBLIC_DIR, "data", "uk_base", "manifest.json"), "utf8"),
+) as { urlPrefix: string }).urlPrefix;
+const CONTENT_NAMED_ASSETS = publicFiles.filter(
+  (file) => VERSIONED_MAPLIBRE_DIR.test(file) || file.startsWith(UK_BASE_PREFIX),
+);
 
 const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
   (file) =>
@@ -206,6 +212,10 @@ describe("public asset caching", () => {
       "/landing/map-opening/london-dark.webp",
       "/landing/hero-thames-1600.avif?v=1",
     ]) {
+      expect(cacheControlFor(url), url).toBe(EDITED_IN_PLACE_CACHE);
+    }
+    // A retired generation is rewritten to the current packs, so it keeps the hour.
+    for (const url of ["/data/uk_base/packs/e229e760f3e7a2fd/51.500_-0.125.json", "/data/uk_base/manifest.json"]) {
       expect(cacheControlFor(url), url).toBe(EDITED_IN_PLACE_CACHE);
     }
   });

@@ -184,6 +184,32 @@ describe("a map whose packs disagree with the baked revision", () => {
     ]);
   });
 
+  it("reads a cell by its content hash, from any deploy, and refuses one the hash does not name", async () => {
+    const HASH = "0123456789abcdef";
+    const hashedPacks = (cellHash: string) => {
+      const packs = londonPacks({ manifest: BAKED, core: BAKED, cell: "previous" });
+      const manifest = packs["/data/venues_slim.manifest.json"] as { shards: Array<Record<string, unknown>> };
+      manifest.shards[1]!.hash = HASH;
+      packs["/data/venues_slim.cell.e.json"] = { revision: "previous", hash: cellHash, rows: [row("cell-1", 51.48, 0.05)] };
+      return packs;
+    };
+    const { createSlimShardLoader, drain } = await productionLoader();
+    serve({ bodies: hashedPacks(HASH) });
+    const ring = await createSlimShardLoader("london").inBounds(OUTER);
+    expect(ring.map((venue) => venue.id)).toEqual(["cell-1"]);
+    expect(requests).toContain(`/data/venues_slim.cell.e.json?h=${HASH}`);
+    expect(drain()).toEqual([]);
+
+    // The verified copy mirrored above would answer for its hash; drop it.
+    stored.clear();
+    serve({ bodies: hashedPacks("fedcba9876543210") });
+    const refused = createSlimShardLoader("london", { bypassInFlight: true });
+    expect(await refused.inBounds(OUTER)).toEqual([]);
+    expect(drain()).toEqual([
+      `map shard revision skew: expected ${BAKED}, served fedcba987654, refused`,
+    ]);
+  });
+
   it("reports a manifest it cannot read at all rather than going quiet", async () => {
     const { createSlimShardLoader, drain } = await productionLoader();
     serve({
