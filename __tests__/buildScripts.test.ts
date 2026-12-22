@@ -127,6 +127,7 @@ describe("build scripts", () => {
       "build:nonbeer-listed-index",
       "build:city-slim",
       "build:map-search",
+      "build:beer-prices",
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",

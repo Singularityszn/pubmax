@@ -11,26 +11,36 @@
     let timer;
     let active;
 
-    function showMatches(matches) {
+    const priceClass = root.querySelector(".mapOpeningPints .price-plaque")?.className ?? "price-plaque";
+
+    function showMatches(matches, heading) {
       const rows = matches.map((match) => {
         const row = document.createElement("li");
         const link = document.createElement("a");
         link.href = match.href;
-        link.textContent = match.name;
+        const name = document.createElement("div");
+        name.textContent = match.name;
         const location = [match.area, match.qualifier].filter(Boolean).join(" · ");
         if (match.area) {
           const area = document.createElement("span");
           area.textContent = location;
-          link.append(area);
+          name.append(area);
         }
-        if (match.qualifier) link.setAttribute("aria-label", `${match.name}, ${location}`);
+        link.append(name);
+        if (match.price) {
+          const price = document.createElement("strong");
+          price.className = priceClass;
+          price.textContent = match.price;
+          link.append(price);
+        }
+        if (match.qualifier) link.setAttribute("aria-label", [match.name, location, match.price].filter(Boolean).join(", "));
         row.append(link);
         return row;
       });
       results.replaceChildren(...rows);
-      status.textContent = rows.length
-        ? `${rows.length} ${rows.length === 1 ? "pub" : "pubs"} found.`
-        : "No London pubs found.";
+      status.textContent = heading ?? (rows.length
+        ? `${rows.length} ${rows.length === 1 ? "result" : "results"}.`
+        : "No pubs found. Try a pub, an area or a beer.");
     }
 
     async function search(query) {
@@ -40,8 +50,8 @@
         const params = new URLSearchParams({ opening: "1", q: query });
         const response = await fetch(`/api/map-search?${params}`, { priority: "high", signal: request.signal });
         if (!response.ok) throw new Error("Search request failed");
-        const { results: matches } = await response.json();
-        if (!request.signal.aborted) showMatches(matches);
+        const { results: matches, heading } = await response.json();
+        if (!request.signal.aborted) showMatches(matches, heading);
       } catch {
         if (!request.signal.aborted) status.textContent = "Search is unavailable. Try again.";
       }
@@ -52,7 +62,7 @@
       active?.abort();
       results.replaceChildren();
       const query = field.value.trim();
-      status.textContent = query.length < 2 ? "" : "Searching London pubs…";
+      status.textContent = query.length < 2 ? "" : "Searching…";
       if (query.length >= 2) timer = setTimeout(() => { void search(query); }, 100);
     }
 

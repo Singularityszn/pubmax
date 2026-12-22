@@ -47,7 +47,7 @@ const UK_LNG_MAX = 1.9;
 const UK_LAT_MIN = 49.8;
 const UK_LAT_MAX = 61;
 const KINDS = new Set<UkPlaceKind>(["city", "town", "village", "place", "suburb"]);
-const KIND_RANK: Record<UkPlaceKind, number> = {
+export const UK_PLACE_KIND_RANK: Record<UkPlaceKind, number> = {
   city: 0,
   town: 1,
   village: 2,
@@ -167,7 +167,7 @@ export function searchUkPlaces(
       return (
         matchRank(left.search, normalizedQuery) -
           matchRank(right.search, normalizedQuery) ||
-        KIND_RANK[left.kind] - KIND_RANK[right.kind] ||
+        UK_PLACE_KIND_RANK[left.kind] - UK_PLACE_KIND_RANK[right.kind] ||
         left.name.localeCompare(right.name, "en-GB") ||
         left.context.localeCompare(right.context, "en-GB") ||
         left.lat - right.lat ||
