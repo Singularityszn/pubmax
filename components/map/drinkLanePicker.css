@@ -173,6 +173,14 @@ html[data-text-scale="large"] .drinkLanePicker--sheet .drinkLanePickerOptions {
   min-width: 0;
 }
 
+/* DrinkLanePicker draws the taps only from TAP_ROW_MIN_WIDTH, so the tray takes
+   the toolbar's width up to the size that holds them. */
+@media (hover: hover) and (pointer: fine) {
+  .mapToolbar .mapToolbarDrinkChoices {
+    width: clamp(min(460px, calc(100vw - 32px)), 100%, 760px);
+  }
+}
+
 /* ── The desktop tap handles (DrinkLaneTapHandles.tsx) ─────────────────────
    For a pointer that can hover, the lanes stand on the Dock as a row of bar
    taps. The handle is round, the drink is its badge, and the lane the map is
