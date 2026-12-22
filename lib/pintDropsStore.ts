@@ -41,7 +41,7 @@ import {
 import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
 import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
 import { forgetSignedUrls, resolveStorageUrl, resolveStorageUrlsBatch } from "@/lib/pintDropPhotoUrls.server";
 import {
@@ -741,7 +741,7 @@ function dropWithdrawnFromViewer<T extends { handle: string }>(
 
 /** Each stored id of the requested venues, mapped to the requested id it answers for. */
 async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<string, string>> {
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   const requestedOf = new Map<string, string>();
   for (const venueId of venueIds) {
     for (const storedId of aliases.storedIds(venueId)) {

@@ -33,7 +33,7 @@ import {
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { isDrinkCategory } from "@/lib/drinks";
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import {
   isProfileTombstoned,
   profileStore,
@@ -87,7 +87,7 @@ type DrinkWallListQuery = {
 /** The near scope widened to every id each venue's photos may be stored under. */
 async function withStoredNearVenueIds(query: DrinkWallListQuery): Promise<DrinkWallListQuery> {
   if (!query.nearVenueIds) return query;
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   return {
     ...query,
     nearVenueIds: [...new Set(query.nearVenueIds.flatMap((id) => aliases.storedIds(id)))],

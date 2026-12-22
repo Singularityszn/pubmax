@@ -5,7 +5,7 @@ import { cache } from "react";
 import { canonicalBorough } from "@/lib/boroughs";
 import { getCity } from "@/lib/cities";
 import { matchDutyPrices, type DutyPricePair } from "@/lib/dutyComparison";
-import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { DUTY_CENSUS_RISES_AT } from "@/lib/dutyCensus";
@@ -24,7 +24,7 @@ export const loadDutyAreas = cache(async function loadDutyAreas(): Promise<DutyA
   try {
     const drops = await dutyCensusStore().observations(now);
     if (!drops.length) return [];
-    const aliases = await loadVenueAliasResolver();
+    const aliases = await requireVenueAliasResolver();
     const pairs = matchDutyPrices(drops.map((drop) => ({ ...drop, venueId: aliases.canonical(drop.venueId) })), now);
     if (!pairs.length) return [];
     const index = await readCityVenueIndex(getCity("london"));

@@ -10,7 +10,8 @@
 //     windows see the re-cast. rate() THROWS on storage failure — a vote the
 //     user cast must not silently vanish (the route maps that to a 503).
 //   • summaryFor() is a fail-soft READ: an outage renders as "no ratings yet",
-//     never a 500 on a menu.
+//     never a 500 on a menu. It rejects when the ids a pub's votes are stored
+//     under cannot be read (the route maps that to a 503).
 //
 // Identity is the self-asserted handle (no auth) — the same trust posture as
 // reactions/comments/notifications: a star rating is already-public,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/ratings";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
-import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import {
   admin,
   createSchemaMissWarner,
@@ -115,7 +116,7 @@ async function storedRefsByRef(
   refs: readonly string[],
 ): Promise<Map<string, string[]>> {
   if (kind !== "venue") return new Map(refs.map((ref) => [ref, [ref]]));
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   return new Map(refs.map((ref) => [ref, aliases.storedIds(ref)]));
 }
 
@@ -164,8 +165,7 @@ async function countDurableRatings(ownerHandle: string, kind: RatingKind): Promi
 
 async function countRatingRefs(refs: Iterable<string>, kind: RatingKind): Promise<number> {
   if (kind === "drink") return new Set(refs).size;
-  const aliases = await loadVenueAliasResolver();
-  if (aliases.status === "unavailable") throw new Error("Venue aliases unavailable");
+  const aliases = await requireVenueAliasResolver();
   return new Set([...refs].map((ref) => aliases.canonical(ref)).filter(Boolean)).size;
 }
 
