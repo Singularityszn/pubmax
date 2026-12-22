@@ -6,6 +6,7 @@
   // A pub link opens on London for several seconds before the app can show the
   // pub. This card names the pub and its pint until the app opens its sheet.
   async function showLinkedPub(id) {
+    if (document.querySelector(".mapDrawer")) return;
     let ended = false;
     // Once the sheet has opened, this pub is never announced again.
     const seen = new MutationObserver(() => { if (document.querySelector(".mapDrawer")) clear(); });
