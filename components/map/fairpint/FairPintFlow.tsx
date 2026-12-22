@@ -1,4 +1,5 @@
 "use client";
+import { leaveMapRoute } from "@/lib/mapRouteDoor";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { useFairPintPlan } from "./useFairPintPlan";
@@ -326,14 +327,16 @@ export default function FairPintFlow({
         onClose={() => close(!plan || plan.state.phase === "dial")}
         onDraw={(pence) => {
           if (plan?.retrying) return;
-          onDraw?.();
-          setFairPintSession(true, pence, true);
-          void import("@/lib/planIntake").catch(() => {});
-          if (plan) void plan.draw(pence);
-          else {
-            setCommitted(pence);
-            setFirstDraw({ pence, area: area.slug });
-          }
+          leaveMapRoute({ name: "A route by price", stays: true, go: () => {
+            onDraw?.();
+            setFairPintSession(true, pence, true);
+            void import("@/lib/planIntake").catch(() => {});
+            if (plan) void plan.draw(pence);
+            else {
+              setCommitted(pence);
+              setFirstDraw({ pence, area: area.slug });
+            }
+          } });
         }}
       />
     </>

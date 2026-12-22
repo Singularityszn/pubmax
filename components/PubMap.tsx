@@ -3755,7 +3755,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             </MobilePriceChoices>
             {openFairPint ? (
               <Button type="button" variant="secondary" onClick={() => {
-                changeMapOverlay("none");
+                surfaceCompleteRef.current("layers"); changeMapOverlay("none");
                 openFairPint();
               }}>
                 Draw a route by price

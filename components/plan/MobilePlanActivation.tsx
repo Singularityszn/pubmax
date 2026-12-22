@@ -12,6 +12,7 @@ import { Chip } from "@/components/ui/chip";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTransientSpeechInput } from "@/components/plan/useTransientSpeechInput";
 import AreaNewsBlock from "@/components/areanews/AreaNewsBlock";
+import { leaveMapRoute } from "@/lib/mapRouteDoor";
 import type { CityId } from "@/lib/cities";
 import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import { activeDrinkLane } from "@/lib/drinkLanes";
@@ -194,7 +195,7 @@ export function MobilePlanActivation({
       setError("Pick an area first.");
       return;
     }
-    void generate();
+    leaveMapRoute({ name: "The new plan", stays: true, go: () => void generate() });
   }
 
   async function generate() {
