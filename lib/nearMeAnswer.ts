@@ -141,6 +141,8 @@ export type NearMeCard = {
   address?: string;
   locality?: string;
   borough: string;
+  lat: number;
+  lng: number;
   /** Always a finite number — a card only exists for a priced pub. */
   cheapestPrice: number;
   priceSource?: string;
@@ -458,6 +460,8 @@ export function rankCityCheapest(
 function toCheapestCard(point: PricedPoint): NearMeCard {
   return {
     ...toBranchNamed(point),
+    lat: point.lat,
+    lng: point.lng,
     cheapestPrice: point.cheapestPrice as number,
     priceSource: point.priceSource,
     priceObservedAt: point.priceObservedAt,

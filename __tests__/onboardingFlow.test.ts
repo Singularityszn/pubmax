@@ -37,7 +37,7 @@ function memoryStorage(initial: Record<string, string> = {}): Storage {
 const card = (id: string, price: number): NearMeCard => ({
   id,
   name: `Pub ${id}`,
-  borough: "Westminster",
+  borough: "Westminster", lat: 51.5, lng: -0.1,
   cheapestPrice: price,
   distanceKm: 0.3,
   walkMinutes: 4,

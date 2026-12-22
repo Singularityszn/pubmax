@@ -164,7 +164,7 @@ function useNewListGeneration(rows: readonly MapSplitListRow[]): number {
 function RowPrice({ row }: { row: MapSplitListRow }) {
   const price = row.price;
   if (!price?.figure || price.anchor) return null;
-  const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id));
+  const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id, row));
   return price.observed ? (
     <PriceBadge band={band}>
       {price.figure}

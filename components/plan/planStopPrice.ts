@@ -33,14 +33,14 @@ export function planStopPrice(
     const listed = planStopListedPintFallback(stop, venue, false);
     return listed ? {
       text: formatPence(listed.pence),
-      bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
+      bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId, venue))),
       pence: listed.pence,
       pint: true,
     } : null;
   }
   const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
   const pint = evidence?.serving === "pint";
-  const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
+  const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId, venue)) : null;
   const figure = formatPence(pence);
   return { text: figure, bandClass: priceBandClass(band), pence, pint };
 }

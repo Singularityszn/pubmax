@@ -67,7 +67,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
-      <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))}>
+      <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id, venue))}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
     </span>
