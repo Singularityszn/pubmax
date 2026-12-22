@@ -66,6 +66,13 @@ function postTagHandles(post?: SocialPostDTO) {
   return (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" ");
 }
 
+/** An edit that leaves the tags alone sends no list, so the server keeps every stored tag. */
+function changedTagHandles(draft: Draft, editedPost?: SocialPostDTO) {
+  return editedPost && draft.tagHandles === postTagHandles(editedPost)
+    ? {}
+    : { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) };
+}
+
 function narrowerAudience(a: Draft["visibility"], b: Draft["visibility"]) {
   if (a === "private" || b === "private") return "private";
   return a === "friends" || b === "friends" ? "friends" : "public";
@@ -816,7 +823,7 @@ export default function SocialComposer({
       ...(photo || (editing && basePost?.photo && !removePhoto)
         ? { photoAltText: draft.altText }
         : {}),
-      tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean),
+      ...changedTagHandles(draft, editing ? basePost : undefined),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };

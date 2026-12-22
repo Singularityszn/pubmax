@@ -130,6 +130,8 @@ export type SocialPostConsentStore = {
    * so only approved tags on public posts come back.
    */
   approvedTags(viewer: SocialPostActor | null, postIds: string[]): Promise<Map<string, SocialPostTag[]>>;
+  /** The author's new tag list plus the stored tags `approvedTags` leaves out, so an edit cancels only tags the author can see. */
+  editedTagHandles(author: SocialPostActor, postId: string, handles: string[]): Promise<string[]>;
   /** The stored object behind a post's first photo, as `viewer` (or nobody) may read it. */
   mediaObjectKey(viewer: SocialPostActor | null, mediaId: string): Promise<string | null>;
   tagInbox(viewer: SocialPostActor, input: TagPageInput): Promise<SocialPostTagInboxPage>;
@@ -142,22 +144,33 @@ export type SocialPostConsentStore = {
   outbox(viewer: SocialPostActor, input: PageInput): Promise<SocialPostOutboxPage>;
 };
 
+async function storedApprovedTags(viewer: SocialPostActor | null, postIds: string[]): Promise<{ postId: string; handle: string }[]> {
+  if (selectStore(true, false)) {
+    return [...await memorySocialPostTags.approved(viewer, postIds)]
+      .flatMap(([postId, tags]) => tags.map(({ handle }) => ({ postId, handle })));
+  }
+  return rows(await rpc("read_social_post_tags_many", {
+    p_viewer: viewer?.profileId ?? null,
+    p_post_ids: postIds,
+  })).map((item) => {
+    if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
+      throw new SocialPostConsentStoreError("Social consent data is unavailable.");
+    }
+    return { postId: item.post_id, handle: item.handle };
+  });
+}
+
+/** A tagged person keeps the row, so they can still remove the tag, but not the name. */
+async function withFilteredAuthorNames(proposals: SocialPostTagProposal[]): Promise<SocialPostTagProposal[]> {
+  const named = new Set(await dropWithdrawnAuthors(proposals, (proposal) => proposal.authorHandle));
+  return proposals.map((proposal) => named.has(proposal) ? proposal : { ...proposal, authorHandle: null });
+}
+
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
       if (postIds.length === 0) return new Map();
-      const approved = selectStore(true, false)
-        ? [...await memorySocialPostTags.approved(viewer, postIds)]
-          .flatMap(([postId, tags]) => tags.map(({ handle }) => ({ postId, handle })))
-        : rows(await rpc("read_social_post_tags_many", {
-          p_viewer: viewer?.profileId ?? null,
-          p_post_ids: postIds,
-        })).map((item) => {
-          if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
-            throw new SocialPostConsentStoreError("Social consent data is unavailable.");
-          }
-          return { postId: item.post_id, handle: item.handle };
-        });
+      const approved = await storedApprovedTags(viewer, postIds);
       const result = new Map<string, SocialPostTag[]>();
       for (const { postId, handle } of await dropWithdrawnAuthors(approved, (tag) => tag.handle)) {
         const tags = result.get(postId) ?? [];
@@ -165,6 +178,12 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         result.set(postId, tags);
       }
       return result;
+    },
+    async editedTagHandles(author, postId, handles) {
+      const stored = await storedApprovedTags(author, [postId]);
+      const shown = new Set(await dropWithdrawnAuthors(stored, (tag) => tag.handle));
+      const kept = stored.filter((tag) => !shown.has(tag)).map((tag) => tag.handle.toLowerCase());
+      return [...new Set([...handles, ...kept])];
     },
     async mediaObjectKey(viewer, mediaId) {
       const result = rows(await rpc("read_social_post_media", {
@@ -196,7 +215,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         }));
         const last = page.at(-1);
         return {
-          proposals: page,
+          proposals: await withFilteredAuthorNames(page),
           nextCursor: tagged.length > limit && last ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope) : null,
         };
       }
@@ -246,7 +265,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       const page = parsed.slice(0, limit);
       const last = page.at(-1);
       return {
-        proposals: page,
+        proposals: await withFilteredAuthorNames(page),
         nextCursor: parsed.length > limit && last
           ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope)
           : null,

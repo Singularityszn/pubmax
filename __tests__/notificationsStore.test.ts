@@ -238,17 +238,16 @@ describe("the feed's account filter", () => {
     expect(inbox.unread).toBe(1);
   });
 
-  it("answers the outage inbox when the filter cannot be read", async () => {
+  it("refuses the inbox when the filter cannot be read", async () => {
     const rows = [{ id: "n1", actor_handle: "sam", kind: "comment", created_at: "2026-07-07T12:00:00.000Z", read_at: null }];
     const query = { select: () => query, eq: () => query, order: () => query, limit: async () => ({ data: rows, error: null }) };
     vi.spyOn(supabase, "isSupabaseConfigured").mockReturnValue(true);
     vi.spyOn(supabase, "requireSupabaseAdmin").mockReturnValue(
       { from: () => query } as unknown as ReturnType<typeof supabase.requireSupabaseAdmin>,
     );
-    vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(accountPublicAccess, "dropWithdrawnAuthors").mockRejectedValue(new Error("unavailable"));
 
-    expect(await notificationsStore().list("ken")).toEqual({ notifications: [], unread: 0 });
+    await expect(notificationsStore().list("ken")).rejects.toThrow("unavailable");
   });
 });
 

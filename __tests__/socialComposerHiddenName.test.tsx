@@ -199,6 +199,27 @@ describe("Social composer hidden-name switch", () => {
     expect(JSON.parse(init.body)).toMatchObject({ body: "", visibility: "private" });
   });
 
+  it("sends person tags on an edit only when the author changes them", async () => {
+    const post: SocialPostDTO = { ...POST, tags: [{ handle: "bob" }] };
+    transport.authedActionJson.mockResolvedValue({ response: json({ post }), body: { post } });
+    await mount({ post });
+    const sent = () => JSON.parse((transport.authedActionJson.mock.lastCall as [string, { body: string }])[1].body);
+    await act(async () => button(host, "Edit post").click());
+    await act(async () => setBody(host, "New words"));
+    await act(async () => button(host, "Save").click());
+    expect(sent()).not.toHaveProperty("tagHandles");
+
+    await act(async () => button(host, "Edit post").click());
+    const tags = [...document.querySelectorAll("label")].find((label) => label.textContent?.startsWith("Person tags"))?.querySelector("input");
+    if (!tags) throw new Error("Person tags field missing");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(tags, "");
+      tags.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button(host, "Save").click());
+    expect(sent()).toMatchObject({ tagHandles: [] });
+  });
+
   it("shows the choice on an edit and offers no way to change it", async () => {
     await mount({ post: { ...POST, nameHidden: true, visibility: "public" } });
     await act(async () => {

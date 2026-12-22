@@ -13,9 +13,9 @@
 //
 // Map-fix eligibility and acknowledgement rules live in lib/mapFixOutcomes.ts.
 //
-// Reads are fail-soft (the store returns an empty inbox on any error), so a
-// notifications outage can never 500 the bell / activity page. Store choice is the
-// usual seam: Supabase when configured, process-memory otherwise.
+// An inbox that cannot be read answers a retryable 503. The bell keeps its last
+// count and the activity page shows its error and marks nothing read. Store choice
+// is the usual seam: Supabase when configured, process-memory otherwise.
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -26,6 +26,7 @@ import { resolveMessageHandle } from "@/lib/messageAuth";
 import { notificationsStore } from "@/lib/notificationsStore";
 import { isLimited } from "@/lib/pintDrops";
 import { gateHandleAction } from "@/lib/profileOwnership";
+import { normalizeHandle } from "@/lib/profiles";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import {
@@ -38,28 +39,31 @@ import { readString } from "@/lib/textClean";
 
 assertServerEnv();
 
+function inboxUnavailable(error: unknown): Response {
+  console.error("[notifications] inbox unavailable:", error instanceof Error ? error.message : error);
+  return publicApiError("Couldn't load your activity. Try again.", "NOTIFICATIONS_UNAVAILABLE", 503, { retryable: true });
+}
+
 export async function GET(request: Request): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
   }
   const asserted = new URL(request.url).searchParams.get("handle") ?? "";
   const handle = await resolveMessageHandle(request, asserted);
+  if (!handle && normalizeHandle(asserted)) return inboxUnavailable("handle lookup failed");
   if (!handle) return jsonNoStore({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: false }, { status: 200 });
   const ownership = await gateHandleAction(request, handle, undefined, {
     requireAccountOwner: true,
   });
   if (!ownership.allowed) {
-    // Fail-soft on store outage: empty bell keeps chrome rendering.
-    if (ownership.status === 503) {
-      return jsonNoStore({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: false }, { status: 200 });
-    }
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
   const [inbox, mapFixes, crewInvitations] = await Promise.all([
-    notificationsStore().list(handle),
+    notificationsStore().list(handle).catch(inboxUnavailable),
     ownership.callerUserId ? listMapFixOutcomes(ownership.callerUserId) : Promise.resolve({ outcomes: [], complete: false }),
     ownership.callerUserId ? readActivityCrewInvitations(request, ownership.callerUserId).catch(() => []) : [],
   ]);
+  if (inbox instanceof Response) return inbox;
   return jsonNoStore({
     ...inbox,
     mapFixes: mapFixes.outcomes,
@@ -98,6 +102,6 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const id = readString(body.id);
-  const inbox = await notificationsStore().markRead(handle, id);
-  return jsonNoStore(inbox, { status: 200 });
+  const inbox = await notificationsStore().markRead(handle, id).catch(inboxUnavailable);
+  return inbox instanceof Response ? inbox : jsonNoStore(inbox, { status: 200 });
 }

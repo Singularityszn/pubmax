@@ -75,7 +75,8 @@ export async function readStoryViewers(actor: SocialPostActor, id: string) {
   if (!story?.owned) return null;
   const { data, error } = await admin().rpc("read_social_story_viewers", { p_author: actor.profileId, p_story: id });
   if (error) throw error;
-  return (data as { handle: string; seen_at: string }[]).map(({ handle, seen_at }) => ({ handle, seenAt: seen_at }));
+  const viewers = await dropWithdrawnAuthors(data as { handle: string; seen_at: string }[], (viewer) => viewer.handle);
+  return viewers.map(({ handle, seen_at }) => ({ handle, seenAt: seen_at }));
 }
 
 async function storyReservation(requestId: string, actor: SocialPostActor, digest: string) {

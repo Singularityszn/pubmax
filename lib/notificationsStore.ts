@@ -11,8 +11,8 @@ import { projectFollowActivity } from "@/lib/followActivity.server";
 // The WRITE side is best-effort by contract: emit() NEVER throws — a failed
 // notification must never fail the parent write. A store error is logged and
 // swallowed so the social action still succeeds. The READ side (list + unread
-// count) is likewise fail-soft: an outage renders as an empty inbox, never a 500
-// on the bell / activity page.
+// count) throws on an outage: the activity page marks what it was shown as read,
+// so an empty inbox in place of an error would clear rows nobody saw.
 //
 // Handles address inbox rows. The HTTP ownership contract lives in
 // app/api/notifications/route.ts. lib/notifications.ts owns the event vocabulary.
@@ -47,10 +47,10 @@ export type NotificationsStore = {
   /** Best-effort emit. NEVER throws — a failure is logged + swallowed so the
    *  parent social write always succeeds. Returns true when a row was written. */
   emit(input: NewNotification): Promise<boolean>;
-  /** A recipient's inbox (newest-first, capped) + unread count. Never throws. */
+  /** A recipient's inbox (newest-first, capped) + unread count. Throws when it cannot be read. */
   list(recipientHandle: string): Promise<Inbox>;
   /** Mark a recipient's notifications read: one id, or all when id is omitted.
-   *  Returns the fresh inbox. Never throws. */
+   *  Returns the fresh inbox. Throws when that cannot be read. */
   markRead(recipientHandle: string, id?: string): Promise<Inbox>;
 };
 
@@ -210,25 +210,17 @@ const supabaseNotificationsStore: NotificationsStore = {
   async list(recipientHandle) {
     const key = normalizeHandle(recipientHandle);
     if (!key) return { notifications: [], unread: 0 };
-    try {
-      const { data, error } = await admin()
-        .from(TABLE)
-        .select("id, actor_handle, kind, subject_ref, subject_label, created_at, read_at")
-        .eq("recipient_handle", key)
-        .order("created_at", { ascending: false })
-        .limit(MAX_NOTIFICATIONS);
-      if (error) throw new Error(error.message);
-      const dtos = (data ?? [])
-        .map((r) => toDTO(r as Record<string, unknown>))
-        .filter((d): d is NotificationDTO => d !== null);
-      return await gatedInbox(dtos, key);
-    } catch (err) {
-      console.error(
-        "[notifications] list failed — returning empty inbox:",
-        err instanceof Error ? err.message : err,
-      );
-      return { notifications: [], unread: 0 };
-    }
+    const { data, error } = await admin()
+      .from(TABLE)
+      .select("id, actor_handle, kind, subject_ref, subject_label, created_at, read_at")
+      .eq("recipient_handle", key)
+      .order("created_at", { ascending: false })
+      .limit(MAX_NOTIFICATIONS);
+    if (error) throw new Error(error.message);
+    const dtos = (data ?? [])
+      .map((r) => toDTO(r as Record<string, unknown>))
+      .filter((d): d is NotificationDTO => d !== null);
+    return gatedInbox(dtos, key);
   },
 
   async markRead(recipientHandle, id) {

@@ -66,6 +66,25 @@ describe("Social post consent and private read store", () => {
       .toEqual(new Map([["post-a", [{ handle: "bob" }]]]));
   });
 
+  it("keeps stored tags the author is not shown when the author changes the tags", async () => {
+    state.rows.set("read_social_post_tags_many", ["bob", "carol", "dan"].map((handle) => (
+      { post_id: "post-a", proposal_id: `proposal-${handle}`, handle })));
+    state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
+    expect(await createSocialPostConsentStore().editedTagHandles(viewer, "post-a", ["bob", "erin"]))
+      .toEqual(["bob", "erin", "carol"]);
+  });
+
+  it("keeps a tag inbox row and drops the author name the feed filters", async () => {
+    state.rows.set("read_social_tag_inbox", ["bob", "carol"].map((handle) => ({ proposal_id: `proposal-${handle}`, post_id: "post",
+      media_id: null, author_handle: handle, state: "approved", visibility: "public", photo_alt_text: null,
+      review_revision: 0, audience_visibility: "public", audience_revision: 0,
+      audience_shown_at: null, created_at: "2026-08-05T09:00:00.000Z" })));
+    state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
+    const page = await createSocialPostConsentStore().tagInbox(viewer, { lane: "approved", limit: 20 });
+    expect(page.proposals.map(({ id, authorHandle }) => [id, authorHandle]))
+      .toEqual([["proposal-bob", "bob"], ["proposal-carol", null]]);
+  });
+
   it("reauthorises each media read and exposes no object key on denial", async () => {
     const store = createSocialPostConsentStore();
     state.rows.set("read_social_post_media", [{ object_key: "social/profile-a/media-a/image.jpg" }]);

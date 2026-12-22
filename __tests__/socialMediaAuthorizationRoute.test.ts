@@ -23,7 +23,7 @@ const JPEG = new Uint8Array([255, 216, 255, 224, 1, 2, 3, 255, 217]);
 const state = {
   authorized: true, staffActive: true, limited: false,
   imageState: "valid" as "valid" | "missing" | "corrupt", paths: [] as string[],
-  filtered: [] as string[], filterFails: false,
+  filtered: [] as string[], filterFails: false, storyOwned: false,
 };
 
 // GoTrue's refresh-token rules (supabase.com/docs/guides/auth/sessions): a
@@ -119,8 +119,11 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/rpc/read_social_stories") {
     expect(JSON.parse(String(init?.body))).toEqual({ p_viewer: PROFILE_ID, p_story: MEDIA_ID });
     return json(state.authorized ? [{
-      id: MEDIA_ID, author_id: PROFILE_ID, author_handle: "alice", kind: "photo", state: "approved", owned: false,
+      id: MEDIA_ID, author_id: PROFILE_ID, author_handle: "alice", kind: "photo", state: "approved", owned: state.storyOwned,
     }] : []);
+  }
+  if (url.pathname === "/rest/v1/rpc/read_social_story_viewers") {
+    return json(["bob", "carol"].map((handle) => ({ handle, seen_at: "2026-08-05T09:00:00.000Z" })));
   }
   if (url.pathname === `/storage/v1/object/sign/pint-drops/${STORY_KEY}`) {
     return url.searchParams.has("token") ? new Response(JPEG, { headers: { "Content-Type": "image/jpeg" } })
@@ -146,6 +149,7 @@ beforeEach(() => {
   state.paths = [];
   state.filtered = [];
   state.filterFails = false;
+  state.storyOwned = false;
   __resetMemoryProfileWithdrawals();
   vi.stubEnv("SUPABASE_URL", "https://social-media.test");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "fixture-key");
@@ -189,6 +193,15 @@ it("applies the feed's account filter to stories and refuses when it cannot be r
   state.filterFails = true;
   expect((await readStories(request())).status).toBe(503);
   expect(state.paths.some((path) => path.startsWith("/storage/"))).toBe(false);
+});
+
+it("applies the feed's account filter to a story's viewers", async () => {
+  state.storyOwned = true;
+  state.filtered = ["carol"];
+  const response = await readStories(new Request(`https://pubmaxx.test/api/social/stories?story=${MEDIA_ID}&asset=viewers`, {
+    headers: { Authorization: "Bearer fixture-user-token" },
+  }));
+  expect(await response.json()).toEqual({ viewers: [{ handle: "bob", seenAt: "2026-08-05T09:00:00.000Z" }] });
 });
 
 afterEach(() => {
