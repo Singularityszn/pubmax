@@ -255,10 +255,12 @@ function standardBrowserProperties(
       || typeof event.rating !== "string"
       || !WEB_VITAL_RATINGS.has(event.rating)
     ) continue;
+    const element = metric === "CLS" ? layoutShiftElement(event.attribution) : null;
     standard[eventKey] = {
       name: metric,
       value,
       rating: event.rating,
+      ...(element ? { element } : {}),
     };
   }
   const currentUrl = analyticsUrlWithoutQuery(properties.$current_url);
@@ -276,6 +278,19 @@ function standardBrowserProperties(
     else delete standard[name];
   }
   return standard;
+}
+
+/**
+ * The element that moved most in a layout shift, as its tag and our own class
+ * names. The SDK's selector can carry ids, which can name a pub or a person,
+ * so an id and any class with a digit are dropped.
+ */
+function layoutShiftElement(attribution: unknown): string | null {
+  const selector = (attribution as { largestShiftTarget?: unknown } | null | undefined)?.largestShiftTarget;
+  if (typeof selector !== "string") return null;
+  const [tag = "", ...classes] = (selector.split(">").at(-1) ?? "").split(".");
+  const named = classes.filter((name) => /^[A-Za-z][A-Za-z_-]*$/.test(name)).slice(0, 3);
+  return /^[a-z]+$/.test(tag) && named.length > 0 ? [tag, ...named].join(".") : null;
 }
 
 /**
@@ -431,7 +446,8 @@ export const posthogBrowserConfig = {
   // The SDK puts route-exit measurements on the next explicit pageview and
   // sends the final pageleave by beacon. before_send bounds both shapes.
   capture_pageleave: true,
-  capture_performance: true,
+  // The SDK leaves layout shift out of its default attribution.
+  capture_performance: { web_vitals: true, web_vitals_attribution: ["INP", "LCP", "CLS"] },
   // Replay, heatmaps, surveys, identify and flags stay off: the privacy page
   // promises none of them, and before_send would drop their events anyway.
   // __tests__/posthogSdkBoundary.test.ts proves it against the real SDK.
@@ -517,7 +533,7 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
       if (revision !== consentRevision) return;
       // Cookieless always ignores the SDK consent APIs. Our before_send gate
       // checks the current preference, including a cross-tab withdrawal.
-      loadedClient.set_config({ capture_pageleave: true, capture_exceptions: true, capture_performance: true });
+      loadedClient.set_config({ capture_pageleave: true, capture_exceptions: true, capture_performance: posthogBrowserConfig.capture_performance });
       loadedClient.reset(true);
       captureEnabled = true;
       const pageviews = pendingPageviews.splice(0);

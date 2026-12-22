@@ -567,6 +567,30 @@ describe("PostHog browser privacy boundary", () => {
     });
   });
 
+  it.each([
+    ["main>div.mapSkeletonInner", "div.mapSkeletonInner"],
+    ["#main>div.venueTabs.is-open", "div.venueTabs.is-open"],
+    ["div.card>#message-from-someone", undefined],
+    ["div.card>li.min-h-11.venue-yl1a48.venueRow", "li.venueRow"],
+    ["div.card>li.venue-yl1a48", undefined],
+    ["div.card>main[data-member='secret']", undefined],
+  ])("names the moved element of %s as %s", (largestShiftTarget, element) => {
+    const sent = sanitizePosthogEvent({
+      uuid: UUID,
+      event: "$web_vitals",
+      properties: {
+        token: "phc_public",
+        distinct_id: "$posthog_cookieless",
+        $pathname: "/map",
+        $web_vitals_CLS_value: 0.2,
+        $web_vitals_CLS_event: { name: "CLS", value: 0.2, rating: "needs-improvement", attribution: { largestShiftTarget } },
+      },
+    });
+    expect(sent?.properties.$web_vitals_CLS_event).toEqual({
+      name: "CLS", value: 0.2, rating: "needs-improvement", ...(element ? { element } : {}),
+    });
+  });
+
   it("uses cookieless identity with no persistent device resolver", () => {
     expect(posthogBrowserConfig).toMatchObject({ cookieless_mode: "always", disable_persistence: true });
     expect(posthogBrowserConfig).not.toHaveProperty("get_device_id");
@@ -581,7 +605,7 @@ describe("PostHog browser privacy boundary", () => {
       rageclick: false,
       capture_pageview: false,
       capture_pageleave: true,
-      capture_performance: true,
+      capture_performance: { web_vitals: true, web_vitals_attribution: ["INP", "LCP", "CLS"] },
       capture_heatmaps: false,
       capture_dead_clicks: false,
       disable_session_recording: true,
