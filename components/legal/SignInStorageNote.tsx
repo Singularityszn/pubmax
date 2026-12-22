@@ -9,7 +9,7 @@ export default function SignInStorageNote() {
       use the site, so clearing browser storage does not sign you out.
       Signing out removes it. When you sign out, a second cookie notes
       that you left, so nobody is signed back in if you had no signal. It
-      doesn&apos;t say who you are. It goes once our server has removed the
+      doesn&rsquo;t say who you are. It goes once our server has removed the
       first one, when someone signs in again, or after 31 days.
     </li>
   );
