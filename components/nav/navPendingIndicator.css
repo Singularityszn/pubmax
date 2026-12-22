@@ -7,7 +7,7 @@
 
 .navPendingIndicator {
   position: absolute;
-  inset-inline: 10px;
+  inset-inline: var(--nav-pending-inset, 10px);
   bottom: 3px;
   height: 3px;
   border-radius: var(--radius-pill);

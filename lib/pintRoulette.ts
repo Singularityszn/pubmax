@@ -112,6 +112,8 @@ export type PintRoulettePick = {
   id: string;
   name: string;
   borough: string;
+  lat: number;
+  lng: number;
   priceGbp: number;
   /** Publisher of the exact row the price came from. */
   publisher: string;
@@ -216,6 +218,8 @@ export function spinPintRoulette(
     id: chosen.point.id,
     name: chosen.point.name,
     borough: chosen.point.borough,
+    lat: chosen.point.lat,
+    lng: chosen.point.lng,
     priceGbp: chosen.priceGbp,
     publisher: chosen.publisher,
     observedAt: chosen.observedAt,

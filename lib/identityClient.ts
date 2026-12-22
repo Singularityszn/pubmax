@@ -19,7 +19,7 @@ import {
 } from "@/lib/currentIdentityRead";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
-import { planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { planActionDefersHandleClaim, safePlanActionReturnTo } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
@@ -189,6 +189,7 @@ export async function handleClaimRouteAfterSignIn(
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)
       ?? safePlanComposerReturnTo(destination)
+      ?? safePlanActionReturnTo(destination)
       ?? safePlanShortlistVoteReturnTo(destination)
       ?? safePlanInviteRsvpReturnTo(destination);
   } catch {

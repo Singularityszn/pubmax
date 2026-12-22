@@ -83,9 +83,9 @@
 .mapKeyClusterSample {
   display: grid;
   place-items: center;
-  /* Sized from its own figure, so "£4.00" stays inside at any text size. */
-  width: 3.75em;
-  height: 3.75em;
+  /* In em, so the ring keeps its room round the figure at large text. */
+  width: 4em;
+  height: 4em;
   /* The neutral disc the map draws: paper, a hairline ring that carries no
      band, and an ink casing. Only a price figure in it wears a band. */
   border: 3px solid var(--line);

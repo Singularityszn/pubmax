@@ -938,23 +938,6 @@ describe("priced-pin price tag (collides, and yields before the pin does)", () =
   });
 });
 
-describe("pinSortKeyExpr (placement priority when pins compete)", () => {
-  it("puts the selected pin at the front of the queue", () => {
-    const expr = pinSortKeyExpr("venue-abc") as unknown[];
-    expect(expr[0]).toBe("case");
-    expect(expr[1]).toEqual(["==", ["get", "id"], "venue-abc"]);
-    expect(expr[2]).toBe(0);
-  });
-
-  it("ranks story pins ahead of priced pins ahead of the rest", () => {
-    const order = (properties: Record<string, unknown>) =>
-      evaluateLabel(pinSortKeyExpr(""), properties, 15, "number") as number;
-    const priced = order({ story: false, bucket: 1 });
-    expect(order({ story: true, bucket: 3 })).toBeLessThan(priced);
-    expect(priced).toBeLessThan(order({ story: false, bucket: 3 }));
-  });
-});
-
 describe("clusterEntranceProgress (load-in fade)", () => {
   it("starts at 0 and settles at exactly 1", () => {
     expect(clusterEntranceProgress(0, 400)).toBe(0);

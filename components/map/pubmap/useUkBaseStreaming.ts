@@ -17,10 +17,13 @@ import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { basePubPint, basePubsWithLoggedPints } from "@/lib/loggedPints";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
 import { useBasePricePresence } from "./useBasePricePresence";
+import { useLoggedBasePints } from "./useLoggedBasePints";
 import type { VenueSignal } from "@/lib/venueSignal";
 
 // Streams the UK base layer (lib/ukBasePubs.ts) into the map's `uk-base`
@@ -55,6 +58,8 @@ type Options = {
   applyToMap: (key: string, fn: (map: maplibregl.Map) => void) => void;
   /** Reseeded by buildScene after a theme setStyle wipes every source. */
   ukBaseDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
+  /** Runs after `ukBaseDataRef` changes, so the key can name the bands it holds. */
+  onDataChange?: () => void;
   /** The count bubbles below the gate, reseeded the same way. */
   ukBaseOverviewDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
   drawableVenueIds: ReadonlySet<string>;
@@ -65,6 +70,8 @@ type Options = {
   drinkCategory?: string | null;
   favoritePint?: string | null;
   maxListedPrice?: number | null;
+  /** The reader's venue kind switches. Null while every kind is on. */
+  kindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map, and THIS layer
    * carries it. Most Wetherspoon pubs in the country are base pins rather than
@@ -103,13 +110,20 @@ type Options = {
   onRestorePub?: (pub: UkBasePub, requestedId: string) => void;
   /** Fail closed: id not in the pack, or the pack could not be read. */
   onRestoreFailed?: (reason: UkBaseRestoreFailure, requestedId: string) => void;
+  /** The latest `searchable`, for a tap that names a pub by its id. */
+  searchableRef?: React.MutableRefObject<UkBasePub[]>;
+  onSearchableChange?: (pubs: UkBasePub[]) => void;
+  onStatusChange?: (status: UkBaseStreamStatus) => void;
 };
 
 /** Current UK base read state and pubs held by the padded map source. */
 export type UkBaseStreamState = {
   status: UkBaseStreamStatus;
   count: number;
+  /** What the map draws. */
   pubs: UkBasePub[];
+  /** What a name can find: `pubs` and the places that the kind switches hide. */
+  searchable: UkBasePub[];
 };
 type PublishedUkBaseStreamState = UkBaseStreamState & { scopeKey: string; visibleIds?: ReadonlySet<string> };
 export type UkBaseStreamMode = { scopeKey: string; suspended: boolean };
@@ -128,11 +142,13 @@ const LOADING_UK_BASE_STREAM_STATE: UkBaseStreamState = {
   status: "loading",
   count: 0,
   pubs: [],
+  searchable: [],
 };
 const SUSPENDED_UK_BASE_STREAM_STATE: UkBaseStreamState = {
   status: "suspended",
   count: 0,
   pubs: [],
+  searchable: [],
 };
 
 export function visibleUkBaseStreamState(
@@ -146,6 +162,7 @@ export function visibleUkBaseStreamState(
     status: published.status,
     count: published.count,
     pubs: published.pubs,
+    searchable: published.searchable,
   };
 }
 
@@ -251,6 +268,7 @@ export function useUkBaseStreaming({
   mapReady,
   applyToMap,
   ukBaseDataRef,
+  onDataChange,
   ukBaseOverviewDataRef,
   drawableVenueIds,
   provisionalVenueIds = null,
@@ -259,6 +277,7 @@ export function useUkBaseStreaming({
   drinkCategory = null,
   favoritePint = null,
   maxListedPrice = null,
+  kindFilter = null,
   spoonsValue = null,
   suspended = false,
   held = false,
@@ -267,8 +286,12 @@ export function useUkBaseStreaming({
   restoreHint = null,
   onRestorePub,
   onRestoreFailed,
+  searchableRef,
+  onSearchableChange,
+  onStatusChange,
 }: Options): UkBaseStreamState {
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
+  const loggedPints = useLoggedBasePints(showListedPints && !held && !suspended, venueSignals);
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
   const onRestorePubRef = useRef(onRestorePub);
@@ -280,7 +303,7 @@ export function useUkBaseStreaming({
     onRestoreFailedRef.current = onRestoreFailed;
   }, [onRestoreFailed]);
   const [published, setPublished] = useState<PublishedUkBaseStreamState>(
-    () => ({ scopeKey, status: "loading", count: 0, pubs: [] }),
+    () => ({ scopeKey, status: "loading", count: 0, pubs: [], searchable: [] }),
   );
   const publishedModeRef = useRef({ scopeKey, suspended });
   const estimateEvidence = useMemo(() => {
@@ -288,7 +311,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || basePubPint(pub) || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         // No signal and no provisional report is the same evidence as an empty pub sheet.
         const signal = venueSignals?.get(pub.id);
@@ -303,10 +326,11 @@ export function useUkBaseStreaming({
     if (published.scopeKey !== scopeKey || suspended) return;
     const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null);
     ukBaseDataRef.current = data;
+    onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, estimatePresence, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
@@ -314,17 +338,20 @@ export function useUkBaseStreaming({
     dataRef: ukBaseOverviewDataRef,
     minZoom: UK_BASE_MIN_ZOOM,
     held,
-    suspended,
+    suspended: suspended || kindFilter?.hidesOverview === true,
   });
 
   const publish = useCallback(
     (nextPubs: UkBasePub[], status: UkBaseStreamStatus) => {
-      const drawablePubs = ukBasePubsForDrawableVenues(
-        nextPubs,
+      const searchable = ukBasePubsForDrawableVenues(
+        basePubsWithLoggedPints(nextPubs, loggedPints),
         drawableVenueIds,
         maxListedPrice,
         showListedPints,
       );
+      const drawablePubs = kindFilter
+        ? searchable.filter((pub) => pub.id === kindFilter.openedId || !kindFilter.hides(pub))
+        : searchable;
       const data =
         drawablePubs.length > 0
           ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue)
@@ -339,6 +366,7 @@ export function useUkBaseStreaming({
         }
       }
       ukBaseDataRef.current = data;
+      onDataChange?.();
       setPublished({
         scopeKey,
         status,
@@ -348,18 +376,22 @@ export function useUkBaseStreaming({
         // rendered canvas, so stale AABB membership never reaches the DOM list
         // or provisional-mark reader while the next shard fetch is debounced.
         pubs: drawablePubs,
+        searchable,
         visibleIds,
       });
       applyToMap("uk-base:data", (map) => {
         writeSourceData(map, "uk-base", data);
       });
-      return drawablePubs;
+      return searchable;
     },
     [
       applyToMap,
       drawableVenueIds,
+      kindFilter,
+      loggedPints,
       mapRef,
       maxListedPrice,
+      onDataChange,
       provisionalVenueIds,
       scopeKey,
       showListedPints,
@@ -465,10 +497,10 @@ export function useUkBaseStreaming({
               requestedMode,
             )
           ) return;
-          const drawablePubs = publish(read.pubs, read.status);
+          const searchable = publish(read.pubs, read.status);
           const wanted = restoreIdRef.current;
           if (!wanted) return;
-          const hit = drawablePubs.find((pub) => pub.id === wanted);
+          const hit = searchable.find((pub) => pub.id === wanted);
           if (!hit) return;
           restoreIdRef.current = null;
           onRestorePubRef.current?.(hit, wanted);
@@ -496,9 +528,19 @@ export function useUkBaseStreaming({
 
   // Suspension answers zero the moment it is set, ahead of the debounce that
   // empties the source, so the list beside the map never outlives the pins.
-  return useMemo(() => {
+  const answer = useMemo(() => {
     const state = visibleUkBaseStreamState(published, scopeKey, suspended);
     if (!showEstimates || !estimatePresence.size) return state;
-    return { ...state, pubs: ukBasePubsWithEstimateLabels(state.pubs, provisionalVenueIds, spoonsValue, estimatePresence) };
-  }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
+    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, spoonsValue, estimatePresence);
+    const pubs = labelled(state.pubs);
+    return { ...state, pubs, searchable: state.searchable === state.pubs ? pubs : labelled(state.searchable) };
+  }, [published, scopeKey, suspended, showEstimates, estimatePresence, spoonsValue]);
+  useEffect(() => {
+    if (searchableRef) searchableRef.current = answer.searchable;
+    onSearchableChange?.(answer.searchable);
+  }, [answer.searchable, onSearchableChange, searchableRef]);
+  useEffect(() => {
+    onStatusChange?.(answer.status);
+  }, [answer.status, onStatusChange]);
+  return answer;
 }

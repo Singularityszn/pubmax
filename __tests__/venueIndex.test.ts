@@ -348,6 +348,16 @@ describe("lookupCanonicalVenue", () => {
     expect(lookup?.get("venue-pint")?.slimVenue.fairPint).toEqual([520, "https://example.com/menu", "2026-11-01"]);
   });
 
+  it("says which unpriced pubs have no recorded pint, so an account's report can take the estimate's place", async () => {
+    const row = (id: string) => ({ id, name: id, borough: "Birmingham", lat: 52.48, lng: -1.9, cheapestPrice: null });
+    vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify({
+      rows: [row("venue-bir-none"), row("venue-bir-held")], bundlePricesChecked: true, recordedPintVenueIds: ["venue-bir-held"],
+    }));
+    const index = await readCityVenueIndex({ id: "test-bir", slimVenuesPath: "/data/test-bir/venues_slim.json" });
+    expect(index?.get("venue-bir-none")?.slimVenue.hasRecordedPrice).toBe(false);
+    expect(index?.get("venue-bir-held")?.slimVenue.hasRecordedPrice).toBe(true);
+  });
+
   it("keeps base lookup available when OSM enrichment is unavailable", async () => {
     const realRead = fs.readFile.bind(fs);
     let failManchesterOsm = true;

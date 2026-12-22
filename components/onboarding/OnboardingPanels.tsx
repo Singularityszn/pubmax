@@ -237,7 +237,7 @@ export function ResultPanel({
               <strong>{card.name}</strong>
               <span>{[card.borough, walkLabel(card)].filter(Boolean).join(", ")}</span>
 
-              <PintPriceBadge priceGbp={card.cheapestPrice} venueId={card.id} />
+              <PintPriceBadge priceGbp={card.cheapestPrice} venueId={card.id} place={card} />
             </li>
           ))}
         </ul>

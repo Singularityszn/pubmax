@@ -16,8 +16,8 @@ beforeEach(() => { auth.identityResolved = true; auth.user = { id: "owner-one" }
 
 type MissionProps = { cards: readonly NearMeCard[]; enabled: boolean };
 type MissionModule = { default: ComponentType<MissionProps> };
-const cards = [{ id: "pub-one", name: "The First Pub", borough: "Camden", cheapestPrice: 5 }] as const satisfies readonly NearMeCard[];
-const laterCards = [{ id: "pub-two", name: "The Second Pub", borough: "Westminster", cheapestPrice: 6 }] as const satisfies readonly NearMeCard[];
+const cards = [{ id: "pub-one", name: "The First Pub", borough: "Camden", lat: 51.52, lng: -0.13, cheapestPrice: 5 }] as const satisfies readonly NearMeCard[];
+const laterCards = [{ id: "pub-two", name: "The Second Pub", borough: "Westminster", lat: 51.52, lng: -0.13, cheapestPrice: 6 }] as const satisfies readonly NearMeCard[];
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 

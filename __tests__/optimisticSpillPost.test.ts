@@ -16,6 +16,7 @@ import {
   type StoredOptimisticSpill,
 } from "@/lib/optimisticSpillPost";
 import type { PintDropDTO } from "@/lib/feed";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 function serverDrop(overrides: Partial<PintDropDTO> = {}): PintDropDTO {
   return {
@@ -214,7 +215,7 @@ describe("optimistic Spill posting", () => {
   });
 
   it("rebuilds multipart retry data from the stored payload and local blob previews", async () => {
-    const preview = createOptimisticSpillPhotoPreview(new Blob(["photo"], { type: "image/png" }));
+    const preview = createOptimisticSpillPhotoPreview(new Blob([jpegFile("a.jpg"), "photo"], { type: "image/jpeg" }));
     try {
       const payload = buildOptimisticSpillRetryPayload({
         clientRequestId: "client-1",
@@ -243,7 +244,7 @@ describe("optimistic Spill posting", () => {
       expect(form.get("visibility")).toBe("public");
       expect(form.getAll("vibe_tags")).toEqual(["proper", "riverside"]);
       expect(form.get("pint_photo")).toBeInstanceOf(Blob);
-      expect(await (form.get("pint_photo") as Blob).text()).toBe("photo");
+      expect(await (form.get("pint_photo") as Blob).text()).toContain("photo");
     } finally {
       revokeOptimisticSpillPhotoPreview(preview);
     }
@@ -448,7 +449,7 @@ describe("optimistic Spill posting", () => {
       ["venuePhotoUrl", "venue_photo"],
       ["receiptPhotoUrl", "receipt_photo"],
     ] as const)("keeps a live %s through storage and refuses it after release", async (slot, field) => {
-      const preview = createOptimisticSpillPhotoPreview(new Blob(["attached evidence"], { type: "image/jpeg" }));
+      const preview = createOptimisticSpillPhotoPreview(new Blob([jpegFile("a.jpg"), "attached evidence"], { type: "image/jpeg" }));
       const withPhoto = { ...halfWithNoPhotos, [slot]: preview };
       const storage = memoryStorage();
       try {
@@ -462,7 +463,7 @@ describe("optimistic Spill posting", () => {
         const form = await buildOptimisticSpillRetryFormData(readOptimisticSpills(storage)[0]!.retry!);
         expect(form.get("measure")).toBe("half");
         expect(form.get("priceGbp")).toBe("3.40");
-        expect(await (form.get(field) as Blob).text()).toBe("attached evidence");
+        expect(await (form.get(field) as Blob).text()).toContain("attached evidence");
 
         revokeOptimisticSpillPhotoPreview(preview);
         await expect(

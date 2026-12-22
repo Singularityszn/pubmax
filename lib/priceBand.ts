@@ -36,6 +36,7 @@
 // figure that MAY be painted is painted.
 
 import { formatGbp } from "@/lib/formatGbp";
+import { CITY_BOUNDS, cityForPoint } from "@/lib/cityBounds.mjs";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
 
@@ -58,8 +59,18 @@ export type PriceBandThresholds = Readonly<{
  */
 export const MIN_PRICE_BAND_SAMPLE = 30;
 
-/** Where a figure is being read. Absent or unknown means the whole dataset. */
-export type PriceBandArea = Readonly<{ city?: string | null }> | null | undefined;
+/**
+ * Where a figure is being read. Absent, or a place outside every city, means the
+ * whole dataset. `unplaced` is a pub that could stand anywhere: it wears no band.
+ */
+export type PriceBandArea = Readonly<{ city?: string | null; unplaced?: true }> | null | undefined;
+
+/** Where a pub stands, in the shape of either pub record. */
+export type PriceBandPlace =
+  | Readonly<{ lat?: number | null; lng?: number | null }>
+  | Readonly<{ latitude: number; longitude: number }>
+  | null
+  | undefined;
 
 export type PriceBandBasis = Readonly<{
   thresholds: PriceBandThresholds;
@@ -120,22 +131,52 @@ export function priceBandThresholdsFrom(
   };
 }
 
+/** The area of a place: the city whose map box holds it, or no city. The map's key asks this for the view. */
+export function priceBandAreaAt(lat: number, lng: number): PriceBandArea {
+  return { city: cityForPoint(lat, lng) };
+}
+
 /**
- * The area a venue's figure is read in: its city, from the id prefix every
- * city pack stamps (lib/cityVenueIds.ts). A curated London id carries no prefix
- * and answers "london".
- *
- * A NATIONAL BASE PUB NAMES NO CITY (review finding F-21). `venue-uk-…` ids
- * carry no three-letter prefix, so the old `?? "london"` fallback labelled every
- * unpriced pub in the country a London one, and `priceBandNote` then told a
- * reader in Newcastle their pint sat in "the cheapest third of 952 priced pubs"
- * in London. It answers null instead, which reads the whole dataset's row and
- * says so in the note.
+ * The area at the middle of a view, and the other areas in the view whose
+ * limits differ from it. The key prints the first and names the second, so a
+ * pin across a city's edge never contradicts it in silence.
  */
-export function priceBandAreaForVenue(venueId: string | null | undefined): PriceBandArea {
+export function priceBandAreasInView(
+  [lng, lat]: readonly [number, number],
+  view: Readonly<{ west: number; south: number; east: number; north: number }> | null,
+): [area: PriceBandArea, others: readonly PriceBandArea[]] {
+  const area = priceBandAreaAt(lat, lng);
+  if (!view) return [area, []];
+  const boxes = Object.entries(CITY_BOUNDS);
+  const insideOneCity = boxes.some(([, box]) =>
+    view.south >= box.latMin && view.north <= box.latMax && view.west >= box.lonMin && view.east <= box.lonMax);
+  const cities = boxes
+    .filter(([, box]) =>
+      view.south <= box.latMax && view.north >= box.latMin && view.west <= box.lonMax && view.east >= box.lonMin)
+    .map(([city]) => ({ city }));
+  const own = priceBandThresholdsFor(area);
+  const others = [...(insideOneCity ? [] : [{ city: null }]), ...cities].filter((other) => {
+    const limits = priceBandThresholdsFor(other);
+    return limits.cheapMaxGbp !== own.cheapMaxGbp || limits.averageMaxGbp !== own.averageMaxGbp;
+  });
+  return [area, others];
+}
+
+/**
+ * The area a venue's figure is read in. ONE PLACE HAS ONE SET OF LIMITS, so two
+ * pubs in one street at one price wear one colour.
+ *
+ * A curated venue names its city in its id (lib/cityVenueIds.ts), and a curated
+ * London id carries no prefix. A pub of the UK layer (`venue-uk-…`) names no
+ * city, so its place answers: the city whose map box holds it, else the whole
+ * dataset. Without its place it is `unplaced` and wears no colour, because a
+ * colour cut at the wrong limits would disagree with its own pin.
+ */
+export function priceBandAreaForVenue(venueId: string | null | undefined, place?: PriceBandPlace): PriceBandArea {
   if (!venueId) return null;
-  if (isNationalBaseVenueId(venueId)) return { city: null };
-  return { city: cityIdFromVenueId(venueId) ?? "london" };
+  if (!isNationalBaseVenueId(venueId)) return { city: cityIdFromVenueId(venueId) ?? "london" };
+  const [lat, lng] = !place ? [] : "latitude" in place ? [place.latitude, place.longitude] : [place.lat, place.lng];
+  return typeof lat === "number" && typeof lng === "number" ? priceBandAreaAt(lat, lng) : { unplaced: true };
 }
 
 /** The thresholds an area reads, and whether they are its own. */
@@ -163,6 +204,7 @@ export function priceBand(
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) {
     return null;
   }
+  if (area?.unplaced) return null;
   const { cheapMaxGbp, averageMaxGbp } = priceBandThresholdsFor(area);
   if (priceGbp <= cheapMaxGbp) return "cheap";
   if (priceGbp <= averageMaxGbp) return "average";

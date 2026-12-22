@@ -1,12 +1,13 @@
 "use client";
 
+import { startTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { samePathWithQuery } from "@/lib/appLink";
 import type { NearArea } from "@/lib/nearAreas.server";
 import { CENTRAL_PATCH, NIGHT_PATCHES } from "@/lib/nightPatches";
 
-export default function NearAreaPicker({ areas, value }: { areas: NearArea[]; value: string }) {
+export default function NearAreaPicker({ areas, value, onChoose }: { areas: NearArea[]; value: string; onChoose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   return (
@@ -18,7 +19,11 @@ export default function NearAreaPicker({ areas, value }: { areas: NearArea[]; va
         params.delete("locate");
         params.set("mode", "pint");
         params.set("patch", event.target.value);
-        router.push<string>(samePathWithQuery(pathname, params.toString()), { scroll: false });
+        // One transition, so the page does not answer for the old address in between.
+        startTransition(() => {
+          onChoose();
+          router.push<string>(samePathWithQuery(pathname, params.toString()), { scroll: false });
+        });
       }}>
         <option disabled value="">Choose an area</option>
         <optgroup label="London">

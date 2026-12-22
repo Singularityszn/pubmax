@@ -61,8 +61,8 @@ function pintBandFor(
   mapVenue: Venue | undefined,
   hoverDetail: Venue | null | undefined,
 ): PriceBand | null {
-  const venueId = hoverDetail?.id ?? mapVenue?.id;
-  return priceBand(price, priceBandAreaForVenue(venueId));
+  const venue = hoverDetail ?? mapVenue;
+  return priceBand(price, priceBandAreaForVenue(venue?.id, venue));
 }
 
 /** The class the hover card's figure wears, or nothing for an unbanded one. */

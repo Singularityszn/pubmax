@@ -978,49 +978,6 @@ html[data-legacy="1"] .spillPreviewNote {
   }
 }
 
-/* THE BILL'S OWN ROW (captain 7 Sept 2026), directly under the price on every
-   viewport. The pour and the bill are different jobs: one is the night, the
-   other is the evidence a reader has to be able to check. */
-.spillReceiptStep {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-/* The bill, once it is in: a small square beside its own name, not a wide
-   crop. A bill is a tall strip of paper, so a full-width thumbnail is mostly
-   the table it was photographed on, and everything the drinker still has to
-   reach sits below it. */
-.spillReceiptReady {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-}
-
-.spillReceiptReady img {
-  display: block;
-  width: 56px;
-  height: 56px;
-  border-radius: calc(var(--radius-sm) - 2px);
-  object-fit: cover;
-}
-
-/* Ink, not --brass. The coral edge already marks the step as answered, and
-   coral text on its own 12% wash reads at about 2.8:1, under the 4.5:1 a
-   sentence this size needs. */
-.spillReceiptReadyName {
-  flex: 1;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.spillReceiptRetake,
 .spillStarClear {
   display: inline-flex;
   align-items: center;
@@ -1037,14 +994,12 @@ html[data-legacy="1"] .spillPreviewNote {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .spillReceiptRetake:hover,
   .spillStarClear:hover {
     border-color: var(--hairline-strong);
     color: var(--ink);
   }
 }
 
-.spillReceiptRetake:focus-visible,
 .spillStarClear:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 1px;

@@ -4,6 +4,7 @@ import {
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
 import type { DrinkCategory } from "@/lib/drinks";
+import { attachPhotos } from "@/lib/attachPhotos";
 import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import type {
   CommunityVenueSignalKey,
@@ -32,7 +33,7 @@ type CommunityContributionPayload =
       signalValue: CommunityVenueSignalValue;
     }>;
 
-export function postCommunityContribution(
+export async function postCommunityContribution(
   auth: AccountAuthSnapshot,
   payload: CommunityContributionPayload,
   options?: Readonly<{ pintPhoto?: File | null; receiptPhoto?: File | null }>,
@@ -56,8 +57,7 @@ export function postCommunityContribution(
       if (payload.measureLabel) form.set("measureLabel", payload.measureLabel);
       if (payload.drinkSubtype) form.set("drinkSubtype", payload.drinkSubtype);
     }
-    if (options.pintPhoto) form.set("pint_photo", options.pintPhoto);
-    if (options.receiptPhoto) form.set("receipt_photo", options.receiptPhoto);
+    await attachPhotos(form, { pint_photo: options.pintPhoto, receipt_photo: options.receiptPhoto });
     return accountBoundFetch(
       auth,
       "/api/price-submit",

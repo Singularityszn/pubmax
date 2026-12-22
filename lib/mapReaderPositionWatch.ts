@@ -23,7 +23,7 @@ export function attachMapReaderPositionWatch(
     return () => {};
   }
 
-  let watchId: number | null = null;
+  let endWatch: (() => void) | null = null;
   let permissionStatus: PermissionStatus | null = null;
   // The permissions query is a promise, so a reader who navigates away before
   // it answers used to get a watch nobody could clear and a listener firing
@@ -32,10 +32,8 @@ export function attachMapReaderPositionWatch(
   let detached = false;
 
   const stopWatch = () => {
-    if (watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-    }
+    endWatch?.();
+    endWatch = null;
   };
 
   const onPosition = (fix: GeolocationPosition) => {
@@ -54,8 +52,8 @@ export function attachMapReaderPositionWatch(
   };
 
   const startWatch = () => {
-    if (detached || watchId !== null) return;
-    watchId = watchCurrentPosition(
+    if (detached || endWatch !== null) return;
+    endWatch = watchCurrentPosition(
       onPosition,
       onWatchError,
       MAP_READER_POSITION_WATCH_OPTIONS,

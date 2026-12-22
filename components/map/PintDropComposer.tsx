@@ -123,7 +123,7 @@ function AccountPintDropComposer({
     receiptPhoto,
     pintInputRef,
     venueInputRef,
-    receiptInputRef,
+    setDropMsg,
     pickPhoto,
     removePhoto,
     resetComposer,
@@ -328,9 +328,9 @@ function AccountPintDropComposer({
       {canAttachPhotos && isPricedWrite(dropForm.price) ? (
         <SpillReceiptStep
           receiptPhoto={receiptPhoto}
-          receiptInputRef={receiptInputRef}
           pickPhoto={pickPhoto}
           removePhoto={removePhoto}
+          setDropMsg={setDropMsg}
         />
       ) : null}
 

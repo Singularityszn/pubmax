@@ -36,3 +36,16 @@ export function drinkListOptionsFor(
 export function hasDrinkListPrice(price: DrinkListPrice | null | undefined, hasDrinkLens: boolean): boolean {
   return price?.rankGbp != null || (!hasDrinkLens && price?.figure != null && !price.observed && !price.anchor && price.bandGbp != null);
 }
+
+type BasePubPriceRow = {
+  rankGbp?: number | null;
+  pub: { estimate?: { priceGbp: number }; mapEstimateLabel?: string };
+};
+
+/** The UK layer's pubs in a capped pint list: the figure on the pin, a pint price or an estimate, fits the cap. */
+export function basePubsWithinPintCap<Row extends BasePubPriceRow>(rows: readonly Row[], maxPintPence: number): Row[] {
+  return rows.filter(({ rankGbp, pub }) => {
+    const figure = rankGbp ?? (pub.mapEstimateLabel ? pub.estimate?.priceGbp : null);
+    return figure != null && Math.round(figure * 100) <= maxPintPence;
+  });
+}

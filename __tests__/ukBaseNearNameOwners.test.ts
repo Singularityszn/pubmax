@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { NEAR_NAME_OWNER_RADIUS_M, nearNameOwnerIndex } from "@/lib/outerLondonOwnership.mjs";
+import { NEAR_NAME_OWNER_RADIUS_M, nearNameOwnerIndex, outerLondonOwnerForPub } from "@/lib/outerLondonOwnership.mjs";
 import { mergeOsmTwins } from "@/scripts/lib/ukBaseOsmTwins.mjs";
 
 const ROOT = process.cwd();
@@ -89,6 +89,14 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(nearNameOwnerIndex([{ ...venue, id: "venue-other" }])(pub)).toBe("venue-other");
   });
 
+  it("keeps the second Simmons in Soho apart from the renamed Greek Street bar", () => {
+    const venues = [{ id: "venue-1tftr0s", name: "Simmons", lat: 51.5146, lng: -0.131176 }];
+    const manette = { osmId: "way/279088487", name: "Simmons Bar", address: "17, Manette Street, London, W1D 4AS", lat: 51.51493, lng: -0.13028 };
+    const greek = { osmId: "way/279088481", name: "Simmons", address: "7, Greek Street, London, W1D 4DF", lat: 51.51461, lng: -0.13106 };
+    expect(outerLondonOwnerForPub(manette, venues)).toBeNull();
+    expect(outerLondonOwnerForPub(greek, venues)).toBe("venue-1tftr0s");
+  });
+
   it("goes to the nearest of two venues it could be", () => {
     const venues = [
       ...curated("Rose & Crown", 51.5 + 20 * METRE, "venue-far"),
@@ -101,6 +109,8 @@ describe("a base pub whose curated twin spells its name another way", () => {
     // Group B of Singularityszn/pubmax#2218: OSM ref -> the curated venue it is.
     const pairs: Record<string, string> = {
       n27245287: "venue-i4w5zs",
+      w223966958: "venue-z09pc0",
+      w279088481: "venue-1tftr0s",
       w685890788: "venue-19x32b4",
       w227887265: "venue-18a72vf",
       w659258969: "venue-1jybl1w",

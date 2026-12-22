@@ -19,6 +19,7 @@ import { shouldFitQueryVenuesOnArrival } from "@/lib/mapArrival";
 import { openingCameraSettled } from "@/lib/mapCameraFocus";
 import { dismissMapFirstVisitArrivalOnMapUse } from "@/lib/mapFirstVisitArrival";
 import { withCityCameraAttitude } from "@/lib/mobileShell";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import type { LiveMapModel } from "./useLiveMap";
 import type { ComponentProps } from "react";
 
@@ -128,7 +129,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     selectedVenueRequestToken, closeVenueRequestToken,
   } = model.session;
   const {
-    filters, savedOnly, savedIds, spoonsValueLane, experienceLens, setMapViewport, areaFocus, setAreaFocus, poiHidden,
+    filters, savedOnly, savedIds, spoonsValueLane, experienceLens, mapViewport, setMapViewport, areaFocus, setAreaFocus, poiHidden,
     setPoiHidden, nearbyRequestToken, activeBandId, setActiveBandId, favoritePint, nearbyLoading,
     userLocation, readerPosition, mapListOpen, setBasemapProvider, handleRenderedMapStateChange,
     loadNoAlcoholPriceIndex, loadDrinkCategoryIndex, mapDrinkLensCategory, coffeePilotLensOn, coffeePilot,
@@ -141,7 +142,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.viewport;
   const {
     venueSignals, provisionalVenueIds, effectiveMapFilters, kindVisibleMapVenues, priceBanded,
-    canvasVenues, nearbyMapResultForView, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
+    canvasVenues, baseKindFilter, nearbyMapResultForView, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
     renderedBasePubs, setRenderedBasePubs, setUkBaseStatus, setResidentUkBasePubs,
   } = model.pins;
 
@@ -155,6 +156,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     savedIds: savedOnly ? savedIds : null,
     pubs: renderedBasePubs,
     maxPrice: maxBasePrice,
+    hides: baseKindFilter?.hides,
     onSelect: app.controls.onUkBasePubClick,
   } : undefined;
 
@@ -234,6 +236,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         priceStandings={pinPriceStandings}
         ukBaseSuspended={baseSuspended}
         maxUkBasePrice={maxBasePrice}
+        ukBaseKindFilter={baseKindFilter}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
         lensIndexStatus={drinkIndexStatus}
@@ -265,6 +268,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         poiHidden={poiHidden}
         onPoiHiddenChange={setPoiHidden}
         hideLayersControl={mobileViewport}
+        showConditions={londonWeatherCovers(mapViewport.center[1], mapViewport.center[0])}
         onCameraResetChange={handleCameraResetChange}
         venueDataFailed={venueIndexFailed}
         onReloadVenueData={reloadVenueIndex}

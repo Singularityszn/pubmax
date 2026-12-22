@@ -1,6 +1,8 @@
+import { holdGuestPlanForLink, keepTabPlanForSignIn, notePlanLinkOpened } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { AUTH_ACTIVE_ATTEMPT_KEY, AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
 
 export type { AuthFragmentStorage } from "@/lib/authFragmentStorage";
@@ -33,17 +35,18 @@ export function safeAuthNext(raw: string | null | undefined, origin: string): st
   }
 }
 
-const AUTH_ACTIVE_ATTEMPT_KEY = "pubmax_auth_active_attempt";
 const AUTH_TAB_ATTEMPT_KEY = "pubmax_auth_tab_attempt";
 const AUTH_RETURN_FRAGMENT_PREFIX = "pubmax_auth_return_fragment:";
 const AUTH_ATTEMPT_LOCK_NAME = "pubmax-auth-attempt";
-const AUTH_ATTEMPT_TTL_MS = 60 * 60 * 1000;
 const AUTH_ATTEMPT_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export const AUTH_CALLBACK_MARKER = "_authCallback";
 const AUTH_ACCOUNT_BANNED_PARAM = "authBanned";
 export const AUTH_ATTEMPT_PARAM = "_authAttempt";
 export const REFERRAL_SIGNUP_PROOF_PARAM = "_referralSignupProof";
+const AUTH_RETURN_PARAMS: readonly string[] = [
+  "code", AUTH_CALLBACK_MARKER, AUTH_ATTEMPT_PARAM, REFERRAL_SIGNUP_PROOF_PARAM, "authError", AUTH_ACCOUNT_BANNED_PARAM,
+];
 export const AUTH_ATTEMPT_IN_PROGRESS_MESSAGE =
   "A sign-in is already in progress in this browser. Finish that attempt before starting another.";
 export const AUTH_STORAGE_UNAVAILABLE_MESSAGE =
@@ -60,7 +63,7 @@ type StoredAttemptRef = {
 
 type StoredActiveAttempt = StoredAttemptRef & {
   callbackClaimed: boolean;
-  priceDraft?: string;
+  priceDraft?: string; address?: string;
 };
 
 type StoredTabAttempt = StoredAttemptRef;
@@ -76,6 +79,8 @@ type AuthLockManager = Pick<LockManager, "request">;
 
 export type AuthAttemptOptions = {
   priceDraft?: string;
+  /** A hash of the address that the link is sent to. */
+  address?: string;
   /** Browser-wide attempt claim. This must be localStorage in production. */
   persistentStorage?: AuthFragmentStorage | null;
   /** Initiating-tab ownership marker. This must be sessionStorage. */
@@ -233,6 +238,18 @@ export function isAuthAttemptId(raw: unknown): raw is string {
   return typeof raw === "string" && AUTH_ATTEMPT_ID_PATTERN.test(raw);
 }
 
+function dropAuthReturnParams(params: URLSearchParams): void {
+  for (const name of AUTH_RETURN_PARAMS) params.delete(name);
+}
+
+/** The search of a page that a sign-in returns to. A redirect on these keys
+ *  would lose the token fragment before the browser reads it. Without the
+ *  marker, every key stays. */
+export function withoutAuthReturnParams<T>(search: Record<string, T>): Record<string, T> {
+  if (search[AUTH_CALLBACK_MARKER] !== "1") return search;
+  return Object.fromEntries(Object.entries(search).filter(([name]) => !AUTH_RETURN_PARAMS.includes(name)));
+}
+
 function authDestination(currentUrl: string, requestedNext?: string): URL | null {
   try {
     const current = new URL(currentUrl);
@@ -241,12 +258,7 @@ function authDestination(currentUrl: string, requestedNext?: string): URL | null
       current.searchParams.get(AUTH_CALLBACK_MARKER) === "1" ||
       current.searchParams.get("authError") === "1"
     ) {
-      current.searchParams.delete("code");
-      current.searchParams.delete(AUTH_CALLBACK_MARKER);
-      current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-      current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-      current.searchParams.delete("authError");
-      current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+      dropAuthReturnParams(current.searchParams);
     }
     // A leftover token/error fragment is a one-time credential, never a
     // destination. Stripping it here keeps it out of the stored return
@@ -283,7 +295,7 @@ function readActiveAttempt(storage: AuthFragmentStorage): StoredActiveAttempt | 
   try {
     const record = JSON.parse(raw ?? "null") as Partial<StoredActiveAttempt> | null;
     return { ...attempt, callbackClaimed: record?.callbackClaimed === true,
-      ...(typeof record?.priceDraft === "string" && { priceDraft: record.priceDraft }) };
+      ...(typeof record?.priceDraft === "string" && { priceDraft: record.priceDraft }), ...(typeof record?.address === "string" && { address: record.address }) };
   } catch {
     return null;
   }
@@ -411,7 +423,7 @@ export function beginAuthAttempt(
       id,
       expiresAt,
       callbackClaimed: false,
-      ...(options.priceDraft && { priceDraft: options.priceDraft }),
+      ...(options.priceDraft && { priceDraft: options.priceDraft }), ...(options.address && { address: options.address }),
     } satisfies StoredActiveAttempt);
     const storedTabAttempt = JSON.stringify({ id, expiresAt } satisfies StoredTabAttempt);
     const mutations: StorageMutation[] = [
@@ -456,6 +468,9 @@ export function beginAuthAttempt(
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
+    noteTabAttempt(tabStorage, id, expiresAt, options.address);
+    keepTabPlanForSignIn(persistentStorage, tabStorage);
+    holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt, options.address);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
@@ -569,12 +584,7 @@ export function cancelAuthAttempt(
 function cleanAuthCallbackUrl(currentUrl: string): string | null {
   try {
     const current = new URL(currentUrl);
-    current.searchParams.delete("code");
-    current.searchParams.delete(AUTH_CALLBACK_MARKER);
-    current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-    current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-    current.searchParams.delete("authError");
-    current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+    dropAuthReturnParams(current.searchParams);
     // The implicit-flow response fragment carries the session tokens (or an
     // error). It must leave the address bar with the marker parameters.
     if (parseAuthResponseFragment(current.hash)) current.hash = "";
@@ -667,12 +677,7 @@ function claimAuthCallback(
     if (raw) {
       const record = JSON.parse(raw) as Partial<StoredAuthFragment>;
       const current = new URL(currentUrl);
-      current.searchParams.delete("code");
-      current.searchParams.delete(AUTH_CALLBACK_MARKER);
-      current.searchParams.delete(AUTH_ATTEMPT_PARAM);
-      current.searchParams.delete(REFERRAL_SIGNUP_PROOF_PARAM);
-      current.searchParams.delete("authError");
-      current.searchParams.delete(AUTH_ACCOUNT_BANNED_PARAM);
+      dropAuthReturnParams(current.searchParams);
       const path = `${current.pathname}${current.search}`;
       if (
         record.id === attemptId &&
@@ -690,7 +695,7 @@ function claimAuthCallback(
       id: active.id,
       expiresAt: active.expiresAt,
       callbackClaimed: true,
-      ...(active.priceDraft && { priceDraft: active.priceDraft }),
+      ...(active.priceDraft && { priceDraft: active.priceDraft }), ...(active.address && { address: active.address }),
     } satisfies StoredActiveAttempt);
     const ok = applyStorageMutations([
       { storage: persistentStorage, key: AUTH_ACTIVE_ATTEMPT_KEY, value: claimedAttempt },
@@ -787,6 +792,7 @@ async function capturePreparedAuthCallback(
             resolveOnce(captured);
             return;
           }
+          if (captured.localAttemptOwned) notePlanLinkOpened(persistentStorage, options.tabStorage ?? null, { id: captured.attempt.attemptId, address: readActiveAttempt(persistentStorage)?.address });
 
           let releaseLease = () => {};
           let released = false;

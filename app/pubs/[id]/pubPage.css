@@ -60,13 +60,32 @@
   gap: var(--space-3);
 }
 
-.pubPage__priceLabel {
+.pubPage__priceLabels {
   display: grid;
   flex: 1 1 10rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.pubPage__priceLabel {
+  display: grid;
+  grid-area: 1 / 1;
   gap: 2px;
   min-width: 0;
   margin: 0;
   line-height: var(--leading-snug);
+}
+
+.pubPage__held {
+  visibility: hidden;
+}
+
+.pubPage__priceLabel[data-room] {
+  visibility: hidden;
+}
+
+.pubPage__priceLabel [data-line]::before {
+  content: attr(data-line);
 }
 
 .pubPage__priceLabel span {
@@ -248,7 +267,8 @@
   --shared-press-scale: 1;
 }
 
-.pubPage__rankingStatus {
+.pubPage__rankingStatus,
+.pubPage__actions > .lazyPanelFailed {
   order: 1;
   flex-basis: 100%;
   grid-column: 1 / -1;

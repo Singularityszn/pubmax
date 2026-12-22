@@ -4,6 +4,7 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import type { MenuHubTile } from "@/lib/menuHub";
 import type { DrinkCategory } from "@/lib/drinks";
+import type { VenueDetailStatus } from "@/lib/pubMap";
 import { isPubVenueKind, venueKindNoun } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 
@@ -14,6 +15,8 @@ export type MenuCategoryGridProps = {
   onOpenDrinks: (category?: DrinkCategory) => void;
   onAddDrink?: () => void;
   listedDrink?: ReactNode;
+  /** Only a finished read may say that we have no drinks. */
+  drinksRead?: VenueDetailStatus;
   venueKind?: VenueKind;
   foodCount?: number;
   onOpenFood?: () => void;
@@ -24,6 +27,7 @@ export default function MenuCategoryGrid({
   onOpenDrinks,
   onAddDrink,
   listedDrink,
+  drinksRead = "ready",
   venueKind,
   foodCount = 0,
   onOpenFood,
@@ -46,11 +50,13 @@ export default function MenuCategoryGrid({
   ) : null;
   const drinkFallback = (
     <div className="menuHubEmpty">
-      {listedDrink ?? (
+      {listedDrink ?? (drinksRead === "unavailable" ? null : (
         <p className="menuHubEmptyTitle" role="status">
-          We don&rsquo;t have this {venueNoun}&rsquo;s drinks yet.
+          {drinksRead === "loading"
+            ? <>Loading this {venueNoun}&rsquo;s drinks…</>
+            : <>We don&rsquo;t have this {venueNoun}&rsquo;s drinks yet.</>}
         </p>
-      )}
+      ))}
       {onAddDrink ? (
         <button type="button" className="menuHubEmptyAction" onClick={onAddDrink}>
           Add what you’re drinking

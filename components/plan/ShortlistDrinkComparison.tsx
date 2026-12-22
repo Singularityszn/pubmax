@@ -73,7 +73,7 @@ export default function ShortlistDrinkComparison({ options, children }: Props) {
     const price = rows?.find(({ venue }) => venue.id === venueId)?.evidence?.pricePence;
     const { category, serving, drinkLabel } = selection.drink;
     const badge = price === undefined ? null : beerPintServing(category, serving, drinkLabel)
-      ? <PintPriceBadge priceGbp={price / 100} venueId={venueId} />
+      ? <PintPriceBadge priceGbp={price / 100} venueId={venueId} place={options.find((option) => option.venueId === venueId)} />
       : <PriceBadge>{formatPence(price)}</PriceBadge>;
     return <div className="shortlistComparison__price">
       {badge ?? (result ? "Unknown" : "Checking…")}

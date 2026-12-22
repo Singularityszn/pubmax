@@ -50,6 +50,10 @@
 // an alias file that cannot be read, fails the build with the previous shards
 // still in place.
 //
+// JOINED IDS. The owner of each matched row also goes to
+// data/uk_base_joined_ids.json, so the server reads what people logged under
+// the base id at the pub that owns it (scripts/lib/ukBaseJoinedIds.mjs).
+//
 // OSM is not a price source. Sampled estimates are projected from the UK price
 // bundle, and stay separate from recorded prices.
 //
@@ -75,8 +79,11 @@ import { publishStagedDirectory } from "./lib/atomicDirectoryPublish.mjs";
 import {
   planUkBaseVenueIdAliases,
   publishUkBaseWithAliases,
+  venueAliasPairs,
 } from "./lib/ukBaseVenueIdAliases.mjs";
+import { planUkBaseJoinedIds } from "./lib/ukBaseJoinedIds.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { encodeUkBaseListedPint } from "../lib/ukBaseListedPrice.mjs";
 import { priceRowReadDay } from "../lib/priceReadDay.mjs";
@@ -166,7 +173,7 @@ function isRenderableUnnamedPub(pub) {
 function toRow(pub, curatedVenueId, kind = "pub") {
   const row = [
     compactOsmRef(pub.osmId),
-    typeof pub.name === "string" ? pub.name.trim() : "",
+    publishedOsmName(pub),
     typeof pub.address === "string" ? pub.address.trim() : "",
     round5(pub.lat),
     round5(pub.lng),
@@ -450,7 +457,7 @@ async function main() {
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
   for (const bar of renderableBars) {
-    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? nearNameLondonOwner(bar) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }
@@ -466,6 +473,11 @@ async function main() {
         twins,
       )
     : { superseded: [], retired: [], doc: null };
+  const joinedPlan = planUkBaseJoinedIds(
+    nextRows,
+    new Map(curatedVenues.map((venue) => [venue.id, venue])),
+    await venueAliasPairs(ROOT, aliasPlan.doc?.aliases),
+  );
 
   await mkdir(path.dirname(OUT_DIR), { recursive: true });
   const stagedDir = await mkdtemp(
@@ -569,6 +581,7 @@ async function main() {
     const publication = await publishUkBaseWithAliases({
       root: ROOT,
       doc: aliasPlan.doc,
+      joinedDoc: joinedPlan.doc,
       publishShards: () =>
         publishStagedDirectory({
           stagedDir,
@@ -592,6 +605,7 @@ async function main() {
         `  shards total ........ ${formatBytes(totalBytes)}`,
         `  fattest shard ....... ${fattest.id} - ${formatBytes(fattest.bytes)} (${fattest.count} venues)`,
         `  median shard ........ ${formatBytes(median(shardBytes))}`,
+        `  joined ids .......... ${Object.keys(joinedPlan.doc.joined).length} (left out: ${joinedPlan.leftOut.join(", ") || "none"})`,
         `  dropped ids ......... ${aliasPlan.superseded.length} re-mapped, ${aliasPlan.retired.length} retired`,
       ].join("\n"),
     );
