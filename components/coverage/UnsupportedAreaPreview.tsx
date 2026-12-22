@@ -95,7 +95,7 @@ export default function UnsupportedAreaPreview({
       : nearest
         ? "We don't have priced pubs right where you are yet."
         : onMap
-          ? "This list doesn't reach your area yet. The map does."
+          ? "This list doesn't reach your area yet. Try the map."
           : "We don't cover this area yet.";
 
   const submit = useCallback(async () => {
@@ -121,7 +121,7 @@ export default function UnsupportedAreaPreview({
   }, [effectiveArea, email, nearest, source, state]);
 
   return (
-    <section className="uap" aria-label={onMap ? "Pubs near you are on the map" : "Area not covered yet"}>
+    <section className="uap" aria-label={onMap ? "Try the map" : "Area not covered yet"}>
       {/* ── Value first: the honest fact + the live alternative ─────────────── */}
       <p className="uapFact">{factLine}</p>
 

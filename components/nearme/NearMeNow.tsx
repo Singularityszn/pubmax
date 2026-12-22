@@ -987,7 +987,7 @@ function NearMeFallbackStatus() {
 }
 
 const UNCOVERED_NOTE: Partial<Record<NearMePlace, string>> = {
-  uncovered: "Tap Near me on the map to see the pubs around you.",
+  uncovered: "Tap Near me on the map to look for pubs around you.",
   "outside-uk": OUTSIDE_UK_COPY,
 };
 

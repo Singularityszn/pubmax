@@ -180,7 +180,7 @@ it("reads the pub list again for the next area after a failed read", async () =>
 it.each([
   ["a location", inSoho, "We don't have priced pubs right where you are yet"],
   ["an area", { initialPatchId: "soho" }, "No priced pubs logged around Soho yet."],
-  ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "This list doesn't reach your area yet. The map does.Tap Near me on the map"],
+  ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "This list doesn't reach your area yet. Try the map.Tap Near me on the map"],
   ["a place outside the UK", { initialLocation: { lat: 53.3498, lng: -6.2603 } }, "You are outside the UK."],
 ])("keeps its words for %s that really has no priced pub", async (_, asked, words) => {
   boundary.slim.mockResolvedValueOnce([]);
