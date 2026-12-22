@@ -72,7 +72,7 @@ test("opening London search works without the hydrated map", async ({ page }) =>
 
   await page.goto("/map", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Search London pubs" });
+  const dialog = page.getByRole("dialog", { name: "Search pubs", exact: true });
   const search = dialog.getByRole("searchbox");
 
   await expect(search).toBeFocused();
@@ -81,6 +81,12 @@ test("opening London search works without the hydrated map", async ({ page }) =>
     "href",
     /^\/map\?sel=venue-[a-z0-9]+$/,
   );
+  // A drink question and a town both used to answer "No London pubs found."
+  await search.fill("Cheapest Guinness");
+  await expect(dialog.getByRole("status")).toHaveText("Cheapest Guinness in London");
+  await expect(dialog.getByRole("link", { name: /£\d+\.\d{2}$/ })).toHaveCount(6);
+  await search.fill("Manchester");
+  await expect(dialog.getByRole("link", { name: /^Manchester/ })).toHaveAttribute("href", "/map/manchester");
 });
 
 for (const viewport of VIEWPORTS) {

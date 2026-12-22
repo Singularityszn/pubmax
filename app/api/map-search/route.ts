@@ -10,6 +10,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
+import { answerOpeningSearch } from "@/lib/openingSearchAnswer.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -19,6 +20,8 @@ const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
 const CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=120";
+// These answers come from files a deploy ships, and a deploy empties the edge cache.
+const SHIPPED_DATA_CACHE_CONTROL = "public, s-maxage=86400";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -39,17 +42,17 @@ export async function GET(request: Request): Promise<Response> {
 
     if (beerId) {
       // The menus are large, so a name search never loads them.
-      const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
-      const prices = await listedBeerPrices(beerId);
+      const { shippedBeerPrices } = await import("@/lib/listedBeerPrices.server");
+      const prices = await shippedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
-      return Response.json({ prices }, { headers: { "cache-control": CACHE_CONTROL } });
+      return Response.json({ prices }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }
 
     if (url.searchParams.get("opening") === "1") {
-      const preferPints = url.searchParams.get("pints") === "1";
-      return Response.json({ results: await searchOpeningMap(q, preferPints) }, {
-        headers: { "cache-control": CACHE_CONTROL },
-      });
+      const answer = url.searchParams.get("pints") === "1"
+        ? { results: await searchOpeningMap(q) }
+        : await answerOpeningSearch(q);
+      return Response.json(answer, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }
 
     const intent = classifyMapSearchIntent(q);

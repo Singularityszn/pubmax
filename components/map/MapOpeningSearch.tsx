@@ -28,7 +28,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
           <Search size={20} aria-hidden="true" />
           <span>Search<span className="mapOpeningSearchHint"> pubs or areas</span></span>
         </button>
-        <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search London pubs">
+        <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search pubs">
           <form role="search" className="mapOpeningSearchForm">
             <label className="houseSearchField flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-input)] px-3 focus-within:ring-2 focus-within:ring-[var(--color-focus)]">
               <Search size={16} aria-hidden="true" />
@@ -36,7 +36,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
                 type="search"
                 className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
                 aria-label="Search pubs"
-                placeholder="Pub name or area"
+                placeholder="Pub, area or beer"
                 maxLength={80}
                 autoComplete="off"
                 autoFocus
@@ -65,7 +65,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
             <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
-          <ul className="mapOpeningSearchResults" aria-label="London pub results" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
+          <ul className="mapOpeningSearchResults" aria-label="Search results" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
         </section>
       </div>
       <script src={`/map-opening-search.js?v=${encodeURIComponent(version)}`} async fetchPriority="high" />
