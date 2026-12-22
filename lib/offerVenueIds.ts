@@ -11,9 +11,12 @@ export const settledOfferVenueIds = () => settled;
 export function readOfferVenueIds(): Promise<readonly string[] | null> {
   return (pending ??= fetch(`/data/offer_venue_ids.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`)
     .then(async (response) => {
-      if (response.ok) return (await response.json()) as string[];
-      discardBody(response);
-      return null;
+      if (!response.ok) {
+        discardBody(response);
+        return null;
+      }
+      const ids: unknown = await response.json();
+      return Array.isArray(ids) ? (ids as string[]) : null;
     })
     .catch(() => null)
     .then((ids) => {
