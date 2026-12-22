@@ -79,6 +79,17 @@ function placeRows(query: string): OpeningSearchRow[] {
   return rows.slice(0, 2);
 }
 
+/** The London pub a map link names, with the pint its pin prints. Empty for any other id. */
+export async function openingLinkedPub(id: string): Promise<OpeningSearchAnswer> {
+  const [index, prices] = await Promise.all([
+    loadOpeningIndex(), readPintPrices().catch(() => new Map<string, number>()),
+  ]);
+  const pub = index.venues.find((venue) => venue.id === id);
+  if (!pub) return { results: [] };
+  const price = prices.get(id);
+  return { results: [{ name: pub.name, area: pub.area, href: pubHref(id), ...(price === undefined ? {} : { price: formatPrice(price) }) }] };
+}
+
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
   const view = readMapSearchView(query);

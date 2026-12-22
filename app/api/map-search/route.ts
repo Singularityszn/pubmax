@@ -10,7 +10,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
-import { answerOpeningSearch } from "@/lib/openingSearchAnswer.server";
+import { answerOpeningSearch, openingLinkedPub } from "@/lib/openingSearchAnswer.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -29,7 +29,8 @@ export async function GET(request: Request): Promise<Response> {
     const raw = url.searchParams.get("q") ?? "";
     const q = raw.trim().slice(0, MAX_Q);
     const beerId = url.searchParams.get("beer");
-    if (!beerId && q.length < 2) {
+    const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
+    if (!beerId && !linkedPub && q.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -46,6 +47,10 @@ export async function GET(request: Request): Promise<Response> {
       const prices = await shippedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
       return Response.json({ prices }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
+    }
+
+    if (linkedPub) {
+      return Response.json(await openingLinkedPub(linkedPub), { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }
 
     if (url.searchParams.get("opening") === "1") {
