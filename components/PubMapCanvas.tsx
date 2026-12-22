@@ -151,6 +151,7 @@ import {
   ukBaseUnnamedFilter,
   type SceneCtx,
 } from "@/components/map/canvas/buildScene";
+import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { preloadMapIconSprite, resolveMissingMapIcon } from "@/components/map/canvas/iconSprite";
 import { createDonutClusterSync, type DonutClusterSync } from "@/components/map/canvas/donutClusters";
 import {
@@ -2486,7 +2487,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // MapLibre's event dispatch, aborting the rest of the scene. getLayer
       // checks the CURRENT style state, so both paths are safe.
       const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
+        if (!map.getLayer(args[0].id)) addSceneLayer(map, ...args);
       };
 
       // Label font for OUR symbol layers, from the active style's glyph server.
@@ -3940,7 +3941,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         return;
       }
       const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
+        if (!map.getLayer(args[0].id)) addSceneLayer(map, ...args);
       };
       buildLandmarks({
         map,
