@@ -273,6 +273,23 @@ describe("warmNavRoute", () => {
     }
   });
 
+  it("asks for the whole page after a shell, and a shell never replaces it", async () => {
+    const { warmNavRoute } = await import("@/lib/mapWarmup");
+    const seen = new Set<string>();
+    const prefetch = vi.fn<MapRoutePrefetcher["prefetch"]>();
+    warmNavRoute({ prefetch }, "/tonight", seen);
+    warmNavRoute({ prefetch }, "/tonight", seen, true);
+    expect(prefetch).toHaveBeenCalledTimes(2);
+    expect(defined(prefetch.mock.calls[0])[1]?.kind).toBeUndefined();
+    expect(defined(prefetch.mock.calls[1])[1]?.kind).toBe("full");
+
+    // The shell's late invalidation must not forget the whole page that followed it.
+    defined(defined(prefetch.mock.calls[0])[1]?.onInvalidate)();
+    warmNavRoute({ prefetch }, "/tonight", seen);
+    warmNavRoute({ prefetch }, "/tonight", seen, true);
+    expect(prefetch).toHaveBeenCalledTimes(2);
+  });
+
   it("prefetches non-map destinations without re-entry", async () => {
     const { warmNavRoute } = await import("@/lib/mapWarmup");
     const seen = new Set<string>();

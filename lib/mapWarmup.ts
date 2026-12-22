@@ -172,7 +172,8 @@ export const MAX_WARMED_ROUTES = 128;
 const warmedRoutes = new Set<string>();
 // Match next.config.mjs's static router-cache window, including router.prefetch.
 const ROUTE_WARM_TTL_MS = 300_000;
-const routeWarmExpiries = new WeakMap<Set<string>, Map<string, { at: number }>>();
+type RouteWarmExpiry = { at: number; whole: boolean };
+const routeWarmExpiries = new WeakMap<Set<string>, Map<string, RouteWarmExpiry>>();
 const mapCanvasWarmState: MapCanvasWarmState = { status: "idle" };
 
 function warmMapCanvasModule(): void {
@@ -228,12 +229,13 @@ export function warmNavRoute<T extends string>(
   const pathname = prefetchHref.split("?")[0] ?? prefetchHref;
   const isMapRoute = pathname === "/map" || pathname.startsWith("/map/");
   if (isMapRoute) warmMapCanvasModule();
-  const expiries = routeWarmExpiries.get(seen) ?? new Map<string, { at: number }>();
+  const expiries = routeWarmExpiries.get(seen) ?? new Map<string, RouteWarmExpiry>();
   routeWarmExpiries.set(seen, expiries);
   const now = Date.now();
   const previous = expiries.get(prefetchHref);
-  if (seen.has(prefetchHref) && previous && now < previous.at) return;
-  const expiry = { at: now + ROUTE_WARM_TTL_MS };
+  // A cached shell does not stand in for the whole page. The whole page stands in for its shell.
+  if (seen.has(prefetchHref) && previous && now < previous.at && (previous.whole || !whole)) return;
+  const expiry = { at: now + ROUTE_WARM_TTL_MS, whole };
   try {
     // eslint-disable-next-line no-restricted-syntax -- MapRoutePrefetcher.prefetch is not generic
     router.prefetch(prefetchHref, {
