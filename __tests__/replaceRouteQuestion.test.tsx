@@ -6,9 +6,10 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { heldMapRoute, holdMapRoute, leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -166,4 +167,19 @@ it.each([
   leaveMapRoute({ name: "A new crawl", go });
   expect(go).toHaveBeenCalledOnce();
   expect(question()).toBeNull();
+});
+
+it("another page can open the reader's route again, until the account it belongs to leaves", async () => {
+  window.history.replaceState(null, "", "/map/leeds");
+  await press(["a", "b"], null, "Add stop");
+  document.body.replaceChildren();
+  expect(heldMapRoute()).toBe("/map/leeds?mode=build&pubs=a%2Cb%2Cadded-2");
+  setProviderAuthState("supabase", "signed-out");
+  holdMapRoute("/map?pubs=guest");
+  setProviderIdentity("supabase", "first");
+  setProviderAuthState("supabase", "authenticated");
+  expect(heldMapRoute()).toBe("/map?pubs=guest");
+  holdMapRoute("/map?pubs=first");
+  setProviderIdentity("supabase", "second");
+  expect(heldMapRoute()).toBeNull();
 });

@@ -4301,7 +4301,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           viewport, over the pins the map exists to show. */}
       {ambientBannerLaneOpen ? (
         <CitySuggestBanner
-          cityId={cityId}
+          cityId={cityId} leaveMap={leaveMap}
           onLocationFound={(location) => {
             setNearbyError(null);
             invalidatePrivateCamera();
