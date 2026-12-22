@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { planMeetingStop } from "@/lib/planStopsAhead";
 import { discardBody } from "@/lib/responseBody";
 import { parseCrewListPage, parseCrewRead } from "@/lib/socialCrewsUi";
 import type { CrewInvitationInboxItem } from "@/lib/socialCrew";
@@ -24,10 +25,10 @@ async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now
   if (crew.kind === "preview") return invitation && crew.canDecideInvitation ? {
     id: crewId, crewId, invitationId: invitation.invitationId,
     title: crew.title, startsAt: crew.startsAt, status: "invited", host: invitation.hostHandle,
-    venueId: crew.stopVenueId ?? null, venueName: crew.stopVenueName ?? null,
+    venueId: crew.stopVenueId ?? null, venueName: crew.stopVenueName ?? null, venueClosure: crew.meetingPubClosure,
     coverUrl: null, inviteToken: null, mates: [],
   } : null;
-  const first = [...crew.plan.stops].sort((a, b) => a.position - b.position)[0];
+  const first = planMeetingStop(crew.plan, crew.plan.stops);
   return {
     id: crew.plan.plan.id, crewId, title: crew.title, startsAt: crew.startsAt,
     status: crew.viewer.role === "owner" ? "hosting" : "going", host: crew.owner.handle,

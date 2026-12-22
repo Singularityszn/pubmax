@@ -2,6 +2,7 @@ import "server-only";
 
 import { publicApiError } from "@/lib/apiError";
 import { boundedJson } from "@/lib/boundedRequest.server";
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
@@ -168,10 +169,13 @@ export function crawlAccessFromUrl(request: Request) {
 }
 
 export function crawlAdmissionPreview(admission: Omit<SocialCrewPreviewDTO, "kind" | "nightArea">): SocialCrewPreviewDTO {
+  // A link holder is not in the crew yet and is told the pub's name, never its id.
+  const closure = crawlMeetingClosure(admission.stopVenueId, admission.startsAt);
   return {
     kind: "preview", nightArea: null, title: admission.title, hostHandle: admission.hostHandle,
     phase: admission.phase, startsAt: admission.startsAt, joinRequestState: admission.joinRequestState,
     acceptsRequests: admission.acceptsRequests, stopVenueName: admission.stopVenueName,
+    ...(closure ? { meetingPubClosure: closure } : {}),
   };
 }
 

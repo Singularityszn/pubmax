@@ -16,6 +16,7 @@ import {
   openCrawlShareAreaLine,
   openCrawlSharePlacesLine,
 } from "@/lib/openCrawlShareCard";
+import { closedPubLine } from "@/lib/verifiedClosedPubs";
 
 export type SharedCrawlPreview = SocialCrewPreviewDTO & { crewId: string };
 
@@ -40,6 +41,7 @@ export default function PublicCrewPreview({
   const listedCrawl = preview.kind === "public" ? preview : null;
   const area = openCrawlShareAreaLine(listedCrawl?.area ?? null);
   const meetingName = preview.kind === "public" ? preview.meetingPoint.name : preview.stopVenueName;
+  const closure = preview.meetingPubClosure;
   const night = listedCrawl?.stillTrue ?? null;
   const places = night ? null : openCrawlSharePlacesLine(listedCrawl?.placesLeft ?? null);
   const band = night || !listedCrawl?.spendBand ? null : formatOpenCrawlShareSpendBand(listedCrawl.spendBand);
@@ -57,11 +59,11 @@ export default function PublicCrewPreview({
 
       {meetingName ? <section aria-labelledby="public-crew-meeting-point">
         <h2 id="public-crew-meeting-point" className="crews__title">
-          Meet at
+          {closure ? "Meeting pub" : "Meet at"}
         </h2>
         <p className="crews__note">
-          {meetingName}
-          {area ? ` · ${area}` : null}
+          {closure ? closedPubLine(meetingName, closure) : meetingName}
+          {area && !closure ? ` · ${area}` : null}
         </p>
         {places || band ? (
           <p className="crews__muted">{[places, band].filter(Boolean).join(" · ")}</p>
