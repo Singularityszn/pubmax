@@ -11,8 +11,11 @@ function keyOf(expression: unknown, properties: Record<string, unknown>): number
 }
 
 function expectQueue(expression: unknown, queue: Record<string, unknown>[]) {
-  const keys = queue.map((properties) => keyOf(expression, properties));
-  for (let i = 1; i < keys.length; i++) expect(keys[i - 1], JSON.stringify(queue[i])).toBeLessThan(keys[i]);
+  queue.reduce((before, properties) => {
+    const key = keyOf(expression, properties);
+    expect(key, JSON.stringify(properties)).toBeGreaterThan(before);
+    return key;
+  }, -1);
 }
 
 describe("which of two pins keeps its room", () => {
