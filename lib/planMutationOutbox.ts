@@ -312,8 +312,10 @@ export function flushPlanMutationOutbox(options?: {
               results.push({ ...resultFromEntry(entry, "conflict"), ...refusal });
               continue;
             }
-            // A login page of a pub's Wi-Fi also answers 200. The server answers with the plan.
-            const outcome = response.ok && !body ? "offline" : classifyActionOutcome(status);
+            // The server always answers with JSON. A login page of a pub's Wi-Fi does not, whatever its status is.
+            // A 401 tells an account's row only that the session is not back yet. A session that ended takes the row away.
+            const notAnswered = !body || (status === 401 && typeof entry.owner === "string");
+            const outcome = notAnswered ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
               removePlanMutationOutboxEntry(entry.id);
               results.push(
@@ -340,7 +342,7 @@ export function flushPlanMutationOutbox(options?: {
             const retryAt = retryAfter && /^\d+$/.test(retryAfter.trim())
               ? now + Number(retryAfter.trim()) * 1000
               : retryAfter ? Date.parse(retryAfter) : NaN;
-            const fallbackRetryAt = response.ok || status === 408 || status === 425 || status === 429 ? now + RETRY_DELAY_MS : undefined;
+            const fallbackRetryAt = status < 500 ? now + RETRY_DELAY_MS : undefined;
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
           } catch {

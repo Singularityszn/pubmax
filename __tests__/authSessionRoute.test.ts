@@ -386,6 +386,20 @@ describe("POST redeem — the browser-restart regression", () => {
     );
   });
 
+  it.each([
+    ["a limit", () => Response.json({ code: "over_request_rate_limit", message: "Request rate limit reached" }, { status: 429 })],
+    ["a timeout", () => Response.json({ code: "request_timeout", message: "Request timed out" }, { status: 408 })],
+    ["a conflict of two renewals", () => Response.json({ code: "conflict", message: "Too many concurrent token refresh requests on the same session or refresh token" }, { status: 409 })],
+    ["the page of a gateway", () => new Response("<html>Forbidden</html>", { status: 403 })],
+  ])("keeps the cookie after %s", async (_name, answer) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(answer());
+    const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }))}`;
+    const { POST } = await import("@/app/api/auth/session/route");
+    const res = await POST(postRequest({ action: "redeem" }, { cookie }));
+    expect(await res.json()).toEqual({ status: "unavailable" });
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
   it("keeps the cookie intact when Supabase is unreachable", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
     const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(

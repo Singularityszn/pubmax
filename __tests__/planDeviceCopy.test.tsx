@@ -97,12 +97,37 @@ it.each(["signs out", "is another account", "is a visitor after a guest seat"])(
   expect(host.textContent).toBe("preview");
 });
 
+it.each([
+  ["signed-out", [false, false]],
+  ["unavailable", [true, true]],
+  ["unresolved", [true, true]],
+] as const)("keeps the member's copy and unsent check-in only until a check says that nobody is signed in: %s", async (state, kept) => {
+  await openLive();
+  await checkIn();
+  Object.assign(session, { state, owner: null });
+  const Tab = () => { useGuestTab(state); return null; };
+  await show(<Tab />);
+  expect([PLAN_COPIES_KEY, PLAN_MUTATION_OUTBOX_KEY].map((key) => localStorage.getItem(key) !== null)).toEqual(kept);
+});
+
+it("keeps a guest's own copy while nobody is signed in", async () => {
+  Object.assign(session, { state: "signed-out", owner: null }); localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
+  await openLive();
+  const Tab = () => { useGuestTab("signed-out"); return null; };
+  await show(<Tab />);
+  expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
+});
+
 it("opens the copy when a file of the live page is not on the device", async () => {
-  const Missing = () => { throw new Error("ChunkLoadError"); };
+  const Missing = () => { throw Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" }); };
   const failed = vi.spyOn(console, "error").mockImplementation(() => undefined);
   await openLive();
   await openWithoutSignal(<Missing />);
   expect(host.textContent).toContain("Saved on this device");
+  // The member signs out in another tab, still without signal.
+  localStorage.removeItem(PLAN_COPIES_KEY);
+  await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: PLAN_COPIES_KEY })); });
+  expect(host.textContent).toContain("This plan did not load");
   failed.mockRestore();
 });
 

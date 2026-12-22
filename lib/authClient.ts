@@ -15,6 +15,7 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
+import { holdsSession, noteRefreshAnswer } from "@/lib/authHeldSession";
 import { isAuthAttemptId } from "@/lib/authRedirect";
 import { forgetTabSignIn } from "@/lib/guestPlanProof";
 import { safeSessionStorage } from "@/lib/safeStorage";
@@ -231,6 +232,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
           }
           const pending = nativeInstallation;
           const response = await request(input, init);
+          await noteRefreshAnswer(response, init?.body, browserStorage, storageKey);
           if (pending?.auth === cached?.auth && pending && !response.ok &&
               new URL(String(input)).pathname === "/auth/v1/user") {
             for (const [name, value] of new Headers(init?.headers)) {
@@ -257,7 +259,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
             }
             browserStorage.setItem(key, value);
           },
-          removeItem: (key: string) => browserStorage.removeItem(key),
+          removeItem: (key: string) => { if (!holdsSession(key)) browserStorage.removeItem(key); },
         }) } : {}),
         // Keep the session in this browser and refresh it in the background.
         persistSession: true,

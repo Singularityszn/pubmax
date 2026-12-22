@@ -1,14 +1,16 @@
 import type { Session } from "@supabase/supabase-js";
 
+import { hasStoredBrowserSession } from "@/lib/authClient";
 import {
   fetchResumeHint,
   redeemPersistedSession,
   type RedeemResult,
   type ResumeHintReadOutcome,
 } from "@/lib/authSessionResumeClient";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
 export type BrowserAuthSession = {
-  getSession: () => Promise<{ data: { session: Session | null } }>;
+  getSession: () => Promise<{ data: { session: Session | null }; error?: unknown }>;
   setSession: (session: {
     access_token: string;
     refresh_token: string;
@@ -57,12 +59,14 @@ export async function bootstrapAuthSession(
   let localSettled = false;
   let localSession: Session | null = null;
   let localReadFailed = false;
+  let localUnrefreshed = false;
   let localSessionPromise: Promise<Session | null>;
   try {
     localSessionPromise = auth
       .getSession()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         localSettled = true;
+        localUnrefreshed = Boolean(error);
         localSession = data.session ?? null;
         return localSession;
       })
@@ -104,7 +108,9 @@ export async function bootstrapAuthSession(
     catch { return { status: "unavailable" }; }
     return { status: "local", session: resolvedLocalSession };
   }
-  if (hint.status === "absent") return { status: "none" };
+  // The server did not refuse a session that is still here, so the cookie alone cannot end it.
+  const held = () => localUnrefreshed && hasStoredBrowserSession(safeLocalStorage());
+  if (hint.status === "absent") return { status: held() ? "unavailable" : "none" };
 
   let restored: RedeemResult;
   try {
@@ -113,7 +119,7 @@ export async function bootstrapAuthSession(
     return { status: "unavailable" };
   }
   if (!current()) return { status: "none" };
-  if (restored.status !== "restored") return restored;
+  if (restored.status !== "restored") return restored.status !== "banned" && held() ? { status: "unavailable" } : restored;
 
   try {
     const { withPlanPushAccount } = await import("@/lib/planPushRegistration");

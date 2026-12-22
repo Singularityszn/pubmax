@@ -3,8 +3,9 @@
 // member, and never a token, an invite link, a crew name or anyone's location.
 //
 // A copy speaks for one owner: an account, or the guest seat that joined
-// (owner null). A check-in that waits for signal goes with it. It is an identity artifact (lib/deviceAccountIdentity.ts), so
-// sign-out and a change of account clear it with the rest.
+// (owner null). It is an identity artifact (lib/deviceAccountIdentity.ts), so
+// sign-out and a change of account clear it with the rest. A check-in that waits
+// for signal leaves the device with it, also when the server ends the session.
 
 import type { PlanActionDTO, PlanDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 import type { PlanDrink } from "@/lib/planDrinkServing";
@@ -118,11 +119,11 @@ export function dropPlanCopy(local: CopyStorage | null, planId: string): void {
   keepHeldCheckIns(local, (row) => row.planId !== planId);
 }
 
-/** `userId` is signed in on this device: a guest's copy, or another account's, is not theirs. */
-export function dropPlanCopiesOfOthers(local: CopyStorage | null, userId: string): void {
-  keepOnly(local, (copy) => copy.owner === userId);
-  loseGuestCheckIns(local, userId);
-  keepHeldCheckIns(local, (row) => row.owner === userId);
+/** `here` is the account that is signed in on this device, or null for a visitor. Every other copy is not theirs. */
+export function dropPlanCopiesOfOthers(local: CopyStorage | null, here: string | null): void {
+  keepOnly(local, (copy) => copy.owner === here);
+  if (here !== null) loseGuestCheckIns(local, here);
+  keepHeldCheckIns(local, (row) => row.owner === here);
 }
 
 export function dropEndedPlanCopies(local: CopyStorage | null, now = Date.now()): void {
