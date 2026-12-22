@@ -3865,7 +3865,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); activateGeneratedPlan(area, ids); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); activateGeneratedPlan(area, ids); setActiveCrawl(null); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
       <ChooseAreaDesktopDialog
         open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
         area={mapOverlay === "area"}
@@ -4344,7 +4344,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       ) : null}
       {!mobileViewport ? <ActiveRoundChip refreshKey={activeRoundStartedCode} /> : null}
-      {!routeIncomplete && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), crawl: Boolean(activeCrawl), planningOpen }) ? (
+      {!routeIncomplete && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, crawl: activeCrawl, planningOpen }) ? (
         <MappedRouteChip
           stopCount={routeMappedActive ? routeForMap.length : route.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}

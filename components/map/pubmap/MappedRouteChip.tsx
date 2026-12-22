@@ -3,13 +3,13 @@ import { Footprints, Route as RouteIcon, TrainFront, X } from "lucide-react";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 
 export function showMappedRouteChip(input: {
-  mobile: boolean; mapped: boolean; mode: string; stopCount: number; walk: boolean; crawl: boolean; planningOpen: boolean;
+  mobile: boolean; mapped: boolean; mode: string; stopCount: number; crawl: { walk?: CuratedWalk } | null; planningOpen: boolean;
 }): boolean {
   // A phone plans from Layers, so its map shows the bar only for a crawl
-  // link, which has no other way to list its stops or leave.
-  return (!input.mobile || (input.crawl && !input.planningOpen))
-    && (input.mapped || (input.mode === "build" && input.stopCount === 1))
-    && (!input.walk || !input.planningOpen);
+  // link, which has no other way to list its stops or leave. A fixed walk's
+  // bar waits while its planner is open at every width.
+  const waits = input.mobile ? !input.crawl || input.planningOpen : Boolean(input.crawl?.walk) && input.planningOpen;
+  return !waits && (input.mapped || (input.mode === "build" && input.stopCount === 1));
 }
 
 // Presentational "N stops mapped" chip with edit / last-train / hide actions.
@@ -36,7 +36,8 @@ export function MappedRouteChip({
 }) {
   const chip = useRef<HTMLDivElement>(null);
   // The phone frames a walk above the bar, so it publishes its height for
-  // the route refit (components/map/canvas/useOwnedRouteRefit.ts).
+  // the route refit (components/map/canvas/useOwnedRouteRefit.ts) and the
+  // phone controls that stand above it (components/mobile/exploreMapDock.css).
   useLayoutEffect(() => {
     const node = chip.current;
     const stage = node?.closest<HTMLElement>(".mapStage");

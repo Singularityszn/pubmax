@@ -1,7 +1,7 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { MIN_ROUTE_CONTENT_PX, measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { projectedRouteCamera } from "./projectedRouteCamera";
-import { phoneDockHeight } from "./useOwnedRouteRefit";
+import { phoneFootHeight } from "./useOwnedRouteRefit";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
@@ -611,7 +611,7 @@ export function useMapCamera(refs: CameraRefs) {
     const request = owner === "user" ? requestToken : 0;
     const routeKey = current.map((venue) => venue.id).join(">");
     const container = mapRef.current?.getContainer();
-    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}:${phoneDockHeight()}`;
+    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}:${phoneFootHeight()}`;
     // One pub has no extent, so it takes a street view, not the closest zoom.
     const maxZoom = current.length === 1 ? 16 : 18;
     const scheduleFit = () => scheduleCamera(owner, kind, `${kind}:${request}:${routeKey}:${boundsKey}:${viewportKey}`, (map) => {
