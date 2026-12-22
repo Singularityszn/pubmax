@@ -707,6 +707,7 @@
 .pubPage__rest > .pubPage__section[id],
 :is(.pubPage__lead, .pubPage__rest) > .pubPage__section h2[id],
 .pubPage__rest > .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
+.pubPage__group .pubPage__actions[id],
 .pubPage__visit ~ * :focus-visible,
 .pubPage__rest > * :focus-visible {
   scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
