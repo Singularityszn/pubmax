@@ -48,6 +48,7 @@ vi.mock("next/headers", () => ({
       const value = requestCookies.get(name);
       return value === undefined ? undefined : { name, value };
     },
+    toString: () => [...requestCookies].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; "),
   }),
 }));
 

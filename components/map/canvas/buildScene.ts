@@ -53,6 +53,7 @@ import {
   selectedPinIconSizeExpr,
   pubIconOpacityExpr,
   pinSortKeyExpr,
+  UK_BASE_SORT_KEY_EXPR,
   pinPriceLabelExpr,
   pricePillFilter,
   PRICE_PILL_MIN_ZOOM,
@@ -200,11 +201,6 @@ const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["coalesce", ["get", "listedPriceLabel"], ""],
   PIN_PRICE_LABEL_MIN_ZOOM,
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
-];
-
-/** A sourced price wins placement over an estimate, and an estimate over a bare pub. */
-const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = [
-  "case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2,
 ];
 
 // A cluster disc is one size per zoom band, not one per count: it answers

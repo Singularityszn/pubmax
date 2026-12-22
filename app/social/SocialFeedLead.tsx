@@ -9,6 +9,7 @@ import { useEffect, useState, type FormEvent, type ReactElement, type ReactNode 
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { londonDayKey } from "@/lib/londonHour";
 import { parseMatesBoard } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
@@ -119,7 +120,9 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
         <section className="socialTonight" aria-labelledby="social-tonight-title">
           <h2 id="social-tonight-title">Tonight with your mates</h2>
           <ul>
-            {plans.map((plan) => (
+            {plans.map((plan) => {
+              const closure = crawlMeetingClosure(plan.meetingVenueId, plan.startTime);
+              return (
               <li key={plan.crewId} className="socialTonightPlan">
                 <p className="socialTonightHost">
                   <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
@@ -127,14 +130,15 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
                 </p>
                 <h3>{plan.title}</h3>
                 <p className="socialTonightMeta">
-                  {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
+                  {plan.meetingVenueName} · {closure ? `${closure} · ` : null}<span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
                 </p>
                 <p className="socialTonightFoot">
                   <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
                   <Link<string> prefetch={false} href={crewPath(plan.crewId)}>{plan.mine ? "Open" : "Ask to join"}</Link>
                 </p>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </section>
       ) : null}

@@ -18,12 +18,14 @@ import { usePublicPriceVenues } from "@/components/map/pubmap/usePublicPriceVenu
 import { usePinPriceStandings } from "@/components/map/pubmap/usePinPriceStandings";
 import { useMapPriceBandVenues } from "@/components/map/pubmap/useMapPriceBandVenues";
 import { venuesInNearbyMembership } from "@/lib/mapNearbyMembership";
+import { withPinPrices } from "@/lib/mapPinPrice";
 import { useMapVenueListVenues } from "@/components/map/pubmap/useMapVenueListVenues";
 import { type CityId } from "@/lib/cities";
-import { type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
+import { isUkBaseId, type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { publishedOrLoadedZoneIndex } from "@/lib/zones";
 import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExperienceLens, lensPricesForVenues } from "@/lib/mapExperienceLens";
-import { filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
+import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { filterVenuesByKind, hiddenVenueKinds, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
 import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
 import { activeLensNounFor } from "@/components/map/pubmap/mapSessionSupport";
@@ -49,10 +51,10 @@ export function useLiveMapPins(
   viewport: ReturnType<typeof useMapViewportData>,
 ) {
   const {
-    mobileViewport, ukBaseRestore, selectedVenueId, searchPickedVenueId,
+    mobileViewport, ukBaseRestore, selectedVenueId, searchPickedVenueId, liveMap,
   } = session;
   const {
-    filters, lastOrdersIds, lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility,
+    filters, lastOrdersIds, lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility, setVenueKindVisibility,
     nearbyMapResult, favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
     activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
@@ -83,7 +85,7 @@ export function useLiveMapPins(
     };
   }, [cityId]);
 
-  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId, communityPrices.byVenueId);
+  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId);
   const pubVenues = useMemo(() => venues.filter(isPubVenue), [venues]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
   // Field time-to-pins for this visit (map_load_timing, consent-gated).
@@ -98,6 +100,7 @@ export function useLiveMapPins(
     [zonePintIndex, pubVenues],
   );
   const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
+  const searchVenues = useMemo(() => withPinPrices(venues, venueSignals), [venues, venueSignals]);
   // The OTHER half of the same loop: the pubs whose first report is in but not
   // yet confirmed. Ungated on purpose - a first submitter has to see the map
   // change under their thumb, or there is no reason to log a second price
@@ -195,9 +198,9 @@ export function useLiveMapPins(
     // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
     return new Set([...nearMeMapVenues(lat, lng, budgetPinVenues), ...nearMeAround].map((venue) => venue.id));
   }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
-  const [nearMeListed, setNearMeListed] = useState<readonly string[]>([]);
+  const [nearMeListed, setNearMeListed] = useState<readonly string[] | null>(null);
   // The price list can look past those pubs. A string, so a list that is already drawn changes no pin.
-  const listedFartherOut = nearMeListed.filter((id) => !nearMeIds.has(id)).join();
+  const listedFartherOut = (nearMeListed ?? []).filter((id) => !nearMeIds.has(id)).join();
 
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
@@ -231,6 +234,12 @@ export function useLiveMapPins(
     () => filterVenuesByKind(experienceVisibleMapVenues, venueKindVisibility),
     [experienceVisibleMapVenues, venueKindVisibility],
   );
+  const openedVenueId = selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "");
+  const openedBaseId = isUkBaseId(openedVenueId) ? openedVenueId : "";
+  const baseKindFilter = useMemo(
+    () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById, openedBaseId),
+    [experienceLens, openedBaseId, venueById, venueKindVisibility],
+  );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
   const waitsOnDrinks = namedServingBudget || experienceLens === "no-alcohol";
   const nearMeRead = useMemo<NearMeFilterRead>(() => {
@@ -258,16 +267,19 @@ export function useLiveMapPins(
   const [nearMeListedFor, setNearMeListedFor] = useState(nearMeAsked);
   if (nearMeListedFor !== nearMeAsked) {
     setNearMeListedFor(nearMeAsked);
-    setNearMeListed([]);
+    setNearMeListed(null);
   }
   const countedNearMe = useMemo(
     () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
     [experienceLens, nearMeAround, noAlcoholLensPrices, venueKindVisibility],
   );
-  const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
+  const nearMeBanded = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues;
+  // Outside our cities the sheet lists local pubs that this map does not hold, so the count takes them from the sheet.
+  // Until the sheet answers, no pub counted here is not yet a 0.
+  const nearMeCount = useMemo(() => new Set([...nearMeBanded.map((venue) => venue.id), ...nearMeListed ?? []]).size || (nearMeListed && 0), [nearMeBanded, nearMeListed]);
   const canvasVenues = useMemo(
-    () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
-    [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
+    () => withForcedVenue(priceBanded.venues, venueById, openedVenueId),
+    [priceBanded.venues, venueById, openedVenueId],
   );
   const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, capActive, effectiveMapFilters.maxPrice);
   const experienceLensPrices = useMemo(
@@ -294,6 +306,14 @@ export function useLiveMapPins(
     useState<UkBaseStreamStatus>("loading");
   /** Resident streamed base pubs (padded viewport), for map-search name match. */
   const [residentUkBasePubs, setResidentUkBasePubs] = useState<UkBasePub[]>([]);
+  const hiddenOverview = ukBaseStatus === "zoom_required" && baseKindFilter?.hidesOverview ? {
+    kinds: hiddenVenueKinds(venueKindVisibility, experienceLens),
+    onShow: () => {
+      setVenueKindVisibility((held) => ({ ...held, pub: true, bar: true }));
+      // The note leaves with its button, so the focus goes to the map.
+      liveMap?.getCanvas().focus({ preventScroll: true });
+    },
+  } : null;
   const provisionalRestoreResolved = useRef(!ukBaseRestore);
   useEffect(() => {
     if (
@@ -328,8 +348,8 @@ export function useLiveMapPins(
   ]);
 
   return {
-    venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues,
+    venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, baseKindFilter, hiddenOverview, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,

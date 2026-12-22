@@ -44,13 +44,13 @@ export type TonightChipModel = {
   ariaLabel: string;
 };
 
-export function buildNearMeChip(status: NearMeStatus, nearbyCount: number): PrimaryChipModel {
+export function buildNearMeChip(status: NearMeStatus, nearbyCount: number | null): PrimaryChipModel {
   return {
     label:
       status === "requesting"
         ? "Locating"
         : status === "ready"
-          ? `Nearby ${nearbyCount}`
+          ? nearbyCount === null ? "Nearby" : `Nearby ${nearbyCount}`
           : status === "error"
             ? "Try near me"
             : "Near me",
@@ -75,6 +75,8 @@ export function buildFiltersChip(input: {
   lastOrdersActive?: boolean;
   beerGardenActive?: boolean;
   outdoorSeatingActive?: boolean;
+  /** Venue types that the reader switched off. */
+  hiddenKinds?: number;
 }): FiltersChipModel {
   const refinements =
     (input.drinkFiltersActive ? 1 : 0) +
@@ -85,7 +87,8 @@ export function buildFiltersChip(input: {
     (input.openNowActive ? 1 : 0) +
     (input.lastOrdersActive ? 1 : 0) +
     (input.beerGardenActive ? 1 : 0) +
-    (input.outdoorSeatingActive ? 1 : 0);
+    (input.outdoorSeatingActive ? 1 : 0) +
+    (input.hiddenKinds ?? 0);
   const parts: string[] = [];
   if (input.experienceLabel) parts.push(input.experienceLabel);
   if (input.drinkFiltersActive) parts.push("drinks");
@@ -96,6 +99,7 @@ export function buildFiltersChip(input: {
   if (input.lastOrdersActive) parts.push("last orders");
   if (input.beerGardenActive) parts.push("beer garden");
   if (input.outdoorSeatingActive) parts.push("outdoor seating");
+  if (input.hiddenKinds) parts.push("venue types");
   return {
     label: "Filters",
     refinements,

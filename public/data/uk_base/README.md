@@ -52,6 +52,9 @@ snapshot into a city pack (`data/cities/README.md`). The shard builder then
 records the owning curated venue on each promoted row by exact OSM id, so the
 base pin is suppressed while the curated pin is drawable. Nothing is removed:
 a `venue-uk-*` id stays resolvable and its community prices stay reachable.
+`data/uk_base_joined_ids.json` holds the owner of each such row for the server,
+so prices, photos, ratings and saves written under the base id are read at the
+pub that owns it. Listed prices stay with the id they were published for.
 
 A London pub that neither the seed's `curatedRef` nor an OSM id gives to a
 curated venue still goes to one when the two spell one name two ways: "&" for

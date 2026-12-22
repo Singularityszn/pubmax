@@ -6,6 +6,7 @@ import {
   priceBandClass,
   priceBandNote,
   type PriceBand,
+  type PriceBandPlace,
 } from "@/lib/priceBand";
 import { formatGbp } from "@/lib/formatGbp";
 
@@ -76,6 +77,7 @@ export default function PriceBadge({
 export function PintPriceBadge({
   priceGbp,
   venueId = null,
+  place,
   label,
   size,
   className,
@@ -83,12 +85,14 @@ export function PintPriceBadge({
   priceGbp: number;
   /** Decides whose terciles the figure is cut against; null reads the dataset's. */
   venueId?: string | null;
+  /** Where the pub stands. A pub of the UK layer wears no band without it. */
+  place?: PriceBandPlace;
   /** The printed figure when the caller already formatted it ("£4.80"). */
   label?: string;
   size?: PriceBadgeSize;
   className?: string;
 }) {
-  const area = priceBandAreaForVenue(venueId);
+  const area = priceBandAreaForVenue(venueId, place);
   const band = priceBand(priceGbp, area);
   return (
     <PriceBadge

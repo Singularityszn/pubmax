@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { encodeCrawl, seedCrawlState, type CrawlUrlState } from "@/lib/crawlUrl";
+import { isClosedLinkedStop, seedCrawlState } from "@/lib/crawlSeed";
+import { encodeCrawl, type CrawlUrlState } from "@/lib/crawlUrl";
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readEntriesAboveRoot, readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
@@ -48,7 +49,7 @@ const OWNED_PASSTHROUGH_PARAMS = [
 
 export function explicitBeerForStops(live: Pick<URLSearchParams, "get"> | null, ids: readonly string[]): boolean {
   if (live?.get("drink") !== "beer" || live.get("mode") !== "build" || live.get("routeDrink") === "other") return false;
-  const liveStops = [...new Set((live.get("pubs") ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
+  const liveStops = [...new Set((live.get("pubs") ?? "").split(",").map((id) => id.trim()).filter((id) => id && !isClosedLinkedStop(id)))];
   const candidateStops = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
   return !live.get("brand")?.trim() && !live.get("sub")?.trim()
     && live.get("topshelf") !== "1" && live.get("cocktails") !== "1"

@@ -32,6 +32,7 @@ import {
   REGULAR_NIGHT_REPORT_RECEIPT,
   REGULAR_NIGHT_REPORT_SIGN_IN_LINE,
 } from "@/lib/regularNightReports";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -140,7 +141,7 @@ describe("AddRegularNight", () => {
     expect(container.textContent).toContain("Add a photo of the board or the poster.");
 
     const file = container.querySelector<HTMLInputElement>('input[type="file"]');
-    const board = new File([new Uint8Array([1, 2, 3])], "board.jpg", { type: "image/jpeg" });
+    const board = jpegFile("board.jpg");
     await act(async () => {
       Object.defineProperty(file, "files", { value: [board], configurable: true });
       file?.dispatchEvent(new Event("change", { bubbles: true }));

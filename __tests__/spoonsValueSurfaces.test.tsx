@@ -482,7 +482,7 @@ describe("Spoons figures in the real venue sheets", () => {
     const lane = await loadSpoonsValueLane();
     expect(lane.status).toBe("ready");
     expect(lane.byVenueId.get("synthetic-spoons-pub")).toEqual({
-      venueId: "synthetic-spoons-pub", milliunits: 15_739, pence: 996, rankNumber: 1,
+      venueId: "synthetic-spoons-pub", milliunits: 15_739, pence: 996,
     });
     await loadSpoonsValueLane();
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["/data/spoonme/map.json"]);

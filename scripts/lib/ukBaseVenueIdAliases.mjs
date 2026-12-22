@@ -16,6 +16,7 @@ import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
+  UK_BASE_JOINED_IDS_FILE,
   UK_BASE_VENUE_ALIASES_FILE,
   VENUE_ALIAS_FILES,
   flattenVenueAliasChains,
@@ -78,9 +79,21 @@ function ukBaseIdOf(pub) {
  * @param {Record<string, string>} ukAliases
  */
 async function assertNoAliasCycle(root, ukAliases) {
+  flattenVenueAliasChains(await venueAliasPairs(root, ukAliases));
+}
+
+/**
+ * Every `oldId -> currentId` pair the alias files hold. `ukAliases` stands in
+ * for the committed UK base file when a build is about to replace it.
+ *
+ * @param {string} root repo root
+ * @param {Record<string, string>} [ukAliases]
+ * @returns {Promise<Array<[string, string]>>}
+ */
+export async function venueAliasPairs(root, ukAliases) {
   const pairs = [];
   for (const file of VENUE_ALIAS_FILES) {
-    if (file === UK_BASE_VENUE_ALIASES_FILE) {
+    if (ukAliases && file === UK_BASE_VENUE_ALIASES_FILE) {
       pairs.push(...Object.entries(ukAliases));
       continue;
     }
@@ -95,7 +108,7 @@ async function assertNoAliasCycle(root, ukAliases) {
       if (typeof to === "string" && to) pairs.push([from, to]);
     }
   }
-  flattenVenueAliasChains(pairs);
+  return pairs;
 }
 
 /**
@@ -204,25 +217,27 @@ export async function planUkBaseVenueIdAliases(root, previousRows, nextRows, liv
  * compares against the same old rows and plans the same departures. The
  * previous shard generation is the only record of what a refresh dropped, which
  * is why the alias file is never written ahead of, or apart from, the swap. A
- * null `doc` needs no alias change.
+ * null `doc` needs no alias change. `joinedDoc` holds the joined ids of the
+ * same rows, and follows the shards the same way.
  *
  * @template T
- * @param {{ root: string, doc: Record<string, unknown> | null, publishShards: () => Promise<T> }} options
+ * @param {{ root: string, doc: Record<string, unknown> | null, joinedDoc?: Record<string, unknown>, publishShards: () => Promise<T> }} options
  * @returns {Promise<T>}
  */
-export async function publishUkBaseWithAliases({ root, doc, publishShards }) {
-  if (!doc) return publishShards();
-  const target = path.join(root, UK_BASE_VENUE_ALIASES_FILE);
-  const staged = path.join(
-    path.dirname(target),
-    `.${path.basename(target)}.${randomUUID()}.tmp`,
-  );
+export async function publishUkBaseWithAliases({ root, doc, joinedDoc, publishShards }) {
+  const writes = [
+    ...(doc ? [{ file: UK_BASE_VENUE_ALIASES_FILE, body: JSON.stringify(doc, null, 2) }] : []),
+    ...(joinedDoc ? [{ file: UK_BASE_JOINED_IDS_FILE, body: JSON.stringify(joinedDoc, null, 1) }] : []),
+  ].map(({ file, body }) => {
+    const target = path.join(root, file);
+    return { body, target, staged: path.join(path.dirname(target), `.${path.basename(target)}.${randomUUID()}.tmp`) };
+  });
   try {
-    await writeFile(staged, `${JSON.stringify(doc, null, 2)}\n`);
+    for (const { staged, body } of writes) await writeFile(staged, `${body}\n`);
     const publication = await publishShards();
-    await rename(staged, target);
+    for (const { staged, target } of writes) await rename(staged, target);
     return publication;
   } finally {
-    await rm(staged, { force: true });
+    for (const { staged } of writes) await rm(staged, { force: true });
   }
 }

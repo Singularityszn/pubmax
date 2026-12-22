@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
@@ -12,12 +12,12 @@ import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
-import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea, perHead,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, initialArea, perHead,
 }: {
   /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
@@ -25,6 +25,8 @@ export default function PlanManualStops({
   perHead?: string;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
+  /** Opens with the search ready to replace this stop. */
+  swapVenueId?: string | null;
   displayStops?: readonly DraftStop[];
   venues: readonly PlanVenueOption[];
   measured: PlanStopListProps["measured"];
@@ -34,11 +36,14 @@ export default function PlanManualStops({
   prices: Prices;
 }) {
   const phone = usePhoneLayout();
-  const [replacementKey, setReplacementKey] = useState<number | null>(null);
+  const [replacementKey, setReplacementKey] = useState<number | null>(() => stops.find((stop) => stop.venueId === swapVenueId)?.key ?? null);
   const [areaSlug, setAreaSlug] = useState<string | null>(null);
   const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
+  const offered = useMemo(() => offeredPlanPubs(venues), [venues]);
   const finder = useRef<HTMLDivElement>(null);
   const routeRef = useRef<HTMLFieldSetElement>(null);
+  const focusFinder = () => finder.current?.querySelector("input")?.focus();
+  useEffect(() => { if (swapVenueId) focusFinder(); }, [swapVenueId]);
   const replacement = stops.find((stop) => stop.key === replacementKey);
   const selected = new Set(stops.map((stop) => stop.venueId));
   const last = venues.find((pub) => pub.id === (replacement ?? stops.at(-1))?.venueId);
@@ -90,7 +95,7 @@ export default function PlanManualStops({
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
       {areas ? (
-        <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
+        <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
           renderPicker={(area, options) => (
             <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} stops={stops} perHead={perHead}
@@ -107,7 +112,7 @@ export default function PlanManualStops({
   );
   const pubPicker = canAdd ? (
     <div key="finder" ref={finder}>
-      <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
+      <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={offered} selected={selected}
         lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
         replacing={replacement?.venueName}
         onCancel={replacement ? () => setReplacementKey(null) : undefined} />
@@ -120,7 +125,7 @@ export default function PlanManualStops({
       <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
         onManualSwap={(key) => {
           setReplacementKey(key);
-          requestAnimationFrame(() => finder.current?.querySelector("input")?.focus());
+          requestAnimationFrame(focusFinder);
         }}
         onRemove={remove} onReorder={reorder} />
     </fieldset>

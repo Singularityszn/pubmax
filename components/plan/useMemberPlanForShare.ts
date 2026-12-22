@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, createElement, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { readSupabaseSessionSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
@@ -9,11 +9,20 @@ import { fetchPlanSeat, parsePlanCapabilitySnapshot, PLAN_SESSION_RESTORE_TIMEOU
 import { discardBody } from "@/lib/responseBody";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
-type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; status: "transient" | "refused" };
+/** "unreached": no answer came. "refused": one came, and it did not open the plan. "gone": it says this person is not in the plan. */
+type MemberPlanReach = "waiting" | "live" | "unreached" | "refused" | "gone";
+type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; status: "transient" | "refused"; gone?: boolean };
 const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null } | null>(null);
 /** "reading": a member token's read is on its way. "failed": it answered transient or refused. */
 export type MemberPlanReadStatus = "idle" | "reading" | "ready" | "failed";
 const MemberPlanReadStatusContext = createContext<MemberPlanReadStatus>("idle");
+
+const MemberPlanReachContext = createContext<{ reach: MemberPlanReach; retry: () => void }>({ reach: "waiting", retry: () => undefined });
+
+/** The server refused this person the plan, or there is no plan. A 401 only asks for a fresh session. */
+export function planIsGone(status: number): boolean {
+  return status === 403 || status === 404;
+}
 
 export function MemberPlanProvider({ planId, children }: { planId: string; children?: ReactNode }) {
   const { user, accountRevision } = useAuth();
@@ -31,7 +40,10 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   const current = read?.key === key && read.viewer === viewer ? read : null;
   const settled = current?.status ?? null;
   const status: MemberPlanReadStatus = !token ? "idle" : !settled ? "reading" : settled === "ready" ? "ready" : "failed";
+  const reach: MemberPlanReach = !current ? "waiting" : current.status === "ready" ? "live" : current.gone ? "gone" : current.status === "refused" ? "refused" : "unreached";
+  const retry = useCallback(() => { setRead(null); setAttempt(value => value + 1); }, []);
   children = createElement(MemberPlanReadStatusContext.Provider, { value: status }, children);
+  children = createElement(MemberPlanReachContext.Provider, { value: useMemo(() => ({ reach, retry }), [reach, retry]) }, children);
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
@@ -45,11 +57,11 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
       .then(async response => {
         if (!response.ok) {
           discardBody(response);
-          return { status: response.status === 429 || response.status >= 500 ? "transient" : "refused" } as const;
+          return { status: response.status === 429 || response.status >= 500 ? "transient" : "refused", gone: planIsGone(response.status) } as const;
         }
         const body: unknown = await response.json();
         // A read sent before the session settled answers the preview, so a token holder may ask again.
-        if (isPlanPreviewProjection(body)) return { status: "transient" } as const;
+        if (isPlanPreviewProjection(body)) return { status: "transient", gone: true } as const;
         const plan = body as PlanState | null;
         return plan?.plan?.id === planId && Array.isArray(plan.stops)
           ? { status: "ready", plan } as const : { status: "transient" } as const;
@@ -63,8 +75,8 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   }, [planId, token, key, attempt, viewer]);
   useEffect(() => {
     if (current?.status !== "transient") return;
-    return subscribeToReconnectRecovery(() => { setRead(null); setAttempt(value => value + 1); });
-  }, [current]);
+    return subscribeToReconnectRecovery(retry);
+  }, [current, retry]);
   const plan = current?.status === "ready" ? current.plan : null;
   return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null } }, children);
 }
@@ -84,4 +96,8 @@ export function useMemberPlanForShare(planId: string, token: string, owner: stri
 /** Where the page's member-token read stands, so a surface can wait on it and stop waiting when it settles. */
 export function useMemberPlanReadStatus(): MemberPlanReadStatus {
   return useContext(MemberPlanReadStatusContext);
+}
+
+export function useMemberPlanReach() {
+  return useContext(MemberPlanReachContext);
 }

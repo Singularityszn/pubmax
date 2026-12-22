@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { Suspense, type ComponentProps } from "react";
 import PriceBadge from "@/components/PriceBadge";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
@@ -13,6 +14,8 @@ import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } 
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
+
+import type { ShownPintRead } from "./PubPint";
 
 type Line = {
   name: string;
@@ -173,5 +176,29 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}
     </section>
+  );
+}
+
+type UnlessLoggedProps<Shown> = ComponentProps<typeof DrinkPricesSection> & { shown: Shown };
+
+function UnlessLogged({ shown, ...section }: UnlessLoggedProps<ShownPintRead>) {
+  const none = shown.answered && !shown.logged?.length && (!shown.pint || shown.pint.estimated);
+  return none ? <DrinkPricesSection {...section} /> : null;
+}
+
+async function UnlessLoggedRead({ shown, ...section }: UnlessLoggedProps<Promise<ShownPintRead>>) {
+  return <UnlessLogged {...section} shown={await shown} />;
+}
+
+/** The empty line stands only once the logged prices answered and held none. Until then the section keeps its height. */
+export function DrinkPricesUnlessLogged({ shown, finished, ...section }: UnlessLoggedProps<Promise<ShownPintRead>> & {
+  finished: ShownPintRead | null;
+}) {
+  if (section.prices.status === "unavailable" || menuRows(section.prices.rows).length > 0) return <DrinkPricesSection {...section} />;
+  if (finished) return <UnlessLogged {...section} shown={finished} />;
+  return (
+    <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><DrinkPricesSection {...section} /></div>}>
+      <UnlessLoggedRead {...section} shown={shown} />
+    </Suspense>
   );
 }

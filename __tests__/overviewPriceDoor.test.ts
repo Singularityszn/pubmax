@@ -346,7 +346,7 @@ describe("renewed venue price reads", () => {
     vi.unstubAllGlobals();
   });
 
-  it("suppresses the estimate on reselection until the new observed drop arrives", async () => {
+  it("holds the estimate on reselection until the new drop arrives, then shows both", async () => {
     await loadInitial();
     expect(output().pending).toBe(false);
     expect(output().html).toContain("£6.50");
@@ -361,8 +361,8 @@ describe("renewed venue price reads", () => {
     expect(output().html).not.toContain("£6.50");
     await answer(takeRead("/api/pint-drops"), [observed()]);
     expect(output().pending).toBe(false);
-    expect(output().html).toContain("£4.70");
-    expect(output().html).not.toContain("£6.50");
+    expect(output().html).toContain("£6.50");
+    expect(output().html).toContain("A drinker logged £4.70.");
     await act(async () => { drops.refreshVenueDrops(VENUE_ID); });
     expect(output().pending).toBe(false);
     expect(output().html).toContain("£4.70");
@@ -623,20 +623,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(doorCount(html)).toBe(1);
   });
 
-  it("withholds an estimate once a public price is known to be present", () => {
-    const estimated = venue({ publicPricePresence: "present",
-      bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
-    });
-    expect(renderOverview([], estimated)).not.toContain("£6.50");
-  });
-
-  it.each([undefined, "unknown"] as const)("labels the estimate when shared price presence is %s", (publicPricePresence) => {
-    const estimated = venue({ publicPricePresence,
-      bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
-    });
-    expect(renderOverview([], estimated)).toContain("£6.50");
-  });
-
   it("holds an estimate during either read, then renders it after settlement", () => {
     const estimated = venue({
       bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
@@ -652,6 +638,19 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(html).not.toContain("/how-we-estimate");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(doorCount(html)).toBe(1);
+  });
+
+  it.each([
+    ["an estimate", {}, "£6.50"],
+    ["a listed price", { cheapestPrice: 5.9 }, "£5.90"],
+  ])("puts a report that nobody confirmed below %s", (_name, fields, figure) => {
+    const priced = venue({ ...fields, bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } } });
+    const state = communityPrices(VENUE_ID);
+    const row = { id: "row", venueId: VENUE_ID, drinkCategory: "beer" as const, priceGbp: 3.13, submittedAt: NOW - DAY_MS, source: "community" as const };
+    const html = renderOverview([], priced, { dropReadStatus: "ready", communityState: { ...state, byVenueId: new Map([[VENUE_ID, [row]]]) } });
+    expect(html.indexOf(figure)).toBeGreaterThan(-1);
+    expect(html.indexOf("A drinker logged £3.13.")).toBeGreaterThan(html.indexOf(figure));
+    expect(html.split("£3.13")).toHaveLength(2);
   });
 
   it("retains a drinker's figure during refresh and distinguishes failed reads from an empty pub", () => {
@@ -747,12 +746,12 @@ describe("price precedence in the rendered Overview", () => {
   it.each([
     { name: "anchor", base: venue({ kind: "restaurant", anchorLabel: "Negroni", cheapestPrice: 11, anchorSourceUrl: "https://anchor.example/menu", anchorObservedAt: daysAgo(1) }), drops: [], figure: "£11.00", caption: "", door: null, source: null },
     { name: "contributor over sourced, listed and baseline", base: sourcedVenue(), drops: confirmedPair(), figure: "£4.50", caption: "", door: "log", source: null },
-    { name: "sourced over listed, provisional and baseline", base: sourcedVenue(), drops: [drop()], figure: "£6.20", caption: "", door: "log", source: sourced.sourceUrl },
-    { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00", caption: "", door: "log", source: listed.sourceUrl },
-    { name: "provisional over baseline", base: venue({ cheapestPrice: 6.2 }), drops: [drop()], figure: "£4.50", caption: "", door: "confirm", source: null },
-    { name: "disputed over baseline", base: venue({ cheapestPrice: 6.2 }), drops: FIXTURES.disputed(), figure: "£4.50£4.70", caption: "", door: "choose", source: null },
+    { name: "sourced over listed, provisional and baseline", base: sourcedVenue(), drops: [drop()], figure: "£6.20A drinker logged £4.50.", caption: "", door: "confirm", source: sourced.sourceUrl },
+    { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00A drinker logged £4.50.", caption: "", door: "confirm", source: listed.sourceUrl },
+    { name: "baseline over provisional", base: venue({ cheapestPrice: 6.2 }), drops: [drop()], figure: "£6.20A drinker logged £4.50.", caption: "", door: "confirm", source: null },
+    { name: "baseline over disputed", base: venue({ cheapestPrice: 6.2 }), drops: FIXTURES.disputed(), figure: "£6.20Drinkers logged £4.50 and £4.70.", caption: "", door: "choose", source: null },
     { name: "baseline over estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.20", caption: "", door: "log", source: null },
-    { name: "an old report over baseline and estimate", base: venue({ cheapestPrice: 6.2, bundlePrices: { estimate } } as Partial<Venue>), drops: [drop({ createdAt: daysAgo(400) })], figure: "£4.50", caption: "", door: "confirm", source: null },
+    { name: "baseline over an old report", base: venue({ cheapestPrice: 6.2, bundlePrices: { estimate } } as Partial<Venue>), drops: [drop({ createdAt: daysAgo(400) })], figure: "£6.20A drinker logged £4.50.", caption: "", door: "confirm", source: null },
     { name: "estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.50", caption: "", door: "log", source: null },
   ])("prints $name without source or date text in either layout", ({ base, drops, figure, caption, door, source }) => {
     for (const phonePrice of [true, false]) {

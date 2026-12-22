@@ -48,7 +48,7 @@ function PubFace({ pub, sign, position, stop, prices }: {
       <div className="planPick__labels">
         <span>{stop >= 0 ? <><Check size={14} /> {stop + 1}</> : position ? String(position).padStart(2, "0") : "Preview"}</span>
         {prices && (pub.listedPint
-          ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} size="compact" />
+          ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} size="compact" />
           : <span>No price yet</span>)}
       </div>
       <PlanPubSign sign={sign} />

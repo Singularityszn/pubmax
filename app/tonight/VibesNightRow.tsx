@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
+import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
 import VibesPoster from "./VibesPoster";
@@ -23,6 +25,7 @@ export function VibesMates({ handles }: { handles: string[] }) {
 
 export default function VibesNightRow({ night, now, mates, onChange, featured, past }: { featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => void }) {
   const venue = useVibesVenue(featured ? null : night.venueId);
+  const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
@@ -85,7 +88,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
             </p>
             <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>
             <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={night.startsAt}>{vibesWhen(night.startsAt, now)}</time></p>
-            {night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>Start: {night.venueName}</span></p> : null}
+            {night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(night.venueName, closure) : `Start: ${night.venueName}`}</span></p> : null}
             <VibesMates handles={goingMates} />
             <div className="vibesNightActions">
               {canReply ? (

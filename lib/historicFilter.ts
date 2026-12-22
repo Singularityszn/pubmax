@@ -58,6 +58,13 @@ export function listedBadge(listed: string | null): string | null {
   return listed ? `Grade ${listed}` : null;
 }
 
+/** A historic pub that a page may send a person to. A closed one keeps its history and no way there. */
+export function isOpenAndOnTheMap<Pub extends Pick<HistoricPub, "venueId" | "venueStatus">>(
+  pub: Pub,
+): pub is Pub & { venueId: string } {
+  return typeof pub.venueId === "string" && pub.venueId.length > 0 && !pub.venueStatus;
+}
+
 /** Venue lifecycle badge from stored status only — never guessed from hook text. */
 export function venueStatusBadge(
   status: HistoricVenueStatus | null | undefined,

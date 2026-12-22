@@ -7,7 +7,7 @@ import { parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { isLimited } from "@/lib/pintDrops";
 import { cleanPlanAnchor } from "@/lib/plan";
-import { planStopResolver } from "@/lib/planRoute";
+import { closedStopLine, planStopResolver } from "@/lib/planRoute";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
@@ -210,7 +210,7 @@ async function createClassicPlan(
   const resolveStop = await planStopResolver(cityId);
   const resolvedStops = submittedStops.map((raw) => resolveStop(raw));
   if (resolvedStops.some((stop) => stop === null)) {
-    return publicApiError("Choose listed venues.", "PLAN_VENUES_INVALID", 400);
+    return publicApiError(closedStopLine(submittedStops) ?? "Choose listed venues.", "PLAN_VENUES_INVALID", 400);
   }
   const idempotencyStops = (resolvedStops as NonNullable<(typeof resolvedStops)[number]>[]).map((stop, position) => {
     const raw = submittedStops[position];

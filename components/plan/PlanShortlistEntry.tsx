@@ -9,7 +9,7 @@ import { hasStoredBrowserSession } from "@/lib/authClient";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
 import { useAuth } from "@/components/auth/authContext";
-import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
+import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 
 import PlanAccountGate from "./PlanAccountGate";
@@ -37,7 +37,7 @@ export default function PlanShortlistEntry({
   const [lastOwner, setLastOwner] = useState<string | null>(user?.id ?? null);
   const currentOwner = user?.id ?? (session.signedOut ? null : lastOwner);
   if (currentOwner !== lastOwner) setLastOwner(currentOwner);
-  const generation = useLiveAccountGeneration(currentOwner);
+  const generation = usePlanAccountGeneration(currentOwner);
   const ready = useClientReady();
   const [clearedGeneration, setClearedGeneration] = useState(generation);
   const hasComparison = query?.has("comparison");

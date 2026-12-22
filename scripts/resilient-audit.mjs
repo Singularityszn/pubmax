@@ -14,7 +14,15 @@ const AUDIT_LEVELS = ["high", "critical"];
 // inline rationale and a removal condition, and only while a second
 // production-only audit proves the chain is dev-only.
 //
-const CONFIGURED_EXCEPTIONS = new Map();
+// GHSA-rwwr-mcmf-whxp is about the binary parser of plist. Our plist 3.1.1 has
+// no binary parser and is a development dependency only. plist 5 breaks
+// native-run on a real iPhone. Remove this entry together with the one in
+// osv-scanner.toml when issue #5394 is done.
+const CONFIGURED_EXCEPTIONS = new Map([
+  ["https://github.com/advisories/GHSA-rwwr-mcmf-whxp", {
+    severity: "high", expiresAt: "2027-01-31T00:00:00Z",
+  }],
+]);
 export const WAIVED_ADVISORIES = new Map([...CONFIGURED_EXCEPTIONS]
   .filter(([, rule]) => Date.now() < Date.parse(rule.expiresAt))
   .map(([url, rule]) => [url, rule.severity]));

@@ -47,6 +47,7 @@ vi.mock("@/lib/venueDetailArtifact.server", () => venues);
 
 import { SocialCrewStoreError } from "@/lib/socialCrewStore";
 import { loadOpenCrawlShareCard, stillTrueCountReader } from "@/lib/openCrawlShareCard.server";
+import { crawlAdmissionPreview } from "@/lib/socialCrewHttp";
 import { GET } from "@/app/api/social/crews/[crewId]/public/route";
 
 function context(crewId = CREW_ID): { params: Promise<{ crewId: string }> } {
@@ -262,6 +263,15 @@ describe("GET /api/social/crews/:crewId/public", () => {
     const body = await response.json();
     expect(JSON.stringify(body)).not.toContain("hostHandle");
     expect(JSON.stringify(body)).not.toContain("member");
+  });
+
+  it("tells an invited reader that the meeting pub has closed, and never its id", () => {
+    const preview = crawlAdmissionPreview({
+      title: "Peckham wander", hostHandle: "host", phase: "planning", joinRequestState: "none", acceptsRequests: true,
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(), stopVenueId: "venue-1fabngq", stopVenueName: "The Kentish Drovers",
+    });
+    expect(preview).toMatchObject({ stopVenueName: "The Kentish Drovers", meetingPubClosure: "Permanently closed" });
+    expect(JSON.stringify(preview)).not.toContain("venue-1fabngq");
   });
 
   it("rejects a malformed crew id before reading the store", async () => {

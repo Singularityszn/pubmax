@@ -36,6 +36,8 @@ type PlanSeatTokenOptions = {
   token?: string;
   /** A read answers a signed-out seat holder as it answers a stranger. */
   read?: boolean | "exchange";
+  /** The request only takes away what the seat shares, so a sign-out may still send it. */
+  leaving?: boolean;
   seatLookup?: typeof planMemberSeatResult;
 };
 
@@ -67,7 +69,7 @@ export async function planSeatToken(
     account = auth?.status === "verified" ? auth.identity.id : null;
   } else {
     account = "account" in options ? options.account ?? null
-      : verifyAuthReadCredential(authReadCredentialFromHeader(request.headers.get("cookie")));
+      : verifyAuthReadCredential(authReadCredentialFromHeader(request.headers.get("cookie"), options.leaving));
   }
   if (!account && options.read !== true) return { response: planSignInRequiredResponse() };
   return account === userId ? { token, identity } : { token: REFUSED_SEAT, identity: null };

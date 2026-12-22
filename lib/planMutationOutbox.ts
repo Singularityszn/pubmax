@@ -8,51 +8,25 @@
 
 import { readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
+import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
+import {
+  PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, lostCheckIn, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
+} from "@/lib/planHeldCheckIns";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import type { NightCrawlActionType } from "@/lib/nightCrawl";
 import { nightCrawlIdempotencyScope } from "@/lib/nightCrawl";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import { classifyActionOutcome, type NightCrawlOutcome } from "@/lib/nightCrawl";
 
-export const PLAN_MUTATION_OUTBOX_KEY = "pubmaxx:plan-mutation-outbox:v1";
-const PLAN_MUTATION_OUTBOX_EVENT = "pubmaxx:plan-mutation-outbox";
 const MAX_ENTRIES = 50;
 const RETRY_DELAY_MS = 10_000;
-
-type PlanMutationOutboxStatus =
-  | "pending"
-  | "conflict"
-  | "forbidden"
-  | "rejected";
-
-export type PlanMutationOutboxEntry = {
-  version: 1;
-  id: string;
-  planId: string;
-  scope: string;
-  idempotencyKey: string;
-  method: "POST";
-  path: string;
-  body: { type: NightCrawlActionType; stopPosition: number; memberToken: string; expectedRouteRevision?: number; venueId?: string };
-  /** Cursor before the optimistic advance — needed to roll back after a failed replay. */
-  previousCursor: number;
-  /** Cursor after the optimistic advance. */
-  optimisticCursor: number;
-  venueName: string;
-  fingerprint: string;
-  createdAt: number;
-  attempts: number;
-  lastAttemptAt?: number;
-  status: PlanMutationOutboxStatus;
-  lastHttpStatus?: number;
-  retryAt?: number;
-  /** The replay was refused because the route changed after the tap. */
-  routeChanged?: true;
-};
 
 export type PlanMutationFlushResult = {
   planId: string;
   entryId: string;
-  outcome: NightCrawlOutcome | "conflict";
+  outcome: NightCrawlOutcome | "conflict" | "lost";
   /** A conflict because the route changed after the tap (PLAN_ROUTE_CHANGED). */
   routeChanged?: boolean;
   plan?: PlanState;
@@ -63,7 +37,17 @@ export type PlanMutationFlushResult = {
   venueName: string;
 };
 
-const inMemory = new Map<string, PlanMutationOutboxEntry>();
+/** A row that only this page holds: storage took none, or the page could not name the account at the tap. */
+type UnsavedRow = {
+  row: PlanMutationOutboxEntry;
+  /** The page's session had its answer at the tap. */
+  answered: boolean;
+  /** The account of the session that the device held at the tap, unless the page's answer named another one. */
+  expected: string | null;
+  /** Aborts when an answered account changes. A first answer does not abort it. */
+  account: AbortSignal;
+};
+let unsaved: UnsavedRow[] = [];
 let flushPromise: Promise<PlanMutationFlushResult[]> | null = null;
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -94,67 +78,56 @@ function notify(): void {
   }
 }
 
-function persist(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const rows = [...inMemory.values()]
-      .sort((a, b) => a.createdAt - b.createdAt)
-      .slice(-MAX_ENTRIES);
-    window.localStorage.setItem(PLAN_MUTATION_OUTBOX_KEY, JSON.stringify(rows));
-  } catch {
-    // Keep in-memory mirror when storage is restricted.
-  }
+function holdInPage(row: PlanMutationOutboxEntry): UnsavedRow {
+  const answered = readProviderAuthState("supabase") === "authenticated";
+  const session = heldSessionAccount();
+  const expected = answered && !providerOwnsSession("supabase", session) ? null : session;
+  return { row, answered, expected, account: readProviderAnsweredAccountSignal() };
 }
 
-function hydrate(): void {
-  if (typeof window === "undefined") return;
-  if (inMemory.size > 0) return;
-  try {
-    const raw = window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return;
-    for (const row of parsed) {
-      if (!isEntry(row)) continue;
-      inMemory.set(row.id, row);
-    }
-  } catch {
-    inMemory.clear();
-  }
+/** A row without an owner gets one when the page can name the account, and only when that is the person of the tap. */
+function settleOwner({ row, answered, expected, account }: UnsavedRow): PlanMutationOutboxEntry[] {
+  if (row.owner !== undefined) return [row];
+  if (account.aborted) return [];
+  const owner = planCopyOwner();
+  if (owner === undefined) return [row];
+  const samePerson = owner === expected || (answered && readProviderAuthState("supabase") === "authenticated");
+  if (owner !== null && samePerson) return [{ ...row, owner }];
+  // Another account reads nothing about it. A guest may be the same person.
+  return owner === null || expected === null ? [lostCheckIn(row, owner)] : [];
 }
 
-function isEntry(value: unknown): value is PlanMutationOutboxEntry {
-  if (!value || typeof value !== "object") return false;
-  const row = value as PlanMutationOutboxEntry;
-  if (
-    !(
-      row.version === 1 &&
-      typeof row.id === "string" &&
-      typeof row.planId === "string" &&
-      typeof row.scope === "string" &&
-      typeof row.idempotencyKey === "string" &&
-      typeof row.path === "string" &&
-      row.body?.memberToken === PLAN_HTTP_ONLY_SESSION &&
-      (row.body.type === "arrived" || row.body.type === "skipped") &&
-      typeof row.body.stopPosition === "number"
-    )
-  ) {
-    return false;
-  }
-  // Older rows may omit cursor fields; derive a safe rollback from the stop.
-  if (typeof row.previousCursor !== "number") {
-    row.previousCursor = row.body.stopPosition;
-  }
-  if (typeof row.optimisticCursor !== "number") {
-    row.optimisticCursor = row.body.stopPosition + 1;
-  }
-  if (typeof row.venueName !== "string") {
-    row.venueName = "this stop";
-  }
-  return true;
+function readAll(): PlanMutationOutboxEntry[] {
+  const here = unsaved.flatMap(settleOwner);
+  const stored = readHeldCheckIns(safeLocalStorage()).filter((row) => !here.some((held) => held.id === row.id));
+  return [...stored, ...here].sort((a, b) => a.createdAt - b.createdAt);
 }
 
-function resultFromEntry(
+/** Storage is the authority, so what sign-out or another tab took away is not written back. */
+function writeAll(rows: PlanMutationOutboxEntry[]): void {
+  const kept = rows.sort((a, b) => a.createdAt - b.createdAt).slice(-MAX_ENTRIES);
+  const written = writeHeldCheckIns(safeLocalStorage(), kept.filter((row) => row.owner !== undefined));
+  unsaved = kept.filter((row) => !written || row.owner === undefined)
+    .map((row) => ({ ...(unsaved.find((held) => held.row.id === row.id) ?? holdInPage(row)), row }));
+  notify();
+}
+
+/** Only the person who made a tap may see it. */
+function isMine(row: PlanMutationOutboxEntry): boolean {
+  return row.owner === planCopyOwner();
+}
+
+/**
+ * Only that person may send it. A browser that stores nothing never names an owner. There, a row leaves only from
+ * a page that knew its account at the tap and still has it.
+ */
+function maySend(row: PlanMutationOutboxEntry): boolean {
+  if (row.owner !== undefined) return isMine(row);
+  if (deviceAccountOwner(safeLocalStorage()) !== null) return false;
+  return unsaved.some((held) => held.row.id === row.id && held.answered && !held.account.aborted);
+}
+
+export function resultFromEntry(
   entry: PlanMutationOutboxEntry,
   outcome: PlanMutationFlushResult["outcome"],
   plan?: PlanState,
@@ -173,9 +146,7 @@ function resultFromEntry(
 }
 
 export function listPlanMutationOutbox(planId?: string): PlanMutationOutboxEntry[] {
-  hydrate();
-  const rows = [...inMemory.values()].sort((a, b) => a.createdAt - b.createdAt);
-  return planId ? rows.filter((row) => row.planId === planId) : rows;
+  return readAll().filter((row) => isMine(row) && (!planId || row.planId === planId));
 }
 
 export function hasPendingPlanMutation(planId: string, scope?: string): boolean {
@@ -185,19 +156,15 @@ export function hasPendingPlanMutation(planId: string, scope?: string): boolean 
 }
 
 function removePlanMutationOutboxEntry(id: string): void {
-  hydrate();
-  if (!inMemory.delete(id)) return;
-  persist();
-  notify();
+  const rows = readAll();
+  const kept = rows.filter((row) => row.id !== id);
+  if (kept.length < rows.length) writeAll(kept);
 }
 
 export function subscribePlanMutationOutbox(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  hydrate();
   const onStorage = (event: StorageEvent) => {
     if (event.key && event.key !== PLAN_MUTATION_OUTBOX_KEY) return;
-    inMemory.clear();
-    hydrate();
     scheduleRetry();
     listener();
   };
@@ -206,7 +173,10 @@ export function subscribePlanMutationOutbox(listener: () => void): () => void {
   const onLocal = () => listener();
   window.addEventListener("storage", onStorage);
   window.addEventListener(PLAN_MUTATION_OUTBOX_EVENT, onLocal);
+  // A tap waits until this page knows who is here.
+  const stops = [subscribeDeviceIdentity(onLocal), subscribeProviderIdentityRevision(onLocal)];
   return () => {
+    for (const stop of stops) stop();
     window.removeEventListener("storage", onStorage);
     window.removeEventListener(PLAN_MUTATION_OUTBOX_EVENT, onLocal);
     subscriberCount--;
@@ -225,8 +195,7 @@ async function enqueuePlanMutation(input: {
   venueName: string;
   fingerprint: string;
 }): Promise<PlanMutationOutboxEntry> {
-  hydrate();
-  const existing = [...inMemory.values()].find(
+  const existing = listPlanMutationOutbox().find(
     (row) => row.scope === input.scope && row.status === "pending",
   );
   if (existing && existing.fingerprint === input.fingerprint) {
@@ -234,6 +203,7 @@ async function enqueuePlanMutation(input: {
   }
   const entry: PlanMutationOutboxEntry = {
     version: 1,
+    owner: planCopyOwner(),
     id: input.scope,
     planId: input.planId,
     scope: input.scope,
@@ -255,16 +225,10 @@ async function enqueuePlanMutation(input: {
     attempts: 0,
     status: "pending",
   };
-  inMemory.set(entry.id, entry);
-  // Bound the queue.
-  if (inMemory.size > MAX_ENTRIES) {
-    const ordered = [...inMemory.values()].sort((a, b) => a.createdAt - b.createdAt);
-    for (const drop of ordered.slice(0, ordered.length - MAX_ENTRIES)) {
-      inMemory.delete(drop.id);
-    }
-  }
-  persist();
-  notify();
+  const others = readAll().filter((row) => row.id !== entry.id);
+  // A new tap on the same stop is this person's, whoever made the one before it.
+  unsaved = unsaved.filter((held) => held.row.id !== entry.id);
+  writeAll([...others, entry]);
   return entry;
 }
 
@@ -296,10 +260,8 @@ function markEntry(
   entry: PlanMutationOutboxEntry,
   patch: Partial<PlanMutationOutboxEntry>,
 ): void {
-  const next = { ...entry, ...patch };
-  inMemory.set(next.id, next);
-  persist();
-  notify();
+  // Sign-out, or a seat that is gone, may have taken the row while it was on its way. It does not come back.
+  writeAll(readAll().map((row) => row.id === entry.id ? { ...row, ...patch } : row));
 }
 
 /**
@@ -320,14 +282,14 @@ export function flushPlanMutationOutbox(options?: {
     flushPromise = Promise.resolve().then(async (): Promise<PlanMutationFlushResult[]> => {
       let snapshotPendingIds = new Set<string>();
       try {
-        hydrate();
         // Always drain the full queue so concurrent plan-scoped callers share work.
         const pending = listPlanMutationOutbox().filter((row) => row.status === "pending");
         snapshotPendingIds = new Set(pending.map((row) => row.id));
         const results: PlanMutationFlushResult[] = [];
         for (const entry of pending) {
           if (options?.signal?.aborted) break;
-          if (entry.retryAt && entry.retryAt > Date.now()) continue;
+          if (!listPlanMutationOutbox().some((row) => row.id === entry.id)) continue;
+          if (!maySend(entry) || (entry.retryAt && entry.retryAt > Date.now())) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
             const response = await fetchPlanSeat(entry.path, {
@@ -339,7 +301,8 @@ export function flushPlanMutationOutbox(options?: {
               body: JSON.stringify(entry.body),
               keepalive: true,
               signal: options?.signal,
-            });
+            }, { beforeSend: () => { if (!maySend(entry)) throw new Error("The person who made this tap has left."); } });
+            if (!maySend(entry)) continue;
             const status = response.status;
             const body = (await response.json().catch(() => null)) as PlanState | null;
             if (status === 409) {
@@ -349,7 +312,10 @@ export function flushPlanMutationOutbox(options?: {
               results.push({ ...resultFromEntry(entry, "conflict"), ...refusal });
               continue;
             }
-            const outcome = classifyActionOutcome(status);
+            // The server always answers with JSON. A login page of a pub's Wi-Fi does not, whatever its status is.
+            // A 401 tells an account's row only that the session is not back yet. A session that ended takes the row away.
+            const notAnswered = !body || (status === 401 && typeof entry.owner === "string");
+            const outcome = notAnswered ? "offline" : classifyActionOutcome(status);
             if (outcome === "confirmed") {
               removePlanMutationOutboxEntry(entry.id);
               results.push(
@@ -376,7 +342,7 @@ export function flushPlanMutationOutbox(options?: {
             const retryAt = retryAfter && /^\d+$/.test(retryAfter.trim())
               ? now + Number(retryAfter.trim()) * 1000
               : retryAfter ? Date.parse(retryAfter) : NaN;
-            const fallbackRetryAt = status === 408 || status === 425 || status === 429 ? now + RETRY_DELAY_MS : undefined;
+            const fallbackRetryAt = status < 500 ? now + RETRY_DELAY_MS : undefined;
             markEntry(entry, { lastHttpStatus: status, retryAt: Number.isFinite(retryAt) && retryAt > now ? retryAt : fallbackRetryAt });
             results.push(resultFromEntry(entry, "offline"));
           } catch {
@@ -404,19 +370,16 @@ export function flushPlanMutationOutbox(options?: {
 }
 
 /**
- * Hand over this plan's refused replays and drop them from the outbox. A
- * refused row stays put until Night mode takes it, so a refusal the site-wide
+ * Hand over this plan's refused and lost taps and drop them from the outbox. Such
+ * a row stays put until Night mode takes it, so a refusal the site-wide
  * host replayed on another page is still shown once when the drinker is back.
  */
 export function takeRefusedPlanMutations(planId: string): PlanMutationFlushResult[] {
   const refused = listPlanMutationOutbox(planId).filter(
-    (row): row is PlanMutationOutboxEntry & { status: "conflict" | "forbidden" | "rejected" } =>
-      row.status === "conflict" || row.status === "forbidden" || row.status === "rejected",
+    (row): row is PlanMutationOutboxEntry & { status: Exclude<PlanMutationOutboxEntry["status"], "pending"> } => row.status !== "pending",
   );
   if (refused.length === 0) return [];
-  for (const row of refused) inMemory.delete(row.id);
-  persist();
-  notify();
+  writeAll(readAll().filter((row) => !refused.some((gone) => gone.id === row.id)));
   return refused.map((row) => ({
     ...resultFromEntry(row, row.status),
     ...(row.routeChanged ? { routeChanged: true } : {}),
@@ -448,7 +411,8 @@ export function applyActivePlanFlushRollbacks(results: readonly PlanMutationFlus
     if (
       result.outcome !== "forbidden" &&
       result.outcome !== "rejected" &&
-      result.outcome !== "conflict"
+      result.outcome !== "conflict" &&
+      result.outcome !== "lost"
     ) {
       floored.add(result.planId);
       continue;
@@ -465,7 +429,7 @@ export function applyActivePlanFlushRollbacks(results: readonly PlanMutationFlus
 export function __resetPlanMutationOutboxForTests(): void {
   clearTimeout(retryTimer);
   retryTimer = undefined;
-  inMemory.clear();
+  unsaved = [];
   flushPromise = null;
   if (typeof window !== "undefined") {
     try {

@@ -13,8 +13,7 @@ import {
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import type { WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
 import {
-  matchWetherspoonsDirectoryPub,
-  normalizeWetherspoonsMatchName,
+  wetherspoonsDirectoryMatcher,
   type WetherspoonsMatchVenue,
 } from "@/lib/wetherspoonsMatch";
 
@@ -93,25 +92,9 @@ export function openNowStatesForVenues(
   now: Date = new Date(),
   timeZone = "Europe/London",
 ): ReadonlyMap<string, OpenNowState> {
-  const byName = new Map<string, WetherspoonsPub[]>();
-  for (const pub of pubs) {
-    const key = normalizeWetherspoonsMatchName(pub.name);
-    if (!key) continue;
-    const list = byName.get(key);
-    if (list) list.push(pub);
-    else byName.set(key, [pub]);
-  }
-
-  const states = new Map<string, OpenNowState>();
-  for (const venue of venues) {
-    const key = normalizeWetherspoonsMatchName(venue.name);
-    const candidates = key ? byName.get(key) : undefined;
-    const match = candidates
-      ? matchWetherspoonsDirectoryPub(venue, candidates)
-      : null;
-    states.set(venue.id, openStateForWetherspoonsPub(match, now, timeZone));
-  }
-  return states;
+  const match = wetherspoonsDirectoryMatcher(pubs);
+  return new Map(venues.map((venue) =>
+    [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
 }
 
 /**
