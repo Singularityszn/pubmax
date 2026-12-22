@@ -5,7 +5,6 @@ import path from "path";
 import { crc32 } from "zlib";
 
 import { log } from "@/lib/log";
-import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { REVIEWED_LISTINGS_FILE } from "@/lib/reviewedListingsFile.mjs";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 
@@ -32,6 +31,8 @@ let prepared: Promise<ReviewedPubs | null> | undefined;
 async function readPrepared(): Promise<ReviewedPubs | null> {
   if (process.env.NODE_ENV !== "production") return null;
   try {
+    // Builders import this module before Next names the revision, which the import below needs.
+    const { MAP_DATA_REVISION } = await import("@/lib/mapDataRevision");
     const raw = await fs.readFile(path.join(/* turbopackIgnore: true */ process.cwd(), REVIEWED_LISTINGS_FILE), "utf8");
     return decodeReviewedListings(raw, MAP_DATA_REVISION);
   } catch (error) {
