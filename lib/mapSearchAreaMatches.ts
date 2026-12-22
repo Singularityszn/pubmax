@@ -1,3 +1,4 @@
+import type { CityId } from "@/lib/cities";
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -5,6 +6,10 @@ import type { AreaSuggestion, SuggestOrigin } from "@/lib/mapSearchSuggest";
 import type { Station } from "@/lib/stationPageStations";
 import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
+import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
+
+/** A place further than this belongs to another town, so it stays in the UK places group. */
+const NEARBY_PLACE_KM = 25;
 
 /**
  * Match tier of a query against a set of labels (name + aliases):
@@ -85,4 +90,44 @@ export function appendStationMatches(
     }
   }
   areaMatches.push(...matches);
+}
+
+/**
+ * Only London has a locality list. Elsewhere the nearest national place named
+ * exactly what was typed is the area the reader means: Didsbury, not The Didsbury.
+ */
+export function appendNearbyPlaceMatch(
+  areaMatches: { tier: number; suggestion: AreaSuggestion }[],
+  { cityId, places, query, mapCenter, originPoint, origin }: {
+    cityId: CityId;
+    places: readonly UkPlace[];
+    query: string;
+    mapCenter: [number, number];
+    originPoint: [number, number];
+    origin: SuggestOrigin;
+  },
+) {
+  if (cityId === "london" || !query || areaMatches.some((match) => match.tier === 0)) return;
+  const typed = normaliseUkPlaceQuery(query);
+  let nearest: { place: UkPlace; km: number } | null = null;
+  for (const place of places) {
+    if (place.search !== typed) continue;
+    const km = distanceKmFrom(mapCenter, [place.lng, place.lat]);
+    if (km <= NEARBY_PLACE_KM && (!nearest || km < nearest.km)) nearest = { place, km };
+  }
+  if (!nearest) return;
+  const { name, lat, lng } = nearest.place;
+  const slug = `locality:${kebabSlug(name)}`;
+  const distanceKm = distanceKmFrom(originPoint, [lng, lat]);
+  areaMatches.push({
+    tier: 0,
+    suggestion: {
+      key: slug, kind: "locality", slug, name, center: [lng, lat], distanceKm,
+      contextLabel: "",
+      areaNewsArea: "",
+      flyZoom: LOCALITY_FLY_ZOOM,
+      distanceLabel: formatSuggestDistance(distanceKm, origin),
+      coverage: null,
+    },
+  });
 }
