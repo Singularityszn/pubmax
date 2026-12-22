@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bindDeviceAccountOwner,
+  clearDepartedTabSession,
   DEVICE_ACCOUNT_OWNER_KEY,
   dropPlanOfDepartedGuest,
   markGuestTab,
@@ -73,7 +74,7 @@ describe("a guest's Plan in this tab", () => {
     for (const [key, value] of Object.entries(typed)) session.setItem(key, value);
   }
 
-  it.each([true, false])("clears a stranger's Plan and what the guest typed, and notes the price that went (another tab binds first: %s)", (first) => {
+  it.each([[true, "this tab"], [false, "another tab"]])("clears a stranger's Plan and what the guest typed, and notes the price that went until a sign-out (another tab binds first: %s, sign-out in %s)", (first, out) => {
     const { local, session } = guestTab(false);
     typeHere(session);
     otherTabBinds(local, "user-b", first);
@@ -81,7 +82,8 @@ describe("a guest's Plan in this tab", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
     for (const key of Object.keys(typed)) expect(session.getItem(key)).toBeNull();
     expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe(JSON.stringify([PRICE]));
-    releaseDeviceAccountOwner(local, session);
+    if (out === "this tab") releaseDeviceAccountOwner(local, session);
+    else clearDepartedTabSession(session);
     expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 

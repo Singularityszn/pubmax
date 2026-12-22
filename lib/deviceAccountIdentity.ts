@@ -127,6 +127,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   ROUND_ROTA_KEY,
   // Who a referral asked the arriving account to follow back.
   REFERRAL_FOLLOW_KEY,
+  // Which pubs' typed drafts went at the last arrival. Only that arrival may read it.
+  GUEST_PRICE_CLEARED_KEY,
   // The one-shot arrival greeting names a person.
   "pubmax:arrival-welcome:v1",
   "pubmaxx:price-mission-dismiss:v1",
@@ -311,6 +313,11 @@ function dropTypedWork(session: SweepableStorage | null): void {
   for (const key of Object.keys(typed)) removeKey(session, key);
 }
 
+function keyAndValue(session: SweepableStorage | null, key: string): Record<string, string> {
+  const value = readKey(session, key);
+  return value === null ? {} : { [key]: value };
+}
+
 function putBackTypedWork(session: SweepableStorage | null, typed: Record<string, string>): void {
   for (const [key, value] of Object.entries(typed)) writeKey(session, key, value);
 }
@@ -407,7 +414,8 @@ export function bindDeviceAccountOwner(
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const guestDropped = dropSomebodyElsesGuestWork(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  const typed = typedWorkToKeep(session, userId, tabOwner);
+  // The notes of what went are written before the sweeps below, and are this arrival's to read.
+  const typed = { ...typedWorkToKeep(session, userId, tabOwner), ...keyAndValue(session, GUEST_PRICE_CLEARED_KEY) };
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
@@ -466,7 +474,6 @@ export function releaseDeviceAccountOwner(
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
   removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
-  removeKey(session, GUEST_PRICE_CLEARED_KEY);
   clearDeviceAccountArtifacts(local, session);
   // Sign-out runs this twice. Only the first one changes anything that other tabs hear of.
   if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) !== null) noteAccountChange(local);
