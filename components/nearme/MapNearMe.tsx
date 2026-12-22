@@ -5,7 +5,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { cheapestPintPoints, listedPintEvidence, type CheapestPintPack } from "@/lib/cheapestPintScope";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
-import { venueToPricedPoint, type PricedPoint } from "@/lib/nearMeAnswer";
+import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
@@ -39,6 +39,14 @@ function basePubPoint(pub: UkBasePub): PricedPoint {
     id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
     ...(row ? listedPintEvidence(row) : { cheapestPrice: null }),
   };
+}
+
+/** Outside our cities the map can hold prices further out, pubs with no price, or no pub at all. */
+function uncoveredEmptyLine(pubs: readonly UkBasePub[]): string {
+  if (pubs.length === 0) return "We have no pubs near you on the map yet";
+  return pubs.some((pub) => basePubPintRow(pub) || unloadedPubPrice(pub.id, undefined, pub))
+    ? `No recent pint prices within ${WIDENED_RADIUS_KM} km of you`
+    : "We have pubs near you, but no pint prices yet";
 }
 
 /**
@@ -146,7 +154,7 @@ export default function MapNearMe({
         : null}
       priceForNearest={priceForNearest}
       onListed={onListed}
-      uncovered={uncovered}
+      emptyLine={uncovered ? uncoveredEmptyLine(around) : undefined}
     />
   );
 }

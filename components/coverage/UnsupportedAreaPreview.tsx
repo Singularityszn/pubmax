@@ -42,6 +42,8 @@ export type UnsupportedAreaPreviewProps = {
   /** Honest, real-count coverage line (e.g. "Only 4 priced pubs logged around
    *  Hackney yet."). Shown above the ask; supplied by the derived patch tier. */
   evidenceNote?: string | null;
+  /** The map answers here although this list does not. */
+  onMap?: boolean;
 };
 
 type SubmitState = "idle" | "sending" | "done" | "error";
@@ -65,6 +67,7 @@ export default function UnsupportedAreaPreview({
   onPickPatch,
   variant = "unsupported",
   evidenceNote = null,
+  onMap = false,
 }: UnsupportedAreaPreviewProps) {
   const [asking, setAsking] = useState(false);
   const [typedArea, setTypedArea] = useState("");
@@ -91,7 +94,9 @@ export default function UnsupportedAreaPreview({
       ? `We haven't mapped pubs in ${knownArea} yet.`
       : nearest
         ? "We don't have priced pubs right where you are yet."
-        : "We don't cover this area yet.";
+        : onMap
+          ? "This list doesn't reach your area yet. The map does."
+          : "We don't cover this area yet.";
 
   const submit = useCallback(async () => {
     if (!effectiveArea || state === "sending") return;
@@ -116,7 +121,7 @@ export default function UnsupportedAreaPreview({
   }, [effectiveArea, email, nearest, source, state]);
 
   return (
-    <section className="uap" aria-label="Area not covered yet">
+    <section className="uap" aria-label={onMap ? "Pubs near you are on the map" : "Area not covered yet"}>
       {/* ── Value first: the honest fact + the live alternative ─────────────── */}
       <p className="uapFact">{factLine}</p>
 
