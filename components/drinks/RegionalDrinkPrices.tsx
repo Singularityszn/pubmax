@@ -13,7 +13,7 @@ function day(value: string) {
 }
 
 export default function RegionalDrinkPrices({ regions, brand, slug, cityPages = [] }: {
-  regions: RegionalPints[];
+  regions: readonly RegionalPints[];
   brand: string;
   slug: string;
   /** The published /places/{city}/drink/{brand} pages for this beer. */

@@ -8,7 +8,7 @@ import {
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 
-export async function loadDrinkBrandLandings(): Promise<DrinkBrandLanding[]> {
+export async function loadDrinkBrandLandings(): Promise<readonly DrinkBrandLanding[]> {
   return listDrinkBrandLandings(await loadPintPriceLandingVenues());
 }
 

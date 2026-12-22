@@ -126,9 +126,16 @@ export function buildDrinkBrandLanding(
   };
 }
 
-export function listDrinkBrandLandings(venues: readonly Venue[]): DrinkBrandLanding[] {
-  return DRINK_BRAND_LANDING_CATALOG.flatMap((brand) => {
+// The priced venue set is one array per server and day, so its pages are worked out once.
+const landingsByVenues = new WeakMap<readonly Venue[], DrinkBrandLanding[]>();
+
+export function listDrinkBrandLandings(venues: readonly Venue[]): readonly DrinkBrandLanding[] {
+  const known = landingsByVenues.get(venues);
+  if (known) return known;
+  const landings = DRINK_BRAND_LANDING_CATALOG.flatMap((brand) => {
     const landing = buildDrinkBrandLanding(brand.id, venues);
     return landing ? [landing] : [];
   });
+  landingsByVenues.set(venues, landings);
+  return landings;
 }
