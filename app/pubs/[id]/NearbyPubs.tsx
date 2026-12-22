@@ -1,30 +1,90 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { canonicalBorough, slugifyBorough } from "@/lib/boroughs";
+import { CHEAPER_NEARBY_KM, cheaperNearbyFor } from "@/lib/cheaperNearbyMatch";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { formatPintMoney } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { STATION_RADIUS_METRES } from "@/lib/stationPages";
 import { stations } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
-import { readCityVenueIndex } from "@/lib/venueIndex";
+import { lookupCanonicalVenue, readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { readVenuePintDisplays, type VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 import type { Venue } from "@/lib/venues";
+import type { SlimVenue } from "@/lib/venuesSlim";
 
-export async function nearbyPubs(origin: Venue) {
+import { withinWait } from "./withinWait";
+
+type NearbyPub = { slim: SlimVenue; metres: number; priceGbp?: number; savingGbp?: number };
+
+const SHOWN_PUBS = 3;
+/** A little under the true length, so the box never cuts into the circle. */
+const KM_PER_DEGREE = 111;
+/** A crowded area holds hundreds in range. The nearest ones nearly always hold the answer, so the rest are priced only when they do not. */
+const FIRST_COMPARED = 40;
+
+/** The pubs in walking range, nearest first. */
+export async function nearbyPubs(origin: Venue): Promise<NearbyPub[]> {
   if (!isPublicRankablePub(origin) || isNationalBaseVenueId(origin.id)) return [];
   const index = await readCityVenueIndex(getCity(cityIdFromVenueId(origin.id)));
   if (!index) return [];
-  const pubs: { id: string; name: string; metres: number }[] = [];
-  for (const { venue } of index.values()) {
-    if (venue.id === origin.id || venue.retired || Math.abs(venue.lat - origin.latitude) > 0.01 ||
-        Math.abs(venue.lng - origin.longitude) > 0.02 || !isPublicRankablePub(venue)) continue;
-    const metres = haversineKm([origin.longitude, origin.latitude], [venue.lng, venue.lat]) * 1000;
-    if (metres > 0 && metres <= 1000 && !isVerifiedClosedVenue(venue.id)) pubs.push({ id: venue.id, name: venue.name, metres });
+  const latitudeRange = CHEAPER_NEARBY_KM / KM_PER_DEGREE;
+  const longitudeRange = latitudeRange / Math.cos((origin.latitude * Math.PI) / 180);
+  const pubs: NearbyPub[] = [];
+  for (const { slimVenue: slim } of index.values()) {
+    if (slim.id === origin.id || slim.retired || Math.abs(slim.lat - origin.latitude) > latitudeRange ||
+        Math.abs(slim.lng - origin.longitude) > longitudeRange || !isPublicRankablePub(slim)) continue;
+    const metres = haversineKm([origin.longitude, origin.latitude], [slim.lng, slim.lat]) * 1000;
+    if (metres > 0 && metres <= CHEAPER_NEARBY_KM * 1000 && !isVerifiedClosedVenue(slim.id)) pubs.push({ slim, metres });
   }
-  return pubs.sort((a, b) => a.metres - b.metres || a.id.localeCompare(b.id)).slice(0, 3);
+  return pubs.sort((a, b) => a.metres - b.metres || a.slim.id.localeCompare(b.slim.id));
+}
+
+/**
+ * The pubs to show, each at the price of the map and of its own page. A cheaper pub by the rule of
+ * `cheaperNearbyFor` leads. An estimate shows as a price and never counts as cheaper.
+ */
+export async function pricedNearbyPubs(origin: Venue, nearby: Promise<NearbyPub[]>): Promise<NearbyPub[]> {
+  const pubs = await nearby;
+  if (!pubs.length) return pubs;
+  return withinWait(comparePrices(origin, pubs), pubs.slice(0, SHOWN_PUBS));
+}
+
+async function comparePrices(origin: Venue, pubs: NearbyPub[]): Promise<NearbyPub[]> {
+  const here = await lookupCanonicalVenue(origin.id);
+  const read = (some: NearbyPub[]) => readVenuePintDisplays(
+    [...(here.status === "found" ? [here.slimVenue] : []), ...some.map(({ slim }) => slim)], { heldLogs: true },
+  );
+  const first = pubs.slice(0, FIRST_COMPARED);
+  const rest = pubs.slice(FIRST_COMPARED);
+  const shown = await read(first);
+  let saving = cheaperPub(origin, first, shown);
+  const own = shown.get(origin.id);
+  if (!saving && rest.length && own && !own.estimated) saving = cheaperPub(origin, rest, await read(rest));
+  const priced = pubs.filter(({ slim }) => slim.id !== saving?.slim.id).slice(0, SHOWN_PUBS)
+    .map((pub) => ({ ...pub, priceGbp: shown.get(pub.slim.id)?.priceGbp }));
+  return saving ? [saving, ...priced].slice(0, SHOWN_PUBS) : priced;
+}
+
+function cheaperPub(origin: Venue, pubs: NearbyPub[], shown: ReadonlyMap<string, VenuePintDisplay>): NearbyPub | null {
+  const observed = ({ id }: { id: string }) => {
+    const pint = shown.get(id);
+    return pint && !pint.estimated ? { priceGbp: pint.priceGbp, source: "map price" } : null;
+  };
+  const cheaper = cheaperNearbyFor<Pick<Venue, "id" | "name" | "kind" | "latitude" | "longitude">>(
+    origin, pubs.map(({ slim: { id, name, kind, lat, lng } }) => ({ id, name, kind, latitude: lat, longitude: lng })), observed,
+  );
+  const pub = pubs.find(({ slim }) => slim.id === cheaper?.venueId);
+  const ours = observed(origin);
+  if (!pub || !cheaper || !ours) return null;
+  const { priceGbp } = cheaper.evidence;
+  return { ...pub, priceGbp, savingGbp: ours.priceGbp - priceGbp };
 }
 
 /** The London guides that can list this pub: its borough, and the nearest station whose guide reaches it. */
@@ -44,30 +104,55 @@ export function pubGuides(venue: Venue) {
   ];
 }
 
-export default function NearbyPubs({ pubs, guides }: {
-  pubs: Awaited<ReturnType<typeof nearbyPubs>>;
+function PubRows({ pubs, held = false }: { pubs: NearbyPub[]; held?: boolean }) {
+  return (
+    <ul className="pubPage__nearby">
+      {pubs.map(({ slim: { id, name }, metres, priceGbp, savingGbp }) => (
+        <li key={id}>
+          <Link href={`/pubs/${encodeURIComponent(id)}`} prefetch={false}>
+            <span>
+              <span>{name}</span>
+              <small>{savingGbp ? <strong>{formatPintMoney(savingGbp)} cheaper · </strong> : null}{Math.max(1, Math.round(metres))} m</small>
+            </span>
+            {priceGbp ? <PintPriceBadge priceGbp={priceGbp} venueId={id} /> : held ? <PriceBadge><span data-line="£0.00" /></PriceBadge> : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function PricedRows({ priced }: { priced: Promise<NearbyPub[]> }) {
+  return <PubRows pubs={await priced} />;
+}
+
+/** The rows keep their height and stay hidden until their prices answer, so no row moves under a thumb. */
+export default function NearbyPubs({ nearest, priced, finished, guides }: {
+  nearest: NearbyPub[];
+  priced: Promise<NearbyPub[]>;
+  /** The answer for a robot, which reads one list. */
+  finished: NearbyPub[] | null;
   guides: ReturnType<typeof pubGuides>;
 }) {
-  if (!pubs.length && !guides.length) return null;
+  if (!nearest.length && !guides.length) return null;
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
       <h2 id="pub-nearby-title">Pubs nearby</h2>
-      {pubs.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
-      <ul className="pubPage__nearby">
-        {pubs.map(({ id, name, metres }) => (
-          <li key={id}>
-            <Link href={`/pubs/${encodeURIComponent(id)}`} prefetch={false}>
-              <span>{name}</span>
-              <span>{Math.max(1, Math.round(metres))} m</span>
-            </Link>
-          </li>
-        ))}
-        {guides.map(({ href, label }) => (
-          <li key={href}>
-            <Link<string> href={href} prefetch={false}>{label}</Link>
-          </li>
-        ))}
-      </ul>
+      {nearest.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
+      {nearest.length ? finished ? <PubRows pubs={finished} /> : (
+        <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><PubRows pubs={nearest.slice(0, SHOWN_PUBS)} held /></div>}>
+          <PricedRows priced={priced} />
+        </Suspense>
+      ) : null}
+      {guides.length ? (
+        <ul className="pubPage__nearby">
+          {guides.map(({ href, label }) => (
+            <li key={href}>
+              <Link<string> href={href} prefetch={false}>{label}</Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

@@ -8,7 +8,8 @@ import { cache, Suspense } from "react";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
-import NearbyPubs, { nearbyPubs, pubGuides } from "./NearbyPubs";
+import NearbyPubs, { nearbyPubs, pricedNearbyPubs, pubGuides } from "./NearbyPubs";
+import { withinWait } from "./withinWait";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -142,28 +143,21 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   return { ...record, zero, branchMenu, shownPints, more: pints.length - shownPints.length };
 });
 
-const SHOWN_PINT_WAIT_MS = 2_000;
-
-async function withinWait(read: Promise<{ pint: VenuePintDisplay | null; logged?: readonly number[] }>): Promise<ShownPintRead> {
-  let timer: ReturnType<typeof setTimeout>;
-  const tooLong = new Promise<ShownPintRead>((resolve) => {
-    timer = setTimeout(resolve, SHOWN_PINT_WAIT_MS, { answered: false });
-  });
-  const answer = read.then((shown): ShownPintRead => ({ answered: true, ...shown }), (): ShownPintRead => ({ answered: false }));
-  return Promise.race([answer, tooLong]).finally(() => clearTimeout(timer));
+function withinPintWait(read: Promise<{ pint: VenuePintDisplay | null; logged?: readonly number[] }>) {
+  return withinWait<ShownPintRead>(read.then((shown) => ({ answered: true, ...shown })), { answered: false });
 }
 
-const shownPint = cache((venueId: string) => withinWait(
+const shownPint = cache((venueId: string) => withinPintWait(
   Promise.all([readVenuePintDisplay(venueId, { heldLogs: true }), readVenueReport(venueId)]).then(([pint, logged]) => ({ pint, logged })),
 ));
 
 /** The answer, for a robot that reads one finished page. Null for all others, who never wait for it. */
-async function readForRobot(read: Promise<ShownPintRead>) {
+async function readForRobot<Answer>(read: Promise<Answer>) {
   return HTML_LIMITED_BOTS.test((await headers()).get("user-agent") ?? "") ? read : null;
 }
 
 function shownBasePint(pub: UkBasePub) {
-  return withinWait(Promise.all([readVenuePintDisplays([slimBasePub(pub)], { heldLogs: true }), readBasePubLog(pub)])
+  return withinPintWait(Promise.all([readVenuePintDisplays([slimBasePub(pub)], { heldLogs: true }), readBasePubLog(pub)])
     .then(([pints, logged]) => ({ pint: pints.get(pub.id) ?? null, logged })));
 }
 
@@ -487,8 +481,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
-  const [listed, record, nearby, finished] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue), readForRobot(shown),
+  const nearby = nearbyPubs(venue);
+  const priced = pricedNearbyPubs(venue, nearby);
+  const [listed, record, nearest, finished, finishedNearby] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearby, readForRobot(shown), readForRobot(priced),
   ]);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
@@ -528,7 +524,7 @@ async function renderPub(venue: Venue) {
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
-              }} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
+              }} listsCheaper={nearest.length > 0} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
               {priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}
@@ -560,6 +556,7 @@ async function renderPub(venue: Venue) {
           </div>
           <PubPlanLink venue={venue} />
         </nav>
+        <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} guides={pubGuides(venue)} />
         <PubDeals venueId={venue.id} />
         <VenueImage
           className="pubPage__hero venueImage--cover"
@@ -604,7 +601,6 @@ async function renderPub(venue: Venue) {
           </div>
         </PubPageSaveReturn>
 
-        <NearbyPubs pubs={nearby} guides={pubGuides(venue)} />
         <PubPriceSections venueId={venue.id} record={record} />
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}
