@@ -11,18 +11,19 @@ import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
 import { readMapSearchView } from "@/lib/mapSearchView";
-import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
-import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 const LIMIT = 6;
+
+/** A pub's own page opens several seconds before the map can show the pub, and links to it. */
+const pubHref = (id: string) => `/pubs/${encodeURIComponent(id)}`;
 
 // "cheapest pint in london" asks for a price and names no pub. Every other
 // drink word is left alone: a pint price is not a wine or cider price.
@@ -57,7 +58,7 @@ function cheapestRows(prices: Iterable<Priced>, cap: number | null, index: MapSe
     .slice(0, LIMIT)
     .map(([id, price]) => {
       const { name, area } = venues.get(id)!;
-      return { name, area, href: venueMapUrl(id), price: formatPrice(price) };
+      return { name, area, href: pubHref(id), price: formatPrice(price) };
     });
 }
 
@@ -102,16 +103,15 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   ]);
   const places = placeRows(query);
   const matches = searchMapSearchIndex(index, query, LIMIT - places.length, { preferPints: true });
-  const pubs = openingVenueRows(matches).map(({ id, name, area, qualifier, href }) => {
+  const pubs = openingVenueRows(matches).map(({ id, name, area, qualifier }) => {
     const price = prices.get(id);
-    return { name, area, ...(qualifier ? { qualifier } : {}), ...(price === undefined ? {} : { price: formatPrice(price) }), href };
+    return { name, area, ...(qualifier ? { qualifier } : {}), ...(price === undefined ? {} : { price: formatPrice(price) }), href: pubHref(id) };
   });
   if (pubs.length > 0 || places.length > 0) return { results: [...places, ...pubs] };
 
   const national = searchUkNationalPubs(query, LIMIT, undefined, true);
   if (national.status !== "ready") throw new Error("opening search: the UK pub index could not be read");
   return {
-    results: national.hits.map(({ id, name, address, lat, lng }) =>
-      ({ name, area: address, href: venueShareMapUrl(id, formatSelectionHint(lat, lng)) })),
+    results: national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) })),
   };
 }

@@ -79,7 +79,7 @@ test("opening London search works without the hydrated map", async ({ page }) =>
   await search.fill("Ice Wharf");
   await expect(dialog.getByRole("link", { name: /Ice Wharf/i })).toHaveAttribute(
     "href",
-    /^\/map\?sel=venue-[a-z0-9]+$/,
+    /^\/pubs\/venue-[a-z0-9]+$/,
   );
   // A drink question and a town both used to answer "No London pubs found."
   await search.fill("Cheapest Guinness");

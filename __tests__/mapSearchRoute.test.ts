@@ -19,7 +19,7 @@ describe("GET /api/map-search", () => {
     expect(body.results).toContainEqual(expect.objectContaining({
       name: expect.stringMatching(/Ice Wharf/i),
       area: expect.any(String),
-      href: expect.stringMatching(/^\/map\?sel=venue-[a-z0-9]+$/),
+      href: expect.stringMatching(/^\/pubs\/venue-[a-z0-9]+$/),
     }));
   });
 
@@ -36,7 +36,7 @@ describe("GET /api/map-search", () => {
     expect((await ask("cheapest wine")).results).toEqual([]);
 
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
-    expect((await ask("New Inn Hornsea")).results[0].href).toMatch(/^\/map\?uk=1&sel=venue-uk-n429269516&at=/);
+    expect((await ask("New Inn Hornsea")).results[0].href).toBe("/pubs/venue-uk-n429269516");
   });
 
   it("answers a beer search with the price each pub's own page prints", async () => {
