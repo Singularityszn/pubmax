@@ -55,16 +55,17 @@ export type MapSearchView = {
 
 type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
 
-function readQuestion(words: readonly string[]): Question {
-  const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
-  const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
-  const asksPrice = words.some((word) => PINT_WORDS.has(word));
-  const namesNothing = beer !== null || words.every((word) =>
-    SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word) || (asksPrice && word === "the"));
+function readQuestion(typed: readonly string[]): Question {
+  const asksPrice = typed.some((word) => PINT_WORDS.has(word));
+  const unnamed = asksPrice ? typed.filter((word) => word !== "the") : typed;
+  const beer = beerNamed(unnamed.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
+  const drinkWord = typed.find((word) => SEARCH_DRINK_WORDS.has(word));
+  const namesNothing = beer !== null || unnamed.every((word) =>
+    SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word));
   // "cheapest pint" names no drink, so it asks for the pint every pin prints.
   const anyPint = namesNothing && asksPrice && !beer && !drinkWord;
   return {
-    nameText: namesNothing ? "" : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
+    nameText: namesNothing ? "" : typed.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
     drink: beer || anyPint ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : null,
     beer,
     anyPint,
