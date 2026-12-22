@@ -11,7 +11,7 @@ import {
   priceStandingFor,
   type ConfirmedPriceInput,
 } from "@/lib/priceTier";
-import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
+import { loggedPricesSentence, pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import type { AmenityStatus } from "@/lib/venueTruth";
@@ -36,6 +36,7 @@ import {
   venuePriceLane,
   venuePriceFallbackPending,
   venuePriceLaneIsDrinkerLog,
+  venuePriceLaneReport,
   venuePriceLaneObservedGbp,
   venuePriceLaneUncheckedBy,
   type DisputedPriceInput,
@@ -51,12 +52,13 @@ import {
   firstDropNudgeMayClaimAbsence,
 } from "@/lib/firstDropNudge";
 import type { VenueDropReadStatus } from "@/components/map/usePintDrops";
+import LoggedPriceNote from "@/components/map/LoggedPriceNote";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
 import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
-import { canReplaceEstimate } from "@/lib/communityPrice";
+import { canReplaceEstimate, freshestPintPrice, paintsMap, type CommunityPrice } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueListedDrinks from "@/components/map/VenueListedDrinks";
@@ -102,6 +104,7 @@ import type { PresenceState } from "./usePresence";
 import { useSheetPromptSlot } from "./useSheetPromptSlot";
 import {
   NO_ALCOHOL_LENS_PRICE_NOUN,
+  drinkLensPriceNoun,
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
   type VenuePriceReadStatus,
@@ -247,7 +250,7 @@ function overviewDrinkPriceReadStatus(
  * ceiling, and these are two readings of one decided lane rather than render
  * work. `showsPriceSummary` restates no policy - it is the condition that
  * surface has always rendered under - and `laneLoggedPriceShown` asks
- * `venuePriceLaneIsDrinkerLog` rather than naming lanes itself.
+ * lib/venuePriceLane.ts rather than naming lanes itself.
  */
 function overviewPriceAreaReach(
   venue: Venue,
@@ -267,16 +270,47 @@ function overviewPriceAreaReach(
   // "No beer price logged here yet" may not stand over a drinker's own log
   // (#1426 follow-up). Only a lane a DRINKER logged silences it: a sourced, listed,
   // baseline or modelled figure was logged by nobody, so the line stays true
-  // beside those.
+  // beside those, unless a report rides below them.
+  const drinkerLogShown = lane !== null && (venuePriceLaneIsDrinkerLog(lane) || venuePriceLaneReport(lane) !== null);
   return {
     showsPriceSummary,
-    laneLoggedPriceShown:
-      showsPriceSummary && lane !== null && venuePriceLaneIsDrinkerLog(lane),
+    laneLoggedPriceShown: showsPriceSummary && drinkerLogShown,
     // A price is on screen but no drinker logged it: the absence line beside it
     // has to say which kind of absence it is.
-    priceShownFromAnotherLane:
-      showsPriceSummary && lane !== null && !venuePriceLaneIsDrinkerLog(lane),
+    priceShownFromAnotherLane: showsPriceSummary && lane !== null && !drinkerLogShown,
   };
+}
+
+/**
+ * The pint report that stands below the pub's price: one that the map does not paint, beside a price that nobody has
+ * to confirm, or while another price can still arrive. Null when the report is the only figure here.
+ */
+function pintReportBelowPrice(
+  rows: readonly CommunityPrice[] | undefined,
+  lane: VenuePriceLane | null,
+  pintDropAt: number | null | undefined,
+  replacesEstimate: boolean,
+  readsUnsettled: boolean,
+): CommunityPrice | null {
+  const pint = pintReportOffPin(rows, pintDropAt, replacesEstimate);
+  if (!pint) return null;
+  if (lane === null) return readsUnsettled ? pint : null;
+  return lane.lane === "provisional" || lane.lane === "disputed" ? null : pint;
+}
+
+/** The pint report that is not the price of the pin. */
+function pintReportOffPin(
+  rows: readonly CommunityPrice[] | undefined, pintDropAt: number | null | undefined, replacesEstimate: boolean,
+): CommunityPrice | null {
+  const pint = freshestPintPrice(rows);
+  return pint && !paintsMap(pint, pintDropAt, replacesEstimate) ? pint : null;
+}
+
+/** The pint report that the drink list leaves out: the one below the price, or under another drink the one off the pin. */
+function pintReportOutsideList(
+  below: CommunityPrice | null, lens: DrinkCategory | null | undefined, ...pin: Parameters<typeof pintReportOffPin>
+): CommunityPrice | null {
+  return below ?? (lens ? pintReportOffPin(...pin) : null);
 }
 
 /**
@@ -420,6 +454,17 @@ function DrinkerLogBlock({
   );
 }
 
+/** Below the pub's price: the price that a drinker logged and nobody has confirmed yet, unless `saidBelow` says it. */
+function DrinkerReportNote({ lane, saidBelow }: { lane: VenuePriceLane; saidBelow?: number | null }) {
+  const report = venuePriceLaneReport(lane);
+  if (!report || (report.lane === "provisional" && report.provisionalPrice === saidBelow)) return null;
+  return (
+    <small>
+      {loggedPricesSentence(report.lane === "disputed" ? report.split.prices : [report.provisionalPrice])}
+    </small>
+  );
+}
+
 /**
  * What the price area says over a pub with no lane to render.
  *
@@ -465,10 +510,13 @@ function VenuePriceSummary({
   hideLogDoor,
   priceRevealMotionClass = "",
   replacesEstimate,
+  reportBelowGbp,
 }: {
   venue: Venue;
   /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
   replacesEstimate: boolean;
+  /** The logged price that the tab prints below this block. One log gets one sentence. */
+  reportBelowGbp?: number | null;
   /** The decided lane, taken once by the tab and never re-decided here, so the
    *  block above and this row cannot answer from two readings of one pub. */
   lane: VenuePriceLane | null;
@@ -506,7 +554,7 @@ function VenuePriceSummary({
   const trustChipAttrs = trustChipState
     ? { "data-pint-trust": trustChipState, "data-venue-id": venue.id }
     : {};
-  const bandArea = priceBandAreaForVenue(venue.id);
+  const bandArea = priceBandAreaForVenue(venue.id, venue);
   // THE ONE DOOR, decided once here and appended to whichever lane block
   // renders, so no lane can grow a second invitation of its own.
   // "That's wrong" rides beside it as a quiet text door, never a second price
@@ -551,13 +599,14 @@ function VenuePriceSummary({
 
   if (lane?.lane === "sourced") {
     return (
-      <div className="contributorPrice">
+      <div className="contributorPrice" {...trustChipAttrs}>
         <PriceBadge
           variant="current"
           band={priceBand(venue.cheapestPrice, bandArea)}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
+        <DrinkerReportNote lane={lane} saidBelow={reportBelowGbp} />
         {door}
       </div>
     );
@@ -566,12 +615,23 @@ function VenuePriceSummary({
   if (lane?.lane === "listed") {
     const pintShare = listedCheapPintShare(venue, { standing: "listed", cheapestPrice: lane.listed.priceGbp }, bandArea);
     return (
-      <div className="contributorPrice">
+      <div className="contributorPrice" {...trustChipAttrs}>
         <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
+        <DrinkerReportNote lane={lane} saidBelow={reportBelowGbp} />
         {door}
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
+      </div>
+    );
+  }
+
+  if (lane?.lane === "estimate") {
+    return (
+      <div className="contributorPrice" {...trustChipAttrs}>
+        <TrustPill decision={priceStanding} area={bandArea} />
+        <DrinkerReportNote lane={lane} saidBelow={reportBelowGbp} />
+        {door}
       </div>
     );
   }
@@ -597,27 +657,16 @@ function VenuePriceSummary({
     // known day, and only the figure this block prints. Not a price door.
     const pintShare = listedCheapPintShare(venue, lane, bandArea);
     return (
-      <div className="contributorPrice">
+      <div className="contributorPrice" {...trustChipAttrs}>
         <PriceBadge
           variant="baseline"
           band={priceBand(venue.cheapestPrice, bandArea)}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
+        <DrinkerReportNote lane={lane} saidBelow={reportBelowGbp} />
         {door}
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
-      </div>
-    );
-  }
-
-  if (lane?.lane === "estimate") {
-    return (
-      <div className="contributorPrice">
-        <TrustPill
-          decision={priceStanding}
-          area={bandArea}
-        />
-        {door}
       </div>
     );
   }
@@ -790,6 +839,7 @@ export default function VenueOverviewTab({
   drinkLensCategory = null,
   lensPriceShown = false,
   lensPriceStatus = "ready",
+  lensNoun = null,
   presenceState,
   markPresenceHere,
   leavePresenceHere,
@@ -845,6 +895,7 @@ export default function VenueOverviewTab({
   drinkLensCategory?: DrinkCategory | null;
   lensPriceShown?: boolean;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   presenceState: PresenceState;
   markPresenceHere: () => void;
   leavePresenceHere: () => void;
@@ -958,6 +1009,8 @@ export default function VenueOverviewTab({
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
   const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
+  // Community reports cover a category, never a narrower choice such as tea.
+  const specificDrink = drinkLensCategory && lensNoun !== drinkLensPriceNoun(drinkLensCategory) ? lensNoun : null;
   const drinkReadStatus = drinkLensCategory && lensPriceStatus !== "ready"
     ? lensPriceStatus === "degraded" ? "degraded" : "loading"
     : overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus);
@@ -995,6 +1048,11 @@ export default function VenueOverviewTab({
     drinkLensCategory,
     priceLane,
   );
+  const reportBelow = showsPriceSummary && pub
+    ? pintReportBelowPrice(drinkPriceRows, priceLane, latestPintDropAt, replacesEstimate,
+      venuePriceFallbackPending(priceLane, venueReadStatus, dropReadStatus) || !firstDropNudgeMayClaimAbsence(dropReadStatus))
+    : null;
+  const unlistedReport = pintReportOutsideList(reportBelow, drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
@@ -1047,11 +1105,11 @@ export default function VenueOverviewTab({
       <VenueDrinkPrices
         venueId={venue.id}
         venueName={venue.name}
-        rows={drinkPriceRows}
-        activeLane={leadLane}
-        laneNoun={`regular ${leadLaneNoun}`}
+        rows={unlistedReport ? drinkPriceRows?.filter((row) => row !== unlistedReport) : drinkPriceRows}
+        activeLane={specificDrink ? null : leadLane}
+        laneNoun={specificDrink ?? `regular ${leadLaneNoun}`}
         readStatus={drinkReadStatus}
-        laneLoggedPriceShown={laneLoggedPriceShown || lensPriceShown}
+        laneLoggedPriceShown={laneLoggedPriceShown || lensPriceShown || Boolean(reportBelow)}
         absenceBelowPrice={priceShownFromAnotherLane}
         inviteOwnedElsewhere={drinkInviteOwnedElsewhere}
         communityPrices={communityPrices}
@@ -1110,6 +1168,7 @@ export default function VenueOverviewTab({
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
+        drinkNoun={drinkLensCategory ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
@@ -1143,10 +1202,16 @@ export default function VenueOverviewTab({
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
             replacesEstimate={replacesEstimate}
+            reportBelowGbp={reportBelow?.priceGbp}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }
           />
+        ) : null}
+        {reportBelow ? (
+          <div className="contributorPrice venuePriceReportBelow">
+            <LoggedPriceNote price={reportBelow} communityPrices={communityPrices} venueName={venue.name} />
+          </div>
         ) : null}
         {priceShownFromAnotherLane && experienceLens !== "food" ? (
           <VenueDrinkAbsence

@@ -30,6 +30,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CityRivalryEntry } from "@/lib/cityRivalry";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import type { DiscoverWalks } from "@/lib/openWalks";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
@@ -124,6 +125,7 @@ type SocialPageClientProps = {
   initialState: SocialShellState;
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
+  walks?: DiscoverWalks;
   friendsLaunchEnabled?: boolean;
   publicFeed?: Promise<PublicFeed>;
   serverSignedOut?: boolean;
@@ -383,6 +385,7 @@ function SocialPageAccountState({
   initialState,
   rivalry,
   heritageCrawls,
+  walks = {},
   friendsLaunchEnabled = true,
   publicFeed,
   serverSignedOut = false,
@@ -1006,6 +1009,7 @@ function SocialPageAccountState({
               <DiscoverBody
                 rivalry={rivalry}
                 heritageCrawls={heritageCrawls}
+                walks={walks}
                 embedded
               />
             </div>

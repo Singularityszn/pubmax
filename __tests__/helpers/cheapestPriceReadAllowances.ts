@@ -15,13 +15,14 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/ask/conciergeTools.server.ts": [
     {"owner": "toPricedPoints", "count": 1, "reason": "Carries the selected slim evidence into the Near ranker."},
     {"owner": "toolCheapestPintNear", "count": 5, "reason": "Prints and transports cards returned by the qualified Near rankers, and joins each card to its own venue evidence only when the amounts match."},
-    {"owner": "venueDrinkAnswerHint", "count": 3, "reason": "Describes a named venue rather than selecting a cheapest winner."},
-    {"owner": "toolVenueDrinks", "count": 6, "reason": "Displays a requested venue and its recorded drink evidence."},
+    {"owner": "toolVenueDrinks", "count": 1, "reason": "Prints the listed pint of a requested venue only when no logged pint is its price."},
+  ],
+  "lib/ask/palCommunityPrices.server.ts": [
+    {"owner": "palRecordedPint", "count": 1, "reason": "Gives the listed pint to the shared price lane, which picks the one price of a requested venue."},
   ],
   "lib/ask/tools.ts": [
     {"owner": "venueCard", "count": 3, "reason": "Prints a selected venue and its receipt."},
     {"owner": "toolSearchVenues", "count": 1, "reason": "Transports results after the pint policy and budget filter."},
-    {"owner": "toolVenuePrices", "count": 1, "reason": "Displays the requested venue record and corroborated reports, and asks for a zone estimate only when no pint is recorded."},
     {"owner": "toolProposePlan", "count": 1, "reason": "Transports stops after the shared concierge ranker."},
   ],
   "lib/beers.ts": [

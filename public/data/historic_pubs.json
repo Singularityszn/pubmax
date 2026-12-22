@@ -3391,29 +3391,6 @@
     "sourced": true
   },
   {
-    "venueId": "venue-yp8vht",
-    "name": "Staple Inn",
-    "slug": "staple-inn",
-    "borough": "Camden",
-    "lat": 51.518,
-    "lng": -0.111189,
-    "hook": "Tudor building on High Holborn, London, UK, which is the last surviving Inn of Chancery",
-    "facts": [
-      {
-        "source": "wikidata",
-        "fact": "Tudor building on High Holborn, London, UK, which is the last surviving Inn of Chancery",
-        "sourceRef": "https://en.wikipedia.org/wiki/Staple_Inn"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
-    "sourced": true
-  },
-  {
     "venueId": "venue-1bmtgua",
     "name": "Sun Inn",
     "slug": "sun-inn",
@@ -6658,12 +6635,12 @@
     "sourced": true
   },
   {
-    "venueId": "venue-1n2k953",
+    "venueId": "venue-ozh4b2",
     "name": "Ye Olde Mitre Inne",
     "slug": "ye-olde-mitre-inne",
     "borough": "Barnet",
-    "lat": 51.6515,
-    "lng": -0.2005,
+    "lat": 51.6530747,
+    "lng": -0.199487,
     "hook": "pub in Barnet, London, England, UK",
     "facts": [
       {

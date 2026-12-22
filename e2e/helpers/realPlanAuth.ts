@@ -2,6 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type BrowserContext, type Page, type Request, type Response } from "@playwright/test";
 
+import { expectHydrated } from "./streamedPage";
+
 export function planReadHeaders(accessToken: string, seat = "__pubmax_http_only_plan_session__") {
   return { authorization: `Bearer ${accessToken}`, "x-plan-seat": seat };
 }
@@ -22,7 +24,7 @@ export async function expectRealPlanAccountReadCookie(context: BrowserContext): 
     .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
 }
 
-export async function seedRealPlanHost(page: Page): Promise<{ userId: string; accessToken: string; cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
+export async function seedRealPlanHost(page: Page): Promise<{ userId: string; password: string; accessToken: string; cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
   const publicKey = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
   const serviceKey = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
@@ -60,6 +62,7 @@ export async function seedRealPlanHost(page: Page): Promise<{ userId: string; ac
     }, { storageKey, session: signedIn.data.session });
     return {
       userId,
+      password,
       accessToken: signedIn.data.session.access_token,
       cleanup,
       signOut: async () => {
@@ -78,6 +81,10 @@ export async function seedRealPlanHost(page: Page): Promise<{ userId: string; ac
 export async function completeRealPlanHostOnboarding(page: Page, path = "/plan"): Promise<string> {
   await page.goto(path);
   await expect(page.getByRole("button", { name: /^Account options for / })).toBeVisible();
+  return claimPublicHandle(page);
+}
+
+export async function claimPublicHandle(page: Page): Promise<string> {
   const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
   await expect(dialog).toBeVisible();
   const handle = `plan_test_${randomBytes(6).toString("hex")}`;
@@ -93,6 +100,21 @@ export async function completeRealPlanHostOnboarding(page: Page, path = "/plan")
   expect(claimed.ok(), "the genuine account claims its public handle").toBe(true);
   await expect(dialog).toBeHidden();
   return handle;
+}
+
+/**
+ * Signs in on the full /login page as a person does, with a handle and a password.
+ * `seedRealPlanHost` puts a session in the browser and nobody signs in, so a
+ * journey that keeps a guest's work through the sign-in needs this door.
+ */
+export async function signInRealAccount(page: Page, handle: string, password: string): Promise<void> {
+  const signIn = page.getByRole("tab", { name: "Sign in", exact: true });
+  await expectHydrated(signIn);
+  await signIn.click();
+  await page.getByTestId("e2e-login-toggle").click();
+  await page.getByTestId("e2e-login-handle").fill(handle);
+  await page.getByTestId("e2e-login-password").fill(password);
+  await page.getByTestId("e2e-login-submit").click();
 }
 
 // Keep the first pint far enough ahead that phones show the full Plan before Night mode starts.

@@ -96,7 +96,7 @@ export default function PintRouletteSheet({
                         {session.pick.walkMinutes} min walk from map centre
                       </small>
                     </span>
-                    <PintPriceBadge priceGbp={session.pick.priceGbp} venueId={session.pick.id} />
+                    <PintPriceBadge priceGbp={session.pick.priceGbp} venueId={session.pick.id} place={session.pick} />
                   </>
                 ) : null}
               </div>

@@ -5,7 +5,7 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 
 const OfferIds = createContext<readonly string[] | null>(null);
 const Schedule = lazyPanel<{ venueId: string }>(
-  () => import("./OfferWindow").then(({ PubHappyHour }) => ({ default: PubHappyHour })),
+  () => import("./PubHappyHour").then(({ PubHappyHour }) => ({ default: PubHappyHour })),
   "Couldn't load drink deals.",
 );
 

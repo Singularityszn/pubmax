@@ -11,6 +11,8 @@ import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneEstimate, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
 import { vibesListingHref } from "@/lib/vibesHref";
 import { vibesTime } from "@/lib/vibes";
+import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
+import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewPath } from "@/lib/socialCrewsUi";
 import { openCrawlPlacesLeft, openCrawlPlacesLine, type OpenCrawlListing } from "@/lib/openCrawl";
 import { OpenCrawlSignals } from "@/components/social/OpenCrawlSignals";
@@ -44,8 +46,9 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
 
 export function VibesCrawlRow({ crawl, mate, distance, day }: { crawl: OpenCrawlListing; mate: boolean; distance?: string; day?: string }) {
   const venue = useVibesVenue(crawl.meetingVenueId);
+  const closure = crawlMeetingClosure(crawl.meetingVenueId, crawl.startTime);
   return <li className="vibesPickRow"><Link<string> className="vibesPickLink" href={crewPath(crawl.crewId)} prefetch={false}>
     <VibesCover title={crawl.title} venue={venue} />
-    <div className="vibesRowBody"><p className="vibesWho"><HandleAvatar handle={crawl.hostHandle} size={18} className="vibesHostAvatar" /><span>Hosted by {crawl.hostHandle}</span></p><h4 className="vibesRowTitle">{crawl.title}</h4><p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={crawl.startTime}>{day ? `${day}, ` : ""}{vibesTime(crawl.startTime)}</time></p><p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>Start: {crawl.meetingVenueName}</span></p><p className="vibesMeta">{openCrawlPlacesLine(openCrawlPlacesLeft(crawl))}</p>{distance ? <p className="vibesMeta">{distance}</p> : null}<OpenCrawlSignals tags={crawl.tags} newFacesWelcome={crawl.newFacesWelcome} className="vibesMeta" />{mate ? <VibesMates handles={[crawl.hostHandle]} /> : null}<span className="vibesAsk">{openCrawlPlacesLeft(crawl) > 0 ? "Ask to join" : "Full"}</span></div>
+    <div className="vibesRowBody"><p className="vibesWho"><HandleAvatar handle={crawl.hostHandle} size={18} className="vibesHostAvatar" /><span>Hosted by {crawl.hostHandle}</span></p><h4 className="vibesRowTitle">{crawl.title}</h4><p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={crawl.startTime}>{day ? `${day}, ` : ""}{vibesTime(crawl.startTime)}</time></p><p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>{closure ? closedPubLine(crawl.meetingVenueName, closure) : `Start: ${crawl.meetingVenueName}`}</span></p><p className="vibesMeta">{openCrawlPlacesLine(openCrawlPlacesLeft(crawl))}</p>{distance ? <p className="vibesMeta">{distance}</p> : null}<OpenCrawlSignals tags={crawl.tags} newFacesWelcome={crawl.newFacesWelcome} className="vibesMeta" />{mate ? <VibesMates handles={[crawl.hostHandle]} /> : null}<span className="vibesAsk">{openCrawlPlacesLeft(crawl) > 0 ? "Ask to join" : "Full"}</span></div>
   </Link></li>;
 }

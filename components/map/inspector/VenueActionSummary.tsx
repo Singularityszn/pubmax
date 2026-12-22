@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -13,11 +12,12 @@ import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceI
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
+import { lensPriceLabel } from "@/lib/venueShareLens";
 
 import { useVenueHeroPriceSlot } from "./venueHeroPriceSlot";
 import "./venueActionLensPrice.css";
 
-export function VenueActionLensPrice({ venueId, price, noun, status, compact = false, lane = null, communityRows }: {
+export function VenueActionLensPrice({ venueId, price, noun, status, compact = false, lane = null, communityRows, pintGbp = null }: {
   venueId: string;
   price: MapLensPrice | null;
   noun: string | null;
@@ -27,18 +27,20 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
   lane?: DrinkCategory | null;
   /** This pub's logged prices, for the drink it does price when the lens's is missing. */
   communityRows?: readonly CommunityPrice[];
+  /** The pub's own pint, as its pin gives it. Null when the pub has only an estimate. */
+  pintGbp?: number | null;
 }) {
   const hero = useVenueHeroPriceSlot();
   // Once the read has answered, a missing figure is a sentence, not "Unknown",
   // and it names the cheapest other drink here, never a soft drink.
   if (!price && status === "ready") {
-    const other = lane ? cheapestOtherDrinkPrice(communityRows, lane) : null;
+    const other = lane ? cheapestOtherDrinkPrice(communityRows, lane, pintGbp) : null;
     return (
       <span className="venueActionLensAbsent" data-lens-price-absent="">
         <strong>{drinkLensUnknownSentence(noun?.toLowerCase() ?? "drink", status)}</strong>
         {other ? (
           <small>
-            {other.label} {formatPrice(other.price.priceGbp)}
+            {other.label} {formatPrice(other.priceGbp)}
           </small>
         ) : null}
       </span>
@@ -51,7 +53,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {price?.drinkLabel ? <small>{listedPourDrinkLabel({ drink: price.drinkLabel, servingSize: price.servingSize ?? null })}</small> : !compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+      {price && (price.drinkLabel || !compact) ? <small>{lensPriceLabel(price)}</small> : !price ? <small>{drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
     </span>
   );
 }
@@ -67,7 +69,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
-      <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))}>
+      <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id, venue))}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
     </span>

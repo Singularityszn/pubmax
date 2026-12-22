@@ -139,8 +139,8 @@ export default function PhoneSignIn({
         setError(result.message);
         return;
       }
-      const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-      const { data, error: sessionError } = await withPlanPushAccount(result.session.access_token, () => supabase.auth.setSession({
+      const { withTabSignIn } = await import("@/lib/planPushRegistration");
+      const { data, error: sessionError } = await withTabSignIn(result.session.access_token, () => supabase.auth.setSession({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       }));

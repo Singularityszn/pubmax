@@ -1,14 +1,18 @@
 import "server-only";
 
 import {
+  lotVenueAverage,
+  newestPerFriend,
   rankSocialReviews,
   type SocialLotRankingEntry,
+  type SocialLotScore,
   type SocialLotVenueReview,
   type SocialPostReview,
   type SocialPubRankingEntry,
 } from "@/lib/socialPostReviews";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 
 type ReviewActor = { profileId: string };
 
@@ -19,6 +23,14 @@ export class SocialPostReviewError extends Error {
   }
 }
 
+/** What a reader's lot said about one pub. */
+type SocialLotVenue = {
+  /** Their scored posts, newest first, as many as the reader asked for. */
+  reviews: SocialLotVenueReview[];
+  /** The newest score of every friend, however many posts there are. */
+  scores: SocialLotScore[];
+};
+
 export type SocialPostReviewStore = {
   /** Scores the actor's own post, which must name a venue. Re-scoring replaces. */
   attach(actor: ReviewActor, post: { id: string; venueId: string }, rating: number): Promise<SocialPostReview>;
@@ -28,8 +40,8 @@ export type SocialPostReviewStore = {
   ranking(actor: ReviewActor, limit?: number): Promise<Array<Omit<SocialPubRankingEntry, "venueName">>>;
   /** Your lot's pubs: mutual friends' newest scores averaged, for this reader only. */
   lotRanking(actor: ReviewActor, limit?: number): Promise<Array<Omit<SocialLotRankingEntry, "venueName">>>;
-  /** Your lot's scored posts about one pub, newest first, for this reader only (0187). */
-  lotVenueReviews(actor: ReviewActor, venueId: string, limit?: number): Promise<SocialLotVenueReview[]>;
+  /** Your lot's scored posts and scores for one pub, for this reader only (0187). */
+  lotVenue(actor: ReviewActor, venueId: string, limit?: number): Promise<SocialLotVenue>;
 };
 
 type MemoryReview = {
@@ -86,8 +98,8 @@ export function createMemorySocialPostReviewStore(options: { now?: () => Date } 
     async lotRanking() {
       return [];
     },
-    async lotVenueReviews() {
-      return [];
+    async lotVenue() {
+      return { reviews: [], scores: [] };
     },
   };
 }
@@ -103,6 +115,60 @@ async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => P
     if (!write) return fallback();
     return onMissingDurableWrite({ storeTag: "social-post-reviews", migrationHint: "apply migration 0182", fallback });
   }
+}
+
+/** The most the database answers for one list or one pub (0182, 0184, 0187). */
+const MAX_RANKED = 200;
+const MAX_VENUE_REVIEWS = 50;
+const SCORE_PAGE = 500;
+const RELATIONSHIP_BATCH = 10;
+
+/**
+ * The scores of people whose every post on the pub is older than the newest 50.
+ * The rule is the one 0187 reads by (social_post_readable, and no block): an
+ * approved post, a friends post only from a mutual follow.
+ */
+async function olderLotScores(actor: ReviewActor, venueId: string, held: readonly SocialLotScore[]): Promise<SocialLotScore[]> {
+  const admin = requireSupabaseAdmin();
+  const settled = [actor.profileId, ...held.map((score) => score.authorProfileId)].join(",");
+  const byAuthor = new Map<string, Array<SocialLotScore & { open: boolean }>>();
+  let after = "";
+  for (;;) {
+    let page = admin.from("social_posts")
+      .select("id, author_profile_id, author_handle, visibility, created_at, social_post_reviews!inner(rating)")
+      .eq("venue_id", venueId).eq("status", "visible").eq("moderation_state", "approved").in("visibility", ["public", "friends"])
+      .not("author_profile_id", "in", `(${settled})`);
+    if (after) page = page.gt("id", after);
+    const { data, error } = await page.order("id").limit(SCORE_PAGE);
+    if (error || !data) throw error ?? new Error("Social scores unavailable");
+    for (const row of data) {
+      byAuthor.set(row.author_profile_id, [...(byAuthor.get(row.author_profile_id) ?? []), {
+        authorProfileId: row.author_profile_id,
+        authorHandle: row.author_handle,
+        rating: Number(row.social_post_reviews.rating),
+        createdAt: row.created_at,
+        open: row.visibility === "public",
+      }]);
+    }
+    const last = data.at(-1);
+    if (!last || data.length < SCORE_PAGE) break;
+    after = last.id;
+  }
+  const authors = [...byAuthor];
+  const readable: SocialLotScore[] = [];
+  for (let start = 0; start < authors.length; start += RELATIONSHIP_BATCH) {
+    const batch = await Promise.all(authors.slice(start, start + RELATIONSHIP_BATCH).map(async ([author, scores]) => {
+      const { data, error } = await admin.rpc("social_relationship_between_profiles", {
+        p_first_profile_id: actor.profileId,
+        p_second_profile_id: author,
+      });
+      if (error) throw error;
+      if (data === "mutual") return scores;
+      return data === "not_mutual" ? scores.filter((score) => score.open) : [];
+    }));
+    readable.push(...batch.flat());
+  }
+  return newestPerFriend(readable);
 }
 
 const supabaseSocialPostReviewStore: SocialPostReviewStore = {
@@ -168,19 +234,19 @@ const supabaseSocialPostReviewStore: SocialPostReviewStore = {
       }));
     }, () => memorySocialPostReviewStore.lotRanking(actor, limit), false);
   },
-  async lotVenueReviews(actor, venueId, limit = 20) {
+  async lotVenue(actor, venueId, limit = 20) {
     return durableOrMemory(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_lot_venue_social_reviews", {
         p_viewer_profile_id: actor.profileId,
         p_venue_id: venueId,
-        p_limit: limit,
+        p_limit: MAX_VENUE_REVIEWS,
       });
       if (error) {
         // A deploy that runs ahead of 0187 shows no lot section, not an error.
-        if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) return [];
+        if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) return { reviews: [], scores: [] };
         throw error;
       }
-      return (data ?? []).map((row) => ({
+      const reviews = (data ?? []).map((row) => ({
         postId: String(row.post_id),
         authorProfileId: String(row.author_profile_id),
         authorHandle: String(row.author_handle),
@@ -191,10 +257,66 @@ const supabaseSocialPostReviewStore: SocialPostReviewStore = {
           : null,
         createdAt: String(row.created_at),
       }));
-    }, () => memorySocialPostReviewStore.lotVenueReviews(actor, venueId, limit), false);
+      const scores: SocialLotScore[] = newestPerFriend(reviews);
+      if (reviews.length === MAX_VENUE_REVIEWS) scores.push(...await olderLotScores(actor, venueId, scores));
+      return { reviews: reviews.slice(0, limit), scores };
+    }, () => memorySocialPostReviewStore.lotVenue(actor, venueId, limit), false);
   },
 };
 
+/** Scores under a pub's former ids count as scores of the pub, one voice for each friend. */
+export function reviewsOnCurrentPubs(stored: SocialPostReviewStore): SocialPostReviewStore {
+  async function lotVenue(actor: ReviewActor, venueId: string, limit = 20): Promise<SocialLotVenue> {
+    const ids = (await requireVenueAliasResolver({ joined: false })).storedIds(venueId);
+    const read = await Promise.all(ids.map((id) => stored.lotVenue(actor, id, limit)));
+    return {
+      reviews: read.flatMap((part) => part.reviews)
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.postId.localeCompare(left.postId))
+        .slice(0, limit),
+      scores: newestPerFriend(read.flatMap((part) => part.scores)),
+    };
+  }
+  return {
+    attach: stored.attach,
+    forPosts: stored.forPosts,
+    lotVenue,
+    async ranking(actor, limit = 50) {
+      const [rows, aliases] = await Promise.all([stored.ranking(actor, MAX_RANKED), requireVenueAliasResolver({ joined: false })]);
+      return rankSocialReviews(rows.map((row) => ({ ...row, venueId: aliases.canonical(row.venueId), venueName: null })), limit);
+    },
+    async lotRanking(actor, limit = 50) {
+      const [rows, aliases] = await Promise.all([stored.lotRanking(actor, MAX_RANKED), requireVenueAliasResolver({ joined: false })]);
+      const pubs = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const venueId = aliases.canonical(row.venueId);
+        pubs.set(venueId, [...(pubs.get(venueId) ?? []), { ...row, venueId }]);
+      }
+      // The database averages each id alone, and a full answer can leave one id
+      // of a pub out. Only the scores themselves say who scored the pub.
+      const full = rows.length === MAX_RANKED;
+      const entries = await Promise.all([...pubs].map(async ([venueId, parts]) => {
+        const [only] = parts;
+        if (only && parts.length === 1 && !(full && aliases.storedIds(venueId).length > 1)) return only;
+        const { scores } = await lotVenue(actor, venueId);
+        const summary = lotVenueAverage(scores);
+        if (!summary) return null;
+        return {
+          venueId,
+          averageRating: summary.average,
+          raterCount: summary.raters,
+          raterHandles: scores.sort((left, right) => right.rating - left.rating || right.createdAt.localeCompare(left.createdAt))
+            .slice(0, 3).map((score) => score.authorHandle),
+          lastReviewedAt: parts.map((part) => part.lastReviewedAt).sort().at(-1) ?? "",
+        };
+      }));
+      return entries.filter((entry) => entry !== null)
+        .sort((left, right) => right.averageRating - left.averageRating || right.raterCount - left.raterCount
+          || right.lastReviewedAt.localeCompare(left.lastReviewedAt) || left.venueId.localeCompare(right.venueId))
+        .slice(0, limit);
+    },
+  };
+}
+
 export function socialPostReviewStore(): SocialPostReviewStore {
-  return selectStore(memorySocialPostReviewStore, supabaseSocialPostReviewStore);
+  return reviewsOnCurrentPubs(selectStore(memorySocialPostReviewStore, supabaseSocialPostReviewStore));
 }

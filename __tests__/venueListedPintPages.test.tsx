@@ -1,10 +1,13 @@
 /** @vitest-environment jsdom */
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerenderToNodeStream } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 vi.mock("server-only", () => ({}));
+const reader = vi.hoisted(() => ({ userAgent: "" }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
 vi.mock("@/lib/planStore", () => ({
@@ -34,7 +37,123 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
+import * as drops from "@/lib/publicPintDropPrices.server";
+import { __resetCommunityPrices, submitCommunityPrice } from "@/lib/communityPriceStore";
+import { addPintDrop, __resetPintDrops, type PintDrop } from "@/lib/pintDrops";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
+
+describe("the pint price on a pub page is the price on the map", () => {
+  const PRICED = "venue-19vregq";
+  const ESTIMATED = "venue-1jybl1w";
+
+  /** The heading once the logged prices have loaded, and the share description. */
+  async function pubPage(id: string, userAgent = "") {
+    reader.userAgent = userAgent;
+    const props = { params: Promise.resolve({ id }) };
+    const { prelude } = await prerenderToNodeStream(await PubPage(props));
+    const root = document.createElement("div");
+    let html = "";
+    for await (const chunk of prelude) html += chunk;
+    root.innerHTML = html;
+    // The streamed answer comes after the stored price it takes the place of.
+    const headings = Array.from(root.querySelectorAll(".pubPage__price"));
+    const heading = headings.at(-1);
+    const buttons = Array.from(root.querySelectorAll("button"));
+    const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
+    return {
+      heading: heading?.textContent ?? null,
+      prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
+      comparesPrice: buttons.some((button) => button.textContent === "Find cheaper nearby"),
+      heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
+      schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
+      description: (await pubMetadata(props)).description,
+    };
+  }
+
+  function oneDrinkerLogs(venueId: string, id = "a", confirmation?: PintDrop["confirmation"]) {
+    addPintDrop({
+      id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+      provenance: "contributor", status: "visible", visibility: "public",
+      createdAt: new Date(Date.now() - 60_000).toISOString(), confirmation,
+    });
+  }
+
+  function twoDrinkersLog(venueId: string) {
+    const confirmedAt = new Date(Date.now() - 60_000).toISOString();
+    for (const id of ["a", "b"]) {
+      oneDrinkerLogs(venueId, id, { confirmationId: "pair", confirmedAt, basis: "second_reporter", confirmingDropId: "b" });
+    }
+  }
+
+  it("shows a newer price that two drinkers logged, and a robot reads that price alone", async () => {
+    const before = await pubPage(PRICED);
+    expect(before.heading).toContain("£4.19");
+    expect(before.description).toContain("Listed pint £4.19");
+    twoDrinkersLog(PRICED);
+    try {
+      const after = await pubPage(PRICED);
+      expect(after.heading).toBe("£5.55Pint price");
+      expect(before.heading).toBe(`£4.19${after.heldLines}`);
+      expect(after.prices).toEqual(["£4.19", "£5.55"]);
+      // The title and description of a person come at once, from the stored price.
+      expect(after.description).toBe(before.description);
+      const robot = await pubPage(PRICED, "Googlebot/2.1");
+      expect(robot.prices).toEqual(["£5.55"]);
+      expect(robot.description).not.toContain("£");
+    } finally {
+      __resetPintDrops();
+    }
+  });
+
+  it("keeps the estimate when one drinker logs a price that nobody confirmed", async () => {
+    const before = await pubPage(ESTIMATED);
+    oneDrinkerLogs(ESTIMATED);
+    try {
+      expect((await pubPage(ESTIMATED)).heading).toBe(before.heading);
+    } finally {
+      __resetPintDrops();
+    }
+  });
+
+  it("shows a signed-in drinker's report at a national pub that has only an estimate", async () => {
+    const national = "venue-uk-w391770995";
+    expect((await pubPage(national)).heading).toMatch(/^£\d+\.\d\dPint price$/);
+    await submitCommunityPrice({ venueId: national, drinkCategory: "beer", priceGbp: 4.31, actor: "profile:account-a" });
+    try {
+      expect((await pubPage(national)).heading).toContain("£4.31");
+    } finally {
+      __resetCommunityPrices();
+    }
+  });
+
+  it("shows an estimate as the price, and keeps it out of the structured data", async () => {
+    const page = await pubPage(ESTIMATED);
+    expect(page.heading).toMatch(/^£\d+\.\d\dPint price$/);
+    expect(page.schema).toContain("BarOrPub");
+    expect(page.schema).not.toMatch(/price|offer|£/i);
+    expect(page.description).not.toContain("£");
+  });
+
+  it("offers a cheaper pint beside a logged price, and not beside an estimate", async () => {
+    expect((await pubPage(ESTIMATED)).comparesPrice).toBe(false);
+    twoDrinkersLog(ESTIMATED);
+    try {
+      expect(await pubPage(ESTIMATED)).toMatchObject({ heading: "£5.55Pint price", comparesPrice: true });
+    } finally {
+      __resetPintDrops();
+    }
+  });
+
+  it("keeps the price it holds when the logged prices do not load", async () => {
+    const read = vi.spyOn(drops, "heldPricedDropsByVenue").mockRejectedValue(new Error("store down"));
+    try {
+      expect((await pubPage(PRICED)).heading).toContain("£4.19");
+      expect((await pubPage(ESTIMATED)).heading).toMatch(/^£\d+\.\d\dPint price$/);
+    } finally {
+      read.mockRestore();
+    }
+  });
+});
 
 describe("pint receipts on venue pages", () => {
   it("does not call the published pint cheapest when a lower pint is displayed", async () => {
@@ -99,7 +218,8 @@ describe("pint receipts on venue pages", () => {
     const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
     expect(rows.filter((row) => row?.startsWith("Best Bitter, 4.5%, Almasty (Newcastle)")))
       .toEqual(["Best Bitter, 4.5%, Almasty (Newcastle)pint£5.50"]);
-    expect(root.querySelector("#pub-pints-title")).toBeNull();
+    expect(root.querySelector("h2#pub-pints-title")).toBeNull();
+    expect(root.querySelector(".pubPage__drinks > ul#pub-pints-title")?.textContent).toContain("Best Bitter");
   });
 
   it("keeps the recorded pint when the menu only has a different pour, name or earlier price", async () => {
@@ -130,7 +250,11 @@ describe("pint receipts on venue pages", () => {
     const id = "venue-o98nz5";
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
-    expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+    expect(root.querySelectorAll("h2#pub-drinks-title, h2#pub-pints-title")).toHaveLength(1);
+    const pints = root.querySelectorAll("#pub-pints-title");
+    expect(pints).toHaveLength(1);
+    expect(pints[0]?.matches('.pubPage__drinks > ul[aria-label="Pint prices"]')).toBe(true);
+    expect(pints[0]?.querySelector("li")?.textContent).toBe("Bud LightPint£1.99");
     expect(root.querySelector("[data-price-day]")?.textContent).toBe("19 Nov");
     expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£1.99");
     const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
@@ -155,7 +279,7 @@ describe("pint receipts on venue pages", () => {
     try {
       const root = document.createElement("div");
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
-      expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+      expect(root.querySelectorAll("h2#pub-drinks-title, h2#pub-pints-title")).toHaveLength(1);
       const menu = root.querySelector(".pubPage__drinks");
       expect(menu?.textContent).toContain("Original house pale");
       expect(menu?.textContent).toContain("£4.89");

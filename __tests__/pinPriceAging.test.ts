@@ -8,6 +8,8 @@ import type { VenuePriceLane } from "@/lib/venuePriceLane";
 
 import { pricePillFilter } from "@/components/map/canvas/filters";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { withPinPrices } from "@/lib/mapPinPrice";
+import { mapSearchVerifiedPrice } from "@/lib/mapSearchSuggest";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
 
@@ -136,4 +138,10 @@ describe("the phone peek's price chip", () => {
     expect(render(baseline(new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10)), compact)).toBe(recent);
     expect(render(baseline(null), compact)).toBe(recent);
   });
+});
+
+it("gives a search row the price of the pin", () => {
+  const pub = makeVenue();
+  const signals = new Map<string, VenueSignal>([[pub.id, { hasPintDrops: false, latestContributorPrice: 4.21 } as VenueSignal]]);
+  expect(withPinPrices([pub], signals).map(mapSearchVerifiedPrice)).toEqual([4.21]);
 });

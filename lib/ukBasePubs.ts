@@ -45,6 +45,7 @@ import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClose
 import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
 import { formatPence } from "@/lib/formatGbp";
+import { basePubPint } from "@/lib/loggedPints";
 import { isUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
@@ -108,6 +109,8 @@ export type UkBasePub = {
   curatedVenueId: string;
   kind: UkBaseVenueKind;
   listedPint?: ListedPint;
+  /** The pint that drinkers logged, in pence, and its day. Set only where it is the pub's price (lib/loggedPints.ts). */
+  loggedPint?: readonly [pence: number, day: string];
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
   mapEstimateLabel?: string;
 };
@@ -642,22 +645,20 @@ export function createUkBaseLoader(options?: {
 
 function ukBaseEstimateLabel(
   pub: UkBasePub,
-  provisionalVenueIds: ReadonlySet<string> | null,
   spoonsValue: SpoonsValuePinLane | null,
   presence: ReadonlyMap<string, PublicPricePresence> | null,
 ): string | null {
-  return pub.estimate && !pub.listedPint && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
+  return pub.estimate && !basePubPint(pub) && !spoonsValue && presence?.get(pub.id) === "absent"
     ? priceStandingFigure(priceStandingFor({ estimate: pub.estimate })) : null;
 }
 
 export function ukBasePubsWithEstimateLabels(
   pubs: UkBasePub[],
-  provisionalVenueIds: ReadonlySet<string> | null,
   spoonsValue: SpoonsValuePinLane | null,
   presence: ReadonlyMap<string, PublicPricePresence>,
 ): UkBasePub[] {
   return pubs.map((pub) => {
-    const label = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
+    const label = ukBaseEstimateLabel(pub, spoonsValue, presence);
     return label || pub.mapEstimateLabel ? { ...pub, mapEstimateLabel: label ?? undefined } : pub;
   });
 }
@@ -687,8 +688,8 @@ export function ukBasePubsToGeoJSON(
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const listed = spoonsValue ? null : pub.listedPint;
-      const estimateLabel = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
+      const listed = spoonsValue ? null : basePubPint(pub);
+      const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {
@@ -696,7 +697,8 @@ export function ukBasePubsToGeoJSON(
           name: pub.name,
           address: pub.address,
           curatedVenueId: pub.curatedVenueId,
-          provisional: Boolean(provisionalVenueIds?.has(pub.id)),
+          // A logged pint that is the price needs no mark for a report that waits.
+          provisional: !pub.loggedPint && Boolean(provisionalVenueIds?.has(pub.id)),
           // Additive, like the Spoons pair below: a pub feature carries no
           // `kind` at all, so the pin layers and every existing reader are
           // untouched by bars joining the source.
@@ -709,7 +711,7 @@ export function ukBasePubsToGeoJSON(
           ...(listed ? {
             listedPriceGbp: listed[0] / 100,
             listedPriceLabel: formatPence(listed[0]),
-            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id)),
+            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
@@ -731,9 +733,10 @@ export function ukBasePubsForDrawableVenues(
   const drawable = pubs.filter((pub) => {
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
-    return !pub.listedPint || pub.listedPint[0] <= maxPence;
+    const pint = basePubPint(pub);
+    return !pint || pint[0] <= maxPence;
   });
-  return showListedPints ? drawable : drawable.map((pub) => pub.listedPint ? { ...pub, listedPint: undefined } : pub);
+  return showListedPints ? drawable : drawable.map((pub) => basePubPint(pub) ? { ...pub, listedPint: undefined, loggedPint: undefined } : pub);
 }
 
 /** Recover a base pub from a rendered `uk-base-point` feature. Null if it isn't one. */

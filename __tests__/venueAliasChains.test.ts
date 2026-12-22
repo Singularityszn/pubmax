@@ -19,6 +19,7 @@ import {
   planUkBaseVenueIdAliases,
   publishUkBaseWithAliases,
 } from "../scripts/lib/ukBaseVenueIdAliases.mjs";
+import { planUkBaseJoinedIds } from "../scripts/lib/ukBaseJoinedIds.mjs";
 
 // A dropped base id aliases to a curated venue, and a later canonicalisation can
 // alias that venue on again, in another artifact. A -> B -> C must read A -> C in
@@ -119,6 +120,42 @@ describe("the server alias reader across the artifacts", () => {
       status: "resolved",
       venueId: "venue-c",
     });
+  });
+});
+
+describe("a base pin joined to a curated venue", () => {
+  const curated = new Map([["venue-bell", { lat: 51.5, lng: -0.1 }], ["venue-swan", { lat: 51.6, lng: -0.1 }]]);
+  const row = (ref: string, owner: string, lat = 51.5) => [ref, "The Bell", "", lat, -0.1, owner];
+
+  it("sends what people wrote to the pub, and leaves listed prices and deep links at the pin", async () => {
+    const dir = aliasDir();
+    setVenueAliasesPathForTests(
+      writeDoc(path.join(dir, "uk.json"), { aliases: { "venue-uk-w9": "venue-uk-n1" } }),
+      writeDoc(path.join(dir, "joined.json"), { joined: { n1: "venue-bell", w65382138: "venue-swan" } }),
+    );
+    const people = await loadVenueAliasResolver();
+    expect(people.canonical("venue-uk-w9")).toBe("venue-bell");
+    expect(people.storedIds("venue-bell").sort()).toEqual(["venue-bell", "venue-uk-n1", "venue-uk-w9"]);
+    const published = await loadVenueAliasResolver({ joined: false });
+    expect(published.storedIds("venue-bell")).toEqual(["venue-bell"]);
+    expect(published.canonical("venue-uk-w9")).toBe("venue-uk-n1");
+    expect(await lookupCanonicalVenueId("venue-uk-n1")).toEqual({ status: "resolved", venueId: "venue-uk-n1" });
+    // The Kentish Drovers is closed on the record, so its pin joins nothing.
+    expect(people.canonical("venue-uk-w65382138")).toBe("venue-uk-w65382138");
+  });
+
+  it("keeps each owner the shards hold, and leaves out a second pin too far from the pub", () => {
+    const plan = planUkBaseJoinedIds([row("w2", "venue-bell", 51.501), row("n1", "venue-bell"), row("n3", "")], curated, []);
+    expect(plan).toEqual({ doc: { joined: { n1: "venue-bell" } }, leftOut: ["w2"] });
+  });
+
+  it.each([
+    ["an id with two owners", [row("n1", "venue-bell"), row("n1", "venue-swan")], [], /two pubs/],
+    ["an owner that is not listed", [row("n1", "venue-gone")], [], /not a listed pub/],
+    ["an owner that is itself a former id", [row("n1", "venue-bell")], [["venue-bell", "venue-swan"]], /chain/],
+    ["a circle through an alias", [row("n1", "venue-bell")], [["venue-uk-n1", "venue-swan"]], /chain/],
+  ] as const)("refuses %s", (_name, rows, aliases, message) => {
+    expect(() => planUkBaseJoinedIds(rows, curated, aliases)).toThrow(message);
   });
 });
 

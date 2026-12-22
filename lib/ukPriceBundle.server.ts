@@ -3,7 +3,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { loadVenueAliasResolver } from "@/lib/venueAliases";
 
 import {
   bundleRowsByVenue,
@@ -79,7 +79,7 @@ export async function ukPriceBundleReader(): Promise<{
   status: UkPriceBundleReadStatus;
   rowsFor: (venueId: string) => UkPriceBundleRow[];
 }> {
-  const [read, aliases] = await Promise.all([readUkPriceBundle(), loadVenueAliasResolver()]);
+  const [read, aliases] = await Promise.all([readUkPriceBundle(), loadVenueAliasResolver({ joined: false })]);
   return {
     status: read.status,
     rowsFor: (venueId) => aliases.storedIds(venueId).flatMap((id) => read.byVenue.get(id) ?? []),
@@ -92,7 +92,7 @@ export async function ukPriceBundleRowsFor(venueId: string): Promise<{
   rows: UkPriceBundleRow[];
 }> {
   const read = await readUkPriceBundle();
-  const ids = await storedVenueIds(venueId);
+  const ids = (await loadVenueAliasResolver({ joined: false })).storedIds(venueId);
   return { status: read.status, rows: ids.flatMap((id) => read.byVenue.get(id) ?? []) };
 }
 

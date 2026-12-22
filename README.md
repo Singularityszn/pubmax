@@ -362,7 +362,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="plan-sign-in"></a>
 
-  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan.
+  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. If somebody signs in from another tab, the planner clears the Plan and says so.
 
   If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 
@@ -568,6 +568,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   A change requires the same named drink and serving, positive prices, named publishers and valid dates in order. The report must follow the earlier record and remain within the [recent-report window](lib/priceAskWindow.ts). Demo prices and anecdotes cannot establish a change. Otherwise, two displayed records show **Price comparison unavailable**, without an arrow, comparison bars, percentage or spoken change claim. A memory's era does not date its logged price, so the story shows no inflation adjustment. Source reads and reports do not confirm today's price.
 - **Offline pages** - with a registered service worker, previously cached public `/plan/<id>` previews can reopen without signal. Cached landing, Map, Tonight and offline fallback pages can also reopen.
+
+  Opening a plan on its own page saves every stop's pub page on that device, up to 12 stops. The plan page says how many stops could not be saved, and those stops do not open without signal.
 
   Opening a Map pub sheet with live detail saves a copy on this device when browser storage permits. Prefetch alone does not save a copy. If a later detail request or response body read fails, the sheet can show the saved copy with its save date. Each copied price retains its evidence internally. The save date does not confirm today's price.
 
@@ -905,7 +907,7 @@ Useful scripts:
 | `npm run setup` | Enables the optional pre-push hook (`core.hooksPath=.githooks`). See the [verification policy](AGENTS.md#verifying) |
 | `npm run build:slim` | Slim map index + **venue detail artifacts** (`data/generated/`) — also runs in `npm run build` |
 | `npm run build:city-slim` | Regenerates enabled city slim packs, compatibility cores, and manifests |
-| `npm run build:map-search` | Regenerates the map search index from the enabled city slim packs. Run it after rebuilding those packs. |
+| `npm run build:map-search` | Regenerates the map search index from the enabled city slim packs. Run it after `npm run build:places-enrichment`, which supplies the streets, and after rebuilding those packs. |
 
 ### Venue detail index
 

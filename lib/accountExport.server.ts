@@ -295,7 +295,7 @@ function storeDeps(): AccountExportDeps {
     savedPubs: (handle) => savedPubsStore(handle).readSaved({ handle }),
     wanted: (ownerActor) => wantedStore().listForOwner(ownerActor),
     diary: (userId) => diaryStore().listForOwner(userId),
-    pubRankings: (profileId) => socialPubRankingStore().read({ profileId }),
+    pubRankings: (profileId) => socialPubRankingStore().readStored({ profileId }),
     venueSubmissions: (userId) => venueSubmissionStore().listForOwner(userId),
     venueCorrections: (userId, limit) => venueCorrectionsStore().listForOwner(userId, limit),
     regularNightReports: (userId, limit) => regularNightReportsStore().listForOwner(userId, limit),

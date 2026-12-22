@@ -49,6 +49,7 @@ if (process.env.PUBMAX_VERIFY_COMMITTED_DATA === "1") {
 }
 
 for (const script of [
+  "build:places-enrichment",
   "build:slim",
   "build:city-slim",
   "build:map-search",

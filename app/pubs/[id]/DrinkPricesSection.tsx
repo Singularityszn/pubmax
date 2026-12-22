@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
+import { Suspense, type ComponentProps } from "react";
 import PriceBadge from "@/components/PriceBadge";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
@@ -13,6 +14,8 @@ import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } 
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { formatPrice } from "@/lib/venues";
+
+import type { ShownPintRead } from "./PubPint";
 
 type Line = {
   name: string;
@@ -85,9 +88,11 @@ export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: 
   return rows;
 }
 
-function DrinkList({ rows }: { rows: Rows }) {
+const PINTS_ANCHOR = "pub-pints-title";
+
+function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
-    <ul className="pubPage__pints">
+    <ul className="pubPage__pints" id={id} aria-label={label}>
       {rows.map(({ id, name, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
@@ -101,8 +106,10 @@ function DrinkList({ rows }: { rows: Rows }) {
   );
 }
 
-function DrinkMenu({ rows }: { rows: Rows }) {
-  if (rows.length <= 24) return <DrinkList rows={rows} />;
+// Older links name the pint list. A combined menu holds the pints, so the anchor
+// moves to the first visible place that shows them.
+function DrinkMenu({ rows, pintAnchor }: { rows: Rows; pintAnchor: boolean }) {
+  if (rows.length <= 24) return <DrinkList rows={rows} id={pintAnchor ? PINTS_ANCHOR : undefined} />;
   const firstPints = rows.filter((row) => row.pintPrice !== null)
     .sort((a, b) => a.pintPrice! - b.pintPrice!).slice(0, 6);
   const groups = new Map<DrinkCategory, Rows>();
@@ -112,14 +119,18 @@ function DrinkMenu({ rows }: { rows: Rows }) {
     group.push(row);
     groups.set(row.category, group);
   }
+  const pintGroup = pintAnchor && !firstPints.length && groups.has("beer");
   return (
     <>
-      {firstPints.length > 0 && <DrinkList rows={firstPints} />}
+      {firstPints.length > 0 && (
+        <DrinkList rows={firstPints} id={pintAnchor ? PINTS_ANCHOR : undefined} label="Pint prices" />
+      )}
       {DRINK_CATEGORIES.map((category) => {
         const group = groups.get(category);
         if (!group) return null;
+        const pints = pintGroup && category === "beer";
         return (
-          <details key={category} className="pubPage__drinkGroup">
+          <details key={category} className="pubPage__drinkGroup" id={pints ? PINTS_ANCHOR : undefined} open={pints || undefined}>
             <summary>
               {category === "beer" && firstPints.length ? "More beer" : categoryLabel(category)} ({group.length})
             </summary>
@@ -142,12 +153,14 @@ function withAnchors(rows: Rows): Rows {
   });
 }
 
-export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false }: {
+export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false }: {
   branchMenu?: Rows;
   mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's price record already explains an empty read. */
   hasPriceRecord?: boolean;
+  /** No separate pint list is shown, so this menu answers links to it. */
+  pintAnchor?: boolean;
 }) {
   const rows = withAnchors(branchMenu ?? menuRows(prices.rows));
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
@@ -161,7 +174,31 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
       )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
-      ) : rows.length ? <DrinkMenu rows={rows} /> : <p>No drink prices here yet.</p>}
+      ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}
     </section>
+  );
+}
+
+type UnlessLoggedProps<Shown> = ComponentProps<typeof DrinkPricesSection> & { shown: Shown };
+
+function UnlessLogged({ shown, ...section }: UnlessLoggedProps<ShownPintRead>) {
+  const none = shown.answered && !shown.logged?.length && (!shown.pint || shown.pint.estimated);
+  return none ? <DrinkPricesSection {...section} /> : null;
+}
+
+async function UnlessLoggedRead({ shown, ...section }: UnlessLoggedProps<Promise<ShownPintRead>>) {
+  return <UnlessLogged {...section} shown={await shown} />;
+}
+
+/** The empty line stands only once the logged prices answered and held none. Until then the section keeps its height. */
+export function DrinkPricesUnlessLogged({ shown, finished, ...section }: UnlessLoggedProps<Promise<ShownPintRead>> & {
+  finished: ShownPintRead | null;
+}) {
+  if (section.prices.status === "unavailable" || menuRows(section.prices.rows).length > 0) return <DrinkPricesSection {...section} />;
+  if (finished) return <UnlessLogged {...section} shown={finished} />;
+  return (
+    <Suspense fallback={<div className="pubPage__held" aria-hidden="true"><DrinkPricesSection {...section} /></div>}>
+      <UnlessLoggedRead {...section} shown={shown} />
+    </Suspense>
   );
 }

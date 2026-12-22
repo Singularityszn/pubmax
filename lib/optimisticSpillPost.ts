@@ -1,3 +1,4 @@
+import { attachPhotos } from "@/lib/attachPhotos";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 import { statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { PintDropDTO } from "@/lib/feed";
@@ -269,19 +270,14 @@ const PHOTO_PREVIEW_GONE =
 export const RETRY_DETAILS_GONE =
   "Retry details are no longer available. Open the map and post it again.";
 
-function appendRetryPhoto(
-  body: FormData,
-  field: "pint_photo" | "venue_photo" | "receipt_photo",
-  url: string | null,
-) {
-  if (!url) return;
-  if (!url.startsWith("blob:")) return;
+function retryPhoto(field: "pint_photo" | "venue_photo" | "receipt_photo", url: string | null): File | null {
+  if (!url?.startsWith("blob:")) return null;
   // CSP allows blob images but not blob fetches. Keep the original bytes
   // while the composer or a stored retry owns the preview.
   const blob = livePhotoPreviews.get(url);
   if (!blob) throw new Error(PHOTO_PREVIEW_GONE);
   const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
-  body.set(field, blob, `${field}.${extension}`);
+  return new File([blob], `${field}.${extension}`, { type: blob.type });
 }
 
 export async function buildOptimisticSpillRetryFormData(
@@ -308,9 +304,11 @@ export async function buildOptimisticSpillRetryFormData(
   for (const tag of payload.vibeTags) body.append("vibe_tags", tag);
   if (payload.leaveByIso) body.set("leaveByIso", payload.leaveByIso);
   if (payload.lastTrainDecision) body.set("lastTrainDecision", payload.lastTrainDecision);
-  appendRetryPhoto(body, "pint_photo", payload.pintPhotoUrl);
-  appendRetryPhoto(body, "venue_photo", payload.venuePhotoUrl);
-  appendRetryPhoto(body, "receipt_photo", payload.receiptPhotoUrl);
+  await attachPhotos(body, {
+    pint_photo: retryPhoto("pint_photo", payload.pintPhotoUrl),
+    venue_photo: retryPhoto("venue_photo", payload.venuePhotoUrl),
+    receipt_photo: retryPhoto("receipt_photo", payload.receiptPhotoUrl),
+  });
   return body;
 }
 

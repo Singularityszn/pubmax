@@ -40,11 +40,12 @@ describe("Social data-file tracing", () => {
       "./public/data/uk_prices/rows.json",
       "./data/generated/uk_pub_search.json",
     );
-    // The UK bundle resolves former venue IDs through all three alias packs.
+    // The venue-id resolver loads all three alias packs and the joined pins.
     expected.push(
       "./public/data/venue_id_aliases.json",
       "./public/data/cities/venue_id_aliases.json",
       "./public/data/uk_base_venue_id_aliases.json",
+      "./data/uk_base_joined_ids.json",
     );
     expected.push("./data/generated/venue_detail_index.json", "./data/generated/venue_details.jsonl");
     expect(files?.slice().sort()).toEqual([...new Set(expected)].sort());

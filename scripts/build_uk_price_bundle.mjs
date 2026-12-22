@@ -3,6 +3,7 @@
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
 import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
+import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { listedMapDrinkCoverageRows } from "@/lib/listedMapDrinkCoverage";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -675,7 +676,7 @@ function addEstimateRows(pubs, owners, push, report, model) {
       modelledAny = true;
       push({
         venueId,
-        name: pub.name || null,
+        name: publishedOsmName(pub) || null,
         category,
         priceGbp: estimate.priceGbp,
         lane: "estimate",

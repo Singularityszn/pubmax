@@ -12,7 +12,7 @@ import PintDropMessage from "@/components/map/PintDropMessage";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import NearbyPints from "./NearbyPints";
-import VenuePriceStory from "@/components/map/VenuePriceStory";
+import VenuePriceStory, { type VenuePriceStoryLens } from "@/components/map/VenuePriceStory";
 import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
@@ -34,6 +34,7 @@ export default function VenuePintsTab({
   drops,
   lastTrainDecision,
   onComposerOpen,
+  lens = null,
   isLondon = false,
   returnArea = null,
 }: {
@@ -44,6 +45,8 @@ export default function VenuePintsTab({
   lastTrainDecision: LastPintDecision | null;
   /** Opening the price form asks the phone sheet for room. */
   onComposerOpen?: () => void;
+  /** The map's selected drink, when it is not the pint. */
+  lens?: VenuePriceStoryLens | null;
   isLondon?: boolean;
   returnArea?: string | null;
 }) {
@@ -52,7 +55,7 @@ export default function VenuePintsTab({
   const emptyMessage = readStatus === "ready" ? undefined
     : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
   const pintRows = pubPintRows(venue.prices ?? []);
-  const hasDisplayedPrice = venue.hasRecordedPrice === true || venue.publicPricePresence === "present" ||
+  const hasDisplayedPrice = venue.hasRecordedPrice === true ||
     typeof venue.latestContributorPrice === "number" || pintRows.length > 0;
   const hasUnderFivePint = isLondon && pintRows.some((row) => isUnderFivePintPrice(row.price));
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
@@ -79,6 +82,7 @@ export default function VenuePintsTab({
             drops={drops}
             emptyMessage={emptyMessage}
             hasDisplayedPrice={hasDisplayedPrice}
+            lens={lens}
             onPriceChanged={() => {
               onComposerOpen?.();
               setComposerOpen(true);

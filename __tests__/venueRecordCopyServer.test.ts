@@ -7,7 +7,9 @@ vi.mock("node:fs/promises", () => ({ readFile: read }));
 // venue-test was merged into venue-kept: a read for the kept pub also finds
 // what was stored under its retired id.
 vi.mock("@/lib/venueAliases", () => ({
-  storedVenueIds: async (id: string) => (id === "venue-kept" ? ["venue-kept", "venue-test"] : [id]),
+  loadVenueAliasResolver: async () => ({
+    storedIds: (id: string) => (id === "venue-kept" ? ["venue-kept", "venue-test"] : [id]),
+  }),
 }));
 const venue = { id: "venue-test", kind: "pub", primaryBorough: "Hackney", amenities: { liveMusic: true } } as unknown as Venue;
 const pack = { version: 2, model: "gemini-2.5-flash-lite", venues: {

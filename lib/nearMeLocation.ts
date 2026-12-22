@@ -48,11 +48,8 @@ function nearMeFix({ coords, timestamp }: GeolocationPosition): NearMeFix {
 
 /**
  * Asks for the reader's position. After an answer (`last`), only a new one will do.
- *
- * Chrome holds a request for a new position while a watch runs, such as the live
- * share, and the reader stands still. That request times out although the browser
- * knows where the reader went. The position it holds then answers, but only when
- * the reader has moved on since `last`. Otherwise the failure stands.
+ * When the device gives none, the position that the browser holds answers, but only
+ * when the reader has moved on since `last`. Otherwise the failure stands.
  */
 export function requestNearMePosition(
   last: NearMeFix | null,

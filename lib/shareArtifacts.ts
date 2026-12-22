@@ -152,9 +152,20 @@ export type VenueShareInput = {
    * builder falls back to the curated line rather than dating nothing.
    */
   loggedDay?: string | null;
+  /**
+   * The drink view the sheet shows (lib/venueShareLens.ts). Present means the
+   * sheet's price is that drink's, so no pint figure is shared. Null names no price.
+   */
+  lens?: { label: string; priceGbp: number } | null;
 };
 
 export function buildVenueShareText(input: VenueShareInput): string {
+  if (input.lens !== undefined) {
+    const lensPrice = gbp(input.lens?.priceGbp);
+    return input.lens && lensPrice
+      ? `${input.name}. ${input.lens.label} for ${lensPrice}. On the PUBMAXX map.`
+      : `${input.name}, on the PUBMAXX map.`;
+  }
   const logged = gbp(input.loggedPintGbp);
   const day = input.loggedDay?.trim() ?? "";
   // People-logged wins when it carries both a figure and a day: that is the

@@ -8,6 +8,7 @@ export type VibesNight = {
   host: string;
   venueId: string | null;
   venueName: string | null;
+  venueClosure?: string;
   coverUrl: string | null;
   inviteToken: string | null;
   mates: string[];

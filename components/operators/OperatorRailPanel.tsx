@@ -32,10 +32,16 @@ import {
   type OperatorProposalType,
 } from "@/lib/operatorProposals";
 
-import MatchFixturePicker from "@/components/plan/MatchFixturePicker";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import OperatorTableRequests from "./OperatorTableRequests";
 
 import "./operatorRail.css";
+
+const MatchFixturePicker = lazyPanel(
+  () => import("@/components/plan/MatchFixturePicker"),
+  "The fixtures did not load.",
+  <p role="status">Checking fixtures…</p>,
+);
 
 export type OperatorRailPanelProps = {
   venueId: string;

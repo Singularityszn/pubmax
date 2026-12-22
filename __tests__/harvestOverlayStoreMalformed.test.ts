@@ -1,14 +1,19 @@
+import { createClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const supabaseMock = vi.hoisted(() => {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
+    abortSignal: vi.fn(),
+    retry: vi.fn(),
     maybeSingle: vi.fn(),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
-  const client = { from: vi.fn(() => query) };
+  query.abortSignal.mockReturnValue(query);
+  query.retry.mockReturnValue(query);
+  const client: unknown = { from: () => query };
   return { client, query };
 });
 
@@ -67,5 +72,29 @@ describe("durable harvest overlay reads", () => {
       status: "degraded",
       overlay: null,
     });
+  });
+
+  // Without the limit the pub page waits as long as the store does, and through three retries when it is down.
+  it.each([
+    ["never answers", (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason));
+    })],
+    ["is down", async () => { throw new TypeError("fetch failed"); }],
+  ])("degrades after one short read when the store %s", async (_, answer) => {
+    const mocked = supabaseMock.client;
+    const read = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => answer(init?.signal));
+    supabaseMock.client = createClient("http://store.test", "test-key", {
+      auth: { persistSession: false },
+      global: { fetch: read },
+    });
+    try {
+      await expect(harvestOverlayStore().getByVenueId("node/123")).resolves.toEqual({
+        status: "degraded",
+        overlay: null,
+      });
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally {
+      supabaseMock.client = mocked;
+    }
   });
 });

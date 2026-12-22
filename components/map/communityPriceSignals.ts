@@ -7,6 +7,7 @@ import {
   type RecordedPriceFields,
 } from "@/lib/communityPrice";
 import { observationOrder } from "@/lib/priceObservationDate";
+import { isUkBaseId } from "@/lib/ukBasePubs";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -68,7 +69,16 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // keeps showing the freshest row for itself, standing note and all.
     const existing = (merged ?? signals).get(venueId);
     const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing));
-    if (!candidate) continue;
+    if (!candidate) {
+      const report = isUkBaseId(venueId) ? mapPintOf(price, () => true) : null;
+      if (!report) continue;
+      merged ??= new Map(signals);
+      merged.set(venueId, {
+        ...(existing ?? ({ hasPintDrops: false, latestContributorPrice: null } as S)),
+        accountPint: { priceGbp: report.priceGbp, at: report.submittedAt },
+      });
+      continue;
+    }
     const dropAt = existing?.latestContributorAt;
     const observedAt = observationOrder(candidate.submittedAt);
     if (typeof dropAt === "number" && dropAt > observedAt) continue;

@@ -87,14 +87,23 @@ export type SocialLotVenueReview = {
 /** A review as the browser reads it: everything but the author's account id. */
 export type PublicSocialLotVenueReview = Omit<SocialLotVenueReview, "authorProfileId">;
 
-/** Each friend's newest score for the pub, averaged, to one decimal. A friend is an account, not a handle. */
-export function lotVenueAverage(reviews: readonly SocialLotVenueReview[]): { average: number; raters: number } | null {
-  const newest = new Map<string, SocialLotVenueReview>();
+/** One friend's score for a pub. */
+export type SocialLotScore = Pick<SocialLotVenueReview, "authorProfileId" | "authorHandle" | "rating" | "createdAt">;
+
+/** Each friend's newest score for the pub. A friend is an account, not a handle. */
+export function newestPerFriend<T extends SocialLotScore>(reviews: readonly T[]): T[] {
+  const newest = new Map<string, T>();
   for (const review of reviews) {
     const held = newest.get(review.authorProfileId);
     if (!held || review.createdAt > held.createdAt) newest.set(review.authorProfileId, review);
   }
-  if (newest.size === 0) return null;
-  const total = [...newest.values()].reduce((sum, review) => sum + review.rating, 0);
-  return { average: Math.round((total / newest.size) * 10) / 10, raters: newest.size };
+  return [...newest.values()];
+}
+
+/** Each friend's newest score for the pub, averaged, to one decimal. */
+export function lotVenueAverage(reviews: readonly SocialLotScore[]): { average: number; raters: number } | null {
+  const newest = newestPerFriend(reviews);
+  if (newest.length === 0) return null;
+  const total = newest.reduce((sum, review) => sum + review.rating, 0);
+  return { average: Math.round((total / newest.length) * 10) / 10, raters: newest.length };
 }

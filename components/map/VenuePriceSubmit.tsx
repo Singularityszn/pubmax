@@ -21,7 +21,7 @@ import {
   BILL_READY_LINE,
   PINT_PHOTO_FUN_LINE,
   OPTIONAL_BILL_LINE,
-  photoRefusal,
+  chosenPhotoRefusal,
 } from "@/lib/pintDropReceipt";
 import {
   DEFAULT_DRINK_MEASURE,
@@ -354,7 +354,7 @@ export default function VenuePriceSubmit({
   }
 
   function onPintPhotoChosen(file: File) {
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       clearPintPhoto();
@@ -366,7 +366,7 @@ export default function VenuePriceSubmit({
   }
 
   function onReceiptPhotoChosen(file: File) {
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       clearReceiptPhoto();

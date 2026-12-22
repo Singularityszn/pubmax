@@ -190,10 +190,8 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
 
   // The tap lands on the composer's price step with the figure already in it.
   const priceStep = page.getByTestId("spill-price-step");
-  await expect(async () => {
-    await door.click();
-    await expect(priceStep).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 25_000 });
+  await door.click();
+  await expect(priceStep).toBeVisible({ timeout: 25_000 });
   const priceInput = priceStep.locator("input").first();
   await expect(priceInput).toHaveValue("4.50");
   await expect(priceInput).toBeInViewport();
@@ -239,10 +237,8 @@ test("signed out, the door still reaches the seeded composer and asks for the ac
   await expect(door).toBeVisible({ timeout: 20_000 });
 
   const priceStep = page.getByTestId("spill-price-step");
-  await expect(async () => {
-    await door.click();
-    await expect(priceStep).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 25_000 });
+  await door.click();
+  await expect(priceStep).toBeVisible({ timeout: 25_000 });
   await expect(priceStep.locator("input").first()).toHaveValue("4.50");
 
   // The gate is the sign-in link where Log it would be, and it carries the

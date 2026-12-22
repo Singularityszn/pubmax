@@ -10,8 +10,8 @@ import {
 } from "@/lib/wetherspoonsMatch";
 
 export {
-  matchWetherspoonsDirectoryPub,
   normalizeWetherspoonsMatchName,
+  wetherspoonsDirectoryMatcher,
   type WetherspoonsMatchVenue,
 } from "@/lib/wetherspoonsMatch";
 

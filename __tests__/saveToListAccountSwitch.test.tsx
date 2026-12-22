@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 
@@ -39,6 +39,9 @@ const row = (listType: string) => ({
   listType,
   savedAt: "2026-10-06T10:00:00.000Z",
 });
+
+// The ranking card is fetched after a check-in. These tests are about the account, not the wait.
+beforeAll(() => import("@/components/pubs/RankAfterVisitCard"));
 
 beforeEach(() => {
   window.localStorage.clear();

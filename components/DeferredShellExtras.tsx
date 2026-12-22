@@ -14,61 +14,68 @@
 
 import nextDynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // Console-only easter egg. Imported directly rather than lazily: it is a few
 // lines that render null, so its own chunk would cost more than it saves.
 import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
 
-const MessageOnlineHeartbeat = nextDynamic(() => import("@/components/messages/MessageOnlineHeartbeat"), { ssr: false });
+// A part whose file does not load, such as on a page opened without signal,
+// shows nothing. An error here would replace the whole page.
+const nothing = () => ({ default: () => null });
+
+const MessageOnlineHeartbeat = nextDynamic(() => import("@/components/messages/MessageOnlineHeartbeat").catch(nothing), { ssr: false });
 
 const DEFERRED_SHELL_FALLBACK_MS = 30_000;
 const E2E_DEFER_SHELL_RELEASE_KEY = "pubmax:e2e-defer-shell:v1";
 
-const NightModeCard = nextDynamic(() => import("@/components/night/NightModeCard"), {
+const NightModeCard = nextDynamic(() => import("@/components/night/NightModeCard").catch(nothing), {
   ssr: false,
 });
-const MorningReentryCard = nextDynamic(() => import("@/components/night/MorningReentryCard"), {
+const MorningReentryCard = nextDynamic(() => import("@/components/night/MorningReentryCard").catch(nothing), {
   ssr: false,
 });
-const PubPalSummon = nextDynamic(() => import("@/components/pubpal/PubPalSummon"), {
+const PubPalSummon = nextDynamic(() => import("@/components/pubpal/PubPalSummon").catch(nothing), {
   ssr: false,
 });
-const FirstRunTour = nextDynamic(() => import("@/components/onboarding/FirstRunTour"), {
+const FirstRunTour = nextDynamic(() => import("@/components/onboarding/FirstRunTour").catch(nothing), {
   ssr: false,
 });
-const A2HSInstallPrompt = nextDynamic(() => import("@/components/pwa/A2HSInstallPrompt"), {
+const A2HSInstallPrompt = nextDynamic(() => import("@/components/pwa/A2HSInstallPrompt").catch(nothing), {
   ssr: false,
 });
-const WebPushPrompt = nextDynamic(() => import("@/components/pwa/WebPushPrompt"), {
+const WebPushPrompt = nextDynamic(() => import("@/components/pwa/WebPushPrompt").catch(nothing), {
   ssr: false,
 });
 const CheapPintPingPrompt = nextDynamic(
-  () => import("@/components/pwa/CheapPintPingPrompt"),
+  () => import("@/components/pwa/CheapPintPingPrompt").catch(nothing),
   { ssr: false },
 );
 const CreatePasswordPrompt = nextDynamic(
-  () => import("@/components/auth/CreatePasswordPrompt"),
+  () => import("@/components/auth/CreatePasswordPrompt").catch(nothing),
   { ssr: false },
 );
-const NativeShellChrome = nextDynamic(() => import("@/components/native/NativeShellChrome"), {
+const NativeShellChrome = nextDynamic(() => import("@/components/native/NativeShellChrome").catch(nothing), {
   ssr: false,
 });
-const NativeSystemBars = nextDynamic(() => import("@/components/native/NativeSystemBars"), {
+const NativeSystemBars = nextDynamic(() => import("@/components/native/NativeSystemBars").catch(nothing), {
   ssr: false,
 });
-const NativeDeepLinks = nextDynamic(() => import("@/components/native/NativeDeepLinks"), {
+const NativeDeepLinks = nextDynamic(() => import("@/components/native/NativeDeepLinks").catch(nothing), {
   ssr: false,
 });
-const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveLocationLeftNotice"), {
+const LiveLocationLeftNotice = nextDynamic(() => import("@/components/plan/LiveLocationLeftNotice").catch(nothing), {
   ssr: false,
 });
+// Rendered on the server too, so every page names this file, and a pub page
+// saved for a night without signal (public/sw-crawl-pack.js) has it.
 const PlanMutationOutboxHost = nextDynamic(
-  () => import("@/components/plan/PlanMutationOutboxHost"),
-  { ssr: false },
+  () => import("@/components/plan/PlanMutationOutboxHost").catch(nothing),
+  { loading: () => null },
 );
 
 export default function DeferredShellExtras() {
@@ -76,6 +83,7 @@ export default function DeferredShellExtras() {
   const [onlineReady, setOnlineReady] = useState(false);
   const { user } = useAuth();
   const pathname = usePathname();
+  const tourRequested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
 
   useEffect(() => {
     const release = () => setReady(true);
@@ -109,30 +117,31 @@ export default function DeferredShellExtras() {
     </>
   );
 
-  if (!ready) {
-    return (
-      <>
-        {outbox}
-        <CellarNotice />
-      </>
-    );
-  }
-
+  // One stable slot per extra, so the tour a reader asked for keeps its step
+  // when the deferred extras release around it.
   return (
     <>
       {outbox}
-      <NightModeCard />
-      <MorningReentryCard />
-      <PubPalSummon />
-      <FirstRunTour />
-      <A2HSInstallPrompt />
-      <WebPushPrompt />
-      <CheapPintPingPrompt />
-      <CreatePasswordPrompt />
-      <LiveLocationLeftNotice />
-      <NativeShellChrome />
-      <NativeSystemBars />
-      <NativeDeepLinks />
+      {ready ? (
+        <>
+          <NightModeCard />
+          <MorningReentryCard />
+          <PubPalSummon />
+        </>
+      ) : null}
+      {ready || tourRequested ? <FirstRunTour /> : null}
+      {ready ? (
+        <>
+          <A2HSInstallPrompt />
+          <WebPushPrompt />
+          <CheapPintPingPrompt />
+          <CreatePasswordPrompt />
+          <LiveLocationLeftNotice />
+          <NativeShellChrome />
+          <NativeSystemBars />
+          <NativeDeepLinks />
+        </>
+      ) : null}
       <CellarNotice />
     </>
   );

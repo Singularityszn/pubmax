@@ -10,6 +10,7 @@ import {
   walkMinutesFromKm,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
+import { noCrawlNearCopy } from "@/lib/nearby";
 import type { VenueKind } from "@/lib/venues";
 
 // A user standing at a central London point.
@@ -293,6 +294,15 @@ describe("rankNearMe — widening when nearby is thin", () => {
     expect([...prices]).toEqual([...prices].sort((a, b) => a - b));
   });
 
+  it.each([["within an hour's walk", 0.04, true], ["farther than an hour's walk", 0.05, false]])("names a pub as near or not: %s", (_, north, named) => {
+    const only = [at("only", north, 0, 5)];
+    expect(rankNearMe(here.lat, here.lng, only).cards.map((card) => card.id)).toEqual(named ? ["only"] : []);
+    expect(nearestListedPub(here.lat, here.lng, only)?.id).toBe(named ? "only" : undefined);
+    // A crawl blames the filters only where a pub of ours is near.
+    expect(noCrawlNearCopy(here.lat, here.lng, [{ id: "only", latitude: here.lat + north, longitude: here.lng }]))
+      .toMatch(named ? /those filters/ : /don’t plan crawls here yet/);
+  });
+
   it("reports scope none and no cards when nothing is priced anywhere", () => {
     const venues: PricedPoint[] = [at("a", 0.001, 0.001, null), at("b", 0.002, 0.002, null)];
     const answer = rankNearMe(here.lat, here.lng, venues);
@@ -355,12 +365,12 @@ describe("withoutWalkTimes", () => {
   it("strips distance and walk minutes and keeps everything else", async () => {
     const { withoutWalkTimes } = await import("@/lib/nearMeAnswer");
     const cards = [
-      { id: "a", name: "A", borough: "Westminster", cheapestPrice: 4.5, distanceKm: 0.02, walkMinutes: 1 },
-      { id: "b", name: "B", borough: "Camden", cheapestPrice: 5.1 },
+      { id: "a", name: "A", borough: "Westminster", lat: 51.5, lng: -0.1, cheapestPrice: 4.5, distanceKm: 0.02, walkMinutes: 1 },
+      { id: "b", name: "B", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 5.1 },
     ];
     expect(withoutWalkTimes(cards)).toEqual([
-      { id: "a", name: "A", borough: "Westminster", cheapestPrice: 4.5 },
-      { id: "b", name: "B", borough: "Camden", cheapestPrice: 5.1 },
+      { id: "a", name: "A", borough: "Westminster", lat: 51.5, lng: -0.1, cheapestPrice: 4.5 },
+      { id: "b", name: "B", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 5.1 },
     ]);
   });
 });
@@ -411,8 +421,8 @@ describe("nearSavingLine: what the first answer is worth against the doorstep pu
   });
 
   it("reads 'right here' rather than a zero distance", () => {
-    const nearest = { id: "x", name: "The Crown", borough: "Camden", cheapestPrice: 6.2, distanceKm: 0.05 };
-    const top = { id: "y", name: "The Lamb", borough: "Camden", cheapestPrice: 4.9, distanceKm: 0.6 };
+    const nearest = { id: "x", name: "The Crown", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 6.2, distanceKm: 0.05 };
+    const top = { id: "y", name: "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 4.9, distanceKm: 0.6 };
     expect(nearSavingLine([top], nearest)).toBe(
       "The Lamb is £1.30 a pint less than The Crown, the nearest pub with a listed price (£6.20, right here).",
     );

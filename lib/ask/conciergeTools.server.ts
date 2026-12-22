@@ -38,6 +38,7 @@ import type {
   AskToolContext,
   AskToolResult,
 } from "@/lib/ask/toolContract";
+import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
 import { askCardSources, type AskCard, type AskProposal, type AskSource } from "@/lib/ask/types";
 import {
@@ -440,21 +441,22 @@ function venueDrinkAnswerHint({
   drinkCategory,
   readDegraded,
   figures,
-  includeListedPint,
+  pintGbp,
   menuReadAllowed,
   menu,
 }: {
   venue: ConciergeVenue;
   drinkCategory: DrinkCategory | null;
   readDegraded: boolean;
+  /** The logged and listed drinks. The menu's own rows count beside them. */
   figures: number;
-  includeListedPint: boolean;
+  pintGbp: number | null;
   menuReadAllowed: boolean;
   menu: Awaited<ReturnType<typeof publishedMenuCards>>;
 }): string {
   const readUnavailable = readDegraded || menu.unavailable || !menuReadAllowed;
   const status = readUnavailable ? "unavailable" : "ready";
-  const priceCount = figures + (includeListedPint && venue.cheapestPrice != null ? 1 : 0) + menu.cards.length;
+  const priceCount = figures + menu.cards.length;
   const categoryName = drinkCategory ? categoryLabel(drinkCategory).toLocaleLowerCase("en-GB") : null;
   return categoryName
     ? [
@@ -462,11 +464,17 @@ function venueDrinkAnswerHint({
         priceCount > 0
           ? `${venue.name}: ${priceCount} ${categoryName} ${priceCount === 1 ? "price" : "prices"}.`
           : readUnavailable ? null : `No ${categoryName} prices recorded at ${venue.name} yet.`,
-        includeListedPint && venue.cheapestPrice != null ? `Pint: ${formatGbp(venue.cheapestPrice)}.` : null,
+        pintGbp !== null ? `Pint: ${formatGbp(pintGbp)}.` : null,
         !menuReadAllowed ? "Name the pub's area to read its menu prices." : menu.cards.length ? publishedMenuAnswer(menu.cards) : menu.unavailable
           ? "Menu item prices could not be read." : "No matching menu item prices.",
       ].filter(Boolean).join(" ")
     : [venueDrinksAnswerLine({ venueName: venue.name, figures: priceCount, read: status }), publishedMenuAnswer(menu.cards)].filter(Boolean).join(" ");
+}
+
+async function venuePintAnswer(venue: ConciergeVenue, prices: readonly CommunityPrice[], ctx: AskToolContext) {
+  const { recordedVenue } = await palRecordedPint(venue);
+  const [pint = null] = await palCommunityPrices(prices, recordedVenue, { pintOnly: true, cityId: ctx.cityId, now: ctx.now });
+  return { recordedVenue, pint };
 }
 
 export async function toolVenueDrinks(
@@ -521,9 +529,15 @@ export async function toolVenueDrinks(
   const now = ctx.now ?? Date.now();
   const read = await readCommunityPricesWithStatus(venue.id, now);
   const status = read.degraded ? "unavailable" : "ready";
-  const rows = orderVenueDrinkPrices(read.prices, drinkCategory ?? DEFAULT_DRINK_LANE)
-    .filter((row) => !drinkCategory || row.category === drinkCategory);
-  const includeListedPint = !drinkCategory || drinkCategory === "beer";
+  // The pint is the pub's one answer, as `venue_prices` and the map give it, and never the raw report.
+  const { recordedVenue, pint } = !drinkCategory || drinkCategory === "beer"
+    ? await venuePintAnswer(venue, read.prices, ctx)
+    : { recordedVenue: null, pint: null };
+  const rows = orderVenueDrinkPrices(
+    [...read.prices.filter((price) => price.drinkCategory !== "beer"), ...(pint ? [pint] : [])],
+    drinkCategory ?? DEFAULT_DRINK_LANE,
+  ).filter((row) => !drinkCategory || row.category === drinkCategory);
+  const listedPint = pint ? null : recordedVenue?.cheapestPrice ?? null;
 
   const cards: AskCard[] = rows.map((row, index) => ({
     key: `${venue.id}:drink-${index}`,
@@ -535,15 +549,15 @@ export async function toolVenueDrinks(
     provenance: PEOPLE_LOGGED,
   }));
 
-  const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(venue) };
-  if (includeListedPint && venue.cheapestPrice != null) {
+  const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(recordedVenue ?? venue) };
+  if (listedPint !== null) {
     cards.push({
       key: `${venue.id}:listed`,
       venueId: venue.id,
       title: `${venue.name} pint`,
       place: venue.area,
       note: "",
-      price: venue.cheapestPrice,
+      price: listedPint,
       provenance: listedProvenance,
     });
   }
@@ -553,8 +567,8 @@ export async function toolVenueDrinks(
     venue,
     drinkCategory,
     readDegraded: read.degraded,
-    figures: rows.length,
-    includeListedPint,
+    figures: rows.length + (listedPint === null ? 0 : 1),
+    pintGbp: pint?.priceGbp ?? listedPint,
     menuReadAllowed,
     menu,
   });
@@ -571,18 +585,18 @@ export async function toolVenueDrinks(
         submittedAt: row.price.submittedAt,
         corroborated: drivesMap(row.price as CommunityPrice),
       })),
-      listedPint: includeListedPint ? venue.cheapestPrice : null,
+      listedPint,
       menu: menu.cards.map((card) => card.menuEvidence),
     },
     provenance: [
       ...(rows.length > 0 ? [PEOPLE_LOGGED] : []),
-      ...(includeListedPint && venue.cheapestPrice != null ? [listedProvenance] : []),
+      ...(listedPint !== null ? [listedProvenance] : []),
       ...askCardSources(menu.cards),
     ],
     cards,
     priceEvidence: [
       ...rows.map((row, index) => communityCategoryEvidence(`${venue.id}:drink-${index}`, venue.id, row.price)),
-      ...(includeListedPint && venue.cheapestPrice != null ? [listedPintEvidence(`${venue.id}:listed`, venue.id, venue.cheapestPrice)] : []),
+      ...(listedPint !== null ? [listedPintEvidence(`${venue.id}:listed`, venue.id, listedPint)] : []),
       ...menu.cards.flatMap((card) => card.menuEvidence && card.price !== null
         ? [{ ...card.menuEvidence, cardKey: card.key, venueId: card.venueId, priceGbp: card.price }] : []),
     ],

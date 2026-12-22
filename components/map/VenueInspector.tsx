@@ -23,7 +23,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { confirmPintPriceSeed } from "@/lib/pintDropSecondDrinker";
 import type { JourneyPoint } from "@/lib/venueJourney";
 import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
-import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
+import type { CategoryPriceIndexStatus, MapExperienceLens, MapLensPrice } from "@/lib/mapExperienceLens";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
 import type { DisputedPriceInput, ProvisionalPriceInput } from "@/lib/venuePriceLane";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -44,9 +44,13 @@ import {
   runPriceContributionReturn,
 } from "@/lib/priceContributionIntent";
 
+import DetailLoadNotice from "./DetailLoadNotice";
+import { venueSheetLabels } from "@/lib/venueSheetLabels";
+import type { VenueDetailStatus } from "@/lib/pubMap";
 import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
+import { venueShareLens } from "@/lib/venueShareLens";
 import PubSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import { loadVenueOverview } from "./loadVenueSheet";
@@ -83,6 +87,9 @@ type VenueInspectorProps = {
   venue: Venue;
   /** Sheet notices that belong below the floating photo header. */
   sheetNotices?: ReactNode;
+  /** Where the read of the pub's full record stands. */
+  detailStatus?: VenueDetailStatus;
+  retryDetail?: () => void;
   /**
    * The action card's first row: the price, the walk and the ONE coral door,
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
@@ -111,6 +118,8 @@ type VenueInspectorProps = {
   shareLoggedPintGbp?: number | null;
   /** Epoch ms for shareLoggedPintGbp. */
   shareLoggedAt?: number | null;
+  /** The map's drink lens keys from typed state (encodeDrinkLensSearch), for the share link. */
+  shareDrinkLensSearch?: string;
   onSelectVenue?: (id: string) => void;
   /** Why the last "Make it Stop 1" could not hand the pub to Plan, or null. */
   acceptanceError?: string | null;
@@ -148,8 +157,10 @@ type VenueInspectorProps = {
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
-  lensPriceShown?: boolean;
+  /** The lens figure the sheet's price shows for this venue, or null. */
+  lensPrice?: MapLensPrice | null;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   /** Per-zone median pint index for the Overview area-price compare line. */
   zoneIndex?: ZonePintIndex | null;
   /** Refresh this venue's Pint Drops after a successful Log it. */
@@ -214,9 +225,17 @@ function inspectorRevealPresentation(
   };
 }
 
+/** One notice for a failed read. The Menu tab prints its own, in place of the drinks. */
+function FailedDetailNotice({ venue, tab, detailStatus, retryDetail }: Pick<VenueInspectorProps, "venue" | "detailStatus" | "retryDetail"> & { tab: TabKey }) {
+  if (detailStatus !== "unavailable" || !retryDetail || tab === "menu") return null;
+  return <DetailLoadNotice label={venueSheetLabels(venue).unavailableLabel} onRetry={retryDetail} />;
+}
+
 export default function VenueInspector({
   venue,
   sheetNotices,
+  detailStatus,
+  retryDetail,
   actionSummary,
   phonePrice = false,
   cheaperNearby,
@@ -227,6 +246,7 @@ export default function VenueInspector({
   disputedPrice,
   shareLoggedPintGbp = null,
   shareLoggedAt = null,
+  shareDrinkLensSearch = "",
   onSelectVenue,
   acceptanceError = null,
   initialTab = DEFAULT_TAB,
@@ -247,8 +267,9 @@ export default function VenueInspector({
   onClearLocation,
   experienceLens = "all",
   drinkLensCategory = null,
-  lensPriceShown = false,
+  lensPrice = null,
   lensPriceStatus = "ready",
+  lensNoun = null,
   zoneIndex = null,
   onLogged,
   onOpenComposerForLog,
@@ -357,10 +378,14 @@ export default function VenueInspector({
   );
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
+  const shareLens = useMemo(
+    () => venueShareLens({ experienceLens, drinkLensCategory, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
+    [experienceLens, drinkLensCategory, shareDrinkLensSearch, lensPrice],
+  );
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,
     atMs: shareLoggedAt,
-  });
+  }, "", shareLens);
 
   function startPintDrop() {
     if (!pubVenue) return;
@@ -501,7 +526,10 @@ export default function VenueInspector({
     >
       <VenueInspectorHeader
         venue={venue}
-        sheetNotices={sheetNotices}
+        sheetNotices={<>
+          {sheetNotices}
+          <FailedDetailNotice venue={venue} tab={tab} detailStatus={detailStatus} retryDetail={retryDetail} />
+        </>}
         priceFall={<VenueCheaperNow venueId={venue.id} drops={drops} />}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
@@ -549,8 +577,9 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={drinkLensCategory}
-        lensPriceShown={lensPriceShown}
+        lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
+        lensNoun={lensNoun}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}
         leavePresenceHere={leavePresenceHere}
@@ -611,6 +640,7 @@ export default function VenueInspector({
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
+            lens={drinkLensCategory ? { category: drinkLensCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
             isLondon={cityId === "london"}
             returnArea={returnArea}
           />
@@ -629,6 +659,8 @@ export default function VenueInspector({
             venue={venue}
             tab={tab}
             pintDrops={drops}
+            detailStatus={detailStatus}
+            retryDetail={retryDetail}
             onAddDrink={pubVenue ? startPintDrop : undefined}
           />
         </div>

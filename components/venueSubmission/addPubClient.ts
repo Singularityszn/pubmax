@@ -5,6 +5,7 @@
 
 import { accountBoundFetch, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { attachPhotos } from "@/lib/attachPhotos";
 import { discardBody } from "@/lib/responseBody";
 import {
   readContributionGateStatus,
@@ -88,8 +89,8 @@ export async function uploadMenuFile(
 ): Promise<MenuUploadResult> {
   const form = new FormData();
   form.set("submission", submissionId);
-  form.set("file", file);
   try {
+    await attachPhotos(form, { file });
     const res = await accountBoundFetch(auth, "/api/venue-submissions", { method: "POST", body: form });
     if (res.ok) {
       discardBody(res);

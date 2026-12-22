@@ -195,8 +195,8 @@
     "name": "Lyaness",
     "address": "20 Upper Ground, London SE1 9PD",
     "borough": "Southwark",
-    "lat": 51.50703,
-    "lng": -0.10604,
+    "lat": 51.5085658,
+    "lng": -0.10674,
     "kind": "bar",
     "hasStory": true,
     "fameGates": [
@@ -468,8 +468,8 @@
     "name": "Satan's Whiskers",
     "address": "343 Cambridge Heath Road, London E2 9RA",
     "borough": "Tower Hamlets",
-    "lat": 51.53065,
-    "lng": -0.05806,
+    "lat": 51.5294825,
+    "lng": -0.0561597,
     "kind": "bar",
     "hasStory": true,
     "fameGates": [
@@ -558,8 +558,8 @@
     "name": "Equal Parts",
     "address": "245 Hackney Road, London E2 8NA",
     "borough": "Tower Hamlets",
-    "lat": 51.5318,
-    "lng": -0.06658,
+    "lat": 51.5311744,
+    "lng": -0.0694914,
     "kind": "bar",
     "hasStory": true,
     "fameGates": [
@@ -784,8 +784,8 @@
     "name": "Mr Fogg's Residence",
     "address": "15 Bruton Lane, London W1J 6JD",
     "borough": "Westminster",
-    "lat": 51.50938,
-    "lng": -0.14504,
+    "lat": 51.5098102,
+    "lng": -0.1441388,
     "kind": "bar",
     "hasStory": true,
     "fameGates": [

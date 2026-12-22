@@ -36,7 +36,7 @@ async function buildCityIndex(city: CityId): Promise<OutVenueMatchIndex | null> 
   const snapshot = await loadSnapshot();
   if (!snapshot.loadedCities.has(city)) return null;
   const [aliases, priced] = await Promise.all([
-    loadVenueAliasResolver(),
+    loadVenueAliasResolver({ joined: false }),
     loadPricedPubs(city),
   ]);
   return buildOutVenueMatchIndex(

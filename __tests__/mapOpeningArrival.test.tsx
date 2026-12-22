@@ -11,6 +11,7 @@ import { mapAreaOpeningView, parseMapAreaArrival } from "@/lib/mapAreaArrival";
 import { openingViewportFrom } from "@/lib/pubMap";
 import ChooseAreaSheet from "@/components/map/ChooseAreaSheet";
 import FirstRunTour from "@/components/onboarding/FirstRunTour";
+import { firstRunTourRequested, requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrivalGate";
 import { stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { promptBudgetHolder } from "@/lib/promptBudget";
@@ -19,7 +20,7 @@ import { writeDeviceNightProfile } from "@/lib/nightProfileClient";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...await importOriginal<typeof import("next/navigation")>(),
-  usePathname: () => "/map",
+  usePathname: () => window.location.pathname,
 }));
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -164,6 +165,45 @@ it.each(["venue-list", "filters", "search", "drink", "layers"])("keeps the phone
     expect(localStorage.getItem("pubmax-tour-v2-done")).toBeNull();
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
+  }
+});
+
+it("leaves a clean phone map open and shows the tips only when asked", async () => {
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  window.history.replaceState(null, "", "/map");
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
+    expect(promptBudgetHolder()).toBeNull();
+    expect(localStorage.getItem("pubmax-tour-v2-done")).toBe("1");
+
+    await act(async () => requestFirstRunTour());
+    expect(host.querySelector(".tourScrim")).not.toBeNull();
+    expect(promptBudgetHolder()).toBeNull();
+    await act(async () => (host.querySelector<HTMLButtonElement>(".tourClose"))?.click());
+    await vi.waitFor(() => expect(host.querySelector(".tourScrim")).toBeNull());
+    expect(firstRunTourRequested()).toBe(false);
+
+    await act(async () => requestFirstRunTour());
+    expect(host.querySelector(".tourScrim")).not.toBeNull();
+    window.history.replaceState(null, "", "/borough");
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
+    expect(firstRunTourRequested()).toBe(false);
+    window.history.replaceState(null, "", "/map");
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
     vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();

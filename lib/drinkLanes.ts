@@ -217,7 +217,7 @@ export type VenueDrinkPriceRow = {
  */
 export function orderVenueDrinkPrices(
   rows: readonly CommunityPrice[] | undefined,
-  activeLane: DrinkCategory,
+  activeLane: DrinkCategory | null,
 ): VenueDrinkPriceRow[] {
   if (!rows || rows.length === 0) return [];
   const freshest = new Map<DrinkCategory, CommunityPrice>();
@@ -249,20 +249,21 @@ export function orderVenueDrinkPrices(
 const NEVER_A_FALLBACK: ReadonlySet<DrinkCategory> = new Set(["soft-drink", "coffee", "alcohol-free", "other"]);
 
 /**
- * The cheapest other drink a pub has a logged price for, when it has none for
- * the lane. Its own tag and date travel with it, so it can never be read as
- * the lane's figure.
+ * The cheapest other drink a pub has a price for, when it has none for the
+ * lane. Its own tag travels with it, so it can never be read as the lane's
+ * figure. The beer figure is `pintGbp`, the price of the pub's pin: a raw
+ * report can differ from it.
  */
 export function cheapestOtherDrinkPrice(
   rows: readonly CommunityPrice[] | undefined,
   lane: DrinkCategory,
-): VenueDrinkPriceRow | null {
-  let cheapest: VenueDrinkPriceRow | null = null;
-  for (const row of orderVenueDrinkPrices(rows, lane)) {
-    if (row.inActiveLane || NEVER_A_FALLBACK.has(row.category)) continue;
-    if (!cheapest || row.price.priceGbp < cheapest.price.priceGbp) cheapest = row;
-  }
-  return cheapest;
+  pintGbp: number | null,
+): { category: DrinkCategory; label: string; priceGbp: number } | null {
+  const others = orderVenueDrinkPrices(rows, lane)
+    .filter((row) => !row.inActiveLane && row.category !== "beer" && !NEVER_A_FALLBACK.has(row.category))
+    .map(({ category, label, price }) => ({ category, label, priceGbp: price.priceGbp }));
+  if (pintGbp !== null && lane !== "beer") others.unshift({ category: "beer", label: CATEGORY_META.beer.label, priceGbp: pintGbp });
+  return others.reduce<(typeof others)[number] | null>((best, row) => (best && best.priceGbp <= row.priceGbp ? best : row), null);
 }
 
 /**

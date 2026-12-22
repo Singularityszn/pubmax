@@ -48,7 +48,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, underGbp, bande
               </span>
             </span>
             <span className="mapSearchSuggestMeta">
-              <PriceBadge band={banded ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id)) : null}>
+              <PriceBadge band={banded ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id, venue)) : null}>
                 {formatPrice(evidence.priceGbp)}
               </PriceBadge>
             </span>

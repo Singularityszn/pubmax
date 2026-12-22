@@ -1,5 +1,5 @@
 import { test, expect, type ConsoleMessage, type Page } from "@playwright/test";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { cutOwnOpeningStreets, installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 // A transient basemap outage is the reader's most common one and the one they
 // must never be told about. MapLibre never re-asks for a tile it failed, so a
@@ -90,6 +90,7 @@ test("/map retries a transient production vector-source outage silently", async 
   await page.setViewportSize({ width: 1440, height: 900 });
   const warnings = collectPubmapWarnings(page);
   let failedVectorRequests = 0;
+  await cutOwnOpeningStreets(page);
   await page.route(/tiles\.openfreemap\.org\/planet\/.*\.pbf(?:\?|$)/, async (route) => {
     if (failedVectorRequests < 6) {
       failedVectorRequests += 1;

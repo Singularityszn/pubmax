@@ -17,7 +17,7 @@ import {
   onMissingDurableWrite,
 } from "@/lib/storeBackend";
 import { log } from "@/lib/log";
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 
 const EVENTS_TABLE = "price_trust_events";
 const CREDITS_TABLE = "price_trust_credits";
@@ -80,7 +80,7 @@ type RecordUnlockResult = {
 
 /** Events under the id each venue carries now, so a former id pairs with its venue's reads. */
 async function eventsUnderCurrentIds(events: PriceTrustEvent[]): Promise<PriceTrustEvent[]> {
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   return events.map((event) => {
     const venueId = aliases.canonical(event.venueId);
     return venueId === event.venueId ? event : { ...event, venueId };

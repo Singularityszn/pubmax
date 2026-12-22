@@ -255,6 +255,30 @@ describe("stripJpegMetadata", () => {
     expect(Buffer.from(cleaned).toString("latin1")).not.toContain("shot on iPhone");
   });
 
+  it("keeps the colour profile and drops every other block that can hold a place", () => {
+    const profile = jpegSegment(0xe2, concat(ascii("ICC_PROFILE\x00\x01\x01"), ascii("Display P3")));
+    const adobe = jpegSegment(0xee, concat(ascii("Adobe"), bytes(0, 100, 0, 0, 0, 0, 1)));
+    const blocks = [
+      jpegSegment(0xe0, ascii("JFXX\x00PLACE")), // a small copy of the picture
+      jpegSegment(0xe1, ascii("http://ns.adobe.com/xap/1.0/\x00PLACE")), // XMP
+      jpegSegment(0xe2, ascii("MPF\x00PLACE")), // a second picture
+      jpegSegment(0xe4, ascii("PLACE")), // a maker block
+      jpegSegment(0xeb, ascii("JP\x00\x01PLACE")), // Content Credentials
+      jpegSegment(0xed, ascii("Photoshop 3.0\x00PLACE")), // IPTC
+      jpegSegment(0xf0, ascii("PLACE")), // reserved
+    ];
+    expect(stripJpegMetadata(buildJpeg([profile, ...blocks, adobe]))).toEqual(buildJpeg([profile, adobe]));
+  });
+
+  it("drops a second picture after the end, and a comment between two scans", () => {
+    const [scan, data, end] = baseJpegSegments().slice(-3);
+    const phone = concat(buildJpeg(), buildJpeg([fakeExifApp1WithGps()]), ascii("ftypmp42 PLACE"));
+    expect(stripJpegMetadata(phone)).toEqual(buildJpeg());
+    const body = buildJpeg().slice(0, -2);
+    const secondScan = concat(defined(scan), defined(data), defined(end));
+    expect(stripJpegMetadata(concat(body, fakeComSegment("PLACE"), secondScan))).toEqual(concat(body, secondScan));
+  });
+
   it("keeps APP0/JFIF and all structural segments intact", () => {
     const plain = buildJpeg();
     const cleaned = stripJpegMetadata(plain);
@@ -322,6 +346,12 @@ describe("stripPngMetadata", () => {
     expect(text).not.toContain("FAKE-EXIF-GPS-BLOB");
   });
 
+  it("keeps the colour profile and drops the time, Content Credentials, private chunks and what follows the end", () => {
+    const profile = pngChunk("iCCP", ascii("Display P3\x00\x00profile"));
+    const dropped = ["tIME", "caBX", "prVt"].map((type) => pngChunk(type, ascii("PLACE")));
+    expect(stripPngMetadata(concat(buildPng([profile, ...dropped]), ascii("PLACE")))).toEqual(buildPng([profile]));
+  });
+
   it("keeps IHDR/IDAT/IEND intact", () => {
     const plain = buildPng();
     const cleaned = stripPngMetadata(plain);
@@ -352,7 +382,7 @@ describe("stripPngMetadata", () => {
   });
 });
 
-// ── WebP stripping (documented pass-through for simple WebPs) ────────────────
+// ── WebP stripping ───────────────────────────────────────────────────────────
 
 describe("stripWebpMetadata", () => {
   it("passes a simple WebP (no EXIF/XMP chunk) through unchanged", () => {
@@ -378,6 +408,12 @@ describe("stripWebpMetadata", () => {
     const withXmp = buildWebp([xmpChunk]);
     const cleaned = stripWebpMetadata(withXmp);
     expect(Buffer.from(cleaned).toString("latin1")).not.toContain("gps here");
+  });
+
+  it("keeps the colour profile and drops an unknown chunk and what follows the container", () => {
+    const profile = webpChunk("ICCP", ascii("Display P3"));
+    const original = concat(buildWebp([profile, webpChunk("C2PA", ascii("PLACE"))]), ascii("PLACE"));
+    expect(stripWebpMetadata(original)).toEqual(buildWebp([profile]));
   });
 
   it("clears VP8X EXIF and XMP flags when the corresponding chunks are stripped", () => {

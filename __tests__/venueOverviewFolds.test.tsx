@@ -111,6 +111,19 @@ describe("the Overview fold table", () => {
     const host = render(props("pub", { drinkLensCategory: "coffee", lensPriceShown: false, lensPriceStatus: "ready" }));
     expect(host.textContent).toContain("No matching regular coffee price here yet.");
   });
+  it.each([false, true])("keeps the tea question separate from a soft drink report (report present: %s)", (hasReport) => {
+    const input = props("pub", { drinkLensCategory: "soft-drink", lensNoun: "tea", lensPriceStatus: "ready" });
+    if (hasReport) {
+      const venueId = input.venue.id;
+      input.communityPrices.byVenueId.set(venueId, [
+        { venueId, drinkCategory: "soft-drink", priceGbp: 2.6, submittedAt: 1, source: "community" },
+      ]);
+    }
+    const host = render(input);
+    expect(host.textContent).toContain("No matching tea price here yet.");
+    expect(host.querySelector(".venueDrinkPricesLog")).toBeNull();
+    if (hasReport) expect(host.querySelector(".venueDrinkPrices")?.textContent).toContain("£2.60");
+  });
   it("keeps restaurant details without an empty pint section when there is no menu anchor", () => {
     const input = props("restaurant");
     const host = render({ ...input, venue: { ...input.venue, cheapestPrice: null } });
