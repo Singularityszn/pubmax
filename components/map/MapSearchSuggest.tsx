@@ -43,6 +43,7 @@ import {
 } from "@/lib/mapSearchSuggest";
 import { useNationalPubFallback, type NationalSuggestion } from "./useNationalPubFallback";
 import { useMapSearchStations } from "./useMapSearchStations";
+import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import type { Locality } from "@/lib/localities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { UkPlace } from "@/lib/ukPlaceSearch";
@@ -128,6 +129,7 @@ export type MapSearchSuggestProps = {
   onSelectPlace?: (place: PlaceSuggestion) => void;
   /** Switch to a city selected from the local search index. */
   onSelectCity?: (cityId: CityId) => void;
+  leaveMap?: LeaveMap;
   /** Fly the map to an area/borough centre (reduced-motion safe in the canvas). */
   onFlyToArea: (option: MapSearchAreaOption) => void;
   /** Enter with nothing highlighted and no suggestions: keep the old behaviour. */
@@ -150,14 +152,11 @@ export default function MapSearchSuggest({
   places = [],
   includeLocalResults = true,
   ukBasePubs = [],
-  userLocation,
-  mapCenter,
-  placeholder,
+  userLocation, mapCenter, placeholder,
   onSelectVenue,
   onSelectUkBasePub,
   onSelectPlace,
-  onSelectCity,
-  onFlyToArea,
+  onSelectCity, leaveMap, onFlyToArea,
   // onSubmitQuery intentionally not used: zero-result Enter keeps the miss
   // empty state open (hits use activate). Prop stays on the type for callers.
   onClose,
@@ -397,7 +396,8 @@ export default function MapSearchSuggest({
         // Prefer the dedicated seam (sets selectedBasePub + selectVenue) so the
         // unverified sheet opens; fall back to id-only select when unwired.
         if ("href" in entry.item) {
-          window.location.assign(new URL(entry.item.href, window.location.origin).href);
+          const { href } = new URL(entry.item.href, window.location.origin);
+          if (leaveMap) leaveMap("UK", () => window.location.assign(href)); else window.location.assign(href);
         } else if (onSelectUkBasePub) onSelectUkBasePub(entry.item.pub);
         else onSelectVenue(entry.item.id);
         closeToolbarPanel();
@@ -418,7 +418,7 @@ export default function MapSearchSuggest({
         closeToolbarPanel();
       }
     },
-    [closeToolbarPanel, onFlyToArea, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled],
+    [closeToolbarPanel, leaveMap, onFlyToArea, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled],
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({

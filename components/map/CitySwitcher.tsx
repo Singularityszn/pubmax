@@ -3,7 +3,7 @@
 import { useDestinationIntent } from "./useDestinationIntent";
 import { clearMapChosenArea } from "@/lib/mapChosenArea";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Compass, LocateFixed } from "lucide-react";
 
 import {
@@ -17,6 +17,7 @@ import {
   PINT_COMPASS_HREF,
   PINT_COMPASS_LABEL,
 } from "@/lib/pintCompassDoor";
+import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { trackEvent } from "@/lib/analytics";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -41,6 +42,8 @@ export type CitySwitcherProps = {
   onOpenArea?: () => void;
   onOpenDestination?: () => void;
   onClose?: () => void;
+  /** Asks before another map drops the reader's route. Without it a press opens the map at once. */
+  leaveMap?: LeaveMap;
   /** Soften the trigger label when the camera is outside the priced city box. */
   outsideCurated?: boolean;
 };
@@ -60,7 +63,13 @@ type CitySwitcherListProps = {
   locationBusy: boolean;
   onOpenArea?: () => void;
   onClose?: () => void;
+  leaveMap?: LeaveMap;
   outsideCurated: boolean;
+};
+
+const openAtOnce: LeaveMap = (_name, go) => {
+  go();
+  return false;
 };
 
 function CitySwitcherList({
@@ -70,11 +79,26 @@ function CitySwitcherList({
   locationBusy,
   onOpenArea,
   onClose,
+  leaveMap = openAtOnce,
   outsideCurated,
 }: CitySwitcherListProps) {
   const cities = listEnabledCities();
   const current = cities.find((city) => city.id === cityId) ?? cities[0];
   if (!current) return null;
+
+  /** `name` is null for the city that is already open. */
+  const openMap = (event: ReactMouseEvent, name: string | null, href: string, leaving: () => void, fullLoad = false) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    let linkOpens = !fullLoad;
+    const stays = leaveMap(name, () => {
+      leaving();
+      if (!linkOpens) window.location.assign(href);
+    });
+    linkOpens &&= !stays;
+    if (!linkOpens) event.preventDefault();
+    // A sheet stays open under the question.
+    if (!stays || name === null) onClose?.();
+  };
 
   return (
     <ul
@@ -137,12 +161,11 @@ function CitySwitcherList({
               href={cityMapShareUrl(city.id)}
               prefetch={false}
               className={selected ? "citySwitcherLink isActive" : "citySwitcherLink"}
-              onClick={() => {
+              onClick={(event) => openMap(event, city.id === current.id ? null : city.displayName, cityMapShareUrl(city.id), () => {
                 clearMapChosenArea();
                 writePreferredCity(city.id);
-                onClose?.();
                 if (city.id !== current.id) trackEvent("map_area_switched");
-              }}
+              })}
             >
               {city.displayName}
             </Link>
@@ -157,7 +180,8 @@ function CitySwitcherList({
           href={UK_NATIONAL_MAP_HREF}
           prefetch={false}
           className="citySwitcherLink citySwitcherNationalLink"
-          onClick={() => onClose?.()}
+          // A map with an address of its own stays mounted on a soft arrival and keeps its route, so this one loads in full.
+          onClick={(event) => openMap(event, "UK", UK_NATIONAL_MAP_HREF, () => {}, true)}
         >
           {UK_NATIONAL_ENTRY_LABEL}
         </Link>
@@ -181,6 +205,7 @@ function CitySwitcherTrigger({
   locationBusy = false,
   onOpenArea,
   onOpenDestination,
+  leaveMap = openAtOnce,
   outsideCurated = false,
 }: CitySwitcherProps) {
   const destination = useDestinationIntent();
@@ -190,10 +215,11 @@ function CitySwitcherTrigger({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const current = cities.find((city) => city.id === cityId) ?? cities[0];
-  useDismissOnEscape(open && cities.length >= 2 && Boolean(current), () => {
+  const close = () => {
     setOpen(false);
     triggerRef.current?.focus();
-  }, rootRef);
+  };
+  useDismissOnEscape(open && cities.length >= 2 && Boolean(current), close, rootRef);
 
   useEffect(() => {
     if (!open) return;
@@ -258,7 +284,12 @@ function CitySwitcherTrigger({
           onUseMyLocation={onUseMyLocation}
           locationBusy={locationBusy}
           onOpenArea={onOpenArea}
-          onClose={() => setOpen(false)}
+          onClose={close}
+          leaveMap={(name, go) => {
+            // The menu goes before the question opens, so the question gives its focus back to the trigger.
+            close();
+            return leaveMap(name, go);
+          }}
           outsideCurated={outsideCurated ?? false}
         />
       ) : null}
@@ -279,6 +310,7 @@ export default function CitySwitcher(props: CitySwitcherProps) {
     onUseMyLocation,
     onClose,
     onOpenArea,
+    leaveMap,
   } = props;
 
   if (variant === "list") {
@@ -291,6 +323,7 @@ export default function CitySwitcher(props: CitySwitcherProps) {
           locationBusy={locationBusy}
           onOpenArea={onOpenArea}
           onClose={onClose}
+          leaveMap={leaveMap}
           outsideCurated={outsideCurated}
         />
       </div>
