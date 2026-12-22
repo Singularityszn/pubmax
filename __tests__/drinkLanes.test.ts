@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
-import { decodeCrawl, encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
+import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { initialFilters } from "@/lib/venues";
