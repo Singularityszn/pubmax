@@ -6,20 +6,26 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 
 const [crawl, other] = curatedCrawls;
 const button = (name: string) => [...document.querySelectorAll("button")].find((item) => item.textContent === name);
+const question = () => document.querySelector("[role=alertdialog]");
+/** The question closes when its history entry has gone. */
+const answer = (press: () => void) => act(async () => { press(); await vi.waitFor(() => expect(question()).toBeNull()); });
 
 async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first = "Walk") {
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
-    const { replaceRoute, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds: stops, activeCrawl });
+    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds: stops, activeCrawl });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
       <button onClick={() => near(["n1", "n2"])}>Near</button>
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
+      <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
+      <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
       <button onClick={() => setStops((held) => [...held, "added"])}>Add stop</button>
       {replaceRouteQuestion}
     </>;
@@ -34,14 +40,13 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
 it("asks before a featured crawl replaces a route the reader made", async () => {
   const onLoad = await press(["a", "b", "c"], null);
   expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("replaces your 3 stops.");
-  await act(async () => button("Keep my route")!.click());
-  expect(document.querySelector("[role=alertdialog]")).toBeNull();
+  await answer(() => button("Keep my route")!.click());
   expect(onLoad).not.toHaveBeenCalled();
   let focusAtLoad: Element | null = null;
   onLoad.mockImplementation(() => { focusAtLoad = document.activeElement; });
   button("Walk")!.focus();
   await act(async () => button("Walk")!.click());
-  await act(async () => button("Replace my route")!.click());
+  await answer(() => button("Replace my route")!.click());
   expect(onLoad).toHaveBeenCalledExactlyOnceWith(crawl);
   expect(focusAtLoad).toBe(button("Walk"));
 });
@@ -63,4 +68,29 @@ it("asks before Pubs near me replaces a route the reader made, and not over its 
   await act(async () => { button("Near")!.click(); await vi.dynamicImportSettled(); });
   expect(document.querySelector("[role=alertdialog]")?.textContent).toContain("Pubs near me replaces your 3 stops.");
   expect(onLoad).toHaveBeenCalledTimes(2);
+});
+
+it("Back closes the question alone and keeps the route, at every door", async () => {
+  window.history.replaceState(stampMapSurfaceHistory(null, [{ id: "planner", title: "Plan" }], ""), "");
+  const entry = window.history.state;
+  const mapHears = vi.fn();
+  window.addEventListener("popstate", mapHears);
+  onTestFinished(() => window.removeEventListener("popstate", mapHears));
+  const onLoad = await press(["a", "b", "c"], null, "Leeds");
+  expect(question()?.textContent).toContain("The Leeds map replaces your 3 stops.");
+  expect(readEntriesAboveRoot(window.history.state)).toBe(2);
+  await answer(() => window.history.back());
+  expect(window.history.state).toEqual(entry);
+  expect(mapHears).not.toHaveBeenCalled();
+  await act(async () => button("Walk")!.click());
+  await answer(() => window.history.back());
+  expect(onLoad).not.toHaveBeenCalled();
+});
+
+it("the city that is already open keeps a route with no question, and opens again without one", async () => {
+  const kept = await press(["a", "b", "c"], null, "London, open now");
+  expect(question()).toBeNull();
+  expect(kept).not.toHaveBeenCalled();
+  document.body.replaceChildren();
+  expect(await press([], null, "London, open now")).toHaveBeenCalledExactlyOnceWith("London");
 });

@@ -267,7 +267,7 @@ export default function MobileMapShell({
     "near-me": nearMeContent,
     area: areaContent,
     "choose-area": limitedCoverage
-      ? <CitySwitcher variant="list" cityId={cityId} outsideCurated onClose={onHome} />
+      ? <CitySwitcher variant="list" cityId={cityId} outsideCurated onClose={onHome} leaveMap={searchProps?.leaveMap} />
       : chooseAreaContent,
     "pub-pal": palContent,
   });
