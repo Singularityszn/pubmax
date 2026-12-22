@@ -38,6 +38,9 @@ function walkableFirst(pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
   return [...walk, ...later];
 }
 
+/** Area slug to its priced pubs. */
+export type PlanAreaPricedCounts = Record<string, number>;
+
 /** Every area's pubs, keyed by area slug. A pub belongs to the one area that claims its place. */
 export function planAreaPubs(
   pubs: readonly PlanVenueOption[],
