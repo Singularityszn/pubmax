@@ -47,6 +47,7 @@ describe("GET /api/map-search", () => {
     expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");
     expect((await ask("The Angel")).results.filter((row: { name: string }) => /^(the )?angel$/i.test(row.name)).length).toBeGreaterThan(1);
     expect((await ask("pubs in soho")).results[0].area).toBe("London area");
+    expect((await ask("cheapest guinness near me")).results[0].href).toBe("/near");
     expect((await ask("the")).heading).toBeUndefined();
     expect((await ask("New Inn Hornsea")).results[0].href).toBe("/pubs/venue-uk-n429269516");
   });
