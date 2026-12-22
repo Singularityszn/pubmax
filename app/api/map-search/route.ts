@@ -9,7 +9,6 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
-import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
@@ -20,6 +19,8 @@ const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
 const CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=120";
+// Beer prices ship with a deploy, so the CDN can hold them for that deploy.
+const BEER_CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
 
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -39,9 +40,11 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (beerId) {
+      // The menus are large, so a name search never loads them.
+      const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
       const prices = await listedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
-      return Response.json({ prices }, { headers: { "cache-control": CACHE_CONTROL } });
+      return Response.json({ prices }, { headers: { "cache-control": BEER_CACHE_CONTROL } });
     }
 
     if (url.searchParams.get("opening") === "1") {

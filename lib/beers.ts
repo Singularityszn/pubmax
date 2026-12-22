@@ -15,6 +15,8 @@ export type Beer = {
   // against the normalised pint name, so include short/common spellings and
   // obvious misspellings seen in the data (e.g. "bevertown").
   aliases?: string[];
+  // Different drinks whose printed names contain this beer's name.
+  otherDrinks?: string[];
   // Typical UK draught ABV (%). Optional — honestly unknown when absent.
   abv?: number;
 };
@@ -34,7 +36,7 @@ export const BEERS: Beer[] = [
   { id: "carling", label: "Carling", abv: 4.0 },
   { id: "fosters", label: "Fosters", aliases: ["foster's"], abv: 4.0 },
   { id: "corona", label: "Corona", abv: 4.5 },
-  { id: "budweiser", label: "Budweiser", abv: 4.8 },
+  { id: "budweiser", label: "Budweiser", otherDrinks: ["budweiser budvar"], abv: 4.8 },
   { id: "carlsberg", label: "Carlsberg", abv: 3.8 },
   { id: "stella-artois", label: "Stella Artois", aliases: ["stella"], abv: 4.6 },
   { id: "san-miguel", label: "San Miguel", abv: 5.0 },

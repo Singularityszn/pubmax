@@ -15,6 +15,8 @@ export type DrinkBrand = {
   id: string;
   label: string;
   aliases?: string[];
+  // Different drinks whose printed names contain this brand's name.
+  otherDrinks?: string[];
   // Typical UK ABV (%). Optional — honestly unknown when absent.
   abv?: number;
 };
@@ -72,7 +74,7 @@ export const DRINK_BRANDS: DrinkBrandCatalog = {
   ],
   beer: [
     { id: "guinness", label: "Guinness", abv: 4.2 },
-    { id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"], abv: 4.3 },
+    { id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"], otherDrinks: ["beavertown gamma ray", "beavertown gammaray", "beavertown satellite"], abv: 4.3 },
     { id: "estrella", label: "Estrella", aliases: ["estrella damm"], abv: 4.6 },
     { id: "peroni", label: "Peroni", abv: 5.0 },
     { id: "amstel", label: "Amstel", abv: 4.0 },
@@ -217,11 +219,12 @@ export function brandMatchNeedles(brand: DrinkBrand): string[] {
 
 /** True when haystack contains any brand needle as a word-ish token. */
 export function haystackMatchesBrand(haystack: string, brand: DrinkBrand): boolean {
-  const hay = normalizeDrinkHaystack(haystack);
+  const own = (text: string) => (brand.otherDrinks ?? []).reduce((rest, name) => rest.replaceAll(name, " "), normalizeDrinkHaystack(text));
+  const hay = own(haystack);
   if (!hay) return false;
   const listSegments = haystack
     .split(/(?:[&,;+/]|\band\b)/i)
-    .map(normalizeDrinkHaystack)
+    .map(own)
     .filter(Boolean);
   return brandMatchNeedles(brand).some((needle) => {
     if (!needle) return false;
