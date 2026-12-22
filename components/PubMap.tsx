@@ -62,10 +62,7 @@ import { dropLaneInputsFor } from "@/lib/pintTrust";
 import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@/lib/pintCompassDoor";
 import MapPriceLogDoor from "@/components/map/MapPriceLogDoor";
 import { PLAN_HEADING } from "@/lib/planCopy";
-import {
-isMapSearchField,
-TYPED_SEARCH_MIN_QUERY,
-} from "@/lib/mapSearchCamera";
+import { isMapSearchField, TYPED_SEARCH_MIN_QUERY } from "@/lib/mapSearchCamera";
 import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
@@ -76,6 +73,8 @@ buildLondonRestaurantListModel,
 buildUkBasePubListModel
 } from "@/lib/mapVenueList";
 import { usesDrinkPriceList } from "@/lib/mapDrinkList";
+import type { MapPriceArea } from "@/lib/mapPriceAreas";
+import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import { focusMapSplitList, splitListShown } from "@/lib/mapSplitListFocus";
 import { logPickerStateOf, mobileShellIsReady, mapSurfaceOverlay, mapSurfaceStateOf, transition as mapSurfaceTransition, type MapSurfaceEvent, type MapSurfaceRetirement, type MapSurfaceState as VisibleMapSurface } from "@/lib/mapSurfaceState";
 import { readStrictModalFocusTrap, useFocusTrap } from "@/lib/useFocusTrap";
@@ -694,7 +693,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
     nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
-    baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, residentUkBasePubs,
+    baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, mapListBaseStatus, priceAreasApply, residentUkBasePubs,
   } = model.pins;
   useEffect(warmIntentPanels, [cityId]);
   // National gazetteer for map search (same places.json as the /places town search).
@@ -2537,6 +2536,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     claimQuery: useCallback((query: string) => { searchQueryCameraOwnedRef.current = query; }, []),
     setSearchFitToken, moveMapCameraTo,
   });
+  const flyToPriceArea = useCallback(({ lng, lat }: MapPriceArea) => moveMapCameraTo({ center: [lng, lat], zoom: PIN_MIN_ZOOM }, false), [moveMapCameraTo]);
   const flyToArea = useCallback(
     (option: AreaElsewhereOption, persist = true) =>
       // Localities carry a slightly deeper zoom; areas/boroughs keep the default.
@@ -4069,8 +4069,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         input={mapVenueListInput}
         ukBaseModel={ukBasePubListModel}
         restaurantModel={londonRestaurantListModel}
-        ukBaseStatus={ukBaseStatus}
-        cityName={mapContextName}
+        ukBaseStatus={mapListBaseStatus}
+        cityName={mapContextName} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
         open={mapListOpen && (!mobileViewport || mapSurfaceId === "venue-list")}
         phone={mobileViewport} onOpenChange={setMapListOpen}
         detailOpen={detailOpen} map={liveMap} viewLanding={viewShardsLanding}
@@ -4098,7 +4098,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <DesktopMapSplitShell
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
-        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
+        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={mapListBaseStatus} onSelectPriceArea={priceAreasApply ? flyToPriceArea : undefined}
         venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
