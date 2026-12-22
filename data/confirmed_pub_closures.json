@@ -1082,8 +1082,8 @@
     "name": "Greyhound, Wargrave",
     "longTerm": true,
     "observedAt": "2026-12-22",
-    "sourceUrl": "https://henleystandard.co.uk/news/wargrave/702498/closed-pub-conversion-nears-end.html",
-    "sourceName": "Henley Standard"
+    "sourceUrl": "https://camra.org.uk/pubs/greyhound-wargrave-155944",
+    "sourceName": "CAMRA"
   },
   {
     "venueId": "venue-uk-n2153030788",
@@ -1100,15 +1100,6 @@
     "observedAt": "2026-12-22",
     "sourceUrl": "https://camra.org.uk/pubs/lancaster-manby-172429",
     "sourceName": "CAMRA"
-  },
-  {
-    "venueId": "venue-uk-w391715606",
-    "osmRef": "w391715606",
-    "name": "Great Danes, Beachamwell",
-    "longTerm": true,
-    "observedAt": "2026-12-22",
-    "sourceUrl": "https://beachamwellpub.co.uk/",
-    "sourceName": "Beachamwell community pub group"
   },
   {
     "venueId": "venue-uk-n1232180741",
@@ -1133,7 +1124,7 @@
     "name": "Trough of Bowland, Lancaster University",
     "longTerm": true,
     "observedAt": "2026-12-22",
-    "sourceUrl": "https://thetab.com/2025/08/18/one-of-lancaster-students-most-treasured-campus-bars-is-set-to-semi-reopen",
+    "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
     "sourceName": "The Tab"
   },
   {
@@ -1142,7 +1133,7 @@
     "name": "Red Lion, Lancaster University",
     "longTerm": true,
     "observedAt": "2026-12-22",
-    "sourceUrl": "https://thetab.com/2025/08/18/one-of-lancaster-students-most-treasured-campus-bars-is-set-to-semi-reopen",
+    "sourceUrl": "https://thetab.com/2025/01/31/exclusive-lancaster-university-students-speak-out-about-disheartening-campus-bar-closures",
     "sourceName": "The Tab"
   }
 ]
