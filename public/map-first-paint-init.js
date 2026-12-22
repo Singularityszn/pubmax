@@ -143,15 +143,20 @@
           minLat > bounds.north ||
           maxLat < bounds.south
         ) return;
-        var shardPath = manifestRevision === "local"
+        var hashed = typeof shard.hash === "string" && /^[a-f0-9]{16}$/.test(shard.hash);
+        var shardPath = hashed
+          ? shard.url + "?h=" + shard.hash
+          : manifestRevision === "local"
           ? shard.url
           : shard.url + "?v=" + encodeURIComponent(manifestRevision);
         var warm = fetch(shardPath, { cache: "force-cache" }).then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json().then(function (payload) {
             if (
-              manifestRevision !== "local" &&
-              (!payload || payload.revision !== manifestRevision || !Array.isArray(payload.rows))
+              hashed
+                ? !payload || payload.hash !== shard.hash || !Array.isArray(payload.rows)
+                : manifestRevision !== "local" &&
+                  (!payload || payload.revision !== manifestRevision || !Array.isArray(payload.rows))
             ) {
               throw new Error("stale map shard");
             }
