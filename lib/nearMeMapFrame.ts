@@ -43,10 +43,14 @@ export const NEAR_ME_MAP_MIN_VENUES = 20;
 const NEAR_ME_MAX_ZOOM = 16;
 
 /**
- * The floor a thin area may fall back to. It reaches a few streets out, and it
- * is far tighter than the city: the near-me camera never frames London.
+ * The floor a thin area may fall back to: the zoom from which the map draws a
+ * pin per pub (PIN_MIN_ZOOM in components/map/canvas/pinZoom.ts). Any further
+ * out and the pub that the camera reached for has no pin.
  */
-const NEAR_ME_MIN_ZOOM = 13.5;
+const NEAR_ME_MIN_ZOOM = 12;
+
+/** Room for the pin itself, so the nearest pub is not cut by the edge of the band. */
+const NEAR_ME_PIN_MARGIN_PX = 36;
 
 /**
  * The ground the camera shows even when a pub stands on the reader's doorstep.
@@ -60,8 +64,8 @@ const NEAR_ME_MIN_REACH_KM = 0.12;
  */
 const NEAR_ME_MIN_BAND_PX = 96;
 
-/** Metres per pixel at the equator, zoom 0 — MapLibre's Web Mercator constant. */
-const EQUATOR_METRES_PER_PIXEL = 156543.03392;
+/** Metres per pixel at the equator, zoom 0. MapLibre's tiles are 512 pixels wide. */
+const EQUATOR_METRES_PER_PIXEL = 40075016.686 / 512;
 
 /** The strip of the map container the reader can actually see, in CSS pixels. */
 export type MapVisibleBand = { top: number; bottom: number };
@@ -109,38 +113,53 @@ export function mapVisibleBand(input: {
 }
 
 /**
+ * How far the centre goes towards the nearest pub, so that the lowest zoom holds
+ * both. 0 when it already does, or when the two are too far apart for one view.
+ */
+function leanToNearest(from: { lat: number; lng: number }, to: NearestPlace, width: number, height: number): number {
+  const metresPerPixel = (EQUATOR_METRES_PER_PIXEL * Math.cos((from.lat * Math.PI) / 180)) / 2 ** NEAR_ME_MIN_ZOOM;
+  const share = (km: number, side: number) => 1 - (side / 2 - NEAR_ME_PIN_MARGIN_PX) / ((km * 1000) / metresPerPixel);
+  const lean = Math.max(
+    0,
+    share(haversineKm([from.lng, from.lat], [to.lng, from.lat]), width),
+    share(haversineKm([from.lng, from.lat], [from.lng, to.lat]), height),
+  );
+  return lean <= 0.5 ? lean : 0;
+}
+
+/**
  * Where the near-me camera lands.
  *
- * The centre is the reader, always. Only the zoom and the on-screen offset
- * respond to what is around them, so no venue geometry can move the reader off
- * the map.
+ * The centre is the reader. Only the zoom and the on-screen offset respond to
+ * what is around them. One case moves the centre: a nearest pub too far for the
+ * lowest zoom. The camera then leans towards it, and both stay in the band.
  */
 export function nearMeCameraFrame(input: {
   location: { lat: number; lng: number };
-  /** Great-circle km to the closest venue in the answer; null when there is none. */
-  nearestVenueKm: number | null;
+  /** The closest pub in the answer, or null when there is none. */
+  nearest: NearestPlace | null;
   viewport: { width: number; height: number };
   band: MapVisibleBand;
 }): NearMeCameraFrame {
   const { location, band, viewport } = input;
   const bandHeight = Math.max(1, band.bottom - band.top);
-  const reach = Math.max(
-    NEAR_ME_MIN_REACH_KM,
-    input.nearestVenueKm !== null && Number.isFinite(input.nearestVenueKm)
-      ? Math.max(0, input.nearestVenueKm)
-      : NEAR_ME_MIN_REACH_KM,
-  );
+  const reach = Math.max(NEAR_ME_MIN_REACH_KM, input.nearest?.km ?? 0);
   // Reach out far enough to put the nearest pub on screen, measured against the
   // band's SHORT side. The band is what the reader sees; the canvas is not.
-  const needed = (reach * 2 * 1000) / Math.min(bandHeight, Math.max(1, viewport.width));
+  const shortSide = Math.min(bandHeight, Math.max(1, viewport.width));
+  const needed = (reach * 2 * 1000) / Math.max(shortSide / 2, shortSide - 2 * NEAR_ME_PIN_MARGIN_PX);
   const zoom = Math.min(
     NEAR_ME_MAX_ZOOM,
     Math.max(NEAR_ME_MIN_ZOOM, zoomForMetresPerPixel(needed, location.lat)),
   );
   const bandCentre = (band.top + band.bottom) / 2;
   const offsetY = Math.round(bandCentre - viewport.height / 2);
+  const lean = input.nearest ? leanToNearest(location, input.nearest, viewport.width, bandHeight) : 0;
   return {
-    center: [location.lng, location.lat],
+    center: [
+      location.lng + ((input.nearest?.lng ?? 0) - location.lng) * lean,
+      location.lat + ((input.nearest?.lat ?? 0) - location.lat) * lean,
+    ],
     zoom,
     offset: [0, offsetY],
   };
@@ -163,15 +182,17 @@ export function nearMeMapVenues(lat: number, lng: number, venues: Venue[], farth
   });
 }
 
-/** Great-circle km to the closest of `venues`, or null when there is none. */
-export function nearestVenueKm(
+export type NearestPlace = { km: number; lat: number; lng: number };
+
+/** The closest of `venues`, or null when there is none. */
+export function nearestPlace(
   location: { lat: number; lng: number },
-  venues: Venue[],
-): number | null {
-  let closest: number | null = null;
-  for (const venue of venues) {
-    const km = haversineKm([location.lng, location.lat], [venue.longitude, venue.latitude]);
-    if (closest === null || km < closest) closest = km;
+  venues: readonly Pick<Venue, "latitude" | "longitude">[],
+): NearestPlace | null {
+  let closest: NearestPlace | null = null;
+  for (const { latitude: lat, longitude: lng } of venues) {
+    const km = haversineKm([location.lng, location.lat], [lng, lat]);
+    if (closest === null || km < closest.km) closest = { km, lat, lng };
   }
   return closest;
 }

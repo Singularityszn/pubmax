@@ -44,13 +44,13 @@ export type TonightChipModel = {
   ariaLabel: string;
 };
 
-export function buildNearMeChip(status: NearMeStatus, nearbyCount: number): PrimaryChipModel {
+export function buildNearMeChip(status: NearMeStatus, nearbyCount: number | null): PrimaryChipModel {
   return {
     label:
       status === "requesting"
         ? "Locating"
         : status === "ready"
-          ? `Nearby ${nearbyCount}`
+          ? nearbyCount === null ? "Nearby" : `Nearby ${nearbyCount}`
           : status === "error"
             ? "Try near me"
             : "Near me",

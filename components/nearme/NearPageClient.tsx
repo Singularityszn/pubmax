@@ -101,12 +101,13 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
   const pathname = usePathname();
   const patchParam = searchParams.get("patch");
   // The reader stands in another of our cities than the one the page opened with.
-  // It stands until they pick an area.
-  const [answered, setAnswered] = useState<{ cityId: CityId; at: { lat: number; lng: number }; patchParam: string | null } | null>(null);
-  const found = answered?.patchParam === patchParam ? answered : null;
+  // It stands until they pick an area, also the area that the address already names.
+  const [found, setFound] = useState<{ cityId: CityId; at: { lat: number; lng: number }; patchParam: string | null } | null>(null);
+  if (found && found.patchParam !== patchParam) setFound(null);
+  const leaveFound = useCallback(() => setFound(null), []);
   const answerInCity = useCallback((city: CityId, at: { lat: number; lng: number }) => {
     writePreferredCity(city);
-    setAnswered({ cityId: city, at, patchParam });
+    setFound({ cityId: city, at, patchParam });
   }, [patchParam]);
   const initialPatchId = found ? null : resolveNightPatch(patchParam)?.id ?? null;
   const cityId = found?.cityId ?? (initialPatchId ? DEFAULT_CITY_ID : preferredCity ?? DEFAULT_CITY_ID);
@@ -164,7 +165,7 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
         <PosterLandingNote query={hydrated ? searchParams : null} />
         {!regional && <NearModeSwitch value={mode} onChange={setMode} />}
         {areas.length > 0 && (regional || mode === "pint") && (
-          <NearAreaPicker areas={areas} value={area?.slug ?? initialPatchId ?? ""} />
+          <NearAreaPicker areas={areas} value={area?.slug ?? initialPatchId ?? ""} onChoose={leaveFound} />
         )}
         {/* Idle-first on /near so patch chips are reachable without granting
             location. Shareable ?patch= deep links answer immediately. */}
