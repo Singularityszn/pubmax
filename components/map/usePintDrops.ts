@@ -64,6 +64,7 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import {
   BILL_READING_RECEIPT_LINE,
+  PUB_PRICE_NOT_SAVED_LINE,
   UNCHECKED_RECEIPT_LINE,
   hasPositivePrice,
   isPricedWrite,
@@ -80,11 +81,13 @@ import type { RatingValue } from "@/lib/ratings";
 
 const PRICE_FALL_CLOCK_MS = 60_000;
 
-function submittedRatingNotSaved(
+/** What a saved drop could not save beside itself, in the drinker's words. The same send completes it. */
+function unsavedPartLine(
   rating: RatingValue | null,
-  data: { ratingSaved?: unknown; drop?: { rating?: unknown } | null },
-): boolean {
-  return rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating);
+  data: { ratingSaved?: unknown; communityPriceSaved?: unknown; drop?: { rating?: unknown } | null },
+): string | null {
+  if (rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating)) return PINT_DROP_STARS_NOT_SAVED;
+  return data.communityPriceSaved === false ? PUB_PRICE_NOT_SAVED_LINE : null;
 }
 
 function trackPintDropPriceOnce(priceGbp: unknown, alreadyTracked: boolean): boolean {
@@ -303,6 +306,7 @@ export function usePintDrops(
    * offer.
    */
   priceSeed: string | null = null,
+  onPubPriceSaved: (venueId: string) => void = () => undefined,
 ) {
   const {
     user,
@@ -931,8 +935,9 @@ export function usePintDrops(
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
-        const ratingNotSaved = submittedRatingNotSaved(submittedRating, data);
-        const savedPriceGbp = (data?.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
+        const unsaved = unsavedPartLine(submittedRating, data);
+        if (data.communityPriceSaved) onPubPriceSaved(venueId);
+        const savedPriceGbp = (data.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
         priceContributionTracked = trackPintDropPriceOnce(savedPriceGbp, priceContributionTracked);
         trackEvent("night_moment_saved", { kind: "pint_drop", visibility: submittedVisibility });
         notifyCheapPintPingQualified();
@@ -955,7 +960,7 @@ export function usePintDrops(
           ]);
           return next;
         });
-        if (!ratingNotSaved) handedOffPreviews.forEach(revokePreview);
+        if (!unsaved) handedOffPreviews.forEach(revokePreview);
         void proposeWithTagsForDrop(data.drop, submittedWithHandles);
 
         const venueLabel = options?.venueName ?? unresolvedVenueLabel(venueId);
@@ -969,7 +974,7 @@ export function usePintDrops(
           dropRef: pintDropId(data.drop),
         });
         if (submittedAccountRevision !== readProviderAccountRevision() || !ownsComposer()) return;
-        if (submittedRating !== null && !ratingNotSaved) {
+        if (submittedRating !== null && !unsaved) {
           clearPintDropDraft(safeSessionStorage(), venueId);
           resetComposer({ keepPreviews: true });
           setComposerOpen(false);
@@ -994,11 +999,11 @@ export function usePintDrops(
         const outcome = parseConfirmationOutcome(data.confirmationOutcome);
         rereadLaneOnMint(outcome, () => refreshVenueDrops(venueId));
         setDropMsg({
-          ok: !ratingNotSaved,
-          saved: ratingNotSaved ? undefined : { requestId: clientRequestId },
-          text: ratingNotSaved ? PINT_DROP_STARS_NOT_SAVED : dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
+          ok: !unsaved,
+          saved: unsaved ? undefined : { requestId: clientRequestId },
+          text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
-          retry: ratingNotSaved ? { venueId, send } : undefined,
+          retry: unsaved ? { venueId, send } : undefined,
           links,
           census: isPricedWrite(submittedPrice),
           receipt: receiptShareFromSavedDrop(data.drop, venueLabel),
