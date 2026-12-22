@@ -43,6 +43,7 @@
 /.next-*
 /.vercel/
 /.ci-job-cache/
+/data/generated/cheapest_hunt.json
 /data/generated/social_feed_prices.json
 /data/generated/street_rounds.json
 /coverage/

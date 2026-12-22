@@ -188,7 +188,7 @@ type HuntCityRow = {
   pint: HuntPint | null;
   /**
    * True when the city has no winner but DOES hold a published pint price that
-   * names no pint (`citiesWithUnnamedPints`), so its row may not say it has no
+   * names no pint (`bundlePintCities`), so its row may not say it has no
    * prices.
    */
   unnamedPricesHeld: boolean;
@@ -442,18 +442,14 @@ export function bundleHuntPints(
 }
 
 /**
- * Cities holding published, dated prices that fail the headline naming bar.
- * Consumers distinguish these from cities with no published price.
+ * Pubs holding a published, dated price, whether or not it clears the headline naming bar.
+ * Consumers distinguish their cities from cities with no published price.
  */
-export function citiesWithUnnamedPints(
+export function bundlePintCities(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-): Set<CityId> {
-  const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
-    if (pint.cityId) cities.add(pint.cityId);
-  }
-  return cities;
+): { venueId: string; cityId: CityId }[] {
+  return bundlePubPints(byVenue, placeOf, false).flatMap(({ venueId, cityId }) => cityId ? [{ venueId, cityId }] : []);
 }
 
 function huntPintRows(
@@ -614,7 +610,7 @@ export function huntCityPints(pints: readonly HuntPint[], cityId: CityId): HuntP
  */
 export function buildCheapestHunt(
   pints: readonly HuntPint[],
-  /** Cities holding a published pint price that names no pint (`citiesWithUnnamedPints`). */
+  /** Cities holding a published pint price that names no pint (`bundlePintCities`). */
   unnamedPriceCities: ReadonlySet<CityId> = new Set(),
 ): CheapestHunt {
   const perPub = cheapestPerPub(pints);
