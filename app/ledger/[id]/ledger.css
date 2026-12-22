@@ -21,14 +21,6 @@
   letter-spacing: 0.01em;
 }
 
-.ledgerHeadActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  margin-top: 24px;
-}
-
 .ledgerMapLink,
 .ledgerPrimaryLink {
   display: inline-flex;
@@ -344,11 +336,6 @@ html[data-theme="dark"] .ledgerPrimaryLink {
    line length cap already set by max-width above, no fixed-height clipping
    anywhere in this file. */
 @media (max-width: 640px) {
-  .ledgerHeadActions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .ledgerMapLink,
   .ledgerReadButton,
   .familyShareButton {
