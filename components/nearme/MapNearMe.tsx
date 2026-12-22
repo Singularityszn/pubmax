@@ -41,12 +41,12 @@ function basePubPoint(pub: UkBasePub): PricedPoint {
   };
 }
 
-/** Outside our cities the map can hold prices further out, pubs with no price, or no pub at all. */
+/** Outside our cities the map can hold prices further out, pubs with no listed price, or no pub at all. */
 function uncoveredEmptyLine(pubs: readonly UkBasePub[]): string {
   if (pubs.length === 0) return "We have no pubs near you on the map yet";
-  return pubs.some((pub) => basePubPintRow(pub) || unloadedPubPrice(pub.id, undefined, pub))
+  return pubs.some(basePubPintRow)
     ? `No recent pint prices within ${WIDENED_RADIUS_KM} km of you`
-    : "We have pubs near you, but no pint prices yet";
+    : "We have pubs near you, but none lists a pint price yet";
 }
 
 /**

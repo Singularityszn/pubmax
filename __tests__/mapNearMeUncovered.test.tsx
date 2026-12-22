@@ -38,7 +38,7 @@ it.each([
   expect(props.onListed).not.toHaveBeenCalled();
   const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
   await act(async () => retry?.click());
-  await shows({ priced: "£5.00", unpriced: "We have pubs near you, but no pint prices yet", none: "We have no pubs near you on the map yet" }[held] ?? "");
+  await shows({ priced: "£5.00", unpriced: "We have pubs near you, but none lists a pint price yet", none: "We have no pubs near you on the map yet" }[held] ?? "");
   expect(host.textContent).not.toMatch(/cover this area/);
   // The map's Near me button counts the pubs that the sheet names.
   expect(new Set(props.onListed.mock.lastCall?.[0])).toEqual(new Set(held === "none" ? [] : [localPub.id]));
