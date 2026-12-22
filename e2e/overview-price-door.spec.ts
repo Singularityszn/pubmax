@@ -22,7 +22,8 @@ test.use({
   serviceWorkers: "block",
 });
 
-const UNPRICED = "venue-1k89h7u";
+// The curated open pub with no published price. Each test serves its drops, or none.
+const UNPRICED = DROP_ONLY;
 const LISTED_ONLY = "venue-133bdp8";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const priceProof = { tag: "@map-price-proof" };
@@ -273,7 +274,7 @@ test("a failed pub price read ends checking and names the unavailable read", pri
   await expect(sheet.locator("[data-venue-hero-price]")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
-  await capturePrice(page, UNPRICED, "The Paviours Arms", "price-read-unavailable.png");
+  await capturePrice(page, UNPRICED, DROP_ONLY_NAME, "price-read-unavailable.png");
 });
 
 const refreshViews = [

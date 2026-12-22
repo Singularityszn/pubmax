@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BEER_MEASURES, WINE_AND_SPIRIT_MEASURES } from "../lib/drinkMeasure";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
+import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { readPriceSubmission } from "./helpers/priceBill";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
@@ -28,7 +29,8 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-const UNPRICED = "venue-1k89h7u";
+// The curated open pub with no published price. The test serves its drops.
+const UNPRICED = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 
 type Submitted = { measure?: string; drinkCategory?: string; priceGbp?: number };
 
