@@ -195,7 +195,7 @@ function pinBucketAndTag(args: {
   tag: { label: string | null; standing: PriceStanding | null; estimated: boolean };
 } {
   const { venue, signals, price, sourcedPrice, lensPrices, priceStandings } = args;
-  const area = priceBandAreaForVenue(venue.id);
+  const area = priceBandAreaForVenue(venue.id, venue);
   if (args.spoonsValue) {
     const pin = spoonsValuePinFor(args.spoonsValue, venue.id);
     // The lens paints, and it paints through its OWN property. `bucket` stays

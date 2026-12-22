@@ -1358,11 +1358,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // (layerId::prop → value). Owned here so it survives buildScene rebuilds; a
   // theme setStyle wipes the live layers, so buildScene clears + re-applies it.
   const selectionMuteStoreRef = useRef<Map<string, unknown>>(new Map());
-  const publishRenderedState = useCallback((tokens: Tokens) => {
+  const publishRenderedState = useCallback((tokens: Tokens = readTokens()) => {
     const next = deriveMapRenderedState(
       pubsDataRef.current,
       tokens,
-      activeBandColourTokenRef.current,
+      activeBandColourTokenRef.current, ukBaseDataRef.current,
     );
     // A band without its own story colour rings in river, never coral —
     // coral rings belong to selection alone (design judgement 2026-08-01).
@@ -4002,7 +4002,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     mapRef,
     mapReady,
     applyToMap,
-    ukBaseDataRef,
+    ukBaseDataRef, onDataChange: publishRenderedState,
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,

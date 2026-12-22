@@ -175,6 +175,7 @@ import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
 import { trackEvent } from "@/lib/analytics";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
+import { priceBandAreaAt } from "@/lib/priceBand";
 import { useSheetDrag } from "@/components/map/useSheetDrag";
 import {
 revealForm,
@@ -1206,12 +1207,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           renderedMapState,
           spoonsValueLane,
         }),
-        { city: cityId },
+        priceBandAreaAt(mapViewport.center[1], mapViewport.center[0]),
       ),
     [
-      activeLensLabel,
-      activeLensNoun,
-      cityId,
+      activeLensLabel, activeLensNoun,
+      mapViewport.center,
       drinkIndexStatus,
       experienceLens,
       renderedMapState,

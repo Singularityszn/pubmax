@@ -128,7 +128,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
                 ) : null}
               </div>
               {usesPintPrices && stop.listedPint ? (
-                <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} />
+                <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} place={stop.coordinates && { lat: stop.coordinates[1], lng: stop.coordinates[0] }} />
               ) : null}
             </li>
           ))}

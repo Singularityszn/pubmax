@@ -256,7 +256,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
-            <PubPint venueId={pub.id} shown={shown} finished={finished} stored={storedPint(
+            <PubPint venueId={pub.id} place={pub} shown={shown} finished={finished} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (

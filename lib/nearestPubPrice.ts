@@ -39,18 +39,18 @@ export function nearestPubPrice(
     const favorite = favoritePintPriceEvidence(venue, favoriteBeer.id);
     return favorite && {
       label: `${favoriteBeer.label} · ${formatGbp(favorite.priceGbp)}`,
-      band: priceBand(favorite.priceGbp, priceBandAreaForVenue(venue.id)),
+      band: priceBand(favorite.priceGbp, priceBandAreaForVenue(venue.id, venue)),
     };
   }
   const evidence = mapVenueListPriceEvidence(venue, signals, lensPrices, zoneIndex, maxPrice);
   if (!evidence) return null;
   const recordedPint = lensPrices === null && !zoneEstimatePinStandings([venue], signals, zoneIndex, maxPrice)?.has(venue.id);
-  return { label: evidence.priceLabel, band: recordedPint ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id)) : null };
+  return { label: evidence.priceLabel, band: recordedPint ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id, venue)) : null };
 }
 
 /** The same figure for a pub that the map has not loaded: its listed pint, else its area estimate. */
-export function unloadedPubPrice(id: string, listedGbp: number | undefined, estimate: UkBasePub["estimate"]): NearestPubPrice | null {
-  if (listedGbp !== undefined) return { label: formatGbp(listedGbp), band: priceBand(listedGbp, priceBandAreaForVenue(id)) };
-  const label = priceStandingFigure(priceStandingFor({ estimate }));
+export function unloadedPubPrice(id: string, listedGbp: number | undefined, pub: UkBasePub | undefined): NearestPubPrice | null {
+  if (listedGbp !== undefined) return { label: formatGbp(listedGbp), band: priceBand(listedGbp, priceBandAreaForVenue(id, pub)) };
+  const label = priceStandingFigure(priceStandingFor({ estimate: pub?.estimate }));
   return label ? { label, band: null } : null;
 }

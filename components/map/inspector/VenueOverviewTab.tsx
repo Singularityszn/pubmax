@@ -536,7 +536,7 @@ function VenuePriceSummary({
   const trustChipAttrs = trustChipState
     ? { "data-pint-trust": trustChipState, "data-venue-id": venue.id }
     : {};
-  const bandArea = priceBandAreaForVenue(venue.id);
+  const bandArea = priceBandAreaForVenue(venue.id, venue);
   // THE ONE DOOR, decided once here and appended to whichever lane block
   // renders, so no lane can grow a second invitation of its own.
   // "That's wrong" rides beside it as a quiet text door, never a second price

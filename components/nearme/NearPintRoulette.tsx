@@ -86,7 +86,7 @@ export function PintRouletteCard({
         <Link<string> prefetch={false} href={venueMapUrl(pick.id)}>{pick.name}</Link>
       </p>
       <p className="nmnRoulettePrice">
-        <PriceBadge band={priceBand(pick.priceGbp, priceBandAreaForVenue(pick.id))}>
+        <PriceBadge band={priceBand(pick.priceGbp, priceBandAreaForVenue(pick.id, pick))}>
           {formatGbp(pick.priceGbp)}
         </PriceBadge>
 

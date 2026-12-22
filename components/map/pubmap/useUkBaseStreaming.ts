@@ -56,6 +56,8 @@ type Options = {
   applyToMap: (key: string, fn: (map: maplibregl.Map) => void) => void;
   /** Reseeded by buildScene after a theme setStyle wipes every source. */
   ukBaseDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
+  /** Runs after `ukBaseDataRef` changes, so the key can name the bands it holds. */
+  onDataChange?: () => void;
   /** The count bubbles below the gate, reseeded the same way. */
   ukBaseOverviewDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
   drawableVenueIds: ReadonlySet<string>;
@@ -264,6 +266,7 @@ export function useUkBaseStreaming({
   mapReady,
   applyToMap,
   ukBaseDataRef,
+  onDataChange,
   ukBaseOverviewDataRef,
   drawableVenueIds,
   provisionalVenueIds = null,
@@ -320,10 +323,11 @@ export function useUkBaseStreaming({
     if (published.scopeKey !== scopeKey || suspended) return;
     const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null);
     ukBaseDataRef.current = data;
+    onDataChange?.();
     applyToMap("uk-base:data", (map) => {
       writeSourceData(map, "uk-base", data);
     });
-  }, [applyToMap, estimatePresence, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
+  }, [applyToMap, estimatePresence, onDataChange, published.pubs, published.scopeKey, provisionalVenueIds, scopeKey, showEstimates, spoonsValue, suspended, ukBaseDataRef]);
   useUkBaseOverview({
     mapRef,
     mapReady,
@@ -359,6 +363,7 @@ export function useUkBaseStreaming({
         }
       }
       ukBaseDataRef.current = data;
+      onDataChange?.();
       setPublished({
         scopeKey,
         status,
@@ -382,6 +387,7 @@ export function useUkBaseStreaming({
       kindFilter,
       mapRef,
       maxListedPrice,
+      onDataChange,
       provisionalVenueIds,
       scopeKey,
       showListedPints,

@@ -1364,7 +1364,7 @@ function NearMeCardBody({
             text on every row, which told a reader every pint here was cheap. */}
         <PriceBadge
           className="nmnCardPriceValue"
-          band={priceBand(card.cheapestPrice, priceBandAreaForVenue(card.id))}
+          band={priceBand(card.cheapestPrice, priceBandAreaForVenue(card.id, card))}
         >
           {formatPrice(card.cheapestPrice)}
         </PriceBadge>
