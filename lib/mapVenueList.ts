@@ -79,6 +79,8 @@ export type MapVenueListModel = {
   drinkList?: boolean;
   nonPintLens?: boolean;
   uncappedPints?: boolean;
+  /** The reader's pint cap, while it owns the phone list. */
+  pintCapPence?: number | null;
   /** The phone list's honest empty state while a drink owns the list. */
   emptyMessage?: string;
   /**
