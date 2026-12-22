@@ -53,6 +53,8 @@ data/generated/listed_beer_prices.json
 data/generated/london_map_opening.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
+data/generated/about_figures.json
+data/generated/guide_links.json
 data/generated/cheapest_hunt.json
 public/data/nearby_london_prices.json
 public/data/offer_venue_ids.json
