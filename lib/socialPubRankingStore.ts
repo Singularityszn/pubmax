@@ -136,20 +136,27 @@ const inListOrder = (left: SocialPubRankingRow, right: SocialPubRankingRow) =>
 
 /**
  * One list on current pub ids. A pub ranked under a former id and under its
- * current one shows once, at its better place, as the passport shows it. The
- * other row is hidden, so a write clears it: a hidden row would otherwise stand
- * between two neighbours and refuse every placement there. A ranked pub keeps
- * its stored id when it moves, so the database moves it in one step.
+ * current one shows once, where the person put it last. The older row is hidden,
+ * so a write clears it: a hidden row would otherwise stand between two
+ * neighbours and refuse every placement there. A ranked pub keeps its stored id
+ * when it moves, so the database moves it in one step and dates it again.
  */
 export function onePlacePerPub(stored: StoredSocialPubRankings): SocialPubRankingStore {
   async function held(actor: RankingActor) {
     const [rows, aliases] = await Promise.all([stored.read(actor), requireVenueAliasResolver({ joined: false })]);
+    const inOrder = [...rows].sort(inListOrder);
+    const newest = new Map<string, SocialPubRankingRow>();
+    for (const row of inOrder) {
+      const pub = aliases.canonical(row.venueId);
+      const other = newest.get(pub);
+      if (!other || Date.parse(row.updatedAt) > Date.parse(other.updatedAt)) newest.set(pub, row);
+    }
     const shown = new Map<string, SocialPubRankingRow>();
     const hidden: SocialPubRankingRow[] = [];
-    for (const row of [...rows].sort(inListOrder)) {
+    for (const row of inOrder) {
       const pub = aliases.canonical(row.venueId);
-      if (shown.has(pub)) hidden.push(row);
-      else shown.set(pub, row);
+      if (newest.get(pub) === row) shown.set(pub, row);
+      else hidden.push(row);
     }
     return { canonical: aliases.canonical, shown, hidden };
   }

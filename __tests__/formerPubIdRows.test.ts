@@ -28,34 +28,43 @@ beforeEach(() => setVenueAliasesPathForTests(aliases, joined));
 afterEach(() => resetVenueAliasesForTests());
 
 describe("a ranked list with a pub under two ids", () => {
-  async function ranked() {
-    const stored = createMemorySocialPubRankingStore();
+  async function ranked(first = OLD, latest = PUB) {
+    let day = 0;
+    const stored = createMemorySocialPubRankingStore({ now: () => new Date(Date.UTC(2026, 10, ++day)) });
     await stored.place(me, "a", "loved", null, null);
-    await stored.place(me, OLD, "loved", "a", null);
-    await stored.place(me, "b", "loved", OLD, null);
-    await stored.place(me, PUB, "loved", "b", null);
-    await stored.place(me, "c", "loved", PUB, null);
+    await stored.place(me, first, "loved", "a", null);
+    await stored.place(me, "b", "loved", first, null);
+    await stored.place(me, latest, "loved", "b", null);
+    await stored.place(me, "c", "loved", latest, null);
     return { stored, list: onePlacePerPub(stored) };
   }
   const ids = (rows: { venueId: string }[]) => rows.map((row) => row.venueId);
 
-  it("shows it once, and keeps every stored row for the export", async () => {
-    const { list } = await ranked();
-    expect(ids(await list.read(me))).toEqual(["a", PUB, "b", "c"]);
+  it.each([["current", OLD, PUB], ["former", PUB, OLD]])("shows it once, where the person put it last under the %s id", async (_name, first, latest) => {
+    const { list } = await ranked(first, latest);
+    expect(ids(await list.read(me))).toEqual(["a", "b", PUB, "c"]);
     expect(ids(await list.readStored(me)).sort()).toEqual(["a", "b", "c", PUB, OLD].sort());
+  });
+
+  it("keeps a newer Not for me over an older Loved it, also after another pub is placed", async () => {
+    const { stored, list } = await ranked();
+    await stored.place(me, PUB, "not_for_me", null, null);
+    await list.place(me, "new", "fine", null, null);
+    expect((await list.read(me)).find((row) => row.venueId === PUB)?.band).toBe("not_for_me");
+    expect(ids(await stored.read(me)).sort()).toEqual(["a", "b", "c", "new", PUB].sort());
   });
 
   it("places a pub where the hidden row stood, and moves the pub itself", async () => {
     const { list } = await ranked();
-    await list.place(me, "new", "loved", "b", "c");
+    await list.place(me, "new", "loved", "a", "b");
     await list.place(me, PUB, "loved", "c", null);
-    expect(ids(await list.read(me))).toEqual(["a", "b", "new", "c", PUB]);
+    expect(ids(await list.read(me))).toEqual(["a", "new", "b", "c", PUB]);
   });
 
   it("keeps the pub in its place when its move is refused", async () => {
     const { list } = await ranked();
     await expect(list.place(me, PUB, "loved", "a", "c")).rejects.toThrow(/changed/);
-    expect(ids(await list.read(me))).toEqual(["a", PUB, "b", "c"]);
+    expect(ids(await list.read(me))).toEqual(["a", "b", PUB, "c"]);
   });
 
   it("removes both rows at once", async () => {
