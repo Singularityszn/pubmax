@@ -4,6 +4,7 @@ import { readBuildPack } from "@/lib/buildPack.server";
 import type { CityId } from "@/lib/cities";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
 import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -71,10 +72,14 @@ export async function loadGuideLinks(now: number): Promise<GuideLinks> {
     ...links,
     regions: links.regions.map((region) => {
       const open = region.pubs.filter(({ id }) => !isVerifiedClosedVenue(id));
+      const recent = open.filter(({ observedOn }) => observedOn >= firstDay);
+      // The city page applies the same window, so it goes when too few recent prices are left.
+      const hasPage = region.hasPage && recent.length >= PRICED_LANDING_PUBLICATION_FLOORS.city;
       return {
         ...region,
+        hasPage,
         // A city with no page of its own lists every pub, so each venue page stays linked.
-        pubs: region.hasPage === false ? open : open.filter(({ observedOn }) => observedOn >= firstDay).slice(0, 3),
+        pubs: hasPage === false ? open : recent.slice(0, 3),
       };
     }),
   };
