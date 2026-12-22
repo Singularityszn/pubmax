@@ -35,7 +35,7 @@ type InitialPlanState = {
 
 type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped" | "unpricedPlan">;
 
-function canonicalMapStops(ids: string[]): string[] {
+export function canonicalMapStops(ids: readonly string[]): string[] {
   return [...new Set(ids.map(canonicalBundledVenueId))];
 }
 

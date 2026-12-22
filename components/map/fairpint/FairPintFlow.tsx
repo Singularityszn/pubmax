@@ -1,5 +1,6 @@
 "use client";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
+import { leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { useFairPintPlan } from "./useFairPintPlan";
 import type { FairPintGenerated } from "@/lib/fairPint";
@@ -326,14 +327,16 @@ export default function FairPintFlow({
         onClose={() => close(!plan || plan.state.phase === "dial")}
         onDraw={(pence) => {
           if (plan?.retrying) return;
-          onDraw?.();
-          setFairPintSession(true, pence, true);
-          void import("@/lib/planIntake").catch(() => {});
-          if (plan) void plan.draw(pence);
-          else {
-            setCommitted(pence);
-            setFirstDraw({ pence, area: area.slug });
-          }
+          leaveMapRoute({ name: NEW_PLAN, go: () => {
+            onDraw?.();
+            setFairPintSession(true, pence, true);
+            void import("@/lib/planIntake").catch(() => {});
+            if (plan) void plan.draw(pence);
+            else {
+              setCommitted(pence);
+              setFirstDraw({ pence, area: area.slug });
+            }
+          } });
         }}
       />
     </>
