@@ -7,16 +7,18 @@ import { enabledCityContainingPoint, listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { shippedBeerPrices } from "@/lib/listedBeerPrices.server";
+import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
 import { readMapSearchView } from "@/lib/mapSearchView";
-import { getNightAreasForCity } from "@/lib/nightAreas";
+import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
-import { ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
+import { UK_PLACE_KIND_RANK, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { normalizeSearchText } from "@/lib/textSlug";
 import { formatPrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -27,24 +29,29 @@ const pubHref = (id: string) => `/pubs/${encodeURIComponent(id)}`;
 
 // "cheapest pint in london" asks for a price and names no pub. Every other
 // drink word is left alone: a pint price is not a wine or cider price.
-const PINT_QUESTION_WORDS = new Set(["a", "beer", "beers", "best", "cheap", "cheapest", "for", "in", "london", "of", "pint", "pints", "pub", "pubs", "the"]);
+const PRICE_WORDS = new Set(["beer", "beers", "cheap", "cheapest", "pint", "pints"]);
+const FILLER_WORDS = new Set(["a", "best", "for", "in", "london", "of", "pub", "pubs", "the"]);
+const NEAR_WORD = /\s+(?:in|near|around)$/;
 
 export type OpeningSearchAnswer = {
   results: (OpeningSearchRow & { price?: string })[];
   /** What the rows are, when they are not simply pubs with this name. */
   heading?: string;
+  /** A price read failed, so this answer must not outlive the request. */
+  partial?: true;
 };
 
 type Priced = readonly [id: string, priceGbp: number];
+type PinPint = { priceGbp: number; at: [lng: number, lat: number] };
 
-let pintPrices: Promise<ReadonlyMap<string, number>> | undefined;
+let pintPrices: Promise<ReadonlyMap<string, PinPint>> | undefined;
 
 /** The pint each London pin prints, from the pack the build writes for Nearby. */
-function readPintPrices(): Promise<ReadonlyMap<string, number>> {
+function readPintPrices(): Promise<ReadonlyMap<string, PinPint>> {
   pintPrices ??= readFile(join(/* turbopackIgnore: true */ process.cwd(), "public", "data", "nearby_london_prices.json"), "utf8")
     .then((text) => new Map((rowsFromSlimPayload(JSON.parse(text)) as SlimVenue[] ?? []).flatMap((row) => {
-      const price = comparablePint(row);
-      return price === null ? [] : [[row.id, price] as const];
+      const priceGbp = comparablePint(row);
+      return priceGbp === null ? [] : [[row.id, { priceGbp, at: [row.lng, row.lat] }] as const];
     })));
   pintPrices.catch(() => { pintPrices = undefined; });
   return pintPrices;
@@ -62,67 +69,105 @@ function cheapestRows(prices: Iterable<Priced>, cap: number | null, index: MapSe
     });
 }
 
-/** Towns and areas whose name the query spells or starts, ahead of the pubs. */
-function placeRows(query: string): OpeningSearchRow[] {
-  const wanted = (names: readonly string[]) => (mapSearchNameTier(names, query) ?? 9) <= 1;
-  const rows: OpeningSearchRow[] = getNightAreasForCity("london")
-    .filter((area) => wanted([area.name, ...area.aliases]))
-    .map((area) => ({ name: area.name, area: "London area", href: mapAreaHref(area) }));
-  rows.push(...listEnabledCities().filter((city) => city.id !== "london" && wanted([city.displayName]))
-    .map((city) => ({ name: city.displayName, area: "City map", href: cityMapShareUrl(city.id) })));
-  if (rows.length === 0) {
-    rows.push(...ukPlacesNamed(query)
-      .filter((place) => !enabledCityContainingPoint(place.lat, place.lng))
-      .slice(0, 2)
-      .map((place) => ({ name: place.name, area: "Town map", href: ukPlaceMapUrl(place) })));
+function areaNames(area: NightArea): string[] {
+  return [area.name, ...area.aliases].map(normalizeSearchText);
+}
+
+/** "guinness soho" and "cheapest pint in brixton": a drink question about one London area. */
+function askedArea(text: string): { area: NightArea; rest: string } | null {
+  for (const area of getNightAreasForCity("london")) {
+    const name = areaNames(area).find((label) => text.endsWith(` ${label}`));
+    if (name) return { area, rest: text.slice(0, -name.length).trim().replace(NEAR_WORD, "") };
   }
-  return rows.slice(0, 2);
+  return null;
+}
+
+function asksForPints(text: string, capped: boolean): boolean {
+  const words = text.split(" ").filter(Boolean);
+  return (capped || words.some((word) => PRICE_WORDS.has(word)))
+    && words.every((word) => PRICE_WORDS.has(word) || FILLER_WORDS.has(word));
+}
+
+/** London areas and the other cities with a map, which lead the pubs. */
+function cityRows(query: string): OpeningSearchRow[] {
+  const wanted = (names: readonly string[]) => (mapSearchNameTier(names, query) ?? 9) <= 1;
+  return [
+    ...getNightAreasForCity("london").filter((area) => wanted([area.name, ...area.aliases]))
+      .map((area) => ({ name: area.name, area: "London area", href: mapAreaHref(area) })),
+    ...listEnabledCities().filter((city) => city.id !== "london" && wanted([city.displayName]))
+      .map((city) => ({ name: city.displayName, area: "City map", href: cityMapShareUrl(city.id) })),
+  ].slice(0, 2);
+}
+
+/** Other UK places with exactly this name, the largest first. They follow the London results they share a name with. */
+function townRows(query: string): OpeningSearchRow[] {
+  return ukPlacesNamed(query)
+    .filter((place) => !enabledCityContainingPoint(place.lat, place.lng))
+    .sort((left, right) => UK_PLACE_KIND_RANK[left.kind] - UK_PLACE_KIND_RANK[right.kind] || left.context.localeCompare(right.context, "en-GB"))
+    .slice(0, 2)
+    .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
 }
 
 /** The London pub a map link names, with the pint its pin prints. Empty for any other id. */
 export async function openingLinkedPub(id: string): Promise<OpeningSearchAnswer> {
-  const [index, prices] = await Promise.all([
-    loadOpeningIndex(), readPintPrices().catch(() => new Map<string, number>()),
-  ]);
+  const [index, pins] = await Promise.all([loadOpeningIndex(), readPintPrices().catch(() => null)]);
   const pub = index.venues.find((venue) => venue.id === id);
   if (!pub) return { results: [] };
-  const price = prices.get(id);
-  return { results: [{ name: pub.name, area: pub.area, href: pubHref(id), ...(price === undefined ? {} : { price: formatPrice(price) }) }] };
+  const pin = pins?.get(id);
+  return {
+    results: [{ name: pub.name, area: pub.area, href: pubHref(id), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}) }],
+    ...(pins ? {} : { partial: true }),
+  };
 }
 
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
-  const view = readMapSearchView(query);
-  const cap = view.underGbp;
-  const under = cap === null ? null : `under ${pintPriceCapFigure(cap)}`;
-  if (view.beer) {
-    const [prices, index] = await Promise.all([shippedBeerPrices(view.beer.id), loadOpeningIndex()]);
-    const results = cheapestRows(prices ?? [], cap, index);
-    const { label } = view.beer;
-    if (results.length > 0) return { results, heading: under ? `${label} ${under}` : `Cheapest ${label} in London` };
-    return { results, heading: under ? `No ${label} ${under} in London yet.` : `No ${label} prices in London yet.` };
-  }
-  const words = view.text.split(" ").filter(Boolean);
-  if ((words.length > 0 || cap !== null) && words.every((word) => PINT_QUESTION_WORDS.has(word))) {
-    const [prices, index] = await Promise.all([readPintPrices(), loadOpeningIndex()]);
-    const results = cheapestRows(prices, cap, index);
-    return { results, heading: results.length ? (under ? `Pints ${under}` : "Cheapest pints in London") : `No pints ${under ?? "priced"} in London yet.` };
+  const { text, underGbp: cap } = readMapSearchView(query);
+  const near = askedArea(text);
+  const question = near?.rest ?? text;
+  const { beer } = readMapSearchView(question);
+  if (beer || asksForPints(question, cap !== null)) {
+    const [index, pins, listed] = await Promise.all([
+      loadOpeningIndex(),
+      beer && !near ? null : readPintPrices(),
+      beer ? shippedBeerPrices(beer.id) : null,
+    ]);
+    const prices: Priced[] = beer ? [...(listed ?? [])] : [...pins!].map(([id, pin]) => [id, pin.priceGbp]);
+    const inArea = near && pins
+      ? prices.filter(([id]) => {
+        const pin = pins.get(id);
+        return pin && haversineKm(pin.at, [near.area.centre.lng, near.area.centre.lat]) <= near.area.radiusKm;
+      })
+      : prices;
+    const results = cheapestRows(inArea, cap, index);
+    const place = near?.area.name ?? "London";
+    const what = beer?.label ?? "pints";
+    const under = cap === null ? "" : ` under ${pintPriceCapFigure(cap)}`;
+    if (results.length === 0) return { results, heading: `No ${what}${under || " prices"} in ${place} yet.` };
+    return { results, heading: under ? `${beer?.label ?? "Pints"}${under} in ${place}` : `Cheapest ${what} in ${place}` };
   }
 
-  const [index, prices] = await Promise.all([
-    loadOpeningIndex(), readPintPrices().catch(() => new Map<string, number>()),
-  ]);
-  const places = placeRows(query);
-  const matches = searchMapSearchIndex(index, query, LIMIT - places.length, { preferPints: true });
+  const [index, pins] = await Promise.all([loadOpeningIndex(), readPintPrices().catch(() => null)]);
+  const partial = pins ? {} : { partial: true as const };
+  // "pubs in soho" asks for the area itself.
+  const named = near && question.split(" ").every((word) => FILLER_WORDS.has(word)) ? near.area.name : query;
+  const places = cityRows(named);
+  const towns = places.length > 0 ? [] : townRows(query);
+  const matches = searchMapSearchIndex(index, named, LIMIT - places.length - towns.length, { preferPints: true });
   const pubs = openingVenueRows(matches).map(({ id, name, area, qualifier }) => {
-    const price = prices.get(id);
-    return { name, area, ...(qualifier ? { qualifier } : {}), ...(price === undefined ? {} : { price: formatPrice(price) }), href: pubHref(id) };
+    const pin = pins?.get(id);
+    return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  if (pubs.length > 0 || places.length > 0) return { results: [...places, ...pubs] };
+  const results = [...places, ...pubs, ...towns];
+  // "lager" is no pub's name, so a pub called The Villager is no answer to it.
+  if (results.length > 0 || isDrinkQuestion(query)) return { results, ...partial };
 
   const national = searchUkNationalPubs(query, LIMIT, undefined, true);
   if (national.status !== "ready") throw new Error("opening search: the UK pub index could not be read");
-  return {
-    results: national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) })),
-  };
+  return { results: national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) })) };
+}
+
+function isDrinkQuestion(query: string): boolean {
+  const { drink, nameText } = readMapSearchView(query);
+  return drink !== null && !nameText;
 }
