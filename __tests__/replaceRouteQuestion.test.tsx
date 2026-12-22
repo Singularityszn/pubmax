@@ -6,9 +6,10 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -18,6 +19,7 @@ const question = () => document.querySelector("[role=alertdialog]");
 /** The question closes when its history entry has gone. */
 const answer = (press: () => void) => act(async () => { press(); await vi.waitFor(() => expect(question()).toBeNull()); });
 
+let closeMap = () => {};
 async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first = "Walk") {
   const onLoad = vi.fn();
   function Door() {
@@ -41,6 +43,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
     </>;
   }
   const root = createRoot(document.body.appendChild(document.createElement("div")));
+  closeMap = () => act(() => root.unmount());
   onTestFinished(() => { act(() => root.unmount()); document.body.replaceChildren(); });
   await act(async () => root.render(<Door />));
   await act(async () => { button(first)!.click(); await vi.dynamicImportSettled(); });
@@ -186,4 +189,26 @@ it.each([
   leaveMapRoute({ name: "A new crawl", go });
   expect(go).toHaveBeenCalledOnce();
   expect(question()).toBeNull();
+});
+
+it("keeps the route while the map is open, and after it closes until the account it belongs to leaves", async () => {
+  const signIn = (id: string) => { setProviderAuthState("supabase", "authenticated"); setProviderIdentity("supabase", id); };
+  const signOut = () => { setProviderAuthState("supabase", "signed-out"); setProviderIdentity("supabase", null); };
+  onTestFinished(() => { holdMapRoute(null); signOut(); });
+  window.history.replaceState(null, "", "/map/leeds");
+  const own = "/map/leeds?mode=build&pubs=a%2Cb%2Cadded-2";
+  await press(["a", "b"], null, "Add stop");
+  signOut();
+  signIn("first");
+  signOut();
+  expect(heldMapRoute()).toBe(own);
+  closeMap();
+  expect(heldMapRoute()).toBeNull();
+
+  await press(["a", "b"], null, "Add stop");
+  closeMap();
+  signIn("first");
+  expect(heldMapRoute()).toBe(own);
+  signIn("second");
+  expect(heldMapRoute()).toBeNull();
 });
