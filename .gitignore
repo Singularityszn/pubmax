@@ -53,6 +53,7 @@ data/generated/london_map_opening.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
 public/data/nearby_london_prices.json
+public/data/offer_venue_ids.json
 public/data/wikidata_notable_pubs.json
 public/data/wikidata_notable_pubs.json.tmp
 public/data/.*.tmp
