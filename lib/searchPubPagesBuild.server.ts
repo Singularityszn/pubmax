@@ -63,10 +63,10 @@ function addressTown(pub: UkBasePub): string | null {
 function measuredPint(pub: UkBasePub, rows: readonly UkPriceBundleRow[]): SearchPubPage["pint"] {
   if (!pub.listedPint) return undefined;
   const [pence, observedOn] = pub.listedPint;
-  const measured = rows.some((row) => row.standing === "listed" && !row.menuOnly && row.drinkLabel
+  const line = rows.find((row) => row.standing === "listed" && !row.menuOnly && row.drinkLabel
     && /^(?:pint|568 ?ml)$/i.test(row.servingSize ?? "") && isBeerPintBundleRow(row)
     && Math.round(row.priceGbp * 100) === pence && londonDayKey(Date.parse(row.observedAt)) === observedOn);
-  return measured ? { priceGbp: pence / 100, observedOn } : undefined;
+  return line?.drinkLabel ? { priceGbp: pence / 100, pintName: line.drinkLabel, observedOn } : undefined;
 }
 
 async function curatedBuildings(): Promise<Building[]> {

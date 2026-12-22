@@ -218,7 +218,7 @@ describe("sitemap()", () => {
     });
     const soft = ["Coca-Cola", "Lemonade", "Orange Juice", "Tonic Water"].map((name) => row(name));
     const search = (rows: UkPriceBundleRow[]) => searchablePintPub({ ...pub, listedPint: [500, "2026-12-15"] }, rows, now);
-    expect(search([row("Guinness", "beer", "Pint"), ...soft])).toMatchObject({ pint: { priceGbp: 5, observedOn: "2026-12-15" } });
+    expect(search([row("Guinness", "beer", "Pint"), ...soft])).toMatchObject({ pint: { priceGbp: 5, pintName: "Guinness", observedOn: "2026-12-15" } });
     expect(search([row("Guinness", "beer", "Pint"), ...soft.slice(1)])).toBeNull();
     expect(search([row("Guinness", "beer"), ...soft])).toBeNull();
     expect(search([row("Guinness", "beer", "Half"), ...soft])).toBeNull();

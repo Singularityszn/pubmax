@@ -259,7 +259,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
-      {page ? <JsonLd data={venueJsonLd(basePubVenue(pub, page), null)} /> : null}
+      {page ? <JsonLd data={venueJsonLd(basePubVenue(pub, page), null, listedPintShown(page.pint ? { ...page.pint, publisher: null } : null, finished))} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
@@ -391,11 +391,10 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
   };
   const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), readForRobot(basePint(pub))]);
-  const shown = read?.answered ? read.pint : null;
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
-  const listed = !shown || shown.priceGbp === pint.priceGbp
+  const listed = listedPintShown(pint, read)
     ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${formatRecordedPriceDay(pint.observedOn, true)}.` : "";
   return {
     title: `${pub.name}, ${area} ${postcode} | Pint & drink prices`,

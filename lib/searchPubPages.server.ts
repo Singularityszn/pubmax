@@ -12,7 +12,7 @@ export type SearchPubPage = {
   town: string;
   borough?: string;
   /** The listed pint, where a menu states its size. A London page can stand on its other drinks. */
-  pint?: { priceGbp: number; observedOn: string };
+  pint?: { priceGbp: number; pintName: string; observedOn: string };
   /** The other kinds of drink on a London pub's menu, as a sentence prints them. */
   choices?: string;
   /** Another page has this name and borough, so the title adds the postcode. */
