@@ -1,5 +1,8 @@
 import "server-only";
 
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
 // The reads behind lib/cheapestHunt.ts, wired once.
 //
 // The landing and Tonight documents are prerendered (app/page.tsx and
@@ -17,7 +20,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import {
   buildCheapestHunt,
   bundleHuntPints,
-  citiesWithUnnamedPints,
+  bundlePintCities,
   huntCityPints,
   huntNeedsPubName,
   huntPlaceResolver,
@@ -30,13 +33,15 @@ import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { log } from "@/lib/log";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { tonightCheapPintCandidates, tonightCheapPintRows, type TonightCheapPint } from "@/lib/tonightCheapPints";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // A failed read supplies no winners or city results. It is not an empty city.
 const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
@@ -48,13 +53,24 @@ type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId>; unavailabl
 const inLondon = (lat: number, lng: number) =>
   boroughNameForPoint(lat, lng, boroughBoundaries as BoroughBoundaryCollection) !== null;
 
+/**
+ * What the national bundle gives the hunt. It walks every UK pub, so the Discover build works
+ * it out once (scripts/build_discover_board.mjs). Closures open and end by date, so this holds
+ * the closed pubs too and each read leaves them out.
+ */
+type BundleLane = {
+  pints: HuntPint[];
+  pintCities: { venueId: string; cityId: CityId }[];
+  unavailableCities: CityId[];
+};
+
 let cached: Promise<HuntRead | null> | null = null;
 
 async function readRegionalNames(byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>) {
   const needed = new Map<CityId, string[]>();
   for (const [id, rows] of byVenue) {
     const city = cityIdFromVenueId(id);
-    if (!city || !CITIES[city].enabled || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
+    if (!city || !CITIES[city].enabled) continue;
     if (!huntNeedsPubName(rows)) continue;
     if (!needed.has(city)) needed.set(city, []);
     needed.get(city)!.push(id);
@@ -78,35 +94,61 @@ async function readRegionalNames(byVenue: ReadonlyMap<string, readonly UkPriceBu
   return { regionalPubNames, unavailableCities };
 }
 
-async function readHunt(): Promise<HuntRead> {
+async function readHuntSources() {
   const [venues, bundle] = await Promise.all([getPricedVenues(), ukPriceBundleRowsByVenue()]);
+  if (venues.length === 0 || bundle.status === "unavailable") throw new Error("a hunt read is unavailable");
+  return { venues, byVenue: bundle.byVenue };
+}
+
+export async function buildHuntBundleLane(
+  sources?: Awaited<ReturnType<typeof readHuntSources>>,
+): Promise<BundleLane> {
+  const { venues, byVenue } = sources ?? (await readHuntSources());
   const catalog = getUkNationalPubCatalog();
-  if (venues.length === 0 || bundle.status === "unavailable" || catalog.status !== "ready") {
-    throw new Error("a hunt read is unavailable");
-  }
-  const basePubs = new Map(
-    catalog.pubs
-      .filter((pub) => !pub.closed)
-      .map((pub) => [pub.id, { name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng }] as const),
-  );
-  const { regionalPubNames, unavailableCities } = await readRegionalNames(bundle.byVenue);
-  const resolvePlace = huntPlaceResolver({
+  if (catalog.status !== "ready") throw new Error("a hunt read is unavailable");
+  const { regionalPubNames, unavailableCities } = await readRegionalNames(byVenue);
+  const placeOf = huntPlaceResolver({
     regionalPubNames,
     londonPubs: new Map(
       venues.map((venue) => [venue.id, { name: venue.name, address: venue.address, lat: venue.latitude, lng: venue.longitude }] as const),
     ),
-    basePubs,
+    basePubs: new Map(
+      catalog.pubs.map((pub) => [pub.id, { name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng }] as const),
+    ),
     inLondon,
   });
-  const placeOf: typeof resolvePlace = (venueId, rows) =>
-    isVerifiedClosedVenue(venueId) ? null : resolvePlace(venueId, rows);
+  return {
+    pints: bundleHuntPints(byVenue, placeOf),
+    pintCities: bundlePintCities(byVenue, placeOf),
+    unavailableCities: [...unavailableCities],
+  };
+}
+
+/** The prepared lane, or null where no production build made one. */
+async function readPreparedLane(): Promise<BundleLane | null> {
+  if (process.env.NODE_ENV !== "production") return null;
+  try {
+    const raw = await fs.readFile(path.join(process.cwd(), "data", "generated", "cheapest_hunt.json"), "utf8");
+    const { revision, lane } = JSON.parse(raw) as { revision: string; lane: BundleLane };
+    if (revision !== MAP_DATA_REVISION) throw new Error("prepared for another revision");
+    return lane;
+  } catch (error) {
+    log("error", "cheapest_hunt.prepared_lane_unread", { error: error instanceof Error ? error.message : String(error) });
+    return null;
+  }
+}
+
+async function readHunt(): Promise<HuntRead> {
+  const [sources, prepared] = await Promise.all([readHuntSources(), readPreparedLane()]);
+  const lane = prepared ?? (await buildHuntBundleLane(sources));
+  const open = ({ venueId }: { venueId: string }) => !isVerifiedClosedVenue(venueId);
   return {
     pints: [
-      ...londonHuntPints(venues.filter((venue) => !isVerifiedClosedVenue(venue.id)), inLondon, bundle.byVenue),
-      ...bundleHuntPints(bundle.byVenue, placeOf),
+      ...londonHuntPints(sources.venues.filter(({ id }) => !isVerifiedClosedVenue(id)), inLondon, sources.byVenue),
+      ...lane.pints.filter(open),
     ],
-    unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
-    unavailableCities,
+    unnamedPriceCities: new Set(lane.pintCities.filter(open).map(({ cityId }) => cityId)),
+    unavailableCities: new Set(lane.unavailableCities),
   };
 }
 

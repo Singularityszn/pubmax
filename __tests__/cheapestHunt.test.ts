@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCheapestHunt,
   bundleHuntPints,
-  citiesWithUnnamedPints,
+  bundlePintCities,
   huntCityPints,
   huntPlaceResolver,
   huntPriceIsCorroborated,
@@ -288,7 +288,7 @@ describe("the headline bar: a winner names its drink", () => {
   it("keeps a city that holds only unnamed prices off the empty line, without crowning it", () => {
     const rows = [unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford" })];
     expect(bundle(rows)).toEqual([]);
-    const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf);
+    const unnamed = new Set(bundlePintCities(byVenue(rows), placeOf).map(({ cityId }) => cityId));
     expect([...unnamed]).toEqual(["oxford"]);
     const hunt = buildCheapestHunt([], unnamed);
     const oxford = hunt.cities.find((city) => city.cityId === "oxford");
@@ -301,7 +301,7 @@ describe("the headline bar: a winner names its drink", () => {
       unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 3 }),
       row({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 4 }),
     ];
-    const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf));
+    const hunt = buildCheapestHunt(bundle(rows), new Set(bundlePintCities(byVenue(rows), placeOf).map(({ cityId }) => cityId)));
     expect(hunt.cities.find((city) => city.cityId === "oxford"))
       .toMatchObject({ pint: null, unnamedPricesHeld: true });
   });
@@ -321,7 +321,7 @@ describe("the headline bar: a winner names its drink", () => {
     const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
     const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });
     const durham = (rows: UkPriceBundleRow[]) =>
-      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf), citiesWithUnnamedPints(byVenue(rows), placeOf))
+      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf), new Set(bundlePintCities(byVenue(rows), placeOf).map(({ cityId }) => cityId)))
         .cities.find((city) => city.cityId === "durham");
     expect(durham([expired, current])?.pint).toMatchObject({ venueId: expired.venueId, priceGbp: 4.02 });
     expect(durham([expired])).toMatchObject({ pint: { priceGbp: 4.02 }, unnamedPricesHeld: false });
