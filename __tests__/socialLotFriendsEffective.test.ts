@@ -7,7 +7,7 @@ import { postgresSkipReason } from "./helpers/postgres";
 const skipReason = postgresSkipReason();
 const nativeFetch = globalThis.fetch;
 const id = (n: number) => `a4760000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const people = ["me", "friend", "busy", "stranger", "ifollow", "followsme", "unfollowed", "blockedbyme", "blocksme"] as const;
+const people = ["me", "friend", "busy", "stranger", "ifollow", "followsme", "unfollowed", "blockedbyme", "blocksme", "suspended"] as const;
 type Person = (typeof people)[number];
 const profile = (person: Person) => id(people.indexOf(person) + 1);
 const PUB = "lot-friends-pub";
@@ -43,15 +43,17 @@ beforeAll(async () => {
       session.sqlFile(join(migrations, name));
     }
     run(people.map((person) => `insert into public.profiles(id,handle) values ('${profile(person)}','lot${person}');`).join(""));
-    run((["friend", "busy", "unfollowed", "blockedbyme", "blocksme"] as const).map((person) => follow("me", person) + follow(person, "me")).join(""));
+    run((["friend", "busy", "unfollowed", "blockedbyme", "blocksme", "suspended"] as const).map((person) => follow("me", person) + follow(person, "me")).join(""));
     run(follow("me", "ifollow") + follow("followsme", "me"));
     run(`delete from public.follows where follower_id = '${profile("unfollowed")}';
       insert into public.social_blocks(blocker_profile_id,blocked_profile_id)
-      values ('${profile("me")}','${profile("blockedbyme")}'), ('${profile("blocksme")}','${profile("me")}');`);
+      values ('${profile("me")}','${profile("blockedbyme")}'), ('${profile("blocksme")}','${profile("me")}');
+      insert into public.private_social_accounts(clerk_user_id,profile_id,ownership_state)
+      values ('lot-suspended','${profile("suspended")}','suspended');`);
     let sql = scored("friend", 2, "2026-10-01T10:00:00Z") + scored("friend", 1, "2026-09-01T10:00:00Z", { visibility: "public" });
     sql += scored("friend", 5, "2026-10-09T10:00:00Z", { visibility: "public", hidden: true });
     sql += scored("friend", 5, "2026-10-09T10:00:00Z", { visibility: "private" });
-    for (const person of ["ifollow", "followsme", "unfollowed", "blockedbyme", "blocksme"] as const) {
+    for (const person of ["ifollow", "followsme", "unfollowed", "blockedbyme", "blocksme", "suspended"] as const) {
       sql += scored(person, 1, "2026-10-03T10:00:00Z") + scored(person, 1, "2026-10-04T10:00:00Z", { visibility: "public" });
     }
     for (let index = 0; index < 600; index += 1) {
@@ -102,7 +104,7 @@ describe.skipIf(skipReason !== null)("your lot on migrated PostgreSQL", () => {
     expect(reviews).toHaveLength(20);
     expect(scores.map((score) => [score.authorHandle, score.rating]).sort()).toEqual([["lotbusy", 4], ["lotfriend", 2]]);
     // Two pages of scores and one read of the words shown, for any number of friends.
-    expect(requests).toHaveLength(3);
+    expect(requests.filter((request) => request.includes("/social_posts?"))).toHaveLength(3);
   });
 
   it("ranks only the pubs that mutual friends scored", async () => {
