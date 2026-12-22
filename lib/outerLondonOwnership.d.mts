@@ -25,5 +25,3 @@ export function nearNameOwnerIndex(
   curatedVenues: ReadonlyArray<OuterLondonCuratedVenue>,
   options?: { radiusM?: number },
 ): (pub: OuterLondonPub) => string | null;
-
-export function areReviewedSeparatePubs(osmId: string | undefined, venueId: string): boolean;

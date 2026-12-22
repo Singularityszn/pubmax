@@ -68,7 +68,9 @@ merge in `canonicalize:venues` uses (`nearNameOwnerIndex` in
 Two pubs can share a name on neighbouring streets.
 [`lib/reviewedSeparatePubs.json`](../../../lib/reviewedSeparatePubs.json) names
 each such pair, with the two websites that state two addresses and the day they
-were read. No name match joins a pair on that list. After you add one, run
+were read. No name match joins a pair on that list:
+[`areReviewedSeparatePubs`](../../../lib/reviewedSeparatePubs.mjs) is the one owner
+of the rule, and each new matcher must ask it. After you add one, run
 `npm run fetch:uk-pubs -- --apply-reviewed` to drop its `curatedRef` from the
 committed seed without a refetch. Then rebuild the base, the price bundle and the
 base again, because each reads the other.

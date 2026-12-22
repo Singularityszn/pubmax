@@ -15,7 +15,7 @@ import {
 } from "./osmPubNormalizer.mjs";
 import { haversineMeters } from "./geo.mjs";
 import { normalisePubName } from "./venueMatch.mjs";
-import { areReviewedSeparatePubs } from "../../lib/outerLondonOwnership.mjs";
+import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
 
 export { haversineMeters };
 
@@ -200,7 +200,7 @@ export function matchCurated(pub, index) {
       if (!bucket) continue;
       for (const candidate of bucket) {
         if (candidate.normalizedName !== normalized) continue;
-        if (areReviewedSeparatePubs(pub.osmId, candidate.id)) continue;
+        if (areReviewedSeparatePubs(pub, candidate.id)) continue;
         const distanceM = haversineMeters(pub.lat, pub.lng, candidate.lat, candidate.lng);
         if (distanceM > CURATED_MATCH_RADIUS_M) continue;
         if (!best || distanceM < best.distanceM) {
@@ -271,7 +271,7 @@ export function annotateCuratedOverlap(pubs, curatedEntries) {
 export function dropReviewedSeparateRefs(pack, report) {
   const dropped = [];
   const pubs = pack.pubs.map((pub) => {
-    if (!pub.curatedRef || !areReviewedSeparatePubs(pub.osmId, pub.curatedRef.id)) return pub;
+    if (!pub.curatedRef || !areReviewedSeparatePubs(pub, pub.curatedRef.id)) return pub;
     dropped.push(pub);
     const kept = { ...pub };
     delete kept.curatedRef;

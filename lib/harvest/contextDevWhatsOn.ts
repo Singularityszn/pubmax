@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 
 import { londonWallClockToIso } from "../../scripts/whatson/dealsRefresh.mjs";
 import { nextWeeklyOccurrence } from "../../scripts/whatson/quizParsers.mjs";
+import { reviewedVenueId } from "../reviewedSeparatePubs.mjs";
 import { currentOwnSiteRows } from "../whatson/eventNormalise.mjs";
 import { isValidWhatsOnRow, POINT_ROW_GRACE_MS, timedRowEffectiveEnd } from "../whatsOnRowShape.mjs";
 import type { WhatsOnRow } from "../whatsOn.ts";
@@ -267,7 +268,8 @@ export function readPubWhatsOn(pub: WhatsOnPub, markdown: string, sourceUrl: str
   const cards = listingCards(markdown);
   const drops: { title: string; reason: string }[] = [];
   const rows: WhatsOnRow[] = [];
-  const base = { placeName: pub.name, lat: pub.lat, lng: pub.lng, ...(pub.venueId ? { venueId: pub.venueId } : {}), source: { label: `${pub.name} website`, url: sourceUrl }, observedAt, confidence: "listed" as const };
+  const venueId = reviewedVenueId(pub.osmId, pub.venueId);
+  const base = { placeName: pub.name, lat: pub.lat, lng: pub.lng, ...(venueId ? { venueId } : {}), source: { label: `${pub.name} website`, url: sourceUrl }, observedAt, confidence: "listed" as const };
   const keep = (row: WhatsOnRow) => {
     if (isValidWhatsOnRow(row, serviceNow) && row.startsAt && timedRowEffectiveEnd(row) > serviceNow) rows.push(row);
   };

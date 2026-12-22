@@ -35,6 +35,7 @@ import {
   postcodeOutward,
   haversineMeters,
 } from "../lib/venueCanonicalization.mjs";
+import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
 
 export { haversineMeters };
 
@@ -153,6 +154,7 @@ export function resolveVenueId(row, index) {
   const sourceOutward = outwardFromRow({ postcode: row.postcode, address });
 
   const confirmed = candidates.filter((c) => {
+    if (areReviewedSeparatePubs({ address, postcode: row.postcode, lat, lng }, c.venueId)) return false;
     const postcodeMatches = Boolean(sourceOutward) && Boolean(c.postcode) && sourceOutward === c.postcode;
     const proximityMatches =
       lat !== null &&
