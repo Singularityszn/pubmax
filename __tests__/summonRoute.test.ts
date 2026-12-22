@@ -69,6 +69,7 @@ vi.mock("@/lib/harvestOverlayStore", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/summon/route";
+import * as accountPublicAccess from "@/lib/accountPublicAccess.server";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import { SUMMON_PRICE_READ_MS } from "@/lib/summonMates.server";
 import { __resetMemoryMessages, messagesStore } from "@/lib/messagesStore";
@@ -196,6 +197,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   __resetMemoryFollows();
   __resetMemoryProfiles();
+  accountPublicAccess.__resetMemoryProfileWithdrawals();
   __resetMemoryMessages();
   clearSocialMemoryBlocks();
   resetVenueDetailCachesForTests();
@@ -303,6 +305,20 @@ describe("GET /api/summon", () => {
     setSocialMemoryMute(mutesMe.id, me.id, true);
 
     expect(await mates()).toEqual(["summon_e_12"]);
+  });
+
+  it("applies the feed's account filter to the list and the send", async () => {
+    await mate("summon_ann_12");
+    const bo = await mate("summon_bo_12");
+    accountPublicAccess.__setMemoryProfileWithdrawn(bo.id, true);
+    expect(await mates()).toEqual(["summon_ann_12"]);
+    const both = { venueId: PUB, time: "20:00", mates: ["summon_ann_12", "summon_bo_12"] };
+    expect(await (await summon(both)).json()).toEqual({ sent: ["summon_ann_12"], failed: [] });
+
+    vi.spyOn(accountPublicAccess, "dropWithdrawnAuthors").mockRejectedValue(new Error("unavailable"));
+    expect((await GET(new Request("http://localhost/api/summon"))).status).toBe(503);
+    expect((await summon(both)).status).toBe(503);
+    expect(await inbox("summon_bo_12")).toEqual([]);
   });
 });
 

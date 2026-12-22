@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   lastUploadedMediaId: null as string | null,
   createPrior: null as { digest: string; mediaId: string | null } | null,
   approvedTags: new Map<string, Array<{ handle: string }>>(),
+  keptTags: [] as string[],
 }));
 vi.mock("@/lib/pintDrops", () => ({
   isLimited: async (...args: unknown[]) => {
@@ -91,6 +92,7 @@ vi.mock("@/lib/socialPostCreateRequest.server", () => ({
 vi.mock("@/lib/socialPostConsentStore", () => ({
   socialPostConsentStore: {
     approvedTags: async () => state.approvedTags,
+    editedTagHandles: async (_actor: unknown, _postId: string, handles: string[]) => [...handles, ...state.keptTags],
   },
 }));
 vi.mock("@/lib/socialPostStore", async (importOriginal) => {
@@ -611,6 +613,16 @@ describe("/api/social/posts/[postId]", () => {
       name: "edit",
       args: [postId, actor, 4, { body: "Changed" }, true],
     });
+  });
+  it("saves the stored tags an author is not shown and leaves them out of the answer", async () => {
+    state.keptTags = ["carol"];
+    const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
+      expectedMutationVersion: 4, tagHandles: ["bob"],
+    }), context);
+    state.keptTags = [];
+    expect(response.status).toBe(200);
+    expect(state.calls[0]?.args[5]).toEqual({ tagHandles: ["bob", "carol"] });
+    expect(await response.text()).not.toContain("carol");
   });
   it("reports unknown handles as invalid tags on edit", async () => {
     state.editError = { message: "invalid Social tags" };

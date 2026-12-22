@@ -31,6 +31,7 @@ import {
 import ExtraPhotosEditor, { type ExtraPhotoDraft, uploadExtraPhotos } from "@/components/social/ExtraPhotosEditor";
 import ReviewStars from "@/components/social/ReviewStars";
 
+import { changedTagHandles, postTagHandles, rebasedTagHandles } from "./composerTags";
 import SocialVideoEditor from "./SocialVideoEditor";
 
 type VenueChoice = { id: string; name: string; borough: string };
@@ -45,6 +46,7 @@ type Draft = {
   kind: SocialPostDTO["kind"];
   hashtags: string;
   tagHandles: string;
+  baseTagHandles?: string;
   /** The author's own score for the picked pub. Absent on drafts saved before scores. */
   rating?: number | null;
   /** Readers see "a PUBMAXXER". New posts only; absent on older drafts. */
@@ -60,10 +62,6 @@ function isAbortError(cause: unknown): boolean {
     cause !== null &&
     "name" in cause &&
     cause.name === "AbortError";
-}
-
-function postTagHandles(post?: SocialPostDTO) {
-  return (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" ");
 }
 
 function narrowerAudience(a: Draft["visibility"], b: Draft["visibility"]) {
@@ -85,6 +83,7 @@ function initialDraft(post?: SocialPostDTO): Draft {
     kind: post?.kind ?? "standard",
     hashtags: post?.hashtags.join(" ") ?? "",
     tagHandles: postTagHandles(post),
+    baseTagHandles: postTagHandles(post),
     rating: null,
     nameHidden: false,
   };
@@ -571,7 +570,7 @@ export default function SocialComposer({
     setDraft((current) => ({
       ...current,
       altText: basePost?.photo?.altText ?? "",
-      tagHandles: "",
+      tagHandles: postTagHandles(basePost),
     }));
   }
 
@@ -620,6 +619,10 @@ export default function SocialComposer({
           delete restored.commentPolicy;
           nextDraft = { ...nextDraft, ...restored };
           const savedPost = initialPostRef.current;
+          if (savedPost) {
+            nextDraft.tagHandles = rebasedTagHandles({ ...nextDraft, baseTagHandles: restored.baseTagHandles }, savedPost);
+            nextDraft.baseTagHandles = postTagHandles(savedPost);
+          }
           if (savedPost && savedPost.mutationVersion !== baseMutationVersion) {
             nextDraft.visibility = narrowerAudience(nextDraft.visibility, savedPost.visibility);
           }
@@ -816,7 +819,7 @@ export default function SocialComposer({
       ...(photo || (editing && basePost?.photo && !removePhoto)
         ? { photoAltText: draft.altText }
         : {}),
-      tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean),
+      ...changedTagHandles(draft, editing ? basePost : undefined),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };

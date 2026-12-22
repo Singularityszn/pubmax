@@ -1,5 +1,6 @@
 import "server-only";
 
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { listingOccurrence, listingOccurrenceKey, type ListingOccurrence, type ListingRsvpStatus, type ListingRsvpSummary } from "@/lib/listingRsvp";
 import { presenceHandlesForViewer } from "@/lib/presenceAudience.server";
 import { profileStore } from "@/lib/profileStore";
@@ -53,8 +54,8 @@ export async function readListingRsvps(userId: string, occurrences: ListingOccur
   const backend = selectStore(memory, durable);
   const profile = await profileStore().getByUserId(userId);
   const handles = profile ? await presenceHandlesForViewer({ profileId: profile.id, handle: profile.handle }) : [];
-  const profiles = await Promise.all(handles.filter((handle) => handle !== profile?.handle)
-    .map((handle) => profileStore().getByHandle(handle)));
+  const visible = await dropWithdrawnAuthors(handles.filter((handle) => handle !== profile?.handle), (handle) => handle);
+  const profiles = await Promise.all(visible.map((handle) => profileStore().getByHandle(handle)));
   const mates = new Map(profiles.flatMap((mate) => mate?.userId && mate.userId !== userId ? [[mate.userId, mate.handle] as const] : []));
   const keys = occurrences.map(listingOccurrenceKey);
   const [rows, counts] = await Promise.all([backend.read(keys, [userId, ...mates.keys()]), backend.counts(keys)]);
