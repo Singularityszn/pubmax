@@ -34,11 +34,6 @@ export const UK_NATIONAL_BROWSE_COPY = {
 
 export const UK_NATIONAL_ENTRY_LABEL = "Browse pubs across the UK";
 
-export const UK_OUTSIDE_CITY_COPY = {
-  title: "Outside the priced city map",
-  body: "Zoom in to load pubs here. Prices show where available.",
-} as const;
-
 /** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */
 export function hiddenOverviewCopy(hidden: readonly string[]) {
   const pubs = hidden.includes("pub");
