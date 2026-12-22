@@ -205,8 +205,10 @@ export function useCrawlUrlSync(
 
   useEffect(() => {
     // An open pub, a story and a featured crawl are not part of a route the reader made.
-    holdMapRoute(state.builtIds.length && !state.crawlId
-      ? `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "", bandId: "" })}` : null);
+    holdMapRoute(state.builtIds.length && !state.crawlId ? {
+      href: `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "", bandId: "" })}`,
+      stops: state.builtIds.join(),
+    } : null);
   }, [state]);
   useEffect(() => closeHeldMapRoute, []);
 

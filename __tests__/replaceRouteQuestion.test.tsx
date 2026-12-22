@@ -24,9 +24,10 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
+    const [selectedVenueId, openPub] = useState("");
     const { replaceRoute, leaveMap, loadPlan, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
-      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
+      syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId }), [stops, selectedVenueId])),
     });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
     const planArrives = () => loadPlan(["p1", "p2"], () => setStops(["p1", "p2"]));
@@ -39,6 +40,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
       <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planArrives(); } })}>Plan</button>
       <button onClick={planArrives}>Plan arrives</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
+      <button onClick={() => openPub("n1")}>Open pub</button>
       {replaceRouteQuestion}
     </>;
   }
@@ -201,6 +203,7 @@ it("keeps the route while the map is open, and after it closes until the account
   signOut();
   signIn("first");
   signOut();
+  await act(async () => button("Open pub")!.click());
   expect(heldMapRoute()).toBe(own);
   closeMap();
   expect(heldMapRoute()).toBeNull();
