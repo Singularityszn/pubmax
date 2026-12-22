@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 // The parts of MapLibre this app never asks for. Each source file here is
 // compiled as the stub beside it, so the browser does not download it.
-// Every map here is flat (no globe or terrain), reads PBF tiles and pictures,
+// Every map here is flat (no globe or terrain), reads vector tiles and pictures,
 // and stops at MapLibre's default pitch of 60 degrees. Fog starts at 60 and the
 // horizon is above that, so neither the fog nor the sky is ever drawn.
 const missing = (name) => `throw new Error("The trimmed MapLibre build has no ${name}: scripts/lib/maplibreUnusedModules.mjs")`;
@@ -37,8 +37,6 @@ const EMPTY_SHADERS = [
 
 /** Source file under maplibre-gl/src, and the module compiled in its place. */
 const STUBS = {
-  // MapLibre's own tile format. OpenFreeMap serves PBF.
-  "source/vector_tile_mlt.ts": absentClass("MLTVectorTile"),
   // Globe projection.
   "geo/projection/globe_projection.ts": absentClass("GlobeProjection"),
   "geo/projection/vertical_perspective_projection.ts": absentClass("VerticalPerspectiveProjection"),
