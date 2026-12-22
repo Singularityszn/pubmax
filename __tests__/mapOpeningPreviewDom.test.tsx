@@ -55,6 +55,7 @@ beforeEach(() => {
   delete document.documentElement.dataset.mapPreview;
   delete document.documentElement.dataset.mapPreviewDiscs;
   delete document.documentElement.dataset.faceHold;
+  delete document.documentElement.dataset.mapSearch;
   performance.clearMarks();
   delete (window as { __pubmaxOpeningFrame?: unknown }).__pubmaxOpeningFrame;
 });
@@ -90,6 +91,20 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     runThemeInit("/map");
     expect(localStorage.getItem("pubmax:map-opening-location:v1")).toBeNull();
     expect(document.documentElement.dataset.mapPreview).toBe("on");
+  });
+});
+
+describe("the early search gate in public/theme-init.js", () => {
+  it.each([
+    ["/map", "", undefined],
+    ["/map", "?q=Soho&utm_source=x", undefined],
+    ["/map", "?sel=venue-1", "off"],
+    ["/map", "?mode=build", "off"],
+    ["/map", "?q=Soho&log=1", "off"],
+    ["/near", "", "off"],
+  ])("on %s%s the mark is %s", (pathname, search, mark) => {
+    runThemeInit(pathname, search);
+    expect(document.documentElement.dataset.mapSearch).toBe(mark);
   });
 });
 
