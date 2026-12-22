@@ -31,6 +31,7 @@ const pubHref = (id: string) => `/pubs/${encodeURIComponent(id)}`;
 // drink word is left alone: a pint price is not a wine or cider price.
 const PRICE_WORDS = new Set(["beer", "beers", "cheap", "cheapest", "pint", "pints"]);
 const FILLER_WORDS = new Set(["a", "best", "for", "in", "london", "of", "pub", "pubs", "the"]);
+const PUB_WORDS = new Set(["pub", "pubs"]);
 const NEAR_WORD = /\s+(?:in|near|around)$/;
 
 export type OpeningSearchAnswer = {
@@ -73,13 +74,19 @@ function areaNames(area: NightArea): string[] {
   return [area.name, ...area.aliases].map(normalizeSearchText);
 }
 
-/** "guinness soho" and "cheapest pint in brixton": a drink question about one London area. */
-function askedArea(text: string): { area: NightArea; rest: string } | null {
-  for (const area of getNightAreasForCity("london")) {
-    const name = areaNames(area).find((label) => text.endsWith(` ${label}`));
-    if (name) return { area, rest: text.slice(0, -name.length).trim().replace(NEAR_WORD, "") };
-  }
-  return null;
+/** "guinness soho", "cheapest pint in brixton" and "soho under £5": a drink question about one London area. */
+function askedArea(text: string, capped: boolean): { area: NightArea; rest: string } | null {
+  const [found] = getNightAreasForCity("london")
+    .flatMap((area) => areaNames(area).map((name) => ({ area, name })))
+    .filter(({ name }) => text.endsWith(` ${name}`) || (capped && text === name))
+    .sort((left, right) => right.name.length - left.name.length);
+  return found ? { area: found.area, rest: text.slice(0, -found.name.length).trim().replace(NEAR_WORD, "") } : null;
+}
+
+/** "best guinness in london" names a beer. London Pride keeps its first word. */
+function askedBeer(question: string) {
+  const beer = readMapSearchView(question).beer;
+  return beer ?? readMapSearchView(question.split(" ").filter((word) => !FILLER_WORDS.has(word)).join(" ")).beer;
 }
 
 function asksForPints(text: string, capped: boolean): boolean {
@@ -123,9 +130,9 @@ export async function openingLinkedPub(id: string): Promise<OpeningSearchAnswer>
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
   const { text, underGbp: cap } = readMapSearchView(query);
-  const near = askedArea(text);
+  const near = askedArea(text, cap !== null);
   const question = near?.rest ?? text;
-  const { beer } = readMapSearchView(question);
+  const beer = askedBeer(question);
   if (beer || asksForPints(question, cap !== null)) {
     const [index, pins, listed] = await Promise.all([
       loadOpeningIndex(),
@@ -150,7 +157,8 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   const [index, pins] = await Promise.all([loadOpeningIndex(), readPintPrices().catch(() => null)]);
   const partial = pins ? {} : { partial: true as const };
   // "pubs in soho" asks for the area itself.
-  const named = near && question.split(" ").every((word) => FILLER_WORDS.has(word)) ? near.area.name : query;
+  const words = question.split(" ");
+  const named = near && words.some((word) => PUB_WORDS.has(word)) && words.every((word) => FILLER_WORDS.has(word)) ? near.area.name : query;
   const places = cityRows(named);
   const towns = places.length > 0 ? [] : townRows(query);
   const matches = searchMapSearchIndex(index, named, LIMIT - places.length - towns.length, { preferPints: true });
