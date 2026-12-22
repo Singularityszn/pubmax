@@ -15,7 +15,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
-import { heldMapRoute, leaveMapRoute, MAP_ROUTE_ENTRY, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { leaveMapRoute, MAP_ROUTE_ENTRY, mapDoorWithRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { toggleThemeChoice } from "@/lib/useThemeChoice";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
@@ -100,9 +100,7 @@ export default function CommandPalette({
     (command: Command) => {
       const ctx: CommandContext = {
         navigate: (door) => {
-          // These two doors need no other route, so they keep the one the reader made, on its own city's map.
-          const route = heldMapRoute();
-          const href = route && door === "/map?log=1" ? `${route}&log=1` : route && door === "/map" ? route : door;
+          const href = mapDoorWithRoute(door);
           // Planner arrival is read at mount, including when the map is open.
           if (href === "/map?mode=build&plan=1" && window.location.pathname.startsWith("/map")) {
             leaveMapRoute({ name: "A new crawl", go: () => window.location.assign(href) });
@@ -113,7 +111,7 @@ export default function CommandPalette({
           // fix. Native history publishes the query to useSearchParams without
           // making a route request that can replace the map's document.
           if (door === "/map?log=1" && window.location.pathname === href.split("?")[0]) {
-            window.history.pushState(route ? { [MAP_ROUTE_ENTRY]: true } : null, "", href);
+            window.history.pushState(href !== door ? { [MAP_ROUTE_ENTRY]: true } : null, "", href);
             return;
           }
           // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference

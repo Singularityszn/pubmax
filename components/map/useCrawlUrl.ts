@@ -11,7 +11,7 @@ import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
-import { holdMapRoute, MAP_ROUTE_ENTRY } from "@/lib/mapRouteDoor";
+import { closeHeldMapRoute, holdMapRoute, MAP_ROUTE_ENTRY } from "@/lib/mapRouteDoor";
 
 // (a) seedCrawlState reads the URL once on mount for a lazy useState initializer;
 // (b) useCrawlUrlSync writes crawl state back to the URL via history.replaceState,
@@ -115,18 +115,16 @@ export function crawlUrlWriteAllowed(
 // or replaces an entry through the router, which never carries it, so an
 // address on a stamped entry is the map's own write, however late the router
 // hands it back.
-const CRAWL_URL_OWNER = MAP_ROUTE_ENTRY;
-
 /** Did this map's URL sync write the history entry that holds `historyState`? */
 export function ownsCrawlUrlEntry(historyState: unknown): boolean {
   return typeof historyState === "object" && historyState !== null
-    && CRAWL_URL_OWNER in historyState && historyState[CRAWL_URL_OWNER] === true;
+    && MAP_ROUTE_ENTRY in historyState && historyState[MAP_ROUTE_ENTRY] === true;
 }
 
 function ownedHistoryState(historyState: unknown): object {
   return {
     ...(typeof historyState === "object" && historyState !== null ? historyState : {}),
-    [CRAWL_URL_OWNER]: true,
+    [MAP_ROUTE_ENTRY]: true,
   };
 }
 
@@ -207,12 +205,10 @@ export function useCrawlUrlSync(
 
   useEffect(() => {
     // An open pub, a story and a featured crawl are not part of a route the reader made.
-    const href = state.builtIds.length && !state.crawlId
-      ? `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "", bandId: "" })}` : null;
-    holdMapRoute(href);
-    // Held again as the map goes, because the sign-in may have answered since.
-    return () => holdMapRoute(href);
+    holdMapRoute(state.builtIds.length && !state.crawlId
+      ? `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "", bandId: "" })}` : null);
   }, [state]);
+  useEffect(() => closeHeldMapRoute, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
