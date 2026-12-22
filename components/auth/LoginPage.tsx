@@ -731,6 +731,7 @@ export default function LoginPage({
       )}
     />
   );
+  const [above, below] = providersFirst ? [providers, null] : [null, providers];
 
   return (
     <main id="main" className="loginPage">
@@ -780,7 +781,7 @@ export default function LoginPage({
             <LoginAskShown from={from} adding={adding} />
             <DoorSwitch intent={intent} onChoose={chooseDoor} />
             <div className="authOptions">
-              {providersFirst ? providers : null}
+              {above}
               {configured ? (
                 <>
                   <MagicLinkForm
@@ -807,7 +808,7 @@ export default function LoginPage({
                   ) : null}
                 </>
               ) : null}
-              {providersFirst ? null : providers}
+              {below}
             </div>
             {error ? (
               <p className="authError loginPageError" role="alert">
