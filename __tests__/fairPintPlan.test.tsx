@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { MAP_ROUTE_DOOR_EVENT, type MapRouteDoor } from "@/lib/mapRouteDoor";
 import { useFairPintPlan, warmFairPintTime } from "@/components/map/fairpint/useFairPintPlan";
 import FairPintResultFallback from "@/components/map/fairpint/FairPintResultFallback";
 import type { FairPintGenerated } from "@/lib/fairPint";
@@ -50,6 +51,27 @@ it("keeps the last route but rejects a cleared first-pint time", async () => {
   act(() => root.unmount());
 });
 
+it("keeps the start time with the route when the reader keeps their route", async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json(generated("first")));
+  vi.stubGlobal("fetch", fetcher);
+  let hook: ReturnType<typeof useFairPintPlan>;
+  function Host() { hook = useFairPintPlan("london", "camden", () => {}); return null; }
+  const root = createRoot(document.createElement("div")); act(() => root.render(createElement(Host)));
+  await act(async () => { await hook.draw(550); });
+  const { start } = hook!;
+  let door: MapRouteDoor | undefined;
+  const ask = (event: Event) => { event.preventDefault(); door = (event as CustomEvent<MapRouteDoor>).detail; };
+  window.addEventListener(MAP_ROUTE_DOOR_EVENT, ask, { once: true });
+  const later = new Date(new Date(`${start}:00Z`).getTime() + 3600000).toISOString().slice(0, 16);
+  await act(async () => { hook.editStart(later); await hook.changeStart(later); });
+  expect(hook!.start).toBe(start);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await act(async () => door!.go());
+  expect(hook!.start).toBe(later);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  act(() => root.unmount());
+});
+
 it("honours Retry-After for time edits and draws, then validates the latest selected time", async () => {
   await warmFairPintTime();
   vi.useFakeTimers();
@@ -71,6 +93,7 @@ it("honours Retry-After for time edits and draws, then validates the latest sele
     expect(hook!.state.error).toBe("Too many plans just now. Try again in a minute.");
     act(() => hook!.editStart("2026-11-18T19:00"));
     await act(async () => { await hook.changeStart("2026-11-18T19:00"); });
+    expect(hook!.state.error).toBe("Too many plans just now. Try again in a minute.");
     await act(async () => { await hook.draw(600); });
     act(() => hook!.back());
     await act(async () => { await hook.draw(600); });
