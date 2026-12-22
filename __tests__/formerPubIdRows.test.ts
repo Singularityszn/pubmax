@@ -51,20 +51,28 @@ describe("a ranked list with a pub under two ids", () => {
     await stored.place(me, PUB, "not_for_me", null, null);
     await list.place(me, "new", "fine", null, null);
     expect((await list.read(me)).find((row) => row.venueId === PUB)?.band).toBe("not_for_me");
-    expect(ids(await stored.read(me)).sort()).toEqual(["a", "b", "c", "new", PUB].sort());
+    expect(ids(await stored.read(me)).sort()).toEqual(["a", "b", "c", "new", PUB, OLD].sort());
   });
 
   it("places a pub where the hidden row stood, and moves the pub itself", async () => {
-    const { list } = await ranked();
+    const { stored, list } = await ranked();
     await list.place(me, "new", "loved", "a", "b");
     await list.place(me, PUB, "loved", "c", null);
     expect(ids(await list.read(me))).toEqual(["a", "new", "b", "c", PUB]);
+    await stored.place(me, "c", "fine", null, null);
+    await stored.place(me, OLD, "fine", "c", null);
+    await stored.place(me, PUB, "loved", "b", null);
+    await list.place(me, "last", "fine", "c", null);
+    await list.place(me, "first", "loved", null, "a");
+    expect(ids(await list.read(me))).toEqual(["first", "a", "new", "b", PUB, "c", "last"]);
+    expect(ids(await list.readStored(me))).toContain(OLD);
   });
 
   it("keeps the pub in its place when its move is refused", async () => {
     const { list } = await ranked();
     await expect(list.place(me, PUB, "loved", "a", "c")).rejects.toThrow(/changed/);
     expect(ids(await list.read(me))).toEqual(["a", "b", PUB, "c"]);
+    expect(ids(await list.readStored(me))).toContain(OLD);
   });
 
   it("removes both rows at once", async () => {
