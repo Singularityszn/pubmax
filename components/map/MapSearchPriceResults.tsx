@@ -45,17 +45,21 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
  * search shows, each with its price. The evidence that qualifies a row stays
  * internal: the row never names a source or a date. A cap is strict.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, underGbp, banded, onSelectVenue }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
+  /** "Guinness": the one beer the search names. */
+  beerLabel?: string;
+  loading?: boolean;
   underGbp: number | null;
   /** The pint lane paints price bands. A drink lens does not. */
   banded: boolean;
   onSelectVenue: (id: string) => void;
 }) {
-  const drink = laneLabel.toLowerCase();
-  const head = underGbp === null ? `Cheapest ${drink}` : `${laneLabel} under ${pintPriceCapFigure(underGbp)}`;
+  const label = beerLabel ?? laneLabel;
+  const drink = beerLabel ?? laneLabel.toLowerCase();
+  const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
   return (
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
@@ -63,7 +67,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, underGbp, bande
       </p>
       {rows.length === 0 ? (
         <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">
-          No {drink} logged under {pintPriceCapFigure(underGbp ?? 0)} yet.
+          {loading ? "Checking prices…" : `No ${drink} logged under ${pintPriceCapFigure(underGbp ?? 0)} yet.`}
         </p>
       ) : (
         rows.map(({ venue, evidence }) => (

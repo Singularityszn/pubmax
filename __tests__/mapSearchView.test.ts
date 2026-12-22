@@ -12,11 +12,18 @@ import type { Venue } from "@/lib/venues";
 
 describe("readMapSearchView", () => {
   it("borrows the drink a drink word names and keeps nothing to match a name on", () => {
-    expect(readMapSearchView("Guinness")).toEqual({ text: "guinness", nameText: "", drink: "beer", underGbp: null });
+    expect(readMapSearchView("Guinness")).toMatchObject({ text: "guinness", nameText: "", drink: "beer", underGbp: null });
     expect(readMapSearchView("a glass of wine")).toMatchObject({ nameText: "", drink: "wine" });
     for (const word of ["stout", "ale", "bitter", "ipa", "cider", "lager"]) {
       expect(readMapSearchView(word).drink).toBe("beer");
     }
+  });
+
+  it("knows the one beer a query names, and never takes a place or a pub for one", () => {
+    const beer = (query: string) => readMapSearchView(query).beer?.id ?? null;
+    expect(["Guinness", "a pint of guinness", "peroni under £6", "Neck Oil"].map(beer)).toEqual(["guinness", "guinness", "peroni", "neck-oil"]);
+    expect(["camden", "guinness soho", "stout", "the harp"].map(beer)).toEqual([null, null, null, null]);
+    expect(readMapSearchView("neck oil")).toMatchObject({ nameText: "", drink: "beer" });
   });
 
   it("reads under £N as a cap and takes it out of the name text", () => {
@@ -48,6 +55,7 @@ describe("searchMovesCamera", () => {
 describe("withoutSearchDrinkWords", () => {
   it("drops the drink words and keeps the rest of the query as typed", () => {
     expect(withoutSearchDrinkWords("Guinness under £5")).toBe("under £5");
+    expect(withoutSearchDrinkWords("Neck Oil under £7")).toBe("under £7");
     expect(withoutSearchDrinkWords("wine Soho")).toBe("Soho");
     expect(withoutSearchDrinkWords("The Harp")).toBe("The Harp");
   });
@@ -81,6 +89,11 @@ describe("mapSearchAnswer priceRows", () => {
   it("lists the cheapest priced pubs for a drink word with no cap", () => {
     const rows = mapSearchAnswer(pubs, answerMode("guinness"), prices, 3).priceRows;
     expect(rows?.map((row) => row.venue.id)).toEqual(["cheap", "four", "five"]);
+  });
+
+  it("lights only the pubs with a price for the beer named, and dims none when no pub has one", () => {
+    expect([...(mapSearchAnswer(pubs, answerMode("guinness"), priced({ four: 4.9 })).matchIds ?? [])]).toEqual(["four"]);
+    expect(mapSearchAnswer(pubs, answerMode("guinness"), priced({})).matchIds?.size).toBe(pubs.length);
   });
 
   it("answers nothing for a name search or a drink nobody has priced", () => {

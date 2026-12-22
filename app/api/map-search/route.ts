@@ -9,6 +9,7 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
+import { listedBeerPrices } from "@/lib/listedBeerPrices.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
@@ -39,6 +40,13 @@ export async function GET(request: Request): Promise<Response> {
     if (url.searchParams.get("opening") === "1") {
       const preferPints = url.searchParams.get("pints") === "1";
       return Response.json({ results: await searchOpeningMap(q, preferPints) }, {
+        headers: { "cache-control": CACHE_CONTROL },
+      });
+    }
+
+    const beerId = url.searchParams.get("beer");
+    if (beerId) {
+      return Response.json({ prices: await listedBeerPrices(beerId) }, {
         headers: { "cache-control": CACHE_CONTROL },
       });
     }
