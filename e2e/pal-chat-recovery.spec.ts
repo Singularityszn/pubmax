@@ -73,5 +73,5 @@ test("a session the server refuses offers sign-in again, not a provider retry", 
     const destination = new URL(url.searchParams.get("from")!, url.origin);
     return url.pathname === "/login" && destination.pathname === "/pal/chat" && destination.searchParams.get("draft") === "Quiet pubs in Soho";
   });
-  await expect(page.getByRole("heading", { name: "Sign in or create your account", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to ask Pal", exact: true })).toBeVisible();
 });

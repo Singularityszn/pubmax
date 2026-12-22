@@ -224,7 +224,7 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     page.getByRole("link", { name: "More ways to sign in", exact: true }),
     "More ways to sign in",
-    page.getByRole("heading", { name: "Sign in or create your account", exact: true }),
+    page.getByRole("heading", { name: "Sign in to keep your prices", level: 1, exact: true }),
   );
   await expect(page).toHaveURL(/\/login\?/);
   await expect(page.getByRole("button", { name: "Sign in with handle and password", exact: true })).toBeEnabled();

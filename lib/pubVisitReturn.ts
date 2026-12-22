@@ -1,6 +1,6 @@
 import { PUB_SAVE_KEY, readPubSave, safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import type { Route } from "next";
-import { markDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
+import type { DoorMarkerStorage } from "@/lib/doorMarker";
 
 export const PUB_VISIT_DOOR_PREFIX = "pubmax:visit-door:v1:";
 const TTL = 30 * 60_000;
@@ -10,7 +10,7 @@ export function safePubVisitReturnTo(raw: string | null | undefined): Route | nu
   return raw && RETURN.test(raw) ? raw as Route : null;
 }
 
-type Visit = { at: number; attempt?: string; owner?: string };
+type Visit = { at: number; name?: string; attempt?: string; owner?: string };
 
 function read(storage: DoorMarkerStorage | null, path: string): Visit | null {
   if (!storage || !safePubVisitReturnTo(path)) return null;
@@ -41,12 +41,20 @@ function pendingChoice(storage: DoorMarkerStorage, next: string | null | undefin
 }
 
 /** A guest tap is pending until its own login succeeds. Sign-up may take a handle detour. */
-export function preparePubVisit(storage: DoorMarkerStorage | null, venueId: string, userId?: string): Route | null {
+export function preparePubVisit(storage: DoorMarkerStorage | null, venueId: string, userId?: string, name?: string): Route | null {
   const next = safePubVisitReturnTo(`/pubs/${venueId}?wantToVisit=${globalThis.crypto?.randomUUID?.()}`);
   if (!next) return null;
-  markDoorTaken(storage, PUB_VISIT_DOOR_PREFIX + next, Date.now());
+  try {
+    storage?.setItem(PUB_VISIT_DOOR_PREFIX + next, JSON.stringify({ at: Date.now(), name } satisfies Visit));
+  } catch { /* Without the marker, the read below refuses the visit. */ }
   if (userId) confirmPubVisit(storage, next, userId);
   return read(storage, next) ? next : null;
+}
+
+/** The pub a guest tapped on this device, for the sign-in heading. */
+export function guestPubVisitName(storage: DoorMarkerStorage | null, path: string): string | null {
+  const visit = read(storage, path);
+  return visit && !visit.owner && typeof visit.name === "string" ? visit.name || null : null;
 }
 
 export function bindPubVisitAttempt(storage: DoorMarkerStorage, next: string, attempt: string) {

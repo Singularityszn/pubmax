@@ -23,7 +23,7 @@ describe("login page framing", () => {
         sessionKnown: false,
         adding: false,
         signedIn: false,
-        saveVenueName: "The Lamb",
+        pubName: "The Lamb",
         returning: false,
         intent: "signin",
         door: SIGNIN_DOOR,

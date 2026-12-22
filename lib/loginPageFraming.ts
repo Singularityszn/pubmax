@@ -9,6 +9,7 @@ import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHistory";
 import { PLAN_ACTION_RETURN_PARAM } from "@/lib/planSignIn";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
+import { signInReason } from "@/lib/signInReason";
 
 /** Planner pages that only an account can use. A guest sent back there meets the same sign-in ask. */
 const ACCOUNT_ONLY_PLAN_PARAMS = ["shortlist", "meeting"];
@@ -52,6 +53,11 @@ export function guestBrowseHref(from: string | null): Route {
  */
 
 export const LOGIN_FIRST_TIME_TITLE = "Sign in or create your account";
+
+/** The browser tab's title for each door. */
+export function loginPageTitle(intent: ArrivalIntent): string {
+  return intent === "signup" ? "Create an account" : "Sign in";
+}
 
 const LOGIN_SIGNED_IN_TITLE = "You are signed in";
 const LOGIN_SIGNED_IN_LEAD =
@@ -173,7 +179,7 @@ export function loginPageHeadCopy({
   signedIn,
   returning,
   intent,
-  saveVenueName,
+  pubName = null,
   door,
 }: {
   from?: string | null;
@@ -182,7 +188,8 @@ export function loginPageHeadCopy({
   signedIn: boolean;
   returning: boolean;
   intent: ArrivalIntent;
-  saveVenueName?: string | null;
+  /** The pub that this device recorded at the tap. */
+  pubName?: string | null;
   door: { title: string; lead?: string };
 }): { title: string; lead?: string } {
   if (adding) {
@@ -194,19 +201,12 @@ export function loginPageHeadCopy({
   if (!sessionKnown) {
     return { title: LOGIN_FIRST_TIME_TITLE };
   }
-  if (safePubVisitReturnTo(from) && !returning) {
-    return {
-      title: "Save this pub for later",
-      lead: "Sign in or create a free account to add it to your public Want to Visit list.",
-    };
+  const reason = signInReason(from ?? null, pubName);
+  if (returning && !(reason.ask === "save" && pubName)) return door;
+  if (reason.ask === "general") return intent === "signup" ? door : { title: LOGIN_FIRST_TIME_TITLE };
+  if (intent === "signup" && reason.ask === "save") {
+    return { title: door.title, lead: `We’ll add ${pubName || "this pub"} to your list once you pick a handle.` };
   }
-  if (saveVenueName) {
-    return intent === "signup"
-      ? { title: door.title, lead: `We’ll add ${saveVenueName} to your list once you pick a handle.` }
-      : { title: `Save ${saveVenueName}`, lead: "Sign in or join free to keep this place on your profile." };
-  }
-  if (returning || intent === "signup") {
-    return door;
-  }
-  return { title: LOGIN_FIRST_TIME_TITLE };
+  if (intent === "signup" && reason.ask !== "visit") return { title: door.title, lead: reason.lead };
+  return { title: reason.title, lead: reason.lead };
 }

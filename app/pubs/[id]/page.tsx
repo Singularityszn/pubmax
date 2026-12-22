@@ -263,7 +263,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
-              <PubVisitProvider venueId={pub.id}>
+              <PubVisitProvider venueId={pub.id} venueName={pub.name}>
                 <PubPageActions key={pub.id} pub={{
                   id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
                 }} shownPriceGbp={observedPint(shown, priceGbp)} />
@@ -510,7 +510,7 @@ async function renderPub(venue: Venue) {
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
 
   return (
-    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
+    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null} venueName={venue.name}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
       <PubMapClickScript />

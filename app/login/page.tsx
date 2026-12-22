@@ -11,21 +11,27 @@ import {
 } from "@/lib/arrivalWelcome";
 import { AUTH_CALLBACK_MARKER } from "@/lib/authRedirect";
 import { authResumeCookieFromHeader } from "@/lib/authSessionResume";
-import { loginPageHasSessionHint } from "@/lib/loginPageFraming";
-
-export const metadata: Metadata = {
-  title: "Sign in",
-  description:
-    "Sign in to PUBMAXX with email or a social account. Save prices, claim a handle, keep your nights.",
-  robots: { index: false, follow: false },
-  alternates: { canonical: "/login" },
-};
+import { loginPageHasSessionHint, loginPageTitle } from "@/lib/loginPageFraming";
 
 type RouteSearchParams = Record<string, string | string[] | undefined>;
 
 function first(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null;
   return value ?? null;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<RouteSearchParams>;
+}): Promise<Metadata> {
+  return {
+    title: loginPageTitle(parseArrivalIntent(first((await searchParams)[ARRIVAL_INTENT_PARAM]))),
+    description:
+      "Sign in to PUBMAXX with email or a social account. Save prices, claim a handle, keep your nights.",
+    robots: { index: false, follow: false },
+    alternates: { canonical: "/login" },
+  };
 }
 
 /**

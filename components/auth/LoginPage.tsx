@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from "react";
-import { LoginPageFooter, useLoginHead } from "./LoginPageFraming";
+import { LoginAskShown, LoginPageFooter, ProviderSlot, useLoginHead } from "./LoginPageFraming";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
@@ -49,6 +49,7 @@ import { addLinkAwareDestination } from "@/lib/addLink";
 import {
   loginPageGate,
   loginPageHasSessionHint,
+  loginPageTitle,
 } from "@/lib/loginPageFraming";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
@@ -61,7 +62,8 @@ const DOORS: Record<
   {
     tab: string;
     title: string;
-    emailLabel: string;
+    lead?: string;
+    emailLabel?: string;
     emailCta: string;
     legalLead: string;
   }
@@ -76,7 +78,7 @@ const DOORS: Record<
   signup: {
     tab: "New here",
     title: "Make an account",
-    emailLabel: "Create your account with email",
+    lead: "Keep pubs, plan with your mates, log prices and earn points.",
     emailCta: "Email me a sign-up link",
     legalLead: "By creating an account you agree to the",
   },
@@ -553,6 +555,7 @@ export default function LoginPage({
     const url = new URL(window.location.href);
     url.searchParams.set(ARRIVAL_INTENT_PARAM, next);
     window.history.replaceState(window.history.state, "", url.toString());
+    document.title = document.title.replace(/^[^|]+(?= \|)/, loginPageTitle(next));
   }, []);
 
   /**
@@ -707,6 +710,24 @@ export default function LoginPage({
     return <SignInUnavailable signedIn={Boolean(user)} from={from} />;
   }
 
+  const providersFirst = intent === "signup";
+  const providers = (
+    <ProviderSlot
+      resolved={socialProvidersResolved}
+      first={providersFirst}
+      buttons={(
+        <SocialSignInButtons
+          availability={socialProviders}
+          disabled={busy !== null}
+          onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
+          onApple={() => onProviderSignIn("apple", signInWithApple)}
+          onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
+          fullLabels
+        />
+      )}
+    />
+  );
+
   return (
     <main id="main" className="loginPage">
       <div className="loginPageInner">
@@ -752,8 +773,10 @@ export default function LoginPage({
         {showForm ? (
           <section ref={formRegion} className="loginPageForm" aria-label="Sign-in options">
             <PlanLoginShown from={from} />
+            <LoginAskShown from={from} adding={adding} />
             <DoorSwitch intent={intent} onChoose={chooseDoor} />
             <div className="authOptions">
+              {providersFirst ? providers : null}
               {configured ? (
                 <>
                   <MagicLinkForm
@@ -780,27 +803,7 @@ export default function LoginPage({
                   ) : null}
                 </>
               ) : null}
-              {/* Below the email door, so providers arriving after the read
-                  (or never arriving) cannot move the field the reader is in. */}
-              {!socialProvidersResolved ? (
-                <div className="authProviders" aria-hidden="true">
-                  <span className="authSignIn loginPageSkeletonProvider">
-                    <span className="authProviderMark" />
-                  </span>
-                  <span className="authSignIn loginPageSkeletonProvider">
-                    <span className="authProviderMark" />
-                  </span>
-                </div>
-              ) : configured || clerkSessionAvailable ? (
-                <SocialSignInButtons
-                  availability={socialProviders}
-                  disabled={busy !== null}
-                  onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
-                  onApple={() => onProviderSignIn("apple", signInWithApple)}
-                  onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
-                  fullLabels
-                />
-              ) : null}
+              {providersFirst ? null : providers}
             </div>
             {error ? (
               <p className="authError loginPageError" role="alert">

@@ -60,7 +60,7 @@ export default function RankThisPub(props: Props) {
   const generation = useLiveAccountGeneration();
   if (signedOut) {
     return (
-      <Link className="pubPage__action" prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(props.returnTo)}`}>
+      <Link className="pubPage__action" prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(`${props.returnTo}#rank`)}`}>
         Sign in to rank it
       </Link>
     );
