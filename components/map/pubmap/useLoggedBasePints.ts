@@ -9,6 +9,8 @@ import { isUkBaseId } from "@/lib/ukBasePubs";
 import type { VenueSignal } from "@/lib/venueSignal";
 
 const RETRY_AFTER_MS = 2_000;
+/** The pins already stand at their listed prices, so the second read may wait for a slow store. */
+const RETRY_WAIT_MS = 20_000;
 
 /**
  * The pubs of the UK layer where a drinker's logged pint is the price. The map asks the server once, when the priced
@@ -22,13 +24,13 @@ export function useLoggedBasePints(enabled: boolean, signals: ReadonlyMap<string
     if (!unanswered) return;
     let current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = async (again: boolean) => {
-      const results = await fetchLoggedPints();
+    const read = async (waitMs?: number) => {
+      const results = await fetchLoggedPints(waitMs);
       if (!current) return;
       if (results) setAnswer(results.filter((pint) => isUkBaseId(pint.venueId)));
-      else if (again) timer = setTimeout(() => void read(false), RETRY_AFTER_MS);
+      else if (waitMs === undefined) timer = setTimeout(() => void read(RETRY_WAIT_MS), RETRY_AFTER_MS);
     };
-    void read(true);
+    void read();
     return () => {
       current = false;
       clearTimeout(timer);
