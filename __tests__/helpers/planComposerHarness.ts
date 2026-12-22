@@ -1,4 +1,5 @@
 import { act } from "react";
+import { expect, vi } from "vitest";
 
 export function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") return input;
@@ -14,6 +15,13 @@ export function prerequisite<T>(value: T | null | undefined, what: string): T {
 export async function openPlanSuggestions(root: ParentNode = document): Promise<void> {
   const button = root.querySelector<HTMLButtonElement>("details.planMore > button");
   if (button) await act(async () => button.click());
+}
+
+/** The wizard is its own chunk, so its button can arrive after the composer. */
+export async function openPlanWizard(): Promise<void> {
+  const button = () => document.querySelector<HTMLButtonElement>(".planIntake__tune");
+  await vi.waitFor(() => expect(button()).not.toBeNull());
+  await act(async () => button()!.click());
 }
 
 export async function settlePlanComposer(): Promise<void> {
