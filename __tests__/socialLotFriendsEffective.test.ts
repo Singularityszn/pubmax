@@ -57,6 +57,11 @@ beforeAll(async () => {
     for (let index = 0; index < 600; index += 1) {
       const at = new Date(Date.UTC(2026, 10, 1, 0, index)).toISOString();
       sql += scored("stranger", 5, at, { visibility: "public" }) + scored("busy", 4, at);
+      // Linux takes at most 128 KiB in one argument of psql.
+      if (index % 50 === 49) {
+        run(sql);
+        sql = "";
+      }
     }
     sql += scored("stranger", 5, "2026-10-01T10:00:00Z", { visibility: "public", venue: "lot-stranger-pub" });
     run(sql);
