@@ -8,6 +8,7 @@ import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
 import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import SiteNav from "@/components/nav/SiteNav";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { loadPlanAreaPricedCounts } from "@/lib/planAreaPricedCounts.server";
 import { loadPlanAreaTimeFits } from "@/lib/planAreaHours.server";
 import { nightAreasByCity } from "@/lib/nightAreas";
 import { getCity } from "@/lib/cities";
@@ -98,7 +99,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NewPlanPage() {
-  const [starter, areaTimeFits] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits()]);
+  const [starter, areaTimeFits, areaPricedCounts] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits(), loadPlanAreaPricedCounts()]);
   return (
     <main id="main" className="planPage planPage--composer">
       {/* Standard site navigation: /plan is a shared-link surface and must
@@ -113,6 +114,7 @@ export default async function NewPlanPage() {
           <PlanComposerEntry
             starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
             areaTimeFits={areaTimeFits}
+            areaPricedCounts={areaPricedCounts}
             more={<><PubListImport /><PlanPubComparison /></>}
           />
         </PlanPubReturn>

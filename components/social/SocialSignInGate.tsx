@@ -3,24 +3,28 @@ import Link from "next/link";
 import Screen from "@/components/ui/screen";
 
 import PubStreetArt from "./PubStreetArt";
+import SocialDoorPreview, { SocialDoorPoints } from "./SocialDoorPreview";
 import "./socialSignInGate.css";
 
 /** Social for a signed-out reader: what is behind the door, then one way in. */
 export default function SocialSignInGate({ signInHref, inbox = false }: { signInHref: Route; inbox?: boolean }) {
   return (
-    <main className="socialGate" id="main">
+    <main className={inbox ? "socialGate" : "socialGate socialGate--preview"} id="main">
       <div className="socialGateArt">
         <PubStreetArt />
       </div>
       <Screen
         as="div"
+        className="socialGateHead"
         title={inbox ? "Messages" : "Your mates, their pints"}
         titleId="social-gate-title"
         lede={inbox ? "Sign in to read and send messages." : undefined}
+        answer={inbox ? undefined : <SocialDoorPreview />}
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
         primaryShape="pill"
         secondary={<Link prefetch={false} href="/map">Explore</Link>}
       />
+      {inbox ? null : <SocialDoorPoints />}
     </main>
   );
 }

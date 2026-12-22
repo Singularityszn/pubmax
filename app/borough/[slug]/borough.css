@@ -283,7 +283,7 @@
 }
 
 .boroughPhoto {
-  margin: var(--space-3) 0 var(--space-5);
+  margin: var(--space-6) 0 0;
 }
 
 .boroughPhoto .placePhoto__frame {

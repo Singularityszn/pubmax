@@ -12,10 +12,8 @@ import { metadataSiteName } from "@/lib/brandNaming";
 import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/challenges";
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
-import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
-import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
+import { loadGuideLinks } from "@/lib/guideLinks.server";
 import { cityLandingRoute } from "@/lib/cityPintLanding";
-import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import { openWalks } from "@/lib/openWalks";
@@ -74,12 +72,10 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks, swaps, regions, trails, nights, cityPages] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints(), signTrails(), getNights(),
-    loadCityPages().catch(() => null),
-  ]);
   const now = new Date();
-  const firstDay = regionalWindowFirstDay(now.getTime(), REGIONAL_PRICE_WINDOW_DAYS);
+  const [pubs, { drinks, regions }, swaps, trails, nights] = await Promise.all([
+    loadHistoricPubs(), loadGuideLinks(now.getTime()), pubSwaps(), signTrails(), getNights(),
+  ]);
   const pick = pickPubOfTheWeek(pubs, now);
   const monthly = challengeOfTheMonthAt(now);
   const challenges = [...CHALLENGE_IDS].sort((a, b) => Number(b === monthly) - Number(a === monthly));
@@ -259,18 +255,18 @@ export default async function GuidesPage() {
                 </div>
               </details>
             ) : null}
-            {regions?.length ? (
+            {regions.length > 0 ? (
               <details id="regional-pubs">
                 <summary>Find pint prices outside London</summary>
                 <p>Start with a few pubs in and around each city. Each pub shows when we saw the price.</p>
-                {regions.map(({ city, displayName, pubs }) => (
+                {regions.map(({ city, displayName, hasPage, pubs }) => (
                   <div key={city} className="guidesMore">
                     <strong>{displayName}</strong>
                     <div className="guidesLinks">
-                      {cityPages?.has(city) ? (
+                      {hasPage ? (
                         <Link<string> prefetch={false} href={cityLandingRoute(city)}>Cheapest pints in {displayName}</Link>
                       ) : null}
-                      {(cityPages?.has(city) === false ? pubs : pubs.filter((pub) => pub.observedOn >= firstDay).slice(0, 3)).map(({ id, name }) => (
+                      {pubs.map(({ id, name }) => (
                         <Link key={id} prefetch={false} href={`/pubs/${encodeURIComponent(id)}`}>{name}</Link>
                       ))}
                     </div>

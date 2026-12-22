@@ -64,6 +64,7 @@ import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState }
 import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
+import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
 import { moveItem } from "@/lib/planStopReorder";
 import { nearestNeighbourOrder, routeWalkMinutes } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
@@ -2026,6 +2027,7 @@ function PlanComposerForm({
   allowUrlPrefill,
   starter,
   areaTimeFits,
+  areaPricedCounts,
   earlyChoice,
   more,
   planCleared,
@@ -2048,6 +2050,7 @@ function PlanComposerForm({
   allowUrlPrefill: boolean;
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
+  areaPricedCounts?: PlanAreaPricedCounts;
   earlyChoice: boolean;
   more: ReactNode;
   planCleared: boolean;
@@ -4020,7 +4023,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea} measured={measured}
+          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {
@@ -4200,13 +4203,14 @@ function trackPlanLockEvents(
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.
 // eslint-disable-next-line complexity
-export default function PlanComposer({ starter = null, areaTimeFits = null, more = null }: {
+export default function PlanComposer({ starter = null, areaTimeFits = null, areaPricedCounts, more = null }: {
   /** The rarely used doors, shown behind the sheet's one More disclosure. */
   more?: ReactNode;
   /** The prerendered starter shown in suggestions (lib/planStarter.ts). */
   starter?: PlanEntryStarter | null;
   /** Which times each area's listed opening hours can meet, read with the page. */
   areaTimeFits?: PlanAreaTimeFits | null;
+  areaPricedCounts?: PlanAreaPricedCounts;
 }) {
   const { user, identityResolved, identityUnavailable } = useAuth();
   const [recoveryVersion, setRecoveryVersion] = useState(0);
@@ -4411,6 +4415,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
+      areaPricedCounts={areaPricedCounts}
       more={more} planCleared={planCleared}
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
