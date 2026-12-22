@@ -1,6 +1,6 @@
 /*
- * PUBMAXXING crawl offline pack: saves each stop of a crawl so it opens with no
- * signal.
+ * PUBMAXXING crawl offline pack: saves the page of a plan and each stop of its
+ * crawl, so they open with no signal.
  *
  * Loaded by public/sw.js via importScripts("/sw-crawl-pack.js?v=" + VERSION).
  * sw.js passes in its caches and answers offline requests from them, so this
@@ -17,7 +17,8 @@
  *    under the address the crawl uses. A pub that is gone (404) is named in the
  *    answer, because another try cannot save it.
  *  - Pages and files are fetched without cookies, so the HTML is the page a
- *    stranger gets and no account is in it.
+ *    stranger gets and no account is in it. The plan's page is its public
+ *    preview. The member's own copy is in the page's storage, never in here.
  */
 (function (scope) {
   "use strict";
@@ -40,6 +41,11 @@
     const ids = data.venueIds.filter((id) =>
       typeof id === "string" && /^[a-z0-9][a-z0-9-]{0,119}$/.test(id));
     return [...new Set(ids)].slice(0, MAX_PACK_STOPS);
+  }
+
+  // The one plan whose night this is, checked the same way.
+  function packPlanId(data) {
+    return typeof data?.planId === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.planId) ? data.planId : null;
   }
 
   // Every hashed build file the page names, in a tag or in its Flight payload,
@@ -133,17 +139,20 @@
       return kept;
     }
 
-    async function save(ids) {
+    async function save(ids, planId) {
       const pages = await deps.caches.open(deps.pageCache);
       const files = await deps.caches.open(deps.fileCache);
       const asked = ids.map((id) => href(`/pubs/${id}`));
       const outcomes = [];
+      const plan = planId ? href(`/plan/${planId}`) : null;
+      if (plan) await saveStop(pages, files, plan).catch(() => undefined);
       for (const url of asked) {
         // One stop failing must not cost the others.
         outcomes.push(await saveStop(pages, files, url).catch(() => undefined));
       }
-      const kept = await settle(pages, files, asked);
+      const kept = await settle(pages, files, plan ? [plan, ...asked] : asked);
       return {
+        planId, plan: kept.has(plan),
         saved: ids.filter((id, index) => kept.has(asked[index])),
         gone: ids.filter((id, index) => outcomes[index] === "gone"),
       };
@@ -156,7 +165,8 @@
       onMessage(event) {
         const venueIds = packVenueIds(event.data);
         if (venueIds.length === 0) return;
-        last = last.then(() => save(venueIds)).catch(() => ({ saved: [], gone: [] }))
+        const planId = packPlanId(event.data);
+        last = last.then(() => save(venueIds, planId)).catch(() => ({ planId, plan: false, saved: [], gone: [] }))
           .then((result) => { event.source?.postMessage({ type: PACK_RESULT, venueIds, ...result }); })
           .catch(() => undefined);
         event.waitUntil(last);

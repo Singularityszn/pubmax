@@ -84,6 +84,7 @@
   letter-spacing: 0.01em;
   color: var(--nc-coral);
 }
+.nightCrawl__saved,
 .nightCrawl__count {
   margin-top: 6px;
   font-family: var(--nc-data);
