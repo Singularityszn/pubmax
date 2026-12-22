@@ -93,6 +93,7 @@ it("honours Retry-After for time edits and draws, then validates the latest sele
     expect(hook!.state.error).toBe("Too many plans just now. Try again in a minute.");
     act(() => hook!.editStart("2026-11-18T19:00"));
     await act(async () => { await hook.changeStart("2026-11-18T19:00"); });
+    expect(hook!.state.error).toBe("Too many plans just now. Try again in a minute.");
     await act(async () => { await hook.draw(600); });
     act(() => hook!.back());
     await act(async () => { await hook.draw(600); });

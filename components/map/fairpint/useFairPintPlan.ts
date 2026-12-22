@@ -162,7 +162,7 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
     },
     changeStart: (value: string) => {
       const { last } = state;
-      if (!last) {
+      if (!last || Date.now() < state.retryAt) {
         setStart(value);
         return Promise.resolve();
       }

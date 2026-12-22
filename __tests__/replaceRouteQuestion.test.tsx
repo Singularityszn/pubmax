@@ -22,18 +22,20 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
-    const { replaceRoute, leaveMap, planLoaded, replaceRouteQuestion } = useReplaceRouteQuestion({
+    const { replaceRoute, leaveMap, loadPlan, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
       syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
     });
     const near = (ids: string[]) => replaceRoute("Pubs near me", ids, () => { onLoad(ids); setStops(ids); });
+    const planArrives = () => loadPlan(["p1", "p2"], () => setStops(["p1", "p2"]));
     return <>
       <button onClick={() => replaceRoute(crawl!.name, crawl!.venueIds, () => onLoad(crawl))}>Walk</button>
       <button onClick={() => near(["n1", "n2"])}>Near</button>
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
-      <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planLoaded(["p1", "p2"]); setStops(["p1", "p2"]); } })}>Plan</button>
+      <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planArrives(); } })}>Plan</button>
+      <button onClick={planArrives}>Plan arrives</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
       {replaceRouteQuestion}
     </>;
@@ -106,6 +108,10 @@ it("asks before a plan replaces a route the reader made, and not over its own un
   expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
   await answer(() => button("Keep my route")!.click());
   expect(onLoad).toHaveBeenCalledTimes(2);
+  // The stop was added while the plan was on its way.
+  await act(async () => button("Plan arrives")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
 });
 
 it("a stop added just before the question, or under it, stays in the address", async () => {
