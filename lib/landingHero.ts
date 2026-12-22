@@ -13,8 +13,8 @@ import { priceStandingFor, type PriceStanding } from "@/lib/priceTier";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServing";
 
-export const LANDING_PRIMARY_HREF = "/plan";
-export const LANDING_PRIMARY_LABEL = "Plan a night";
+export const LANDING_PRIMARY_HREF = "/map";
+export const LANDING_PRIMARY_LABEL = "Open the map";
 
 /**
  * The receipt door's one label, with or without a card behind it (UX audit
@@ -54,14 +54,14 @@ export type LandingQuietDoor = {
   href: Route;
   label: string;
   /** The `landing_cta_clicked` target this door reports. */
-  cta: "near";
+  cta: "near" | "plan";
   /** A class the door carries for its own width rule, where it has one. */
   className?: string;
 };
 
 /**
  * The static half of the quiet row. The Screen primitive caps that row at two
- * doors, the map door takes the first place, so this table holds one.
+ * doors, so this table holds two: nearby pints, then Plan.
  * `__tests__/landingFindMyPintHierarchy.test.ts` counts the rendered anchors
  * against it, so a door added or dropped in one place fails the other rather
  * than reading as a number somebody typed (#1503).
@@ -73,6 +73,7 @@ export const LANDING_QUIET_DOORS: readonly LandingQuietDoor[] = [
     cta: "near",
     className: "lpNearDoor",
   },
+  { href: "/plan", label: "Plan a night", cta: "plan" },
 ];
 
 export type AnswerPublisher = { label: string; url: string };

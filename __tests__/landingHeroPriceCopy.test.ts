@@ -25,8 +25,8 @@ describe("the landing hero leaves the pint choice to the visitor", () => {
   });
 
   it("keeps the Plan and map doors in the hero", () => {
-    expect(hero?.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/plan");
-    expect(hero?.querySelector('.screenSecondary a[href="/map"]')?.textContent).toBe("Open the map");
+    expect(hero?.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/map");
+    expect(hero?.querySelector('.screenSecondary a[href="/plan"]')?.textContent).toBe("Plan a night");
     expect(hero?.querySelector('.screenSecondary a[href="/near?locate=1"]')?.textContent)
       .toBe("Cheapest pints near me");
   });
@@ -36,6 +36,9 @@ describe("the landing hero leaves the pint choice to the visitor", () => {
     const rendered = new JSDOM(renderToStaticMarkup(
       createElement(LandingHero, { pourLanes: [beer], socialFriendsLaunchEnabled: true }),
     )).window.document;
+    const phone = rendered.querySelector(".lpHero")?.textContent;
+    expect(phone).toContain("Listed pint prices at 3 London pubs.");
+    expect(phone).not.toMatch(/£\d/);
     const answer = rendered.querySelector(".dpBudgetAnswer");
     expect(answer?.querySelector("strong")?.textContent).toBe("2 London pubs at £5.00 or less");
     expect(answer?.textContent).toContain("Latest listed pint price at each of 3 pubs checked in the past 12 months.");

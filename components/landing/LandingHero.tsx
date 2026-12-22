@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
@@ -11,7 +12,7 @@ import {
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
-import type { PourLane } from "@/lib/landingPourData";
+import { countPourPubs, type PourLane } from "@/lib/landingPourData";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 
 import DesktopPourHero from "./DesktopPourHero";
@@ -22,16 +23,21 @@ function trackLandingCta(target: LandingCtaTarget) {
 
 export default function LandingHero({
   pourLanes,
+  mapArt,
   socialFriendsLaunchEnabled,
 }: {
   pourLanes?: readonly PourLane[];
+  /** The drawn map, rendered on the server so its paths stay out of the bundle. */
+  mapArt?: ReactNode;
   socialFriendsLaunchEnabled: boolean;
 }) {
+  const pints = pourLanes?.find((lane) => lane.id === "beer");
+  const pricedPubs = pints ? countPourPubs(pints.priceHistogram, Infinity) : 0;
   const primary = (
     <Link<string>
       prefetch={false}
       href={LANDING_PRIMARY_HREF}
-      onClick={() => trackLandingCta("plan")}
+      onClick={() => trackLandingCta("map")}
     >
       {LANDING_PRIMARY_LABEL}
     </Link>
@@ -47,12 +53,29 @@ export default function LandingHero({
           className="lpHero"
           title="Find cheap pints in London pubs"
           titleId="hero-title"
+          answer={
+            <>
+              {pricedPubs > 1 ? (
+                <p className="lpPricedPubs">
+                  Listed pint prices at <strong>{pricedPubs.toLocaleString("en-GB")}</strong> London pubs.
+                </p>
+              ) : null}
+              {mapArt ? (
+                <Link<string>
+                  prefetch={false}
+                  href={LANDING_PRIMARY_HREF}
+                  className="lpMapDoor"
+                  aria-label="See London pubs on the map"
+                  onClick={() => trackLandingCta("map")}
+                >
+                  {mapArt}
+                </Link>
+              ) : null}
+            </>
+          }
           primary={primary}
           secondary={
             <>
-              <Link prefetch={false} href="/map" onClick={() => trackLandingCta("map")}>
-                Open the map
-              </Link>
               {LANDING_QUIET_DOORS.map((door) => (
                 <Link<string>
                   key={door.href}
