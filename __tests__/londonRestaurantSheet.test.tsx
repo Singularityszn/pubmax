@@ -219,11 +219,10 @@ it("does not rescan restaurants through two price-only refreshes", async () => {
     id: "venue-osm-n102", name: "Another restaurant", address: "", kind: "restaurant" as const,
     borough: "Westminster", lat: 51.511, lng: -0.124,
   }];
-  const community = new Map();
   const updates: Parameters<typeof usePublicPriceVenues>[2] = [];
   let drawn: readonly { id: string }[] = [];
   function RefreshedRestaurants({ drops }: { drops: Parameters<typeof usePublicPriceVenues>[1] }) {
-    const canvasVenues = usePublicPriceVenues(baseVenues, drops, updates, "london", community);
+    const canvasVenues = usePublicPriceVenues(baseVenues, drops, updates, "london");
     const restaurantsOnCanvas = useFilteredLondonRestaurants({
       restaurants, mode: "layer", baseVenues, canvasVenues,
       filters: initialFilters, savedOnly: false, nearMe: null, selectedVenueId: "",
