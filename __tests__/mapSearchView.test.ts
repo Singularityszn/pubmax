@@ -26,6 +26,14 @@ describe("readMapSearchView", () => {
     expect(readMapSearchView("neck oil")).toMatchObject({ nameText: "", drink: "beer" });
   });
 
+  it("reads a pint question with no drink, and one about a place", () => {
+    expect(readMapSearchView("cheapest pint")).toMatchObject({ nameText: "", drink: "beer", beer: null, anyPint: true });
+    expect(readMapSearchView("Cheapest pint in Soho under £6")).toMatchObject({ nameText: "soho", drink: "beer", anyPint: true, underGbp: 6 });
+    expect(readMapSearchView("cheapest guinness in soho")).toMatchObject({ nameText: "soho", beer: { id: "guinness" }, anyPint: false });
+    expect(readMapSearchView("cheapest wine near camden")).toMatchObject({ nameText: "camden", drink: "wine", anyPint: false });
+    expect(["The Pint Shop", "a"].map((query) => readMapSearchView(query).anyPint)).toEqual([false, false]);
+  });
+
   it("reads under £N as a cap and takes it out of the name text", () => {
     expect(readMapSearchView("guinness under £5")).toMatchObject({ nameText: "", drink: "beer", underGbp: 5 });
     expect(readMapSearchView("under 4.50")).toMatchObject({ nameText: "", drink: null, underGbp: 4.5 });
@@ -58,6 +66,7 @@ describe("withoutSearchDrinkWords", () => {
     expect(withoutSearchDrinkWords("Neck Oil under £7")).toBe("under £7");
     expect(withoutSearchDrinkWords("wine Soho")).toBe("Soho");
     expect(withoutSearchDrinkWords("The Harp")).toBe("The Harp");
+    expect(["cheapest pint", "cheapest Guinness in Soho"].map(withoutSearchDrinkWords)).toEqual(["", "Soho"]);
   });
 });
 

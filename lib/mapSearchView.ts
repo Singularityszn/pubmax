@@ -23,6 +23,10 @@ const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
 // Words that say how a drink is served, not where.
 const SERVE_WORDS = new Set(["a", "of", "pint", "pints", "glass", "cheap", "cheapest"]);
 
+// "cheapest guinness in soho": the words before the place are the question.
+const QUESTION_IN_PLACE = /^(.*\b(?:cheap|cheapest|pint|pints)\b.*?)\s+(?:in|near|around)\s+(.+)$/;
+const PINT_WORDS = new Set(["cheap", "cheapest", "pint", "pints"]);
+
 const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
 
 export type MapSearchView = {
@@ -32,8 +36,10 @@ export type MapSearchView = {
   nameText: string;
   /** The drink a drink word borrows, or null. */
   drink: DrinkCategory | null;
-  /** The one beer the query names, when it names nothing else. */
+  /** The one beer the query names, alone or before a place ("guinness in soho" needs a price word). */
   beer: Beer | null;
+  /** "cheapest pint": a price question that names no drink. */
+  anyPint: boolean;
   /** "under £N": a price must be strictly below this. */
   underGbp: number | null;
 };
@@ -43,16 +49,23 @@ export function readMapSearchView(query: string): MapSearchView {
   const under = UNDER_PRICE.exec(normalised);
   const cap = under ? Number(under[1]) : null;
   const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
+  const inPlace = QUESTION_IN_PLACE.exec(text);
+  if (inPlace) {
+    const question = readMapSearchView(inPlace[1]!);
+    if (!question.nameText) return { ...question, text, nameText: inPlace[2]!, underGbp: cap !== null && cap > 0 ? cap : null };
+  }
   const words = text ? text.split(" ") : [];
   const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word)).join(" "));
   const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
+  const namesNothing = beer !== null || words.every((word) => SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word));
+  // "cheapest pint" names no drink, so it asks for the pint every pin prints.
+  const pint = namesNothing && words.some((word) => PINT_WORDS.has(word)) ? "beer" : null;
   return {
     text,
-    nameText: beer || words.filter((word) => !SEARCH_DRINK_WORDS.has(word) && !SERVE_WORDS.has(word)).length === 0
-      ? ""
-      : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
-    drink: beer ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : null,
+    nameText: namesNothing ? "" : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
+    drink: beer ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : pint,
     beer,
+    anyPint: pint !== null && !drinkWord && !beer,
     underGbp: cap !== null && cap > 0 ? cap : null,
   };
 }
@@ -64,12 +77,11 @@ export function searchMovesCamera(view: MapSearchView): boolean {
 
 /** The query with its drink words taken out, so a drink the reader picks wins. */
 export function withoutSearchDrinkWords(query: string): string {
-  const { beer, text } = readMapSearchView(query);
-  const beerWords = new Set(beer ? text.split(" ") : []);
-  return query
-    .split(/\s+/)
-    .filter((word) => word && !SEARCH_DRINK_WORDS.has(word.toLowerCase()) && !beerWords.has(normalizeSearchText(word)))
-    .join(" ");
+  const { drink, nameText, text } = readMapSearchView(query);
+  if (!drink) return query;
+  const place = new Set(nameText.split(" "));
+  const dropped = new Set(text.split(" ").filter((word) => !place.has(word)));
+  return query.split(/\s+/).filter((word) => word && !dropped.has(normalizeSearchText(word))).join(" ");
 }
 
 type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;
