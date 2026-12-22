@@ -18,6 +18,7 @@ import { PLAN_ACTION_RETURN_PARAM, safePlanActionReturnTo } from "@/lib/planSign
 import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
+import { safePubSectionReturnTo } from "@/lib/pubSectionReturn";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
@@ -123,6 +124,7 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
     ?? safePriceAlertReturnTo(raw)
     ?? safePubVisitReturnTo(raw)
     ?? safePubSaveReturnTo(raw)
+    ?? safePubSectionReturnTo(raw)
     ?? safeSocialReturnTo(raw)
     ?? safePalChatReturnTo(raw);
 }

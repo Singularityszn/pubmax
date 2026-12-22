@@ -3,6 +3,7 @@ import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { isComparisonVotePath } from "@/lib/planAccountGate";
 import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
+import { pubSectionReturn } from "@/lib/pubSectionReturn";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import type { SignInAsk } from "@/lib/signInAsk";
 
@@ -26,10 +27,11 @@ function pubReason(path: string, pubName: string | null): SignInReason | null {
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`) || safePintDropDoorReturnTo(path) || safePriceContributionReturnTo(path)) {
     return { ask: "price", title: "Sign in to keep your prices", lead: `Every price you log stays on your list. ${ONCE}` };
   }
-  if (/^\/pubs\/[^/?#]+#board$/.test(path)) {
+  const section = pubSectionReturn(path);
+  if (section === "board") {
     return { ask: "menu", title: "Sign in to scan the menu", lead: `The prices you check go in under your name. ${ONCE}` };
   }
-  if (/^\/pubs\/[^/?#]+#rank$/.test(path)) {
+  if (section === "rank") {
     return { ask: "rank", title: "Sign in to rank this pub", lead: `Say which pub you preferred and build your own list. ${ONCE}` };
   }
   return null;

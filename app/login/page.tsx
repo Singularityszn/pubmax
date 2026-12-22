@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import LoginPage from "@/components/auth/LoginPage";
 import {
@@ -12,6 +12,7 @@ import {
 import { AUTH_CALLBACK_MARKER } from "@/lib/authRedirect";
 import { authResumeCookieFromHeader } from "@/lib/authSessionResume";
 import { loginPageHasSessionHint, loginPageTitle } from "@/lib/loginPageFraming";
+import { appPlatformFromUserAgent } from "@/lib/nativePlatform";
 
 type RouteSearchParams = Record<string, string | string[] | undefined>;
 
@@ -59,6 +60,7 @@ export default async function LoginRoute({
       from={first(params[ARRIVAL_FROM_PARAM])}
       addAccount={parseAddAccount(first(params[LOGIN_ADD_ACCOUNT_PARAM]))}
       sessionHint={sessionHint}
+      emailFirst={appPlatformFromUserAgent((await headers()).get("user-agent")) === "ios"}
     />
   );
 }
