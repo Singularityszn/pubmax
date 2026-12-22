@@ -26,6 +26,8 @@ let host: HTMLDivElement;
 let actions: ReturnType<typeof useNearMeRequests>;
 let pendingRequest: PendingNearMeRequest | null;
 let answered: { lat: number; lng: number } | null;
+let ownRoute = false;
+let ask: (() => void) | null = null;
 const callbacks: { success: PositionCallback; error: PositionErrorCallback | null | undefined; options: PositionOptions | undefined }[] = [];
 const position: GeolocationPosition = {
   coords: { latitude: 51.51, longitude: -0.13, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null, toJSON: () => ({}) },
@@ -46,6 +48,7 @@ function Probe({ cityId = "london", stopCount = cityId === "london" ? 4 : 6 }: {
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)), openPlanning: () => {},
+    replaceRoute: (_name, _ids, load) => { if (ownRoute) ask = load; else load(); return ownRoute; },
   });
   useEffect(() => {
     pendingRequest = request;
@@ -60,6 +63,7 @@ beforeEach(() => {
   callbacks.length = 0;
   push.mockReset();
   answered = null;
+  ownRoute = false;
   vi.stubGlobal("navigator", { geolocation: {
     getCurrentPosition: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => callbacks.push({ success, error, options }),
   } });
@@ -91,6 +95,16 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("releases stale %s locat
   act(() => callbacks[1]!.error?.(error));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ ...before, loading: false });
   expect(readMapChosenArea()).toEqual(area);
+});
+
+it("keeps the map and its own route until the reader agrees to a crawl in another city", () => {
+  ownRoute = true;
+  act(() => actions.startNearbyCrawl());
+  act(() => callbacks[0]!.success({ ...position, coords: { ...position.coords, latitude: 53.79965, longitude: -1.54912 } }));
+  expect(push).not.toHaveBeenCalled();
+  expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ request: null, loading: false });
+  act(() => ask!());
+  expect(push).toHaveBeenCalledExactlyOnceWith("/map/leeds?stops=4");
 });
 
 it.each(["tap", "arrival", "resume", "crawl"] as const)("releases a superseded pending %s request", (mode) => {
@@ -342,6 +356,7 @@ it.each([
     useReopened({
       cityId: "leeds", stopCount: 4, answeredLocation: null, invalidatePrivateCamera: none, setNearbyError, setNearbyLoading: none,
       setUserLocation: none, setNearbyRequestToken: none, setPendingNearMeRequest: none, openChooseAreaRef: useRef(none), openPlanning,
+      replaceRoute: () => false,
     });
     return null;
   }
