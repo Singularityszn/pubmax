@@ -822,18 +822,14 @@ function readComposerSessionDraft() {
   };
 }
 
+/** Drops the approval of a route. The night's name and the mark of a pub picked in its area (`reason`) approve nothing. */
 function composerRoutePreview(
-  stops: StoredPlanDraft["stops"],
-  savedAt: string | undefined,
-  explicitNightContext: StoredRouteDraft["explicitNightContext"],
+  { stops, savedAt, explicitNightContext, routeNight }: Pick<StoredRouteDraft, "savedAt" | "explicitNightContext" | "routeNight"> & { stops: Pick<DraftStop, "key" | "venueId" | "venueName" | "reason">[] },
   nightContext: NightContext | null = null,
 ): StoredRouteDraft {
   return {
-    savedAt,
-    explicitNightContext,
-    stops: stops.map(({ key, venueId, venueName }) => ({ key, venueId, venueName, alternatives: [] })),
-    nightContext,
-    routeNight: null,
+    savedAt, explicitNightContext, nightContext, routeNight,
+    stops: stops.map(({ key, venueId, venueName, reason }) => ({ key, venueId, venueName, ...(reason ? { reason } : {}), alternatives: [] })),
     routeRevision: null,
     routeStale: true,
     groundingProof: null,
@@ -856,7 +852,7 @@ function recoverLegacyComposerRoute(
 ): StoredRouteDraft {
   // Raw V1 supplies rollback stops. The route reader supplies approval.
   if (!value || composerRouteValidationFailed(route, value)) {
-    return composerRoutePreview(route.stops, route.savedAt, route.explicitNightContext);
+    return composerRoutePreview(route);
   }
   return {
     ...route,
@@ -924,7 +920,7 @@ function readComposerRouteDraft(bytes = readComposerDraftBytes(safeLocalStorage(
     otherSavedAt,
     pair,
     route: recovered && (ambiguous || composerRouteValidationFailed(parsePlanRouteDraft(v2), envelope.value)
-      ? composerRoutePreview(recovered.stops, recovered.savedAt, recovered.explicitNightContext)
+      ? composerRoutePreview(ambiguous ? { ...recovered, routeNight: null } : recovered)
       : recovered),
     envelope,
   };
@@ -990,19 +986,22 @@ function projectComposerRecovery(
     && JSON.stringify(resolved.planDraft?.draft.stops) !== JSON.stringify(routeRecovery.route?.stops
       .map(({ key, venueId, venueName }) => ({ key, venueId, venueName })));
   const useSessionCandidateDate = sessionCandidatesChanged || (resolved.sessionWins && routeRecovery.ambiguous);
-  const needsPreview = (resolved.sessionWins || resolved.acceptanceUnavailable)
-    && routeRecovery.route;
+  const needsPreview = (resolved.sessionWins || resolved.acceptanceUnavailable) && routeRecovery.route;
+  const undisputed = routeRecovery.ambiguous || routeRecovery.conflicting ? null : routeRecovery.route;
+  // The same pubs went stale: a later time or an old approval. A current route that loses is another request's.
+  const sameNight = undisputed?.routeStale && composerStopIdentity(undisputed.stops) === composerStopIdentity(previewStops ?? []) ? undisputed : null;
   const handEditedContext = recoveredHandEditedContext(resolved.recoveredDraft?.entryMode, routeRecovery.route, previewStops);
   const route = resolved.requestOnly ? { ...routeRecovery, route: null, envelope: null }
     : needsPreview && previewStops?.length ? {
       ...routeRecovery,
       envelope: null,
       route: {
-        ...composerRoutePreview(previewStops,
-          useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
-          resolved.intent.explicitNightContext, handEditedContext),
-        planAnchor: handEditedContext && !routeRecovery.ambiguous && !routeRecovery.conflicting
-          ? routeRecovery.route?.planAnchor ?? null : null,
+        ...composerRoutePreview({
+          stops: sameNight?.stops ?? previewStops, routeNight: sameNight?.routeNight ?? null,
+          savedAt: useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
+          explicitNightContext: resolved.intent.explicitNightContext,
+        }, handEditedContext),
+        planAnchor: handEditedContext ? undisputed?.planAnchor ?? null : null,
       },
     } : routeRecovery;
   let handoff: ComposerHydration | null = null;
@@ -1058,7 +1057,7 @@ function recoveredPreviewForStorage(
   if (!canCopyRecoveredRoute(corroboratedSessionDate, stored)) return null;
   // A stale record without proof keeps its rollback bytes when its stops already match.
   const storedPreview = stored.route.routeStale && !stored.route.groundingProof && !stored.route.createOperationKey
-    ? composerRoutePreview(stored.route.stops, stored.route.savedAt, stored.route.explicitNightContext) : stored.route;
+    ? composerRoutePreview(stored.route) : stored.route;
   return preview.savedAt !== stored.route.savedAt || composerRouteContent(preview) !== composerRouteContent(storedPreview)
     ? { route: preview, corroboratedSessionDate, originalPair: stored.pair } : null;
 }
