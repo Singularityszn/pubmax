@@ -1,6 +1,8 @@
 import "server-only";
 
 import {
+  lotVenueAverage,
+  newestPerFriend,
   rankSocialReviews,
   type SocialLotRankingEntry,
   type SocialLotVenueReview,
@@ -9,6 +11,7 @@ import {
 } from "@/lib/socialPostReviews";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 
 type ReviewActor = { profileId: string };
 
@@ -195,6 +198,58 @@ const supabaseSocialPostReviewStore: SocialPostReviewStore = {
   },
 };
 
+/** The most the database answers for one list or one pub (0182, 0184, 0187). */
+const MAX_RANKED = 200;
+const MAX_VENUE_REVIEWS = 50;
+
+/** Scores under a pub's former ids count as scores of the pub, one voice for each friend. */
+export function reviewsOnCurrentPubs(stored: SocialPostReviewStore): SocialPostReviewStore {
+  async function lotVenueReviews(actor: ReviewActor, venueId: string, limit = 20) {
+    const ids = (await requireVenueAliasResolver({ joined: false })).storedIds(venueId);
+    const read = await Promise.all(ids.map((id) => stored.lotVenueReviews(actor, id, limit)));
+    return read.flat()
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt) || right.postId.localeCompare(left.postId))
+      .slice(0, limit);
+  }
+  return {
+    attach: stored.attach,
+    forPosts: stored.forPosts,
+    lotVenueReviews,
+    async ranking(actor, limit = 50) {
+      const [rows, aliases] = await Promise.all([stored.ranking(actor, MAX_RANKED), requireVenueAliasResolver({ joined: false })]);
+      return rankSocialReviews(rows.map((row) => ({ ...row, venueId: aliases.canonical(row.venueId), venueName: null })), limit);
+    },
+    async lotRanking(actor, limit = 50) {
+      const [rows, aliases] = await Promise.all([stored.lotRanking(actor, MAX_RANKED), requireVenueAliasResolver({ joined: false })]);
+      const pubs = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const venueId = aliases.canonical(row.venueId);
+        pubs.set(venueId, [...(pubs.get(venueId) ?? []), { ...row, venueId }]);
+      }
+      // The database averages each id alone. Only the posts say who scored both.
+      const entries = await Promise.all([...pubs].map(async ([venueId, parts]) => {
+        const [only] = parts;
+        if (parts.length === 1 && only) return only;
+        const reviews = await lotVenueReviews(actor, venueId, MAX_VENUE_REVIEWS);
+        const summary = lotVenueAverage(reviews);
+        if (!summary) return null;
+        return {
+          venueId,
+          averageRating: summary.average,
+          raterCount: summary.raters,
+          raterHandles: newestPerFriend(reviews).sort((left, right) => right.rating - left.rating)
+            .slice(0, 3).map((review) => review.authorHandle),
+          lastReviewedAt: parts.map((part) => part.lastReviewedAt).sort().at(-1) ?? "",
+        };
+      }));
+      return entries.filter((entry) => entry !== null)
+        .sort((left, right) => right.averageRating - left.averageRating || right.raterCount - left.raterCount
+          || right.lastReviewedAt.localeCompare(left.lastReviewedAt) || left.venueId.localeCompare(right.venueId))
+        .slice(0, limit);
+    },
+  };
+}
+
 export function socialPostReviewStore(): SocialPostReviewStore {
-  return selectStore(memorySocialPostReviewStore, supabaseSocialPostReviewStore);
+  return reviewsOnCurrentPubs(selectStore(memorySocialPostReviewStore, supabaseSocialPostReviewStore));
 }

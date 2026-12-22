@@ -1,8 +1,9 @@
 import "server-only";
 
-import type { SocialPubBand, SocialPubRankingRow } from "@/lib/socialPubRankings";
+import { SOCIAL_PUB_BANDS, type SocialPubBand, type SocialPubRankingRow } from "@/lib/socialPubRankings";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 
 type RankingActor = { profileId: string };
 
@@ -16,14 +17,20 @@ export class SocialPubRankingError extends Error {
   }
 }
 
-export type SocialPubRankingStore = {
+type StoredSocialPubRankings = {
+  /** Every stored row, under the id it was written with. */
   read(actor: RankingActor): Promise<SocialPubRankingRow[]>;
   /** Places (or moves) a pub between two neighbours that must be adjacent now. */
   place(actor: RankingActor, venueId: string, band: SocialPubBand, aboveVenueId: string | null, belowVenueId: string | null): Promise<void>;
   remove(actor: RankingActor, venueId: string): Promise<boolean>;
 };
 
-export function createMemorySocialPubRankingStore(options: { now?: () => Date } = {}): SocialPubRankingStore {
+export type SocialPubRankingStore = StoredSocialPubRankings & {
+  /** Every stored row under its own id, for the account export. */
+  readStored(actor: RankingActor): Promise<SocialPubRankingRow[]>;
+};
+
+export function createMemorySocialPubRankingStore(options: { now?: () => Date } = {}): StoredSocialPubRankings {
   const lists = new Map<string, Map<string, SocialPubRankingRow>>();
   const now = options.now ?? (() => new Date());
   const listFor = (actor: RankingActor) => {
@@ -83,7 +90,7 @@ async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => P
   }
 }
 
-const supabaseSocialPubRankingStore: SocialPubRankingStore = {
+const supabaseSocialPubRankingStore: StoredSocialPubRankings = {
   async read(actor) {
     return durableOrMemory(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_pub_rankings", { p_author_profile_id: actor.profileId });
@@ -124,6 +131,51 @@ const supabaseSocialPubRankingStore: SocialPubRankingStore = {
   },
 };
 
+const inListOrder = (left: SocialPubRankingRow, right: SocialPubRankingRow) =>
+  SOCIAL_PUB_BANDS.indexOf(left.band) - SOCIAL_PUB_BANDS.indexOf(right.band) || left.rankKey - right.rankKey;
+
+/**
+ * One list on current pub ids. A pub ranked under a former id and under its
+ * current one shows once, at its better place, as the passport shows it. The
+ * other row is hidden, so a write clears it: a hidden row would otherwise stand
+ * between two neighbours and refuse every placement there. A ranked pub keeps
+ * its stored id when it moves, so the database moves it in one step.
+ */
+export function onePlacePerPub(stored: StoredSocialPubRankings): SocialPubRankingStore {
+  async function held(actor: RankingActor) {
+    const [rows, aliases] = await Promise.all([stored.read(actor), requireVenueAliasResolver({ joined: false })]);
+    const shown = new Map<string, SocialPubRankingRow>();
+    const hidden: SocialPubRankingRow[] = [];
+    for (const row of [...rows].sort(inListOrder)) {
+      const pub = aliases.canonical(row.venueId);
+      if (shown.has(pub)) hidden.push(row);
+      else shown.set(pub, row);
+    }
+    return { canonical: aliases.canonical, shown, hidden };
+  }
+  return {
+    readStored: (actor) => stored.read(actor),
+    async read(actor) {
+      return [...(await held(actor)).shown].map(([venueId, row]) => ({ ...row, venueId }));
+    },
+    async place(actor, venueId, band, aboveVenueId, belowVenueId) {
+      const { canonical, shown, hidden } = await held(actor);
+      const storedId = (id: string) => shown.get(canonical(id))?.venueId ?? canonical(id);
+      for (const row of hidden) await stored.remove(actor, row.venueId);
+      await stored.place(actor, storedId(venueId), band, aboveVenueId && storedId(aboveVenueId), belowVenueId && storedId(belowVenueId));
+    },
+    async remove(actor, venueId) {
+      const { canonical, shown, hidden } = await held(actor);
+      const pub = canonical(venueId);
+      const row = shown.get(pub);
+      if (!row) return false;
+      // The shown row goes last, so a failure part way never brings a hidden one back.
+      for (const other of hidden) if (canonical(other.venueId) === pub) await stored.remove(actor, other.venueId);
+      return stored.remove(actor, row.venueId);
+    },
+  };
+}
+
 export function socialPubRankingStore(): SocialPubRankingStore {
-  return selectStore(memorySocialPubRankingStore, supabaseSocialPubRankingStore);
+  return onePlacePerPub(selectStore(memorySocialPubRankingStore, supabaseSocialPubRankingStore));
 }
