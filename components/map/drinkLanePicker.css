@@ -188,6 +188,12 @@ html[data-text-scale="large"] .drinkLanePicker--sheet .drinkLanePickerOptions {
    Selection reads in ink, as the chips' does; coral is not spent here. The
    chip rule above gives every option `flex` and padding, so the handle states
    its own geometry at the same specificity. */
+/* Fixed gaps: the handles do not grow with the text, so the row must not. */
+.drinkTapRail {
+  gap: 12px;
+  padding-inline: 12px;
+}
+
 .drinkTapItem {
   aspect-ratio: 1;
 }
