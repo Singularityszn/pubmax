@@ -381,6 +381,7 @@ fills keep fixed text colours. Exact values live in `app/globals.css` and
 --color-on-accent          theme-aware text on regular brass
 --color-on-inverse         cream text on solid ink-deep
 --color-on-accent-strong   dark text on coral or brass-bright
+--color-on-tile            white text on deep tile green, such as the map's Plan button
 --color-on-photo           white text on a photo-scrim overlay
 ```
 
