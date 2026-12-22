@@ -1,7 +1,7 @@
 import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
-import { nightAreasNamed, type NightArea } from "@/lib/nightAreas";
+import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { normalizeSearchText } from "@/lib/textSlug";
 import type { Venue } from "@/lib/venues";
 
@@ -22,10 +22,17 @@ const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
 ]);
 
 // Words that say how a drink is served, not where.
-const SERVE_WORDS = new Set(["a", "of", "pint", "pints", "glass", "cheap", "cheapest"]);
+const SERVE_WORDS = new Set(["a", "of", "glass"]);
 
-const PLACE_JOIN = /^(?:in|near|around)\s+/;
-const PINT_WORDS = new Set(["cheap", "cheapest", "pint", "pints"]);
+// Words that ask for a price. Beside one, "the" names nothing either.
+const PINT_WORDS = new Set(["beer", "beers", "cheap", "cheapest", "pint", "pints"]);
+
+const PLACE_JOINS = new Set(["in", "near", "around"]);
+
+// A place's own name for "cheapest pint in soho". London is the whole map.
+const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("london").flatMap((area) =>
+  [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
+LONDON_AREAS.set("london", null);
 
 const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
 
@@ -40,11 +47,45 @@ export type MapSearchView = {
   beer: Beer | null;
   /** "cheapest pint": a price question that names no drink. */
   anyPint: boolean;
-  /** The night areas a pint question is about. A pub's position puts it in one, never its name. */
-  areas: readonly NightArea[];
+  /** The London area a pint question is about. A pub's position puts it there, never its name. */
+  area: NightArea | null;
   /** "under £N": a price must be strictly below this. */
   underGbp: number | null;
 };
+
+type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
+
+function readQuestion(words: readonly string[]): Question {
+  const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
+  const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
+  const asksPrice = words.some((word) => PINT_WORDS.has(word));
+  const namesNothing = beer !== null || words.every((word) =>
+    SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word) || (asksPrice && word === "the"));
+  // "cheapest pint" names no drink, so it asks for the pint every pin prints.
+  const anyPint = namesNothing && asksPrice && !beer && !drinkWord;
+  return {
+    nameText: namesNothing ? "" : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
+    drink: beer || anyPint ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : null,
+    beer,
+    anyPint,
+  };
+}
+
+/** "cheapest guinness in soho" and "cheap pint camden": a pint question, then the London area it is about. */
+function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area">) | null {
+  for (let split = 1; split < words.length; split += 1) {
+    const place = words.slice(split).join(" ");
+    const area = LONDON_AREAS.get(place);
+    if (area === undefined) continue;
+    const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
+    if (!asked.some((word) => PINT_WORDS.has(word))) return null;
+    const question = readQuestion(asked);
+    // "cider" borrows the pint, and a pint price answers no question about cider.
+    if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) return null;
+    return { ...question, nameText: area ? place : "", area };
+  }
+  return null;
+}
 
 export function readMapSearchView(query: string): MapSearchView {
   const normalised = normalizeSearchText(query);
@@ -52,37 +93,12 @@ export function readMapSearchView(query: string): MapSearchView {
   const cap = under ? Number(under[1]) : null;
   const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
   const words = text ? text.split(" ") : [];
-  const placed = placeQuestion(words);
-  if (placed) return { ...placed, text, underGbp: cap !== null && cap > 0 ? cap : null };
-  const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word)).join(" "));
-  const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
-  const namesNothing = beer !== null || words.every((word) => SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word));
-  // "cheapest pint" names no drink, so it asks for the pint every pin prints.
-  const pint = namesNothing && words.some((word) => PINT_WORDS.has(word)) ? "beer" : null;
   return {
     text,
-    nameText: namesNothing ? "" : words.filter((word) => !SEARCH_DRINK_WORDS.has(word)).join(" "),
-    drink: beer ? "beer" : drinkWord ? (SEARCH_DRINK_WORDS.get(drinkWord) ?? null) : pint,
-    beer,
-    areas: [],
-    anyPint: pint !== null && !drinkWord && !beer,
+    area: null,
+    ...(readAreaQuestion(words) ?? readQuestion(words)),
     underGbp: cap !== null && cap > 0 ? cap : null,
   };
-}
-
-/** "cheapest guinness in soho" and "cheap pint camden": a pint question, then the place it is about. */
-function placeQuestion(words: string[]): MapSearchView | null {
-  for (let split = 1; split < words.length; split += 1) {
-    const asked = words.slice(0, split);
-    if (!asked.some((word) => PINT_WORDS.has(word))) continue;
-    const rest = words.slice(split).join(" ");
-    const nameText = rest.replace(PLACE_JOIN, "");
-    const areas = nightAreasNamed(nameText);
-    if (areas.length === 0 && nameText === rest) continue;
-    const question = readMapSearchView(asked.join(" "));
-    if (!question.nameText) return { ...question, nameText, areas };
-  }
-  return null;
 }
 
 /** A bare drink matches the whole city, so only a place or a price answer moves the camera. */
@@ -111,7 +127,7 @@ export function searchAnswerMode(view: MapSearchView): SearchAnswerMode {
   if (view.underGbp !== null) return view.underGbp;
   if (!view.text) return "none";
   if (view.beer) return "beer";
-  return view.drink !== null && (!view.nameText || view.anyPint || view.areas.length > 0) ? "drink" : "name";
+  return view.drink !== null && (!view.nameText || view.area) ? "drink" : "name";
 }
 
 /** Read each price once for the pins, the camera and the cheapest results. */

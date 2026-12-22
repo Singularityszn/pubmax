@@ -2,7 +2,6 @@ import type { CityId } from "@/lib/cities";
 import type { Daypart } from "@/lib/nightPlanning";
 import derivedAreaData from "@/public/data/night_areas/uk_cities.json";
 import { nearestCompactNightArea } from "@/lib/nightAreaGeometry";
-import { normalizeSearchText } from "@/lib/textSlug";
 
 import type { NightAreaSlug } from "@/lib/nightAreaSlugs";
 
@@ -216,12 +215,6 @@ export function nightAreasByCity(): Array<{ cityId: CityId; areas: NightArea[] }
     else grouped.set(area.cityId, [area]);
   }
   return [...grouped].map(([cityId, areas]) => ({ cityId, areas }));
-}
-
-/** Every area with exactly this name or alias. Two cities can share one, so there can be several. */
-export function nightAreasNamed(name: string): NightArea[] {
-  const wanted = normalizeSearchText(name);
-  return NIGHT_AREAS.filter((area) => [area.name, ...area.aliases].some((label) => normalizeSearchText(label) === wanted));
 }
 
 export function getNightAreasForCity(cityId: CityId): NightArea[] {

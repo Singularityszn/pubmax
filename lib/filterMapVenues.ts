@@ -46,9 +46,10 @@ export function filterMapVenues(
   // then the words without the drink, so "wine soho" finds Soho.
   const search = readMapSearchView(filters.query);
   if (!search.nameText) return run("");
-  if (search.areas.length > 0) {
-    return run("").filter((venue) => search.areas.some(({ centre, radiusKm }) =>
-      haversineKm([venue.longitude, venue.latitude], [centre.lng, centre.lat]) <= radiusKm));
+  const { area } = search;
+  if (area) {
+    return run("").filter((venue) =>
+      haversineKm([venue.longitude, venue.latitude], [area.centre.lng, area.centre.lat]) <= area.radiusKm);
   }
   const whole = run(search.text);
   if (search.nameText === search.text) return whole;
