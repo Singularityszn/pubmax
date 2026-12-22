@@ -26,7 +26,8 @@ export function nearGuinnessPrices(venues: readonly Venue[]): NearGuinnessPrice[
   if (!brand || !buildDrinkBrandLanding(GUINNESS_SLUG, venues)) return [];
   return venues.flatMap((venue): NearGuinnessPrice[] => {
     const candidate = drinkBrandCandidateForVenue(venue, brand);
-    if (!candidate) return [];
+    // A menu that states no size cannot be compared with the pints around it.
+    if (!candidate || candidate.menuOnly) return [];
     if (comparablePint({ cheapestPrice: candidate.priceGbp, priceSource: candidate.publisher?.label, cheapestPint: candidate.pintName }) === null) return [];
     const observedOn = candidate.observedAt ? candidate.observedAt.slice(0, 10) : null;
     return [[candidate.venueId, candidate.priceGbp, observedOn, candidate.publisher?.label ?? null]];
