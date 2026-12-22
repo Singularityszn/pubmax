@@ -41,6 +41,8 @@ export type AnswerSheetInput = {
   londonDrinks: readonly LondonDrinkExample[];
   /** UK cities outside London with a map page, each from its own listed pints. */
   cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
+  /** Other UK towns with a price page, each from its own listed pints. */
+  towns: ReadonlyArray<{ name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string }>;
   /** One beer in one of those cities, where three pubs list it as a pint. */
   cityBeers: ReadonlyArray<{ city: string; label: string; path: string; pricedPubs: number; cheapest: SheetPint }>;
 };
@@ -69,6 +71,7 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.areas.map((row) => row.cheapest),
     ...input.drinks.map((row) => row.cheapest),
     ...input.cities.map((row) => row.cheapest),
+    ...input.towns.map((row) => row.cheapest),
     ...input.cityBeers.map((row) => row.cheapest),
   ];
   let newest: number | null = null;
@@ -160,13 +163,18 @@ export function answerSheetText(input: AnswerSheetInput): string {
     return `- ${label} at ${pub}, ${borough}: ${formatPence(pricePence)} (${serving}, checked ${day(observedAt)}). ${url(href)}`;
   });
 
+  const averageLine = (row: { averageGbp: number | null; pricedPubs: number }) =>
+    row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp)} across ${row.pricedPubs} priced pubs.`;
   const cities = [...input.cities]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((row) => {
-      const average = row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp)} across ${row.pricedPubs} priced pubs.`;
       const page = row.page ? ` City guide: ${url(row.page)}` : "";
-      return `- ${row.name}: ${pintPhrase(row.cheapest)}.${average} Pub: ${pubUrl(row.cheapest.venueId)}${page} Map: ${url(`/map/${encodeURIComponent(row.id)}`)}`;
+      return `- ${row.name}: ${pintPhrase(row.cheapest)}.${averageLine(row)} Pub: ${pubUrl(row.cheapest.venueId)}${page} Map: ${url(`/map/${encodeURIComponent(row.id)}`)}`;
     });
+
+  const towns = [...input.towns]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((row) => `- ${row.name}: ${pintPhrase(row.cheapest)}.${averageLine(row)} Pub: ${pubUrl(row.cheapest.venueId)} Town guide: ${url(row.page)}`);
 
   const cityBeers = input.cityBeers.map(
     (row) => `- ${row.label} in ${row.city}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} pubs list it. ${url(row.path)}`,
@@ -183,7 +191,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
   return [
     "# PUBMAXX: London drink prices and UK pints",
     "",
-    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city or town on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,
     ...(examples.length ? [
       "",
@@ -204,6 +212,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint in popular areas", areas),
     ...section("Cheapest pint of each beer in London", drinks),
     ...section("Cheapest pint in other UK cities (prices checked in the last 90 days)", cities),
+    ...section("Cheapest pint in more UK towns (prices checked in the last 90 days)", towns),
     ...section("Cheapest pint of each beer in other UK cities (prices checked in the last 90 days)", cityBeers),
     "## More",
     "",
