@@ -11,10 +11,11 @@
 // Entrance motion is gated behind prefers-reduced-motion in the CSS.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
-import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { leaveMapRoute, MAP_ROUTE_ENTRY, mapDoorWithRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { toggleThemeChoice } from "@/lib/useThemeChoice";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
@@ -98,22 +99,23 @@ export default function CommandPalette({
   const runCommand = useCallback(
     (command: Command) => {
       const ctx: CommandContext = {
-        navigate: (href) => {
+        navigate: (door) => {
+          const href = mapDoorWithRoute(door);
           // Planner arrival is read at mount, including when the map is open.
           if (href === "/map?mode=build&plan=1" && window.location.pathname.startsWith("/map")) {
             leaveMapRoute({ name: "A new crawl", go: () => window.location.assign(href) });
             return;
           }
-          if (href === "/map" && stayOnMapRoute()) return;
+          if (door === "/map" && stayOnMapRoute()) return;
           // Reopening the mounted map's picker must retain its camera and GPS
           // fix. Native history publishes the query to useSearchParams without
           // making a route request that can replace the map's document.
-          if (href === "/map?log=1" && window.location.pathname === "/map") {
-            window.history.pushState(null, "", href);
+          if (door === "/map?log=1" && window.location.pathname === href.split("?")[0]) {
+            window.history.pushState(href !== door ? { [MAP_ROUTE_ENTRY]: true } : null, "", href);
             return;
           }
           // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
-          router.push(href);
+          router.push(href as Route);
         },
         close: onClose,
         toggleTheme: toggleThemeChoice,

@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+// Next's Link needs the app router to follow a press, so this one only reports it.
+vi.mock("next/link", () => ({
+  default: ({ onNavigate, href, className, children }: ComponentProps<"a"> & { onNavigate: (event: { preventDefault: () => void }) => void }) =>
+    <a href={href} className={className} onClick={(event) => { event.preventDefault(); onNavigate(event); }}>{children}</a>,
+}));
 import CitySuggestBanner from "@/components/map/CitySuggestBanner";
+import { readPreferredCity } from "@/lib/cityPreference";
 
 const getCurrentPosition = vi.fn();
 const onLocationFound = vi.fn();
+const leaveMap = vi.fn(() => true);
 let host: HTMLDivElement;
 let root: Root;
 
@@ -15,7 +22,7 @@ async function tapNearMe(answer: { at: [number, number] } | { code: number }) {
     if ("at" in answer) found({ coords: { latitude: answer.at[0], longitude: answer.at[1] } } as GeolocationPosition);
     else failed({ code: answer.code } as GeolocationPositionError);
   });
-  await act(async () => root.render(<CitySuggestBanner cityId="london" onLocationFound={onLocationFound} />));
+  await act(async () => root.render(<CitySuggestBanner cityId="london" leaveMap={leaveMap} onLocationFound={onLocationFound} />));
   await act(async () => host.querySelector<HTMLButtonElement>(".citySuggestBannerSwitch")!.click());
 }
 
@@ -43,7 +50,11 @@ it("gives a reader outside our cities to the map and puts no point in a link", a
 
 it("offers the city map to a reader near another of our cities", async () => {
   await tapNearMe({ at: [53.79965, -1.54912] });
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/map/leeds");
+  const switchMap = host.querySelector("a")!;
+  expect(switchMap.getAttribute("href")).toBe("/map/leeds");
+  await act(async () => switchMap.click());
+  expect(leaveMap).toHaveBeenCalledExactlyOnceWith("Leeds", expect.any(Function));
+  expect(readPreferredCity()).toBeNull();
   expect(onLocationFound).not.toHaveBeenCalled();
 });
 
