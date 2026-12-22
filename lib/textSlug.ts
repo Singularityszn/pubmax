@@ -5,6 +5,11 @@ export function normalizeSearchText(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** A typed search without the "?", "!" or "." a phone or a question leaves at its end. */
+export function trimTypedSearch(value: string): string {
+  return value.replace(/[\s?!.]+$/, "").trimStart();
+}
+
 /** Lowercase kebab slug: every non-alphanumeric run becomes one hyphen, none at the ends. */
 export function kebabSlug(value: string): string {
   return value

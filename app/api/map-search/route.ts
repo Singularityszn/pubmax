@@ -11,6 +11,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { answerOpeningSearch, openingLinkedPub, type OpeningSearchAnswer } from "@/lib/openingSearchAnswer.server";
+import { trimTypedSearch } from "@/lib/textSlug";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
-    const q = raw.trim().slice(0, MAX_Q);
+    const q = trimTypedSearch(raw.trim().slice(0, MAX_Q));
     const beerId = url.searchParams.get("beer");
     const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
     if (!beerId && !linkedPub && q.length < 2) {
