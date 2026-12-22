@@ -24,6 +24,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
+import { refusesRefreshToken } from "@/lib/authRefreshRefusal";
 import { authReadSetCookie } from "@/lib/authReadCredential.server";
 import { verifyCallerAuth } from "@/lib/authServer";
 import {
@@ -269,7 +270,8 @@ async function redeem(request: Request): Promise<Response> {
     );
   }
 
-  if (response.status >= 400 && response.status < 500) {
+  // Only a refusal of the token itself ends the session. Any other answer keeps the cookie.
+  if (await refusesRefreshToken(response)) {
     let banned = false;
     try {
       const detail = (await response.clone().json()) as { error_code?: string; code?: string; msg?: string };

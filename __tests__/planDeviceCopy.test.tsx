@@ -123,7 +123,7 @@ it("opens the copy when a file of the live page is not on the device", async () 
   // The member signs out in another tab, still without signal.
   localStorage.removeItem(PLAN_COPIES_KEY);
   await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: PLAN_COPIES_KEY })); });
-  expect(host.textContent).toContain("This plan needs signal");
+  expect(host.textContent).toContain("This plan did not load");
   failed.mockRestore();
 });
 

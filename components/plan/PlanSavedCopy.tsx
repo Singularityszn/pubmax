@@ -42,12 +42,12 @@ export default function PlanLiveOrSaved({ planId, children }: { planId: string; 
   if (copy) return <PlanSavedCopy copy={copy} />;
   if (!broken) return <LivePlan onBroken={setBroken}>{children}</LivePlan>;
   if (signalIsBack) return null;
-  if (broken.name === "ChunkLoadError") return <PlanNeedsSignal />;
+  if (broken.name === "ChunkLoadError") return <PlanNotLoaded />;
   throw broken;
 }
 
-/** A file of the live page is missing, and nobody here has a copy: a visitor, or a member who signed out in another tab. */
-function PlanNeedsSignal() {
+/** A file of the live page is missing, and there is no copy to show. */
+function PlanNotLoaded() {
   useEffect(() => {
     const again = () => window.location.reload();
     window.addEventListener("online", again);
@@ -57,9 +57,9 @@ function PlanNeedsSignal() {
     <Screen
       className="planDetailScreen"
       kicker="The plan"
-      title="This plan needs signal"
+      title="This plan did not load"
       titleId="plan-title"
-      lede={<span role="status">Part of this page is not on your device, and no saved copy is here for you.</span>}
+      lede={<span role="status">Part of the page is missing. Check your signal, then try again.</span>}
       primary={<button type="button" onClick={() => window.location.reload()}>Try again</button>}
     />
   );

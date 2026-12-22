@@ -71,6 +71,7 @@ import {
   type AuthCallbackSessionResult,
   type PreparedAuthCallbackSession,
 } from "@/lib/authCallbackClient";
+import { signOutThisDevice } from "@/lib/authHeldSession";
 import { captureRecoverySessionBaseline, discardCancelledNativeSessionInstallation, ensureSupabaseBrowser, ensureSupabaseBrowserForSession, finishNativeSessionInstallation, hasStoredBrowserSession, ignoreStaleRecoverySessionEvent, installNativeSession, installResumedSession, isAuthConfigured, nativeSessionInstallationPending } from "@/lib/authClient";
 import { authClientTurn, type AuthClientTurn } from "@/lib/authClientTurn";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
@@ -762,7 +763,7 @@ export function AuthProvider({
           if (!current()) return;
           if (result.status === "restored") {
             await installResumedSession(result.session, userId, current, baseline);
-          } else if (result.status !== "unavailable") {
+          } else if (result.status === "banned" || (result.status !== "unavailable" && !hasStoredBrowserSession(browserLocalStorage()))) {
             updateSession(null, "SIGNED_OUT");
             if (result.status === "banned") setAuthBannedNotice(true);
             if (result.status === "expired") setWelcomeBack({ maskedEmail: result.maskedEmail });
@@ -781,7 +782,9 @@ export function AuthProvider({
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
-        const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
+        // Nobody here asked for this SIGNED_OUT, so the cookie decides whether the session has ended.
+        const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 &&
+          (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
         if (nextSession) {
           sessionRecoveryVersion.current += 1;
           lostSessionUserId.current = null;
@@ -794,9 +797,10 @@ export function AuthProvider({
         }
         // Read the shared owner before updateSession binds it in this tab.
         const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
-        const signedIn = updateSession(nextSession ?? null, event, recovering || (event === "SIGNED_OUT" && !!lostSessionRecovery.current && accountActionInFlight.current === 0));
-        if (recovering) {
-          recoverLostSession(previousUserId);
+        const signedIn = updateSession(nextSession ?? null, event, undecided);
+        if (undecided) {
+          if (previousUserId) recoverLostSession(previousUserId);
+          else if (!sessionRestoreInFlight.current && !hasStoredBrowserSession(browserLocalStorage())) retryBootstrap();
           return;
         }
         // INITIAL_SESSION with no local session is only the beginning of a
@@ -888,7 +892,7 @@ export function AuthProvider({
         if (exchange.banned) {
           setAuthBannedNotice(true);
           setAuthCallbackError(null);
-          void supabase.auth.signOut({ scope: "local" });
+          void signOutThisDevice(supabase.auth);
         } else if (exchange.failed) setAuthCallbackError(AUTH_CALLBACK_ERROR_MESSAGE);
 
         const exchangedSession = exchange.session;
@@ -1608,12 +1612,8 @@ export function AuthProvider({
         // Clear device data after that final event, before another account takes over.
         // Local scope: signing out here ends this device's session, not the
         // account's sessions on its other devices.
-        await supabase.auth.signOut({ scope: "local" });
-        // Keep the cookie through transient SDK SIGNED_OUT events for recovery.
-        // Explicit sign-out removes it before another account takes over.
-        // AWAITED, because an account sign-out may hand the device straight to the
-        // next remembered account: a DELETE still in flight would land after that
-        // account's persist and leave the device with no durable session at all.
+        await signOutThisDevice(supabase.auth);
+        // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
         await browserResumePersistence.clear();
         await browserResumePersistence.clearCookie();
         // The same set the account boundary clears, and the owner stamp with it.
