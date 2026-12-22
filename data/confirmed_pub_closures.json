@@ -1102,15 +1102,6 @@
     "sourceName": "CAMRA"
   },
   {
-    "venueId": "venue-uk-n1232180741",
-    "osmRef": "n1232180741",
-    "name": "Crown Inn, Sebastopol",
-    "longTerm": true,
-    "observedAt": "2026-12-22",
-    "sourceUrl": "https://opencouncil.wales/planning/application/4972",
-    "sourceName": "Open Council Wales"
-  },
-  {
     "venueId": "venue-uk-n4829005475",
     "osmRef": "n4829005475",
     "name": "Bottle Shop, Druid Street",
