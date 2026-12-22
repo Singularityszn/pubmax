@@ -51,6 +51,7 @@ data/generated/search_pub_pages.json
 data/generated/venue_detail_index.json
 data/generated/venue_details.jsonl
 data/generated/listed_beer_prices.json
+data/generated/reviewed_listings.json
 data/generated/uk_price_index.bin
 data/generated/london_map_opening.json
 data/generated/social_feed_prices.json

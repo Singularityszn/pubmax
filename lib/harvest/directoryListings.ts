@@ -126,6 +126,7 @@ export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack
   for (const pack of menus) add(pack.source, branchMenuRows(pack, pack.sourceId, true));
   return {
     has: (venueId: string) => byVenue.has(venueId),
+    venueIds: () => byVenue.keys(),
     matches: (row: UkPriceBundleRow) => {
       if (row.lane !== "listing-site" || row.standing !== "listed" || !row.publisher ||
           !row.sourceUrl || !row.drinkLabel) return false;
