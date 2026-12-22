@@ -65,14 +65,15 @@ describe("a ranked list with a pub under two ids", () => {
   });
 });
 
-it("counts each friend once in the lot's score of a pub with two ids", async () => {
+it("counts each friend once in the lot's score of a pub with two ids, also behind many newer posts", async () => {
   const review = (postId: string, authorProfileId: string, rating: number, day: number): SocialLotVenueReview => ({
     postId, authorProfileId, authorHandle: `${authorProfileId}_name`, rating, body: "", photo: null,
-    createdAt: `2026-12-0${day}T12:00:00Z`,
+    createdAt: `2026-12-${String(day).padStart(2, "0")}T12:00:00Z`,
   });
+  const ada = Array.from({ length: 20 }, (_, index) => review(`a${index}`, "ada", 5, 30 - index));
   const posts: Record<string, SocialLotVenueReview[]> = {
     [OLD]: [review("p1", "ada", 1, 1), review("p2", "bob", 3, 2)],
-    [PUB]: [review("p3", "ada", 5, 3)],
+    [PUB]: ada,
   };
   const row = (venueId: string, averageRating: number, raterCount: number) => ({
     venueId, averageRating, raterCount, raterHandles: ["ada_name"], lastReviewedAt: "2026-12-03T12:00:00Z",
@@ -80,9 +81,12 @@ it("counts each friend once in the lot's score of a pub with two ids", async () 
   const store = reviewsOnCurrentPubs({
     ...createMemorySocialPostReviewStore(),
     lotRanking: async () => [row(PUB, 5, 1), row("other", 4.5, 1), row(OLD, 2, 2)],
-    lotVenueReviews: async (_actor, venueId) => posts[venueId] ?? [],
+    lotVenue: async (_actor, venueId, limit) => {
+      const reviews = posts[venueId] ?? [];
+      return { reviews: reviews.slice(0, limit), scores: reviews };
+    },
   });
-  expect((await store.lotVenueReviews(me, PUB)).map((entry) => entry.postId)).toEqual(["p3", "p2", "p1"]);
+  expect((await store.lotVenue(me, PUB)).reviews.map((entry) => entry.postId)).toEqual(ada.map((entry) => entry.postId));
   expect((await store.lotRanking(me)).map((entry) => [entry.venueId, entry.averageRating, entry.raterCount, entry.raterHandles]))
     .toEqual([["other", 4.5, 1, ["ada_name"]], [PUB, 4, 2, ["ada_name", "bob_name"]]]);
 });
@@ -98,6 +102,6 @@ it("reads a kitchen report from the joined pin at the pub, where only another dr
 it("reports a failed read when the ids cannot be read, and never an empty list", async () => {
   setVenueAliasesPathForTests(path.join(dir, "missing.json"));
   await expect(onePlacePerPub(createMemorySocialPubRankingStore()).read(me)).rejects.toThrow("Venue ids unavailable");
-  await expect(reviewsOnCurrentPubs(createMemorySocialPostReviewStore()).lotVenueReviews(me, PUB)).rejects.toThrow("Venue ids unavailable");
+  await expect(reviewsOnCurrentPubs(createMemorySocialPostReviewStore()).lotVenue(me, PUB)).rejects.toThrow("Venue ids unavailable");
   expect(await memoryKitchenReportsStore.readLatest(PUB)).toEqual({ status: "degraded", report: null });
 });
