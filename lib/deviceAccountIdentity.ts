@@ -126,6 +126,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:referral-follow-handle",
   // The one-shot arrival greeting names a person.
   "pubmax:arrival-welcome:v1",
+  // Somebody else's draft went at this account's arrival. The next person was not there.
+  GUEST_PRICE_CLEARED_KEY,
   "pubmaxx:price-mission-dismiss:v1",
 ] as const;
 
@@ -167,6 +169,20 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
     }
   } catch {}
   return prefixed;
+}
+
+/** A notice in a tab that nobody owned is from a clearing since the last sign-out. The arrival's sweep must keep it. */
+function unownedTabNotice(session: SweepableStorage | null, tabOwner: string | null): string | null {
+  return tabOwner === null ? readKey(session, GUEST_PRICE_CLEARED_KEY) : null;
+}
+
+function restoreKey(storage: WritableStorage | null, key: string, value: string | null): void {
+  if (value !== null) writeKey(storage, key, value);
+}
+
+/** This tab holds a stored price draft. */
+export function tabHoldsPriceDraft(session: SweepableStorage | null): boolean {
+  return prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
 }
 
 function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
@@ -282,7 +298,7 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean): voi
   if (openPage) strangerArrivals += 1;
   showLegRouteOnMap(null);
   for (const key of GUEST_PLAN_SESSION_KEYS) removeKey(session, key);
-  if (prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0) writeKey(session, GUEST_PRICE_CLEARED_KEY, "1");
+  if (tabHoldsPriceDraft(session)) writeKey(session, GUEST_PRICE_CLEARED_KEY, "1");
   for (const key of GUEST_WORK_SESSION_KEYS) removeKey(session, key);
   removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX, ...DEVICE_IDENTITY_SESSION_PREFIXES]);
   forgetTabPlan(session);
@@ -348,13 +364,15 @@ export function bindDeviceAccountOwner(
   const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
-  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
+  const priceNotice = unownedTabNotice(session, tabOwner);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
+    restoreKey(session, GUEST_PRICE_CLEARED_KEY, priceNotice);
     removeKey(session, TAB_SIGN_IN_KEY);
     if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
@@ -385,6 +403,7 @@ export function bindDeviceAccountOwner(
   }
   clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
   for (const [key, draft] of priceDrafts) if (draft !== null) writeKey(session, key, draft);
+  restoreKey(session, GUEST_PRICE_CLEARED_KEY, priceNotice);
   putBackPubImportReview(session, importedList);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);

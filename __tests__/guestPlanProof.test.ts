@@ -6,6 +6,7 @@ import {
   dropPlanOfDepartedGuest,
   markGuestTab,
   readStrangerArrivals,
+  clearDepartedTabSession,
   releaseDeviceAccountOwner,
   setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
@@ -76,6 +77,28 @@ describe("a guest's Plan in this tab", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
     for (const key of Object.keys(others)) expect(session.getItem(key)).toBeNull();
     expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe("1");
+  });
+
+  it.each(["this tab", "another tab"])("says the price was cleared only until the account that came signs out in %s", (where) => {
+    const { local, session } = guestTab(false);
+    session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+    otherTabBinds(local, "user-b", true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe("1");
+    if (where === "this tab") releaseDeviceAccountOwner(local, session);
+    else {
+      releaseDeviceAccountOwner(local, sweepableStorage());
+      clearDepartedTabSession(session);
+    }
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
+  });
+
+  it("does not pass the note of one account's arrival to the next account that switches in directly", () => {
+    const { local, session } = guestTab(false);
+    session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+    bindDeviceAccountOwner("user-b", local, session);
+    bindDeviceAccountOwner("user-c", local, session);
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
   it.each([true, false])("keeps the price draft of the guest who signs in on this tab (another tab binds first: %s)", (first) => {
