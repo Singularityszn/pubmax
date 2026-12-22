@@ -1144,7 +1144,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
   const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, favoriteBeer, signals: venueSignals, zoneIndex });
-  const sheetBeer = searchView.beer ?? favoriteBeer;
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
     selectedIsCafe: coffeePilot.byId.has(selectedVenueId),
@@ -2168,7 +2167,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const trimmedMapQuery = filters.query.trim();
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival),
-    query: searchMovesCamera(searchView.view) ? trimmedMapQuery : "",
+    query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
     searchFieldFocused: mapSearchFieldFocused,
     searchOverlayOpen: mapOverlay === "search",
     venuesRef: filteredVenuesRef,
@@ -3459,8 +3458,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         price={
           activeLensPrices !== null && !pairedPint ? (
             <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} pintGbp={venuePriceLanePintGbp(peekLane)} />
-          ) : sheetBeer && !pairedPint ? (
-            <VenueActionFavoritePintPrice venue={selectedVenue} beer={sheetBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
+          ) : searchView.beer && !pairedPint ? (
+            <VenueActionFavoritePintPrice venue={selectedVenue} beer={searchView.beer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
               venueId={selectedVenue.id}
@@ -3479,7 +3478,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       />
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
-    const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && sheetBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
+    const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && searchView.beer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
     return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence) };
   }
 

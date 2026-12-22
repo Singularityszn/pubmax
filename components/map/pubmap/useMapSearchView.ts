@@ -31,21 +31,24 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   zoneIndex: ZonePintIndex | null;
 }) {
   const view = useMemo(() => readMapSearchView(query), [query]);
-  const mode = searchAnswerMode(view);
-  const beer = lensPrices ? null : view.beer;
-  const beerId = beer?.id ?? favoriteBeer?.id ?? null;
-  const listed = useSearchedBeerPrices(cityId === "london" ? (beer?.id ?? null) : null);
+  const searchedBeer = lensPrices ? null : view.beer;
+  // In a drink lens the rows and pins are that lens's own, whatever beer is typed.
+  const mode = searchAnswerMode(lensPrices ? { ...view, beer: null } : view);
+  const beer = searchedBeer ?? favoriteBeer;
+  const beerId = beer?.id ?? null;
+  const listed = useSearchedBeerPrices(cityId === "london" ? (searchedBeer?.id ?? null) : null);
+  const pricesLoading = listed.status === "loading";
   const { matches: answered, matchIds, priceRows } = useMemo(
     () => {
-      if (listed === "loading") return mapSearchAnswer(matches, mode, () => null);
-      const pinned = laneEvidenceFor(lensPrices, signals, zoneIndex, beerId);
+      if (pricesLoading) return { ...mapSearchAnswer(matches, "none", () => null), priceRows: NO_ROWS };
+      if (listed.status !== "ready") return mapSearchAnswer(matches, mode, laneEvidenceFor(lensPrices, signals, zoneIndex, beerId));
       return mapSearchAnswer(matches, mode, (venue) => {
-        const priceGbp = listed?.get(venue.id);
-        return priceGbp === undefined ? pinned(venue) : { priceGbp, source: "listed price" };
+        const priceGbp = listed.prices.get(venue.id);
+        return priceGbp === undefined ? null : { priceGbp, source: "listed price" };
       });
     },
-    [matches, mode, lensPrices, signals, zoneIndex, beerId, listed],
+    [matches, mode, lensPrices, signals, zoneIndex, beerId, listed, pricesLoading],
   );
   const frameVenues = useMemo(() => (matchIds ? queryVenues.filter((venue) => matchIds.has(venue.id)) : queryVenues), [matchIds, queryVenues]);
-  return { view, beer, matches: answered, matchIds, priceRows: listed === "loading" ? NO_ROWS : priceRows, pricesLoading: listed === "loading", frameVenues };
+  return { view, beer, matches: answered, matchIds, priceRows, pricesLoading, frameVenues };
 }

@@ -26,7 +26,8 @@ export async function GET(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
     const q = raw.trim().slice(0, MAX_Q);
-    if (q.length < 2) {
+    const beerId = url.searchParams.get("beer");
+    if (!beerId && q.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -44,7 +45,6 @@ export async function GET(request: Request): Promise<Response> {
       });
     }
 
-    const beerId = url.searchParams.get("beer");
     if (beerId) {
       return Response.json({ prices: await listedBeerPrices(beerId) }, {
         headers: { "cache-control": CACHE_CONTROL },

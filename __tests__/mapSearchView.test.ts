@@ -21,7 +21,7 @@ describe("readMapSearchView", () => {
 
   it("knows the one beer a query names, and never takes a place or a pub for one", () => {
     const beer = (query: string) => readMapSearchView(query).beer?.id ?? null;
-    expect(["Guinness", "a pint of guinness", "peroni under £6", "Neck Oil"].map(beer)).toEqual(["guinness", "guinness", "peroni", "neck-oil"]);
+    expect(["Guinness", "a pint of guinness", "peroni under £6", "Neck Oil", "Foster’s"].map(beer)).toEqual(["guinness", "guinness", "peroni", "neck-oil", "fosters"]);
     expect(["camden", "guinness soho", "stout", "the harp"].map(beer)).toEqual([null, null, null, null]);
     expect(readMapSearchView("neck oil")).toMatchObject({ nameText: "", drink: "beer" });
   });

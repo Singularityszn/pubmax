@@ -1,4 +1,4 @@
-import { BEERS, type Beer } from "@/lib/beers";
+import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
 import { normalizeSearchText } from "@/lib/textSlug";
@@ -23,13 +23,6 @@ const SEARCH_DRINK_WORDS: ReadonlyMap<string, DrinkCategory> = new Map([
 // Words that say how a drink is served, not where.
 const SERVE_WORDS = new Set(["a", "of", "pint", "pints", "glass", "cheap", "cheapest"]);
 
-/** The beer a query names and nothing else. "camden" is a place before it is a lager. */
-function namedBeer(words: readonly string[]): Beer | null {
-  const name = words.filter((word) => !SERVE_WORDS.has(word)).join(" ");
-  if (!name || name === "camden") return null;
-  return BEERS.find((beer) => [beer.label, ...(beer.aliases ?? [])].some((label) => normalizeSearchText(label) === name)) ?? null;
-}
-
 const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
 
 export type MapSearchView = {
@@ -51,7 +44,7 @@ export function readMapSearchView(query: string): MapSearchView {
   const cap = under ? Number(under[1]) : null;
   const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
   const words = text ? text.split(" ") : [];
-  const beer = namedBeer(words);
+  const beer = beerNamed(words.filter((word) => !SERVE_WORDS.has(word)).join(" "));
   const drinkWord = words.find((word) => SEARCH_DRINK_WORDS.has(word));
   return {
     text,

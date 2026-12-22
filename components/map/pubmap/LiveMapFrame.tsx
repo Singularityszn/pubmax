@@ -130,7 +130,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.session;
   const {
     filters, savedOnly, savedIds, spoonsValueLane, experienceLens, mapViewport, setMapViewport, areaFocus, setAreaFocus, poiHidden,
-    setPoiHidden, nearbyRequestToken, activeBandId, setActiveBandId, favoritePint, nearbyLoading,
+    setPoiHidden, nearbyRequestToken, activeBandId, setActiveBandId, pinFavoritePint: favoritePint, nearbyLoading,
     userLocation, readerPosition, mapListOpen, setBasemapProvider, handleRenderedMapStateChange,
     loadNoAlcoholPriceIndex, loadDrinkCategoryIndex, mapDrinkLensCategory, coffeePilotLensOn, coffeePilot,
     retryListedPrices, namedServingBudget, listedStatus, drinkIndexStatus,

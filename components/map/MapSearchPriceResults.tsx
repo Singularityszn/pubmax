@@ -49,7 +49,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
-  /** "Guinness": the one beer the search names. */
+  /** "Guinness": the one beer the rows price. */
   beerLabel?: string;
   loading?: boolean;
   underGbp: number | null;

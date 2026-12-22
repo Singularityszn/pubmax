@@ -2,31 +2,39 @@ import { useEffect, useState } from "react";
 
 import type { ListedBeerPrice } from "@/lib/listedBeerPrices.server";
 
-type Prices = ReadonlyMap<string, number>;
+type Answer =
+  | { status: "ready"; beerId: string; prices: ReadonlyMap<string, number> }
+  | { status: "failed"; beerId: string };
 
-function readPrices(data: unknown): Prices | null {
-  if (!data || typeof data !== "object" || !("prices" in data) || !Array.isArray(data.prices)) return null;
-  return new Map((data.prices as ListedBeerPrice[]).filter(([id, price]) => typeof id === "string" && Number.isFinite(price)));
+export type SearchedBeerPrices = Answer | { status: "idle" } | { status: "loading" };
+
+const IDLE: SearchedBeerPrices = { status: "idle" };
+const LOADING: SearchedBeerPrices = { status: "loading" };
+
+async function readPrices(beerId: string, signal: AbortSignal): Promise<Answer> {
+  try {
+    const response = await fetch(`/api/map-search?beer=${beerId}`, { signal });
+    const { prices } = (await response.json()) as { prices?: ListedBeerPrice[] };
+    return response.ok && prices ? { status: "ready", beerId, prices: new Map(prices) } : { status: "failed", beerId };
+  } catch {
+    return { status: "failed", beerId };
+  }
 }
 
 /**
  * The London menu prices for the one beer a search names. The pins carry only
- * each pub's cheapest pint, so they cannot answer for a dearer beer. Null when
- * no beer is named or the read failed.
+ * each pub's cheapest pint, so they cannot answer for a dearer beer.
  */
-export function useSearchedBeerPrices(beerId: string | null): Prices | "loading" | null {
-  const [answer, setAnswer] = useState<{ beerId: string; prices: Prices | null } | null>(null);
+export function useSearchedBeerPrices(beerId: string | null): SearchedBeerPrices {
+  const [answer, setAnswer] = useState<Answer | null>(null);
   useEffect(() => {
     if (!beerId) return;
     const controller = new AbortController();
-    fetch(`/api/map-search?q=${beerId}&beer=${beerId}`, { signal: controller.signal })
-      .then(async (response) => (response.ok ? readPrices(await response.json()) : null))
-      .catch(() => null)
-      .then((prices) => {
-        if (!controller.signal.aborted) setAnswer({ beerId, prices });
-      });
+    void readPrices(beerId, controller.signal).then((next) => {
+      if (!controller.signal.aborted) setAnswer(next);
+    });
     return () => controller.abort();
   }, [beerId]);
-  if (!beerId) return null;
-  return answer?.beerId === beerId ? answer.prices : "loading";
+  if (!beerId) return IDLE;
+  return answer?.beerId === beerId ? answer : LOADING;
 }
