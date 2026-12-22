@@ -26,6 +26,7 @@ function serverPath(): string { return ""; }
 export function PlanPaintedHold() {
   return (
     <>
+      <noscript><PlanOpening /></noscript>
       <div className="planPaintedHold" hidden suppressHydrationWarning><PlanOpening /></div>
       <script dangerouslySetInnerHTML={{ __html: PLAN_PAINTED_HOLD_PROBE }} />
     </>

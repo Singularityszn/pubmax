@@ -5,18 +5,6 @@ import { lazy, Suspense, type ComponentProps } from "react";
 import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { useClientReady } from "@/lib/useClientReady";
 
-// The document paints the form long before the composer's code arrives, and
-// `React.lazy` leaves a chunk's styles out of the document. These are the
-// styles of the empty form, in the composer's own import order.
-import "./planAreaSelect.css";
-import "@/components/ui/chip.css";
-import "./planAreaStep.css";
-import "./planPubPicker.css";
-import "./planAddMorePubs.css";
-import "./planCreateSheet.css";
-import "./planCoverSlot.css";
-import "./planWhen.css";
-
 /** Settles once the page has loaded, or at the reader's first touch, key or focus. */
 function composerWanted(): Promise<void> {
   if (document.readyState === "complete") return Promise.resolve();
@@ -31,6 +19,8 @@ function composerWanted(): Promise<void> {
   });
 }
 
+// `next/dynamic` would preload this code with the document. `React.lazy` does not,
+// and it leaves the styles out too, so app/plan/page.tsx imports them.
 const Composer = lazy(async () => {
   if (typeof window !== "undefined") await composerWanted();
   return import("./PlanComposer");

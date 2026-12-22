@@ -16,6 +16,16 @@ import { PLAN_HEADING } from "@/lib/planCopy";
 import { prerenderedPlanStarter } from "./planStarter.server";
 import "./plan.css";
 import "@/components/plan/planShortlist.css";
+// The styles of the painted empty form, in the composer's own import order. They follow plan.css, as they do
+// when the composer's code brings them.
+import "@/components/plan/planAreaSelect.css";
+import "@/components/ui/chip.css";
+import "@/components/plan/planAreaStep.css";
+import "@/components/plan/planPubPicker.css";
+import "@/components/plan/planAddMorePubs.css";
+import "@/components/plan/planCreateSheet.css";
+import "@/components/plan/planCoverSlot.css";
+import "@/components/plan/planWhen.css";
 
 // THIS DOCUMENT IS PRERENDERED (product decision 17 Oct 2026, recorded in
 // proxy.ts beside the other CDN-cached documents): it drops the per-request
