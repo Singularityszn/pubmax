@@ -6,6 +6,7 @@ import { lazyPanel } from "@/components/map/lazyPanel";
 import { useQuestionEntry } from "@/components/map/pubmap/useQuestionEntry";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { MAP_ROUTE_DOOR_EVENT, type MapRouteDoor } from "@/lib/mapRouteDoor";
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "The question did not open. Check your signal.");
 
@@ -66,6 +67,18 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
     if (current.current.stops) return true;
     go();
     return false;
+  }, [replaceRoute]);
+  useEffect(() => {
+    const onDoor = (event: Event) => {
+      if (!current.current.ownStops) return;
+      event.preventDefault();
+      const door = (event as CustomEvent<MapRouteDoor | null>).detail;
+      if (!door) return;
+      nextCameraRequestToken();
+      replaceRoute(door.name, [], door.go);
+    };
+    window.addEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);
+    return () => window.removeEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);
   }, [replaceRoute]);
   return {
     replaceRoute,

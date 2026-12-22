@@ -2378,6 +2378,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setBuiltIds,
     mapRoute,
     setActiveCrawl,
+    replaceRoute,
     setPlanningOpen: (open) => {
       if (open) openPlanning();
       else closePlanning();
@@ -4477,10 +4478,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           // Back is the story. The canvas retires it on screen on selection.
           handleVenueClick(venueId);
         }}
-        onStartCrawl={(pubIds) => {
-          closeStory();
-          startCrawlFromPubs(pubIds);
-        }}
+        onStartCrawl={(pubIds) => startCrawlFromPubs(activeLandmark.name, pubIds, closeStory)}
         onAskPubmaxxer={(venueId) => {
           closeStory();
           askPubmaxxerAtPub(venueId);
