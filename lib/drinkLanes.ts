@@ -217,7 +217,7 @@ export type VenueDrinkPriceRow = {
  */
 export function orderVenueDrinkPrices(
   rows: readonly CommunityPrice[] | undefined,
-  activeLane: DrinkCategory,
+  activeLane: DrinkCategory | null,
 ): VenueDrinkPriceRow[] {
   if (!rows || rows.length === 0) return [];
   const freshest = new Map<DrinkCategory, CommunityPrice>();

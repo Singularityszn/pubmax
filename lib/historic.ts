@@ -111,6 +111,19 @@ export function resetHistoricPubsForTests(): void {
   }
 }
 
+const PLACE_LABEL_MAX = 60;
+
+/**
+ * False when the record only labels the place ("pub in London, UK"). Such a page
+ * says less than the pub's own page, so search engines are not sent to it.
+ */
+export function hasOwnHistory(pub: HistoricPub): boolean {
+  return Boolean(pub.dateValue || pub.listed) || pub.facts.some(({ fact }) => {
+    const text = fact.trim();
+    return text.endsWith(".") || text.length >= PLACE_LABEL_MAX;
+  });
+}
+
 export function getHistoricPubBySlug(
   slug: string,
   all: HistoricPub[],

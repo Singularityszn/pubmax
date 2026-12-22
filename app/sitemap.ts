@@ -10,7 +10,7 @@ import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
 import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
-import { loadHistoricPubs } from "@/lib/historic";
+import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
@@ -44,7 +44,7 @@ import {
 //   - /drink/{slug} and /area/{slug}/drink/{brand} for every governed drink
 //     landing above its publication floor (the same loaders the routes render)
 //   - /landmark/{id} for every curated landmark
-//   - /historic/{slug} for every cited historic pub (static, self-canonical SEO
+//   - /historic/{slug} for every historic pub with a cited story (static, self-canonical SEO
 //     pages, the heritage moat)
 //   - /pubs/{id} for every venue (the canonical, token-free venue permalink,
 //     the price moat; PRD S1.2 "all venue detail permalinks")
@@ -376,8 +376,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Historic pub detail pages (the cited-heritage moat).
-  for (const pub of historicPubs) {
+  // Historic pub detail pages (the cited-heritage moat). A page that only
+  // labels the place is noindex, so it is not advertised.
+  for (const pub of historicPubs.filter(hasOwnHistory)) {
     entries.push({
       url: `${SITE_URL}/historic/${pub.slug}`,
       lastModified: historicModified,

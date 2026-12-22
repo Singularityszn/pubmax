@@ -104,6 +104,7 @@ import type { PresenceState } from "./usePresence";
 import { useSheetPromptSlot } from "./useSheetPromptSlot";
 import {
   NO_ALCOHOL_LENS_PRICE_NOUN,
+  drinkLensPriceNoun,
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
   type VenuePriceReadStatus,
@@ -838,6 +839,7 @@ export default function VenueOverviewTab({
   drinkLensCategory = null,
   lensPriceShown = false,
   lensPriceStatus = "ready",
+  lensNoun = null,
   presenceState,
   markPresenceHere,
   leavePresenceHere,
@@ -893,6 +895,7 @@ export default function VenueOverviewTab({
   drinkLensCategory?: DrinkCategory | null;
   lensPriceShown?: boolean;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   presenceState: PresenceState;
   markPresenceHere: () => void;
   leavePresenceHere: () => void;
@@ -1006,6 +1009,8 @@ export default function VenueOverviewTab({
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
   const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
+  // Community reports cover a category, never a narrower choice such as tea.
+  const specificDrink = drinkLensCategory && lensNoun !== drinkLensPriceNoun(drinkLensCategory) ? lensNoun : null;
   const drinkReadStatus = drinkLensCategory && lensPriceStatus !== "ready"
     ? lensPriceStatus === "degraded" ? "degraded" : "loading"
     : overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus);
@@ -1101,8 +1106,8 @@ export default function VenueOverviewTab({
         venueId={venue.id}
         venueName={venue.name}
         rows={unlistedReport ? drinkPriceRows?.filter((row) => row !== unlistedReport) : drinkPriceRows}
-        activeLane={leadLane}
-        laneNoun={`regular ${leadLaneNoun}`}
+        activeLane={specificDrink ? null : leadLane}
+        laneNoun={specificDrink ?? `regular ${leadLaneNoun}`}
         readStatus={drinkReadStatus}
         laneLoggedPriceShown={laneLoggedPriceShown || lensPriceShown || Boolean(reportBelow)}
         absenceBelowPrice={priceShownFromAnotherLane}
@@ -1163,6 +1168,7 @@ export default function VenueOverviewTab({
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
+        drinkNoun={drinkLensCategory ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the

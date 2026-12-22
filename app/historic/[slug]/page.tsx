@@ -8,6 +8,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import PubSignSlot from "@/components/wild/PubSignSlot";
 import {
   getHistoricPubBySlug,
+  hasOwnHistory,
   loadHistoricPubs,
   type HistoricPub,
 } from "@/lib/historic";
@@ -97,6 +98,7 @@ export async function generateMetadata({
     title,
     description,
     alternates: { canonical },
+    ...(hasOwnHistory(pub) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: cardTitle,
       description,

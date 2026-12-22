@@ -67,14 +67,25 @@ describe("a guest's Plan in this tab", () => {
     expect(readPubImportReview(session, "user-b") !== null).toBe(given);
   });
 
-  it("clears a stranger's Plan, and leaves their other unfinished work as it was", () => {
+  it.each([true, false])("clears a stranger's Plan and their other unfinished work (that tab binds first: %s)", (first) => {
     const { local, session } = guestTab(false);
     const others = { "pubmax_pint_drop_draft:pub-1": "6.40", "pubmax:referral-follow-handle": "sam" };
     for (const [key, value] of Object.entries(others)) session.setItem(key, value);
-    otherTabBinds(local, "user-b", true);
+    otherTabBinds(local, "user-b", first);
     bindDeviceAccountOwner("user-b", local, session);
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
-    for (const [key, value] of Object.entries(others)) expect(session.getItem(key)).toBe(value);
+    for (const key of Object.keys(others)) expect(session.getItem(key)).toBeNull();
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBe("1");
+  });
+
+  it.each([true, false])("keeps the price draft of the guest who signs in on this tab (another tab binds first: %s)", (first) => {
+    const { local, session } = guestTab(false);
+    session.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+    noteTabSignIn(session, token("user-a"));
+    otherTabBinds(local, "user-a", first);
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax_pint_drop_draft:pub-1")).toBe("6.40");
+    expect(session.getItem("pubmax:guest-price-cleared:v1")).toBeNull();
   });
 
   it("stays with the guest who signs in on this tab, whatever another guest saved on the device since", () => {

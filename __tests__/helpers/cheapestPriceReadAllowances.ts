@@ -45,6 +45,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "lib/comparableVenuePint.ts": [
     {"owner": "selectedVenuePintEvidence", "count": 1, "reason": "Pairs the selected baseline figure with its own row evidence."},
+    {"owner": "listedVenuePintEvidence", "count": 2, "reason": "Lets a price record name the listed drink only when it states the same figure, publisher and read day."},
     {"owner": "selectedComparableVenuePint", "count": 2, "reason": "Preserves contributor and sourced update precedence before the policy runs."},
   ],
   "lib/concierge/venues.server.ts": [

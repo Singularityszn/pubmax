@@ -54,9 +54,13 @@ export const OVERVIEW_FOLDS: readonly OverviewFold[] = [
   },
 ];
 
-export function overviewFold(key: OverviewFoldKey, kind?: VenueKind): OverviewFold {
+/** `drinkNoun` is the map's selected drink, when it is not the pint. */
+export function overviewFold(key: OverviewFoldKey, kind?: VenueKind, drinkNoun?: string | null): OverviewFold {
   const fold = OVERVIEW_FOLDS.find((entry) => entry.key === key);
   if (!fold) throw new Error(`Unknown Overview fold: ${key}`);
+  if (key === "price" && drinkNoun) {
+    return { ...fold, hint: `${drinkNoun.charAt(0).toUpperCase()}${drinkNoun.slice(1)} prices here` };
+  }
   if (key === "price" && !isPubVenueKind(kind)) {
     return { ...fold, hint: "Menu prices" };
   }
