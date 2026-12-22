@@ -64,7 +64,6 @@ const DOORS: Record<
     tab: string;
     title: string;
     lead?: string;
-    emailLabel?: string;
     emailCta: string;
     legalLead: string;
   }
@@ -72,7 +71,6 @@ const DOORS: Record<
   signin: {
     tab: "Sign in",
     title: "Welcome back",
-    emailLabel: "Sign in with your email",
     emailCta: "Email me a sign-in link",
     legalLead: "By signing in you agree to the",
   },
@@ -715,9 +713,9 @@ export default function LoginPage({
     return <SignInUnavailable signedIn={Boolean(user)} from={from} />;
   }
 
-  const providersFirst = intent === "signup" && !emailFirst;
   const providers = (
     <ProviderSlot
+      key={intent}
       resolved={socialProvidersResolved}
       buttons={(
         <SocialSignInButtons
@@ -731,7 +729,7 @@ export default function LoginPage({
       )}
     />
   );
-  const [above, below] = providersFirst ? [providers, null] : [null, providers];
+  const [above, below] = emailFirst ? [null, providers] : [providers, null];
 
   return (
     <main id="main" className="loginPage">
@@ -787,10 +785,9 @@ export default function LoginPage({
                   <MagicLinkForm
                     key={intent}
                     disabled={busy !== null}
-                    hasSocialProviders={providersFirst && hasSocialAuthProviders(socialProviders)}
+                    hasSocialProviders={!emailFirst && hasSocialAuthProviders(socialProviders)}
                     signInWithEmail={sendLink}
                     cancelAuthAttempt={cancelAuthAttempt}
-                    label={door.emailLabel}
                     submitLabel={door.emailCta}
                     primaryAction
                   />
