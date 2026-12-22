@@ -25,41 +25,53 @@ export const PLAN_EARLY_RECOVERY_PROBE = recoveryProbe('document.currentScript.p
 export const PLAN_PAINTED_HOLD_PROBE = recoveryProbe("document.currentScript.previousElementSibling.hidden = false");
 
 export const PLAN_EARLY_BUSY_ID = "plan-early-busy";
+export const PLAN_EARLY_FAILED_ID = "plan-early-failed";
+/** A tap held longer than this is given back, so a very late plan is never sent. */
+const EARLY_HOLD_MS = 10_000;
 const EARLY_SUBMIT = "data-plan-early";
 
 /**
  * Holds one tap on Plan it, or Enter in its field, until the planner code arrives.
  * The mark carries the device's account, so a plan is never sent for the next person.
  * Editing the words, using another control or leaving the page takes the tap back.
+ * So does going offline, or a planner that never arrives: the reader is then told.
  * It changes attributes only: changed text would make React paint the form again.
  */
 export const PLAN_EARLY_SUBMIT_SCRIPT = `(() => {
   const painted = () => document.querySelector('.planDescribeFirst [data-primary-action] button[aria-disabled="true"]');
-  const mark = (on) => {
+  let timer = 0;
+  const show = (state) => {
     const button = painted();
     if (!button) return;
-    if (on) {
+    window.clearTimeout(timer);
+    if (state === "held") {
       let owner = "";
       try { owner = window.localStorage.getItem("${DEVICE_ACCOUNT_OWNER_KEY}") || ""; } catch {}
       button.setAttribute("${EARLY_SUBMIT}", owner);
       button.setAttribute("aria-busy", "true");
+      timer = window.setTimeout(() => show("failed"), ${EARLY_HOLD_MS});
     } else {
       button.removeAttribute("${EARLY_SUBMIT}");
       button.removeAttribute("aria-busy");
     }
-    const note = document.getElementById("${PLAN_EARLY_BUSY_ID}");
-    if (note) note.hidden = !on;
+    for (const [id, when] of [["${PLAN_EARLY_BUSY_ID}", "held"], ["${PLAN_EARLY_FAILED_ID}", "failed"]]) {
+      const note = document.getElementById(id);
+      if (note) note.hidden = state !== when;
+    }
   };
+  const held = () => painted()?.hasAttribute("${EARLY_SUBMIT}");
+  const hold = () => { if (!held()) show(window.navigator.onLine === false ? "failed" : "held"); };
   const isField = (target) => target instanceof Element && target.id === "plan-describe-first-query";
   document.addEventListener("click", (event) => {
     const control = event.target instanceof Element && event.target.closest("a, button, summary");
-    if (control) mark(control === painted());
+    if (control) control === painted() ? hold() : show("");
   }, true);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.isComposing && isField(event.target)) mark(true);
+    if (event.key === "Enter" && !event.isComposing && isField(event.target)) hold();
   }, true);
-  document.addEventListener("input", (event) => { if (isField(event.target)) mark(false); }, true);
-  window.addEventListener("pagehide", () => mark(false));
+  document.addEventListener("input", (event) => { if (isField(event.target)) show(""); }, true);
+  window.addEventListener("pagehide", () => show(""));
+  window.addEventListener("offline", () => { if (held()) show("failed"); });
 })();`;
 
 /** Reads the held tap once. A tap from another account is dropped. */

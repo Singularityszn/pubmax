@@ -426,17 +426,17 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
   });
 
   describe("a tap before hydration", () => {
-    async function tapThenHydrate(between: () => void = () => undefined) {
+    async function tapThenHydrate(between: () => void = () => undefined, told = false) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-      window.localStorage.clear();
-      window.sessionStorage.clear();
+      for (const storage of [window.localStorage, window.sessionStorage]) storage.clear();
       const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
       vi.stubGlobal("fetch", fetchMock);
       host = document.createElement("div");
       host.innerHTML = renderToString(createElement(PlanComposer));
       document.body.append(host);
       runEarlyProbe();
-      new Function(host.querySelector("#plan-early-busy + script")!.textContent!)();
+      new Function(host.querySelector("#plan-early-failed + script")!.textContent!)();
       openEarlySuggestions();
       typeInto(field(), "Quiet in Clapham for 4");
       button("Plan it").click();
@@ -444,26 +444,30 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
       expect(button("Plan it").getAttribute("aria-busy")).toBe("true");
       expect(host.querySelector<HTMLElement>("#plan-early-busy")!.hidden).toBe(false);
       between();
+      expect(host.querySelector<HTMLElement>("#plan-early-failed")!.hidden).toBe(!told);
+      vi.useRealTimers();
       await act(async () => {
         root = hydrateRoot(host!, createElement(PlanComposer));
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
-      expect(host.querySelector("[data-plan-early]")).toBeNull();
+      expect(host.querySelector("[data-plan-early], #plan-early-failed")).toBeNull();
+      if (told) expect(field().value).toBe("Quiet in Clapham for 4");
       return fetchMock.mock.calls.filter(([url]) => String(url) === "/api/plans/generate");
     }
 
     it("sends the plan once", async () => {
       const sent = await tapThenHydrate();
-      expect(sent).toHaveLength(1);
-      expect(String(sent[0]![1]?.body)).toContain("Quiet in Clapham for 4");
+      expect(sent.map(([, init]) => String(init?.body))).toEqual([expect.stringContaining("Quiet in Clapham for 4")]);
     });
 
     it.each([
-      ["the words change", () => typeInto(field(), "Quiet in Clapham for 5")],
-      ["the page is left", () => { window.dispatchEvent(new Event("pagehide")); }],
-      ["the account changes", () => window.localStorage.setItem("pubmax_account_owner", "account-b")],
-    ])("sends nothing when %s in between", async (_, between) => {
-      expect(await tapThenHydrate(between)).toHaveLength(0);
+      ["the words change", () => typeInto(field(), "Quiet in Clapham for 5"), false],
+      ["the page is left", () => { window.dispatchEvent(new Event("pagehide")); }, false],
+      ["the account changes", () => window.localStorage.setItem("pubmax_account_owner", "account-b"), false],
+      ["the phone goes offline", () => { window.dispatchEvent(new Event("offline")); }, true],
+      ["the planner never arrives", () => { vi.advanceTimersByTime(10_000); }, true],
+    ])("sends nothing when %s in between", async (_, between, told) => {
+      expect(await tapThenHydrate(between, told)).toHaveLength(0);
     });
   });
 

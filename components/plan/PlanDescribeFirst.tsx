@@ -34,7 +34,7 @@ import {
 } from "@/lib/planOneTap";
 import { normalizePlanStopCount, resolvePlanStopCountIntent, type PlanStopCount, type PlanStopCountSource } from "@/lib/planStopCount";
 import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
-import { PLAN_EARLY_BUSY_ID, PLAN_EARLY_SUBMIT_SCRIPT, takePlanEarlySubmit } from "@/components/plan/planEarlyChoice";
+import { PLAN_EARLY_BUSY_ID, PLAN_EARLY_FAILED_ID, PLAN_EARLY_SUBMIT_SCRIPT, takePlanEarlySubmit } from "@/components/plan/planEarlyChoice";
 
 export { DESCRIBE_FIRST_CHIPS };
 
@@ -359,6 +359,7 @@ export default function PlanDescribeFirst({
         ) : null}
         {ready ? null : <>
           <p id={PLAN_EARLY_BUSY_ID} className="planDescribeFirst__oneTapNote" role="status" hidden suppressHydrationWarning>Finding pubs…</p>
+          <p id={PLAN_EARLY_FAILED_ID} className="planDescribeFirst__empty" role="alert" hidden suppressHydrationWarning>The planner hasn’t loaded. Check your signal, then tap Plan it again or reload.</p>
           <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_SUBMIT_SCRIPT }} />
         </>}
       </div>
