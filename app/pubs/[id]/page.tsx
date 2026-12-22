@@ -201,10 +201,10 @@ function PubPriceSections({ venueId, record }: {
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more, branchMenu } = record;
-  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord />;
+  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord pintAnchor />;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord />
+      <DrinkPricesSection prices={prices} hasPriceRecord pintAnchor={shownPints.length === 0} />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -280,7 +280,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
-        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} />
+        <DrinkPricesUnlessLogged prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} shown={shown} finished={finished} pintAnchor />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}

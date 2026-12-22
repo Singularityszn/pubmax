@@ -15,7 +15,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
  * GET /api/social/pub-reviews?venueId=...: what the reader's lot said about one
  * pub, for its pub page. Mutual friends' scored posts the reader may already
  * read, newest first, and their newest scores averaged. Answered to the reader
- * alone (0187); a reader with no lot, or no Social access, gets nothing.
+ * alone; a reader with no lot, or no Social access, gets nothing.
  */
 export async function GET(request: Request): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
@@ -37,10 +37,10 @@ export async function GET(request: Request): Promise<Response> {
         ? publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers: NO_STORE })
         : publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: NO_STORE });
     }
-    const reviews = await socialPostReviewStore().lotVenueReviews(access.actor, venue.venueId, 20);
+    const { reviews, scores } = await socialPostReviewStore().lotVenue(access.actor, venue.venueId, 20);
     // People are counted by account on the server; the browser gets the
     // reviews without the account ids.
-    const summary = lotVenueAverage(reviews);
+    const summary = lotVenueAverage(scores);
     const shown = reviews.map((review) => ({
       postId: review.postId,
       authorHandle: review.authorHandle,

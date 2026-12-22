@@ -1115,19 +1115,19 @@ describe("cheapest_pint_near", () => {
     }
   });
 
-  it("keeps equal-price pubs with their own drink, stated serving, publisher and day", async () => {
+  it("keeps equal-price pubs with their own drink, stated serving, publisher and day, never a price tie's", async () => {
+    const record = (id: string, cheapestPrice: number | null) => ({ id, cheapestPrice, prices: [{ price_gbp: 5, pint_name: "RECORD LAGER", pub_url: "https://www.pint-prices.com/pub/x", scraped_at_values: "2026-01-12T12:00:00+00:00" }] }) as Venue;
     state.venues = [
       venue({ id: "first", name: "First Arms", area: "Greenwich", cheapestPrice: 5, cheapestPint: "First lager", measure: "pint", priceSource: "First menu", priceObservedAt: "2026-01-12" }),
       venue({ id: "second", name: "Second Arms", area: "Greenwich", cheapestPrice: 5, cheapestPint: "Second ale", priceSource: "Second menu", priceObservedAt: "2026-02-14" }),
+      venue({ id: "third", name: "Third Arms", area: "Greenwich", cheapestPrice: 5, priceSource: "Pint Prices", priceObservedAt: "2026-01-12" }),
+      venue({ id: "fourth", name: "Fourth Arms", area: "Greenwich", cheapestPrice: 6, cheapestPint: "Bud Light", priceSource: "Spooners", priceObservedAt: "2026-02-14" }),
+      venue({ id: "fifth", name: "Fifth Arms", area: "Greenwich", cheapestPrice: 6, priceSource: "Pint Prices", priceObservedAt: "2026-01-13" }),
     ];
-    const result = await runAskTool("cheapest_pint_near", { area: "Greenwich" }, ctx());
-    expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["first", 5], ["second", 5]]);
-    expect(result.cards[0]).toMatchObject({ note: "First lager · Pint", provenance: { label: "First menu. Link unavailable." } });
-    expect(result.cards[1]).toMatchObject({ note: "Second ale", provenance: { label: "Second menu. Link unavailable." } });
-    expect(result.provenance.map((source) => source.label)).toEqual([
-      "First menu. Link unavailable.",
-      "Second menu. Link unavailable.",
-    ]);
+    state.pricedVenues = [record("first", 5), record("second", 5), record("third", 5), record("fourth", null), record("fifth", 6)];
+    const result = await runAskTool("cheapest_pint_near", { area: "Greenwich", limit: 5 }, ctx());
+    expect(result.cards.map((card) => [card.venueId, card.price, card.note])).toEqual([["first", 5, "First lager · Pint"], ["second", 5, "Second ale"], ["third", 5, "Record Lager"], ["fourth", 6, "Bud Light"], ["fifth", 6, "Drink not recorded"]]);
+    for (const sources of [result.cards.map((card) => card.provenance), result.provenance]) expect(sources.map((source) => source?.label)).toEqual(["First menu. Link unavailable.", "Second menu. Link unavailable.", "Pint Prices. Link unavailable.", "Spooners. Link unavailable.", "Pint Prices. Link unavailable."]);
     expect(result.proposals.every((proposal) => proposal.kind === "open_venue")).toBe(true);
   });
 

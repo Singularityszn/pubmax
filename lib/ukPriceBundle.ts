@@ -457,6 +457,14 @@ function isSupersededGodetWine(row: UkPriceBundleRow): boolean {
     row.sourceUrl === "https://godetlondon.com/wine/" && row.observedAt === "2026-10-19T15:09:51.397Z";
 }
 
+// Every row of the bundle is checked, so the list is read by source, not end to end.
+const quarantineBySource = new Map<string | null, (typeof CATEGORY_QUARANTINE)[number][]>();
+for (const item of CATEGORY_QUARANTINE) {
+  const held = quarantineBySource.get(item.sourceUrl);
+  if (held) held.push(item);
+  else quarantineBySource.set(item.sourceUrl, [item]);
+}
+
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   if (isSupersededGodetWine(row)) return true;
   // Page 6 of The Salisbury's DRINKS-MENU-FULL-1205.pdf lists these two
@@ -476,8 +484,8 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
     isExcludedOperatorReading(row) ||
-    CATEGORY_QUARANTINE.some((item) =>
-      item.sourceUrl === row.sourceUrl && item.category === row.category &&
+    (quarantineBySource.get(row.sourceUrl) ?? []).some((item) =>
+      item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
       (item.observedAt === undefined || (item.observedAt === row.observedAt && row.servingSize === item.servingSize)),
     ));

@@ -86,7 +86,7 @@
 .vibesRowBody { min-width: 0; overflow-wrap: anywhere; }
 .vibesWho { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-snug); margin: 0; }
 .vibesWho > span:not(.vibesHostAvatar, .vibesStartsIn, .vibesAsk) { overflow-wrap: anywhere; }
-.vibesWho > .priceBadge, .vibesStartsIn, .vibesAsk { margin-left: auto; flex-shrink: 0; }
+.vibesMeta > .priceBadge, .vibesStartsIn, .vibesAsk { margin-left: auto; flex-shrink: 0; }
 .vibesHostAvatar { display: inline-grid; place-items: center; width: max(18px, 1.2em); height: max(18px, 1.2em); border-radius: var(--space-1); background: var(--panel); color: var(--ink); font-size: var(--text-2xs); line-height: 1; font-weight: 700; object-fit: cover; flex-shrink: 0; }
 .vibesStartsIn { color: var(--color-accent-ink); font-size: var(--text-xs); font-weight: 700; }
 .vibesRowTitle { margin: var(--space-1) 0; font: 700 var(--text-base)/var(--leading-snug) var(--font-body); letter-spacing: var(--tracking-tight); overflow-wrap: anywhere; }
@@ -94,6 +94,8 @@
 .vibesRowTitle a::after { content: ""; position: absolute; inset: 0; }
 .vibesNightCard { position: relative; }
 .vibesMeta { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--ink-soft); }
+.vibesMeta--priced { flex-wrap: wrap; }
+.vibesMeta--priced > span:not(.priceBadge) { flex: 1 1 min(7em, 100% - 14px - var(--space-2)); }
 .vibesMeta svg { flex-shrink: 0; color: var(--muted); align-self: center; }
 .vibesMates { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--ink-soft); font-size: var(--text-xs); line-height: var(--leading-normal); }
 .vibesFacepile { display: flex; flex-shrink: 0; padding-left: var(--space-1); }

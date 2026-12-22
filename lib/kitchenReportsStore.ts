@@ -30,7 +30,9 @@ import {
   createDualBackendStore,
   createFailSoftGuard,
   onMissingDurableWrite,
+  whereVenueIdIn,
 } from "@/lib/storeBackend";
+import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "kitchen_reports";
 const MIGRATION_HINT = "apply migration 0209";
@@ -66,16 +68,17 @@ function byNewest(left: { reportedAt: string }, right: { reportedAt: string }): 
 // ── Memory ───────────────────────────────────────────────────────────────────
 const memoryRows = new Map<string, KitchenReport>();
 
-function memoryLatest(venueId: string, now: number): KitchenReport | null {
+async function memoryLatest(venueId: string, now: number): Promise<KitchenReport | null> {
+  const venueIds = await storedVenueIds(venueId);
   return latestFreshKitchenReport(
-    [...memoryRows.values()].filter((row) => row.venueId === venueId),
+    [...memoryRows.values()].filter((row) => venueIds.includes(row.venueId)),
     now,
   );
 }
 
 export const memoryKitchenReportsStore: KitchenReportsStore = {
   async tap(input, now = Date.now()) {
-    const latest = memoryLatest(input.venueId, now);
+    const latest = await memoryLatest(input.venueId, now);
     const plan = planKitchenTap(latest, input.state, input.userId);
     if (plan.kind === "own" || plan.kind === "already") return { outcome: plan.kind };
     if (plan.kind === "confirm") {
@@ -99,8 +102,12 @@ export const memoryKitchenReportsStore: KitchenReportsStore = {
   },
 
   async readLatest(venueId, now = Date.now()) {
-    const hit = memoryLatest(venueId, now);
-    return { status: "ready", report: hit ? { ...hit } : null };
+    try {
+      const hit = await memoryLatest(venueId, now);
+      return { status: "ready", report: hit ? { ...hit } : null };
+    } catch {
+      return { status: "degraded", report: null };
+    }
   },
 
   async listForOwner(reporterUserId, limit = MAX_OWNER_ROWS) {
@@ -149,10 +156,7 @@ function rows(data: unknown): KitchenReport[] {
 }
 
 async function readLatestRow(venueId: string, now: number): Promise<KitchenReport | null> {
-  const { data, error } = await admin()
-    .from(TABLE)
-    .select("*")
-    .eq("venue_id", venueId)
+  const { data, error } = await whereVenueIdIn(admin().from(TABLE).select("*"), await storedVenueIds(venueId))
     .gte("reported_at", new Date(now - KITCHEN_FRESH_WINDOW_MS).toISOString())
     .order("reported_at", { ascending: false })
     .limit(1);

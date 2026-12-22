@@ -50,6 +50,13 @@
   color: var(--ink-soft);
 }
 
+.vpsPriceDrink {
+  max-width: 100%;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
 .vpsPriceValue {
   padding: 4px 10px;
   /* The shared PriceBadge uses the mono data face, which looks great in compact
