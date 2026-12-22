@@ -693,7 +693,7 @@
     grid-column: auto;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: 16px;
+    gap: var(--space-4);
     min-width: 0;
   }
 
@@ -708,8 +708,7 @@
 :is(.pubPage__lead, .pubPage__rest) > .pubPage__section h2[id],
 .pubPage__rest > .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
 .pubPage__group :is(.pubPage__section, .pubPage__actions)[id],
-.pubPage__visit ~ * :focus-visible,
-.pubPage__rest > * :focus-visible {
+.pubPage__visit ~ * :focus-visible {
   scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
 }
 
