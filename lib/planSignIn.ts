@@ -2,6 +2,7 @@ import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import {
   AUTH_ATTEMPT_TTL_MS, linkOf, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, noteShownPlanOf, shownPlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
 } from "@/lib/guestPlanProof";
+import { cyrb53 } from "@/lib/cyrb53";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
@@ -63,12 +64,39 @@ function copy(storage: DraftStorage | null, keys: readonly string[]): Record<str
  * then holds that guest's half. So a sign-in never trusts the device's half as it
  * stands. It takes only the bytes that this tab itself showed or saved last.
  *
- * They are in the page's memory, so a copy of the tab has none until it shows a
- * Plan. On another page after a reload, the tab's own draft still names its last
- * save, and only that save counts. The sign-in marker carries them to /login, and
- * the copy for an emailed link carries them to the tab that opens it.
+ * What this page showed is in its memory. On another page after a reload, only
+ * the device's records that this tab itself wrote last count: the save that its
+ * draft names, or the bytes in its note of its own writes. A copy of the tab
+ * inherits both with the rest of the tab's storage, and so it can keep what
+ * this tab saved, never what another tab saved. The sign-in marker carries them
+ * to /login, and the copy for an emailed link carries them to the tab that opens it.
  */
 const shownPlans = new WeakMap<object, DeviceHalf>();
+/** Session storage: a fingerprint of each device record that this tab wrote last. A page that only shows a record never adds it. */
+const WROTE_PLAN_KEY = "pubmax:plan-wrote:v1";
+
+function fingerprint(raw: string): string {
+  const [h1, h2] = cyrb53(raw);
+  return `${raw.length}:${h2.toString(36)}${h1.toString(36)}`;
+}
+
+function readWroteNote(session: Pick<Storage, "getItem">): Record<string, string> {
+  try {
+    const note: unknown = JSON.parse(session.getItem(WROTE_PLAN_KEY) ?? "null");
+    return note && typeof note === "object" ? note as Record<string, string> : {};
+  } catch { return {}; }
+}
+
+/** This tab wrote `value` to the device's record `key` of the Plan. */
+export function noteTabWrote(session: DraftStorage | null, key: string, value: string | null): void {
+  if (!session || !(PLAN_LOCAL_KEYS as readonly string[]).includes(key)) return;
+  try {
+    const note = readWroteNote(session);
+    if (value === null) delete note[key];
+    else note[key] = fingerprint(value);
+    session.setItem(WROTE_PLAN_KEY, JSON.stringify(note));
+  } catch { /* Without the note, a reload counts only the save that the draft names. */ }
+}
 
 export function showTabPlan(
   local: DraftStorage | null, session: DraftStorage | null, saved: Readonly<Record<string, string | null | undefined>> | null,
@@ -92,15 +120,17 @@ export function showTabPlan(
   } catch { /* A full storage keeps what this tab showed before. */ }
 }
 
-/** The device's half, while it is still the save that this tab's own draft names. */
+/** The device's half, while it is still what this tab wrote. A change to the Plan leaves the draft naming no save. */
 function savedByThisTab(local: DraftStorage | null, session: DraftStorage): DeviceHalf | null {
   try {
     const reference = JSON.parse(session.getItem(PLAN_DRAFT_V2_KEY) ?? "null").draft.routeReference;
-    if (!reference) return {};
-    const { savedAt, operationKey } = reference;
-    return Object.fromEntries(Object.entries(copy(local, PLAN_LOCAL_KEYS)).filter(([, raw]) => {
+    const wrote = readWroteNote(session);
+    if (!reference && !hasKeys(wrote)) return {};
+    return Object.fromEntries(Object.entries(copy(local, PLAN_LOCAL_KEYS)).filter(([key, raw]) => {
+      if (wrote[key] === fingerprint(raw)) return true;
+      if (!reference) return false;
       const saved = JSON.parse(raw);
-      return saved.savedAt === savedAt && (saved.operationKey ?? saved.createOperationKey ?? saved.routeReference?.operationKey) === operationKey;
+      return saved.savedAt === reference.savedAt && (saved.operationKey ?? saved.createOperationKey ?? saved.routeReference?.operationKey) === reference.operationKey;
     }));
   } catch { return null; }
 }
@@ -113,8 +143,10 @@ function tabShowsPlan(session: object): boolean {
 }
 
 /** The account in this tab changed, so what it showed until now is nobody's to take. */
-export function forgetTabPlan(session: object | null): void {
-  if (session) shownPlans.delete(session);
+export function forgetTabPlan(session: (object & Partial<Pick<Storage, "removeItem">>) | null): void {
+  if (!session) return;
+  shownPlans.delete(session);
+  try { session.removeItem?.(WROTE_PLAN_KEY); } catch { /* Blocked storage holds no note. */ }
 }
 
 function readMarker(session: Pick<Storage, "getItem"> | null): SignInMarker | null {
