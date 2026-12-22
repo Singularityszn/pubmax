@@ -110,7 +110,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
   const end = day(index.window?.end ?? null);
   const period = start && end ? ` from ${start} to ${end}` : "";
   const average = index.averageGbp !== null && index.pubCount > 0
-    ? `The London Pint Index averages ${formatPrice(index.averageGbp)} across ${index.pubCount.toLocaleString("en-GB")} pubs. It uses the latest dated pint per pub${period}. ${url("/pint-index")}`
+    ? `The London Pint Index averages ${formatPrice(index.averageGbp)} across ${index.pubCount.toLocaleString("en-GB")} pubs. It uses the pint price each pub shows on the map${period}. ${url("/pint-index")}`
     : null;
   const budget = london.publicPubs > 0
     ? `Of the ${london.publicPubs.toLocaleString("en-GB")} London pubs open to everyone in our sample, ${london.underFive.toLocaleString("en-GB")} listed a pint under £5.`
