@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
+import SignInStorageNote from "@/components/legal/SignInStorageNote";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
@@ -712,17 +713,7 @@ export default function PrivacyPage() {
           browser storage:
         </p>
         <ul className="legalList">
-          <li>
-            A sign-in session, if you signed in, so you stay signed in. It lives
-            in your browser and refreshes in the background. A first-party
-            sign-in cookie also keeps a session renewal token and your sign-in
-            email address on this device for up to 30 days, renewed while you
-            use the site, so clearing browser storage does not sign you out.
-            Signing out removes it. When you sign out, a second cookie notes
-            that you left, so nobody is signed back in if you had no signal. It
-            doesn&apos;t say who you are. It goes once our server has removed the
-            first one, when someone signs in again, or after 31 days.
-          </li>
+          <SignInStorageNote />
           <li>
             Your analytics on or off choice stays in browser storage. No
             visitor identifier, analytics cookie or event outbox is stored.
