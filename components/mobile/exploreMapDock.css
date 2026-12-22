@@ -526,8 +526,8 @@
     bottom: var(--route-chip-top);
   }
 
-  /* Retry and the story card share that place. The story waits for the map. */
-  body .appShell .mapStage:has(.exploreMapDock):has(.mappedRouteChip):has(.mapSoftRetry) .bandOnboardingChip {
+  /* Retry and the story card share one place. The story waits for the map. */
+  body .appShell .mapStage:has(.mapSoftRetry) .bandOnboardingChip {
     visibility: hidden;
   }
 
