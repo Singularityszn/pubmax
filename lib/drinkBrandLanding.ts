@@ -74,7 +74,6 @@ export function drinkBrandCandidateForVenue(
     priceGbp: pint.priceGbp,
     publisher: pint.publisher,
     observedAt: pint.observedAt,
-    ...(pint.menuOnly ? { menuOnly: true as const } : {}),
     latitude: venue.latitude,
     longitude: venue.longitude,
   };

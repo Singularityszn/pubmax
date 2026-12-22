@@ -283,6 +283,17 @@ describe("governed drink brand landings", () => {
       publisher: "Order menu", sourceUrl: "https://example.com/order",
     }]);
     expect(drinkBrandCandidateForVenue({ ...pub, beerPints: listed }, brand)?.priceGbp).toBe(4.22);
+
+    const update = {
+      venueKey: pub.id, category: "beer", servingSize: null, priceGbp: 2.5,
+      observedAt: "2026-12-10T10:00:00.000Z", lane: "publisher",
+      source: { label: "Pub menu", url: "https://example.com/menu", licence: "Published menu price facts" },
+    } as const;
+    const unusable = beerPagePints(pub, [
+      { ...update, drinkName: "Guinness", menuOnly: true },
+      { ...update, drinkName: "Guinness Zero", servingSize: "pint" },
+    ]);
+    expect(drinkBrandCandidateForVenue({ ...pub, beerPints: unusable }, brand)).toBeNull();
   });
 
   it("caps displayed rows while keeping the full eligible pub count", () => {

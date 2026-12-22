@@ -3,6 +3,7 @@ import { haystackMatchesBrand, type DrinkBrand } from "@/lib/drinkBrands";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
+import { namesZeroBeer } from "@/lib/nonAlcoholicDrinks";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, type VenueMenuVenue } from "@/lib/venueMenu";
@@ -13,29 +14,29 @@ export type BeerPint = {
   priceGbp: number;
   observedAt: string | null;
   publisher: { label: string; url: string } | null;
-  /** The menu states no size we can compare, so the pint cannot seed a pub comparison. */
-  menuOnly?: true;
 };
 
-/** Every pint a pub's own page prints: its menu, and the listed drink prices beside it. */
+/**
+ * Every pint of beer a pub's own page prints: its menu, and the listed drink prices beside it.
+ * A price whose menu states no size (`menuOnly`) stays on the pub's page and prices no comparison.
+ */
 export function beerPagePints(
   venue: VenueMenuVenue,
   updates: DrinkPriceUpdate[] = [],
   listedRows: readonly UkPriceBundleRow[] = [],
 ): BeerPint[] {
   const menu = venueMenuForInspector(venue, updates)
-    .filter((drink) => drink.priceGbp > 0 &&
+    .filter((drink) => drink.priceGbp > 0 && !drink.provenance.menuOnly && !namesZeroBeer(drink.name) &&
       listedBeerPintRow({ category: drink.category, servingSize: drink.servingSize, drinkLabel: drink.name }))
     .map(({ name, priceGbp, provenance }) => ({
       name,
       priceGbp,
       observedAt: provenance.observedAt || null,
       publisher: provenance.sourceUrl ? { label: provenance.source, url: provenance.sourceUrl } : null,
-      ...(provenance.menuOnly ? { menuOnly: true as const } : {}),
     }));
   const listed = withoutEarlierMenuCopies(listedRows.filter(isListedMenuRow)).flatMap((row) => {
     const name = headlineDrink(row.drinkLabel);
-    return name && !row.menuOnly && isBeerPintBundleRow(row) && listedBeerPintRow(row)
+    return name && !row.menuOnly && !namesZeroBeer(name) && isBeerPintBundleRow(row) && listedBeerPintRow(row)
       ? [{
           name,
           priceGbp: row.priceGbp,
