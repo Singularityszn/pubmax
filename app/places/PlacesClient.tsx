@@ -46,6 +46,7 @@ import {
   PLACES_SET_CITY_LABEL,
   PLACES_SHOW_ALL_LABEL,
   PLACES_TITLE,
+  PLACES_TOWN_GUIDES_TITLE,
   PLACES_UK_LINE,
   PLACES_UK_TITLE,
   PLACES_WAITLIST_HREF,
@@ -96,9 +97,11 @@ import "./places.css";
 export default function PlacesClient({
   cityId,
   cityGuides = [],
+  townGuides = [],
 }: {
   cityId: CityId | null;
   cityGuides?: readonly PlacesCityGuide[];
+  townGuides?: readonly PlacesCityGuide[];
 }) {
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
@@ -113,7 +116,7 @@ export default function PlacesClient({
         {cityId ? (
           <CityPanel cityId={cityId} preferredCity={preferredCity} />
         ) : (
-          <CityList preferredCity={preferredCity} cityGuides={cityGuides} />
+          <CityList preferredCity={preferredCity} cityGuides={cityGuides} townGuides={townGuides} />
         )}
       </main>
     </div>
@@ -122,10 +125,12 @@ export default function PlacesClient({
 
 function CityList({
   preferredCity,
-  cityGuides = [],
+  cityGuides,
+  townGuides,
 }: {
   preferredCity: CityId | null;
-  cityGuides?: readonly PlacesCityGuide[];
+  cityGuides: readonly PlacesCityGuide[];
+  townGuides: readonly PlacesCityGuide[];
 }) {
   const searchId = useId();
   const [query, setQuery] = useState("");
@@ -174,28 +179,7 @@ function CityList({
         </a>
       }
     >
-      {cityGuides.length > 0 ? (
-        <section className="placesSection" aria-labelledby="places-guides-title">
-          <h2 id="places-guides-title" className="placesSectionTitle">
-            {PLACES_CITY_GUIDES_TITLE}
-          </h2>
-          <ul className="placesCityList">
-            {cityGuides.map((guide) => (
-              <li key={guide.href} className="placesCityItem">
-                <Link<string> prefetch={false} href={guide.href} className="placesCityLink">
-                  <span className="placesCityMark" aria-hidden="true">
-                    <MapPin size={20} />
-                  </span>
-                  <span className="placesCityCopy">
-                    <span className="placesCityName">{guide.name}</span>
-                    <span className="placesCityTagline">{placesCityGuideLine(guide.pricedPubs)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <GuideList id="places-guides-title" title={PLACES_CITY_GUIDES_TITLE} guides={cityGuides} />
 
       <section className="placesSection placesUk" aria-labelledby="places-uk-title">
         <h2 id="places-uk-title" className="placesSectionTitle">
@@ -295,7 +279,35 @@ function CityList({
           <PlaceIndexCredit className="placesTownSource" />
         ) : null}
       </section>
+
+      <GuideList id="places-towns-title" title={PLACES_TOWN_GUIDES_TITLE} guides={townGuides} />
     </Screen>
+  );
+}
+
+function GuideList({ id, title, guides }: { id: string; title: string; guides: readonly PlacesCityGuide[] }) {
+  if (guides.length === 0) return null;
+  return (
+    <section className="placesSection" aria-labelledby={id}>
+      <h2 id={id} className="placesSectionTitle">
+        {title}
+      </h2>
+      <ul className="placesCityList">
+        {guides.map((guide) => (
+          <li key={guide.href} className="placesCityItem">
+            <Link<string> prefetch={false} href={guide.href} className="placesCityLink">
+              <span className="placesCityMark" aria-hidden="true">
+                <MapPin size={20} />
+              </span>
+              <span className="placesCityCopy">
+                <span className="placesCityName">{guide.name}</span>
+                <span className="placesCityTagline">{placesCityGuideLine(guide.pricedPubs)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

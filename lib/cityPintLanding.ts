@@ -10,7 +10,6 @@ import type { Route } from "next";
 
 import { newestRead } from "@/lib/answerFirst";
 import { beerPintServing } from "@/lib/beerPintServing";
-import type { CityId } from "@/lib/cities";
 import { DRINK_BRAND_LANDING_CATALOG } from "@/lib/drinkBrandLanding";
 import { haystackMatchesBrand, type DrinkBrand } from "@/lib/drinkBrands";
 import { oldestPintRead } from "@/lib/drinks";
@@ -40,10 +39,11 @@ type CityPricedPub = {
   pintRows: readonly UkPriceBundleRow[];
 };
 
-export type CityPricedPubs = { cityId: CityId; cityName: string; pubs: readonly CityPricedPub[] };
+/** A map city, or a UK town outside every map city (lib/ukTownPints.ts). `cityId` is its /places address segment. */
+export type CityPricedPubs = { cityId: string; cityName: string; pubs: readonly CityPricedPub[] };
 
 export type CityPintLanding = {
-  citySlug: CityId;
+  citySlug: string;
   areaName: string;
   /** The region holds the towns around the city, so the answer says "in and around". */
   placePhrase: string;

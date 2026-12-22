@@ -20,6 +20,7 @@ import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPublicPintIndexSnapshotOrThrow } from "@/lib/publicPintIndexSnapshot.server";
 import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationFromSlug, stationSlug } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -64,7 +65,7 @@ function rowPint(row: PricedLandingRow): SheetPint {
 
 /** The answer sheet, read from the shipped data. Throws on an empty dataset so a cache keeps its last good copy. */
 export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<string> {
-  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages, snapshot] = await Promise.all([
+  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages, townPages, snapshot] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     getBoroughSummaries(),
@@ -74,6 +75,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
     loadPricedPubCount().catch(() => null),
     loadRegionalPubPints({ now: now.getTime(), days: REGIONAL_PRICE_WINDOW_DAYS }),
     loadCityPages(now.getTime()).catch(() => null),
+    loadTownPages(now.getTime()).catch(() => null),
     loadPublicPintIndexSnapshotOrThrow(),
   ]);
 
@@ -169,6 +171,13 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
         page: cityPages?.has(region.city) ? cityLandingRoute(region.city) : null,
       }];
     }),
+    towns: [...(townPages?.values() ?? [])].map(({ town }) => ({
+      name: town.areaName,
+      pricedPubs: town.totalPricedVenues,
+      averageGbp: town.averageGbp,
+      cheapest: rowPint(town.rows[0]),
+      page: cityLandingRoute(town.citySlug),
+    })),
     cityBeers: [...(cityPages?.values() ?? [])].flatMap(({ drinks: beers }) =>
       beers.map((beer) => ({
         city: beer.areaName,
