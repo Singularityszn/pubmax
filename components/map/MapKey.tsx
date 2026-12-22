@@ -87,6 +87,7 @@ export default function MapKey({
             </li>
           ))}
         </ul>
+        {legend.otherLimits ? <p>{legend.otherLimits}</p> : null}
         <details className="mapKeyDetails mapKeyDetails--trust">
           <summary>Why this colour?</summary>
           <ul className="mapKeyTrustList">
