@@ -184,8 +184,8 @@ export async function lookupRetiredVenue(id: string): Promise<RetiredVenue | nul
 }
 
 /** The resolver for a store of what people wrote. Rejects when the ids cannot be read. */
-export async function requireVenueAliasResolver(): Promise<VenueAliasResolver> {
-  const aliases = await loadVenueAliasResolver();
+export async function requireVenueAliasResolver(options?: { joined?: boolean }): Promise<VenueAliasResolver> {
+  const aliases = await loadVenueAliasResolver(options);
   if (aliases.status !== "ready") throw new Error("Venue ids unavailable");
   return aliases;
 }

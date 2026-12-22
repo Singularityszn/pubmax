@@ -17,6 +17,7 @@ import { socialPostReviewStore, SocialPostReviewError } from "@/lib/socialPostRe
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags } from "@/lib/socialPostProjection.server";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
+import { socialVenueMedia } from "@/lib/socialVenueMedia.server";
 import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
 import { normalizeHandle } from "@/lib/profiles";
@@ -138,7 +139,7 @@ async function venueMediaRead(actor: SocialPostActor, venue: string, params: URL
     return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { headers: { "Cache-Control": "private, no-store" } });
   }
   try {
-    const posts = await socialPostStore().venueMedia(actor, venue, 12);
+    const posts = await socialVenueMedia(actor, venue, 12);
     return privateJson({ posts: await projectSocialPostPage(posts, actor) });
   } catch (error) {
     return storeError(error);
