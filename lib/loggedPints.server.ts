@@ -29,7 +29,7 @@ export async function readLoggedPints(): Promise<NearPriceTrustItem[]> {
     ...bases.flatMap((base) => (base.status === "ready" ? [slimBasePub(base.pub)] : [])),
   ];
   const shown = await readVenuePintDisplays(venues, { heldLogs: true });
-  return [...shown].flatMap(([venueId, { priceGbp, loggedAt }]) =>
-    loggedAt ? [{ venueId, price: priceGbp, publisher: CRAWL_PINT_DROP_SOURCE, observedAt: loggedAt }] : [],
+  return [...shown].flatMap(([venueId, { priceGbp, loggedAt, confirmed }]) =>
+    loggedAt ? [{ venueId, price: priceGbp, publisher: CRAWL_PINT_DROP_SOURCE, observedAt: loggedAt, confirmed }] : [],
   );
 }

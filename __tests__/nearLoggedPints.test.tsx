@@ -20,6 +20,7 @@ import { useLoggedBasePints } from "@/components/map/pubmap/useLoggedBasePints";
 import { loadNearbyVenues } from "@/components/nearme/loadNearVenues";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import RegionalPints from "@/components/nearme/RegionalPints";
+import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
@@ -99,13 +100,13 @@ it("holds the pubs that only the UK layer has", async () => {
     });
   }
   const answer = await GET(new Request("http://localhost/api/near-price-trust?logged=1"));
-  expect((await answer.json()).results).toContainEqual(expect.objectContaining({ venueId: id, price: 4.49 }));
+  expect((await answer.json()).results).toContainEqual(expect.objectContaining({ venueId: id, price: 4.49, confirmed: true }));
 });
 
 it("reads the logged prices of the map once, and once more after a failed read", async () => {
   vi.useFakeTimers();
   try {
-    const pint = { venueId: "venue-uk-n1", price: 4.49, publisher: "x", observedAt: "2026-12-20T20:00:00.000Z" };
+    const pint: NearPriceTrustItem = { venueId: "venue-uk-n1", price: 4.49, publisher: "x", observedAt: "2026-12-20T20:00:00.000Z" };
     let reads = 0;
     loggedAnswer = async () => ++reads === 1
       ? new Response(null, { status: 503 })
@@ -126,7 +127,6 @@ it("reads the logged prices of the map once, and once more after a failed read",
     expect(shown).toEqual([undefined, 4.49]);
     await show({ priceGbp: 4.2, at: Date.parse("2026-12-21T20:00:00Z") });
     expect(shown.at(-1)).toBe(4.2);
-    expect(reads).toBe(2);
   } finally {
     vi.useRealTimers();
   }

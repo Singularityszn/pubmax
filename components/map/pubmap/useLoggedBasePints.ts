@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { fetchLoggedPints } from "@/components/nearme/fetchLoggedPints";
-import { knownBasePints, newestBasePints } from "@/lib/loggedPints";
+import { knownBasePints, pintsByBasePub } from "@/lib/loggedPints";
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -38,6 +38,6 @@ export function useLoggedBasePints(enabled: boolean, signals: ReadonlyMap<string
   }, [unanswered]);
   // A new map restarts the layer's stream, so a figure that the answer already holds changes nothing.
   const knownKey = useMemo(() => JSON.stringify(knownBasePints(signals).filter((pint) =>
-    !answer?.some(({ venueId, price }) => venueId === pint.venueId && price === pint.price))), [answer, signals]);
-  return useMemo(() => newestBasePints(answer ?? [], JSON.parse(knownKey) as ReturnType<typeof knownBasePints>), [answer, knownKey]);
+    !answer?.some(({ venueId, price, confirmed }) => venueId === pint.venueId && price === pint.price && confirmed === pint.confirmed))), [answer, signals]);
+  return useMemo(() => pintsByBasePub(answer ?? [], JSON.parse(knownKey) as ReturnType<typeof knownBasePints>), [answer, knownKey]);
 }

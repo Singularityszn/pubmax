@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
-import { basePubsWithLoggedPints, knownBasePints, newestBasePints } from "@/lib/loggedPints";
+import { basePubsWithLoggedPints, knownBasePints, pintsByBasePub } from "@/lib/loggedPints";
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
@@ -21,7 +21,7 @@ describe("listed prices on UK base pubs", () => {
   });
   it("paints the pint that drinkers logged in place of the listed one", () => {
     const [anchor] = parseUkBaseShard({ pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""]], listedPints: { n42: [535, "2026-01-01"] } });
-    const pubs = basePubsWithLoggedPints([anchor!], newestBasePints([{ venueId: anchor!.id, price: 4.49, observedAt: "2026-12-20T20:00:00Z" }], []));
+    const pubs = basePubsWithLoggedPints([anchor!], pintsByBasePub([{ venueId: anchor!.id, price: 4.49, observedAt: "2026-12-20T20:00:00Z", confirmed: true }], []));
     expect(ukBasePubsToGeoJSON(pubs).features[0]?.properties).toMatchObject({ listedPriceGbp: 4.49, listedPriceLabel: "£4.49" });
     expect(ukBasePubsForDrawableVenues(pubs, new Set(), 5)).toHaveLength(1);
     expect(buildUkBasePubListModel(pubs, [-6.3, 49.9]).rows[0]).toMatchObject({ priceLabel: "£4.49" });
@@ -35,7 +35,9 @@ describe("listed prices on UK base pubs", () => {
     const signal = { hasPintDrops: false, latestContributorPrice: null, accountPint: { priceGbp: 4.8, at } };
     const known = knownBasePints(new Map(pubs.map((pub) => [pub.id, signal])));
     const answer = [{ venueId: "venue-uk-n43", price: 5.1, observedAt: "2026-12-20T20:00:00.000Z" }];
-    expect(basePubsWithLoggedPints(pubs, newestBasePints(answer, known)).map((pub) => pub.loggedPint)).toEqual([undefined, [480, "2026-12-21"]]);
+    expect(basePubsWithLoggedPints(pubs, pintsByBasePub(answer, known)).map((pub) => pub.loggedPint)).toEqual([undefined, [480, "2026-12-21"]]);
+    const confirmed = [{ ...answer[0]!, price: 4.49, confirmed: true as const }];
+    expect(basePubsWithLoggedPints(pubs, pintsByBasePub(confirmed, known))[1]?.loggedPint).toEqual([449, "2026-12-20"]);
   });
   it("retains listed prices with empty or invalid dates through the shard", () => {
     for (const date of ["", "invalid", "2999-01-01"]) {

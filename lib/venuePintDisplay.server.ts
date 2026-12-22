@@ -3,7 +3,7 @@ import "server-only";
 import { basePubPrice } from "@/lib/basePubPrice";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { usesLondonPriceIndex } from "@/lib/cityVenueIds";
-import { canReplaceEstimate, mapPintOf } from "@/lib/communityPrice";
+import { canReplaceEstimate, drivesMap, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
@@ -25,6 +25,8 @@ export type VenuePintDisplay = {
   estimated: boolean;
   /** ISO time of the drinker's log. Present only when the price comes from one. */
   loggedAt?: string;
+  /** Present only when a second person confirmed that log. */
+  confirmed?: true;
 };
 
 /**
@@ -66,8 +68,8 @@ export async function readVenuePintDisplays(
     const beer = beerByVenue.get(venue.id);
     const mapBeer = beer ? mapPintOf(beer, () => canReplaceEstimate(venue, trust.latestContributorPrice, index)) : null;
     const logged = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
-      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt }
-      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt };
+      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt, confirmed: drivesMap(mapBeer) }
+      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt, confirmed: true };
     const lane = venuePriceLane(venue, logged.priceGbp, venueSourcedPrice(venue), venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
@@ -79,7 +81,8 @@ export async function readVenuePintDisplays(
       displays.set(venue.id, {
         priceGbp,
         estimated,
-        ...(lane.lane === "contributor" && logged.at !== null ? { loggedAt: new Date(logged.at).toISOString() } : {}),
+        ...(lane.lane === "contributor" && logged.at !== null
+          ? { loggedAt: new Date(logged.at).toISOString(), ...(logged.confirmed ? { confirmed: true as const } : {}) } : {}),
       });
     }
   }
