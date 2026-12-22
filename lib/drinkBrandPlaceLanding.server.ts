@@ -7,11 +7,11 @@ import {
   type DrinkBrandPlaceKind,
   type DrinkBrandPlaceLanding,
 } from "@/lib/drinkBrandPlaceLanding";
-import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 
 export async function loadDrinkBrandPlaceLandings(kind: DrinkBrandPlaceKind, placeSlug?: string): Promise<DrinkBrandPlaceLanding[]> {
-  return listDrinkBrandPlaceLandings(kind, await loadPintPriceLandingVenues(), placeSlug);
+  return listDrinkBrandPlaceLandings(kind, await loadBeerPricedVenues(), placeSlug);
 }
 
 export async function loadDrinkBrandPlaceLanding(
@@ -19,7 +19,7 @@ export async function loadDrinkBrandPlaceLanding(
   placeSlug: string,
   brandSlug: string,
 ): Promise<DrinkBrandPlaceLanding | null> {
-  return buildDrinkBrandPlaceLanding(kind, placeSlug, brandSlug, await loadPintPriceLandingVenues());
+  return buildDrinkBrandPlaceLanding(kind, placeSlug, brandSlug, await loadBeerPricedVenues());
 }
 
 export function drinkBrandPlaceJsonLd(

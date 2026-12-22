@@ -14,7 +14,7 @@ import {
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
 import { nearGuinnessPrices } from "@/lib/nearGuinness.server";
-import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { pricedLandingMapHref } from "@/lib/pricedLanding";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { haversineKm } from "@/lib/haversine";
@@ -122,7 +122,7 @@ describe("nearGuinnessLine", () => {
 
 describe("nearGuinnessPrices (the server half)", () => {
   it("reads every Guinness price the way /drink/guinness does", async () => {
-    const venues = await loadPintPriceLandingVenues();
+    const venues = await loadBeerPricedVenues();
     const landing = buildDrinkBrandLanding("guinness", venues);
     expect(landing).not.toBeNull();
     const tuples = nearGuinnessPrices(venues);
@@ -136,7 +136,7 @@ describe("nearGuinnessPrices (the server half)", () => {
   it("publishes only the selected Guinness row with its own serving and evidence", () => {
     const listed = (id: string, row: Partial<VenuePrice> = {}): Venue => ({
       id, name: `Pub ${id}`, primaryBorough: "Westminster", cheapestPrice: 3,
-      prices: [{ app_price_id: id, pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/menu", scraped_at_values: "2026-01-01", ...row }],
+      prices: [{ app_price_id: id, pub_name: `Pub ${id}`, address: "1 Test Street", latitude: 51.5, longitude: -0.1, pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/menu", scraped_at_values: "2026-01-01", ...row }],
     } as Venue);
     const controls = Array.from({ length: 20 }, (_, i) => listed(`control-${i}`));
     const candidates = [

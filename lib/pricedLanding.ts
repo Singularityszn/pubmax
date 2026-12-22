@@ -30,6 +30,8 @@ export type PricedLandingRow = {
   publisher: PricedLandingPublisher | null;
   /** The instant this row's price was last read at its source. Absent or null when it records none. */
   observedAt?: string | null;
+  /** The menu states no size we can compare, so the row offers no pub comparison. */
+  menuOnly?: true;
   /** The pub's map position, for structured data. */
   latitude?: number;
   longitude?: number;

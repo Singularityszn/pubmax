@@ -47,8 +47,8 @@ export async function GET(request: Request): Promise<Response> {
 
     if (beerId) {
       // The menus are large, so a name search never loads them.
-      const { shippedBeerPrices } = await import("@/lib/listedBeerPrices.server");
-      const prices = await shippedBeerPrices(beerId);
+      const { listedBeerPrices } = await import("@/lib/listedBeerPrices.server");
+      const prices = await listedBeerPrices(beerId);
       if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
       return Response.json({ prices }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }

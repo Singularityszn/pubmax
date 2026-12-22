@@ -64,7 +64,9 @@ not a borough: Soho is part of Westminster, and Shoreditch spans four boroughs.
   source-read date supplies `computedAt`. Without a valid date, the page omits
   the estimate. The figure links to `/how-we-estimate`. It is never a ranked
   row or a headline `From` price.
-- One pub counts once, at its own cheapest matching row.
+- One pub counts once. On a beer page its price is the one its own page prints for
+  that beer: the newest reading, then the cheapest pour in it (`lib/beerPagePints.ts`).
+  Map search and near Guinness read the same prices.
 - Only pub venue kinds, only finite positive prices.
 - Ranked cheapest first, then pub name, then pub id. At most 20 rows printed.
 - Anything unpublished is a 404 with `noindex, nofollow` metadata, absent from

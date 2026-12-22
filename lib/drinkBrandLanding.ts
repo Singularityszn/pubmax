@@ -1,8 +1,8 @@
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { beerPagePints, beerPintFor, type BeerPint } from "@/lib/beerPagePints";
 import { median } from "@/lib/zones";
 import { BEERS } from "@/lib/beers";
-import { DRINK_BRANDS, haystackMatchesBrand, type DrinkBrand } from "@/lib/drinkBrands";
-import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
+import { DRINK_BRANDS, type DrinkBrand } from "@/lib/drinkBrands";
+import { oldestPintRead } from "@/lib/drinks";
 import {
   PRICED_LANDING_PUBLICATION_FLOORS,
   pricedLandingAddress,
@@ -53,44 +53,28 @@ export function comparePriceRows(left: VenuePrice, right: VenuePrice): number {
   );
 }
 
-function validMatchingPriceRows(venue: Venue, brand: DrinkBrand): VenuePrice[] {
-  return venue.prices.filter(
-    (row) =>
-      typeof row.pint_name === "string" &&
-      typeof row.price_gbp === "number" &&
-      Number.isFinite(row.price_gbp) &&
-      row.price_gbp > 0 &&
-      haystackMatchesBrand(row.pint_name, brand) &&
-      isComparablePintServing({ measure: row.measure ?? undefined, cheapestPint: row.pint_name }),
-  );
-}
-
-/** Select the one exact, cheapest matching beer-brand row owned by a venue. */
-export function selectDrinkBrandPriceForVenue(
-  venue: Venue,
-  brand: DrinkBrand,
-): VenuePrice | null {
-  return validMatchingPriceRows(venue, brand).sort(comparePriceRows)[0] ?? null;
-}
+/** A pub with the pints its own page prints. Without them, its page has only the pub's own price rows. */
+export type BeerPricedVenue = Venue & { beerPints?: readonly BeerPint[] };
 
 /** One venue's candidate row for a brand, or nothing when it has no such price. */
 export function drinkBrandCandidateForVenue(
-  venue: Venue,
+  venue: BeerPricedVenue,
   brand: DrinkBrand,
 ): PricedLandingCandidate | null {
   if (!isPublicRankablePub(venue)) return null;
-  const selected = selectDrinkBrandPriceForVenue(venue, brand);
-  if (!selected || typeof selected.price_gbp !== "number") return null;
+  const pint = beerPintFor(venue.beerPints ?? beerPagePints(venue), brand);
+  if (!pint) return null;
   const branchAddress = pricedLandingAddress(venue);
   return {
     venueId: venue.id,
     venueName: venue.name,
     ...(branchAddress ? { branchAddress } : {}),
     borough: venue.primaryBorough,
-    pintName: selected.pint_name,
-    priceGbp: selected.price_gbp,
-    publisher: namedLegacyPintPriceSource(selected),
-    observedAt: legacyPintPriceObservedAt(selected),
+    pintName: pint.name,
+    priceGbp: pint.priceGbp,
+    publisher: pint.publisher,
+    observedAt: pint.observedAt,
+    ...(pint.menuOnly ? { menuOnly: true as const } : {}),
     latitude: venue.latitude,
     longitude: venue.longitude,
   };

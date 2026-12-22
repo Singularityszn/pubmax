@@ -73,7 +73,7 @@ export default function PricedLandingRows({
                   {action.label}
                 </Link>
               ) : null}
-              {compareRows ? <ComparisonEntry className="drinkBrandDirectory__contribution"
+              {compareRows && !row.menuOnly ? <ComparisonEntry className="drinkBrandDirectory__contribution"
                 seed={{ venueId: row.venueId, category: "beer", drinkLabel: row.pintName, serving: "pint" }} /> : null}
             </div>
             <PriceBadge
