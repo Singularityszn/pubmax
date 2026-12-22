@@ -10,11 +10,13 @@
 // the active row, Enter runs it. Backdrop click closes.
 // Entrance motion is gated behind prefers-reduced-motion in the CSS.
 
+import type { Route } from "next";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
-import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { readTabMapRoute } from "@/components/nav/useTabMapRoute";
+import { leaveMapRoute, openMapPricePicker, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { toggleThemeChoice } from "@/lib/useThemeChoice";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
@@ -109,9 +111,18 @@ export default function CommandPalette({
           // fix. Native history publishes the query to useSearchParams without
           // making a route request that can replace the map's document.
           if (href === "/map?log=1" && window.location.pathname === "/map") {
-            window.history.pushState(null, "", href);
+            openMapPricePicker();
             return;
           }
+          const go = (to: Route) => router.push<string>(to);
+          // This door opens London, so a route on another city's map does not go along.
+          if (href === "/map?log=1" && window.location.pathname.startsWith("/map/")) {
+            leaveMapRoute({ name: "The London map", go: () => go(href) });
+            return;
+          }
+          const route = window.location.pathname.startsWith("/map") ? null : readTabMapRoute();
+          if (route && href === "/map") return go(route);
+          if (route && href === "/map?log=1") return go(`${route}&log=1` as Route);
           // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
           router.push(href);
         },

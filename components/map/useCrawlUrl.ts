@@ -11,6 +11,10 @@ import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
+import { CRAWL_URL_OWNER } from "@/lib/mapRouteDoor";
+import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/deviceAccountIdentity";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { keepTabRoute } from "@/lib/tabRoute";
 
 // (a) seedCrawlState reads the URL once on mount for a lazy useState initializer;
 // (b) useCrawlUrlSync writes crawl state back to the URL via history.replaceState,
@@ -114,7 +118,6 @@ export function crawlUrlWriteAllowed(
 // or replaces an entry through the router, which never carries it, so an
 // address on a stamped entry is the map's own write, however late the router
 // hands it back.
-const CRAWL_URL_OWNER = "pubmaxCrawlUrl";
 
 /** Did this map's URL sync write the history entry that holds `historyState`? */
 export function ownsCrawlUrlEntry(historyState: unknown): boolean {
@@ -189,6 +192,24 @@ function writeLandedCrawlContext(encoded: string, preserveCrawlParam: boolean, p
   }
 }
 
+/** Keeps the route the reader made, so that Explore on another page can bring it back. A featured crawl is not theirs. */
+function useKeepTabRoute(state: CrawlUrlState, crawlPending: boolean): void {
+  const last = useRef({ stops: "", session: readDeviceAccountSessionRevision() });
+  useEffect(() => {
+    if (crawlPending) return;
+    const stops = state.crawlId ? "" : state.builtIds.join();
+    const session = readDeviceAccountSessionRevision();
+    // A map that opens empty takes no route away. After a sign-out, the stops still on it are the departed person's.
+    if (stops === last.current.stops && (!stops || session !== last.current.session)) return;
+    last.current = { stops, session };
+    keepTabRoute(
+      safeSessionStorage(),
+      deviceAccountOwner(safeLocalStorage()),
+      stops ? `${window.location.pathname}?${encodeCrawl({ ...state, selectedVenueId: "", landmarkId: "" })}` : null,
+    );
+  }, [crawlPending, state]);
+}
+
 export function useCrawlUrlSync(
   state: CrawlUrlState,
   /** True when the reader arrived on a clean URL and a saved session was
@@ -196,6 +217,7 @@ export function useCrawlUrlSync(
   holdCleanUrl = false,
   holdSeededCrawlParam = false,
 ): () => void {
+  useKeepTabRoute(state, holdSeededCrawlParam);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hold = useRef<CleanUrlHold | undefined>(undefined);
   const crawlHold = useRef<CleanUrlHold | undefined>(undefined);

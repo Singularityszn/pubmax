@@ -7,11 +7,16 @@ import { useQuestionEntry } from "@/components/map/pubmap/useQuestionEntry";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { MAP_ROUTE_DOOR_EVENT, type MapRouteDoor } from "@/lib/mapRouteDoor";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { keepTabRoute } from "@/lib/tabRoute";
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "The question did not open. Check your signal.");
 
-/** Loads a ready-made route, or asks first and returns true. `name` starts the question: "Pubs near me replaces your 3 stops." */
-export type ReplaceRoute = (name: string, venueIds: readonly string[], load: () => void) => boolean;
+/**
+ * Loads a ready-made route, or asks first and returns true. `name` starts the question: "Pubs near me replaces your 3 stops."
+ * No venue ids means that the reader leaves this map. Null means that the new stops are not known yet.
+ */
+export type ReplaceRoute = (name: string, venueIds: readonly string[] | null, load: () => void) => boolean;
 
 /**
  * Opens another map, or asks first and returns true. This map's stops do not go along.
@@ -50,12 +55,17 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
   }, [asked]);
   // Its identity stays, because the map's location read restarts when this changes.
   const replaceRoute = useCallback<ReplaceRoute>((name, venueIds, load) => {
-    const next = { name, stops: venueIds.join() };
-    const loadNext = () => { loaded.current = next; load(); };
+    const next = { name, stops: venueIds?.join() ?? "" };
     const { ownStops: own, stops } = current.current;
     // The same button over its own route, with no stop changed, replaces nothing the reader made.
     const untouched = loaded.current?.name === name && loaded.current.stops === stops;
     const asks = own > 0 && stops !== next.stops && !untouched;
+    const loadNext = () => {
+      loaded.current = next;
+      // The reader gave this route up, so Explore on the next map must not bring it back.
+      if (asks && venueIds?.length === 0) keepTabRoute(safeSessionStorage(), null, null);
+      load();
+    };
     if (asks) setAsked({ name, load: loadNext, opener: document.activeElement });
     else loadNext();
     return asks;
@@ -70,16 +80,17 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
   }, [replaceRoute]);
   useEffect(() => {
     const onDoor = (event: Event) => {
+      syncUrl();
       if (!current.current.ownStops) return;
       event.preventDefault();
       const door = (event as CustomEvent<MapRouteDoor | null>).detail;
       if (!door) return;
       nextCameraRequestToken();
-      replaceRoute(door.name, [], door.go);
+      replaceRoute(door.name, door.stays ? null : [], door.go);
     };
     window.addEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);
     return () => window.removeEventListener(MAP_ROUTE_DOOR_EVENT, onDoor);
-  }, [replaceRoute]);
+  }, [replaceRoute, syncUrl]);
   return {
     replaceRoute,
     leaveMap,

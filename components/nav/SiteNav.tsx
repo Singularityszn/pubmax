@@ -38,6 +38,7 @@ import { stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { matchesMedia, subscribeMedia } from "@/lib/mediaQuery";
 
 import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
+import { useTabMapRoute } from "@/components/nav/useTabMapRoute";
 import SignInNavLink from "@/components/auth/SignInNavLink";
 
 // Shared app-wide top navigation, including the landing page.
@@ -228,7 +229,8 @@ export default function SiteNav({
     readPreferredCity,
     () => null,
   );
-  const mapHref = usePlanMapHref(preferredCity ? preferredCityMapHref() : "/map");
+  const tabRoute = useTabMapRoute();
+  const mapHref = usePlanMapHref(tabRoute ?? (preferredCity ? preferredCityMapHref() : "/map"));
   const links = LINKS;
   const nowHref = useNowHref();
 

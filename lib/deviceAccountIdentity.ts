@@ -46,6 +46,7 @@ import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { keepTabRoute, readTabRoute, TAB_ROUTE_KEY } from "@/lib/tabRoute";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
@@ -114,6 +115,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
   TAB_VIEW_KEY,
+  TAB_ROUTE_KEY,
   ...PLAN_HANDOFF_SESSION_KEYS,
   PLAN_SIGN_IN_KEY,
   TAB_SIGN_IN_KEY,
@@ -265,7 +267,7 @@ export function readStrangerArrivals(): number {
 
 /** A guest's Plan in this tab: its request, its stops, an imported list, and whatever would resume or restore it. */
 const GUEST_PLAN_SESSION_KEYS = [
-  ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
+  TAB_ROUTE_KEY, ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
 ] as const;
 const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-follow-handle"] as const;
 
@@ -351,6 +353,8 @@ export function bindDeviceAccountOwner(
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   const importedList = claimPubImportReview(session, userId);
+  // A guest's route that is still here is this person's own.
+  const guestRoute = readTabRoute(session, null);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
@@ -358,6 +362,7 @@ export function bindDeviceAccountOwner(
     removeKey(session, TAB_SIGN_IN_KEY);
     if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
+    if (guestRoute) keepTabRoute(session, userId, guestRoute);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId]);
     restoreGuestPlanAfterSignIn(linkPlan && { ...linkPlan, local: {} }, local, session, userId);
@@ -386,6 +391,7 @@ export function bindDeviceAccountOwner(
   clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
   for (const [key, draft] of priceDrafts) if (draft !== null) writeKey(session, key, draft);
   putBackPubImportReview(session, importedList);
+  if (guestRoute) keepTabRoute(session, userId, guestRoute);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   // Only after the stamp: a tab that waits for this answer then finds the device already bound.

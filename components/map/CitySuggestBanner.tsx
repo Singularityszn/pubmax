@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { X } from "lucide-react";
 
+import type { LeaveMap } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import {
   getCity,
   type CityId,
@@ -25,6 +26,7 @@ import { nearestEnabledCity } from "@/lib/nearestCity";
 
 type CitySuggestBannerProps = {
   cityId: CityId;
+  leaveMap?: LeaveMap;
   onLocationFound?: (location: { lat: number; lng: number }) => void;
 };
 
@@ -37,6 +39,7 @@ type CitySuggestBannerProps = {
  */
 export default function CitySuggestBanner({
   cityId,
+  leaveMap,
   onLocationFound,
 }: CitySuggestBannerProps) {
   const visible = useSyncExternalStore(
@@ -111,7 +114,17 @@ export default function CitySuggestBanner({
           href={href}
           prefetch={false}
           className="citySuggestBannerSwitch"
-          onClick={() => writePreferredCity(suggested)}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+            let asks = false;
+            const open = () => {
+              writePreferredCity(suggested);
+              if (asks) window.location.assign(href);
+            };
+            if (!leaveMap) return open();
+            asks = leaveMap(city.displayName, open);
+            if (asks) event.preventDefault();
+          }}
         >
           Switch
         </Link>

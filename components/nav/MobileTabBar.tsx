@@ -21,6 +21,7 @@ import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import type { RouteHeldFrameShape } from "@/components/nav/RouteHeldFrame";
 import TabHopHeldFrame from "@/components/nav/TabHopHeldFrame";
 import { useIdleTabWarm } from "@/components/nav/useIdleTabWarm";
+import { useTabMapRoute } from "@/components/nav/useTabMapRoute";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
 import { stayOnMapRoute } from "@/lib/mapRouteDoor";
@@ -146,7 +147,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
   const socialLabel = useSocialSurfaceName();
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
-  const exploreHref = `${cityAwareMapPath(preferredCity)}#explore` as NextRoute;
+  const exploreHref = `${useTabMapRoute() ?? cityAwareMapPath(preferredCity)}#explore` as NextRoute;
   const tabs = useMemo(
     () => buildTabs(socialLabel),
     [socialLabel],
