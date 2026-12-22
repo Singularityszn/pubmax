@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { NearGuinnessLine } from "@/components/nearme/NearMeNow";
-import { buildDrinkBrandLanding } from "@/lib/drinkBrandLanding";
+import { buildDrinkBrandLanding, drinkBrandCandidateForVenue, findDrinkBrandLandingBrand } from "@/lib/drinkBrandLanding";
 import {
   cheapestGuinnessNearby,
   NEAR_GUINNESS_HREF,
@@ -121,15 +121,18 @@ describe("nearGuinnessLine", () => {
 });
 
 describe("nearGuinnessPrices (the server half)", () => {
-  it("reads every Guinness price the way /drink/guinness does", async () => {
+  it("reads every Guinness price the way /drink/guinness does, except a menu price with no stated size", async () => {
     const venues = await loadBeerPricedVenues();
     const landing = buildDrinkBrandLanding("guinness", venues);
     expect(landing).not.toBeNull();
     const tuples = nearGuinnessPrices(venues);
-    expect(tuples.length).toBe(landing!.totalPricedVenues);
+    const unsized = venues.filter((venue) =>
+      drinkBrandCandidateForVenue(venue, findDrinkBrandLandingBrand("guinness")!)?.menuOnly);
+    expect(unsized.length).toBeGreaterThan(0);
+    expect(tuples.length).toBe(landing!.totalPricedVenues - unsized.length);
     const byVenue = new Map(tuples.map(([id, price]) => [id, price]));
     for (const row of landing!.rows) {
-      expect(byVenue.get(row.venueId)).toBe(row.priceGbp);
+      expect(byVenue.get(row.venueId)).toBe(row.menuOnly ? undefined : row.priceGbp);
     }
   });
 
