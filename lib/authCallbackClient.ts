@@ -227,7 +227,7 @@ export async function establishAuthCallbackSession<SessionValue>(
     const { data, error } = await withTabSignIn(tokens.accessToken, () => auth.setSession({
       access_token: tokens.accessToken,
       refresh_token: tokens.refreshToken,
-    }));
+    }), true);
     if (error) {
       return {
         session: data.session ?? null,
