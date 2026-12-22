@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
-import SharedSocialPost from "@/components/social/SharedSocialPost";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { withoutAuthReturnParams } from "@/lib/authRedirect";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
@@ -19,7 +18,7 @@ import { loadSocialFeedPrices } from "@/lib/socialFeedPrices.server";
 import { sendsSocialPage } from "@/lib/socialAccountState";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
-import SocialClientShell from "./SocialClientShell";
+import SocialClientShell, { SharedSocialPost } from "./SocialClientShell";
 import type { PublicFeed } from "./SocialPublicPanels";
 
 const SOCIAL_DESCRIPTION =
