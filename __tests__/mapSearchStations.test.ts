@@ -81,6 +81,11 @@ it("outside London, the nearby place named exactly what was typed is an area, an
   expect(search("Clifton").exactArea).toBe(true);
   expect(search("Clifton").places.map((row) => row.center)).toEqual([[-2.61328, 51.45656]]);
   expect(search("Manchester").areas.some((area) => area.name === "Manchester")).toBe(false);
+  const onBristolMap = buildMapSearchSuggestions({
+    cityId: "bristol", query: "Bath", venues: [], localities: [], userLocation: null, mapCenter: [-2.5879, 51.4545],
+    places: [place("Bath", 51.37667, -2.36)],
+  });
+  expect([onBristolMap.areas[0]?.name, onBristolMap.places]).toEqual(["Bath", []]);
   expect(search("Headingley").exactArea).toBe(false);
   expect(search("Headingley").places[0]?.name).toBe("Headingley");
 });

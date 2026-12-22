@@ -9,7 +9,7 @@ import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
 
 /** A place further than this belongs to another town. */
-const NEARBY_PLACE_KM = 25;
+export const NEARBY_PLACE_KM = 25;
 
 /**
  * Match tier of a query against a set of labels (name + aliases):
