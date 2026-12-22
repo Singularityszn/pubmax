@@ -1763,6 +1763,7 @@ export { composerCreatePayload } from "@/lib/planComposerHandoff";
 export { planComposerVenueIndexPath } from "@/lib/planDestinationCity";
 
 export const PLAN_START_TIME_HINT = "Choose a valid future start time.";
+const PLAN_START_TIME_ERROR = "Choose a valid future London start time.";
 
 /**
  * The line under "Lock it in" while the button cannot be used yet. The button
@@ -3516,7 +3517,7 @@ function PlanComposerForm({
         planIntake.answers.exactStartIso,
         new Date(),
       );
-      if (!exactStartIso) throw new Error("Choose a valid future London start time.");
+      if (!exactStartIso) throw new Error(PLAN_START_TIME_ERROR);
       // The ready-transition patch writes this context back, so it has to be the count being saved.
       const savedContext = ownCrawl && nightContext
         ? { ...nightContext, stopCount: normalizePlanStopCount(completeStops.length) }
@@ -3828,11 +3829,13 @@ function PlanComposerForm({
   const fieldNight = canPersist ? londonNightsAhead(startTime) : null;
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = canPersist && fieldWantsTonight ? tonightChoiceLabel() : null;
-  const pickStart = (value: string) => { startOwnCrawl(); updatePlanStartTime(value); };
+  const pickStart = (value: string) => { startOwnCrawl(); setError(""); updatePlanStartTime(value); };
+  // The create sheet shows the refused time in place of the hint, so the field names the line on screen.
+  const timeNoteId = lockHint !== PLAN_START_TIME_HINT ? undefined : building && error === PLAN_START_TIME_ERROR ? "plan-composer-error" : "plan-lock-hint";
   const timeField = (
     <div className="planComposer__field">
       <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
-      <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => pickStart(event.target.value)} />
+      <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={timeNoteId} value={startTime} onChange={(event) => pickStart(event.target.value)} />
       {/* Late in the evening the default is tomorrow at 19:00, so the night
           the reader is standing in needs a door of its own. It carries the
           date because an early-hours slot reads as tomorrow on a calendar
@@ -3998,13 +4001,16 @@ function PlanComposerForm({
       askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       meetName={stops[0]?.venueName ?? null}
-      saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
+      saveDisabled={!canPersist || lockBusy} needsPub={stops.length === 0} isSaving={submitting}
+      saveNote={<>
+        {error ? <PlanComposerErrorNotice message={error} /> : null}
+        {canPersist && timeNoteId === "plan-lock-hint" ? <p id="plan-lock-hint" className="planComposer__lockHint">{lockHint}</p> : null}
+      </>}
       notice={<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>} details={fieldsBlock}
       perHead={perHead}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}
-        {error ? <PlanComposerErrorNotice message={error} /> : null}
       </>}
     >
       <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
