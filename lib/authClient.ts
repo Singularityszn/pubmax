@@ -343,6 +343,20 @@ export function ensureSupabaseBrowserForSession(): Promise<SupabaseClient | null
  * Missing or unreadable storage returns false without loading supabase-js.
  */
 export function hasStoredBrowserSession(storage: Pick<Storage, "getItem"> | null): boolean {
+  return storedBrowserSession(storage) !== null;
+}
+
+/** The account of the stored session, also when that session has expired. */
+export function storedBrowserSessionUser(storage: Pick<Storage, "getItem"> | null): string | null {
+  try {
+    const userId = (JSON.parse(storedBrowserSession(storage) ?? "null") as { user?: { id?: unknown } } | null)?.user?.id;
+    return typeof userId === "string" ? userId : null;
+  } catch {
+    return null;
+  }
+}
+
+function storedBrowserSession(storage: Pick<Storage, "getItem"> | null): string | null {
   const config = resolveSupabaseConfig(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -351,12 +365,11 @@ export function hasStoredBrowserSession(storage: Pick<Storage, "getItem"> | null
       allowUnknownKeyRole: process.env.NODE_ENV !== "production",
     },
   );
-  if (!config) return false;
-  if (!storage) return false;
+  if (!config || !storage) return null;
   try {
-    return storage.getItem(browserSessionStorageKey(config.url)) !== null;
+    return storage.getItem(browserSessionStorageKey(config.url));
   } catch {
-    return false;
+    return null;
   }
 }
 

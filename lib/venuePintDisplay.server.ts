@@ -18,7 +18,12 @@ import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import priceUpdates from "@/public/data/price_updates/latest.json";
 
-export type VenuePintDisplay = { priceGbp: number; estimated: boolean };
+export type VenuePintDisplay = {
+  priceGbp: number;
+  estimated: boolean;
+  /** ISO time of the drinker's log. Present only when the price comes from one. */
+  loggedAt?: string;
+};
 
 /**
  * `heldLogs` is for a page that many people view: it takes the logged prices from a copy up to a minute old, and
@@ -58,17 +63,22 @@ export async function readVenuePintDisplays(
     const trust = pintTrustSignalFields(pintTrustFor(venueDrops, now));
     const beer = beerByVenue.get(venue.id);
     const mapBeer = beer ? mapPintOf(beer, () => canReplaceEstimate(venue, trust.latestContributorPrice, index)) : null;
-    const contributorPrice = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
-      ? mapBeer.priceGbp : trust.latestContributorPrice;
-    const lane = venuePriceLane(venue, contributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, index));
+    const logged = mapBeer && (trust.latestContributorAt ?? 0) <= mapBeer.submittedAt
+      ? { priceGbp: mapBeer.priceGbp, at: mapBeer.submittedAt }
+      : { priceGbp: trust.latestContributorPrice, at: trust.latestContributorAt };
+    const lane = venuePriceLane(venue, logged.priceGbp, venueSourcedPrice(venue), venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
-    if (estimated && (!drops || !community || community.degraded || venueDrops.length > 0 || beer)) continue;
+    if (estimated && (!drops || !community || community.degraded)) continue;
     const priceGbp = estimated
       ? priceStandingFor({ estimate: lane.estimate }).priceGbp
       : venuePriceLaneObservedGbp(lane);
     if (priceGbp !== null && Number.isFinite(priceGbp) && priceGbp > 0) {
-      displays.set(venue.id, { priceGbp, estimated });
+      displays.set(venue.id, {
+        priceGbp,
+        estimated,
+        ...(lane.lane === "contributor" && logged.at !== null ? { loggedAt: new Date(logged.at).toISOString() } : {}),
+      });
     }
   }
   return displays;

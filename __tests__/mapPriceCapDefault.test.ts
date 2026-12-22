@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { initialFilters } from "@/components/map/ControlRail";
 import { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
 import { buildFiltersChip } from "@/lib/mapChromeTiers";
-import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
+import { encodeCrawl } from "@/lib/crawlUrl";
 import {
   buildCrawlRoute,
   filterVenues,

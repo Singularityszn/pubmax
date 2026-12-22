@@ -8,8 +8,9 @@ import { CITIES } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
 import type { NearArea } from "@/lib/nearAreas.server";
 import { UK_TOWN_SEARCH_HREF } from "@/lib/ukNationalBrowse";
-import { loadNearbyPricedVenues, type SlimVenueLoadResult } from "@/lib/venuesSlim";
+import type { SlimVenueLoadResult } from "@/lib/venuesSlim";
 
+import { loadNearVenues } from "./loadNearVenues";
 import NearCheapestAnything from "./NearCheapestAnything";
 
 export default function RegionalPints({ area }: { area?: NearArea }) {
@@ -19,7 +20,7 @@ export default function RegionalPints({ area }: { area?: NearArea }) {
   useEffect(() => {
     if (!area) return;
     let current = true;
-    loadNearbyPricedVenues(area.cityId)
+    loadNearVenues(area.cityId)
       .catch(() => ({ status: "unavailable" as const, rows: [] }))
       .then((result) => { if (current) setData(result); });
     return () => { current = false; };

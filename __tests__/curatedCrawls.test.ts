@@ -6,7 +6,8 @@ import { listEnabledCities } from "@/lib/cities";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { landmarks } from "@/lib/landmarks";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import { ALT_CRAWL_STYLES, seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
+import { ALT_CRAWL_STYLES } from "@/lib/crawlUrl";
 import { groupVenuePrices, type CrawlStyle, type VenuePrice } from "@/lib/venues";
 import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import { haversineKm } from "@/lib/haversine";
@@ -27,6 +28,10 @@ const validStyles: CrawlStyle[] = [
 ];
 
 describe("curated crawls", () => {
+  it("puts the crawl that is named after the story first", () => {
+    expect(curatedCrawlsForBand("coding-pint").map((crawl) => crawl.id)).toEqual(["barbican-coding-pint", "pint-park-view"]);
+  });
+
   it("keeps a story link in the chosen city's catalogue and preserves the London fallback", () => {
     const crawl = curatedCrawls.find((entry) => entry.placeStoryBandId === "river-history")!;
     expect(curatedCrawlsForBand("river-history", [crawl])).toEqual([crawl]);

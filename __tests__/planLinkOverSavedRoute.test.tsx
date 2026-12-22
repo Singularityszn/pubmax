@@ -73,10 +73,10 @@ const askTheMap = (query: string, cityId = "manchester") => {
   openLink(`city=${cityId}`);
 };
 const describedNight = () => document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value;
-const saveManchesterPlan = () => writePlanDraftEnvelope({
+const saveManchesterPlan = (savedAt = T0) => writePlanDraftEnvelope({
   title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: "", cityId: "manchester",
   stops: [{ key: 1, venueId: "venue-manchester-b", venueName: "Pub B" }],
-}, "manual", sessionStorage, T0);
+}, "manual", sessionStorage, savedAt);
 const keepExistingPlan = () => press("Keep your existing plan");
 
 it("asks before a link sends anything, and each answer outlives a reload", async () => {
@@ -178,8 +178,24 @@ it("brings a saved plan back in its own city after a link for another city", asy
   giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
   openLink("city=manchester");
   await remountComposer();
-  await press("Open the older plan");
+  // Both were saved at the same moment, so neither is called the newest.
+  expect(document.body.textContent).toContain("The plan below starts at Pub B. Your other plan starts at Pub A.");
+  await press("Open the plan from Pub A");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+});
+
+it("names the owner's two plans by their times, also when another tab brought the older one to the front", async () => {
+  pinClock()(60_000);
+  saveManchesterPlan(T0 + 60_000);
+  setAsideOwnerPlan(localStorage, sessionStorage, "private-test-account", true);
+  seedStaleRoute();
+  giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(document.body.textContent).toContain("The plan below is your older one. Your newest plan starts at Pub B.");
+  await press("Open the newest plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub B"));
 });
 
 it("asks before a link that only names another city replaces a saved plan", async () => {
@@ -308,26 +324,28 @@ it("keeps an open plan that holds only words when the map asks about the plan se
   expect(describedNight()).toBe("Darts in Leeds");
 
   // A saved plan that the reader picks by name opens at once, beside the request that still waits.
-  await press("Restore saved plan 1");
+  await press("Restore earlier plan 1");
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBe("Pub A");
   await pressStartNewRequest();
   expect(describedNight()).toBe("A quiz tonight");
-  await press("Restore saved plan 1");
+  await press("Restore earlier plan 1");
   expect(planRequestQuestion()).toBeNull();
   expect(describedNight()).toBe("Darts in Leeds");
-  await press("Restore saved plan 2");
+  await press("Restore earlier plan 2");
   expect(firstStop()).toBe("Pub B");
 });
 
-it("leaves the saved route alone when this browser cannot hold both plans", async () => {
+it("offers no switch when this browser cannot hold both plans", async () => {
   pinClock();
   seedStaleRoute();
   const session = blockStorageWrites("sessionStorage");
   openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
   await mountComposer();
-  await startNewRequest();
-  expect(planRequestQuestion()?.querySelector("[role='alert']")?.textContent).toContain("We could not switch plans.");
+  expect(planRequestQuestion()?.textContent).toContain("This browser can't hold both.");
+  await keepExistingPlan();
+  expect(document.body.textContent).toContain("This browser can't hold your new request beside this plan.");
+  expect(document.body.textContent).not.toContain("Start the new request");
   expect(readPlanDraftEnvelope(session)?.draft.stops[0]?.venueName).toBe("Pub A");
   expect(sent()).toHaveLength(0);
 });

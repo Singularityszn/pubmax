@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 
+import { attachPhotos } from "@/lib/attachPhotos";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { SOCIAL_POST_EXTRA_SLOTS, SOCIAL_POST_MAX_PHOTOS, type SocialPostExtraPhoto } from "@/lib/socialPostPhotos";
@@ -9,34 +10,9 @@ import { SOCIAL_POST_EXTRA_SLOTS, SOCIAL_POST_MAX_PHOTOS, type SocialPostExtraPh
 export type ExtraPhotoDraft = { key: string; file: File; altText: string };
 
 const PHOTO_TYPES = "image/jpeg,image/png,image/webp";
-/** Under the serverless body ceiling with room for the form around it. */
-const UPLOAD_TARGET_BYTES = 3.5 * 1024 * 1024;
-const UPLOAD_LONG_EDGE = 2000;
 
 function draftKey(): string {
   return globalThis.crypto?.randomUUID?.() ?? `photo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-/**
- * A large phone photo is redrawn smaller before it leaves the browser, so one
- * photo a request stays under the serverless body limit. The server still
- * normalises every photo to the same 1200px JPEG as the first.
- */
-async function shrinkForUpload(file: File): Promise<Blob> {
-  if (file.size <= UPLOAD_TARGET_BYTES || typeof createImageBitmap === "undefined") return file;
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, UPLOAD_LONG_EDGE / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    return blob ?? file;
-  } catch {
-    return file;
-  }
 }
 
 /**
@@ -53,8 +29,7 @@ export async function uploadExtraPhotos(
   for (const [index, draft] of drafts.slice(0, SOCIAL_POST_EXTRA_SLOTS.length).entries()) {
     try {
       const form = new FormData();
-      const body = await shrinkForUpload(draft.file);
-      form.set("photo", body instanceof File ? body : new File([body], "photo.jpg", { type: "image/jpeg" }));
+      await attachPhotos(form, { photo: draft.file });
       form.set("altText", draft.altText.trim());
       form.set("slot", String(SOCIAL_POST_EXTRA_SLOTS[index]));
       const response = await authedActionFetch(`/api/social/posts/${postId}/photos`, {
