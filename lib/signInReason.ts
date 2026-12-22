@@ -25,7 +25,7 @@ function pubReason(path: string, pubName: string | null): SignInReason | null {
     return { ask: "save", title: `Save ${pub}`, lead: "Sign in or join free to keep this place on your profile." };
   }
   if (path.includes(`${PINT_DROP_SIGN_IN_RETURN_PARAM}=`) || safePintDropDoorReturnTo(path) || safePriceContributionReturnTo(path)) {
-    return { ask: "price", title: "Sign in to keep your prices", lead: "A free account posts your price under your name. Pint prices earn points." };
+    return { ask: "price", title: "Sign in to keep your prices", lead: "A free account lets you post your price. Pint prices earn points." };
   }
   const section = pubSectionReturn(path);
   if (section === "board") {
