@@ -4,6 +4,8 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rolldown } from "rolldown";
 
+import { trimMapLibre } from "./maplibreUnusedModules.mjs";
+
 // MapLibre ships its engine and worker as separate builds. Compiling the
 // installed sources together lets both import a single cached copy of the
 // style parser, tile decoders and geometry code.
@@ -15,6 +17,7 @@ export async function buildMapLibreBrowser(target) {
       "maplibre-gl-worker": join(root, "src/source/worker.ts"),
     },
     resolve: { alias: { "maplibre-gl": join(root, "src/index.ts") } },
+    plugins: [trimMapLibre(root)],
     platform: "browser",
     tsconfig: false,
     preserveEntrySignatures: "strict",
