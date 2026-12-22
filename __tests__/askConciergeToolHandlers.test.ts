@@ -1127,8 +1127,7 @@ describe("cheapest_pint_near", () => {
     state.pricedVenues = [record("first", 5), record("second", 5), record("third", 5), record("fourth", null), record("fifth", 6)];
     const result = await runAskTool("cheapest_pint_near", { area: "Greenwich", limit: 5 }, ctx());
     expect(result.cards.map((card) => [card.venueId, card.price, card.note])).toEqual([["first", 5, "First lager · Pint"], ["second", 5, "Second ale"], ["third", 5, "Record Lager"], ["fourth", 6, "Bud Light"], ["fifth", 6, "Drink not recorded"]]);
-    expect(result.cards.slice(0, 2).map((card) => card.provenance?.label)).toEqual(["First menu. Link unavailable.", "Second menu. Link unavailable."]);
-    expect(result.provenance.map((source) => source.label)).toEqual(["First menu. Link unavailable.", "Second menu. Link unavailable.", "Pint Prices. Link unavailable.", "Spooners. Link unavailable.", "Pint Prices. Link unavailable."]);
+    for (const sources of [result.cards.map((card) => card.provenance), result.provenance]) expect(sources.map((source) => source?.label)).toEqual(["First menu. Link unavailable.", "Second menu. Link unavailable.", "Pint Prices. Link unavailable.", "Spooners. Link unavailable.", "Pint Prices. Link unavailable."]);
     expect(result.proposals.every((proposal) => proposal.kind === "open_venue")).toBe(true);
   });
 
