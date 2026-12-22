@@ -15,6 +15,7 @@ export default function SocialSignInGate({ signInHref, inbox = false }: { signIn
       </div>
       <Screen
         as="div"
+        className="socialGateHead"
         title={inbox ? "Messages" : "Your mates, their pints"}
         titleId="social-gate-title"
         lede={inbox ? "Sign in to read and send messages." : undefined}
