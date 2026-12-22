@@ -383,7 +383,7 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
       </Button>
       <div id="base-pub-drinks">
         {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} /> : null}
-        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} venueName={pub.name} /> : null}
+        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} place={pub} venueName={pub.name} /> : null}
       </div>
     </div>
   );
@@ -441,7 +441,7 @@ export default function UnverifiedPubSheet({
   // A base pub's id names no city, so the area answers null and the band is cut
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
-  const baseBandArea = priceBandAreaForVenue(pub.id);
+  const baseBandArea = priceBandAreaForVenue(pub.id, pub);
   const basePriceBand = lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
     ? priceBand(lead.priceGbp, baseBandArea) : null;
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);

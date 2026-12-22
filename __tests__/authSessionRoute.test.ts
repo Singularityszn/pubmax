@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AUTH_READ_COOKIE,
+  authReadCredentialFromHeader,
   verifyAuthReadCredential,
 } from "@/lib/authReadCredential.server";
 import {
@@ -452,6 +453,43 @@ describe("GET hint and DELETE clear", () => {
     expect(setCookie).toContain(`${AUTH_RESUME_COOKIE}=;`);
     expect(setCookie).toContain(`${AUTH_READ_COOKIE}=;`);
     expect(setCookie).toContain("Max-Age=0");
+  });
+});
+
+describe("a sign-out that the server has not confirmed", () => {
+  const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
+    encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }),
+  )}; pubmax_signed_out=1`;
+  const lifted = (response: Response) =>
+    response.headers.getSetCookie().includes("pubmax_signed_out=; Path=/; SameSite=Lax; Max-Age=0");
+
+  it("restores nobody, and never spends the refresh token", async () => {
+    const provider = vi.spyOn(globalThis, "fetch");
+    const { GET, POST } = await import("@/app/api/auth/session/route");
+    const hint = await GET(new Request("http://localhost/api/auth/session", { headers: { cookie } }));
+    expect(await hint.json()).toEqual({ hint: null });
+    const redeem = await POST(postRequest({ action: "redeem" }, { cookie }));
+    expect(await redeem.json()).toEqual({ status: "none" });
+    expect(provider).not.toHaveBeenCalled();
+    const read = `${AUTH_READ_COOKIE}=signed`;
+    expect(authReadCredentialFromHeader(read)).toBe("signed");
+    expect(authReadCredentialFromHeader(`${read}; pubmax_signed_out=1`)).toBeNull();
+  });
+
+  it("ends with the DELETE. A save leaves that to the page, which knows of a later sign-out", async () => {
+    verifyCallerAuth.mockResolvedValue({
+      status: "verified",
+      identity: { id: "user-1", email: "karan@example.com", createdAt: null },
+    });
+    const { DELETE, POST } = await import("@/app/api/auth/session/route");
+    const saved = await POST(postRequest(
+      { action: "persist", refreshToken: "rt_new_token" }, { authorization: "Bearer jwt", cookie },
+    ));
+    expect(saved.status).toBe(200);
+    expect(lifted(saved)).toBe(false);
+    expect(lifted(await DELETE(new Request("http://localhost/api/auth/session", {
+      method: "DELETE", headers: { "sec-fetch-site": "same-origin", cookie },
+    })))).toBe(true);
   });
 });
 

@@ -227,15 +227,17 @@ body:has(.mapConciergeAsk--open) .palSummon {
 }
 
 /* 2b. THE READER'S OWN ANSWER HOLDS THE CENTRE SLOT. From 901px the transient
-   lane (a tapped POI's name, "Updating map") sits one gap under the toolbar
-   (--map-overlay-top in app/globals.css), which is the slot the location ask
-   centres in. Both are answers to something the reader just did, so, like an
-   open Tonight panel, they take the slot and the ambient ask yields while they
-   are on screen. Keyed on presence, so dismissing the label hands it back. The
-   status rail sits a row lower and never shared the slot. */
+   lane (a tapped POI's name, "Updating map", why "Use my location" did not
+   work) sits one gap under the toolbar (--map-overlay-top in app/globals.css),
+   which is the slot the location ask centres in. Each is an answer to something
+   the reader just did, so, like an open Tonight panel, it takes the slot and the
+   ambient ask yields while it is on screen. Keyed on presence, so dismissing
+   it hands the slot back. The status rail sits a row lower and never shared the
+   slot. */
 @media (min-width: 901px) {
   .mapStage:has(.poiLabelCard) .citySuggestBanner,
-  .mapStage:has(.mapResumeUpdating) .citySuggestBanner {
+  .mapStage:has(.mapResumeUpdating) .citySuggestBanner,
+  .mapStage:has(> .ukPlaceArrival[role="alert"]) .citySuggestBanner {
     display: none;
   }
 }

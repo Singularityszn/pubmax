@@ -56,5 +56,5 @@ export function withPinPrices(venues: Venue[], signals: ReadonlyMap<string, Venu
  * chip keeps exactly the pins of its colour.
  */
 export function pintPinBucket(venue: Venue, signals: VenueSignal | undefined): number {
-  return venue.priceBand ?? priceBucket(pinPriceStack(venue, signals, null, null).price, priceBandAreaForVenue(venue.id));
+  return venue.priceBand ?? priceBucket(pinPriceStack(venue, signals, null, null).price, priceBandAreaForVenue(venue.id, venue));
 }

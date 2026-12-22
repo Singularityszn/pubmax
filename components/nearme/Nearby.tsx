@@ -213,7 +213,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               href={venueMapUrl(row.id)}
               title={row.name}
               meta={`${row.walkMinutes} min · ${row.drink ?? "Pint"}`}
-              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id))}>
+              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id, row))}>
                 {formatGbp(row.price)}
               </PriceBadge>}
             />)}

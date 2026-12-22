@@ -23,6 +23,7 @@ import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProvid
 import { discardBody } from "@/lib/responseBody";
 import { resolveSupabaseConfig } from "@/lib/supabaseConfig";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { setSessionStorageSlot, withSessionAside } from "@/lib/browserSessionStore";
 
 // The default dynamic import keeps @supabase/supabase-js off unrelated routes.
 // Messages preload the factory through MessageAuthWarmup without constructing
@@ -92,7 +93,7 @@ export async function installNativeSession(
   let established = false;
   try {
     const { withTabSignIn } = await import("@/lib/planPushRegistration");
-    const installed = await withTabSignIn(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    const installed = await withTabSignIn(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null), true);
     if (!installed) return null;
     established = current() && !installed.error && sameNativeSession(installed.data.session, session);
     return current() ? installed : null;
@@ -209,6 +210,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
       }
     } catch {}
     canonicalStorage = storage ? { storage, key: storageKey } : null;
+    setSessionStorageSlot(canonicalStorage);
     const browserStorage = storage;
     const request = globalThis.fetch.bind(globalThis);
     cached = createClient(config.url, config.key, {
@@ -242,7 +244,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
         }), browserStorage),
       },
       auth: {
-        ...(browserStorage ? { storage: {
+        ...(browserStorage ? { storage: withSessionAside({
           getItem: (key: string) => browserStorage.getItem(key),
           setItem: (key: string, value: string) => {
             const recovering = recoveryInstallation;
@@ -256,7 +258,7 @@ function buildBrowserClient(): Promise<SupabaseClient | null> {
             browserStorage.setItem(key, value);
           },
           removeItem: (key: string) => browserStorage.removeItem(key),
-        } } : {}),
+        }) } : {}),
         // Keep the session in this browser and refresh it in the background.
         persistSession: true,
         autoRefreshToken: true,

@@ -6,6 +6,7 @@ import { storedBrowserSessionUser } from "@/lib/authClient";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, deviceAccountOwner, dropPlanOfDepartedGuest, markGuestTab } from "@/lib/deviceAccountIdentity";
 import { afterGuestPlanCheck } from "@/lib/guestPlanCheck";
+import { forgetAttemptAddress } from "@/lib/guestPlanProof";
 import { dropEndedPlanCopies, dropPlanCopiesOfOthers } from "@/lib/planDeviceCopy";
 import { dropExpiredLinkPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -33,6 +34,7 @@ export function useGuestTab(state: ProviderAuthState): void {
     drop(true);
     dropStalePlanCopies();
     dropExpiredLinkPlan(safeLocalStorage());
+    forgetAttemptAddress(safeLocalStorage());
     const onStorage = (event: StorageEvent) => { if (event.key === DEVICE_ACCOUNT_OWNER_KEY) drop(); };
     const onShow = (event: PageTransitionEvent) => { if (event.persisted) drop(); };
     const onVisible = () => { if (document.visibilityState === "visible") dropStalePlanCopies(); };

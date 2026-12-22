@@ -65,6 +65,29 @@ reset at a borough line. The measured borough terciles on 5 September 2026:
 Twenty more boroughs hold between 4 and 22 priced pubs each, under the sample
 floor below.
 
+## One place has one set of limits
+
+Two pubs in one street with the same price have the same colour. The pin, the
+key, the pub sheet, the lists and the search all read this rule from
+`lib/priceBand.ts`.
+
+- A curated pub reads the city that its id names. Every curated pub stands
+  inside the map box of its own city.
+- A pub of the UK layer (`venue-uk-...`) names no city. `priceBandAreaForVenue`
+  reads its place: the city whose map box in `lib/cityBounds.mjs` holds the
+  pub, or the whole dataset outside every box.
+- The map's key reads the middle of the view with `priceBandAreaAt`, by the
+  same boxes. It names the bands of both layers.
+- A surface that holds only the id of a UK layer pub shows its price without a
+  colour. A colour from the wrong limits would disagree with the pub's own pin.
+
+### At the edge of a city
+
+The box is a hard line. A pub just outside it reads the whole dataset, and a
+pub just inside it reads the city. So near the edge two pubs with one price can
+have two colours. The key has one set of limits at a time. When a view crosses
+the edge, the key describes the side that holds the middle of the view.
+
 ## A city under the sample floor
 
 `MIN_PRICE_BAND_SAMPLE` sets the minimum sample for a city's own terciles.

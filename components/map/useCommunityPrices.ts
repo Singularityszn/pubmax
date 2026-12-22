@@ -162,8 +162,8 @@ export type CommunityPricesState = {
   provisionalBaseVenueIds: ReadonlySet<string>;
   /** Read unseen IDs among these on-screen base pubs. */
   loadProvisionalBaseVenues: (venueIds: readonly string[]) => void;
-  /** Fetch the community prices on record for one venue (fail-soft, once per id). */
-  loadVenue: (venueId: string) => void;
+  /** Fetch the community prices on record for one venue (fail-soft, once per id unless `again`). */
+  loadVenue: (venueId: string, again?: boolean) => void;
   /**
    * Where each per-venue read got to. A sheet may only say a pub has nothing
    * logged once its own read ANSWERED: before that the honest line is that we
@@ -646,10 +646,10 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
   }, []);
 
   const loadVenue = useCallback(
-    (venueId: string) => {
-      if (!venueId || loaded.current.has(venueId)) return;
+    (venueId: string, again = false) => {
+      if (!venueId || (!again && loaded.current.has(venueId))) return;
       loaded.current.add(venueId);
-      markVenueRead(venueId, "loading");
+      if (!again) markVenueRead(venueId, "loading");
       void (async () => {
         try {
           const res = await fetch(`/api/price-submit?venueId=${encodeURIComponent(venueId)}`);

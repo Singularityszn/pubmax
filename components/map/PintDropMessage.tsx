@@ -63,7 +63,9 @@ export default function PintDropMessage({
           <strong> +{msg.pointsEarned} {msg.pointsEarned === 1 ? "point" : "points"}</strong>
         ) : null}
         {msg.retry ? (
-          <Button type="button" variant="secondary" onClick={() => { void msg.retry?.send(); }}>Retry</Button>
+          <span className="composerMsgLinks">
+            <Button type="button" variant="secondary" onClick={() => { void msg.retry?.send(); }}>Retry</Button>
+          </span>
         ) : null}
         {msg.links && msg.links.length > 0 ? (
           <span className="composerMsgLinks">

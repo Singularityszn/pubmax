@@ -125,7 +125,7 @@ export default function MapNearMe({
     const venue = filters.loaded.get(id);
     if (venue) return nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting, zoneIndex, maxPrice: filters.maxPrice });
     if (counting || lensPrices || favoriteBeer) return null;
-    return unloadedPubPrice(id, listedGbp, around.find((pub) => pub.id === id)?.estimate);
+    return unloadedPubPrice(id, listedGbp, around.find((pub) => pub.id === id));
   };
   const clear = () => {
     setMapPriceBandChoice("all");

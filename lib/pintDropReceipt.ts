@@ -122,6 +122,9 @@ export const RECEIPT_OPTIONAL_LINE =
 export const UNCHECKED_RECEIPT_LINE =
   "Price saved.";
 
+/** The drop landed and its pint price did not reach the pub's record. Shown with a retry. */
+export const PUB_PRICE_NOT_SAVED_LINE = "Your Pint Drop is saved, but we could not add its price to the pub.";
+
 /**
  * The line the drinker reads after a price with a bill lands. The check runs
  * after the answer, so the receipt says what happens next rather than what has

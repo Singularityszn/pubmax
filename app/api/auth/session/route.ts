@@ -9,7 +9,8 @@
 //             cookie's email without the user retyping it
 //             codeChallenge is required only for the native email relay.
 //             See docs/rules/ios-native-email-return.md.
-//   DELETE  → clears the cookie (sign-out)
+//   DELETE  → clears the cookie (sign-out) and the mark of an unconfirmed
+//             sign-out (lib/signOutMark.ts)
 //
 // The refresh token only ever moves between this route's HttpOnly cookie and
 // Supabase Auth. It is never in a URL and never readable by page script. The
@@ -41,6 +42,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 
 assertServerEnv();
 
@@ -131,7 +133,9 @@ export async function DELETE(request: Request): Promise<Response> {
       retryable: true,
     });
   }
-  return jsonNoStore({ ok: true }, { headers: setCookieHeaders(null) });
+  const headers = setCookieHeaders(null);
+  headers.append("Set-Cookie", SIGN_OUT_MARK_CLEAR);
+  return jsonNoStore({ ok: true }, { headers });
 }
 
 async function persist(

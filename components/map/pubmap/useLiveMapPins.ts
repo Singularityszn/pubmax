@@ -198,9 +198,9 @@ export function useLiveMapPins(
     // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
     return new Set([...nearMeMapVenues(lat, lng, budgetPinVenues), ...nearMeAround].map((venue) => venue.id));
   }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
-  const [nearMeListed, setNearMeListed] = useState<readonly string[]>([]);
+  const [nearMeListed, setNearMeListed] = useState<readonly string[] | null>(null);
   // The price list can look past those pubs. A string, so a list that is already drawn changes no pin.
-  const listedFartherOut = nearMeListed.filter((id) => !nearMeIds.has(id)).join();
+  const listedFartherOut = (nearMeListed ?? []).filter((id) => !nearMeIds.has(id)).join();
 
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
@@ -267,7 +267,7 @@ export function useLiveMapPins(
   const [nearMeListedFor, setNearMeListedFor] = useState(nearMeAsked);
   if (nearMeListedFor !== nearMeAsked) {
     setNearMeListedFor(nearMeAsked);
-    setNearMeListed([]);
+    setNearMeListed(null);
   }
   const countedNearMe = useMemo(
     () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
@@ -275,7 +275,8 @@ export function useLiveMapPins(
   );
   const nearMeBanded = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues;
   // Outside our cities the sheet lists local pubs that this map does not hold, so the count takes them from the sheet.
-  const nearMeCount = useMemo(() => new Set([...nearMeBanded.map((venue) => venue.id), ...nearMeListed]).size, [nearMeBanded, nearMeListed]);
+  // Until the sheet answers, no pub counted here is not yet a 0.
+  const nearMeCount = useMemo(() => new Set([...nearMeBanded.map((venue) => venue.id), ...nearMeListed ?? []]).size || (nearMeListed && 0), [nearMeBanded, nearMeListed]);
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, openedVenueId),
     [priceBanded.venues, venueById, openedVenueId],

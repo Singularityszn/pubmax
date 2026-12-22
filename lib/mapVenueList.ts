@@ -317,7 +317,7 @@ export function buildMapVenueListModel(
             pintFigure: figure,
             priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No comparable pint price"
               : (!lane && pendingPintLabel(item, zoneIndex)) || "Price TBD",
-            priceBand: priceBand(pint, priceBandAreaForVenue(item.id)),
+            priceBand: priceBand(pint, priceBandAreaForVenue(item.id, item)),
           };
         })
       : baseRows.map((row) => {
@@ -329,7 +329,7 @@ export function buildMapVenueListModel(
               : { priceLabel: unknownLabel, anchor: null }),
             priceBand:
               lensPrice && lensPrice.category === "beer"
-                ? priceBand(lensPrice.priceGbp, priceBandAreaForVenue(row.id))
+                ? priceBand(lensPrice.priceGbp, priceBandAreaForVenue(row.id, venueById.get(row.id)))
                 : null,
           };
         });

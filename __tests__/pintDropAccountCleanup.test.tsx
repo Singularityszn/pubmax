@@ -469,7 +469,7 @@ it.each(["owner-change", "tab-departure", "sign-out"])(
   },
 );
 
-it.each(["schema lag", "network failure"])("keeps rated submissions open and retries the same request after %s", async (failure) => {
+it.each(["schema lag", "pub price failure", "network failure"])("keeps rated submissions open and retries the same request after %s", async (failure) => {
   await act(async () => {
     root.render(createElement(Probe, { composer: "when-open" }));
     drops.setComposerOpen(true);
@@ -483,6 +483,8 @@ it.each(["schema lag", "network failure"])("keeps rated submissions open and ret
   await act(async () => {
     if (failure === "schema lag") {
       first.resolve(new Response(JSON.stringify({ drop: serverDrop("rated-drop"), ratingSaved: false }), { status: 201 }));
+    } else if (failure === "pub price failure") {
+      first.resolve(new Response(JSON.stringify({ drop: { ...serverDrop("rated-drop"), rating: 4 }, ratingSaved: true, communityPriceSaved: false }), { status: 201 }));
     } else {
       first.reject(new Error("offline"));
     }

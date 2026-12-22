@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { loggedPricesSentence } from "@/lib/pintDropAgreement";
+import type { PriceBandPlace } from "@/lib/priceBand";
 import { pintDisplayName } from "@/lib/pubPintRows";
 import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
@@ -40,12 +41,12 @@ function PubPintLabel({ pint, room = false }: { pint: StoredPint; room?: boolean
 }
 
 /** `replaces` holds the height of the lines it takes the place of, so the page under it stays still. */
-function PubPintHeading({ venueId, pint, replaces, logged }: {
-  venueId: string; pint: StoredPint; replaces?: StoredPint | null; logged?: readonly number[];
+function PubPintHeading({ venueId, place, pint, replaces, logged }: {
+  venueId: string; place?: PriceBandPlace; pint: StoredPint; replaces?: StoredPint | null; logged?: readonly number[];
 }) {
   return (
     <div className="pubPage__price">
-      <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} />
+      <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} place={place} />
       <div className="pubPage__priceLabels">
         <PubPintLabel pint={pint} />
         {replaces ? <PubPintLabel pint={replaces} room /> : null}
@@ -55,16 +56,16 @@ function PubPintHeading({ venueId, pint, replaces, logged }: {
   );
 }
 
-type PubPintProps<Shown> = { venueId: string; stored: StoredPint | null; shown: Shown };
+type PubPintProps<Shown> = { venueId: string; place?: PriceBandPlace; stored: StoredPint | null; shown: Shown };
 
-function ReadPint({ venueId, stored, shown }: PubPintProps<ShownPintRead>) {
+function ReadPint({ venueId, place, stored, shown }: PubPintProps<ShownPintRead>) {
   const pint = shown.answered ? shown.pint : null;
   const kept = !pint || pint.priceGbp === stored?.priceGbp;
   const price = kept ? stored : { ...pint, observedOn: null };
   const figures = shown.answered ? shown.logged : undefined;
   const logged = figures?.length === 1 && figures[0] === price?.priceGbp ? undefined : figures;
   if (!price) return logged?.length ? <p className="pubPage__note">{loggedPricesSentence(logged)}</p> : null;
-  return <PubPintHeading venueId={venueId} pint={price} replaces={kept ? null : stored} logged={logged} />;
+  return <PubPintHeading venueId={venueId} place={place} pint={price} replaces={kept ? null : stored} logged={logged} />;
 }
 
 async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>) {
@@ -75,11 +76,11 @@ async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>
  * The pint price of the page. The stored price stands while the logged prices load, and when they give no figure.
  * With `finished` there is one price and no fallback, so a robot never reads two.
  */
-export function PubPint({ venueId, stored, shown, finished }: PubPintProps<Promise<ShownPintRead>> & { finished: ShownPintRead | null }) {
-  if (finished) return <ReadPint venueId={venueId} stored={stored} shown={finished} />;
+export function PubPint({ venueId, place, stored, shown, finished }: PubPintProps<Promise<ShownPintRead>> & { finished: ShownPintRead | null }) {
+  if (finished) return <ReadPint venueId={venueId} place={place} stored={stored} shown={finished} />;
   return (
-    <Suspense fallback={stored && <PubPintHeading venueId={venueId} pint={stored} />}>
-      <ShownPint venueId={venueId} stored={stored} shown={shown} />
+    <Suspense fallback={stored && <PubPintHeading venueId={venueId} place={place} pint={stored} />}>
+      <ShownPint venueId={venueId} place={place} stored={stored} shown={shown} />
     </Suspense>
   );
 }

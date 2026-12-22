@@ -129,7 +129,8 @@ export default function MobileMapShell({
   nearMeError: string | null;
   /** Clears that message, so the map is never left holding a stale reason. */
   onDismissNearMeError: () => void;
-  nearbyCount: number;
+  /** Null while no pub is counted and the sheet has not answered. */
+  nearbyCount: number | null;
   pin?: ExplorePin;
   onDismissPin: () => void;
   drinkFiltersActive: boolean;

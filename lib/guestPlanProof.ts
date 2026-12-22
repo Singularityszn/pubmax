@@ -27,9 +27,13 @@ type TabRecord = {
   signedIn?: { userId: string; address?: string; expiresAt: number };
   /** The Plan on this tab's screen is the one of the guest with this address. */
   planOf?: string;
+  /** A link of the guest with this address brought the tab here, and it shows their Plan. Until the tab saves a route of its own, it is still theirs. */
+  shows?: string;
 };
 
 export const AUTH_ATTEMPT_TTL_MS = 60 * 60_000;
+/** Local storage: the one sign-in that this browser waits for. `lib/authRedirect.ts` writes it. */
+export const AUTH_ACTIVE_ATTEMPT_KEY = "pubmax_auth_active_attempt";
 /** Session storage: this tab's own sign-in, never another tab's. */
 export const TAB_SIGN_IN_KEY = "pubmax:tab-sign-in:v1";
 /** Local storage: the account that the last completed attempt signed in. */
@@ -100,6 +104,16 @@ export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange
   return guestOf !== undefined && since !== (lastChange ?? "");
 }
 
+/** The hash of the address goes with its attempt: after its hour, or when an account leaves the device. That link still works. */
+export function forgetAttemptAddress(local: (WritableStorage & RemovableStorage) | null, departed = false, now = Date.now()): void {
+  const { address, ...attempt } = read<AskedLink & { expiresAt: number }>(local, AUTH_ACTIVE_ATTEMPT_KEY);
+  if (!address) return;
+  try {
+    if (!(Number(attempt.expiresAt) > now)) local?.removeItem(AUTH_ACTIVE_ATTEMPT_KEY);
+    else if (departed) local?.setItem(AUTH_ACTIVE_ATTEMPT_KEY, JSON.stringify(attempt));
+  } catch { /* The next page load tries again. */ }
+}
+
 export function noteTabAttempt(session: WritableStorage | null, id: string, expiresAt: number, address?: string): void {
   note(session, { attempt: { id, address, expiresAt } });
 }
@@ -164,6 +178,12 @@ export function notePlanOf(session: WritableStorage | null, address: string | un
   note(session, { planOf: address });
 }
 
+export function noteShownPlanOf(session: WritableStorage | null, address: string | undefined): void {
+  if (shownPlanOf(session) !== address) note(session, { shows: address });
+}
+
+export const shownPlanOf = (session: ReadableStorage | null): string | undefined => read<TabRecord>(session, TAB_SIGN_IN_KEY).shows;
+
 /** Written before the session is installed, so the tab that asked can read it when the account arrives. Returns the way back. */
 export function noteLinkSignIn(
   local: (WritableStorage & RemovableStorage) | null, attemptId: string | null, accessToken: string, address?: string,
@@ -203,7 +223,7 @@ export function guestPlanIsSomebodyElses(
   userId: string,
   now = Date.now(),
 ): boolean {
-  const { guestOf, attempt, signedIn, planOf } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { guestOf, attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
   if (guestOf === undefined || guestOf === userId) return false;
   const link = linkNote(local, userId);
   if (planOf !== undefined) return !(madeBy(signedIn, userId, now) && signedIn?.address === planOf) && link?.address !== planOf;

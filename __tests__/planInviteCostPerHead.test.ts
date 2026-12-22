@@ -125,4 +125,22 @@ describe("invite cost per head", () => {
     expect(night("", "ready", 1)).toEqual(["£9.00 a head", null]);
     expect(night("", "ready")).toEqual(["£6.00 a head", "Permanently closed"]);
   });
+
+  it("never sends a guest to a closed pub, also after the group skipped it", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-21T21:00:00.000Z"), toFake: ["Date"] });
+    const stops = ["venue-1fabngq", "two", "three"].map((venueId, position) => ({ venueId, venueName: venueId, position }));
+    const meeting = (startTime: string, ...actions: ["arrived" | "skipped", number][]) => {
+      const state = plan({ stops, actions: actions.map(([type, stopPosition]) => ({ id: type + stopPosition, type, stopPosition, ending: null, createdAt: startTime })) });
+      const card = inviteDetails({ ...state, plan: { ...state.plan, startTime, status: "active" } }, [], "initial");
+      const stop = card.stops.find(({ position }) => position === card.meetingPosition);
+      return [stop?.position, stop?.shut, card.stops[0]?.closure];
+    };
+    const tonight = "2026-12-21T19:00:00.000Z";
+    const label = "Permanently closed";
+    expect(meeting(tonight)).toEqual([0, label, label]);
+    expect(meeting(tonight, ["skipped", 0])).toEqual([1, null, null]);
+    expect(meeting(tonight, ["skipped", 0], ["skipped", 1])).toEqual([2, null, null]);
+    expect(meeting(tonight, ["arrived", 0])).toEqual([0, null, null]);
+    expect(meeting("2026-08-23T19:00:00.000Z", ["skipped", 0])).toEqual([0, null, null]);
+  });
 });

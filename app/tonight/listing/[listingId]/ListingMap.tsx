@@ -41,7 +41,7 @@ export default function ListingMap({ href, lat, lng, price, venueId }: {
     <div className="listingMapCanvas" ref={host} aria-hidden="true" />
     <Link<string> className="listingMapLink pressable" href={href} prefetch={false}>
       <span className="listingMapPin"><MapPin size={32} aria-hidden="true" />
-        {price != null ? <PintPriceBadge priceGbp={price} venueId={venueId} /> : null}
+        {price != null ? <PintPriceBadge priceGbp={price} venueId={venueId} place={{ lat, lng }} /> : null}
       </span>
       <span className="listingMapLabel">Open pub on map</span>
     </Link>

@@ -365,12 +365,12 @@ describe("withoutWalkTimes", () => {
   it("strips distance and walk minutes and keeps everything else", async () => {
     const { withoutWalkTimes } = await import("@/lib/nearMeAnswer");
     const cards = [
-      { id: "a", name: "A", borough: "Westminster", cheapestPrice: 4.5, distanceKm: 0.02, walkMinutes: 1 },
-      { id: "b", name: "B", borough: "Camden", cheapestPrice: 5.1 },
+      { id: "a", name: "A", borough: "Westminster", lat: 51.5, lng: -0.1, cheapestPrice: 4.5, distanceKm: 0.02, walkMinutes: 1 },
+      { id: "b", name: "B", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 5.1 },
     ];
     expect(withoutWalkTimes(cards)).toEqual([
-      { id: "a", name: "A", borough: "Westminster", cheapestPrice: 4.5 },
-      { id: "b", name: "B", borough: "Camden", cheapestPrice: 5.1 },
+      { id: "a", name: "A", borough: "Westminster", lat: 51.5, lng: -0.1, cheapestPrice: 4.5 },
+      { id: "b", name: "B", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 5.1 },
     ]);
   });
 });
@@ -421,8 +421,8 @@ describe("nearSavingLine: what the first answer is worth against the doorstep pu
   });
 
   it("reads 'right here' rather than a zero distance", () => {
-    const nearest = { id: "x", name: "The Crown", borough: "Camden", cheapestPrice: 6.2, distanceKm: 0.05 };
-    const top = { id: "y", name: "The Lamb", borough: "Camden", cheapestPrice: 4.9, distanceKm: 0.6 };
+    const nearest = { id: "x", name: "The Crown", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 6.2, distanceKm: 0.05 };
+    const top = { id: "y", name: "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, cheapestPrice: 4.9, distanceKm: 0.6 };
     expect(nearSavingLine([top], nearest)).toBe(
       "The Lamb is £1.30 a pint less than The Crown, the nearest pub with a listed price (£6.20, right here).",
     );

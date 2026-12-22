@@ -176,6 +176,7 @@ import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
 import { trackEvent } from "@/lib/analytics";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
+import { priceBandAreaAt } from "@/lib/priceBand";
 import { useSheetDrag } from "@/components/map/useSheetDrag";
 import {
 revealForm,
@@ -196,6 +197,7 @@ import { PlannerDrawerHeader } from "@/components/map/route/PlannerDrawerHeader"
 import { useCuratedWalkFocus } from "@/components/map/route/useCuratedWalkFocus";
 import { MappedRouteChip, showMappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
 import { BandOnboardingChip } from "@/components/map/pubmap/BandOnboardingChip";
+import { useNearMeNotice } from "@/components/map/pubmap/useNearMeNotice";
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useActivePlanPalNextStop, useActivePlanRoute } from "@/components/map/pubmap/useActivePlanRoute";
 import { useCrewPals } from "@/components/map/pubmap/useCrewPals";
@@ -847,6 +849,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Lights ActiveRoundChip immediately after Plan-drawer Start Round (stay-on-map).
   const [activeRoundStartedCode, setActiveRoundStartedCode] = useState<string | null>(null);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
+  const nearMeNotice = useNearMeNotice({ error: nearbyError, planningOpen, onDismiss: () => setNearbyError(null) });
   // Purpose-limited copy used only after the viewer explicitly asks for travel
   // times. A location granted for "Pubs near me" must not silently become a
   // precise journey request for every venue they inspect.
@@ -1207,12 +1210,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           renderedMapState,
           spoonsValueLane,
         }),
-        { city: cityId },
+        priceBandAreaAt(mapViewport.center[1], mapViewport.center[0]),
       ),
     [
-      activeLensLabel,
-      activeLensNoun,
-      cityId,
+      activeLensLabel, activeLensNoun,
+      mapViewport.center,
       drinkIndexStatus,
       experienceLens,
       renderedMapState,
@@ -2425,7 +2427,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setUserLocation,
     setNearbyRequestToken,
     setPendingNearMeRequest,
-    openChooseAreaRef,
+    openChooseAreaRef, openPlanning,
   });
 
   const useLocationFromArrivalCard = useCallback(
@@ -4304,6 +4306,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         <CitySuggestBanner
           cityId={cityId}
           onLocationFound={(location) => {
+            setNearbyError(null);
             invalidatePrivateCamera();
             setUserLocation(location);
             latchMapReaderLocationWatch();
@@ -4619,7 +4622,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         walkOpen: Boolean(curatedWalk && planningOpen),
         navigation: renderSiteNav(),
         list: renderDesktopSplitList(),
-        notice: mobileViewport ? null : renderMapSurfaceToast(),
+        notice: mobileViewport ? null : nearMeNotice ?? renderMapSurfaceToast(),
         controls: {
           route: routeForMap,
           walkRouting: mapRouting,

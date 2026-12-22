@@ -51,9 +51,11 @@ export function deriveMapRenderedState<Tokens extends { brass: string }>(
   pubsData: GeoJSON.FeatureCollection,
   tokens: Tokens,
   storyColourToken: string | null,
+  /** The UK layer, whose listed pints wear the same bands from their own source. */
+  ukBaseData?: GeoJSON.FeatureCollection,
 ): MapRenderedState {
   const renderedPairs = new Set(
-    pubsData.features.flatMap((feature) => {
+    [...pubsData.features, ...(ukBaseData?.features ?? [])].flatMap((feature) => {
       // THE BAND ON THE GLASS IS THE ONE THE KEY HAS TO EXPLAIN. A pin the
       // Spoons value lens painted carries its own band property, and what it
       // means is units in a £10 round rather than the price of a pint, so it
@@ -62,6 +64,8 @@ export function deriveMapRenderedState<Tokens extends { brass: string }>(
       // type-relative answers below are untouched.
       const spoonsBucket = feature.properties?.spoonsBucket;
       if (isMapRenderedPriceBucket(spoonsBucket)) return [`spoons:${spoonsBucket}`];
+      const listedBucket = feature.properties?.listedPriceBucket;
+      if (isMapRenderedPriceBucket(listedBucket)) return [`pint:${listedBucket}`];
       const meaning = priceMeaning(feature.properties);
       const bucket = feature.properties?.bucket;
       return meaning !== null && isMapRenderedPriceBucket(bucket)

@@ -14,6 +14,7 @@ import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { inviteDetails } from "@/lib/planInviteDetails";
@@ -41,8 +42,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
   );
   const routePoints = routeStops.map((entry) => entry.point);
   const usesPintPrices = planUsesPintPrices(drink);
-  const meet = numbered[0] ?? null;
+  const meet = numbered.find((stop) => stop.position === plan.meetingPosition) ?? null;
   const open = numbered.filter((stop) => !stop.closure);
+  const calendarStops = numbered.filter((stop) => !stop.shut && (!meet || meet.shut || stop.position >= meet.position));
 
   return (
     <div className="invite__mat invite__mat--plan">
@@ -57,10 +59,10 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
         {meet ? (
           <div className="invite__meet">
             <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
-            <p className="invite__meetName">Meet at {meet.venueName}</p>
-            {meet.closure ? <p className="invite__meetAddress"><strong>{meet.closure}.</strong> Ask your host where to meet instead.</p> : null}
-            {meet.address && !meet.closure ? <p className="invite__meetAddress">{meet.address}</p> : null}
-            {meet.coordinates && !meet.closure ? (
+            <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : `Meet at ${meet.venueName}`}</p>
+            {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet instead.</p> : null}
+            {meet.address && !meet.shut ? <p className="invite__meetAddress">{meet.address}</p> : null}
+            {meet.coordinates && !meet.shut ? (
               <a
                 className="invite__meetDirections"
                 href={venueDirectionsUrl({ lat: meet.coordinates[1], lng: meet.coordinates[0] }, null)}
@@ -77,13 +79,13 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
         {alcoholOptionalLine ? (
           <p className="invite__softNote">{alcoholOptionalLine}</p>
         ) : null}
-        {plan.canAddToCalendar && open.length > 0 ? (
+        {plan.canAddToCalendar && calendarStops.length > 0 ? (
           <PlanInviteCalendar
             startTime={plan.startTime}
             plan={{
               id: plan.id,
               title: plan.title,
-              stops: open.map(({ venueName, address }) => ({
+              stops: calendarStops.map(({ venueName, address }) => ({
                 name: venueName,
                 address: address ?? undefined,
               })),
@@ -128,7 +130,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
                 ) : null}
               </div>
               {usesPintPrices && stop.listedPint ? (
-                <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} />
+                <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} place={stop.coordinates && { lat: stop.coordinates[1], lng: stop.coordinates[0] }} />
               ) : null}
             </li>
           ))}

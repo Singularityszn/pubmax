@@ -6,7 +6,7 @@ import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { planStopsAhead } from "@/lib/planStopsAhead";
+import { planMeetingStop, planStopsAhead } from "@/lib/planStopsAhead";
 
 export type InviteStop = {
   venueId: string;
@@ -39,11 +39,11 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
   const known = new Map(venues.map(stop => [stop.venueId, stop]));
   const stops = planStopsAhead(state, state.stops).slice(0, PLAN_STOP_MAX).map(stop => {
     const venue = known.get(stop.venueId);
-    const { closure } = stop;
+    const { closure, shut } = stop;
     const report = cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence);
     const pint = source === "initial" ? venue?.listedPint : stop.listedPint;
     return {
-      venueId: stop.venueId, venueName: stop.venueName, position: stop.position, closure,
+      venueId: stop.venueId, venueName: stop.venueName, position: stop.position, closure, shut,
       listedPint: usesPints && pint && !closure ? { pence: pint.pence, observedAt: pint.observedAt } : null,
       drinkReport: report && !closure && report.category === reportCategory ? selectedDrinkPriceDescription(report) : null,
       coordinates: venue?.coordinates ?? null,
@@ -53,6 +53,7 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
   });
   return {
     id, title, startTime, note, anchorVenueId, stops,
+    meetingPosition: planMeetingStop(state, state.stops)?.position ?? null,
     drink,
     costPerHead: inviteCostPerHead(state, stops),
     alcoholOptionalLine: planAlcoholOptionalInviteLine({ title, context: state.context }),

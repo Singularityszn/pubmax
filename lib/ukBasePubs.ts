@@ -711,7 +711,7 @@ export function ukBasePubsToGeoJSON(
           ...(listed ? {
             listedPriceGbp: listed[0] / 100,
             listedPriceLabel: formatPence(listed[0]),
-            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id)),
+            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
