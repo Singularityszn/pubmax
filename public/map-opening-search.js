@@ -4,6 +4,12 @@
   // A pub link opens on London for several seconds before the app can show the
   // pub. This card names the pub and its pint until the app opens its sheet.
   async function showLinkedPub(id) {
+    const request = fetch(`/api/map-search?${new URLSearchParams({ opening: "1", sel: id })}`, { priority: "high" });
+    request.catch(() => {});
+    // This file can run before the page has a body to watch or a card to fill.
+    if (document.readyState === "loading") {
+      await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+    }
     let ended = false;
     // Once the sheet has opened, this pub is never announced again.
     const seen = new MutationObserver(() => { if (document.querySelector(".mapDrawer")) clear(); });
@@ -16,7 +22,7 @@
     }
     seen.observe(document.body, { childList: true });
 
-    const response = await fetch(`/api/map-search?${new URLSearchParams({ opening: "1", sel: id })}`, { priority: "high" });
+    const response = await request;
     const pub = response.ok ? (await response.json()).results[0] : null;
     const card = document.querySelector(".mapOpeningPub");
     if (ended || !pub || !card || document.querySelector(".mapDrawer")) return;
