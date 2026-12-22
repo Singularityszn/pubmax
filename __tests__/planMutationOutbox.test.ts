@@ -152,23 +152,6 @@ describe("planMutationOutbox", () => {
     expect(hasPendingPlanMutation("plan-1")).toBe(true);
   });
 
-  it("does not take the login page of a pub's Wi-Fi for the server's answer", async () => {
-    vi.useFakeTimers();
-    vi.mocked(fetch).mockResolvedValueOnce(new Response("<html>Sign in to the Wi-Fi</html>", { status: 200 }));
-    const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
-    try {
-      await enqueueNightCrawlAction({ planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1 });
-      expect((await flushPlanMutationOutbox())[0]?.outcome).toBe("offline");
-      expect(hasPendingPlanMutation("plan-1")).toBe(true);
-      await vi.advanceTimersByTimeAsync(10_000);
-      expect(fetch).toHaveBeenCalledTimes(2);
-      expect(listPlanMutationOutbox()).toEqual([]);
-    } finally {
-      unsubscribe();
-      vi.useRealTimers();
-    }
-  });
-
   it.each([408, 425, 429].flatMap((status) => ["seconds", "date"].map((format) => ({ status, format }))))("automatically retries $status after Retry-After in $format form", async ({ status, format }) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-20T09:00:00Z"));
@@ -471,6 +454,27 @@ describe("planMutationOutbox", () => {
       await Promise.all([flushPlanMutationOutbox(), flushPlanMutationOutbox()]);
       await flushPlanMutationOutbox();
       expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["the login page of a pub's Wi-Fi", 200, "<html>Sign in to the Wi-Fi</html>"],
+      ["a network page that refuses", 403, "<html>Blocked</html>"],
+      ["a session that is not back yet", 401, "{}"],
+    ])("holds the check-in after %s, and sends it again", async (_what, status, body) => {
+      vi.useFakeTimers();
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(body, { status }));
+      const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
+      try {
+        await tap();
+        expect((await flushPlanMutationOutbox())[0]?.outcome).toBe("offline");
+        expect(hasPendingPlanMutation("plan-1")).toBe(true);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(listPlanMutationOutbox()).toEqual([]);
+      } finally {
+        unsubscribe();
+        vi.useRealTimers();
+      }
     });
 
     it("does not come back when its person signs out while it is on its way", async () => {
