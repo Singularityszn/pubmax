@@ -41,7 +41,7 @@ function gardenCueFromSummary(
 
 /**
  * Persona category + optional garden cue from one tonight-conditions fetch.
- * `enabled` gates the fetch (conditions is London-only today).
+ * `enabled` gates the fetch: the reading is London's, so the map must be over London.
  */
 export function useTonightLaneCue(enabled: boolean): TonightLaneCue {
   const [cue, setCue] = useState<TonightLaneCue>({ category: null, gardenCue: null });

@@ -6,4 +6,8 @@ import dynamic from "next/dynamic";
 // Let the account gate mount the feed before requesting its code.
 const SocialClientShell = dynamic(() => import("./SocialPageClient"));
 
+// The page of one post needs the feed's styles. Split here, a visitor who only
+// gets the sign-in prompt does not download them.
+export const SharedSocialPost = dynamic(() => import("@/components/social/SharedSocialPost"));
+
 export default SocialClientShell;

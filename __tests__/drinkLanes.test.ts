@@ -15,9 +15,15 @@ describe("cheapestOtherDrinkPrice", () => {
     const row = cheapestOtherDrinkPrice(
       [price("wine", 8, 200), price("cocktail", 12, 100), price("gin", 7.5, 300)],
       "beer",
+      null,
     );
-    expect(row?.category).toBe("gin");
-    expect(row?.price.priceGbp).toBe(7.5);
+    expect(row).toMatchObject({ category: "gin", priceGbp: 7.5 });
+  });
+
+  it("gives the pint of the pin, never a newer report that the map does not paint", () => {
+    const rows = [price("beer", 3, 300)];
+    expect(cheapestOtherDrinkPrice(rows, "wine", 4)).toMatchObject({ category: "beer", priceGbp: 4 });
+    expect(cheapestOtherDrinkPrice(rows, "wine", null)).toBeNull();
   });
 
   it("never falls back to a soft drink, a coffee or an alcohol-free drink", () => {
@@ -27,13 +33,13 @@ describe("cheapestOtherDrinkPrice", () => {
       price("alcohol-free", 4, 100),
       price("wine", 9, 100),
     ];
-    expect(cheapestOtherDrinkPrice(rows, "beer")?.category).toBe("wine");
-    expect(cheapestOtherDrinkPrice(rows.slice(0, 3), "beer")).toBeNull();
+    expect(cheapestOtherDrinkPrice(rows, "beer", null)?.category).toBe("wine");
+    expect(cheapestOtherDrinkPrice(rows.slice(0, 3), "beer", null)).toBeNull();
   });
 
   it("answers nothing for a pub with no other priced drink", () => {
-    expect(cheapestOtherDrinkPrice(undefined, "wine")).toBeNull();
-    expect(cheapestOtherDrinkPrice([price("wine", 8, 100)], "wine")).toBeNull();
+    expect(cheapestOtherDrinkPrice(undefined, "wine", null)).toBeNull();
+    expect(cheapestOtherDrinkPrice([price("wine", 8, 100)], "wine", null)).toBeNull();
   });
 });
 

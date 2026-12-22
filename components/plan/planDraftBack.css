@@ -8,3 +8,6 @@
   color: var(--ink-soft);
   font-size: var(--text-sm);
 }
+/* Inside the create sheet the line starts where the form starts. */
+.planCreateOverlay > .planDraftBack { width: 100%; max-width: var(--content-max); }
+@media (min-width: 1024px) { .planCreateOverlay > .planDraftBack { max-width: none; } }

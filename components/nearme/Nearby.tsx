@@ -26,7 +26,9 @@ import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { loadNearbyPricedVenues, type SlimVenue } from "@/lib/venuesSlim";
+import type { SlimVenue } from "@/lib/venuesSlim";
+
+import { loadNearbyVenues } from "./loadNearVenues";
 
 import "./nearby.css";
 
@@ -123,7 +125,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   useEffect(() => {
     if (!needsIndex) return;
     let active = true;
-    void loadNearbyPricedVenues(cityId).then((result) => {
+    void loadNearbyVenues(cityId).then((result) => {
       if (active) setRead({ cityId, rows: result.status === "ready" ? result.rows : null });
     }).catch(() => {
       if (active) setRead({ cityId, rows: null });
@@ -211,7 +213,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               href={venueMapUrl(row.id)}
               title={row.name}
               meta={`${row.walkMinutes} min · ${row.drink ?? "Pint"}`}
-              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id))}>
+              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id, row))}>
                 {formatGbp(row.price)}
               </PriceBadge>}
             />)}

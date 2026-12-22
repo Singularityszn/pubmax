@@ -28,7 +28,7 @@ import {
   isBillCheckReviewDecision,
   type BillCheckRecord,
 } from "@/lib/billCheckStore";
-import { findCommunityPriceObservation, moderateCommunityPriceWithState } from "@/lib/communityPriceStore";
+import { findCommunityPriceObservation, listCommunityPriceObservations, moderateCommunityPriceWithState } from "@/lib/communityPriceStore";
 import { submitCategoryLabel } from "@/lib/communityPrice";
 import { drinkMeasureName, statedDrinkMeasure } from "@/lib/drinkMeasure";
 import { log } from "@/lib/log";
@@ -135,8 +135,26 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * The community price of the drop a check names. A retry can write that price after the bill was
+ * read, so the check may not carry it. It has the time and the price of its drop. Null when the
+ * read failed, so the check goes back to the queue.
+ */
+async function withDropPrice(check: BillCheckRecord): Promise<BillCheckRecord | null> {
+  if (!check.pintDropId || check.communityPriceId) return check;
+  const [drop] = await pintDropsStore().listForModerationByIds([check.pintDropId]);
+  if (!drop) return check;
+  const { observations, degraded } = await listCommunityPriceObservations(check.venueId, "beer");
+  if (degraded) return null;
+  const submittedAt = Date.parse(drop.createdAt);
+  const own = observations.find((row) => row.submittedAt === submittedAt && row.priceGbp === check.priceGbp);
+  return own ? { ...check, communityPriceId: own.id, communityPriceSubmittedAt: submittedAt } : check;
+}
+
 /** Hide every price a check names, through each lane's own door. False when one did not land. */
-async function hidePricesOf(check: BillCheckRecord, note: string): Promise<boolean> {
+async function hidePricesOf(stored: BillCheckRecord, note: string): Promise<boolean> {
+  const check = await withDropPrice(stored);
+  if (!check) return false;
   if (check.pintDropId) {
     const hidden = await pintDropsStore().moderate(check.pintDropId, "hidden", note);
     if (!hidden) return false;

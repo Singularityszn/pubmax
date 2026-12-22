@@ -296,7 +296,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew
                 <textarea disabled={editingDisabled} maxLength={500} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
               </label> : null}
-              <PlanSavedStopEditor stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices(draft.drink)} disabled={editingDisabled} onChange={(next) => setStops(next)} />
+              <PlanSavedStopEditor night={state} stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices(draft.drink)} disabled={editingDisabled} onChange={(next) => setStops(next)} />
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Drink preference
                 <select disabled={editingDisabled} value={draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
                   const choice = event.target.value as DrinkCategory | "";

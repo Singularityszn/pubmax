@@ -10,7 +10,7 @@ function card(id: string, price: number): NearMeCard {
   return {
     id,
     name: id,
-    borough: "Westminster",
+    borough: "Westminster", lat: 51.5, lng: -0.1,
     cheapestPrice: price,
   };
 }

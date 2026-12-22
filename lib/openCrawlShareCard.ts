@@ -9,6 +9,7 @@
 // area, the meeting pub, the places left and the pint price band. Never a
 // member, never the stop list. Exact stops stay for members.
 
+import { crawlMeetingLine } from "@/lib/crawlMeetingPlace";
 import { displayHandle } from "@/lib/handleDisplay";
 import { londonClockLabel } from "@/lib/londonHour";
 import {
@@ -48,6 +49,8 @@ export type OpenCrawlShareCard = {
   hostHandle: string;
   startsAt: string;
   meetingPubName: string;
+  /** "Permanently closed" and the like, when the meeting pub has closed. */
+  meetingPubClosure?: string | null;
   /** Null when the meeting pub sits in no area we curate. */
   area: OpenCrawlShareArea | null;
   /** Null when capacity or active seat count is unavailable. */
@@ -111,7 +114,7 @@ export function openCrawlShareTitle(card: Pick<OpenCrawlShareCard, "title" | "ho
 export function openCrawlShareDescription(card: OpenCrawlShareCard): string {
   const when = openCrawlShareWhen(card.startsAt) ?? "Time to be confirmed";
   const area = openCrawlShareAreaLine(card.area);
-  const sentences = [area ? `${when} ${area}.` : `${when}.`, `Meet at ${card.meetingPubName}.`];
+  const sentences = [area ? `${when} ${area}.` : `${when}.`, crawlMeetingLine(card.meetingPubName, card.meetingPubClosure)];
   const places = openCrawlSharePlacesLine(card.placesLeft);
   if (places) sentences.push(`${places}.`);
   if (card.spendBand) sentences.push(`${formatPlanInviteSpendBand(card.spendBand)}.`);

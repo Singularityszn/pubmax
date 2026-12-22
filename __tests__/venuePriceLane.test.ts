@@ -20,6 +20,7 @@ import {
   venuePriceFallbackPending,
   venuePriceLaneIsDrinkerLog,
   venuePriceLaneObservedGbp,
+  venuePriceLaneReport,
   venueSourcedPrice,
   type VenuePriceLane,
   type VenuePriceLaneName,
@@ -420,32 +421,21 @@ describe("the bundle lanes", () => {
     ).toBe("listed");
   });
 
-  // ONE DRINKER'S REPORT SUPERSEDES A MODELLED FIGURE FOR THE SAME PUB AND DRINK.
-  // Issue #1362 asked which cities may show an estimate and what corroborates
-  // one, and the answer is that nothing new corroborates it: the existing Pint
-  // Drop does. A lone in-window report is somebody who was actually there, so
-  // it takes the area off the estimate. It stays below every corroborated lane, so this is a
-  // swap of one unauthoritative claim for a better one, never a promotion.
-  it("lets one drinker's report supersede a modelled figure", () => {
-    const PROVISIONAL = { priceGbp: 4.5, observedAt: Date.now() - 86_400_000 };
+  it("keeps the estimate that the pin shows, with an unconfirmed report beside it", () => {
+    const reported = { priceGbp: 4.5, observedAt: Date.now() - 86_400_000 };
+    const report = { lane: "provisional", provisionalPrice: 4.5, observedAt: reported.observedAt } as const;
+    const lane = venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE }, reported);
+    expect(lane).toEqual({ lane: "estimate", estimate: ESTIMATE, report });
+    expect(venuePriceLaneReport(lane)).toEqual(report);
+    // The report is read, so the sheet does not wait for another read.
+    expect(venuePriceFallbackPending(lane, "ready", "idle")).toBe(false);
 
-    expect(
-      venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE }, PROVISIONAL),
-    ).toEqual({
-      lane: "provisional",
-      provisionalPrice: 4.5,
-      observedAt: PROVISIONAL.observedAt,
-    });
+    const split = { split: { prices: [4.2, 7.3], reporters: 2 }, observedAt: reported.observedAt };
+    expect(venuePriceLane(makeVenue(), null, null, { estimate: ESTIMATE }, null, split))
+      .toEqual({ lane: "estimate", estimate: ESTIMATE, report: { lane: "disputed", ...split } });
 
-    // And the report has not become authoritative by displacing it: a published
-    // page and a live contributor price both still outrank it.
-    expect(
-      venuePriceLane(makeVenue(), null, null, { listed: LISTED, estimate: ESTIMATE }, PROVISIONAL)
-        ?.lane,
-    ).toBe("listed");
-    expect(
-      venuePriceLane(makeVenue(), 5.9, null, { estimate: ESTIMATE }, PROVISIONAL)?.lane,
-    ).toBe("contributor");
+    expect(venuePriceLane(makeVenue(), null, null, { listed: LISTED, estimate: ESTIMATE }, reported)?.lane).toBe("listed");
+    expect(venuePriceLane(makeVenue(), 5.9, null, { estimate: ESTIMATE }, reported)?.lane).toBe("contributor");
   });
 
   it("leaves a venue with nothing unpriced, and takes it off the nudge once the bundle answers", () => {
@@ -495,20 +485,6 @@ describe("the fare-zone estimate", () => {
     expect(pinsToSlimVenues([pin])[0]?.hasRecordedPrice).toBe(hasRecordedPrice);
   });
 
-  it.each([undefined, "unknown", "absent"] as const)("shows an estimate while public-price presence is %s", (publicPricePresence) => {
-    const pub = makeVenue({ zone: 2, publicPricePresence });
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
-    expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toContain("5.45");
-  });
-
-  it("withholds an estimate once a public price is known to be present", () => {
-    const pub = makeVenue({ zone: 2, publicPricePresence: "present" });
-    expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED)?.has(pub.id)).toBe(false);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
-    expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toBeNull();
-  });
-
   it("withholds a nearby estimate already on a pin when a recorded pint is waiting for detail", () => {
     const estimate = { priceGbp: 6.5, basis: "nearby:0.8", sampleSize: 13, computedAt: PUBLISHED.computedAt };
     const pin = { ...makeVenue({ zone: 2, hasRecordedPrice: true }), bundlePrices: { estimate } };
@@ -527,7 +503,6 @@ describe("the fare-zone estimate", () => {
   it("keeps the estimate through saved slim pins", () => {
     const pin = makeVenue({ zone: 2 });
     const restored = slimVenueToPin(pinsToSlimVenues([pin])[0]!);
-    expect(restored.publicPricePresence).toBeUndefined();
     expect(zoneEstimatePinStandings([restored], new Map(), PUBLISHED)?.get(pin.id)?.priceGbp).toBe(5.45);
   });
 
@@ -570,14 +545,12 @@ describe("the fare-zone estimate", () => {
     for (const kept of [chain, { ...borough, basis: "nearby:0.8" }]) expect(venueBundlePrices(withBundle(kept), PUBLISHED).estimate).toEqual(kept);
   });
 
-  it.each(["confirmed", "corroborated", "disputed", "logged-once", "unchecked"])(
-    "keeps a %s report ahead of the zone estimate",
-    (pintTrust) => {
-      const pub = makeVenue({ zone: 2 });
-      expect(zoneEstimatePinStandings([pub], new Map([[pub.id, { latestContributorPrice: null, pintTrust }]]), PUBLISHED)?.size)
-        .toBe(0);
-    },
-  );
+  it.each(["disputed", "logged-once", "unchecked"])("keeps the zone estimate on the pin beside a %s report", (pintTrust) => {
+    const pub = makeVenue({ zone: 2 });
+    const signals = new Map([[pub.id, { latestContributorPrice: null, pintTrust }]]);
+    expect(zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
+    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", signals, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
+  });
 
   it("keeps the pin estimate after a successful empty Pint Drop read", () => {
     const pub = makeVenue({ zone: 2 });
@@ -597,7 +570,6 @@ describe("the fare-zone estimate", () => {
     expect(pinLabel(new Map())).toBe("£5.45");
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("£5.45");
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: 5.9 }]]))).toBeNull();
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "logged-once" }]]))).toBeNull();
   });
 
   it("prints no estimate on a pin while a pint price cap is on", () => {
@@ -608,7 +580,7 @@ describe("the fare-zone estimate", () => {
     expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED, Number.POSITIVE_INFINITY)?.get(pub.id)?.priceGbp).toBe(5.45);
   });
 
-  it("puts an estimate on a pin only when the pin holds no price and no drop", () => {
+  it("puts an estimate on a pin only when the pin holds no price", () => {
     const pins = [
       makeVenue({ id: "bare", zone: 2 }),
       makeVenue({ id: "listed", zone: 2, cheapestPrice: 6.2 }),
@@ -626,7 +598,7 @@ describe("the fare-zone estimate", () => {
       ["empty-read", { latestContributorPrice: null, pintTrust: "none" }],
     ]);
     const standings = zoneEstimatePinStandings(pins, signals, PUBLISHED);
-    expect([...(standings?.keys() ?? [])]).toEqual(["bare", "empty-read"]);
+    expect([...(standings?.keys() ?? [])]).toEqual(["bare", "reported", "empty-read"]);
     expect(standings?.get("bare")?.standing).toBe("estimate");
   });
 });
@@ -650,13 +622,14 @@ describe("the provisional lane", () => {
     });
   });
 
-  it("sits above the baseline and below the listed row", () => {
+  it("rides below every other price, and leads only where none is recorded", () => {
     expect(
       venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null, {}, REPORT)?.lane,
-    ).toBe("provisional");
+    ).toBe("baseline");
+    expect(venuePriceLane(makeVenue(), null, null, {}, REPORT)?.lane).toBe("provisional");
     expect(
-      venuePriceLane(makeVenue(), null, null, { listed: LISTED }, REPORT)?.lane,
-    ).toBe("listed");
+      venuePriceLane(makeVenue(), null, null, { listed: LISTED }, REPORT),
+    ).toMatchObject({ lane: "listed", report: { lane: "provisional" } });
   });
 
   it("keeps the corroborated contributor price and a sourced price above it", () => {

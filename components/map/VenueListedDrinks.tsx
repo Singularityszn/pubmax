@@ -42,7 +42,7 @@ export default function VenueListedDrinks({ venue, communityRows, resting }: {
               {row.label}
               {row.unit === "Pint" ? null : <small> {row.unit}</small>}
             </span>
-            <PriceBadge className="venueDrinkPriceFigure" band={row.unit === "Pint" ? priceBand(row.priceGbp, priceBandAreaForVenue(venue.id)) : null}>{formatPrice(row.priceGbp)}</PriceBadge>
+            <PriceBadge className="venueDrinkPriceFigure" band={row.unit === "Pint" ? priceBand(row.priceGbp, priceBandAreaForVenue(venue.id, venue)) : null}>{formatPrice(row.priceGbp)}</PriceBadge>
           </li>
         ))}
       </ul>

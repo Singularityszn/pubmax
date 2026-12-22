@@ -9,7 +9,8 @@
 //             cookie's email without the user retyping it
 //             codeChallenge is required only for the native email relay.
 //             See docs/rules/ios-native-email-return.md.
-//   DELETE  → clears the cookie (sign-out)
+//   DELETE  → clears the cookie (sign-out) and the mark of an unconfirmed
+//             sign-out (lib/signOutMark.ts)
 //
 // The refresh token only ever moves between this route's HttpOnly cookie and
 // Supabase Auth. It is never in a URL and never readable by page script. The
@@ -24,6 +25,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
+import { refusesRefreshToken } from "@/lib/authRefreshRefusal";
 import { authReadSetCookie } from "@/lib/authReadCredential.server";
 import { verifyCallerAuth } from "@/lib/authServer";
 import {
@@ -41,6 +43,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 
 assertServerEnv();
 
@@ -131,7 +134,9 @@ export async function DELETE(request: Request): Promise<Response> {
       retryable: true,
     });
   }
-  return jsonNoStore({ ok: true }, { headers: setCookieHeaders(null) });
+  const headers = setCookieHeaders(null);
+  headers.append("Set-Cookie", SIGN_OUT_MARK_CLEAR);
+  return jsonNoStore({ ok: true }, { headers });
 }
 
 async function persist(
@@ -269,7 +274,8 @@ async function redeem(request: Request): Promise<Response> {
     );
   }
 
-  if (response.status >= 400 && response.status < 500) {
+  // Only a refusal of the token itself ends the session. Any other answer keeps the cookie.
+  if (await refusesRefreshToken(response)) {
     let banned = false;
     try {
       const detail = (await response.clone().json()) as { error_code?: string; code?: string; msg?: string };

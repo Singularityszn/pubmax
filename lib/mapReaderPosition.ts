@@ -48,8 +48,6 @@ export function mapReaderPositionMeasures(
 
 export const MAP_READER_LOCATION_LATCH_EVENT = "pubmax:map-reader-location-latch";
 
-export const MAP_READER_LOCATION_RENEW_EVENT = "pubmax:map-reader-location-renew";
-
 function signalWatch(name: string): void {
   if (typeof window === "undefined") return;
   try {
@@ -62,15 +60,6 @@ function signalWatch(name: string): void {
 /** Signal that the reader granted location through an existing map ask. */
 export function latchMapReaderLocationWatch(): void {
   signalWatch(MAP_READER_LOCATION_LATCH_EVENT);
-}
-
-/**
- * Call this directly before a request for a new position. While a watch runs,
- * Chrome holds such a request until the reader moves, so a reader who stands
- * still would only get a timeout. The watch lets go, then starts again.
- */
-export function renewMapReaderLocationWatch(): void {
-  signalWatch(MAP_READER_LOCATION_RENEW_EVENT);
 }
 
 /**

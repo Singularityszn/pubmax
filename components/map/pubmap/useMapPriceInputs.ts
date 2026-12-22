@@ -283,17 +283,6 @@ export function useMapPriceInputs(
     };
   }, [setDetailById, baseVenues, seededRouteIds]);
 
-  // Community Pint Drops: fetch/submit/report state lives in the hook.
-  // City-scoped so Manchester demo seeds colour Manchester pins without
-  // leaking into the London feed/landing.
-  const pintDrops = usePintDrops(cityId, baseVenues, logIntentPrice);
-  const {
-    dropsByVenueId,
-    venueSignals: dropSignals,
-    refreshVenueDrops,
-    closeComposer,
-    setComposerOpen,
-  } = pintDrops;
   // Community price submissions ("tap a pub, log tonight's price"). Merging the
   // freshest submission into the SAME venueSignals map the pins, the venue list
   // and the sheet already read is the whole restamp: one merge here and every
@@ -302,6 +291,19 @@ export function useMapPriceInputs(
   // The merge accepts fresh corroborated prices, and the freshest account price
   // where the venue has only an estimate. The sheet reads all submissions.
   const communityPrices = useCommunityPrices(cityId);
+  const { loadVenue: loadVenuePrices } = communityPrices;
+  const rereadVenuePrices = useCallback((venueId: string) => loadVenuePrices(venueId, true), [loadVenuePrices]);
+  // Community Pint Drops: fetch/submit/report state lives in the hook.
+  // City-scoped so Manchester demo seeds colour Manchester pins without
+  // leaking into the London feed/landing.
+  const pintDrops = usePintDrops(cityId, baseVenues, logIntentPrice, rereadVenuePrices);
+  const {
+    dropsByVenueId,
+    venueSignals: dropSignals,
+    refreshVenueDrops,
+    closeComposer,
+    setComposerOpen,
+  } = pintDrops;
   const loadNoAlcoholPriceIndex = communityPrices.loadNoAlcoholIndex;
   const loadProvisionalBaseVenues =
     communityPrices.loadProvisionalBaseVenues;

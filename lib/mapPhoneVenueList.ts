@@ -104,6 +104,7 @@ export function buildPhoneMapVenueListModel(
     truncated: model.total > limitedRows.length,
     ...(drinkListOptions ? {
       drinkList: !noCocktailPrices,
+      pintCapPence: lensPrices === null && drinkListOptions.noun === "pint" ? drinkListOptions.maxDrinkPence : null,
       ...(limitedRows.length === 0 ? {
         emptyMessage: status === "ready"
           ? `No ${drinkListOptions.noun.toLowerCase()} prices in view.`

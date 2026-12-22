@@ -4,7 +4,6 @@ import {
   DESK_MODE_KINDS,
   deskAnswerHeadline,
   deskEmptyLine,
-  deskLoadFailedLine,
   deskHoursCaption,
   deskLaptopCaption,
   deskPatchQuery,
@@ -388,10 +387,8 @@ describe("desk copy", () => {
     );
     expect(deskAnswerHeadline({ scope: "widened", patchLabel: "Brixton", kindFilter: "coworking" }))
       .toBe("Coworking spaces around Brixton");
-    expect(deskLoadFailedLine()).toBe("Could not check work spots near here.");
     for (const line of [
       deskEmptyLine(),
-      deskLoadFailedLine(),
       deskAnswerHeadline({ scope: "walkable" }),
     ]) {
       expect(line).not.toMatch(/[\u2014\u2013]/);

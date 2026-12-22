@@ -41,15 +41,57 @@ export function requestCurrentPosition(
   geolocation: Pick<Geolocation, "getCurrentPosition"> = navigator.geolocation,
 ): void {
   markMapLocationExposure();
+  // A request with no time to wait reads the stored position, so the watches can go on.
+  if (options?.timeout !== 0) renewLocationWatches();
   geolocation.getCurrentPosition(success, error, options);
 }
 
+const runningWatches = new Set<() => void>();
+
+/** Starts a watch and returns its stop. */
 export function watchCurrentPosition(
   success: PositionCallback,
   error?: PositionErrorCallback | null,
   options?: PositionOptions,
-  geolocation: Pick<Geolocation, "watchPosition"> = navigator.geolocation,
-): number {
+  geolocation: Pick<Geolocation, "watchPosition" | "clearWatch"> = navigator.geolocation,
+): () => void {
   markMapLocationExposure();
-  return geolocation.watchPosition(success, error, options);
+  let id: number | null = null;
+  // Until the first answer the browser may still be asking the person, so the watch stays as it is.
+  let heard = false;
+  const start = () => {
+    id = geolocation.watchPosition(
+      (position) => { heard = true; success(position); },
+      (failure) => {
+        heard = true;
+        if (failure.code === 1) runningWatches.delete(renew);
+        error?.(failure);
+      },
+      options,
+    );
+  };
+  const letGo = () => {
+    if (id !== null) geolocation.clearWatch(id);
+    id = null;
+  };
+  const renew = () => {
+    if (!heard) return;
+    letGo();
+    queueMicrotask(() => { if (id === null && runningWatches.has(renew)) start(); });
+  };
+  runningWatches.add(renew);
+  start();
+  return () => {
+    runningWatches.delete(renew);
+    letGo();
+  };
+}
+
+/**
+ * While any watch runs, Chrome holds a request for a new position until the
+ * reader moves, so a reader who stands still would only get a timeout. Every
+ * watch lets go, then starts again after the request.
+ */
+export function renewLocationWatches(): void {
+  for (const renew of [...runningWatches]) renew();
 }

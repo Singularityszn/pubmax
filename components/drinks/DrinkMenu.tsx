@@ -1,7 +1,7 @@
 import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
 import { categoryColor } from "@/lib/categoryColors";
 
-import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { priceBand, priceBandAreaForVenue, type PriceBandPlace } from "@/lib/priceBand";
 import { isPintDrinkServing } from "@/lib/drinkMeasure";
 import { beerPintServing } from "@/lib/beerPintServing";
 
@@ -35,7 +35,7 @@ function drinkMeta(drink: Drink): string {
   return parts.join(" · ");
 }
 
-function DrinkRow({ drink, venueId, canCompare }: { drink: Drink; venueId?: string; canCompare: boolean }) {
+function DrinkRow({ drink, venueId, place, canCompare }: { drink: Drink; venueId?: string; place?: PriceBandPlace; canCompare: boolean }) {
   const meta = drinkMeta(drink);
   const comparable = !drink.provenance.menuOnly && !isDemoDrinkProvenance(drink.provenance);
   const pint = drink.provenance.lane === "drink-price-update"
@@ -51,7 +51,7 @@ function DrinkRow({ drink, venueId, canCompare }: { drink: Drink; venueId?: stri
         <PriceBadge
           variant="neutral"
           className="drinkPrice"
-          band={pint && !drink.provenance.menuOnly ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
+          band={pint && !drink.provenance.menuOnly ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId, place)) : null}
         >
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
@@ -68,12 +68,14 @@ function CategorySection({
   label,
   drinks,
   venueId,
+  place,
   canCompare,
 }: {
   category: DrinkCategory;
   label: string;
   drinks: Drink[];
   venueId?: string;
+  place?: PriceBandPlace;
   canCompare: boolean;
 }) {
   // Theme-aware category token (var(--cat-*), E5) — resolves to the right
@@ -98,7 +100,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} canCompare={canCompare} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} place={place} canCompare={canCompare} />
         ))}
       </ul>
     </section>
@@ -112,6 +114,8 @@ export type DrinkMenuProps = {
   /** Venue id (E3): recorded alongside drink ratings when known. Optional —
       a drink's rating key is its own stable id, so ratings work without it. */
   venueId?: string;
+  /** Where the pub stands, which a pub of the UK layer needs for its price colours. */
+  place?: PriceBandPlace;
   venueKind?: VenueKind;
   /** When set, only this category's section is shown (Menu hub drill-in). */
   categoryFilter?: DrinkCategory;
@@ -125,6 +129,7 @@ export default function DrinkMenu({
   venueName,
   venueKind,
   venueId,
+  place,
   categoryFilter,
   onBack,
   backLabel = "Menus",
@@ -165,6 +170,7 @@ export default function DrinkMenu({
           drinks={group.drinks}
           canCompare={canCompare}
           venueId={venueId}
+          place={place}
         />
       ))}
 

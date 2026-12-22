@@ -56,19 +56,14 @@ const SHELL_CACHE = `${SHELL_CACHE_PREFIX}${VERSION}`;
 // A disjoint family prevents both migration and fallback from reading it.
 const PLAN_CACHE_PREFIX = `${PREFIX}preview-plan-v2-`;
 const PLAN_CACHE = `${PLAN_CACHE_PREFIX}${VERSION}`;
-// The crawl offline pack: each stop's public /pubs/<id> page, saved when a
-// crawl screen opens, so a stop still reads in a basement or on the Tube. The
-// pages are fetched WITHOUT cookies, so the HTML is the page a stranger gets
-// and no account is in it.
+// The crawl offline pack: each stop's public /pubs/<id> page, and the build
+// files those pages name. public/sw-crawl-pack.js saves them when a crawl
+// screen opens. The files sit apart from the SWR family, whose trim would drop
+// them during a night of browsing.
 const CRAWL_PUB_CACHE_PREFIX = `${PREFIX}crawl-pubs-v1-`;
 const CRAWL_PUB_CACHE = `${CRAWL_PUB_CACHE_PREFIX}${VERSION}`;
-const CRAWL_PACK_MESSAGE = "pubmax:crawl-offline-pack";
-const MAX_CRAWL_PACK_STOPS = 12;
-const MAX_CRAWL_PUB_ENTRIES = 24;
-const MAX_CRAWL_PACK_STYLESHEETS = 8;
-// A saved stop younger than this is not fetched again, so reopening the crawl
-// screen all night costs one fetch per stop, not one per visit.
-const CRAWL_PUB_FRESH_FOR_MS = 6 * 60 * 60 * 1000;
+const CRAWL_FILE_CACHE_PREFIX = `${PREFIX}crawl-files-v1-`;
+const CRAWL_FILE_CACHE = `${CRAWL_FILE_CACHE_PREFIX}${VERSION}`;
 const DATA_CACHE_FAMILY = {
   current: DATA_CACHE,
   prefix: `${PREFIX}data-`,
@@ -79,6 +74,7 @@ const CACHE_FAMILIES = [
   { current: SWR_CACHE, prefix: `${PREFIX}swr-`, purgeTileHost: true },
   { current: SHELL_CACHE, prefix: SHELL_CACHE_PREFIX },
   { current: PLAN_CACHE, prefix: PLAN_CACHE_PREFIX },
+  { current: CRAWL_FILE_CACHE, prefix: CRAWL_FILE_CACHE_PREFIX },
   { current: CRAWL_PUB_CACHE, prefix: CRAWL_PUB_CACHE_PREFIX },
 ];
 
@@ -86,7 +82,7 @@ const CACHE_FAMILIES = [
 // Keep eligibility, migration and cached-preview reads in this worker so an
 // import failure cannot discard valid offline previews or admit private HTML.
 try {
-  importScripts(`/sw-plan-cache.js?v=${VERSION}`, `/sw-shelf.js?v=${VERSION}`);
+  importScripts(`/sw-plan-cache.js?v=${VERSION}`, `/sw-shelf.js?v=${VERSION}`, `/sw-crawl-pack.js?v=${VERSION}`);
 } catch {
   // Existing eligible previews and fixed shells remain available offline.
 }
@@ -123,6 +119,10 @@ const shelf = self.shelf?.create({
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
   isTwin: isMapDocumentTwinUrl, ageMs: shelvedShellAgeMs,
+});
+const crawlPack = self.crawlPack?.create({
+  caches, fetch: (request) => fetch(request), pageCache: CRAWL_PUB_CACHE, fileCache: CRAWL_FILE_CACHE,
+  matchAsset: (url) => matchCacheFamily(SWR_CACHE, url), store: cachePutBestEffort, ageMs: shelvedShellAgeMs,
 });
 
 self.addEventListener("install", (event) => {
@@ -323,78 +323,12 @@ async function matchCacheFamily(currentName, request, options) {
   return undefined;
 }
 
-function isCrawlPubPath(pathname) {
-  return /^\/pubs\/[a-z0-9][a-z0-9-]{0,119}$/.test(pathname);
+function isCrawlPagePath(pathname) {
+  return /^\/(?:pubs\/[a-z0-9][a-z0-9-]{0,119}|plan\/[^/]+)$/.test(pathname);
 }
 
-// The venue ids a crawl screen asked for, cleaned: strings of the venue id
-// shape only, no repeats, at most MAX_CRAWL_PACK_STOPS. Anything else in the
-// message is ignored, so a page cannot steer the worker at another path.
-function crawlPackPaths(data) {
-  if (!data || data.type !== CRAWL_PACK_MESSAGE || !Array.isArray(data.venueIds)) return [];
-  const paths = [];
-  for (const id of data.venueIds) {
-    if (typeof id !== "string") continue;
-    const path = `/pubs/${id}`;
-    if (!isCrawlPubPath(path) || paths.includes(path)) continue;
-    paths.push(path);
-    if (paths.length === MAX_CRAWL_PACK_STOPS) break;
-  }
-  return paths;
-}
-
-// The page's own stylesheets, so a saved stop is not bare HTML offline. Only
-// hashed build CSS, which never changes under its URL.
-function crawlPackStylesheets(html) {
-  const found = [];
-  for (const match of html.matchAll(/href="(\/_next\/static\/[^"?#]+\.css)"/g)) {
-    if (!found.includes(match[1])) found.push(match[1]);
-    if (found.length === MAX_CRAWL_PACK_STYLESHEETS) break;
-  }
-  return found;
-}
-
-async function storeCrawlPack(paths) {
-  if (paths.length === 0) return;
-  const cache = await caches.open(CRAWL_PUB_CACHE);
-  const swr = await caches.open(SWR_CACHE);
-  const stylesheets = [];
-  for (const path of paths) {
-    try {
-      const url = new URL(path, self.location.origin).href;
-      const saved = await cache.match(url);
-      if (saved && shelvedShellAgeMs(saved, Date.now()) < CRAWL_PUB_FRESH_FOR_MS) continue;
-      const response = await fetch(new Request(url, {
-        credentials: "omit",
-        headers: { Accept: "text/html" },
-      }));
-      const type = response.headers.get("content-type") ?? "";
-      if (!response.ok || response.redirected || !type.includes("text/html")) {
-        void response.body?.cancel().catch(() => {});
-        continue;
-      }
-      for (const href of crawlPackStylesheets(await response.clone().text())) {
-        if (!stylesheets.includes(href)) stylesheets.push(href);
-      }
-      await cache.put(url, response);
-    } catch {
-      // One stop failing must not cost the others.
-    }
-  }
-  for (const href of stylesheets.slice(0, MAX_CRAWL_PACK_STYLESHEETS)) {
-    try {
-      const url = new URL(href, self.location.origin).href;
-      if (await swr.match(url)) continue;
-      await cachePutBestEffort(swr, url, await fetch(url, { credentials: "omit" }));
-    } catch {
-      // A missing stylesheet leaves a plainer page, never a missing one.
-    }
-  }
-  await trimCache(CRAWL_PUB_CACHE, MAX_CRAWL_PUB_ENTRIES);
-}
-
-async function matchCrawlPubAcrossCaches(url) {
-  if (url.origin !== self.location.origin || !isCrawlPubPath(url.pathname)) return undefined;
+async function matchCrawlPageAcrossCaches(url) {
+  if (url.origin !== self.location.origin || !isCrawlPagePath(url.pathname)) return undefined;
   for (const name of await cacheFamilyNames(CRAWL_PUB_CACHE)) {
     try {
       const response = await (await caches.open(name)).match(
@@ -468,8 +402,7 @@ self.addEventListener("message", (event) => {
     event.waitUntil(Promise.allSettled([...pendingMessagePushes]).then(() => event.ports[0]?.postMessage({ ok: true })));
     return;
   }
-  const paths = crawlPackPaths(event.data);
-  if (paths.length > 0) event.waitUntil(storeCrawlPack(paths).catch(() => undefined));
+  crawlPack?.onMessage(event);
 });
 
 self.addEventListener("push", (event) => {
@@ -857,13 +790,13 @@ async function handleNavigation(event, request, url) {
     // Nearby results need a connection. Show the offline explanation rather
     // than unrelated homepage content under the nearby address.
     if (url.pathname !== "/near") {
-      // Offline, a plan detail page reopens from its cached preview before the
-      // generic shell ladder. Member details still require their live API.
+      // A crawl stop or a plan saved by the offline pack, with all its files.
+      const page = await matchCrawlPageAcrossCaches(url);
+      if (page) return page;
+      // Any other plan detail page reopens from its cached preview before the
+      // generic shell ladder. Neither page holds member details.
       const plan = await matchPlanNavigationAcrossCaches(url);
       if (plan) return plan;
-      // A crawl stop saved by the offline pack.
-      const pub = await matchCrawlPubAcrossCaches(url);
-      if (pub) return pub;
       const exact = await matchCacheFamily(SHELL_CACHE, url.href, {
         ignoreSearch: true,
       });
@@ -932,7 +865,9 @@ async function cacheFirstAsset(event, request, mapAsset = false) {
     }
     return response;
   } catch {
-    return Response.error();
+    // A build file that only a saved crawl stop kept. Its name is its hash.
+    const packed = await matchCacheFamily(CRAWL_FILE_CACHE, request, { ignoreSearch: true }).catch(() => undefined);
+    return packed ?? Response.error();
   }
 }
 

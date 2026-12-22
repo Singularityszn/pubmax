@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sources = vi.hoisted(() => ({
-  drops: vi.fn(), community: vi.fn(), bundle: vi.fn(), detail: vi.fn(), updates: vi.fn(), aliases: vi.fn(),
+  logged: vi.fn(), bundle: vi.fn(), detail: vi.fn(), updates: vi.fn(), aliases: vi.fn(),
 }));
-vi.mock("@/lib/pintDropsStore", () => ({ pintDropsStore: () => ({ publicPricedVenueIds: sources.drops }) }));
-vi.mock("@/lib/communityPriceStore", () => ({ communityPriceStore: () => ({ publicPricedVenueIds: sources.community }) }));
+vi.mock("@/lib/loggedPintPresence.server", () => ({ readLoggedPintVenueIds: sources.logged }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleRowsByVenue: sources.bundle }));
 vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: sources.detail }));
 vi.mock("@/lib/priceUpdates.server", () => ({ venuePriceUpdatesFor: sources.updates }));
@@ -13,8 +12,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 
 beforeEach(() => {
   vi.resetAllMocks();
-  sources.drops.mockResolvedValue(new Set());
-  sources.community.mockResolvedValue(new Set());
+  sources.logged.mockResolvedValue(new Set());
   sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map() });
   sources.detail.mockImplementation(async (id) => ({ status: "found", venue: {
     id, name: "The Test Arms", address: "Somewhere", latitude: 51, longitude: 0, cheapestPrice: null, prices: [],
@@ -28,16 +26,16 @@ describe("complete public-price presence", () => {
   it("establishes absence only after every source answers", async () => {
     expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "absent" });
   });
-  it.each(["drops", "community", "bundle", "detail", "updates", "aliases"] as const)("keeps a failed %s source unknown", async (source) => {
+  it.each(["logged", "bundle", "detail", "updates", "aliases"] as const)("keeps a failed %s source unknown", async (source) => {
     sources[source].mockRejectedValue(new Error("unavailable"));
     expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "unknown" });
   });
-  it.each(["drops", "community"] as const)("finds a %s price under an old venue ID", async (source) => {
-    sources[source].mockResolvedValue(new Set(["old"]));
+  it("finds a logged price under an old venue ID", async () => {
+    sources.logged.mockResolvedValue(new Set(["current"]));
     expect(await readPublicPricePresence(["current", "old"])).toEqual({ current: "present", old: "present" });
   });
   it("recognises an observed bundle price even when a dynamic source fails", async () => {
-    sources.drops.mockRejectedValue(new Error("unavailable"));
+    sources.logged.mockRejectedValue(new Error("unavailable"));
     sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["current", [{ standing: "listed", category: "beer" }]]]) });
     expect(await readPublicPricePresence(["old"])).toEqual({ old: "present" });
   });

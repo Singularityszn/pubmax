@@ -15,13 +15,15 @@ import { MESSAGE_PUSH_DEPARTURE, releaseMessagePush, flushMessagePushReleases, q
 import { getAccessToken } from "@/lib/authClient";
 import { readProviderAccountRevision, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import MessageArrivalNotice from "@/components/messages/MessageArrivalNotice";
 import { selectMessageArrival } from "@/lib/messageArrival";
 import { subscribeMessagesRead } from "@/lib/messagesUnreadSignal";
 import { normalizeHandle } from "@/lib/profileHandle";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const HANDLE_KEY = "pubmax_handle";
+
+const loadArrivalNotice = () => import("@/components/messages/MessageArrivalNotice").then((notice) => notice.default);
+type ArrivalNotice = Awaited<ReturnType<typeof loadArrivalNotice>>;
 
 function readHandle(): string {
   return normalizeHandle(safeLocalStorage()?.getItem(HANDLE_KEY) ?? "");
@@ -43,7 +45,7 @@ export default function MessagesLink(): React.JSX.Element | null {
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const previousRef = useRef<{ userId: string; rows: ConversationDTO[] } | null>(null);
-  const [arrival, setArrival] = useState<{ userId: string; conversation: ConversationDTO } | null>(null);
+  const [arrival, setArrival] = useState<{ userId: string; conversation: ConversationDTO; Notice: ArrivalNotice } | null>(null);
 
   useEffect(() => {
     if (viewerSession.unresolved) return;
@@ -106,9 +108,10 @@ export default function MessagesLink(): React.JSX.Element | null {
       }) : [];
       setUnreadResult({ userId: activeUserId, handle: h, count: total });
       const incoming = await selectMessageArrival(candidates, controller.signal, (row) => pathnameRef.current === `/messages/${row.id}`);
+      const Notice = incoming ? await loadArrivalNotice() : null;
       if (controller.signal.aborted || abortRef.current !== controller) return;
       if (!read.degraded) previousRef.current = { userId: activeUserId, rows };
-      if (incoming) setArrival({ userId: activeUserId, conversation: incoming });
+      if (incoming && Notice) setArrival({ userId: activeUserId, conversation: incoming, Notice });
     } catch {
       // aborted / offline — leave the badge as-is; the nav never breaks on this.
     } finally {
@@ -195,7 +198,7 @@ export default function MessagesLink(): React.JSX.Element | null {
       ) : null}
       <NavPendingIndicator />
     </Link>
-    {arrival?.userId === user.id && pathname !== `/messages/${arrival.conversation.id}` ? <MessageArrivalNotice key={`${arrival.conversation.id}:${arrival.conversation.lastMessageId}`} conversation={arrival.conversation} inbox={pathname === "/messages"} currentPath={pathname} onDismiss={dismissArrival} /> : null}
+    {arrival?.userId === user.id && pathname !== `/messages/${arrival.conversation.id}` ? <arrival.Notice key={`${arrival.conversation.id}:${arrival.conversation.lastMessageId}`} conversation={arrival.conversation} inbox={pathname === "/messages"} currentPath={pathname} onDismiss={dismissArrival} /> : null}
     </>
   );
 }

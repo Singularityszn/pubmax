@@ -108,6 +108,7 @@ describe("MapKey", () => {
   it("omits undeclared sections and notes", () => {
     const sparseLegend: MapPriceLegendModel = {
       rows: [],
+      otherLimits: null,
       priceCapFilter: true,
       ariaLabel: "Sparse key",
       title: "Sparse key",
