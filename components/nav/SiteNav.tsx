@@ -34,7 +34,7 @@ import {
   readPreferredCity,
   subscribePreferredCity,
 } from "@/lib/cityPreference";
-import { stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { stayOnMapRoute, useHeldMapRoute } from "@/lib/mapRouteDoor";
 import { matchesMedia, subscribeMedia } from "@/lib/mediaQuery";
 
 import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
@@ -228,7 +228,8 @@ export default function SiteNav({
     readPreferredCity,
     () => null,
   );
-  const mapHref = usePlanMapHref(preferredCity ? preferredCityMapHref() : "/map");
+  const heldRoute = useHeldMapRoute() as Route | null;
+  const mapHref = usePlanMapHref(heldRoute ?? (preferredCity ? preferredCityMapHref() : "/map"));
   const links = LINKS;
   const nowHref = useNowHref();
 

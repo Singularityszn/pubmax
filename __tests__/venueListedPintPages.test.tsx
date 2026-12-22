@@ -338,7 +338,9 @@ describe("pint receipts on venue pages", () => {
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
     const recommendations = root.querySelectorAll(".pubPage__nearby a");
     expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
-    expect(Array.from(recommendations, (link) => link.getAttribute("href"))).not.toContain("/pubs/venue-1ye0ic4");
+    const hrefs = Array.from(recommendations, (link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/pubs/venue-1ye0ic4");
+    expect(hrefs).toContain("/borough/barnet");
   });
 
   it("marks the Kentish Drovers closed and excludes both map identities", async () => {

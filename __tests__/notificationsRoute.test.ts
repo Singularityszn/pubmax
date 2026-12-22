@@ -29,7 +29,7 @@ import { GET, POST } from "@/app/api/notifications/route";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import { __resetMemoryIdentityHandles, identityHandleStore } from "@/lib/identityHandleStore";
 import * as pintDrops from "@/lib/pintDrops";
-import { __resetMemoryNotifications, notificationsStore } from "@/lib/notificationsStore";
+import { __resetMemoryNotifications, memoryNotificationsStore, notificationsStore } from "@/lib/notificationsStore";
 import { __resetVenueCorrections, memoryVenueCorrectionsStore } from "@/lib/venueCorrectionsStore";
 import { __resetVenueSubmissions, memoryVenueSubmissionStore } from "@/lib/venueSubmissionStore";
 import {
@@ -155,6 +155,19 @@ describe("GET /api/notifications", () => {
 
     setSocialMemoryBlock(sam.id, ken.id, true);
     expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
+  });
+
+  it.each(["inbox", "owner", "handle"])("answers an error, not an empty inbox, when the %s read fails", async (part) => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    authState.userId = "user-ken";
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    if (part === "inbox") vi.spyOn(memoryNotificationsStore, "list").mockRejectedValue(new Error("down"));
+    if (part === "owner") vi.spyOn(memoryProfileStore, "getByHandle").mockRejectedValue(new Error("down"));
+    if (part === "handle") vi.spyOn(memoryProfileStore, "getHandleByUserId").mockRejectedValue(new Error("down"));
+
+    const response = await get("handle=ken");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ retryable: true });
   });
 
   it("blocks Social notification reads and marks during emergency rollback", async () => {

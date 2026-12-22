@@ -117,17 +117,17 @@ describe("pour budget links and filtering", () => {
     const rows = new Map([[venueId, [{ venueId, drinkCategory: "soft-drink" as const, priceGbp: 4.2,
       submittedAt: Date.now(), corroborations: 3, source: "community" as const }]]]);
     let controls!: ReturnType<typeof usePourBudgetMap>;
-    function Probe({ sub }: { sub: string }) {
+    function Probe({ sub, city }: { sub: string; city: string }) {
       const { filters } = seedCrawlState(`?drink=soft-drink&sub=${sub}&sel=${venueId}`);
       controls = usePourBudgetMap("soft-drink", rows, null, {
-        cityId: "london", activeLane: "soft-drink", drinkSubtype: filters.drinkSubtype,
+        cityId: city, activeLane: "soft-drink", drinkSubtype: filters.drinkSubtype,
         maxPrice: Infinity, experienceLensActive: false, setDrinkMaxPence: vi.fn(), setFilters: vi.fn(),
       });
       return null;
     }
     host = document.createElement("div");
     root = createRoot(host);
-    const show = async (sub: string) => act(async () => root?.render(createElement(Probe, { sub })));
+    const show = async (sub: string, city = "london") => act(async () => root?.render(createElement(Probe, { sub, city })));
     await show("");
     expect(fetcher).not.toHaveBeenCalled();
     expect(controls.drinkLensPrices?.get(venueId)).toMatchObject({ source: "community", priceGbp: 4.2 });
@@ -149,6 +149,10 @@ describe("pour budget links and filtering", () => {
     expect(controls.drinkLensPrices?.has("cola")).toBe(false);
     expect(controls.drinkLensPrices?.get("tied")?.drinkLabel).toBe("Coke Zero");
     await show("");
+    expect(controls.drinkLensPrices?.get(venueId)?.source).toBe("community");
+    await show("soft-drink-tea", "manchester");
+    expect(controls.drinkLensPrices?.size).toBe(0);
+    await show("", "manchester");
     expect(controls.drinkLensPrices?.get(venueId)?.source).toBe("community");
     expect(fetcher).toHaveBeenCalledOnce();
   });

@@ -77,7 +77,7 @@ Pal's `venue_prices` tool uses the same public-price presence read. The estimate
   Hiding either drop removes that pair's Confirmed standing without rewriting the stored confirmation records.
   Restoring the drop allows the pair to count again while its confirmation remains live.
   A moderator confirmation needs no peer.
-  The [Pint Index](scripts-builders-and-publishers.md#pint-index-snapshot) takes the latest dated pint per pub across all sources, including legacy maps, third-party listings and unconfirmed public Pint Drops.
+  The [Pint Index](scripts-builders-and-publishers.md#pint-index-snapshot) takes the pint price on each pub's map pin, then the latest dated pint for a pub without one. Sources include legacy maps, third-party listings and unconfirmed public Pint Drops.
   Pins: `__tests__/pintDropConfirmation.test.ts`, `__tests__/pintDropsStore.test.ts`, `__tests__/pintIndexBuilder.test.ts`.
 
 <a id="the-trust-story-reads-one-way-and-lib-pinttrust-ts-is-the-one-reading"></a>

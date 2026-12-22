@@ -406,11 +406,13 @@ gitleaks scans a different range for each event:
 
 The range scan relies on earlier commits having been scanned when they arrived.
 Reading all of history took about four minutes of every
-run. The step fetches both ends of the range at a depth of 100. When the shallow
+run when the range scan replaced it, and it takes 26 minutes now. The step fetches both ends of the range at a depth of 100. When the shallow
 edge falls inside the range, it fetches the whole history first. A failed fetch
 of either end gets three tries of at most 120 seconds each. If an end still
 cannot be fetched, the step fails with an `::error::` and scans nothing. It never
 widens the scan to the whole history, which does not finish inside the step limit.
+The weekly and manual runs read every commit, so they alone
+get a 60-minute step limit and a 90-minute job limit. Their fetch also gets three tries.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
 A push to `main` once scanned every ref. A finding on an unmerged branch then
 turned `main` red on every push, so the colour of `main` meant nothing. The
@@ -419,7 +421,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 ### Timeouts and job shape
 
-Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job.
+Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
 
 Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)

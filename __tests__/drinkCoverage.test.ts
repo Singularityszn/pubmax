@@ -107,6 +107,6 @@ describe("public drink coverage", () => {
       [first.id, { venueId: first.id, category: "coffee", categoryLabel: "Coffee", priceGbp: 3, source: "community" }],
       ["outside-loaded-area", { venueId: "outside-loaded-area", category: "coffee", categoryLabel: "Coffee", priceGbp: 4, source: "community" }],
     ]), "partial");
-    expect(result).toEqual({ count: 1, total: 2, status: "partial" });
+    expect(result).toEqual({ count: 1, total: 2, status: "partial", greyPubIds: [venues[1]!.id] });
   });
 });

@@ -13,7 +13,7 @@
   --glass-edge: rgb(255 255 255 / 0.85);
   --glass-highlight: rgb(255 255 255 / 0.95);
   --glass-lowlight: rgb(255 255 255 / 0.25);
-  --glass-drop: rgb(60 40 20 / 0.22);
+  --glass-drop: rgb(20 26 24 / 0.18);
   /* The chosen item on a glass rail: a lit pill raised off it. */
   --glass-selected: rgb(255 255 255 / 0.7);
   --glass-filter: blur(26px) saturate(2);

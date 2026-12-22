@@ -8,9 +8,9 @@ colors:
   muted: "#666670"
   line: "#e2e0e3"
   line-soft: "#ece9eb"
-  paper: "#f8f2ec"
-  panel: "#eee7df"
-  panel-raised: "#fdf9f4"
+  paper: "#ffffff"
+  panel: "#f4f5f5"
+  panel-raised: "#ffffff"
   ink-deep: "#0b0b0d"
   brass: "#ff5a5f"
   brass-bright: "#ff7a55"
@@ -67,9 +67,9 @@ separate map/root values. Do not export this subset over the application styles.
 
 **Creative North Star: "Nights Out With Friends"**
 
-PUBMAXX is a map-first crawl planner that should feel like planning Saturday with your mates - warm candle paper by day, street-amber energy by night. The UI serves the product: Plan, Stop, Venue, Friend, Route. Brand moments (display type, coral CTA) punch through; chrome stays calm enough to navigate under street light or kitchen lamp.
+PUBMAXX is a map-first crawl planner that should feel like planning Saturday with your mates - white paper by day, street-amber energy by night. The UI serves the product: Plan, Stop, Venue, Friend, Route. Brand moments (display type, coral CTA) punch through; chrome stays calm enough to navigate under street light or kitchen lamp.
 
-Light theme ships **Direction A Candle Coral** (warm peach paper + coral Plan CTA). Dark theme ships **Direction B Night Out** (deep ink + coral Plan CTA + amber route + muted pint green). Field Guide hues (`river` / `pint` / `brick`) keep semantic jobs for pins and prices - they do not steal the primary CTA.
+Light theme ships **Direction A Candle Coral** (white paper + coral Plan CTA). Dark theme ships **Direction B Night Out** (deep ink + coral Plan CTA + amber route + muted pint green). Field Guide hues (`river` / `pint` / `brick`) keep semantic jobs for pins and prices - they do not steal the primary CTA.
 
 This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defaults, card-dashboard first viewports, and Inter-as-display. Explorations live in `docs/design-explorations/`; strategic context in `PRODUCT.md`; implementation tokens in `app/globals.css` + `app/theme.css`.
 
@@ -83,7 +83,7 @@ This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defau
 
 ## 2. Colors
 
-Candle Coral neutrals by day; Night Out ink by night. Coral stays primary in both themes and semantic colours stay named.
+White and neutral grey by day; Night Out ink by night. Coral stays primary in both themes and semantic colours stay named.
 
 For the messaging exception to these surface and accent rules, see the [design system](docs/DESIGN_SYSTEM.md).
 
@@ -102,9 +102,9 @@ For the messaging exception to these surface and accent rules, see the [design s
 
 ### Neutral
 
-- **Candle Paper** (`#f8f2ec` / `--paper`): Light page base with a candle tint, not flat cream `#F4F1EA`.
-- **Candle Panel** (`#eee7df` / `--panel`): Recessed panel.
-- **Raised** (`#fdf9f4` / `--panel-raised`): Cards, inputs.
+- **White Paper** (`#ffffff` / `--paper`): Light page base. White, with no cream or brown tint.
+- **Neutral Panel** (`#f4f5f5` / `--panel`): Recessed panel.
+- **Raised** (`#ffffff` / `--panel-raised`): Cards, inputs. They lift by hairline and shadow.
 - **Neutral Ink** (`#17171a` / `--ink`): Primary text on paper.
 - **Neutral Line** (`#e2e0e3` / DOM `--line`): Quiet structural hairline.
 - **Night Ink Paper** (`#0a0a0b` / `--paper` dark): Deep nightlife base.
@@ -120,7 +120,7 @@ and TrustPill rendering.
 
 **The No Purple Glow Rule.** Dark theme uses deep ink, amber routes, and muted pint green. Chrome uses neutral shadows without an amber glow. No purple mesh, violet gradients, or grape bloom behind surfaces.
 
-**The Candle Not Cream Rule.** Keep the light surface roles listed above. Avoid generic warm-cream DTC (`#F4F1EA` + terracotta + serif display).
+**The White Page Rule.** Light surfaces are white or neutral grey. No cream, vanilla or brown fill behind content.
 
 ## 3. Typography
 
@@ -146,11 +146,11 @@ and TrustPill rendering.
 
 ## 4. Elevation
 
-Light theme uses warm paper-lift shadows. Dark theme uses neutral drop shadows and a faint white inset edge. Map floating controls use solid panels.
+Light theme uses neutral paper-lift shadows. Dark theme uses neutral drop shadows and a faint white inset edge. Map floating controls use solid panels.
 
 ### Shadow Vocabulary
 
-- **Paper lift** (light `--shadow`): Soft warm-tinted lift over candle paper.
+- **Paper lift** (light `--shadow`): Soft neutral lift over white paper.
 - **Night depth** (dark `--shadow`): Black drop shadow, dark outline, and a faint white inset highlight. No coloured glow.
 - **Pressed ink** (`--shadow-inset-press`): Letterpress inset for `.ink-stamp`.
 

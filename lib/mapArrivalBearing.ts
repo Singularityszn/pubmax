@@ -1,4 +1,4 @@
-// The slight turn the map makes when it arrives, and the four cases where it
+// The slight turn the map makes when it arrives, and the cases where it
 // makes none.
 //
 // Captain, 7 Sep 2026: "I also want the map to rotate slightly." A flat map
@@ -96,6 +96,11 @@ export type MapArrivalBearingInputs = {
   /** The reader asks for no motion. */
   reducedMotion: boolean;
   /**
+   * No graphics card draws this map. Each frame of the turn then takes the
+   * processor tens of milliseconds, and the page ignores taps until it ends.
+   */
+  softwareDrawn: boolean;
+  /**
    * The URL named a pub. That reader asked for one venue, and the fly-to into
    * it owns the camera, so the arrival adds no turn of its own.
    */
@@ -112,7 +117,7 @@ export function mapArrivalBearingPlan(
   inputs: MapArrivalBearingInputs,
 ): MapArrivalBearingPlan | null {
   if (inputs.deepLinkedVenue) return null;
-  if (inputs.reducedMotion) return null;
+  if (inputs.reducedMotion || inputs.softwareDrawn) return null;
   if (!Number.isFinite(inputs.currentBearing)) return null;
   if (Math.abs(inputs.currentBearing) > MAP_ARRIVAL_BEARING_EPSILON) return null;
   return {

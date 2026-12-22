@@ -181,6 +181,10 @@
       attributionControl: { compact: true, customAttribution: config.attribution },
     });
     boot.map = map;
+    // Asked before the first draw: later, the answer waits for every draw sent.
+    var gl = map.getCanvas().getContext("webgl2");
+    var gpu = gl?.getExtension("WEBGL_debug_renderer_info");
+    boot.renderer = gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : "";
     map.setPadding(config.padding);
     map.once("remove", function () {
       boot.map = null;

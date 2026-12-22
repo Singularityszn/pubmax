@@ -330,9 +330,9 @@ describe("governed drink brand landings", () => {
 
     expect(venues.length).toBeGreaterThan(0);
     // A pub whose every row is superseded (lib/priceRowEligibility.mjs) keeps
-    // its place and carries no price rows, so it can never price a landing.
+    // its place and carries no price rows. Only its own listed pint prices it.
     const unpriced = venues.filter((item) => item.prices.length === 0);
-    expect(unpriced.every((item) => item.cheapestPrice === null)).toBe(true);
+    expect(unpriced.every((item) => item.cheapestPrice === null || item.bundlePint)).toBe(true);
     expect(unpriced.length).toBeLessThan(venues.length);
   });
 });

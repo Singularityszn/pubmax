@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { profileImageServePath } from "@/lib/profileImageSlots";
 import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
 import type { SocialPostActor } from "@/lib/socialPostStore";
@@ -41,7 +42,8 @@ export class StoryWriteError extends Error {
 export async function readSocialStories(actor: SocialPostActor, id: string | null = null): Promise<SocialStory[]> {
   const { data, error } = await admin().rpc("read_social_stories", { p_viewer: actor.profileId, p_story: id });
   if (error) throw error;
-  return (data as StoryRow[]).map((row) => ({
+  const visible = await dropWithdrawnAuthors(data as StoryRow[], (row) => row.owned ? null : row.author_handle);
+  return visible.map((row) => ({
     id: row.id,
     authorHandle: row.author_handle,
     authorName: row.author_name,
@@ -73,7 +75,8 @@ export async function readStoryViewers(actor: SocialPostActor, id: string) {
   if (!story?.owned) return null;
   const { data, error } = await admin().rpc("read_social_story_viewers", { p_author: actor.profileId, p_story: id });
   if (error) throw error;
-  return (data as { handle: string; seen_at: string }[]).map(({ handle, seen_at }) => ({ handle, seenAt: seen_at }));
+  const viewers = await dropWithdrawnAuthors(data as { handle: string; seen_at: string }[], (viewer) => viewer.handle);
+  return viewers.map(({ handle, seen_at }) => ({ handle, seenAt: seen_at }));
 }
 
 async function storyReservation(requestId: string, actor: SocialPostActor, digest: string) {

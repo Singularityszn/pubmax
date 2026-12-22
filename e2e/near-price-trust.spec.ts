@@ -71,10 +71,15 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
   await expect(page.locator(".nmnList")).not.toContainText("Evidence publisher");
 
-  expect(trustRequests).toHaveLength(1);
-  const trustUrl = new URL(trustRequests[0]);
+  // Two reads share the route: the drinkers' logged pints for the whole map (#5380),
+  // and the bounded publisher evidence for the five cards. Neither names a place.
+  const evidenceRequests = trustRequests.filter((url) => new URL(url).searchParams.has("venueId"));
+  const loggedRequests = trustRequests.filter((url) => !new URL(url).searchParams.has("venueId"));
+  expect(evidenceRequests).toHaveLength(1);
+  const trustUrl = new URL(evidenceRequests[0]);
   expect(trustUrl.searchParams.getAll("venueId")).toHaveLength(5);
   expect(trustUrl.search).not.toMatch(/lat|lng|price|borough/i);
+  expect(loggedRequests.map((url) => new URL(url).search)).toEqual(["?logged=1"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
   await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();

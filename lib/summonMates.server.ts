@@ -17,7 +17,6 @@ import "server-only";
 // after the read, so the wait cannot carry a stale answer into delivery. The
 // final check and each write are still separate store calls, not one atomic step.
 
-import { followStore } from "@/lib/followStore";
 import { cleanBody } from "@/lib/messages";
 import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadcast.server";
 import { messagesStore } from "@/lib/messagesStore";
@@ -25,7 +24,7 @@ import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
 import { normalizeViewerHandle } from "@/lib/pintDrops";
 import { eitherMutes, isUnmutedMate, type MateViewer } from "@/lib/socialMutual.server";
 import { SUMMON_MAX_MATES, summonText } from "@/lib/summonMates";
-import type { SummonMateDependencies } from "@/lib/summonMatesAudience.server";
+import { summonMutuals, type SummonMateDependencies } from "@/lib/summonMatesAudience.server";
 
 export { summonableMates } from "@/lib/summonMatesAudience.server";
 import { selectSummonPrice, type SummonPriceEvidence } from "@/lib/summonPrice";
@@ -101,7 +100,7 @@ async function deliver(sender: string, mate: string, body: string, venueId: stri
 }
 
 const defaultDependencies = (): SummonDependencies => ({
-  listMutuals: (handle) => followStore().listMutuals(handle),
+  listMutuals: summonMutuals,
   eitherMutes,
   lookupPub,
   lookupPrice,

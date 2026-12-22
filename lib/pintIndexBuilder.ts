@@ -47,6 +47,15 @@ export type IndexVenueFact = {
   lng: number;
 };
 
+/** The pint price a pub's map pin shows. */
+type IndexMapPint = {
+  venueId: string;
+  pricePence: number;
+  observedAt: string;
+  publisher: string;
+  sourceUrl: string;
+};
+
 /** Why a price did not reach the snapshot. Closed, and each is counted. */
 export const PINT_INDEX_EXCLUSION_REASONS = [
   "date_missing",
@@ -71,6 +80,8 @@ export type PintIndexBuildInput = {
   drops: readonly IndexDropRow[];
   prices?: readonly VenuePrice[];
   bundle?: readonly UkPriceBundleRow[];
+  /** The league shows these prices, so a pub reads the same here and on the map. */
+  mapPints?: readonly IndexMapPint[];
   canonical?: (id: string) => string;
   /** Venue id to its name and point. A missing id is counted, never guessed. */
   venues: ReadonlyMap<string, IndexVenueFact>;
@@ -148,6 +159,21 @@ function mergeDuplicatePubs(observations: PintIndexObservation[], venues: PintIn
   return duplicates.size;
 }
 
+/**
+ * A listing at or after a pub's map pint gives way to it. Older listings stay
+ * for the monthly archive. A newer Pint Drop stays, because it leads on the map.
+ */
+function preferMapPints(observations: PintIndexObservation[], isMapPint: (id: string) => boolean, isDrop: (id: string) => boolean) {
+  const chosen = new Map(latestPintIndexObservations(observations.filter(row => isMapPint(row.sourceId)))
+    .map(row => [row.venueId, row]));
+  return observations.filter(row => {
+    const map = chosen.get(row.venueId);
+    if (!map || row === map) return true;
+    if (Date.parse(row.observedAt) < Date.parse(map.observedAt)) return true;
+    return isDrop(row.sourceId) && Date.parse(row.observedAt) > Date.parse(map.observedAt);
+  });
+}
+
 export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
   const now = Date.parse(input.generatedAt);
   const sources: PintIndexSource[] = [];
@@ -193,6 +219,14 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
     });
   }
 
+  const listedVenues = new Set(observations.map(row => row.venueId));
+  for (const pint of input.mapPints ?? []) {
+    if (!listedVenues.has(input.canonical?.(pint.venueId) ?? pint.venueId)) continue;
+    add(pint.venueId, pint.pricePence / 100, pint.observedAt, {
+      id: `map-${pint.venueId}`, kind: "listed", publisher: pint.publisher, sourceUrl: pint.sourceUrl, licence: null,
+    });
+  }
+
   const partners = confirmationPartnerIndex(input.drops);
   for (const drop of input.drops) {
     if (!measureIsPint(drop.measure) || isAddOn(drop.drink) || !isBeerPintPriceRow({ pint_name: drop.drink })) {
@@ -211,8 +245,9 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
   }
 
   const duplicateVenueCount = mergeDuplicatePubs(observations, input.venues);
+  const kept = preferMapPints(observations, id => id.startsWith("map-"), id => id.startsWith("drop-"));
   // Keep the latest price per pub in each UTC month for the archive.
-  const monthly = [...pintIndexObservationsByMonth(observations).values()].flatMap(latestPintIndexObservations);
+  const monthly = [...pintIndexObservationsByMonth(kept).values()].flatMap(latestPintIndexObservations);
   const used = new Set(monthly.map(row => row.sourceId));
   const times = monthly.map((observation) => Date.parse(observation.observedAt));
   const observationWindow =

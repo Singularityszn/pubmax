@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { memorySocialPostTags, socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
 import {
   socialPostDTO,
@@ -129,6 +130,8 @@ export type SocialPostConsentStore = {
    * so only approved tags on public posts come back.
    */
   approvedTags(viewer: SocialPostActor | null, postIds: string[]): Promise<Map<string, SocialPostTag[]>>;
+  /** The author's new tag list plus the stored tags `approvedTags` leaves out, less anyone who took this post's tag off. */
+  editedTagHandles(author: SocialPostActor, postId: string, handles: string[]): Promise<string[]>;
   /** The stored object behind a post's first photo, as `viewer` (or nobody) may read it. */
   mediaObjectKey(viewer: SocialPostActor | null, mediaId: string): Promise<string | null>;
   tagInbox(viewer: SocialPostActor, input: TagPageInput): Promise<SocialPostTagInboxPage>;
@@ -141,24 +144,58 @@ export type SocialPostConsentStore = {
   outbox(viewer: SocialPostActor, input: PageInput): Promise<SocialPostOutboxPage>;
 };
 
+async function storedApprovedTags(viewer: SocialPostActor | null, postIds: string[]): Promise<{ postId: string; handle: string }[]> {
+  if (selectStore(true, false)) {
+    return [...await memorySocialPostTags.approved(viewer, postIds)]
+      .flatMap(([postId, tags]) => tags.map(({ handle }) => ({ postId, handle })));
+  }
+  return rows(await rpc("read_social_post_tags_many", {
+    p_viewer: viewer?.profileId ?? null,
+    p_post_ids: postIds,
+  })).map((item) => {
+    if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
+      throw new SocialPostConsentStoreError("Social consent data is unavailable.");
+    }
+    return { postId: item.post_id, handle: item.handle };
+  });
+}
+
+/** People whose latest tag on this post ended by their own choice. A new photo makes new tag rows, which would otherwise tag them again. */
+async function removedByTarget(author: SocialPostActor, postId: string): Promise<Set<string>> {
+  if (selectStore(true, false)) return new Set();
+  const { data, error } = await requireSupabaseAdmin().from("social_post_tag_proposals")
+    .select("state, target:profiles!social_post_tag_proposals_target_profile_id_fkey!inner(handle)")
+    .eq("post_id", postId).eq("author_profile_id", author.profileId)
+    .order("created_at", { ascending: true });
+  if (error) throw new SocialPostConsentStoreError(error.message);
+  const latest = new Map(data.map(({ state, target }) => [target.handle.toLowerCase(), state]));
+  return new Set([...latest].filter(([, state]) => state === "withdrawn" || state === "declined").map(([handle]) => handle));
+}
+
+/** A tagged person keeps the row, so they can still remove the tag, but not the name, the photo or its description. */
+async function withFilteredAuthorNames(proposals: SocialPostTagProposal[]): Promise<SocialPostTagProposal[]> {
+  const named = new Set(await dropWithdrawnAuthors(proposals, (proposal) => proposal.authorHandle));
+  return proposals.map((proposal) => named.has(proposal) ? proposal : { ...proposal, authorHandle: null, mediaId: null, photoAltText: null });
+}
+
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
       if (postIds.length === 0) return new Map();
-      if (selectStore(true, false)) return memorySocialPostTags.approved(viewer, postIds);
+      const approved = await storedApprovedTags(viewer, postIds);
       const result = new Map<string, SocialPostTag[]>();
-      for (const item of rows(await rpc("read_social_post_tags_many", {
-        p_viewer: viewer?.profileId ?? null,
-        p_post_ids: postIds,
-      }))) {
-        if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
-          throw new SocialPostConsentStoreError("Social consent data is unavailable.");
-        }
-        const tags = result.get(item.post_id) ?? [];
-        tags.push({ handle: item.handle });
-        result.set(item.post_id, tags);
+      for (const { postId, handle } of await dropWithdrawnAuthors(approved, (tag) => tag.handle)) {
+        const tags = result.get(postId) ?? [];
+        tags.push({ handle });
+        result.set(postId, tags);
       }
       return result;
+    },
+    async editedTagHandles(author, postId, handles) {
+      const [stored, removed] = await Promise.all([storedApprovedTags(author, [postId]), removedByTarget(author, postId)]);
+      const shown = new Set(await dropWithdrawnAuthors(stored, (tag) => tag.handle));
+      const kept = stored.filter((tag) => !shown.has(tag)).map((tag) => tag.handle.toLowerCase());
+      return [...new Set([...handles, ...kept])].filter((handle) => !removed.has(handle));
     },
     async mediaObjectKey(viewer, mediaId) {
       const result = rows(await rpc("read_social_post_media", {
@@ -190,7 +227,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         }));
         const last = page.at(-1);
         return {
-          proposals: page,
+          proposals: await withFilteredAuthorNames(page),
           nextCursor: tagged.length > limit && last ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope) : null,
         };
       }
@@ -240,7 +277,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       const page = parsed.slice(0, limit);
       const last = page.at(-1);
       return {
-        proposals: page,
+        proposals: await withFilteredAuthorNames(page),
         nextCursor: parsed.length > limit && last
           ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope)
           : null,

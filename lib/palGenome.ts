@@ -16,6 +16,7 @@
 // genome. The person's chosen personality shapes the temperament on top.
 
 import type { PubPalPersonality } from "@/lib/pubPal";
+import { cyrb53 } from "@/lib/cyrb53";
 
 export type PalTemperament = {
   /** Sway speed multiplier. */
@@ -52,17 +53,9 @@ export type PalGenome = {
 
 export const PAL_PRINT_SIZE = 5;
 
-/** A 32-bit string hash (cyrb53's mixing, folded to 32 bits). */
+/** A 32-bit string hash: cyrb53 folded to 32 bits. */
 function hashSeed(seed: string): number {
-  let h1 = 0xdeadbeef ^ seed.length;
-  let h2 = 0x41c6ce57 ^ seed.length;
-  for (let index = 0; index < seed.length; index += 1) {
-    const code = seed.charCodeAt(index);
-    h1 = Math.imul(h1 ^ code, 2654435761);
-    h2 = Math.imul(h2 ^ code, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const [h1, h2] = cyrb53(seed);
   return (h1 ^ h2) >>> 0;
 }
 

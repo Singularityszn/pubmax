@@ -47,10 +47,11 @@ with a number in it, shown to the people who can read the post.
 (the newest score), best first.
 
 The captain then asked for the friends' ranking (17 Oct 2026), and
-`read_lot_social_pub_ranking` (migration `0184`) is the ONE aggregate this
-ADR allows. For one reader it averages each mutual friend's newest score per
-pub, best first, over posts that reader may already read, never their own
-score, never a blocked author. It is answered to that reader alone, writes
+the lot ranking (`lotRanking` in `lib/socialPostReviewStore.ts`) is the ONE
+aggregate this ADR allows. For one reader it averages each mutual friend's
+newest score per pub, best first, over posts that reader may already read,
+never their own score, never a blocked author, never a post with a hidden
+name. It is answered to that reader alone, writes
 nothing, and no venue rating, price, map layer or feed order reads it. A
 city-wide or public "top rated" list stays out.
 
@@ -110,7 +111,7 @@ starts the which-did-you-prefer flow on this pub. The page is reached from a
 post's pub name (like a location tag), a reel's pub name, a row in Your pubs,
 ranked, and "See the full page" on the map's pub sheet.
 
-"Your lot on this pub" (migration `0187`) is the lot ranking narrowed to one
+"Your lot on this pub" (`lotVenue` in the same store) is the lot ranking narrowed to one
 pub and opened to the posts: mutual friends' scored posts the reader may
 already read, newest first, with each friend's newest score averaged. It is
 read for one reader and never shown to anyone signed out, so it is still not

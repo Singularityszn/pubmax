@@ -46,6 +46,7 @@ function build(
   bundle: Parameters<typeof buildPintIndexSnapshot>[0]["bundle"] = [],
   venues = VENUES,
   generatedAt = GENERATED_AT,
+  mapPints: Parameters<typeof buildPintIndexSnapshot>[0]["mapPints"] = [],
 ) {
   return buildPintIndexSnapshot({
     drops,
@@ -58,6 +59,7 @@ function build(
     dropUrl: (dropId) => `https://pubmaxxing.com/p/${dropId}`,
     licence: null,
     bundle,
+    mapPints,
   });
 }
 
@@ -190,6 +192,25 @@ describe("what the Index refuses, and counts", () => {
     expect(built.snapshot.observations).toMatchObject([{ pricePence: 500, observedAt: "2026-09-10T00:00:00.000Z" }]);
     expect(built.snapshot.sources).toMatchObject([{ publisher: row.publisher, sourceUrl: row.sourceUrl }]);
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
+  });
+
+  it("uses the map pint over a newer listing, but not over a newer Pint Drop", () => {
+    const guinness = {
+      venueId: "venue-crown", name: "The Crown", category: "beer", lane: "listing-site", standing: "listed",
+      observedAt: "2026-09-20", publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/crown",
+      basis: null, sampleSize: null, drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 3.99,
+    } as const;
+    const mapPint = {
+      venueId: "venue-crown", pricePence: 199, observedAt: "2026-09-10T00:00:00.000Z",
+      publisher: "Spooners", sourceUrl: "https://chneau.github.io/spooners/?venue=1",
+    };
+    const price = (drops: readonly IndexDropRow[]) => {
+      const { snapshot } = build(drops, () => "Camden", [guinness], VENUES, GENERATED_AT, [mapPint]);
+      expect(validatePintIndexSnapshot(snapshot)).toMatchObject({ ok: true });
+      return snapshot.observations.map(row => row.pricePence);
+    };
+    expect(price([])).toEqual([199]);
+    expect(price([confirmedDrop({ id: "newer", priceGbp: 4.5, createdAt: "2026-09-15T20:00:00.000Z" })])).toEqual([450]);
   });
 
   it("drops a pub it cannot name and a point outside every borough, separately", () => {

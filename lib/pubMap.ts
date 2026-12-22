@@ -23,7 +23,7 @@ import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobile
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
-import { applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { CoffeePilotStatus } from "@/lib/coffeePilot";
 import type { LondonRestaurantStatus } from "@/lib/londonRestaurants";
 import { isLondonVenueId } from "@/lib/londonVenueShards";
@@ -494,7 +494,9 @@ export function drinkIndexStatusFor(
 export function activeLensLabelFor(
   mapDrinkLensCategory: DrinkCategory | null,
   experienceLens: MapExperienceLens,
+  drinkSubtype = "",
 ): string | null {
+  if (mapDrinkLensCategory && activeMapDrinkPick({ drinkCategory: mapDrinkLensCategory, drinkSubtype }) === "tea") return "Tea";
   return mapDrinkLensCategory
     ? CATEGORY_META[mapDrinkLensCategory].label
     : experienceLens === "no-alcohol"

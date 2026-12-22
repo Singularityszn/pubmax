@@ -44,7 +44,7 @@ export const clerkAppearance: ClerkAppearance = {
     colorBorder: "var(--line)",
     // DESIGN.md §5, Inputs: focus is a coral accent ring, never a browser blue.
     colorRing: "var(--brass)",
-    colorShadow: "var(--shadow-color, rgba(60, 30, 20, 0.18))",
+    colorShadow: "var(--shadow-color, rgba(20, 26, 24, 0.18))",
 
     // Semantic roles keep their Field Guide jobs rather than Clerk's defaults.
     colorDanger: "var(--brick)",

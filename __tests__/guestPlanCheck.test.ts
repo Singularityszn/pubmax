@@ -10,7 +10,7 @@ import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, release
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
 const ROUTE = "pubmax:plan-route-draft:v2";
@@ -47,6 +47,16 @@ it.each([0, 400, 1_500])("keeps the guest's Plan when the proof of their link co
   expect(readGuestPlanCheck()).toBe(false);
   expect(sessionStorage.getItem(PLAN)).toBe("guest request");
   expect(sessionStorage.getItem("pubmax:tab-account-owner:v1")).toBe("user-a");
+});
+
+it("keeps a price draft, the tab's only unsent work, when the proof of the guest's link comes after the account", () => {
+  sessionStorage.removeItem(PLAN);
+  sessionStorage.setItem("pubmax_pint_drop_draft:pub-1", "6.40");
+  noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
+  arrive("SIGNED_IN", { user: { id: "user-a" } });
+  vi.advanceTimersByTime(400);
+  proof("user-a");
+  expect(sessionStorage.getItem("pubmax_pint_drop_draft:pub-1")).toBe("6.40");
 });
 
 it.each([["never comes", () => {}], ["names another account", () => proof("user-a")], ["names another link", () => proof("user-b", "another-link")]])(
@@ -241,6 +251,23 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     bindDeviceAccountOwner("user-a", localStorage, tab);
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
   });
+
+  it.each([["stays", "guest route", false], ["is not what another guest saved", "another guest's route", false], ["is not what this tab only showed", "another guest's route", true]])(
+    "%s when the guest changed the Plan and signs in from a page that loaded fresh", (_, saved, showsIt) => {
+      const write = (tab: Tab | Storage, route: string) => { save(tab, route); noteTabWrote(tab, ROUTE, route); };
+      sessionStorage.clear();
+      sessionStorage.setItem(PLAN, JSON.stringify({ draft: { stops: [{ venueId: "a pub" }] } }));
+      write(sessionStorage, "guest route");
+      if (saved !== "guest route") write(otherTab(), saved);
+      // A page for another city reads the other guest's route and hides it.
+      if (showsIt) showTabPlan(localStorage, sessionStorage, { [ROUTE]: saved });
+      const freshPage = otherTab({ ...sessionStorage });
+      keepTabPlanForSignIn(localStorage, freshPage);
+      noteTabSignIn(freshPage, token("user-a"));
+      bindDeviceAccountOwner("user-a", localStorage, freshPage);
+      expect(localStorage.getItem(ROUTE)).toBe(saved === "guest route" ? "guest route" : null);
+    },
+  );
 
   it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
     const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });

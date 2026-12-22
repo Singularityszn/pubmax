@@ -1,4 +1,4 @@
-import { selectedComparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
+import { pintReadFromRows, selectedComparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { DRINK_MEASURE_LABEL, statedDrinkMeasure } from "@/lib/drinkMeasure";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
@@ -29,7 +29,7 @@ export function venuePriceEvidence(
   if (!selected || selected.cheapestPrice !== priceGbp) return empty;
 
   const contributor = allowVenueContributor && venue.latestContributorPrice != null;
-  const row = !contributor && !venue.sourcedPrice
+  const row = !contributor && !venue.sourcedPrice && pintReadFromRows(venue)
     ? venue.prices?.find((price) => price.price_gbp === priceGbp)
     : undefined;
   const named = row ? namedLegacyPintPriceSource(row) : null;

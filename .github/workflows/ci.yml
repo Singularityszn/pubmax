@@ -945,7 +945,8 @@ jobs:
     # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
     # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The weekly and manual runs read every commit of every ref, so they get more time.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
     # Git aborts an HTTP transfer that stays below 1000 bytes a second for 180
     # seconds, so a stalled fetch fails the step instead of the job limit.
     # GitHub can send nothing for over a minute while it packs a long history.
@@ -1081,8 +1082,8 @@ jobs:
       # --redact keeps a found value out of the job log. The allowlists and
       # their reasons are in .gitleaks.toml. A pull request, a merge group and
       # a push scan only their new commits (base..head): every older commit on
-      # main was scanned when it arrived, and reading all of history took
-      # about four minutes of each run. The step fetches the two ends at a
+      # main was scanned when it arrived, and reading all of history takes
+      # about 26 minutes. The step fetches the two ends at a
       # depth of 100. A fetch that fails gets three tries of at most 120
       # seconds each, because a connection that never opens waits 300
       # seconds before curl gives up. Both ends together still fail inside
@@ -1096,7 +1097,7 @@ jobs:
       # read every ref, so a secret on any branch is still found.
       - name: gitleaks
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-        timeout-minutes: 15
+        timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 60 || 15 }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
@@ -1141,7 +1142,7 @@ jobs:
             *)
               unshallow=()
               if [ -s "$shallow" ]; then unshallow=(--unshallow); fi
-              git -c "$auth" fetch --quiet "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+              fetch_retried "every branch and tag" 600 "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
               range=--all
               ;;
           esac

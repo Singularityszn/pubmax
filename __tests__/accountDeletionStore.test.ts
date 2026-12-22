@@ -347,6 +347,19 @@ describe("deleteOwnAccount", () => {
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
+  it("asks again when the database refused the delete, so photos do not go while the account stays", async () => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.deleteAuthUser = async (userId) => {
+      fake.authDeleted.push(userId);
+      return { error: fake.authDeleted.length < 3 ? { status: 500, message: "Database error deleting user" } : null };
+    };
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER, USER, USER]);
+    expect(logged.events).toEqual([]);
+  });
+
   it("returns unavailable when the auth client throws", async () => {
     const fake = fakeDeps();
     seedPhotos(fake);
