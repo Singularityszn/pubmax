@@ -84,6 +84,7 @@ import {
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import "./nightCrawl.css";
 
 const TFL_JOURNEY_PLANNER = "https://tfl.gov.uk/plan-a-journey/";
@@ -449,6 +450,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   /** From the copy, a tap is done only once the server has it. */
   const waitsForSignal = (position: number) => Boolean(copy && optimistic[position] && !visitedPositions.includes(position));
   const stops = plan.stops;
+  usePlanScheduledEnd(plan.plan.startTime);
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
   const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId), planId)} />;
   const stack = useMemo(

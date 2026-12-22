@@ -132,6 +132,7 @@ import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const SWIPE_DISMISS_PX = 72;
@@ -707,6 +708,7 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  usePlanScheduledEnd(plan?.plan.startTime);
   const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
   const currentClosure = currentStop ? closures.get(currentStop.position) : null;
   const nextClosure = nextStop ? closures.get(nextStop.position) : null;
