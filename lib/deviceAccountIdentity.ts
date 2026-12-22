@@ -41,8 +41,8 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave } from "@/lib/planOwnerHold";
+import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -345,7 +345,7 @@ export function bindDeviceAccountOwner(
     restoreGuestPlanAfterSignIn(linkPlan && { ...linkPlan, local: {} }, local, session, userId);
     // The copy of the list still names no owner.
     if (linkPlan) claimPubImportReview(session, userId);
-    giveBackOwnerPlan(local, session, userId, current !== null || Object.keys(linkPlan?.session ?? {}).length > 0, tabOwner === userId, current?.local ?? linkPlan?.local);
+    giveBackOwnerPlan(local, session, userId, current !== null || Object.keys(linkPlan?.session ?? {}).length > 0, tabOwner === userId, current?.local ?? linkPlan?.local, shownDeviceHalf(session));
     const wasGuest = current?.owner === null;
     // A pending Save must never send another Plan than the one this tab showed.
     const action = !wasGuest || putBackDeviceHalf(local, current.local) ? current?.action : undefined;
@@ -466,7 +466,13 @@ export function deviceAccountOwner(local: WritableStorage | null): string | null
 
 /** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
 export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: WritableStorage | null): void {
-  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null);
+  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null, readKey(local, ACCOUNT_CHANGE_KEY));
+}
+
+/** Another tab exchanged the owner's Plan and the one in front. */
+export function settleOwnerPlanSave(local: WritableStorage | null, session: WritableStorage | null): void {
+  const owner = deviceAccountOwner(local);
+  settleLateSave(local, session, owner !== null && readKey(session, TAB_ACCOUNT_OWNER_KEY) === owner);
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */

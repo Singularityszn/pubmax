@@ -32,6 +32,7 @@ const PlanCrawlRouteMapCanvas = dynamic(
 );
 
 type RouteSource = "ors" | "straight";
+const NOTHING_SEALED: readonly string[] = [];
 
 async function fetchStopCoords(
   stops: PlanCrawlRouteStop[],
@@ -125,6 +126,7 @@ export default function PlanRouteMiniMap({
   variant = "card",
   drawKey,
   onLegs,
+  sealedVenueIds = NOTHING_SEALED,
 }: {
   stops: PlanCrawlRouteStop[];
   mapHref?: Route | null;
@@ -134,6 +136,8 @@ export default function PlanRouteMiniMap({
   drawKey?: string;
   /** The measured walk between stops, once the walking route answers. */
   onLegs?: (venueIds: readonly string[], legs: readonly WalkLegDistance[]) => void;
+  /** Stops still in their mystery envelope. The map keeps their number and never their name. */
+  sealedVenueIds?: readonly string[];
 }) {
   const attributionSlotRef = useRef<HTMLDivElement | null>(null);
   const onLegsRef = useRef(onLegs);
@@ -234,10 +238,13 @@ export default function PlanRouteMiniMap({
   const activeResolved = noWebGl ? null : resolvedKey === stopsKey ? resolved : localRoute;
   const activeDrawn = drawnKey === stopsKey ? drawn : localLine;
 
+  const sealedKey = sealedVenueIds.join(",");
   const geo = useMemo(() => {
     if (!activeResolved || !activeDrawn) return null;
-    return planCrawlRouteGeoJSON(activeResolved, activeDrawn.line, activeDrawn.source);
-  }, [activeResolved, activeDrawn]);
+    const sealed = sealedKey.split(",");
+    const names = activeResolved.names.map((name, index) => sealed.includes(activeResolved.venueIds[index]!) ? "" : name);
+    return planCrawlRouteGeoJSON({ ...activeResolved, names }, activeDrawn.line, activeDrawn.source);
+  }, [activeResolved, activeDrawn, sealedKey]);
 
   if (!activeResolved || !activeDrawn || !geo) {
     // The map holds its height while the stops are located, so the content
@@ -263,9 +270,10 @@ export default function PlanRouteMiniMap({
   const title = activeResolved.areaDescription
     ? `Route map: ${count} stops ${activeResolved.areaDescription}`
     : `Route map: ${count} stops`;
+  const spokenStops = geo.routeStops.features.map((stop, index) => stop.properties?.name || `stop ${index + 1}`).join(", ");
   const description = activeDrawn.source === "straight"
-    ? `Approximate stop order between ${activeResolved.names.join(", ")}.`
-    : `Walking route between ${activeResolved.names.join(", ")}.`;
+    ? `Approximate stop order between ${spokenStops}.`
+    : `Walking route between ${spokenStops}.`;
 
   const labelledBy = activeDrawn.source === "straight"
     ? `${titleId} ${accuracyId} ${descId}`

@@ -229,7 +229,6 @@ export function mapVenueListPintFigure(
   if (!isPubVenueKind(venue.kind)) return price;
   if (price !== null || hasPintPriceCap(maxPrice)) return price;
   if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);
-  if (signal?.pintTrust && signal.pintTrust !== "none") return null;
   return lane?.lane === "estimate" ? priceStandingFor({ estimate: lane.estimate }).priceGbp : null;
 }
 
