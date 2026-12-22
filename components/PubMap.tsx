@@ -1539,21 +1539,21 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
   // Only a confirmed PlanningIntent write may hand the pub to Plan.
   const acceptStop1 = useCallback(() => {
-    const venue = selectedVenue;
-    if (!venue) return;
+    if (!selectedVenue) return false;
     const result = acceptMapVenue({
       cityId,
-      acceptedVenueId: venue.id,
+      acceptedVenueId: selectedVenue.id,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
       setAcceptanceError(VENUE_ACCEPTANCE_STORAGE_ERROR);
-      return;
+      return false;
     }
     setAcceptanceError(null);
     trackEvent("venue_accepted", result.telemetry);
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
     if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
+    return true;
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
