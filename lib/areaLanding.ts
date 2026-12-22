@@ -8,6 +8,7 @@
 // area below the floor has no page.
 
 import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
+import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { comparePriceRows } from "@/lib/drinkBrandLanding";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
@@ -44,9 +45,28 @@ function cheapestPintRow(venue: Venue): VenuePrice | null {
   return priced.sort(comparePriceRows)[0] ?? null;
 }
 
+// The listed pint that the landing seam gave this pub, as its pub page prints it.
+function bundlePintCandidate(venue: Venue): PricedLandingCandidate | null {
+  const [, url, observedAt] = venue.fairPint ?? [];
+  const priceGbp = comparableVenuePint(venue, null, false);
+  if (priceGbp === null || typeof url !== "string") return null;
+  return {
+    venueId: venue.id,
+    venueName: venue.name,
+    borough: venue.primaryBorough,
+    pintName: venue.cheapestPint,
+    priceGbp,
+    publisher: venue.priceSource ? { label: venue.priceSource, url } : null,
+    observedAt: typeof observedAt === "string" ? observedAt : null,
+    latitude: venue.latitude,
+    longitude: venue.longitude,
+  };
+}
+
 /** One pub's candidate row for the area page: its own cheapest listed pint. */
 export function areaCandidateForVenue(venue: Venue): PricedLandingCandidate | null {
   if (!isPublicRankablePub(venue)) return null;
+  if (venue.bundlePint) return bundlePintCandidate(venue);
   const row = cheapestPintRow(venue);
   if (!row || typeof row.price_gbp !== "number") return null;
   return {

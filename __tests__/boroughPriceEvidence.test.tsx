@@ -200,16 +200,19 @@ describe("borough price evidence", () => {
     expect(listBoroughs(dataset.venues)[0]?.cheapestGbp).toBe(3.5);
   });
 
-  it("preserves the first index tie, alphabetical chapter ties and non-public exclusion", () => {
+  it("breaks index and chapter ties on the same name, and excludes non-public bars", () => {
     dataset.venues = groupVenuePrices([
       price(),
       price({ pub_name: "Alpha Arms", address: "2 Test Street" }),
+      price({ pub_name: "Alpha Arms", address: "4 Test Street" }),
       price({ pub_name: "UCL Students' Union", address: "3 Test Street", price_gbp: 2.5 }),
     ]);
     const summary = listBoroughs(dataset.venues)[0]!;
+    const listed = pubsInBorough(dataset.venues, "westminster");
     expect(summary.cheapestGbp).toBe(3.5);
-    expect(summary.cheapestPint?.venueName).toBe("The Selected Arms");
-    expect(pubsInBorough(dataset.venues, "westminster").map((pub) => pub.name)).toEqual(["Alpha Arms", "The Selected Arms", "UCL Students' Union"]);
+    expect(summary.cheapestPint?.venueId).toBe(listed[0]!.id);
+    expect(listBoroughs([...dataset.venues].reverse())[0]!.cheapestPint?.venueId).toBe(listed[0]!.id);
+    expect(listed.map((pub) => pub.name)).toEqual(["Alpha Arms", "Alpha Arms", "The Selected Arms", "UCL Students' Union"]);
   });
 
   it("gives the real Bbar bottle no pint price and no pint band", async () => {
