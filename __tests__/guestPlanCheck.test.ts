@@ -242,6 +242,20 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
   });
 
+  it.each([["stays", "guest route"], ["is not what another guest saved", "another guest's route"]])(
+    "%s when the guest changed the Plan and signs in from a page that loaded fresh", (_, saved) => {
+      sessionStorage.clear();
+      sessionStorage.setItem(PLAN, JSON.stringify({ draft: { stops: [{ venueId: "a pub" }] } }));
+      save(sessionStorage, "guest route");
+      if (saved !== "guest route") save(otherTab(), saved);
+      const freshPage = otherTab({ ...sessionStorage });
+      keepTabPlanForSignIn(localStorage, freshPage);
+      noteTabSignIn(freshPage, token("user-a"));
+      bindDeviceAccountOwner("user-a", localStorage, freshPage);
+      expect(localStorage.getItem(ROUTE)).toBe(saved === "guest route" ? "guest route" : null);
+    },
+  );
+
   it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
     const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });
     save(sessionStorage, route);
