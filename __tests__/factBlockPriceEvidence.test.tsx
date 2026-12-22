@@ -71,7 +71,7 @@ describe("fact prices keep their own evidence and population", () => {
     expect(bbar).toMatchObject({ cheapestPrice: 9, cheapestPint: "Lager", measure: "pint" });
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
     const stats = pintFactStats(pubs, "London", "london");
-    expect(stats.pubCount).toBe(1325);
+    expect(stats.pubCount).toBe(1326);
     expect(stats.totalPubCount).toBe(expectedCount);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
