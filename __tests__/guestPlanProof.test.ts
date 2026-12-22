@@ -355,9 +355,9 @@ describe("a guest's Plan in this tab", () => {
     const ASKED = "pubmax:ask-plan-draft:v1";
     const HELD = "pubmax:pub-import-review:v1";
     /** The owner's Plan is on the device and in their tab when the page finds that nobody is signed in. */
-    function visitorPlans(state: "ended" | "unavailable" | "unavailable, then ended" = "ended") {
-      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
-      const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [REQUEST]: "A request", [ASKED]: "A asked Pal" });
+    function visitorPlans(state: "ended" | "unavailable" | "unavailable, then ended" = "ended", ownPlan = true) {
+      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", ...(ownPlan && { [ROUTE]: "A route" }) });
+      const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", ...(ownPlan && { [REQUEST]: "A request" }), [ASKED]: "A asked Pal" });
       session.setItem(HELD, JSON.stringify({ at: Date.now(), owner: "user-a", review: { importId: "A list", items: [] } }));
       if (state !== "ended") markGuestTab(local, session);
       setAsideDeviceOwnerPlan(local, session, state === "ended");
@@ -371,6 +371,14 @@ describe("a guest's Plan in this tab", () => {
       tab.setItem(REQUEST, "visitor request");
       tab.setItem(PRICE, "9.99");
       showTabPlan(local, tab, { [ROUTE]: "visitor route" });
+    }
+    /** Refuses a value with no room, and takes back one that was there, as `commit` does to undo its writes. */
+    function fullStorage(store: ReturnType<typeof sweepableStorage>) {
+      const had = new Set(Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!)));
+      return { ...store, get length() { return store.length; }, setItem: (key: string, value: string) => {
+        if (!had.has(value)) throw new DOMException("full", "QuotaExceededError");
+        store.setItem(key, value);
+      } };
     }
     const inTab = (local: ReturnType<typeof sweepableStorage>, tab: ReturnType<typeof sweepableStorage>) => [local.getItem(ROUTE), tab.getItem(REQUEST), tab.getItem(PRICE)];
 
@@ -396,6 +404,43 @@ describe("a guest's Plan in this tab", () => {
       expect([session.getItem(REQUEST), session.getItem(PRICE)]).toEqual([null, null]);
       bindDeviceAccountOwner("user-a", local, session);
       expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+    });
+
+    it.each([
+      ["the owner signed in, out and in again in another tab", (local: ReturnType<typeof sweepableStorage>) => {
+        const tab = sweepableStorage();
+        bindDeviceAccountOwner("user-a", local, tab);
+        releaseDeviceAccountOwner(local, tab);
+        bindDeviceAccountOwner("user-a", local, tab);
+      }],
+      ["the browser lost the device's records", (local: ReturnType<typeof sweepableStorage>) => {
+        for (const key of Array.from({ length: local.length }, (_, index) => local.key(index)!)) local.removeItem(key);
+        bindDeviceAccountOwner("user-a", local, sweepableStorage());
+      }],
+      ["the owner's session ended a second time in another tab", (local: ReturnType<typeof sweepableStorage>) => {
+        const tab = sweepableStorage();
+        bindDeviceAccountOwner("user-a", local, tab);
+        setAsideDeviceOwnerPlan(local, tab, true);
+        markGuestTab(local, tab, true);
+        visitorTypes(local, tab);
+        bindDeviceAccountOwner("user-a", local, tab);
+      }],
+    ])("never comes back in a tab that slept while %s", (_, meanwhile) => {
+      for (const atLoad of [true, false]) for (const ownPlan of [true, false]) {
+        const { local, session } = visitorPlans("ended", ownPlan);
+        meanwhile(local);
+        if (atLoad) dropPlanOfDepartedGuest(local, session, false, "user-a");
+        bindDeviceAccountOwner("user-a", local, session);
+        const stored = JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))));
+        expect(stored).not.toContain("visitor");
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")]).toEqual(["1", null]);
+        // What the owner types here now is theirs, also when the next departure cannot set it aside.
+        session.setItem(REQUEST, "A new request");
+        setAsideDeviceOwnerPlan(fullStorage(local), session, true);
+        markGuestTab(local, session, true);
+        bindDeviceAccountOwner("user-a", local, session);
+        expect(session.getItem(REQUEST)).toBe("A new request");
+      }
     });
 
     it("can be the owner's own when the session check only failed, so it stays", () => {
@@ -427,15 +472,20 @@ describe("a guest's Plan in this tab", () => {
       expect(ownerPlansToChoose(local as unknown as Storage, tab as unknown as Storage, "user-a")).toBeNull();
     });
 
-    it("never takes the owner's own request with it when a full browser could not set that aside", () => {
-      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
-      const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [REQUEST]: "A request" });
-      const full = { ...local, get length() { return local.length; }, setItem: () => { throw new DOMException("full", "QuotaExceededError"); } };
-      setAsideDeviceOwnerPlan(full, session, true);
-      markGuestTab(local, session, true);
-      session.setItem(PRICE, "9.99");
-      bindDeviceAccountOwner("user-a", local, session);
-      expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+    it.each([
+      ["the device is full", true, false], ["the tab is full", false, true], ["both are full", true, true],
+    ])("never takes the owner's own request with it when %s and that could not be set aside", (_, deviceFull, tabFull) => {
+      for (const departures of [1, 2]) {
+        const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
+        const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [REQUEST]: "A request" });
+        // An earlier departure that worked says nothing about this one.
+        if (departures === 2) { setAsideDeviceOwnerPlan(local, session, true); bindDeviceAccountOwner("user-a", local, session); }
+        setAsideDeviceOwnerPlan(deviceFull ? fullStorage(local) : local, tabFull ? fullStorage(session) : session, true);
+        markGuestTab(local, session, true);
+        session.setItem(PRICE, "9.99");
+        bindDeviceAccountOwner("user-a", local, session);
+        expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+      }
     });
   });
 
