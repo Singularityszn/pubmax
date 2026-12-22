@@ -22,7 +22,7 @@ import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
 import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
-import { loadHistoricPubs } from "@/lib/historic";
+import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
   DRINK_BRAND_LANDING_CATALOG,
@@ -114,7 +114,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
   const venues = groupVenuePrices(rows).filter((venue) => !closed.has(venue.id));
   const cities = listEnabledCities().filter((c) => c.id !== "london").length;
   const boroughs = listBoroughs(venues).length;
-  const historic = (await loadHistoricPubs()).length;
+  const historic = (await loadHistoricPubs()).filter(hasOwnHistory).length;
   // One URL per dated Pint Index edition actually published. A frozen month is
   // a real citation whatever the live month holds.
   const editions = (await loadPintIndexArchive()).length;
