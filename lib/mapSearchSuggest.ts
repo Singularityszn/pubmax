@@ -64,7 +64,8 @@ const SUGGEST_PLACE_LIMIT = 6;
 export const UK_PLACE_SEARCH_GROUP_LABEL = "UK places";
 
 /**
- * When a typed query matches venues, those rows lead the panel. An area that
+ * When a typed query matches venues, those rows lead the panel, unless the query
+ * is exactly an area's name. An area that only
  * shares a stem ("Blackfriars") must not sit above the pub ("The Blackfriar").
  */
 export function mapSearchVenuesLeadAreas(input: {
@@ -76,11 +77,11 @@ export function mapSearchVenuesLeadAreas(input: {
   /** The name of the venue row that would lead. */
   topVenueName?: string;
 }): boolean {
-  // "Clapham" means the place, not The Clapham North. Enter takes the top row,
-  // so the area leads unless a venue carries that exact name too.
-  if (input.exactArea && !(input.topVenueName && mapSearchNameTier([input.topVenueName], input.query) === 0)) {
-    return false;
-  }
+  // "Camden" means the place, not a bar of that name across town. Enter takes the
+  // top row, so the area leads. A typed "The" asks for the pub: "The Victoria".
+  const asksForPub = /^the\s/i.test(input.query.trim()) &&
+    mapSearchNameTier([input.topVenueName ?? ""], input.query) === 0;
+  if (input.exactArea && !asksForPub) return false;
   return (
     input.query.trim().length > 0 &&
     (input.pubCount > 0 || (input.indexedVenueCount ?? 0) > 0)
