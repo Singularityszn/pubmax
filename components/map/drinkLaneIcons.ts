@@ -5,6 +5,7 @@ import {
   Coffee,
   CupSoda,
   GlassWater,
+  Leaf,
   Martini,
   Snowflake,
   TreePalm,
@@ -14,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { DrinkCategory } from "@/lib/drinks";
+import type { MapDrinkPick } from "@/lib/drinkLanes";
 
 /**
  * The tap handle each drink lane wears in the desktop drink picker
@@ -23,13 +24,14 @@ import type { DrinkCategory } from "@/lib/drinks";
  * lime for gin, a palm for rum, ice for vodka. The handle's NAME is always the
  * lane's own label, so an icon is a hint and never the only word.
  */
-const DRINK_LANE_ICONS: Record<DrinkCategory, LucideIcon> = {
+const DRINK_LANE_ICONS: Record<MapDrinkPick, LucideIcon> = {
   beer: Beer,
   wine: Wine,
   cocktail: Martini,
   "alcohol-free": BeerOff,
   "soft-drink": CupSoda,
   coffee: Coffee,
+  tea: Leaf,
   whisky: Wheat,
   gin: Citrus,
   rum: TreePalm,
@@ -38,6 +40,6 @@ const DRINK_LANE_ICONS: Record<DrinkCategory, LucideIcon> = {
   other: GlassWater,
 };
 
-export function drinkLaneIcon(category: DrinkCategory): LucideIcon {
+export function drinkLaneIcon(category: MapDrinkPick): LucideIcon {
   return DRINK_LANE_ICONS[category];
 }

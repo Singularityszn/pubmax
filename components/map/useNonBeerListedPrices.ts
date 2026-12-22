@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer } from "react";
-import { drinkSubtypeFromText, drinkSubtypeMembers, parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
+import { drinkSubtypeFromText, drinkSubtypeMembers, parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { isHttpUrl } from "@/lib/httpUrl.mjs";
 import type { DrinkCategory } from "@/lib/drinks";
 import { nonBeerPourLane, type ListedPourObservation, type NonBeerLane } from "@/lib/landingNonBeerEligibility";
@@ -36,6 +36,9 @@ function parseIndex(value: unknown): MapListedIndex | null {
       if (Array.isArray(rows)) result.softDrinks[id] = rows.filter(isObservation);
     }
   }
+  if ("tea" in prices && prices.tea && typeof prices.tea === "object") {
+    result.tea = Object.fromEntries(Object.entries(prices.tea).filter(([, row]) => isObservation(row)));
+  }
   return result;
 }
 
@@ -51,7 +54,7 @@ export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: s
     if (!active || loaded) return;
     const controller = new AbortController();
     dispatch({ type: "start" });
-    fetch("/data/london-nonbeer-listed.json?v=2&soft=1", { signal: controller.signal })
+    fetch("/data/london-nonbeer-listed.json?v=2&soft=1&tea=1", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((raw) => {
         const parsed = parseIndex(raw);
@@ -66,6 +69,7 @@ export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: s
     if (!active || read.phase !== "ready") return EMPTY_MAP;
     if (lane) return new Map(Object.entries(read.index[lane]));
     if (!subtype) return EMPTY_MAP;
+    if (subtype.id === TEA_SUBTYPE_ID) return new Map(Object.entries(read.index.tea ?? {}));
     const members = new Set(drinkSubtypeMembers(subtype).map((member) => member.id));
     const matches = new Map<string, ListedPourObservation>();
     for (const [id, rows] of Object.entries(read.index.softDrinks ?? {})) {
@@ -79,5 +83,5 @@ export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: s
     }
     return matches;
   }, [active, read, lane, subtype]);
-  return { prices, status: active ? read.phase : "idle", retry, subtypeOnly: !!active && !!subtype } as const;
+  return { prices, status: active ? read.phase : "idle", retry, subtypeOnly: !!subtype } as const;
 }

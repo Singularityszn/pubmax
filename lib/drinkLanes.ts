@@ -10,6 +10,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
+import { TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
@@ -116,6 +117,41 @@ export function drinkLaneNoun(category: DrinkCategory): string {
     MAP_DRINK_LANES.find((lane) => lane.category === category)?.noun ??
     drinkLensPriceNoun(category)
   );
+}
+
+/**
+ * What a drink picker offers: every lane, plus tea after coffee. Tea is the
+ * soft-drink lane under the tea refinement, so it reads only tea listings and
+ * never a cola price.
+ */
+export type MapDrinkPick = DrinkCategory | "tea";
+export type MapDrinkPickOption = Omit<DrinkLane, "category"> & { pick: MapDrinkPick };
+
+const TEA_PICK: MapDrinkPickOption = { pick: "tea", label: "Tea", noun: "tea", isDefault: false };
+
+export const MAP_DRINK_PICKS: readonly MapDrinkPickOption[] = MAP_DRINK_LANES.flatMap(({ category, ...lane }) =>
+  category === "coffee" ? [{ ...lane, pick: category }, TEA_PICK] : [{ ...lane, pick: category }]);
+
+export function activeMapDrinkPick(filters: Pick<Filters, "drinkCategory" | "drinkSubtype">): MapDrinkPick {
+  const lane = activeDrinkLane(filters.drinkCategory);
+  return lane === "soft-drink" && filters.drinkSubtype === TEA_SUBTYPE_ID ? "tea" : lane;
+}
+
+/** The lane a pick writes. Tea is the soft-drink lane. */
+export function mapDrinkPickLane(pick: MapDrinkPick): DrinkCategory {
+  return pick === "tea" ? "soft-drink" : pick;
+}
+
+export function mapDrinkPickOption(pick: MapDrinkPick): MapDrinkPickOption {
+  return MAP_DRINK_PICKS.find((option) => option.pick === pick) ?? TEA_PICK;
+}
+
+/** One write for a pick. Leaving tea for plain soft drinks drops the refinement. */
+export function applyMapDrinkPick(filters: Filters, pick: MapDrinkPick): Filters {
+  const current = activeMapDrinkPick(filters);
+  if (current === pick) return filters;
+  const next = applyDrinkLane(filters, mapDrinkPickLane(pick), { clearRefinements: current === "tea" || pick === "tea" });
+  return pick === "tea" ? { ...next, drinkSubtype: TEA_SUBTYPE_ID } : next;
 }
 
 /**

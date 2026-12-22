@@ -6,6 +6,7 @@ import { readCanonicalSaved } from "@/lib/savedPubs";
 import { clearMapLogIntentSearch, hasMapLogIntent, mapLogIntentPrice } from "@/lib/mapLogIntent";
 import { drinkLensPriceNoun, NO_ALCOHOL_LENS_PRICE_NOUN, type MapExperienceLens as MapExperienceLensValue } from "@/lib/mapExperienceLens";
 import { type DrinkCategory } from "@/lib/drinks";
+import { activeMapDrinkPick } from "@/lib/drinkLanes";
 import { type MapSurfaceState } from "@/components/map/pubmap/useMapSurfaceNavigation";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
@@ -167,7 +168,9 @@ export const LOCATION_FIRST_ZOOM = 15;
 export function activeLensNounFor(
   mapDrinkLensCategory: DrinkCategory | null,
   experienceLens: MapExperienceLensValue,
+  drinkSubtype = "",
 ): string | null {
+  if (mapDrinkLensCategory && activeMapDrinkPick({ drinkCategory: mapDrinkLensCategory, drinkSubtype }) === "tea") return "tea";
   return mapDrinkLensCategory
     ? drinkLensPriceNoun(mapDrinkLensCategory)
     : experienceLens === "no-alcohol"

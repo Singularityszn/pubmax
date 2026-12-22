@@ -264,10 +264,9 @@ experienceLensSummary, parseMapExperienceLensParam, MAP_EXPERIENCE_LENS_URL_PARA
 import {
 spoonsValueReadForToggle
 } from "@/lib/spoonsValue";
-import { type DrinkCategory } from "@/lib/drinks";
 import {
 applyDrinkLane, drinkSelectionChanged, filtersForPintBrand, filtersForLinkedPlan,
-DEFAULT_DRINK_LANE,
+DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, mapDrinkPickOption, type MapDrinkPick,
 drinkLaneLabel,
 venueDrinkPriceView
 } from "@/lib/drinkLanes";
@@ -1082,7 +1081,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // a non-London city never sees stale gazetteer rows in its search.
   const localities = cityId === "london" ? londonLocalities : NO_LOCALITIES;
   const drinkCoverage = useMemo(() => ({
-    loadedPubIds: pubVenues.map((venue) => venue.id),
     ...mapDrinkCoverage(pubVenues, activeMapDrinkLane, drinkLensPrices, venueIndexFailed ? "degraded" : !loaded || loadedCityId !== cityId ? "loading" : drinkIndexStatus),
     ...(coffeePilotLensOn ? { coffeePilot: { count: coffeePilot.cafes.length, status: coffeePilot.status } } : {}),
   }), [pubVenues, activeMapDrinkLane, drinkLensPrices, drinkIndexStatus, venueIndexFailed, loaded, loadedCityId, cityId, coffeePilotLensOn, coffeePilot.cafes.length, coffeePilot.status]);
@@ -1192,7 +1190,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectedVenueId,
   });
   const drawnLondonRestaurants = useStableRestaurantList(filteredLondonRestaurants);
-  const activeLensLabel = activeLensLabelFor(mapDrinkLensCategory, experienceLens);
+  const activeLensLabel = activeLensLabelFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
+  const activeDrinkPick = mapDrinkPickOption(activeMapDrinkPick(filters));
   const activeBand = useMemo(
     () => cityStoryBands.find((band) => band.id === activeBandId),
     [cityStoryBands, activeBandId],
@@ -1815,9 +1814,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   // All drink-lane entry points share one write, and a lane switch clears its cap.
   const changeDrinkLane = useCallback(
-    (lane: DrinkCategory) => {
-      selectMapDrink(lane);
-      setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
+    (lane: MapDrinkPick) => {
+      selectMapDrink(mapDrinkPickLane(lane));
+      setFilters((current) => applyMapDrinkPick({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
     [changeFavoritePint, setFilters, selectMapDrink],
@@ -3632,7 +3631,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderClearDrink() {
     return activeMapDrinkLane === DEFAULT_DRINK_LANE ? null : (
       <Button type="button" variant="secondary" onClick={() => changeDrinkLane(DEFAULT_DRINK_LANE)}>
-        Clear {drinkLaneLabel(activeMapDrinkLane)} filter
+        Clear {activeDrinkPick.label} filter
       </Button>
     );
   }
@@ -3805,7 +3804,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         venueFeatures={{ filters, onChange: setViewFilters, resultCount: queryResultCount, lastOrdersFailed, venueDataFailed: venueIndexFailed }}
         onClearFilters={clearMobileFilters}
         refinementsActive={Object.values(filters).some((value) => value === true) || savedOnly || Boolean(filters.zone) || Boolean(favoritePint || filters.drinkBrand) || experienceLens !== "all" || hiddenVenueKindCount(venueKindVisibility, experienceLens) > 0}
-        drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{drinkLaneLabel(activeMapDrinkLane)}</Button></div>}
+        drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{activeDrinkPick.label}</Button></div>}
         lead={isLondon ? <MobileMapTonightLens rowCount={tonightPubListingCount(whatsOnTonight.rows)} nearReader={userLocation != null} onOpen={() => changeMapOverlay("tonight")} /> : null}
       >
         <MapLensChips lensDrink={experienceLens === "all" && !ukPlaceArrival ? activeMapDrinkLane : null} priceBand={ukPlaceArrival ? null : priceBanded.choice} />
@@ -3910,7 +3909,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearMeCount}
         drinkFiltersActive={drinkFiltersActive}
-        drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
+        drinkLaneLabel={activeDrinkPick.label} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={changeDrinkChip}
         experienceFilterLabel={
@@ -3958,7 +3957,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           <>
             {renderClearDrink()}
             <DrinkLanePicker
-              lane={activeMapDrinkLane}
+              lane={activeDrinkPick.pick}
               status={drinkIndexStatus}
               coverage={experienceLens === "all" ? drinkCoverage : undefined}
               variant="sheet" twentyBuys={experienceLens === "all"}
