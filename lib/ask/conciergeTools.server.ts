@@ -48,7 +48,7 @@ import {
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
-import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
+import { listedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { DRINK_MEASURE_LABEL, statedDrinkMeasure } from "@/lib/drinkMeasure";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { DEFAULT_DRINK_LANE, orderVenueDrinkPrices } from "@/lib/drinkLanes";
@@ -275,11 +275,12 @@ export async function toolCheapestPintNear(
   }
 
   const pricedVenues = ctx.cityId === "london" ? await getPricedVenues().catch(() => []) : [];
-  const byId = new Map([...venues, ...pricedVenues].map((venue) => [venue.id, venue]));
+  const listedById = new Map(venues.map((venue) => [venue.id, venue]));
+  const recordById = new Map(pricedVenues.map((venue) => [venue.id, venue]));
   const cards: AskCard[] = rows.map((row) => {
-    const venue = byId.get(row.id);
+    const venue = listedById.get(row.id);
     const evidence = venue?.cheapestPrice === row.cheapestPrice
-      ? selectedVenuePintEvidence(venue, ctx.now)
+      ? listedVenuePintEvidence(venue, recordById.get(row.id), ctx.now)
       : {};
     const measure = statedDrinkMeasure(evidence.measure);
     return {
