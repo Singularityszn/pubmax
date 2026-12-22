@@ -650,6 +650,7 @@
 }
 
 /* Guide links can scroll to a fragment without setting :target. */
+.pubPage__visit ~ * .pubPage__action[id],
 .pubPage__visit ~ .pubPage__section[id],
 .pubPage__visit ~ .pubPage__section h2[id],
 .pubPage__visit ~ .pubPage__drinks :is(.pubPage__pints, .pubPage__drinkGroup)[id],
