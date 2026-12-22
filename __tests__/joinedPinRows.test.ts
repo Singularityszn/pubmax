@@ -106,11 +106,13 @@ it.each([
   setVenueAliasesPathForTests(aliases, broken());
   await expect(publicPricedDropsByVenue([PUB])).rejects.toThrow("Venue ids unavailable");
   await expect(memoryPintDropStore.listVisible(PUB)).rejects.toThrow("Venue ids unavailable");
-  await expect(memoryRatingsStore.summaryFor("venue", [PUB])).rejects.toThrow("Venue ids unavailable");
+  await expect(memoryRatingsStore.rate({ kind: "venue", ref: PUB, handle: "ada", rating: 4 })).rejects.toThrow("Venue ids unavailable");
   expect(await memorySavedPubsStore.readSaved({ handle: "ada" })).toEqual({ status: "unavailable" });
   expect(await readCommunityPricesWithStatus(PUB)).toEqual({ prices: [], degraded: true });
   // The listed data does not use the joins, so it still answers.
   expect((await loadVenueAliasResolver({ joined: false })).status).toBe("ready");
+  setVenueAliasesPathForTests(aliases, joined);
+  expect((await memoryRatingsStore.summaryFor("venue", [PUB]))[PUB]).toMatchObject({ count: 0 });
 });
 
 it("shows a pub saved under both ids once, and one unsave removes both rows", async () => {

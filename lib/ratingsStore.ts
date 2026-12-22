@@ -176,6 +176,8 @@ const supabaseRatingsStore: RatingsStore = {
     const handle = normalizeHandle(input.handle);
     if (!handle) throw new Error("A rating needs a handle.");
     const { table, refColumn } = TABLES[input.kind];
+    // A vote is not stored when its answer cannot be read.
+    await storedRefsByRef(input.kind, [input.ref]);
     const row: Record<string, unknown> = {
       [refColumn]: input.ref,
       handle,
@@ -266,6 +268,7 @@ export const memoryRatingsStore: RatingsStore = {
   async rate(input) {
     const handle = normalizeHandle(input.handle);
     if (!handle) throw new Error("A rating needs a handle.");
+    await storedRefsByRef(input.kind, [input.ref]);
     const byRef = memoryVotes[input.kind];
     const votes = byRef.get(input.ref) ?? new Map<string, RatingRecord>();
     votes.set(handle, {
