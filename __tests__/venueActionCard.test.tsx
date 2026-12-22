@@ -443,7 +443,7 @@ function renderSheet(
       }),
       venueId: pub.id,
       venueName: pub.name,
-      onAcceptStop1: noop,
+      onAcceptStop1: () => false,
       onToggleStop: noop,
     }),
   });

@@ -121,6 +121,12 @@ describe("resolveTonightConditions (hermetic weather seam)", () => {
     });
   });
 
+  it("a place outside London -> no reading, never the weather of the nearest London area", async () => {
+    const loadVenues = vi.fn(async () => []);
+    expect(await resolveTonightConditions({ point: [-1.5437, 53.7965], now: NOW, snapshot: WARM_DRY, loadVenues })).toBeNull();
+    expect(loadVenues).not.toHaveBeenCalled();
+  });
+
   it("populated fixture with no location -> summary present WITHOUT a venue claim", async () => {
     // Malformed coordinates collapse to point:null (see the GET parse test
     // below); with no location there is no "near you" claim to make, but the

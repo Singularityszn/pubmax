@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import PendingLink from "@/components/nav/PendingLink";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -74,7 +74,7 @@ function Pair({ matches, quantity }: { matches: Match[]; quantity: number }) {
     <p role="status">{difference === null ? "Checking nearby listings" : difference === 0 ? "Same price at both pubs." :
       `${saving < 100 ? saving + "p" : formatPence(saving)} less at ${first.name === other.name ? cheaper.address : cheaper.name} for ${quantity} ${quantity === 1 ? "pint" : "pints"}.`}</p>
     {sample ? <Button type="button" variant="secondary" disabled>Start a vote</Button> : <Button asChild variant="secondary">
-      <Link<string> prefetch={false} href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids)}`}>Start a vote</Link>
+      <PendingLink href={`/plan?shortlist=1&comparison=${encodeURIComponent(ids)}`}>Start a vote</PendingLink>
     </Button>}
     <small>Only the two pubs go into the vote.</small>
   </div>;

@@ -169,7 +169,7 @@ function PhoneSheet({
 }: {
   initialMode: CrawlMode;
   initialBuiltIds: string[];
-  onAcceptStop1: () => void;
+  onAcceptStop1: () => boolean;
   onToggle?: (id: string) => void;
   onLog?: () => void;
   phone?: boolean;
@@ -250,7 +250,7 @@ function expandMore(): HTMLElement {
 describe("the phone sheet shows one plan door that follows state", () => {
   it("starts a crawl directly and keeps price entry in More", () => {
     const log = vi.fn();
-    const accept = vi.fn();
+    const accept = vi.fn(() => true);
     act(() => root.render(createElement(PhoneSheet, {
       initialMode: "suggest", initialBuiltIds: [], onAcceptStop1: accept, onLog: log,
     })));
@@ -258,6 +258,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
     expect(planControls()).toHaveLength(1);
     act(() => peekDoor().click());
     expect(accept).toHaveBeenCalledOnce();
+    expect(peekDoor().getAttribute("aria-busy")).toBe("true");
     expect(log).not.toHaveBeenCalled();
 
     const price = expandMore().querySelector<HTMLButtonElement>('[aria-label="Log what you paid at The Plan Door"]');
