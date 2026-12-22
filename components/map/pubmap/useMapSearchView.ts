@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { Beer } from "@/lib/beers";
 import { laneEvidenceFor } from "@/lib/cheaperNearby";
 import { useSearchedBeerPrices } from "@/components/map/pubmap/useSearchedBeerPrices";
+import { useWholeCityPrices, type WholeCityPrices } from "@/components/map/pubmap/useWholeCityPrices";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { mapSearchAnswer, readMapSearchView, searchAnswerMode, type SearchPriceResult } from "@/lib/mapSearchView";
 import type { CityId } from "@/lib/cities";
@@ -17,7 +18,7 @@ type Signals = ReadonlyMap<string, { latestContributorPrice: number | null; late
  * What a search shows on the map: the pins it answers with (the rest dim) and,
  * for a drink or price question, the cheapest pubs with their dated figures.
  */
-export function useMapSearchView({ cityId, query, matches, queryVenues, lensPrices, favoriteBeer, signals, zoneIndex }: {
+export function useMapSearchView({ cityId, query, matches, queryVenues, lensPrices, favoriteBeer, signals, zoneIndex, wholeCity }: {
   cityId: CityId;
   query: string;
   /** The pubs the query's name text and the other filters keep. */
@@ -29,6 +30,7 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   favoriteBeer: Beer | undefined;
   signals: Signals;
   zoneIndex: ZonePintIndex | null;
+  wholeCity: WholeCityPrices;
 }) {
   const view = useMemo(() => readMapSearchView(query), [query]);
   const searchedBeer = lensPrices ? null : view.beer;
@@ -39,7 +41,8 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   // "stout" is not the reader's favourite, so its list keeps the plain heading.
   const beerLabel = view.drink && !searchedBeer ? undefined : pricedBeer?.label;
   const listed = useSearchedBeerPrices(cityId === "london" ? (searchedBeer?.id ?? null) : null);
-  const pricesLoading = listed.status === "loading";
+  const readingCity = useWholeCityPrices(cityId, view, lensPrices ? { ...wholeCity, ready: false } : wholeCity);
+  const pricesLoading = listed.status === "loading" || readingCity;
   const { matches: answered, matchIds, priceRows } = useMemo(
     () => {
       if (pricesLoading) return { ...mapSearchAnswer(matches, "none", () => null), priceRows: NO_ROWS };
