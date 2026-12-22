@@ -184,6 +184,18 @@ export function planCapabilityOnItsWay(planId: string): boolean {
   return !volatile.has(planId) && (restoration.has(planId) || !restoredWithout.has(planId));
 }
 
+// The viewer each Plan last had the server's own "no seat" answer for.
+const seatless = new Map<string, AbortSignal>();
+
+/**
+ * Has the server said this viewer holds no seat? A check that is still running,
+ * was refused or failed is not that answer, and neither is one given to an
+ * account that has since left.
+ */
+export function planHasNoSeat(planId: string): boolean {
+  return seatless.get(planId)?.aborted === false;
+}
+
 export function planCapabilityEvent(planId: string): string {
   return `pubmax-plan-member-change:${planId}`;
 }
@@ -210,6 +222,7 @@ export function writePlanCapability(planId: string, capability: VolatileCapabili
   watchAccountBoundary();
   if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.set(planId, capability);
+  seatless.delete(planId);
   restoredWithout.delete(planId);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
@@ -220,6 +233,7 @@ export function writePlanCapability(planId: string, capability: VolatileCapabili
 export function clearPlanCapability(planId: string): void {
   if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.delete(planId);
+  seatless.delete(planId);
   legacyRecovery.delete(planId);
   restorationAbort.get(planId)?.abort();
   restorationAbort.delete(planId);
@@ -291,9 +305,10 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown; code?: unknown } | null;
       if (signal.aborted) throw new PlanSessionUnavailableError();
       if (step === "cookie") inactiveCookie = response.status === 200 && body?.active === false;
-      if (step === "recovery" && reason === "invite-open" && inactiveCookie
+      if (step === "recovery" && inactiveCookie
         && response.status === 404 && body?.code === "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND") {
-        inviteMiss = { planId, account: viewer, at: Date.now() };
+        seatless.set(planId, viewer);
+        if (reason === "invite-open") inviteMiss = { planId, account: viewer, at: Date.now() };
       }
       if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return null;
       const capability: VolatileCapability = {
@@ -332,6 +347,7 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
     }
     const state = readProviderAuthState("supabase");
     if (viewer.aborted) throw new PlanSessionUnavailableError();
+    if (state === "signed-out" && inactiveCookie) seatless.set(planId, viewer);
     if (state === "signed-out" || state === "unavailable") return null;
     const recoveryResponse = await fetchSignedInPlanSession(
       `/api/plans/${planId}/session`,

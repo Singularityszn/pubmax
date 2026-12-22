@@ -5,7 +5,7 @@ const signedInActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", async original => ({ ...await original<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => null) }));
 
-import { clearPlanCapability, fetchPlanSeat, parsePlanCapabilitySnapshot, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
+import { clearPlanCapability, fetchPlanSeat, parsePlanCapabilitySnapshot, planHasNoSeat, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
@@ -263,6 +263,28 @@ describe("plan session capabilities", () => {
       }
     },
   );
+
+  it.each([
+    ["the account has no membership", 200, { status: 404, code: "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND" }, true],
+    ["the account never became ready", 200, null, false],
+    ["the account check was refused", 200, { status: 401, code: "AUTH_REQUIRED" }, false],
+    ["the account check was rate limited", 200, { status: 429, code: "RATE_LIMITED" }, false],
+    ["the cookie check was rate limited", 429, null, false],
+  ] as const)("only calls a viewer seatless on the server's own answer: %s", async (name, cookieStatus, recovery, seatless) => {
+    const id = `seatless-${name}`;
+    legacyWindow(id, "");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ active: false }, { status: cookieStatus }));
+    signedInActionFetch.mockResolvedValue(recovery && Response.json({ code: recovery.code }, { status: recovery.status }));
+    setProviderIdentity("supabase", "first");
+    try {
+      await expect(restorePlanCapability(id)).resolves.toBeNull();
+      expect(planHasNoSeat(id)).toBe(seatless);
+      setProviderIdentity("supabase", "second");
+      expect(planHasNoSeat(id)).toBe(false);
+    } finally {
+      setProviderIdentity("supabase", null);
+    }
+  });
 
   it("does not spend account recovery budget for a signed-out visitor", async () => {
     const id = "45655555-5555-4666-8777-888888888888";

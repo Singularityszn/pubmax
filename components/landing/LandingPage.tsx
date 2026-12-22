@@ -3,7 +3,7 @@
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
@@ -21,12 +21,15 @@ import { socialSurfaceName } from "@/lib/socialLaunch";
 import LandingFaq from "./LandingFaq";
 import LandingHero from "./LandingHero";
 import "./landing.css";
+import "./landingMapArt.css";
 
 export default function LandingPage({
   pourLanes,
+  mapArt,
   socialFriendsLaunchEnabled = true,
 }: {
   pourLanes?: readonly PourLane[];
+  mapArt?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -62,7 +65,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero pourLanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+        <LandingHero pourLanes={pourLanes} mapArt={mapArt} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         <LandingFaq />
       </main>
 
@@ -118,9 +121,6 @@ export default function LandingPage({
             <a href={HELLO_MAILTO}>Contact</a>
           </nav>
           <p className="lpFooterCredit">© 2026 PUBMAXX / Karan Manoharan</p>
-          <p className="lpFooterLegal">
-            <span aria-hidden="true">🍻</span> In beta. Open to everyone by year-end.
-          </p>
           <p className="lpFooterLegal">
             PUBMAXX is for over-18s. Know your limits, and know the facts at{" "}
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">

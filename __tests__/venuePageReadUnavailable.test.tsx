@@ -48,7 +48,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 const ledgerPath = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
-  return { ...actual, usePathname: () => ledgerPath.value };
+  return { ...actual, usePathname: () => ledgerPath.value, useRouter: () => ({ push: vi.fn() }) };
 });
 // The board page asks for a request before it reads; a test render has none.
 vi.mock("next/server", async (importOriginal) => ({

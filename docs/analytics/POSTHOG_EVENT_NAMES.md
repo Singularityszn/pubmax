@@ -6,6 +6,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 
 | Event | Properties |
 | --- | --- |
+| `sign_in_ask_shown` | `signInAsk`, with allowed values owned by [`lib/signInAsk.ts`](../../lib/signInAsk.ts) |
 | `sign_in_initiated` | `provider` (`google`, `apple`, `microsoft`, `email`, `email_resume`, `handle_password`, `phone`) |
 | `user_signed_up` | _(none)_ |
 | `user_signed_in` | _(none)_ |

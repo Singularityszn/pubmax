@@ -6,7 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useAskedPubName } from "@/components/auth/LoginPageFraming";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
+import SignInAskShown from "@/components/auth/SignInAskShown";
 import SignInScene from "@/components/auth/SignInScene";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import { safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
@@ -26,6 +28,8 @@ import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProvider
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { HANDLE_CLAIM_NEXT, safeAuthNext } from "@/lib/authRedirect";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
+import { cancelPubVisit, safePubVisitReturnTo } from "@/lib/pubVisitReturn";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { signInReason } from "@/lib/signInReason";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -65,15 +69,20 @@ function SignInSheetDialog() {
     signInWithEmail,
     cancelAuthAttempt,
   } = useAuth();
-  const reason = signInReason(from);
+  const reason = signInReason(from, useAskedPubName(from));
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [useEmail, setUseEmail] = useState(false);
   const operationRef = useRef<symbol | null>(null);
-  const emailedDrop = useRef<string | null>(null);
-  const close = useCallback(() => router.back(), [router]);
+  const linkSent = useRef(false);
+  const emailedReturn = useRef<string | null>(null);
+  const close = useCallback(() => {
+    // An emailed link still finishes the save after the sheet closes. Without one, Not now drops it.
+    if (!linkSent.current) cancelPubVisit(safeLocalStorage(), from);
+    router.back();
+  }, [from, router]);
 
   // The full page owns a session that was live on arrival and a second
   // account. A sign-in that lands while the sheet is open goes back to `from`.
@@ -84,8 +93,8 @@ function SignInSheetDialog() {
   useEffect(() => {
     if (fullPage) window.location.replace(window.location.href);
     // A web email link can finish in a new tab. Only that tab should redeem
-    // the one-use draft when the session reaches both tabs.
-    else if (signedIn && from && emailedDrop.current === from) router.back();
+    // the one-use draft or save when the session reaches both tabs.
+    else if (signedIn && from && emailedReturn.current === from) router.back();
     else if (signedIn) router.replace<string>(safeAuthNext(from, window.location.origin) as Route);
   }, [from, fullPage, router, signedIn]);
 
@@ -124,9 +133,10 @@ function SignInSheetDialog() {
     }
     const result = await signInWithEmail(email, destination);
     const drop = safePintDropDoorReturnTo(from);
-    if (result.status === "sent" && !isNativeApp() && drop &&
-        new URL(drop, window.location.origin).searchParams.has(PINT_DROP_SIGN_IN_RETURN_PARAM)) {
-      emailedDrop.current = from;
+    linkSent.current = result.status === "sent";
+    if (linkSent.current && !isNativeApp() && (safePubVisitReturnTo(from) || (drop &&
+        new URL(drop, window.location.origin).searchParams.has(PINT_DROP_SIGN_IN_RETURN_PARAM)))) {
+      emailedReturn.current = from;
     }
     return result;
   }, [destination, from, intent, signInWithEmail]);
@@ -135,7 +145,8 @@ function SignInSheetDialog() {
     provider: Provider,
     start: (next?: string) => Promise<AuthStartResult>,
   ) => {
-    emailedDrop.current = null;
+    linkSent.current = false;
+    emailedReturn.current = null;
     const operation = Symbol();
     const accountSignal = readProviderAccountSignal();
     operationRef.current = operation;
@@ -175,6 +186,7 @@ function SignInSheetDialog() {
         tabIndex={-1}
         data-sign-in-sheet=""
       >
+        {configured && !loading ? <SignInAskShown ask={reason.ask} /> : null}
         <div className="signInSheetLead">
           <SignInScene />
           <h2 id={titleId}>{reason.title}</h2>
@@ -192,7 +204,8 @@ function SignInSheetDialog() {
               hasSocialProviders={hasProviders}
               signInWithEmail={sendLink}
               cancelAuthAttempt={() => {
-                emailedDrop.current = null;
+                linkSent.current = false;
+                emailedReturn.current = null;
                 cancelAuthAttempt();
               }}
               label={useEmail ? "Your email" : undefined}

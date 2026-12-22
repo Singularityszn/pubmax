@@ -40,9 +40,11 @@ vi.mock("next/link", () => ({
 
 const navigation = vi.hoisted(() => ({ redirect: vi.fn() }));
 
+const requestHeaders = vi.hoisted((): Record<string, string> => ({}));
 const requestCookies = vi.hoisted(() => new Map<string, string>());
 
 vi.mock("next/headers", () => ({
+  headers: async () => new Headers(requestHeaders),
   cookies: async () => ({
     get: (name: string) => {
       const value = requestCookies.get(name);
@@ -234,6 +236,19 @@ describe("login page", () => {
     expect(failed).toContain("email form");
   });
 
+  it("keeps the providers below the email field in the iOS app only", async () => {
+    const { default: LoginRoute } = await import("@/app/login/page");
+    const signUp = async () => renderToStaticMarkup(
+      await LoginRoute({ searchParams: Promise.resolve({ mode: "signup" }) }),
+    );
+    const web = await signUp();
+    expect(web.indexOf("authProviders")).toBeLessThan(web.indexOf("email form"));
+    requestHeaders["user-agent"] = "Mozilla/5.0 (iPhone) PUBMAXXING-App";
+    const ios = await signUp();
+    delete requestHeaders["user-agent"];
+    expect(ios.indexOf("authProviders")).toBeGreaterThan(ios.indexOf("email form"));
+  });
+
   // Adding a second account asked for the form, so a hint must not hide it.
   it("paints the form for an added account even with a resume cookie", async () => {
     authState.current.loading = true;
@@ -346,9 +361,12 @@ describe("login page", () => {
     expect(html).toContain("email form");
   });
 
-  it("keeps Welcome back for a returning resume cookie", () => {
+  it.each(["signin", "signup"] as const)("keeps Welcome back for a returning resume cookie at the %s door", (initialIntent) => {
     authState.current.welcomeBack = { maskedEmail: "k***@example.test" };
-    const html = renderToStaticMarkup(createElement(LoginPage));
+    const html = renderToStaticMarkup(createElement(LoginPageWithProps, {
+      initialIntent, from: "/pubs/venue-11wwbzz?wantToVisit=01234567-89ab-4def-8abc-012345678901",
+    }));
+    expect(html).not.toContain("Make an account");
     expect(html).toContain("Welcome back");
     expect(html).toContain("Continue as k***@example.test");
     expect(html).not.toContain("Sign in or create your account");

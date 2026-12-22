@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 
 import { UK_BASE_OVERVIEW_SOURCE } from "@/components/map/canvas/ukBaseOverviewLayers";
 import {
   loadUkBaseOverview,
   ukBaseOverviewToGeoJSON,
+  ukBaseOverviewWithin,
   type UkBaseOverviewPoint,
 } from "@/lib/ukBaseOverview";
 
@@ -21,9 +22,11 @@ type Options = {
   minZoom: number;
   held: boolean;
   suspended: boolean;
+  /** The highest pint a bubble may say, or null when bubbles say counts alone. */
+  maxPintGbp: number | null;
 };
 
-// The base layer's count bubbles below its zoom gate (lib/ukBaseOverview.ts).
+// The base layer's bubbles below its zoom gate (lib/ukBaseOverview.ts).
 // The overview shares the base layer's first-pin hold. A London opening at
 // the gate never fetches it. Delivery rules: public/data/uk_base/README.md.
 export function useUkBaseOverview({
@@ -34,6 +37,7 @@ export function useUkBaseOverview({
   minZoom,
   held,
   suspended,
+  maxPintGbp,
 }: Options): void {
   const [points, setPoints] = useState<UkBaseOverviewPoint[] | null>(null);
 
@@ -55,11 +59,16 @@ export function useUkBaseOverview({
     };
   }, [held, mapReady, mapRef, minZoom, points, suspended]);
 
+  const drawn = useMemo(
+    () => (points && !suspended ? ukBaseOverviewWithin(points, maxPintGbp) : null),
+    [maxPintGbp, points, suspended],
+  );
+
   useEffect(() => {
-    const data = points && !suspended ? ukBaseOverviewToGeoJSON(points) : EMPTY;
+    const data = drawn ? ukBaseOverviewToGeoJSON(drawn) : EMPTY;
     dataRef.current = data;
     applyToMap("uk-base-overview:data", (map) => {
       (map.getSource(UK_BASE_OVERVIEW_SOURCE) as maplibregl.GeoJSONSource | undefined)?.setData(data);
     });
-  }, [applyToMap, dataRef, points, suspended]);
+  }, [applyToMap, dataRef, drawn]);
 }

@@ -138,7 +138,7 @@ describe("governed drink brand landing page", () => {
       expect(html).toContain(
         `href="/area/${pair.areaSlug}/drink/guinness"`,
       );
-      expect(html).toContain(`>${pair.areaName.replaceAll("&", "&amp;")}</a>`);
+      expect(html).toContain(`>${pair.areaName.replaceAll("&", "&amp;").replaceAll("'", "&#x27;")}</a>`);
     }
     expect(html).not.toMatch(/href="\/area\/[^"/]+"/);
   });
@@ -370,19 +370,23 @@ describe("governed drink brand landing page", () => {
   });
 
   it("binds metadata to the canonical route and leaves unknown brands noindex", async () => {
+    const { totalPricedVenues } = defined(await loadDrinkBrandLanding("guinness") ?? undefined);
+    const description = expect.stringMatching(new RegExp(
+      `^The cheapest listed Guinness pint in London is £3\\.09 at .+ \\(checked \\d{1,2} [A-Z][a-z]+ \\d{4}\\)\\. ${totalPricedVenues} London pubs list a Guinness pint\\.$`,
+    ));
     await expect(
       generateMetadata({ params: Promise.resolve({ slug: "guinness" }) }),
     ).resolves.toMatchObject({
       title: expect.stringMatching(/^Cheapest Guinness pints in London - prices checked [A-Z][a-z]{2} \d{4}$/),
-      description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
+      description,
       alternates: { canonical: "/drink/guinness" },
       openGraph: {
         type: "website",
         url: "/drink/guinness",
-        description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
+        description,
       },
       twitter: {
-        description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
+        description,
       },
     });
 

@@ -1,12 +1,13 @@
 "use client";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 import { trackEvent } from "@/lib/analytics";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
-import { keepGuestPlanForSignIn, openPlanSignIn } from "@/lib/planSignIn";
+import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { transitionPubVisit } from "@/lib/pubVisit";
 import { pendingPubVisit, preparePubVisit, takePubVisit } from "@/lib/pubVisitReturn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -19,9 +20,12 @@ function claimHandle(next: string) {
 }
 
 /** The shortcut and the list picker edit the same bookmark. */
-export default function PubVisitProvider({ venueId, children }: { venueId: string | null; children: ReactNode }) {
+export default function PubVisitProvider({ venueId, venueName, children }: { venueId: string | null; venueName: string; children: ReactNode }) {
   const { user, accountRevision, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const { signedOut } = useViewerSession();
+  const router = useRouter();
+  // The sign-in sheet opens over this page, so the page stays mounted at /login and must look again on the way back.
+  const pathname = usePathname();
   const userId = user?.id;
   const owner = userId && identityResolved ? handle : null;
   const scope = `${venueId}:${accountRevision}:${owner ?? ""}`;
@@ -56,7 +60,7 @@ export default function PubVisitProvider({ venueId, children }: { venueId: strin
       dispatch({ type: "read", scope, saved: saved ?? null });
     });
     return () => controller.abort();
-  }, [add, identityResolved, owner, scope, userId, venueId]);
+  }, [add, identityResolved, owner, pathname, scope, userId, venueId]);
 
   if (!venueId) return children;
   const saved = state.phase === "changing" ? !state.wanted : state.phase !== "idle" && state.saved;
@@ -77,13 +81,13 @@ export default function PubVisitProvider({ venueId, children }: { venueId: strin
     trackEvent("pub_visit_save_requested", { account: signedOut ? "guest" : "signed_in" });
     if (owner) return add(false);
     const local = safeLocalStorage();
-    const next = preparePubVisit(local, venueId, userId);
+    const next = preparePubVisit(local, venueId, userId, venueName);
     if (!next || (signedOut && !keepGuestPlanForSignIn(local, safeSessionStorage()))) {
       dispatch({ type: "failed", scope, message: "Enable browser storage to keep this pub through sign-in." });
       return;
     }
     if (user) return claimHandle(next);
-    openPlanSignIn(`/login?from=${encodeURIComponent(next)}`);
+    router.push<string>(`/login?mode=signup&from=${encodeURIComponent(next)}`);
   }
 
   const message = identityUnavailable ? "Couldn’t check your account. Tap Want to visit to retry." :

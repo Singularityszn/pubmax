@@ -17,6 +17,7 @@ import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
 import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
+import { safePubSectionReturnTo } from "@/lib/pubSectionReturn";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import { displayHandle } from "@/lib/handleDisplay";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
@@ -93,6 +94,7 @@ export function addLinkAwareDestination(
     ?? safePubVisitReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
     ?? safePubSaveReturnTo(from)
+    ?? safePubSectionReturnTo(from)
     ?? safeSocialReturnTo(from)
     ?? safePalChatReturnTo(from)
     ?? safePlanComposerReturnTo(from)

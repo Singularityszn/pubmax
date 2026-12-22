@@ -12,8 +12,7 @@ import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
 import { subscribeToPlanCrew } from "@/lib/crewRealtime";
 import { displayHandle } from "@/lib/handleDisplay";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
-import { isClassicPlanInviteToken, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
-import { heldPlanInviteJoin, holdPlanInviteJoin, releasePlanInviteJoin } from "@/lib/planInviteJoinHold";
+import { holdPlanInviteJoin, releasePlanInviteJoin } from "@/lib/planInviteJoinHold";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { planRouteReady } from "@/lib/planPrivacy";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
@@ -23,22 +22,10 @@ import { rememberLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
-import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
 import { clearPlanMemberProjectionRead, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
-
-function readInviteTokenFromHash(): string | null {
-  if (typeof window === "undefined") return null;
-  return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("invite");
-}
-
-/** The hash carries an invite shaped like neither kind (battle test L02). */
-function inviteHashIsMalformed(token: string | null): boolean {
-  if (token === null) return false;
-  if (ONE_USE_PLAN_INVITE_TOKEN_PATTERN.test(token.trim())) return false;
-  return !isClassicPlanInviteToken(token);
-}
+import { planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 
 /** The server refused this invite for good: not the account, and not a moment to retry. */
 function definitiveInviteRefusal(status: number, body: unknown): boolean {
@@ -100,7 +87,7 @@ type PresenceRequestScope = {
 // §4.10: the server passes only the host display name, never the crew list. The
 // full crew (names + presence + size) is fetched on mount from the
 // capability-gated /api/plans/[id] and only ever arrives for a valid member.
-export default function PlanCrew({ planId, hostName }: { planId: string; hostName: string }) {
+export default function PlanCrew({ planId, hostName, closed = false }: { planId: string; hostName: string; closed?: boolean }) {
   const { user, handle, identityResolved, identityUnavailable, accountRevision } = useAuth();
   const userId = user?.id ?? null;
   const accountIdRef = useRef(userId);
@@ -125,10 +112,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const [sessionUnavailable, setSessionUnavailable] = useState(false);
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  const [restoredHashVersion, setRestoredHashVersion] = useState(0);
-  // Invite in #invite= — bumped by hashchange, auth-fragment restore, and
-  // replaceState clears after join/redeem (replaceState does not fire hashchange).
-  const [hashInviteToken, setHashInviteToken] = useState<string | null>(null);
+  const [hashInviteToken, setHashInviteToken] = usePlanInviteToken(planId, userId);
   const tokenEvent = planCapabilityEvent(planId);
   const crewReads = useRef({ issued: 0, settled: 0 });
   const discardCrewReads = useCallback(() => {
@@ -253,21 +237,8 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   }, [identityResolved, memberToken, planId, sessionAttempt]);
 
   useEffect(() => {
-    return subscribeToAuthFragmentRestored(() => {
-      setRestoredHashVersion((version) => version + 1);
-    });
-  }, []);
-
-  useEffect(() => {
     accountIdRef.current = userId;
   }, [userId]);
-
-  useEffect(() => {
-    const sync = () => setHashInviteToken(readInviteTokenFromHash() ?? heldPlanInviteJoin(safeSessionStorage(), planId, userId, Date.now()));
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, [planId, restoredHashVersion, userId]);
 
   useEffect(() => {
     if (!memberToken) return;
@@ -312,7 +283,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
         if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Could not load crew decisions.");
       });
     return () => controller.abort();
-  }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
+  }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role, setHashInviteToken]);
 
   const startCrewRead = useCallback(() => ({
     request: ++crewReads.current.issued, access: planStorageAccess("crew"),
@@ -533,13 +504,13 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
           {sessionUnavailable ? "Couldn't open your crew just now." : "Restoring your private crew session…"}
           {sessionUnavailable ? <button type="button" onClick={() => { setSessionUnavailable(false); setSessionAttempt((value) => value + 1); }}>Retry</button> : null}
         </p>
-      ) : !memberToken && inviteHashIsMalformed(hashInviteToken) ? (
+      ) : !memberToken && planInviteIsMalformed(hashInviteToken) ? (
         <p className="planCrew__empty" role="status">
           {MALFORMED_INVITE_LINE}
         </p>
       ) : !memberToken && !hashInviteToken ? (
         <p className="planCrew__empty" role="status">
-          Open the invite link your host sent to join this crew.
+          {closed ? "Only the crew can see this list." : "Open the invite link your host sent to join this crew."}
         </p>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>

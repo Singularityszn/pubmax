@@ -173,6 +173,12 @@ async function observedPint(shown: Promise<ShownPintRead>, recorded: number | nu
   return read.answered && read.pint && !read.pint.estimated ? read.pint.priceGbp : recorded;
 }
 
+/** The listed pint, or null where the finished page shows a different price. */
+function listedPintShown<Pint extends { priceGbp: number }>(listed: Pint | null, finished: ShownPintRead | null): Pint | null {
+  const shown = finished?.answered ? finished.pint : null;
+  return !shown || shown.priceGbp === listed?.priceGbp ? listed : null;
+}
+
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
@@ -259,7 +265,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
-              <PubVisitProvider venueId={pub.id}>
+              <PubVisitProvider venueId={pub.id} venueName={pub.name}>
                 <PubPageActions key={pub.id} pub={{
                   id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
                 }} logHref={venuePriceContributionUrl(pub.id)} shownPriceGbp={observedPint(shown, priceGbp)} />
@@ -332,7 +338,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   ).slice(0, 2);
 
   const summary = [`${location}.`];
-  if (pint && day && (!shown || shown.priceGbp === pint.priceGbp)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  if (pint && day && listedPintShown(pint, read)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -525,9 +531,9 @@ async function renderPub(venue: Venue) {
 
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
   return (
-    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
+    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null} venueName={venue.name}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
-      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
+      {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner pubPage__inner--venue">
