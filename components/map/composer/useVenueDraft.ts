@@ -69,6 +69,7 @@ export function useVenueDraft({
   const [beerReport, setBeerReport] = useState(false);
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
+  const seededPrice = useRef<string | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
@@ -95,6 +96,7 @@ export function useVenueDraft({
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
       seededServing.current = draft ? null : serving;
+      seededPrice.current = priceSeed && !draft?.form.price ? priceSeed : null;
       const seeded = seededPintDropDraftForm(draft?.form ?? null, priceSeed, lastDrink, serving);
       if (draft) {
         writePintDropDraft(safeSessionStorage(), venueId, draft);
@@ -144,10 +146,15 @@ export function useVenueDraft({
     const serving = seededServing.current;
     const unchangedServing = serving && draft.form.drink === serving.drink
       && draft.form.measure === serving.measure && draft.form.measureLabel === serving.measureLabel;
-    const withoutSeed = { ...draft, form: { ...draft.form, drink: "" } };
-    const uneditedSeed = unchangedServing || (seededDrink.current !== null && draft.form.drink === seededDrink.current);
+    const uneditedDrink = unchangedServing || (seededDrink.current !== null && draft.form.drink === seededDrink.current);
+    const uneditedPrice = seededPrice.current !== null && draft.form.price === seededPrice.current;
+    // A seed that the person did not change is not their work, so it is not kept as a draft.
+    const withoutSeed = {
+      ...draft,
+      form: { ...draft.form, drink: uneditedDrink ? "" : draft.form.drink, price: uneditedPrice ? "" : draft.form.price },
+    };
     writePintDropDraft(safeSessionStorage(), venueId,
-      uneditedSeed && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
+      (uneditedDrink || uneditedPrice) && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
 
   }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags, rating]);
 

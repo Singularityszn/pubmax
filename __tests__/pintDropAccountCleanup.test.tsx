@@ -33,7 +33,8 @@ import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import { readCommentDraft } from "@/lib/socialDrafts";
-import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
 import { defined } from "@/__tests__/helpers/defined";
@@ -693,4 +694,26 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.20", note: "My note", drink: editedDrink })));
   await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
+});
+
+it("keeps the open form of the guest who signs in on this tab", async () => {
+  markGuestTab(localStorage, sessionStorage);
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  await act(async () => drops.setDropForm((form) => ({ ...form, price: "6.40" })));
+  noteTabSignIn(sessionStorage, `h.${btoa(JSON.stringify({ sub: "account-guest" }))}.s`);
+  await act(async () => {
+    switchAccount("account-guest", "alice");
+    bindDeviceAccountOwner(auth.id, localStorage, sessionStorage);
+  });
+  expect(drops.dropForm.price).toBe("6.40");
+  expect(readPintDropDraft(sessionStorage, "venue-1")?.form.price).toBe("6.40");
+});
+
+it("keeps no draft of a price that the person did not change from the seed", async () => {
+  await act(async () => { drops.seedComposerPrice("5.20"); });
+  await act(async () => root.render(createElement(Probe, { composer: true })));
+  expect(drops.dropForm.price).toBe("5.20");
+  expect(readPintDropDraft(sessionStorage, "venue-1")).toBeNull();
+  await act(async () => drops.setDropForm((form) => ({ ...form, price: "5.50" })));
+  expect(readPintDropDraft(sessionStorage, "venue-1")?.form.price).toBe("5.50");
 });

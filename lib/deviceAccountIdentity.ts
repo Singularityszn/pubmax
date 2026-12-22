@@ -126,6 +126,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:referral-follow-handle",
   // The one-shot arrival greeting names a person.
   "pubmax:arrival-welcome:v1",
+  // Somebody else's draft went at this account's arrival. The next person was not there.
+  GUEST_PRICE_CLEARED_KEY,
   "pubmaxx:price-mission-dismiss:v1",
 ] as const;
 
@@ -167,6 +169,15 @@ function prefixedKeys(storage: SweepableStorage | null, prefixes: readonly strin
     }
   } catch {}
   return prefixed;
+}
+
+function restoreKey(storage: WritableStorage | null, key: string, value: string | null): void {
+  if (value !== null) writeKey(storage, key, value);
+}
+
+/** This tab holds a price that a guest typed and has not sent. */
+export function tabHoldsPriceDraft(session: SweepableStorage | null): boolean {
+  return prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
 }
 
 function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
@@ -349,12 +360,15 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
+  // The arrival's own sweep below must not take the notice that its clearing just left.
+  const priceNotice = readKey(session, GUEST_PRICE_CLEARED_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
+    restoreKey(session, GUEST_PRICE_CLEARED_KEY, priceNotice);
     removeKey(session, TAB_SIGN_IN_KEY);
     if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
@@ -385,6 +399,7 @@ export function bindDeviceAccountOwner(
   }
   clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
   for (const [key, draft] of priceDrafts) if (draft !== null) writeKey(session, key, draft);
+  restoreKey(session, GUEST_PRICE_CLEARED_KEY, priceNotice);
   putBackPubImportReview(session, importedList);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
