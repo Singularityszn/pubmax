@@ -2,7 +2,7 @@ import { beerNamed, type Beer } from "@/lib/beers";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import type { DrinkCategory } from "@/lib/drinks";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
-import { normalizeSearchText } from "@/lib/textSlug";
+import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
 import type { Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
@@ -89,7 +89,7 @@ function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchV
 }
 
 export function readMapSearchView(query: string): MapSearchView {
-  const normalised = normalizeSearchText(query);
+  const normalised = normalizeSearchText(trimTypedSearch(query));
   const under = UNDER_PRICE.exec(normalised);
   const cap = under ? Number(under[1]) : null;
   const text = normalizeSearchText(under ? normalised.replace(under[0], " ") : normalised);
@@ -113,7 +113,7 @@ export function withoutSearchDrinkWords(query: string): string {
   if (!drink) return query;
   const place = new Set(nameText.split(" "));
   const dropped = new Set(text.split(" ").filter((word) => !place.has(word)));
-  return query.split(/\s+/).filter((word) => word && !dropped.has(normalizeSearchText(word))).join(" ");
+  return query.split(/\s+/).filter((word) => word && !dropped.has(normalizeSearchText(trimTypedSearch(word)))).join(" ");
 }
 
 type EvidenceFor = (venue: Venue) => CheaperNearbyEvidence | null;
