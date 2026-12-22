@@ -14,6 +14,7 @@
       inset-inline: 12px 152px;
       min-height: 44px;
       display: inline-flex;
+      container: map-opening-search / inline-size;
       gap: 10px;
       padding: 0 8px 0 16px;
       border-color: var(--glass-edge);
@@ -29,6 +30,17 @@
   }
 }
 
+/* Large text leaves room for one word, as in the live bar (exploreMapDock.css). */
+@container map-opening-search (max-width: 12.5rem) {
+  .mapOpeningSearchHint {
+    display: none;
+  }
+}
+
+.mapOpeningSearchTrigger > svg {
+  flex: none;
+}
+
 .mapOpeningSearchTrigger > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -36,6 +48,10 @@
 }
 
 @media (min-width: 641px) {
+  .mapOpeningSearchHint {
+    display: none;
+  }
+
   @supports selector(:popover-open) {
     body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
