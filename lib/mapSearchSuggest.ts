@@ -6,7 +6,7 @@
 // components/map/MapSearchSuggest.tsx. No fs, serverEnv or route imports, so the
 // client can import these models and unit tests need no DOM.
 
-import { distanceKmFrom, formatSuggestDistance, matchTier, appendNearbyPlaceMatch, NEARBY_PLACE_KM, appendStationMatches } from "@/lib/mapSearchAreaMatches";
+import { distanceKmFrom, formatSuggestDistance, matchTier, appendNearbyPlaceMatch, appendStationMatches } from "@/lib/mapSearchAreaMatches";
 import type { Station } from "@/lib/stationPageStations";
 export { formatSuggestDistance } from "@/lib/mapSearchAreaMatches";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -346,10 +346,7 @@ export function buildMapPlaceSuggestions(input: {
     limit + excluded.size + (input.excludedPlace ? 1 : 0),
   )) {
     if (excluded.has(normalizeSearchText(result.name))) continue;
-    if (
-      input.excludedPlace?.name === result.name &&
-      distanceKmFrom([input.excludedPlace.lng, input.excludedPlace.lat], [result.lng, result.lat]) <= NEARBY_PLACE_KM
-    ) continue;
+    if (result.lat === input.excludedPlace?.lat && result.lng === input.excludedPlace.lng) continue;
     if (
       result.kind === "curated" &&
       input.currentCityId !== undefined &&

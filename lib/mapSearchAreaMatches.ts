@@ -1,4 +1,4 @@
-import { getCity, type CityId } from "@/lib/cities";
+import { listEnabledCities, type CityId } from "@/lib/cities";
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -9,7 +9,7 @@ import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
 
 /** A place further than this belongs to another town. */
-export const NEARBY_PLACE_KM = 25;
+const NEARBY_PLACE_KM = 25;
 
 /**
  * Match tier of a query against a set of labels (name + aliases):
@@ -110,7 +110,8 @@ export function appendNearbyPlaceMatch(
 ): UkPlace | null {
   if (cityId === "london" || !query || areaMatches.some((match) => match.tier === 0)) return null;
   const typed = normaliseUkPlaceQuery(query);
-  if (typed === normaliseUkPlaceQuery(getCity(cityId).displayName)) return null;
+  // One of our own cities already has a row that opens its map.
+  if (listEnabledCities().some((city) => normaliseUkPlaceQuery(city.displayName) === typed)) return null;
   let nearest: { place: UkPlace; km: number } | null = null;
   for (const place of places) {
     if (place.search !== typed) continue;

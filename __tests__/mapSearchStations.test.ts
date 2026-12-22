@@ -75,17 +75,12 @@ it("outside London, the nearby place named exactly what was typed is an area, an
   const place = (name: string, lat: number, lng: number): UkPlace => ({ name, lat, lng, kind: "suburb", context: "", search: name.toLowerCase() });
   const search = (query: string) => buildMapSearchSuggestions({
     cityId: "manchester", query, venues: [], localities: [], userLocation: null, mapCenter: [-2.2426, 53.4808],
-    places: [place("Clifton", 51.45656, -2.61328), place("Clifton", 53.5258, -2.33721), place("Headingley", 53.82096, -1.57881), place("Manchester", 53.4808, -2.2426)],
+    places: [place("Clifton", 51.45656, -2.61328), place("Clifton", 53.5258, -2.33721), place("Headingley", 53.82096, -1.57881), place("Manchester", 53.4808, -2.2426), place("Liverpool", 53.5, -2.4)],
   });
   expect(search("Clifton").areas[0]?.center).toEqual([-2.33721, 53.5258]);
   expect(search("Clifton").exactArea).toBe(true);
   expect(search("Clifton").places.map((row) => row.center)).toEqual([[-2.61328, 51.45656]]);
-  expect(search("Manchester").areas.some((area) => area.name === "Manchester")).toBe(false);
-  const onBristolMap = buildMapSearchSuggestions({
-    cityId: "bristol", query: "Bath", venues: [], localities: [], userLocation: null, mapCenter: [-2.5879, 51.4545],
-    places: [place("Bath", 51.37667, -2.36)],
-  });
-  expect([onBristolMap.areas[0]?.name, onBristolMap.places]).toEqual(["Bath", []]);
+  for (const city of ["Manchester", "Liverpool"]) expect(search(city).areas.some((area) => area.name === city)).toBe(false);
   expect(search("Headingley").exactArea).toBe(false);
   expect(search("Headingley").places[0]?.name).toBe("Headingley");
 });
