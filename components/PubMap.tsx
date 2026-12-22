@@ -2759,8 +2759,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
     setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
     setAltStyle("pint");
-    planLoaded(ids);
-    activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context));
+    planLoaded(ids); activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context));
     markPalRouteActivation();
     setActiveCrawl(null);
     if (generated.context.nightArea) {
@@ -3756,7 +3755,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             </MobilePriceChoices>
             {openFairPint ? (
               <Button type="button" variant="secondary" onClick={() => {
-                changeMapOverlay("none");
+                mapSurfaceTrail.complete("layers"); changeMapOverlay("none");
                 openFairPint();
               }}>
                 Draw a route by price
