@@ -14,6 +14,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObjec
 import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
+import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { toggleThemeChoice } from "@/lib/useThemeChoice";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
@@ -100,9 +101,10 @@ export default function CommandPalette({
         navigate: (href) => {
           // Planner arrival is read at mount, including when the map is open.
           if (href === "/map?mode=build&plan=1" && window.location.pathname.startsWith("/map")) {
-            window.location.assign(href);
+            leaveMapRoute({ name: "A new crawl", go: () => window.location.assign(href) });
             return;
           }
+          if (href === "/map" && stayOnMapRoute()) return;
           // Reopening the mounted map's picker must retain its camera and GPS
           // fix. Native history publishes the query to useSearchParams without
           // making a route request that can replace the map's document.

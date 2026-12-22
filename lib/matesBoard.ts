@@ -1,3 +1,5 @@
+import type { BoardPricePoints } from "@/lib/points";
+
 /** The most mates one read ranks, so a large follow graph stays a bounded read. */
 export const MATES_BOARD_MAX_MATES = 50;
 
@@ -7,6 +9,7 @@ export type MatesBoardRow = {
   self: boolean;
   total: number;
   level: number;
+  pricePoints?: BoardPricePoints;
 };
 
 export type MatesBoardAnswer = {
@@ -45,7 +48,14 @@ function parseRow(value: unknown): MatesBoardRow | null {
   if (typeof row.handle !== "string" || !row.handle || total === null || level === null) {
     return null;
   }
-  return { handle: row.handle, self: row.self === true, total, level };
+  const result: MatesBoardRow = { handle: row.handle, self: row.self === true, total, level };
+  if (row.pricePoints && typeof row.pricePoints === "object") {
+    const scores = row.pricePoints as Record<string, unknown>;
+    const week = count(scores.week);
+    const month = count(scores.month);
+    if (week !== null && month !== null) result.pricePoints = { week, month };
+  }
+  return result;
 }
 
 /** The route's answer, or null when it is not one. */

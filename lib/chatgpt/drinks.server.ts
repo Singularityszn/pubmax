@@ -13,8 +13,9 @@ import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
+import { genuineTeaListing } from "@/lib/genuineTea";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
-import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -43,7 +44,11 @@ async function menu(pub: Venue) {
 
 export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[]) {
   const additional = namedBundleMenuUpdates(rows.filter(row => row.lane !== "site-harvest"));
-  const prices = venueMenuForInspector(pub, [...updates, ...additional])
+  // A pub's own menu can file a hot tea under coffee. Read it as tea under the same menu checks.
+  const teaFiledAsCoffee = venueDisplayMenuUpdates(rows.flatMap(row =>
+    row.lane === "site-harvest" && row.category === "coffee" && !row.menuOnly && row.priceColumn === undefined &&
+      genuineTeaListing(row) ? [{ ...row, category: "other" }] : []));
+  const prices = venueMenuForInspector(pub, [...updates, ...additional, ...teaFiledAsCoffee])
     .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0)
     .map(d => ({ drink: d.name, category: String(d.category), priceGbp: d.priceGbp,
       measure: d.servingSize || null, observedAt: d.provenance.observedAt || null }));
@@ -137,16 +142,29 @@ function withinBudget(price: number, { maxPriceGbp, exactPrice }: Budget) {
 
 const pintPrice = matches("", "pint");
 
-function teaPrice(price: Price, query = "tea") {
-  return ["other", "soft-drink"].includes(price.category)
-    && (" " + key(price.drink)).endsWith(" " + query.replace(/teas$/, "tea"));
+function hotTea(price: Price) {
+  return genuineTeaListing({ category: price.category, drinkLabel: price.drink, servingSize: price.measure }) !== null;
+}
+
+// Any non-alcoholic drink named tea, hot or iced. The category keeps tea cocktails out.
+function namedTea(price: Price, name = "tea") {
+  return ["other", "soft-drink"].includes(price.category) && (" " + key(price.drink)).endsWith(" " + name);
+}
+
+function teaPrice(price: Price, query: string) {
+  const name = query.replace(/teas$/, "tea");
+  return name === "tea" ? hotTea(price) : namedTea(price, name);
 }
 
 function drinkGroup(price: Price) {
-  if (teaPrice(price)) return "tea";
+  if (hotTea(price)) return "tea";
   if (["soft-drink", "other", "coffee"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
   if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
   return price.category;
+}
+
+function nonAlcoholic(price: Price) {
+  return ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) || namedTea(price);
 }
 
 // Only beer can use a dispense method such as "draught" in place of a size.
@@ -165,8 +183,7 @@ function groupedRequest(query: string) {
     };
   }
   if (/^(?:(?:non alcoholic|zero proof|zero alcohol)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
-    return (price: Price) => ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) ||
-      explicitlyZero(price);
+    return (price: Price) => nonAlcoholic(price) || explicitlyZero(price);
   }
 }
 
@@ -299,7 +316,7 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
       if (budget.maxPriceGbp !== undefined && price.priceGbp > budget.maxPriceGbp) break;
       if (!withinBudget(price.priceGbp, budget)) continue;
       if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
-          (price.category === "alcohol-free" || !["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)))) continue;
+          (price.category === "alcohol-free" || !nonAlcoholic(price))) continue;
       if (!recent(price.observedAt) || !match(price)) continue;
       const group = byGroup ? drinkGroup(price) : pub.id;
       const current = best.get(group);

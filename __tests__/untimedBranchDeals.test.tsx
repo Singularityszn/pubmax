@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import MapLayout from "@/app/map/layout";
 import { PubHappyHour as MapPubHappyHour } from "@/components/offers/MapOfferIndex";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import craftUnion from "@/data/craft_union_offers.json";
 import { specialOfferEntries } from "@/lib/branchSpecialOffers";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";

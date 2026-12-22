@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import type { CrawlMode } from "@/components/map/ControlRail";
+import type { ReplaceRoute } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { crawlStopsFromPubIds } from "@/lib/pubMap";
 
@@ -23,6 +24,7 @@ export function useLandmarkJourney(deps: {
   mapRoute: () => void;
   setActiveCrawl: (crawl: CuratedCrawl | null) => void;
   setPlanningOpen: (open: boolean) => void;
+  replaceRoute: ReplaceRoute;
 }) {
   const {
     selectVenue,
@@ -33,20 +35,23 @@ export function useLandmarkJourney(deps: {
     mapRoute,
     setActiveCrawl,
     setPlanningOpen,
+    replaceRoute,
   } =
     deps;
   const startCrawlFromPubs = useCallback(
-    (ids: string[]) => {
+    (landmarkName: string, ids: string[], closeStory: () => void) => {
       const stops = crawlStopsFromPubIds(ids);
       const [firstStop] = stops;
-      if (firstStop) {
+      if (!firstStop) return;
+      replaceRoute(`A crawl from ${landmarkName}`, stops, () => {
+        closeStory();
         setMode("build");
         setBuiltIds(stops);
         mapRoute();
         setActiveCrawl(null); // a landmark-seeded crawl isn't a curated one
         showLoadedRoute(firstStop);
         dismissOnboarding();
-      }
+      });
     },
     [
       dismissOnboarding,
@@ -55,6 +60,7 @@ export function useLandmarkJourney(deps: {
       mapRoute,
       setActiveCrawl,
       showLoadedRoute,
+      replaceRoute,
     ],
   );
   const askPubmaxxerAtPub = useCallback(

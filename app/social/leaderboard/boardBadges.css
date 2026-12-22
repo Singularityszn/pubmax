@@ -1,0 +1,275 @@
+.badgeShelf {
+  --badge-paper: var(--color-surface-raised);
+  display: flex;
+  gap: var(--space-4);
+  background: var(--badge-paper);
+  border-radius: 2rem;
+  padding: var(--space-3) var(--space-5);
+  align-items: center;
+}
+
+.badgeShelf .badgeShelfHeading {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 15%;
+  text-align: start;
+  position: relative;
+  touch-action: none;
+}
+
+.badgeShelfHeading strong {
+  font: 700 1.4rem/1.12 var(--font-display);
+  letter-spacing: -.04em;
+}
+
+.badgeShelfHeading span {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.badgeStrip {
+  display: flex;
+  flex: 1;
+  justify-content: space-around;
+  min-width: 0;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.badgeStrip button {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 5.7rem;
+  border-radius: var(--radius-lg);
+}
+
+.boardPatch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: no-repeat center / contain;
+  position: relative;
+  filter: drop-shadow(0 1px 1px var(--color-border-input));
+  transition: transform .25s cubic-bezier(.16,.8,.27,1.25);
+}
+
+.boardPatch[data-locked] { filter: grayscale(1); opacity: .34; }
+
+.podiumFace .boardPatch {
+  position: absolute;
+  right: 10%;
+  top: 4%;
+  width: 35%;
+  rotate: -7deg;
+}
+
+.badgeStrip button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-surface);
+  background: var(--color-text);
+  font-size: .85rem;
+  font-weight: bold;
+  width: 1.4rem;
+  line-height: 1.4rem;
+}
+
+html:has(.badgeDialog[open]) { overflow: hidden; }
+
+.badgeDialog {
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  width: min(29rem, 100%);
+  max-width: none;
+  border: none;
+  border-radius: 2.3rem;
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin: auto;
+}
+
+.badgeDialog::backdrop {
+  background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.badgeDialog[open] { animation: badgeOpen .38s cubic-bezier(.2,.8,.25,1); }
+
+.badgePanel {
+  min-height: min(44rem,90dvh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1.25rem;
+  gap: var(--space-3);
+}
+
+.badgePanel header, .badgePager, .badgeLocked {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.badgePanel header { touch-action: none; }
+.badgePanel header .podiumFace { width: min(19vw,4.7rem); flex: none; }
+.badgePanel header div { margin-right: auto; }
+.badgePanel header h2, .badgePager h3 {
+  font: 700 1.6rem/1.1 var(--font-display);
+  letter-spacing: -.045em;
+  margin: 0;
+}
+
+.badgePanel header div span, .badgeInfo p { color: var(--color-text-muted); }
+.badgePanel header button, .badgePager button {
+  display: grid;
+  place-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-panel);
+  flex: none;
+}
+
+.badgeStage {
+  position: relative;
+  flex: 1 0 12rem;
+  margin-inline: -1.25rem;
+  touch-action: none;
+  user-select: none;
+  container-type: size;
+}
+
+.badgeStage:has(.badgeFeatured) { overflow: hidden; }
+.badgeStage[data-grid] { flex-basis: 24rem; }
+
+.badgeStage button {
+  --size: min(61cqw, 85cqh);
+  --scale: max(.4, calc(1 - var(--distance) * .35));
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  border-radius: 48%;
+  translate: calc(-50% + var(--slot) * 72%) calc(-50% + var(--distance) * 11%);
+  rotate: calc(var(--slot) * 11deg);
+  scale: var(--scale);
+  transition: translate .44s cubic-bezier(.25,.9,.28,1.08), rotate .46s, scale .46s, opacity .2s;
+  touch-action: none;
+}
+
+.badgeStage button[aria-hidden] { opacity: 0; pointer-events: none; }
+.badgeStage .badgeFeatured { z-index: 1; }
+.badgeFeatured .boardPatch:not([data-locked]) { animation: badgeFloat 4.1s ease-in-out infinite; }
+.badgeFeatured .boardPatch:not([data-locked])::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: linear-gradient(115deg, transparent 40%, currentColor 40% 47%, transparent 47% 50%, currentColor 50% 52%, transparent 52%) 116% 50% / 340% 100%;
+  color: var(--color-on-photo);
+  opacity: .27;
+  animation: badgeShine 4.1s ease infinite;
+}
+
+.badgeStage[data-grid] button {
+  scale: var(--zoom);
+  translate: calc(-50% + var(--x) * 1cqw) calc(-50% + var(--y) * 1cqh);
+  rotate: calc(var(--x) * .36deg);
+}
+
+.badgeStage button:nth-child(1) { --x: -33; --y: -37; --zoom: .38; }
+.badgeStage button:nth-child(2) { --x: 1; --y: -29; --zoom: .5; }
+.badgeStage button:nth-child(3) { --x: 33; --y: -38; --zoom: .4; }
+.badgeStage button:nth-child(4) { --x: 0; --y: 2; --zoom: .67; }
+.badgeStage button:nth-child(5) { --x: 34; --y: -9; --zoom: .4; }
+.badgeStage button:nth-child(6) { --x: -35; --y: -6; --zoom: .41; }
+.badgeStage button:nth-child(7) { --x: 28; --y: 28; --zoom: .5; }
+.badgeStage button:nth-child(8) { --x: -24; --y: 32; --zoom: .54; }
+
+.badgeInfo { text-align: center; padding-bottom: var(--space-3); }
+.badgePager { justify-content: space-between; }
+.badgePager h3 { font-size: clamp(1.6rem, 8vw, 2.15rem); }
+.badgePager button { background: transparent; color: var(--color-text-soft); }
+.badgePager button:disabled { visibility: hidden; }
+.badgeInfo p { font-size: var(--text-md); margin: var(--space-2) 0; text-wrap: balance; }
+.badgeLocked { justify-content: center; font-weight: 600; margin-top: var(--space-4); }
+.badgeActions { display: grid; gap: var(--space-2); }
+.badgeRecipients { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-1); }
+.badgeRecipients button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: var(--space-1);
+  flex: none;
+  font-size: var(--text-sm);
+  max-width: 7rem;
+  overflow-wrap: anywhere;
+}
+.badgeRecipients .podiumFace { width: 3.65rem; }
+.badgeActions { grid-template-columns: minmax(0, 1fr); }
+
+
+.badgeFlight { position: fixed; z-index: 2; pointer-events: none; }
+
+@keyframes badgeOpen { from { opacity: 0; transform: translateY(20%); } }
+@keyframes badgeFloat { 50% { transform: translateY(-5px) rotate(3deg); } }
+@keyframes badgeShine { 0%, 52% { background-position: 116% 50%; } 84%,100% { background-position: -14% 50%; } }
+
+@media (hover:hover) {
+  .badgeStrip button:hover .boardPatch { transform: scale(1.08) rotate(-5deg); }
+}
+
+@media (max-width: 979px) {
+  .badgeShelf {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0 var(--space-3) var(--space-2);
+    margin-inline: calc(var(--page-gutter) * -.7);
+  }
+  .badgeShelf .badgeShelfHeading {
+    width: 100%;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    padding: 1.3rem .5rem .15rem;
+  }
+  .badgeShelfHeading::before, .badgePanel header::before {
+    content: "";
+    position: absolute;
+    width: 2.3rem;
+    height: .28rem;
+    top: .5rem;
+    left: calc(50% - 1.15rem);
+    background: var(--color-border-input);
+    border-radius: var(--radius-pill);
+  }
+  .badgeStrip { width: 100%; flex: none; }
+  .badgeShelfHeading strong { font-size: 1.2rem; }
+}
+
+@media (max-width: 680px) {
+  .badgeStrip { justify-content: flex-start; gap: .46rem; }
+  .badgeStrip button { flex: 0 0 max(3rem, calc((100% - 1.84rem) / 5)); }
+  .badgeDialog { margin: auto auto 0; border-radius: 2.25rem 2.25rem 0 0; width: 100%; }
+  .badgePanel { min-height: min(87dvh, 48rem); padding-bottom: max(env(safe-area-inset-bottom), 1rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badgeDialog[open], .badgeFeatured .boardPatch:not([data-locked]), .badgeFeatured .boardPatch:not([data-locked])::after {
+    animation: none;
+  }
+  .badgeStage button, .boardPatch { transition: none; }
+}
