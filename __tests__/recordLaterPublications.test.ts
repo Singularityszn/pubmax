@@ -347,8 +347,12 @@ describe("saved publication replay ledger preservation", () => {
   it("validation preserves committed data without clock or revision overrides", () => {
     const root = mkdtempSync(join(process.cwd(), ".reproducible-packs-"));
     try {
+      // A fresh checkout has no places enrichment files, so validation has to build its own.
+      const generatedPlaces = join(process.cwd(), "data/generated/places_enrichment");
       for (const directory of ["scripts", "lib", "data", "public"]) {
-        cpSync(join(process.cwd(), directory), join(root, directory), { recursive: true, mode: constants.COPYFILE_FICLONE });
+        cpSync(join(process.cwd(), directory), join(root, directory), {
+          recursive: true, mode: constants.COPYFILE_FICLONE, filter: (source) => source !== generatedPlaces,
+        });
       }
       for (const file of ["package.json", "tsconfig.json"]) cpSync(join(process.cwd(), file), join(root, file));
       symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
