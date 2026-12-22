@@ -44,8 +44,8 @@ export function LoginAskShown({ from, adding }: { from: string | null; adding: b
 
 /**
  * The one-tap providers, with their place held while the provider read runs.
- * A new account starts with them. A sign-in keeps them below the email door,
- * so providers that arrive late cannot move the field in use.
+ * They lead on both doors, as in the header panel. The two held rows are the two
+ * providers that are live, so the email field below does not move.
  */
 export function ProviderSlot({ resolved, buttons }: {
   resolved: boolean;

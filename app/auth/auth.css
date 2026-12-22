@@ -570,6 +570,14 @@
   justify-content: flex-start;
 }
 
+.authMenuReason {
+  margin: 0;
+  padding: 0.35rem 0.25rem 0.25rem;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
 .authMenu .authMagicLink {
   padding-top: 0.25rem;
   border-top: 1px solid var(--line);

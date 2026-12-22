@@ -536,7 +536,7 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
-| `sign_in_ask_shown` | A signed-out person saw the sign-in sheet or the `/login` form, and what they were asked for. "More ways to sign in" moves from the sheet to the page, so it counts both. The header popover and the in-page prompts keep their own events. |
+| `sign_in_ask_shown` | A signed-out person saw the sign-in sheet, the header sign-in panel or the `/login` form, and what they were asked for. "More ways to sign in" moves from the sheet to the page, so it counts both. The panel's "Open full sign-in page" link counts both too. The in-page prompts keep their own events. |
 | `sign_in_initiated` | Which door a sign-in started at. |
 | `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |
