@@ -30,8 +30,9 @@
   }
 }
 
-/* Large text leaves room for one word, as in the live bar (exploreMapDock.css). */
-@container map-opening-search (max-width: 12.5rem) {
+/* Large text leaves room for one word, as in the live bar (exploreMapDock.css).
+   That bar measures 12.5rem before its 24px of padding, and this one after. */
+@container map-opening-search (max-width: 11rem) {
   .mapOpeningSearchHint {
     display: none;
   }
