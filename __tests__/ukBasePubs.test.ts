@@ -654,6 +654,8 @@ describe("pan residency helpers", () => {
 });
 
 describe("UK base overview", () => {
+  const NO_SOURCES = { places: [], closedIds: new Set<string>() };
+
   it("counts named pubs and bars at a named member's position", () => {
     const overview = buildUkBaseOverview(
       { urlPrefix: "/data/uk_base/packs/0123456789abcdef/", generatedFrom: { count: 5 } },
@@ -670,6 +672,7 @@ describe("UK base overview", () => {
         { id: "c", rows: [["n4", "", "", 57.59819, -7.15917, ""]] },
         { id: "d", rows: [] },
       ],
+      NO_SOURCES,
     );
     expect(overview.count).toBe(3);
     expect(overview.cells).toEqual([
@@ -685,7 +688,7 @@ describe("UK base overview", () => {
   it("omits cells with only unnamed pubs", () => {
     const overview = buildUkBaseOverview({ urlPrefix: "/x/", generatedFrom: { count: 1 } }, [
       { id: "57.50_-7.25", rows: [["n5240171445", "", "", 57.59819, -7.15917, ""]] },
-    ]);
+    ], NO_SOURCES);
     expect(overview.count).toBe(0);
     expect(overview.cells).toEqual([]);
   });
@@ -700,7 +703,7 @@ describe("UK base overview", () => {
           ["n2", "B", "", 56.4256, -3.51784, ""],
         ],
       },
-    ]);
+    ], NO_SOURCES);
     const points = parseUkBaseOverview(overview);
     expect(points).not.toBeNull();
     const feature = defined(ukBaseOverviewToGeoJSON(points ?? []).features[0]);
@@ -778,7 +781,7 @@ describe("UK base overview", () => {
     expect(() =>
       buildUkBaseOverview({ urlPrefix: "/x/", generatedFrom: { count: 5 } }, [
         { id: "a", rows: [["n0", "", "", 51.4, -0.3, ""], ["n1", "A", "", 51.5, -0.2, ""]] },
-      ]),
+      ], NO_SOURCES),
     ).toThrow(/manifest states 5/);
   });
 

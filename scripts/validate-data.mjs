@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
 import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
-import { buildUkBaseOverview, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
+import { buildUkBaseOverview, readUkBaseOverviewSources, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 import { COFFEE_PILOT_FILE, coffeePilotProblems, shoreditchCafeNames } from "./lib/coffeePilotRows.mjs";
 import { canonicalObservationsPayload } from "../lib/pintIndexCanonical.mjs";
 import { whatsOnRowProblems } from "../lib/whatsOnRowShape.mjs";
@@ -2098,7 +2098,7 @@ function validateUkPlaceIndex() {
   return errors;
 }
 
-// The zoomed-out count bubbles must count the published shards' named rows, so the
+// The zoomed-out bubbles must state the published shards' named rows and listed pints, so the
 // file is rebuilt here and compared whole. A shard build without an overview
 // build fails on the generation it names.
 function validateUkBaseOverview(manifest, shardRows) {
@@ -2117,13 +2117,13 @@ function validateUkBaseOverview(manifest, shardRows) {
   let expected;
   try {
     published = JSON.parse(raw);
-    expected = buildUkBaseOverview(manifest, shardRows);
+    expected = buildUkBaseOverview(manifest, shardRows, readUkBaseOverviewSources(ROOT_DIR));
   } catch (e) {
     return [...errors, `${UK_BASE_OVERVIEW_FILE} could not be checked (${e.message})`];
   }
   if (!isDeepStrictEqual(published, expected)) {
     errors.push(
-      `${UK_BASE_OVERVIEW_FILE} does not match the published shards' named rows - run node scripts/build_uk_base_overview.mjs`,
+      `${UK_BASE_OVERVIEW_FILE} does not match the published shards' named rows and listed pints - run node scripts/build_uk_base_overview.mjs`,
     );
   }
   return errors;
@@ -2239,7 +2239,7 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk, manifestEstimateCompu
   if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
     errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
   }
-  return { errors, rows };
+  return { errors, rows, listedPints: body.listedPints };
 }
 
 // A shard's estimates run parallel to its pub rows, each one null or a tuple
@@ -2410,7 +2410,7 @@ function validateUkBaseShards() {
     const bodyResult = validateUkBaseShardBody(shard, urlPrefix, onDisk, manifest.estimateComputedAt);
     addUkBaseErrors(errs, bodyResult.errors);
     if (!bodyResult.rows) continue;
-    shardRows.push({ id: shard.id, rows: bodyResult.rows });
+    shardRows.push({ id: shard.id, rows: bodyResult.rows, listedPints: bodyResult.listedPints });
     const rowResult = validateUkBaseShardRows(
       shard,
       bodyResult.rows,
