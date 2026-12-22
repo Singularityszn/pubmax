@@ -291,10 +291,25 @@ function pintReportBelowPrice(
   replacesEstimate: boolean,
   readsUnsettled: boolean,
 ): CommunityPrice | null {
-  const pint = freshestPintPrice(rows);
-  if (!pint || paintsMap(pint, pintDropAt, replacesEstimate)) return null;
+  const pint = pintReportOffPin(rows, pintDropAt, replacesEstimate);
+  if (!pint) return null;
   if (lane === null) return readsUnsettled ? pint : null;
   return lane.lane === "provisional" || lane.lane === "disputed" ? null : pint;
+}
+
+/** The pint report that is not the price of the pin. */
+function pintReportOffPin(
+  rows: readonly CommunityPrice[] | undefined, pintDropAt: number | null | undefined, replacesEstimate: boolean,
+): CommunityPrice | null {
+  const pint = freshestPintPrice(rows);
+  return pint && !paintsMap(pint, pintDropAt, replacesEstimate) ? pint : null;
+}
+
+/** The pint report that the drink list leaves out: the one below the price, or under another drink the one off the pin. */
+function pintReportOutsideList(
+  below: CommunityPrice | null, lens: DrinkCategory | null | undefined, ...pin: Parameters<typeof pintReportOffPin>
+): CommunityPrice | null {
+  return below ?? (lens ? pintReportOffPin(...pin) : null);
 }
 
 /**
@@ -1032,6 +1047,7 @@ export default function VenueOverviewTab({
     ? pintReportBelowPrice(drinkPriceRows, priceLane, latestPintDropAt, replacesEstimate,
       venuePriceFallbackPending(priceLane, venueReadStatus, dropReadStatus) || !firstDropNudgeMayClaimAbsence(dropReadStatus))
     : null;
+  const unlistedReport = pintReportOutsideList(reportBelow, drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
@@ -1084,7 +1100,7 @@ export default function VenueOverviewTab({
       <VenueDrinkPrices
         venueId={venue.id}
         venueName={venue.name}
-        rows={reportBelow ? drinkPriceRows?.filter((row) => row !== reportBelow) : drinkPriceRows}
+        rows={unlistedReport ? drinkPriceRows?.filter((row) => row !== unlistedReport) : drinkPriceRows}
         activeLane={leadLane}
         laneNoun={`regular ${leadLaneNoun}`}
         readStatus={drinkReadStatus}

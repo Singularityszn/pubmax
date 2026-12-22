@@ -1569,19 +1569,22 @@ describe("venue_drinks", () => {
     expect(result.proposals).toMatchObject([{ kind: "open_venue", venueId: "v1" }]);
   });
 
-  it.each([false, true])("keeps beer's people-logged count separate from its listed pint when degraded=%s", async (degraded) => {
+  it.each([false, true])("gives the confirmed pint alone, as venue_prices does, when degraded=%s", async (degraded) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
     state.prices = {
       prices: [price({ drinkCategory: "beer", priceGbp: 5.4 }), price({ drinkCategory: "wine", priceGbp: 8 })],
       degraded,
     };
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "beer" }, ctx());
-    expect(result.answerHint).toBe(`${degraded ? "Some beer prices could not be read at The Lamb. " : ""}The Lamb: 2 beer prices. Pint: £5.00. No matching menu item prices.`);
-    expect(result.cards.map((card) => [card.price, card.provenance?.kind])).toEqual([[5.4, "community-price"], [5, "directory"]]);
-    expect(result.priceEvidence).toMatchObject([
-      { kind: "community-category", category: "beer", priceGbp: 5.4, reportedAt: NOW - 86_400_000, serving: null },
-      { kind: "listed-pint", category: "beer", priceGbp: 5, reportedAt: null, serving: "pint" },
-    ]);
+    expect(result.answerHint).toBe(`${degraded ? "Some beer prices could not be read at The Lamb. " : ""}The Lamb: 1 beer price. Pint: £5.40. No matching menu item prices.`);
+    expect(result.cards.map((card) => [card.price, card.provenance?.kind])).toEqual([[5.4, "community-price"]]);
+    expect(result.priceEvidence).toMatchObject([{ kind: "community-category", category: "beer", priceGbp: 5.4, reportedAt: NOW - 86_400_000, serving: null }]);
+  });
+
+  it("answers the listed pint, not a report that nobody confirmed", async () => {
+    state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 6.15 })];
+    state.prices = { prices: [price({ drinkCategory: "beer", priceGbp: 4.21, corroborations: 1 })], degraded: false };
+    for (const tool of ["venue_drinks", "venue_prices"] as const) expect((await runAskTool(tool, { venueId: "v1" }, ctx())).cards.map((card) => card.price)).toEqual([6.15]);
   });
 
   it.each([false, true])("retains a listed pint without claiming a people-logged figure when degraded=%s", async (degraded) => {
@@ -1612,9 +1615,8 @@ describe("venue_drinks", () => {
       degraded: false,
     };
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
-    expect(result.cards.map((card) => card.price)).toEqual([5.4, 8, 5]);
-    expect(result.cards.slice(0, 2).map((card) => card.note)).toEqual(["", ""]);
-    expect(result.cards[2]?.provenance?.label).toBe("Pub menu.");
+    expect(result.cards.map((card) => card.price)).toEqual([5.4, 8]);
+    expect(result.cards.map((card) => card.note)).toEqual(["", ""]);
   });
 
   it("resolves a routed short pub name but never a borough", async () => {

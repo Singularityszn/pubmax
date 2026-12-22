@@ -55,7 +55,7 @@ type Venue
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import {
 venueBundlePrices,
-venuePriceLane,
+venuePriceLane, venuePriceLanePintGbp,
 venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
@@ -3457,7 +3457,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null && !pairedPint ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} pintGbp={venuePriceLanePintGbp(peekLane)} />
           ) : favoriteBeer && !pairedPint ? (
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (

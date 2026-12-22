@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
-import { basePubsWithLoggedPints } from "@/lib/loggedPints";
+import { basePubsWithLoggedPints, newestBasePints } from "@/lib/loggedPints";
 import { WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { nearMePlace } from "@/lib/nearMePlace";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -32,7 +32,7 @@ function readAround(place: Place, cityId: CityId): Promise<Around | null> {
     const around = cityCovers(place, cityId).then(async (covered) => {
       if (covered !== false) return covered && COVERED;
       const [pubs, logged] = await Promise.all([readBasePubsNear(place.lat, place.lng, LONGEST_SHOWN_WALK_KM), fetchLoggedPints()]);
-      return pubs && { uncovered: true, pubs: basePubsWithLoggedPints(pubs, new Map(logged?.map((pint) => [pint.venueId, pint]))) };
+      return pubs && { uncovered: true, pubs: basePubsWithLoggedPints(pubs, newestBasePints(logged ?? [], [])) };
     }).catch(() => null);
     const read = { place, cityId, around };
     last = read;

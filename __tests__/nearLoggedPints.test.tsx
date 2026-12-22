@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ vi.mock("@/lib/venuesSlim", async (original) => ({
 }));
 
 import { GET } from "@/app/api/near-price-trust/route";
+import { useLoggedBasePints } from "@/components/map/pubmap/useLoggedBasePints";
 import { loadNearbyVenues } from "@/components/nearme/loadNearVenues";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import RegionalPints from "@/components/nearme/RegionalPints";
@@ -99,6 +100,36 @@ it("holds the pubs that only the UK layer has", async () => {
   }
   const answer = await GET(new Request("http://localhost/api/near-price-trust?logged=1"));
   expect((await answer.json()).results).toContainEqual(expect.objectContaining({ venueId: id, price: 4.49 }));
+});
+
+it("reads the logged prices of the map once, and once more after a failed read", async () => {
+  vi.useFakeTimers();
+  try {
+    const pint = { venueId: "venue-uk-n1", price: 4.49, publisher: "x", observedAt: "2026-12-20T20:00:00.000Z" };
+    let reads = 0;
+    loggedAnswer = async () => ++reads === 1
+      ? new Response(null, { status: 503 })
+      : Response.json({ status: "ready", collectedAt: "2026-12-20", results: [pint] });
+    const shown: unknown[] = [];
+    function LoggedMap({ signals }: { signals: Parameters<typeof useLoggedBasePints>[1] }) {
+      const pints = useLoggedBasePints(true, signals);
+      useEffect(() => { shown.push(pints.get(pint.venueId)?.[0]?.price); }, [pints]);
+      return null;
+    }
+    const show = async (accountPint?: { priceGbp: number; at: number }) => {
+      const signals = new Map(accountPint ? [[pint.venueId, { hasPintDrops: false, latestContributorPrice: null, accountPint }]] : []);
+      await act(async () => root.render(createElement(LoggedMap, { signals })));
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    };
+    await show();
+    await show();
+    expect(shown).toEqual([undefined, 4.49]);
+    await show({ priceGbp: 4.2, at: Date.parse("2026-12-21T20:00:00Z") });
+    expect(shown.at(-1)).toBe(4.2);
+    expect(reads).toBe(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("keeps the listed price when the logged prices cannot be read", async () => {

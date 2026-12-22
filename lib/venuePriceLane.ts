@@ -324,6 +324,11 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
   }
 }
 
+/** The pint of a pub's pin, for a line beside another drink. Null for an estimate and for a report nobody confirmed. */
+export function venuePriceLanePintGbp(lane: VenuePriceLane | null): number | null {
+  return lane === null || lane.lane === "anchor" || lane.lane === "provisional" ? null : venuePriceLaneObservedGbp(lane);
+}
+
 /** Whether this lane's own figure is a DRINKER'S LOG. A report below another price does not make it one. */
 export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
   return lane.lane === "contributor" || lane.lane === "provisional" || lane.lane === "disputed";

@@ -1,5 +1,6 @@
 import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
-import type { UkBasePub } from "@/lib/ukBasePubs";
+import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
+import type { VenueSignal } from "@/lib/venueSignal";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 /** The pubs at the prices the map shows: a pint that drinkers logged takes the place of the listed one. */
@@ -18,11 +19,35 @@ export function withLoggedPints(venues: SlimVenue[], logged: readonly NearPriceT
   });
 }
 
+/** The logged pint of a pub, and whether it stands aside for a listed one. */
+type BaseLoggedPint = Pick<NearPriceTrustItem, "venueId" | "price" | "observedAt"> & { unlessListed?: true };
+
+/** The logged pints of the UK layer that the open map read with a sheet or with the reader's own log. */
+export function knownBasePints(signals: ReadonlyMap<string, VenueSignal> | null | undefined): BaseLoggedPint[] {
+  return [...(signals ?? [])].flatMap(([venueId, signal]): BaseLoggedPint[] => {
+    if (!isUkBaseId(venueId)) return [];
+    const day = (at: number | null | undefined) => (at ? new Date(at).toISOString() : null);
+    if (signal.latestContributorPrice !== null) return [{ venueId, price: signal.latestContributorPrice, observedAt: day(signal.latestContributorAt) }];
+    return signal.accountPint ? [{ venueId, price: signal.accountPint.priceGbp, observedAt: day(signal.accountPint.at), unlessListed: true }] : [];
+  });
+}
+
+const NO_PINTS: ReadonlyMap<string, readonly BaseLoggedPint[]> = new Map();
+
+/** The answer for every pub, with a newer pint that this map knows in its place. */
+export function newestBasePints(answer: readonly BaseLoggedPint[], known: readonly BaseLoggedPint[]): ReadonlyMap<string, readonly BaseLoggedPint[]> {
+  if (answer.length + known.length === 0) return NO_PINTS;
+  const pints = new Map<string, BaseLoggedPint[]>();
+  for (const pint of [...known, ...answer]) pints.set(pint.venueId, [...(pints.get(pint.venueId) ?? []), pint]);
+  for (const all of pints.values()) all.sort((a, b) => (b.observedAt ?? "").localeCompare(a.observedAt ?? ""));
+  return pints;
+}
+
 /** The same rule for pubs of the UK layer, which keep the listed pint beside the logged one. */
-export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<string, NearPriceTrustItem>): UkBasePub[] {
+export function basePubsWithLoggedPints(pubs: UkBasePub[], logged: ReadonlyMap<string, readonly BaseLoggedPint[]>): UkBasePub[] {
   if (!pubs.some((pub) => logged.has(pub.id))) return pubs;
   return pubs.map((pub) => {
-    const pint = logged.get(pub.id);
+    const pint = logged.get(pub.id)?.find(({ unlessListed }) => !unlessListed || !pub.listedPint);
     return pint ? { ...pub, loggedPint: [Math.round(pint.price * 100), pint.observedAt?.slice(0, 10) ?? ""] } : pub;
   });
 }

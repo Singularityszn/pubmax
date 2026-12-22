@@ -288,7 +288,7 @@ export function useUkBaseStreaming({
   onStatusChange,
 }: Options): UkBaseStreamState {
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
-  const loggedPints = useLoggedBasePints(showListedPints && !held && !suspended, provisionalVenueIds);
+  const loggedPints = useLoggedBasePints(showListedPints && !held && !suspended, venueSignals);
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
   const onRestorePubRef = useRef(onRestorePub);

@@ -1,9 +1,27 @@
 import "server-only";
 
 import type { CityId } from "@/lib/cities";
+import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { canReplaceEstimate, COMMUNITY_PRICE_CORROBORATION_THRESHOLD, drivesMap, mapPintOf, type CommunityPrice, type RecordedPriceFields } from "@/lib/communityPrice";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
+
+/** The listed pint that Pal states for a pub, and the pub with that price on its record. */
+export async function palRecordedPint(venue: ConciergeVenue) {
+  const read = await ukPriceBundleRowsFor(venue.id);
+  const bundle = runtimeBundlePricesForCategory(read.rows, BUNDLE_DEFAULT_CATEGORY);
+  const lane = venuePriceLane({ cheapestPrice: venue.cheapestPrice }, null, null, bundle);
+  const recordedPrice = lane ? venuePriceLaneObservedGbp(lane) : null;
+  const listing = lane?.lane === "listed" ? lane.listed : null;
+  const recordedVenue: ConciergeVenue = listing
+    ? { ...venue, cheapestPrice: recordedPrice, priceSource: listing.publisher ?? "Published menu", priceObservedAt: listing.observedAt }
+    : venue;
+  return { bundle, recordedPrice, recordedVenue, unavailable: read.status === "unavailable" };
+}
 
 /** The Pint Drop the map paints for this pub, or undefined when the drop lane could not be read. */
 async function mapDropPint(venueId: string, cityId: CityId, now?: number): Promise<CommunityPrice | null | undefined> {
