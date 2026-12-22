@@ -664,6 +664,9 @@
   padding-block-start: var(--space-6);
 }
 
+/* A plan to recover holds the painted form back (PlanPaintedHold). */
+.planPaintedHold:not([hidden]) ~ * { display: none; }
+
 /* Before hydration, Suggest pubs opens this popover natively and the painted
    form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
@@ -691,6 +694,11 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* The document is painted in the wide order. A phone puts the search first (PlanManualStops). */
+@media (max-width: 640px) {
+  .planOwnCrawl__controls:not(:has(> .planComposer__stops)) > .planOwnCrawl__finder { order: -1; }
 }
 
 .planOwnCrawl__heading,

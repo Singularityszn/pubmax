@@ -10,6 +10,7 @@ import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { idleLookup, readPlanPub, transitionPubLookup } from "@/lib/planPubLookup";
 import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
+import { PLAN_PAINTED_HOLD_PROBE } from "@/components/plan/planEarlyChoice";
 import { trackEvent } from "@/lib/analytics";
 import { discardBody } from "@/lib/responseBody";
 import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningIntent } from "@/lib/planningIntent";
@@ -17,6 +18,19 @@ import { canonicalizePlanningIntentVenueId, readPlanningIntent, writePlanningInt
 function subscribeNever(): () => void { return () => {}; }
 function readPath(): string { return `${window.location.pathname}${window.location.search}`; }
 function serverPath(): string { return ""; }
+
+/**
+ * The prerendered form is blank. A reader with an address request or a saved
+ * plan sees the opening line in its place until the composer hydrates.
+ */
+export function PlanPaintedHold() {
+  return (
+    <>
+      <div className="planPaintedHold" hidden suppressHydrationWarning><PlanOpening /></div>
+      <script dangerouslySetInnerHTML={{ __html: PLAN_PAINTED_HOLD_PROBE }} />
+    </>
+  );
+}
 
 export function PlanOpening({ checkingAccount = false }: { checkingAccount?: boolean }) {
   return (
@@ -95,5 +109,6 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
     </div>
   );
   const hasReturn = new URL(path, "https://pubmax.invalid").searchParams.has("add");
-  return path && (!hasReturn || (lookup.phase === "ready" && lookup.key === path)) ? children : <PlanOpening />;
+  // The prerendered document has no address, so it carries the form.
+  return !hasReturn || (lookup.phase === "ready" && lookup.key === path) ? children : <PlanOpening />;
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import PubListImport from "@/components/plan/PubListImport";
 import PlanComposerEntry from "@/components/plan/PlanComposerEntry";
@@ -90,15 +89,6 @@ export const metadata: Metadata = {
 
 export default async function NewPlanPage() {
   const [starter, areaTimeFits] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits()]);
-  const routePlanner = (
-    <PlanPubReturn>
-      <PlanComposerEntry
-        starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
-        areaTimeFits={areaTimeFits}
-        more={<><PubListImport /><PlanPubComparison /></>}
-      />
-    </PlanPubReturn>
-  );
   return (
     <main id="main" className="planPage planPage--composer">
       {/* Standard site navigation: /plan is a shared-link surface and must
@@ -106,13 +96,17 @@ export default async function NewPlanPage() {
           action) is the create sheet inside PlanComposer, so nothing
           is printed twice here. */}
       <SiteNav />
-      <Suspense fallback={routePlanner}>
-        <PlanShortlistEntry areas={nightAreasByCity().map(({ cityId, areas }) => ({
-          city: getCity(cityId).displayName, options: areas.map(({ slug, name }) => ({ slug, name })),
-        }))}>
-          {routePlanner}
-        </PlanShortlistEntry>
-      </Suspense>
+      <PlanShortlistEntry areas={nightAreasByCity().map(({ cityId, areas }) => ({
+        city: getCity(cityId).displayName, options: areas.map(({ slug, name }) => ({ slug, name })),
+      }))}>
+        <PlanPubReturn>
+          <PlanComposerEntry
+            starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
+            areaTimeFits={areaTimeFits}
+            more={<><PubListImport /><PlanPubComparison /></>}
+          />
+        </PlanPubReturn>
+      </PlanShortlistEntry>
     </main>
   );
 }

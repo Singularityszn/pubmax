@@ -43,7 +43,9 @@ import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import GuestPlanCleared from "@/components/plan/GuestPlanCleared";
 import { useShownPlanRecords, useTabPlanAccount } from "@/components/plan/useTabPlan";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
+import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
@@ -212,7 +214,6 @@ import {
 // Tune details loads its own CSS.
 const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
 const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
-const PlanManualStops = dynamic(() => import("@/components/plan/PlanManualStops"), { loading: () => null });
 const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
 const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"), { loading: () => null });
 const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
@@ -4376,6 +4377,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   if (question && !askBesideForm) return question;
   if (linkAsk !== null && !openedForAsk) setOpenedAsk(linkAsk);
   return <>
+    {hydrated ? null : <PlanPaintedHold />}
     {question ?? ((alternative || requestWaits || (incomingRequest && keepExisting)) ? <PlanSwitchOffer
       alternative={alternative} requestId={requestId} freshRequest={freshRequest} error={switchError} onReview={() => deferSwitch(true)}
       onSwitch={(archiveIndex) => requestWaits && archiveIndex === undefined ? setAskedByHand(true) : switchPlan(archiveIndex)}

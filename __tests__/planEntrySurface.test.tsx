@@ -6,16 +6,13 @@ vi.mock("@/components/nav/SiteNav", () => ({
   default: () => createElement("nav"),
 }));
 
-vi.mock("@/components/plan/PlanComposer", () => ({
+vi.mock("@/components/plan/PlanComposerEntry", () => ({
   default: () => createElement("form"),
 }));
 
-
-// The pub return needs the app router. Here it passes the planner through,
-// so the count is of the page's own entry owners.
-vi.mock("@/components/plan/PlanPubReturn", () => ({
-  default: ({ children }: { children: unknown }) => children,
-  PlanOpening: () => null,
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({}),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/app/plan/planStarter.server", () => ({ prerenderedPlanStarter: async () => null }));
@@ -23,7 +20,7 @@ vi.mock("@/app/plan/planStarter.server", () => ({ prerenderedPlanStarter: async 
 import NewPlanPage from "@/app/plan/page";
 
 describe("new plan entry surface", () => {
-  it("renders one planner entry owner", async () => {
+  it("carries one planner form in the prerendered document", async () => {
     const stream = await renderToReadableStream(await NewPlanPage());
     await stream.allReady;
     const markup = await new Response(stream).text();

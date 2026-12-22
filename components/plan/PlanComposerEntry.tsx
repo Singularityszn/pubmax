@@ -1,15 +1,15 @@
 "use client";
 
-import { lazy, Suspense, type ComponentProps } from "react";
+import dynamic from "next/dynamic";
 
-import { PlanOpening } from "@/components/plan/PlanPubReturn";
+import { PlanOpening, PlanPaintedHold } from "@/components/plan/PlanPubReturn";
+import { useClientReady } from "@/lib/useClientReady";
 
-const Composer = lazy(() => import("./PlanComposer"));
-
-export default function PlanComposerEntry(props: ComponentProps<typeof Composer>) {
-  return (
-    <Suspense fallback={<PlanOpening />}>
-      <Composer {...props} />
-    </Suspense>
-  );
+/** The document paints this just before the form it carries, so a clean visit sees no opening line there. */
+function ComposerWait() {
+  return useClientReady() ? <PlanOpening /> : <PlanPaintedHold />;
 }
+
+// `dynamic` puts the composer's stylesheets in the prerendered document.
+// `React.lazy` would paint the form without its styles.
+export default dynamic(() => import("./PlanComposer"), { loading: ComposerWait });

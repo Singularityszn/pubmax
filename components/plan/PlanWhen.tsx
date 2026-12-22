@@ -43,12 +43,12 @@ export default function PlanWhen({ startInput, live, stopCount, walkMinutes, dis
         <button type="button" className="planWhen__row" aria-expanded={shown} aria-controls={panelId} disabled={disabled} onClick={() => setOpen(!shown)}>
           <span className="planWhen__dot" aria-hidden="true" />
           <span className="planWhen__name">Start</span>
-          <span className="planWhen__value">{live ? planStartLabel(startInput) ?? "Pick a time" : null}</span>
+          <span className="planWhen__value">{live ? planStartLabel(startInput) ?? "Pick a time" : "\u00a0"}</span>
         </button>
         <p className="planWhen__row">
           <span className="planWhen__dot" data-end="true" aria-hidden="true" />
           <span className="planWhen__name">End</span>
-          <span className="planWhen__value">{live ? planEndLabel(startInput, stopCount, walkMinutes) ?? "–" : null}</span>
+          <span className="planWhen__value">{live ? planEndLabel(startInput, stopCount, walkMinutes) ?? "–" : "\u00a0"}</span>
         </p>
       </div>
       <div id={panelId} className="planWhen__pick" hidden={!shown}>
