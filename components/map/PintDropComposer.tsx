@@ -368,7 +368,7 @@ function AccountPintDropComposer({
       <div className="composerActions">
         {signedOutGate ? (
           <Link
-            href={`/login?mode=signin&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
+            href={`/login?mode=signup&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
             className="spillSubmitLink"
             onClick={() => {
               writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
