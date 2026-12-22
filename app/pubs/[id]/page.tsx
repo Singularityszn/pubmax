@@ -593,8 +593,8 @@ async function renderPub(venue: Venue) {
             ) : null}
             <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
             {shortlistArea ? (
-              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
-                Shortlist
+              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
+                Vote with mates
               </PendingLink>
             ) : null}
             {venue.website ? (
