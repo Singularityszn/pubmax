@@ -20,9 +20,9 @@ import {
   EXAMPLE_PINT_LABEL,
   EXPLAINER_RATES,
   EXPLAINER_VIEWS,
-  formatPintMoney,
   splitPintPrice,
 } from "@/lib/pricePulseExplainer";
+import { formatPintMoney } from "@/lib/formatGbp";
 import { confirmedPricesForEditions, type PulseConfirmedPrice } from "@/lib/pricePulse.server";
 
 import "@/components/listing/listing.css";

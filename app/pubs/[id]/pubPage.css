@@ -84,7 +84,7 @@
   visibility: hidden;
 }
 
-.pubPage__priceLabel [data-line]::before {
+:is(.pubPage__priceLabel, .pubPage__held) [data-line]::before {
   content: attr(data-line);
 }
 
