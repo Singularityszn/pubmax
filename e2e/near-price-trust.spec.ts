@@ -79,7 +79,7 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   const trustUrl = new URL(evidenceRequests[0]);
   expect(trustUrl.searchParams.getAll("venueId")).toHaveLength(5);
   expect(trustUrl.search).not.toMatch(/lat|lng|price|borough/i);
-  for (const url of loggedRequests) expect(new URL(url).search).toBe("?logged=1");
+  expect(loggedRequests.map((url) => new URL(url).search)).toEqual(["?logged=1"]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
   await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();

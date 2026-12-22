@@ -39,6 +39,8 @@ for (const width of [1440]) {
     await expect(rows.first()).not.toContainText("Source read 2026-08-30");
     await page.screenshot({ path: testInfo.outputPath(`spoons-costs-${width}.png`) });
 
+    await search.fill("The Kentish Drovers");
+    await expect(page.getByText("No pubs match this search.")).toBeVisible();
     await search.fill("no-such-pub-for-this-search");
     await expect(page.getByText("No pubs match this search.")).toBeVisible();
     // Every pub is reachable a page of 24 at a time.
