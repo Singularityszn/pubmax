@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatPrice, type Venue } from "@/lib/venues";
 import { venueBundlePrices } from "@/lib/venuePriceLane";
-import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
 import { isPublicRankablePub, venueKindNoun } from "@/lib/venueKindFilters";
 import ComparisonEntry from "@/components/tools/ComparisonEntry";
