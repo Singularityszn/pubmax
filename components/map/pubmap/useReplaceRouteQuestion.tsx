@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { lazyPanel } from "@/components/map/lazyPanel";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
@@ -21,6 +21,14 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl }: {
   const current = useRef({ ownStops, stops: "" });
   const loaded = useRef<{ name: string; stops: string } | null>(null);
   useLayoutEffect(() => { current.current = { ownStops, stops: builtIds.join() }; }, [builtIds, ownStops]);
+  const agreed = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const load = agreed.current;
+    if (asked || !load) return;
+    agreed.current = null;
+    // The question gives its focus back in a microtask. Loaded after that, the route's own sheet takes the focus and keeps it.
+    queueMicrotask(load);
+  }, [asked]);
   // Its identity stays, because the map's location read restarts when this changes.
   const replaceRoute = useCallback<ReplaceRoute>((name, venueIds, load) => {
     const next = { name, stops: venueIds.join() };
@@ -39,7 +47,7 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl }: {
       title="Replace your route?"
       line={`${asked.name} replaces your ${ownStops === 1 ? "1 stop" : `${ownStops} stops`}.`}
       confirmLabel="Replace my route" cancelLabel="Keep my route" busy={false} error=""
-      onConfirm={() => { setAsked(null); asked.load(); }} onCancel={() => setAsked(null)}
+      onConfirm={() => { agreed.current = asked.load; setAsked(null); }} onCancel={() => setAsked(null)}
     /> : null,
   };
 }

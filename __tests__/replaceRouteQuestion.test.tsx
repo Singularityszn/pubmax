@@ -37,9 +37,13 @@ it("asks before a featured crawl replaces a route the reader made", async () => 
   await act(async () => button("Keep my route")!.click());
   expect(document.querySelector("[role=alertdialog]")).toBeNull();
   expect(onLoad).not.toHaveBeenCalled();
+  let focusAtLoad: Element | null = null;
+  onLoad.mockImplementation(() => { focusAtLoad = document.activeElement; });
+  button("Walk")!.focus();
   await act(async () => button("Walk")!.click());
   await act(async () => button("Replace my route")!.click());
   expect(onLoad).toHaveBeenCalledExactlyOnceWith(crawl);
+  expect(focusAtLoad).toBe(button("Walk"));
 });
 
 it.each([
