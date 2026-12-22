@@ -10,7 +10,7 @@ import { readPreferredCity, writePreferredCity } from "@/lib/cityPreference";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { readMapChosenArea } from "@/lib/mapChosenArea";
 import { openingPlaceFor } from "@/lib/mapOpeningPlace";
-import { safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
+import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import { openingLocationCancellationAfterAttempt } from "@/lib/slimShards";
 import { DEFAULT_CITY_ID, getCity, type CityId } from "@/lib/cities";
 import { slimVenuesToPins } from "@/lib/slimPins";
@@ -219,7 +219,9 @@ export function useMapSession(
         invalidatePrivateCamera();
         setGrantedOpeningLocation(location);
       } else if (place) {
-        try { safeSessionStorage()?.setItem(SELF_OPENED_CITY_KEY, place); } catch {
+        // A saved city is the reader's choice, so its own map saves it again.
+        if (savedCity) safeStorageRemove(safeSessionStorage(), SELF_OPENED_CITY_KEY);
+        else try { safeSessionStorage()?.setItem(SELF_OPENED_CITY_KEY, place); } catch {
           // Without the note this open saves the city, as any city link does.
         }
         // This map keeps loading, so a page that fails to open leaves no dead end.
