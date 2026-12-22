@@ -184,7 +184,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         {summary.averageGbp !== null && snapshot.observationWindow ? (
           <p className="listingSectionDek">
             The <time dateTime={snapshot.generatedAt}>{formatPintIndexDate(snapshot.generatedAt)}</time>{" "}
-            index uses each pub&rsquo;s latest recorded pint price. The records go back to{" "}
+            index uses the pint price that each pub shows on our map. The records go back to{" "}
             {formatPintIndexDate(snapshot.observationWindow.start)}.
           </p>
         ) : null}
@@ -262,8 +262,8 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
           <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>
-          <p className="listingSectionDek">Each pub counts once in the borough where it stands. We use its latest dated pint price from any source.
-            If several pints share that date and time, we use the cheapest. We leave out estimates.</p>
+          <p className="listingSectionDek">Each pub counts once in the borough where it stands. We use the pint price its map pin shows.
+            If the pin has no dated pint price, we use the pub&rsquo;s latest one. We leave out estimates.</p>
         </section>
 
         <p className="pintIndexFootnote">

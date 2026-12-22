@@ -41,7 +41,7 @@ function publishedPints(snapshot: PintIndexSnapshot) {
   const boroughs = rows.map(({name, averageGbp, pubCount}) => ({name, averageGbp, pubCount}));
   return {
     url: londonPintPage.url, basis: "Published league", averageGbp, pubCount, boroughs,
-    method: "Each venue contributes its latest recorded pint. Ties at the same time use the lowest price. The comparison excludes estimates and covers pints only.",
+    method: "Each venue contributes the pint price it shows on the PUBMAXX map, or its latest recorded pint if the map has none. The comparison excludes estimates and covers pints only.",
     observationWindow: snapshot.observationWindow, computedAt: snapshot.generatedAt,
     highestRecordedPint: {
       name: high.pubName, borough: high.boroughName, priceGbp: high.pricePence / 100, observedAt: high.observedAt,
