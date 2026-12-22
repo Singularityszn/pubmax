@@ -372,31 +372,3 @@ export function decodeCrawl(
 
   return out;
 }
-
-// Convenience: fold a decoded URL onto the app defaults into full initial state.
-export function seedCrawlState(search: string): {
-  unpricedPlan?: UnpricedPlan;
-  mode: CrawlMode;
-  filters: Filters;
-  builtIds: string[];
-  selectedVenueId: string;
-  bandId: string;
-  altStyle: AltCrawlStyle;
-  landmarkId: string;
-  crawlId: string;
-  drinkMaxPence: number | null;
-} {
-  const decoded = decodeCrawl(new URLSearchParams(search));
-  return {
-    ...(decoded.unpricedPlan ? { unpricedPlan: decoded.unpricedPlan } : {}),
-    mode: decoded.mode ?? "suggest",
-    filters: { ...initialFilters, ...decoded.filters },
-    builtIds: decoded.builtIds ?? [],
-    selectedVenueId: decoded.selectedVenueId ?? "",
-    bandId: decoded.bandId ?? "",
-    altStyle: decoded.altStyle ?? "pint",
-    landmarkId: decoded.landmarkId ?? "",
-    crawlId: decoded.crawlId ?? "",
-    drinkMaxPence: decoded.drinkMaxPence ?? null,
-  };
-}

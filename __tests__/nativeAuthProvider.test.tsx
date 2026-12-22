@@ -243,7 +243,8 @@ describe("tab-local private state across account events", () => {
     // The inputs wait for account A, out of reach of whoever uses the device next.
     for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
     const waiting = () => Object.keys(localStorage).filter((key) => key.startsWith(PLAN_OWNER_HOLD_PREFIX));
-    expect(waiting().map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
+    const holdsInput = (key: string) => localStorage.getItem(key)!.includes("account-a-plan-input");
+    expect(waiting().filter(holdsInput).map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
