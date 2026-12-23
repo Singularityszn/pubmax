@@ -891,12 +891,11 @@ for each route. The score answers one question: did this change make the page sl
   smoke run.
 - **The noise** is measured, never chosen. Dispatch `speed-score.yml` to compare one commit
   with itself four times. On 23 December 2026, 56 such comparisons on `ubuntu-24.04`
-  moved the score by 3 points at most and blocking time by 20 per cent at most. The same
-  live deployment, scored on three runners, differed by up to 8 points on mobile and 1 on
-  desktop.
+  moved the score by 3 points at most and blocking time by 20 per cent at most. One live
+  deployment differed by up to 8 points on mobile (three runners) and 1 on desktop (two).
 - **Blocking time is judged as well.** Software WebGL blocks `/map` and the mobile home page
   for many seconds, so their score is already at its floor for blocking time. A planted
-  600 ms block left the `/map` score unchanged. A slowdown there smaller than about a fifth
+  600 ms block moved the `/map` score by one point. A slowdown there smaller than about a fifth
   of the blocking time still passes.
 
 ## Changing a number
