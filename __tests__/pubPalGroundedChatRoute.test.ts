@@ -20,11 +20,12 @@ vi.mock("@/lib/paidSpendBudget.server", () => ({
   withPaidSpendRequest: (_request: Request, run: () => unknown) => run(),
 }));
 
-const claude = vi.hoisted(() => ({ reply: "", tool: "" }));
+const claude = vi.hoisted(() => ({ reply: "", tool: "", calls: 0 }));
 vi.mock("@/lib/claudeClient.server", async (original) => ({
   ...await original<typeof import("@/lib/claudeClient.server")>(),
   claudeClient: () => ({
     stream: (body: { messages: unknown[] }) => {
+      claude.calls += 1;
       const listeners: Array<(delta: string) => void> = [];
       const callsTool = Boolean(claude.tool) && body.messages.length === 1;
       return {
@@ -109,6 +110,34 @@ describe("configured Pub Pal local record answers", () => {
       expect(answer.proposals.length).toBeGreaterThan(0);
       expect(fetch).not.toHaveBeenCalled();
       expect(paidSpendBudgetRefusal).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("a follow-up to pubs near me", () => {
+  beforeEach(() => {
+    __resetPintDrops();
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("TYPESAFE_API_KEY", "");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("External services are unavailable"); }));
+    vi.mocked(paidSpendBudgetRefusal).mockClear().mockResolvedValue(Response.json({ error: "Paid budget spent" }, { status: 429 }));
+    claude.calls = 0;
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it.each([["cheaper", 200], ["is The Dog and Duck good?", 429], ["The Weather?", 429], ["Is The Harp dog friendly?", 429]])(
+    "comes from the records or passes the spend check first: %s", async (query, status) => {
+      const ask = async (body: Record<string, unknown>) => POST(new Request("http://localhost/api/pub-pal/chat", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cityId: "london", near: { lat: 51.4617, lng: -0.1384 }, ...body }),
+      }));
+      const first = await (await ask({ query: "pubs near me" })).json() as { conversationId: string };
+      expect(first.conversationId).toBeTruthy();
+      expect(paidSpendBudgetRefusal).not.toHaveBeenCalled();
+      const next = await ask({ query, threadId: first.conversationId });
+      expect(next.status).toBe(status);
+      expect(paidSpendBudgetRefusal).toHaveBeenCalledTimes(status === 429 ? 1 : 0);
+      expect(claude.calls).toBe(0);
     },
   );
 });

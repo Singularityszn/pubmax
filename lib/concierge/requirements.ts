@@ -457,7 +457,7 @@ export function requirementProofLine(
   }
 }
 
-export function requirementLabel(requirement: VenueRequirement): string {
+function requirementLabel(requirement: VenueRequirement): string {
   switch (requirement.kind) {
     case "garden": return "a beer garden";
     case "outdoor-seating": return "outdoor seating";

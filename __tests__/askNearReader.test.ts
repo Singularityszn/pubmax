@@ -62,22 +62,13 @@ describe("Ask near the reader", () => {
     expect(modelLoopMock).not.toHaveBeenCalled();
   });
 
-  it.each(["Who is Arsenal playing", "is it busy?", "tell me a joke", "what about The Ashes?"])(
+  it.each(["Who is Arsenal playing", "is it busy?", "tell me a joke", "Is The Alexandra dog friendly?", "is the alexandra dog friendly?", "avoid The Alexandra", "anything but The Alexandra"])(
     "sends another kind of question down the usual path, without the position: %s", async (query) => {
       vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
       await afterNearby(query, "203.0.113.211");
       expect(modelLoopMock).toHaveBeenCalledOnce();
       expect(modelLoopMock.mock.calls[0]![0].query).toBe(query);
       expect(JSON.stringify(modelLoopMock.mock.calls[0]![0])).not.toMatch(/nearReader|51\.46/);
-    },
-  );
-
-  it.each([["Is The Alexandra dog friendly?", "The Alexandra"], ["is the alexandra dog friendly?", "The Alexandra"], ["what about Prince of Wales?", "Prince of Wales"], ["Is The Harp dog friendly?", "The Harp"]])(
-    "answers about the pub a follow-up names: %s", async (query, name) => {
-      const answer = await afterNearby(query, "203.0.113.212");
-      expect(answer.cards.map((card: { title: string }) => card.title)).toEqual([name]);
-      if (name !== "The Harp") expect(answer.near).toEqual(["Lambeth"]);
-      expect(answer.answer).toContain(name);
     },
   );
 

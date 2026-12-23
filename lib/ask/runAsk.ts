@@ -2,7 +2,6 @@
 
 import { isVenueHoursQuestion, recordedDrinkComparison, refineRoutedAskQuery, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import { routeAsk } from "@/lib/ask/routerJudged";
-import { answerNamedPub, namedPubNear, namesNoPub } from "@/lib/ask/namedPub.server";
 import { READER_PLACE_UNKNOWN, readerAskCalls } from "@/lib/ask/readerPlace";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
@@ -215,15 +214,6 @@ async function fencedAnswer(query: string, ctx: AskToolContext, sobrietyOnly: bo
   };
 }
 
-/** Whether the ask is about where the reader is, and the one pub it names when it names one. */
-async function nearReaderRoute(query: string, routedQuery: string, unsupported: boolean, cityId: AskToolContext["cityId"], near: RunAskInput["near"]) {
-  const readerCalls = unsupported ? null : readerAskCalls(routedQuery);
-  if (!readerCalls) return { routedQuery, readerCalls, namedPub: null };
-  if (await namesNoPub(query, cityId, near)) return { routedQuery: query, readerCalls: null, namedPub: null };
-  const searchOnly = readerCalls.every((call) => call.name === "search_venues");
-  return { routedQuery, readerCalls, namedPub: searchOnly ? await namedPubNear(query, cityId, near) : null };
-}
-
 /** The listed pubs the router may name. A failed read names none. */
 async function routerVenues(cityId: AskToolContext["cityId"]): Promise<Array<{ id: string; name: string; area: string }>> {
   try {
@@ -242,7 +232,8 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   const unsupported = unsupportedPriceComparison(query);
   const cityId = resolveAskCityId(input.cityId);
   const turns = normaliseTurns(input.turns);
-  const { routedQuery, readerCalls, namedPub } = await nearReaderRoute(query, routedAskRequest(query, turns), Boolean(unsupported), cityId, input.near);
+  const routedQuery = routedAskRequest(query, turns);
+  const readerCalls = unsupported ? null : readerAskCalls(routedQuery);
   const readerAsk = readerCalls !== null;
   const ctx: AskToolContext = {
     cityId,
@@ -267,8 +258,6 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     ? regexFenceIntent(query, turns)
     : await resolvePubPalFenceIntent(query, turns);
   if (fence.fenced) return fencedAnswer(query, ctx, fence.sobrietyOnly);
-
-  if (namedPub) return answerNamedPub(namedPub, query, ctx);
 
   if (readerAsk && !input.near) {
     return { answer: READER_PLACE_UNKNOWN, cards: [], proposals: [], sources: [], status: "ready", toolsUsed: [] };
