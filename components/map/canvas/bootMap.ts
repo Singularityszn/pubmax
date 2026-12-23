@@ -5,14 +5,38 @@ import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import { mapPixelRatio } from "./webgl";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean };
+type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean; pubsPaint?: Promise<void> };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
+const OPENING_PAINT_LIMIT_MS = 1000;
 const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
 
 /** The street picture an adopted map drew, already loaded. A new image of it can lose the race with the style on a slow link. */
 export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
   return pictures.get(map);
+}
+
+// Replacing the opening style cancels its worker. Give an in-flight local
+// draw time to finish, but never wait on the network or a lost context.
+export function afterOpeningPubs(construct: () => void): () => void {
+  const boot = (window as BootWindow).__pubmaxMapBoot;
+  if (!boot?.map || !boot.pubsPaint) {
+    construct();
+    return () => {};
+  }
+  let waiting = true;
+  const cancel = () => {
+    waiting = false;
+    window.clearTimeout(timer);
+  };
+  const run = () => {
+    if (!waiting) return;
+    cancel();
+    construct();
+  };
+  const timer = window.setTimeout(run, OPENING_PAINT_LIMIT_MS);
+  void boot.pubsPaint.then(run);
+  return cancel;
 }
 
 // Check the view the app asked for. The reader can already have moved the phone map.

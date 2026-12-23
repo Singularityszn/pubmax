@@ -384,7 +384,7 @@ describe("visible price sampling", () => {
     vi.advanceTimersByTime(50);
     expect(probe).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
-    cover.remove();
+    cover.style.opacity = "0";
     canvas.checkVisibility = () => false;
     await Promise.resolve();
     vi.advanceTimersByTime(50);
@@ -397,6 +397,7 @@ describe("visible price sampling", () => {
     vi.advanceTimersByTime(2_000);
     expect(listener).toHaveBeenCalledOnce();
     stop();
+    cover.remove();
     canvas.remove();
     window.removeEventListener("pubmax:priced-pin-painted", listener);
     delete (window as Window & { __pubmaxPaintedMapTapPoints?: unknown }).__pubmaxPaintedMapTapPoints;

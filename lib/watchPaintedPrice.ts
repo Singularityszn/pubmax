@@ -15,7 +15,7 @@ function isVisible(element: HTMLElement): boolean {
   if (typeof element.checkVisibility === "function") return element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   for (let current: HTMLElement | null = element; current; current = current.parentElement) {
     const style = getComputedStyle(current);
-    if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0) return false;
+    if (style.display === "none" || style.visibility !== "visible" || style.opacity === "0") return false;
   }
   return true;
 }
@@ -34,7 +34,8 @@ function visiblePricedDonut(): boolean {
 
 function canvasReady(): boolean {
   const canvas = document.querySelector<HTMLCanvasElement>(".maplibregl-canvas");
-  return document.visibilityState === "visible" && !document.querySelector(".mapLoading") &&
+  const cover = document.querySelector<HTMLElement>(".mapLoading");
+  return document.visibilityState === "visible" && !(cover && isVisible(cover)) &&
     document.documentElement.dataset.mapPreview !== "on" && Boolean(canvas && isVisible(canvas));
 }
 
