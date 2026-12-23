@@ -7,7 +7,6 @@ import {
   dismissMapFirstVisitArrival,
   setMapFirstVisitArrivalCardVisible,
 } from "@/lib/mapFirstVisitArrival";
-import { markTourSeen } from "@/lib/firstRunTour";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { buttonVariants } from "@/components/ui/button";
@@ -37,7 +36,7 @@ export default function MapArrivalCard({
 
   useEffect(() => {
     suppressMapFirstVisitPrompts();
-    setMapFirstVisitArrivalCardVisible(true);
+    setMapFirstVisitArrivalCardVisible(true, "welcome");
     return () => setMapFirstVisitArrivalCardVisible(false);
   }, []);
 
@@ -56,7 +55,6 @@ export default function MapArrivalCard({
 
   const dismiss = () => {
     dismissMapFirstVisitArrival(undefined, Date.now(), true);
-    markTourSeen();
   };
 
   useDismissOnEscape(true, dismiss, cardRef, false, false, true);

@@ -1,9 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { hasSeenTour, markTourSeen } from "@/lib/firstRunTour";
 import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
-import { hasDismissedMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
-import { isMobileViewport } from "@/lib/usePhoneLayout";
 import { formatPence } from "@/lib/formatGbp";
 import FairPintFrame, { FAIR_PINT_LOADING_LINE } from "./FairPintFrame";
 
@@ -22,6 +19,7 @@ export default function FairPintCard({
   onRetry,
   onDraw,
   onClose,
+  welcome = false,
   drawUnavailable = false,
   loadFailed = false,
   error = "",
@@ -48,8 +46,8 @@ export default function FairPintCard({
   onRetry: () => void;
   onDraw: (pence: number) => void;
   onClose: () => void;
+  welcome?: boolean;
 }) {
-  const [welcome] = useState(() => !isMobileViewport() && !hasSeenTour() && !hasDismissedMapFirstVisitArrival());
   const [pence, setPence] = useState(start);
   const [announcement, setAnnouncement] = useState("");
   const slider = useRef<HTMLInputElement>(null);
@@ -144,7 +142,6 @@ export default function FairPintCard({
       onDraw={() => onDraw(pence)}
       onTips={welcome ? () => {
         onClose();
-        markTourSeen();
         requestFirstRunTour();
       } : undefined}
       onClose={onClose}
