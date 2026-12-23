@@ -1,6 +1,8 @@
 import LondonMapGuides from "@/components/map/LondonMapGuides";
 import PriceBadge from "@/components/PriceBadge";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import type { MapOpeningLayers } from "@/lib/mapOpeningPreview.server";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -13,9 +15,10 @@ type Props = {
   version: string;
   summary: string | null;
   venues: MapOpeningLayers["earlyVenues"];
+  priceTotals: UkPriceTotals | null;
 };
 
-export default function MapOpeningSearch({ version, summary, venues }: Props) {
+export default function MapOpeningSearch({ version, summary, venues, priceTotals }: Props) {
   return (
     <>
       <div className="mapOpeningSearch">
@@ -50,6 +53,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
             </button>
           </form>
           <div className="mapOpeningBrowse">
+            <UkPriceTotalsLine totals={priceTotals} />
             {venues.length > 0 ? (
               <>
                 <p>Pints in central London</p>

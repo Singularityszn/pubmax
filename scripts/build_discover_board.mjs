@@ -23,6 +23,7 @@ async function main() {
     { STREET_ROUND_PLACES },
     { buildStreetRound },
     { tonightCheapPints },
+    { countUkPrices },
     { getPricedVenues },
   ] = await Promise.all([
     import("../lib/aboutFigures.server.ts"),
@@ -38,6 +39,7 @@ async function main() {
     import("../lib/streetRound.server.ts"),
     import("../lib/streetRoundBuild.server.ts"),
     import("../lib/tonightCheapPints.ts"),
+    import("../lib/ukPriceTotals.server.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
   // First, because the rankings below read the hunt.
@@ -53,7 +55,7 @@ async function main() {
   );
 
   // Read by lib/buildPack.server.ts.
-  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack], ["pint_index_figures", buildPintIndexPack]]) {
+  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack], ["pint_index_figures", buildPintIndexPack], ["uk_price_totals", countUkPrices]]) {
     const pack = { revision: process.env.NEXT_PUBLIC_SW_VERSION, pack: await build() };
     await writeFile(path.join("data", "generated", `${name}.json`), `${JSON.stringify(pack)}\n`, "utf8");
   }

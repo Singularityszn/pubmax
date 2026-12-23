@@ -8,7 +8,7 @@ import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { loadVenueSheet } from "@/components/map/loadVenueSheet";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
-import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import { MapPricesReadContext, UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
@@ -18,6 +18,7 @@ import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
 import { ONBOARDING_DISMISSED_KEY } from "@/lib/onboardingDismissal";
 import type { UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import type { ZonePintIndex } from "@/lib/zones";
 // PubMap and PubMapCanvas load side by side from this shell: the canvas is
 // warmed when this module runs and PubMap renders below. A module both of them
@@ -107,6 +108,8 @@ type PubMaxingShellProps = {
   zonePintIndex?: ZonePintIndex | null;
   /** The London zone comparison for the search guides. */
   pricesReadLine?: string | null;
+  /** How many prices we list, for the search panel. */
+  priceTotals?: UkPriceTotals | null;
 };
 
 export default function PubMaxingShell({
@@ -117,6 +120,7 @@ export default function PubMaxingShell({
   ukNationalBrowse = false,
   zonePintIndex = null,
   pricesReadLine = null,
+  priceTotals = null,
 }: PubMaxingShellProps) {
   // Lazy initializer = runs exactly once, before the dynamic PubMap (ssr:false)
   // can possibly have mounted and read the sessionStorage flag.
@@ -166,14 +170,16 @@ export default function PubMaxingShell({
         <h1 className="sr-only">{mapDisplayName} pub map</h1>
         {fairPintPrelude}
         <BoroughBoundsContext.Provider value={boroughBounds}>
-          <FairPintMapLoader
-            loading={<DynamicMapSkeleton />}
-            key={cityId}
-            cityId={cityId}
-            placeArrival={placeArrival}
-            nationalBrowse={ukNationalBrowse}
-            zonePintIndex={zonePintIndex}
-          />
+          <UkPriceTotalsContext.Provider value={priceTotals}>
+            <FairPintMapLoader
+              loading={<DynamicMapSkeleton />}
+              key={cityId}
+              cityId={cityId}
+              placeArrival={placeArrival}
+              nationalBrowse={ukNationalBrowse}
+              zonePintIndex={zonePintIndex}
+            />
+          </UkPriceTotalsContext.Provider>
         </BoroughBoundsContext.Provider>
       </MapPricesReadContext.Provider>
     </MapSkeletonCityContext.Provider>

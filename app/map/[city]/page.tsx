@@ -21,6 +21,7 @@ import {
 } from "@/lib/cityShare";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
+import { readUkPriceTotals } from "@/lib/buildPack.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 
 type CityMapPageProps = {
@@ -81,6 +82,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         zonePintIndex={zonePintIndex}
         boroughBounds={boroughBounds}
         pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)}
+        priceTotals={readUkPriceTotals()}
       />
       <MapPageParsed />
       <CityMapIdentity cityId={cityId} nonce={nonce} />

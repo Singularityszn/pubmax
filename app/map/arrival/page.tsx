@@ -12,6 +12,7 @@ import { firstSearchParam, stopCountFromPubsParam } from "@/lib/cityShare";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
+import { readUkPriceTotals } from "@/lib/buildPack.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
 import {
@@ -173,6 +174,7 @@ async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
         ukNationalBrowse={ukNationalBrowse}
         zonePintIndex={zonePintIndex}
         pricesReadLine={pricesReadLine}
+        priceTotals={readUkPriceTotals()}
       />
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}
