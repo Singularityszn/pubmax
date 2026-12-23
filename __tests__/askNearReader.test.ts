@@ -88,7 +88,7 @@ describe("Ask near the reader", () => {
     expect(answer.answer).toContain("No listed pub within a 20 minute walk of you has dogs welcome on record");
   });
 
-  it.each(["opening hours of The Harp near me", "how much is a pint at The Harp near me", "is it raining near me", "cheapest pint nearby the harp", "pubs nearby peckham", "pubs close by the thames"])(
+  it.each(["opening hours of The Harp near me", "how much is a pint at The Harp near me", "is it raining near me", "cheapest pint nearby the harp", "pubs nearby peckham", "pubs near me peckham", "pubs close by the thames"])(
     "never asks where the reader is for another kind of question: %s", async (query) => {
       const answer = await places({ query, cityId: "london" }, "203.0.113.205");
       expect(answer.answer).not.toContain("I can't see where you are");

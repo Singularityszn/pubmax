@@ -4,7 +4,7 @@
 import { wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
 import { FOOD_RE, isVenueHoursQuestion, routeAskDeterministically, type RoutedToolCall } from "@/lib/ask/routingPolicy";
 import type { AskToolName } from "@/lib/ask/types";
-import { defaultKnownAreas, deterministicAreaInText } from "@/lib/concierge/intentPolicy";
+import { defaultKnownAreas } from "@/lib/concierge/intentPolicy";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import { coarsenViewerPoint, type LatLngPoint } from "@/lib/geo";
 
@@ -17,8 +17,14 @@ const ONE_PUB_RE = /\b(?:what time|when) (?:do|does|is|are|will)\b|\bhistory\b/i
 const LATE_RE = /\b(?:late\b|midnight|(?:after|until|till) \d)/i;
 /** "at The Harp", "nearby King's Cross": a name the ask puts in place of the reader. */
 const NAMED_CENTRE_RE = /\b(?:at|in|near|by|around|to|from|of|outside|opposite|beside)\s+(?:[Tt]he\s+)?(?!I\b)\p{Lu}/u;
-/** "pubs nearby peckham": people type a name without its capital, so any word that cannot follow "nearby" is one. */
-const NEARBY_NAME_RE = /\b(?:pubs?|bars?|boozers?|pints?|beers?|guinness|drinks?|places?|spots?|somewhere|anywhere|crawl|food)\s+(?:nearby|close by)\s+(?!(?:and|or|but|for|with|without|that|which|where|who|to|from|now|right|tonight|today|tomorrow|this|on|at|in|under|below|over|open|still|serving|showing|selling|doing|has|have|is|are|me|us|here|my|i|we|you|please|pls|thanks|cheap|good|not)\b)[a-z]/i;
+/** A place or pub named without its capital: "pubs nearby peckham", "cheapest pint nearby the harp". */
+const NEARBY_THE_RE = /\b(?:nearby|close by)\s+the\s+[a-z]/i;
+let areaNameRe: RegExp | null = null;
+function namesKnownArea(rest: string): boolean {
+  areaNameRe ??= new RegExp(`\\b(?:${defaultKnownAreas().filter((name) => name.toLowerCase() !== "london")
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
+  return areaNameRe.test(rest);
+}
 
 /**
  * The tools that answer this ask from where the reader is, or null when it is
@@ -28,7 +34,7 @@ const NEARBY_NAME_RE = /\b(?:pubs?|bars?|boozers?|pints?|beers?|guinness|drinks?
 export function readerAskCalls(text: string): RoutedToolCall[] | null {
   const rest = withoutNearReader(text);
   if (rest === null || !wantsPubs(text) || ONE_PUB_RE.test(text) || NAMED_CENTRE_RE.test(rest)) return null;
-  if (NEARBY_NAME_RE.test(text) || palPlaceInQuery(text) || deterministicAreaInText(rest, defaultKnownAreas())) return null;
+  if (NEARBY_THE_RE.test(text) || palPlaceInQuery(text) || namesKnownArea(rest)) return null;
   if (isVenueHoursQuestion(text) || (FOOD_RE.test(text) && LATE_RE.test(text))) return null;
   const calls = routeAskDeterministically(text);
   // "How much is a pint near me" prices no one pub, so it is the cheapest-near ask.

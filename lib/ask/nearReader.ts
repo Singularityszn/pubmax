@@ -41,7 +41,7 @@ const FILLER_RE = /\b(?:what about|how about|and|or|ok|okay|actually|instead|the
 export function askAgainNearReader(query: string, prior: string | null | undefined): string | null {
   const rest = withoutNearReader(query);
   if (rest === null || wantsPubs(query) || rest.replace(FILLER_RE, "") !== "") return null;
-  const subject = (prior ?? "").replace(/\s*\b(?:in|near|nearby|around|at|by|close to)\b[\s\S]*$/i, "").trim();
+  const subject = (prior ?? "").replace(/\s*\b(?:in|near|nearby|around|at|by|close to)\b[\s\S]*?(?=\s+(?:under|below|with|for|that|serving|showing)\b|$)/i, "").trim();
   return wantsPubs(subject) ? `${subject} near me` : "pubs near me";
 }
 
