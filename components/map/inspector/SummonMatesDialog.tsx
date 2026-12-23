@@ -25,6 +25,7 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch, signedInActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountRevision, readProviderAccountSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 import { readContributionGateStatus, type ContributionGateStatus } from "@/lib/contributionGateStatus";
+import { newMessageClientId } from "@/lib/messageComposer";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import {
   defaultSummonTime,
@@ -105,6 +106,8 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const [originRef] = useState(() => ({
     current: typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null,
   }));
+  // One id per time asked. A retry keeps it, so a mate the first try reached gets no second message.
+  const attemptRef = useRef({ time: "", clientMessageId: "" });
   // The control that opened a gate, so closing the gate lands back on it.
   const gateReturnRef = useRef<HTMLElement | null>(null);
   const previewLabelId = useId();
@@ -212,6 +215,8 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       setError("Pick at least one mate.");
       return;
     }
+    if (attemptRef.current.time !== validTime) attemptRef.current = { time: validTime, clientMessageId: newMessageClientId() };
+    const { clientMessageId } = attemptRef.current;
     setError(null);
     setStage({ kind: "sending" });
     try {
@@ -221,7 +226,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
           method: "POST",
           signal: accountSignal,
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ venueId: venue.id, time: validTime, mates: [...picked] }),
+          body: JSON.stringify({ venueId: venue.id, time: validTime, mates: [...picked], clientMessageId }),
         },
         { requiresIdentity: true },
       );

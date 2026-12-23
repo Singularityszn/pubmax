@@ -263,7 +263,7 @@ describe("SummonMatesDialog", () => {
     act(() => button(/Send to 2 mates/).click());
     await until(() => document.querySelector('[data-summon-outcome="sent"]'));
 
-    expect(state.posted).toEqual([{ venueId: "pub-lamb", time: time.value, mates: ["ann", "cy"] }]);
+    expect(state.posted).toEqual([{ venueId: "pub-lamb", time: time.value, mates: ["ann", "cy"], clientMessageId: expect.any(String) }]);
     expect(state.recorded).toEqual([["summon", "message"]]);
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Sent to @ann. They'll find it in Messages.");
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("@cy");
@@ -424,7 +424,7 @@ describe("SummonMatesDialog", () => {
     expect(state.posted).toEqual([]);
   });
 
-  it("posts only the pub, the time and the mates, whatever the preview showed", async () => {
+  it("posts only the pub, the time, the mates and its own id, whatever the preview showed", async () => {
     state.mates = ["ann"];
     state.warm = lambDetail();
     state.answer = { sent: ["ann"], failed: [] };
@@ -433,7 +433,7 @@ describe("SummonMatesDialog", () => {
     act(() => document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     await act(async () => button(/Send to 1 mate/).click());
 
-    expect(state.posted).toEqual([{ venueId: "pub-lamb", time: expect.stringMatching(/^\d{2}:\d{2}$/), mates: ["ann"] }]);
+    expect(state.posted).toEqual([{ venueId: "pub-lamb", time: expect.stringMatching(/^\d{2}:\d{2}$/), mates: ["ann"], clientMessageId: expect.any(String) }]);
   });
 });
 

@@ -48,7 +48,7 @@ export type SummonDependencies = SummonMateDependencies & {
   /** The price for this canonical pub, or null. Never throws. */
   lookupPrice(venueId: string): Promise<SummonPriceEvidence | null>;
   /** One direct message with the pub attached. False when it did not land. */
-  deliver(sender: string, mate: string, body: string, venueId: string): Promise<boolean>;
+  deliver(sender: string, mate: string, body: string, venueId: string, clientMessageId?: string): Promise<boolean>;
 };
 
 async function lookupPub(venueId: string): Promise<SummonPub> {
@@ -87,11 +87,11 @@ function summonBody(pubName: string, time: string, price: SummonPriceEvidence | 
   return price && cleanBody(priced) === priced ? priced : summonText(pubName, time);
 }
 
-async function deliver(sender: string, mate: string, body: string, venueId: string): Promise<boolean> {
+async function deliver(sender: string, mate: string, body: string, venueId: string, clientMessageId?: string): Promise<boolean> {
   const store = messagesStore();
   const conversationId = await store.openConversation(sender, mate);
   if (!conversationId) return false;
-  const sent = await store.send(conversationId, sender, body, { kind: "venue", venueId });
+  const sent = await store.send(conversationId, sender, body, { kind: "venue", venueId }, { clientMessageId });
   if (!sent) return false;
   deferMessagesSignal(async () => {
     await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
@@ -121,11 +121,13 @@ export type SummonSendResult =
  * Send one summon to each handle that is still a summonable mate. A handle
  * the check refuses is dropped without a word, so the answer never says which
  * side blocked or muted. An unavailable eligibility read aborts before delivery.
- * `sent` names only the messages that landed.
+ * `sent` names only the messages that landed. The client id is unique inside
+ * each mate's conversation, so a retry reaches the mates the first try missed
+ * and leaves one message with the others.
  */
 export async function sendSummon(
   viewer: SummonViewer,
-  input: { venueId: string; time: string; mates: readonly string[] },
+  input: { venueId: string; time: string; mates: readonly string[]; clientMessageId?: string },
   dependencies: Partial<SummonDependencies> = {},
 ): Promise<SummonSendResult> {
   const deps = { ...defaultDependencies(), ...dependencies };
@@ -154,7 +156,7 @@ export async function sendSummon(
   const sent: string[] = [];
   const failed: string[] = [];
   for (const mate of mates) {
-    const landed = await deps.deliver(self, mate, body, pub.venueId).catch(() => false);
+    const landed = await deps.deliver(self, mate, body, pub.venueId, input.clientMessageId).catch(() => false);
     (landed ? sent : failed).push(mate);
   }
   return { status: "sent", sent, failed };
