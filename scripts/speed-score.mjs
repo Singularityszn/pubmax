@@ -60,6 +60,7 @@ function load(url, form) {
       lcpMs: Math.round(audits["largest-contentful-paint"].numericValue),
       tbtMs: Math.round(audits["total-blocking-time"].numericValue),
       cls: Number(audits["cumulative-layout-shift"].numericValue.toFixed(3)),
+      largest: JSON.stringify(audits["lcp-breakdown-insight"]?.details ?? null).match(/"selector":"[^"]*?([^" >]+)"/)?.[1] ?? "unknown",
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -78,7 +79,9 @@ function lighthouse(url, form) {
   }
 }
 
-const middle = (samples) => Object.fromEntries(Object.keys(samples[0]).map((key) => [key, median(samples.map((sample) => sample[key]))]));
+const middle = (samples) => Object.fromEntries(Object.keys(samples[0]).filter((key) => key !== "largest").map((key) => [key, median(samples.map((sample) => sample[key]))]));
+/** Two largest elements in one row of samples is the usual reason for two scores. */
+const largest = (samples) => samples.map((sample) => `${sample.largest} ${sample.lcpMs}`).join(", ");
 const spread = (samples) => samples.map((sample) => sample.score).join(" ");
 
 function print(title, head, rows) {
@@ -115,7 +118,7 @@ async function score(origin, paths, { out, against }) {
     const now = middle(samples);
     const before = last?.pages[`${page} ${form}`]?.score;
     pages[`${page} ${form}`] = now;
-    console.log(`${page} ${form}: ${spread(samples)}`);
+    console.log(`${page} ${form}: ${spread(samples)}, largest paint, ms: ${largest(samples)}`);
     rows.push([page, form, now.score, spread(samples), before ?? "none", before === undefined ? "" : signed(now.score - before), now.lcpMs, now.tbtMs, now.cls]);
     if (before - now.score > LIVE_NOISE[form]) {
       console.log(`::warning title=Speed score dropped::${page} ${form} scores ${now.score}. It scored ${before} at ${last.commit}.`);
@@ -177,6 +180,7 @@ async function compare(base, head, paths, rounds) {
       if (slowdown) slowdowns.push(`${page} ${form}: ${slowdown}`);
       const [was, now] = [middle(samples.base), middle(samples.head)];
       console.log(`${page} ${form}: base ${spread(samples.base)}, head ${spread(samples.head)}`);
+      console.log(`${page} ${form} largest paint, ms: base ${largest(samples.base)}; head ${largest(samples.head)}`);
       rows.push([page, form, was.score, now.score, signed(now.score - was.score), `${spread(samples.base)} / ${spread(samples.head)}`, `${was.lcpMs} / ${now.lcpMs}`, `${was.tbtMs} / ${now.tbtMs}`]);
     }
     print("Speed score, base / head on one machine", ["page", "form", "base", "head", "change", "samples", "LCP ms", "TBT ms"], rows);
