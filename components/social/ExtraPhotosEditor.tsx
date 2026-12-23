@@ -89,7 +89,8 @@ export function ComposerFields({ busy, unsent, onRetry, onLeaveOut, children }: 
   return (
     <div className="socialComposerFeedback" role="status">
       <p>Your post is up, but {count === 1 ? "one photo" : `${count} photos`} did not upload.</p>
-      <button type="button" autoFocus disabled={busy} onClick={() => onRetry(unsent)}>
+      {/* A disabled button drops focus, so it holds still another way. */}
+      <button type="button" autoFocus aria-disabled={busy || undefined} onClick={() => { if (!busy) onRetry(unsent); }}>
         {busy ? "Uploading…" : count === 1 ? "Retry photo" : "Retry photos"}
       </button>
       <button type="button" disabled={busy} onClick={onLeaveOut}>{count === 1 ? "Leave it out" : "Leave them out"}</button>

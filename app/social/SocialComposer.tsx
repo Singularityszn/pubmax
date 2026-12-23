@@ -863,7 +863,8 @@ export default function SocialComposer({
       setExtraPhotos([]);
       setRemovePhoto(false);
       setUnsentPhotos(finished.unsent);
-      if (!finished.unsent) closeComposer();
+      // Closed or not while it sent, the composer is where a failed photo is sent again.
+      setOpen(Boolean(finished.unsent));
       onSaved(finished.post);
     } catch (cause) {
       if (isAbortError(cause)) return;
@@ -883,7 +884,7 @@ export default function SocialComposer({
     const finished = await withExtraPhotos(sentTo, photos);
     setBusy(false);
     setUnsentPhotos(finished.unsent);
-    if (!finished.unsent) closeComposer();
+    setOpen(Boolean(finished.unsent));
     onSaved(finished.post);
   }
 
