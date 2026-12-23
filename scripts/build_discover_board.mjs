@@ -18,6 +18,7 @@ async function main() {
     { loadLondonPintCandidates },
     { buildGuidePack },
     { londonDayKey },
+    { buildPintIndexPack },
     { loadSocialAlternatives },
     { STREET_ROUND_PLACES },
     { buildStreetRound },
@@ -32,6 +33,7 @@ async function main() {
     import("../lib/londonPintRanking.server.ts"),
     import("../lib/guideLinks.server.ts"),
     import("../lib/londonHour.ts"),
+    import("../lib/pintIndexFigures.server.ts"),
     import("../lib/socialAlternatives.server.ts"),
     import("../lib/streetRound.server.ts"),
     import("../lib/streetRoundBuild.server.ts"),
@@ -51,7 +53,7 @@ async function main() {
   );
 
   // Read by lib/buildPack.server.ts.
-  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack]]) {
+  for (const [name, build] of [["about_figures", buildAboutPack], ["guide_links", buildGuidePack], ["pint_index_figures", buildPintIndexPack]]) {
     const pack = { revision: process.env.NEXT_PUBLIC_SW_VERSION, pack: await build() };
     await writeFile(path.join("data", "generated", `${name}.json`), `${JSON.stringify(pack)}\n`, "utf8");
   }

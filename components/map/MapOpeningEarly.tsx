@@ -22,6 +22,12 @@ const css = `
     html[data-map-preview="on"][data-map-ground="on"]:not([data-map-preview-discs="off"]):has(.mapEarly) .fairPintCard { max-height:calc(50dvh - 148px - env(safe-area-inset-bottom, 0px)); }
   }
 }
+/* A phone too large for the street picture shows the same buttons over the discs, which also say prices no button has. */
+@media (max-width:640px) {
+  @supports selector(:popover-open) {
+    html[data-map-preview="on"]:not([data-map-ground="on"]) .mapEarly { display:block; }
+  }
+}
 /* Keep the pins laid out under the loader on phones and during the wide opening preview. */
 @media (max-width:640px) {
   html:not([data-map-boot]) .mapLoading ~ .mapCanvasWrap .maplibregl-canvas-container { opacity:0; }

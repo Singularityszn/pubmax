@@ -4,12 +4,14 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
+import PlanNightAround from "@/components/plan/PlanNightAround";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import PlanPubPicker from "@/components/plan/PlanPubPicker";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
+import { trackEvent } from "@/lib/analytics";
 import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
-import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
+import { planNightAround, type PlanAreaPricedCounts } from "@/lib/planAreaPubs";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
@@ -38,6 +40,8 @@ export default function PlanManualStops({
   prices: Prices;
 }) {
   const phone = usePhoneLayout();
+  // A reader who arrives with a pub sees that pub first, not the area list.
+  const [arrivedWithPub] = useState(stops.length > 0);
   const [replacementKey, setReplacementKey] = useState<number | null>(() => stops.find((stop) => stop.venueId === swapVenueId)?.key ?? null);
   const [areaSlug, setAreaSlug] = useState<string | null>(null);
   const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
@@ -49,6 +53,10 @@ export default function PlanManualStops({
   const replacement = stops.find((stop) => stop.key === replacementKey);
   const selected = new Set(stops.map((stop) => stop.venueId));
   const last = venues.find((pub) => pub.id === (replacement ?? stops.at(-1))?.venueId);
+
+  const allowPintPrices = prices.allowPintPrices !== false;
+  const onlyPub = stops.length === 1 ? last : undefined;
+  const nightPubs = useMemo(() => onlyPub ? planNightAround(onlyPub, offered, allowPintPrices) : [], [onlyPub, offered, allowPintPrices]);
 
   function choose(pub: PlanVenueOption) {
     if (selected.has(pub.id)) return;
@@ -91,8 +99,16 @@ export default function PlanManualStops({
     setReplacementKey(null);
   }
 
+  function addNight(pubs: readonly PlanVenueOption[]) {
+    const first = nextKey();
+    onChange([...stops, ...pubs.map((pub, index): DraftStop => ({ key: first + index, venueId: pub.id, venueName: pub.name, alternatives: [] }))],
+      `${pubs.map((pub) => pub.name).join(" and ")} added.`);
+    trackEvent("plan_night_added");
+    // The button goes away with its card, so focus moves to the route it filled.
+    routeRef.current?.focus({ preventScroll: true });
+  }
+
   const canAdd = stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement);
-  const allowPintPrices = prices.allowPintPrices !== false;
   const areaPicker = (
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
@@ -133,5 +149,9 @@ export default function PlanManualStops({
     </fieldset>
   ) : null;
 
-  return phone ? <>{route}{pubPicker}{areaPicker}</> : <>{areaPicker}{pubPicker}{route}</>;
+  const nightAround = areas && nightPubs.length > 0 && !replacement ? (
+    <PlanNightAround key="night" first={onlyPub!} pubs={nightPubs} allowPintPrices={allowPintPrices} onAdd={addNight} />
+  ) : null;
+
+  return phone || (areas && arrivedWithPub) ? <>{route}{nightAround}{pubPicker}{areaPicker}</> : <>{areaPicker}{pubPicker}{route}{nightAround}</>;
 }

@@ -322,9 +322,13 @@ export function useUkBaseStreaming({
     return { ids, evidence };
   }, [published.pubs, published.scopeKey, published.visibleIds, scopeKey, showEstimates, suspended, spoonsValue, venueSignals, provisionalVenueIds]);
   const estimatePresence = useBasePricePresence(estimateEvidence.ids, estimateEvidence.evidence);
+  // The answers behind the estimates on the map now. A republish that left them out would
+  // rebuild every pin twice: once with no estimates and once to put them back.
+  const drawnPresenceRef = useRef<typeof estimatePresence | null>(null);
   useEffect(() => {
     if (published.scopeKey !== scopeKey || suspended) return;
-    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, showEstimates ? estimatePresence : null);
+    drawnPresenceRef.current = showEstimates ? estimatePresence : null;
+    const data = ukBasePubsToGeoJSON(published.pubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current);
     ukBaseDataRef.current = data;
     onDataChange?.();
     applyToMap("uk-base:data", (map) => {
@@ -355,7 +359,7 @@ export function useUkBaseStreaming({
         : searchable;
       const data =
         drawablePubs.length > 0
-          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue)
+          ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue, drawnPresenceRef.current)
           : EMPTY;
       const map = mapRef.current;
       const visibleIds = new Set<string>();

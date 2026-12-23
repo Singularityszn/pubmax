@@ -217,78 +217,88 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
   });
 }
 
-export function wireHoverPrefetch(
-  map: maplibregl.Map,
-  { onVenuePrefetchRef }: { onVenuePrefetchRef: MutableRefObject<((id: string) => void) | undefined> },
-) {
-  // Press-start / hover intent warms venue detail so the sheet opens warm.
-  // Also wire route-stops — those pins are the same venue ids.
-  const prefetchFromEvent = (event: {
-    features?: Array<{ properties?: Record<string, unknown> | null }> | undefined;
-  }) => {
-    const id = event.features?.[0]?.properties?.id;
-    if (typeof id !== "string") return;
-    onVenuePrefetchRef.current?.(id);
-  };
-  for (const layer of ["pubs-point", "pubs-price-pill", "route-stops"] as const) {
-    map.on("mouseenter", layer, prefetchFromEvent);
-    map.on("mousedown", layer, prefetchFromEvent);
-    map.on("touchstart", layer, prefetchFromEvent);
+type PointerDeps = {
+  onVenuePrefetchRef: MutableRefObject<((id: string) => void) | undefined>;
+  hoverCapableRef: MutableRefObject<boolean>;
+  setHoveredVenue: Dispatch<SetStateAction<HoveredVenue | null>>;
+};
+
+// Press-start / hover intent warms venue detail so the sheet opens warm.
+// Route stops are in the list because those pins are the same venue ids.
+const PREFETCH_LAYERS = ["pubs-point", "pubs-price-pill", "route-stops"] as const;
+const HOVER_LAYERS = [
+  "pubs-point",
+  "pubs-price-pill",
+  "pubs-point-selected",
+  "pubs-price-pill-selected",
+] as const;
+const POINTER_LAYERS = [
+  ...HOVER_LAYERS,
+  "clusters",
+  ...CLUSTER_RIM_LAYERS,
+  ...UK_BASE_OVERVIEW_TAP_LAYERS,
+  "route-stops",
+  "tonight-point",
+  "coffee-pilot-point",
+  "uk-base-pill-selected",
+  "uk-base-point",
+  "uk-base-unnamed-point",
+  "london-restaurant-point",
+  ...LANDMARK_INTERACTION_LAYERS,
+  "pois-dot",
+  "pois-transport-major",
+  "pois-transport-minor",
+] as const;
+
+type PointerHits = ReadonlyMap<string, maplibregl.MapGeoJSONFeature>;
+
+/** The top feature of each layer under a point, from one query. */
+function hitsUnder(map: maplibregl.Map, point: maplibregl.Point, layers: readonly string[]): PointerHits {
+  const drawn = layers.filter((id) => map.getLayer(id));
+  const hits = new Map<string, maplibregl.MapGeoJSONFeature>();
+  if (drawn.length === 0) return hits;
+  for (const feature of map.queryRenderedFeatures(point, { layers: drawn })) {
+    if (!hits.has(feature.layer.id)) hits.set(feature.layer.id, feature);
   }
+  return hits;
 }
 
-export function wirePubHover(
+/**
+ * Hover card, pointer cursor and detail prefetch. MapLibre's own per-layer
+ * listeners each query the map again on every pointer move, and a phone tap
+ * sends a pointer move too, so all three read one query.
+ */
+export function wirePointer(
   map: maplibregl.Map,
-  {
-    hoverCapableRef,
-    setHoveredVenue,
-  }: {
-    hoverCapableRef: MutableRefObject<boolean>;
-    setHoveredVenue: Dispatch<SetStateAction<HoveredVenue | null>>;
-  },
+  { onVenuePrefetchRef, hoverCapableRef, setHoveredVenue }: PointerDeps,
 ) {
-  const onPubHover = (event: maplibregl.MapLayerMouseEvent) => {
-    if (!hoverCapableRef.current) return;
-    const props = event.features?.[0]?.properties;
-    const id = props?.id;
-    const name = props?.name;
-    if (typeof id !== "string" || typeof name !== "string") return;
-    setHoveredVenue({ id, name, x: event.point.x, y: event.point.y });
+  const prefetch = (hits: PointerHits, before?: PointerHits) => {
+    for (const layer of PREFETCH_LAYERS) {
+      const id = hits.get(layer)?.properties?.id;
+      if (typeof id === "string" && !before?.has(layer)) onVenuePrefetchRef.current?.(id);
+    }
   };
-  for (const layer of [
-    "pubs-point",
-    "pubs-price-pill",
-    "pubs-point-selected",
-    "pubs-price-pill-selected",
-  ] as const) {
-    map.on("mouseenter", layer, onPubHover);
-    map.on("mousemove", layer, onPubHover);
-    map.on("mouseleave", layer, () => setHoveredVenue(null));
-  }
-}
-
-export function wireCursor(map: maplibregl.Map) {
-  for (const layer of [
-    "pubs-point",
-    "pubs-price-pill",
-    "pubs-point-selected",
-    "pubs-price-pill-selected",
-    "clusters",
-    ...CLUSTER_RIM_LAYERS,
-    ...UK_BASE_OVERVIEW_TAP_LAYERS,
-    "route-stops",
-    "tonight-point",
-    "coffee-pilot-point",
-    "uk-base-pill-selected",
-    "uk-base-point",
-    "uk-base-unnamed-point",
-    "london-restaurant-point",
-    ...LANDMARK_INTERACTION_LAYERS,
-    "pois-dot",
-    "pois-transport-major",
-    "pois-transport-minor",
-  ]) {
-    map.on("mouseenter", layer, () => (map.getCanvas().style.cursor = "pointer"));
-    map.on("mouseleave", layer, () => (map.getCanvas().style.cursor = ""));
-  }
+  let under: PointerHits = new Map();
+  const follow = (hits: PointerHits, point?: maplibregl.Point) => {
+    const before = under;
+    under = hits;
+    prefetch(hits, before);
+    const pointing = hits.size > 0;
+    if (pointing !== before.size > 0) map.getCanvas().style.cursor = pointing ? "pointer" : "";
+    const [hovered] = HOVER_LAYERS.flatMap((layer) => hits.get(layer) ?? []).reverse();
+    if (hovered && point) {
+      const { id, name } = hovered.properties;
+      if (hoverCapableRef.current && typeof id === "string" && typeof name === "string") {
+        setHoveredVenue({ id, name, x: point.x, y: point.y });
+      }
+    } else if (HOVER_LAYERS.some((layer) => before.has(layer))) {
+      setHoveredVenue(null);
+    }
+  };
+  map.on("mousemove", (event) => follow(hitsUnder(map, event.point, POINTER_LAYERS), event.point));
+  map.on("mouseout", () => follow(new Map()));
+  const press = (event: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) =>
+    prefetch(hitsUnder(map, event.point, PREFETCH_LAYERS));
+  map.on("mousedown", press);
+  map.on("touchstart", press);
 }

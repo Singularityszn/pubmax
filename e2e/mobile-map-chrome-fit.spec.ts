@@ -506,14 +506,13 @@ type SettlingScroller = HTMLElement & { scrollSettled?: Promise<void> };
 
 // A preceding resize can emit scrollend before the key's own scroll starts.
 // Wait for the scroll event that reaches the requested position instead.
-async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>, target: "start" | "end" | "moved"): Promise<void> {
+async function scrollAndSettle(scroller: Locator, scroll: () => Promise<unknown>, target: "start" | "end"): Promise<void> {
   await scroller.evaluate((element: SettlingScroller, target) => {
     element.scrollSettled = new Promise((resolve) => {
       let reached = false;
       const onScroll = () => {
         reached = target === "start" ? element.scrollTop <= 1
-          : target === "end" ? element.scrollHeight - element.clientHeight - element.scrollTop <= 1
-            : element.scrollTop > 0;
+          : element.scrollHeight - element.clientHeight - element.scrollTop <= 1;
       };
       const onEnd = () => {
         if (!reached) return;
@@ -712,14 +711,19 @@ test.describe("story and credit placement", () => {
             const textBox = (await storyText.boundingBox())!;
             const session = await page.context().newCDPSession(page);
             try {
-              await scrollAndSettle(storyText, () => session.send("Input.synthesizeScrollGesture", {
-                x: textBox.x + textBox.width / 2,
-                y: textBox.y + textBox.height / 2,
-                yDistance: -160,
-                gestureSourceType: "touch",
-                speed: 300,
-              }), "moved");
-              expect(await storyText.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+              const finger = { x: textBox.x + textBox.width / 2, y: textBox.y + textBox.height / 2 };
+              const touch = (type: "touchStart" | "touchMove" | "touchEnd", y: number) => session.send("Input.dispatchTouchEvent", {
+                type, touchPoints: type === "touchEnd" ? [] : [{ x: finger.x, y, id: 1 }],
+              });
+              // Each move waits for a frame. Chrome joins moves that share one, and a joined swipe can be too short to scroll.
+              await touch("touchStart", finger.y);
+              for (let travel = 10; travel <= 160; travel += 10) {
+                await touch("touchMove", finger.y - travel);
+                await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+              }
+              await touch("touchEnd", finger.y);
+              await expect.poll(() => storyText.evaluate(element => element.scrollTop),
+                { message: `a swipe scrolls the story text, ${textViewport.scrollHeight} in ${textViewport.height}` }).toBeGreaterThan(0);
               expect(await page.evaluate(() => ({ x: scrollX, y: scrollY }))).toEqual(documentScroll);
               await testInfo.attach("story-touch-scroll", { body: await page.screenshot(), contentType: "image/png" });
             } finally {
