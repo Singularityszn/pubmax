@@ -85,7 +85,7 @@ async function seedDraftStorage(page: Page, accounts: BoundaryAccounts, recovery
 }
 
 const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plan a night' });
-const GUEST_LINE = 'Draft on this device. Sign in to save and share.';
+const GUEST_LINE = 'Sign in to save and share.';
 async function shot(page: Page, name: string) {
   if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true });
 }
