@@ -251,7 +251,7 @@ it("recovers a failed planner download through local Retry", async () => {
       slider.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await act(async () => {
-      [...host.querySelectorAll("button")].find((node) => node.textContent?.startsWith("Draw my night"))!.click();
+      [...host.querySelectorAll("button")].find((node) => node.textContent?.startsWith("Plan a night in"))!.click();
       await vi.dynamicImportSettled();
     });
     expect(host.querySelector('[role="alert"]')?.textContent).toBe("Could not load your night. Try again.");

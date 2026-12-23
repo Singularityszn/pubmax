@@ -1,12 +1,12 @@
 // The words the planner prints, written down once so the /plan page, the
 // phone map's planner sheet and the map's own door say the same thing.
 //
-// Plain beats clever here (UX audit P2-B, 16 Oct 2026): the planner builds a
-// pub crawl, so it says so. "Describe the outing", "Sort it" and "Guide me
+// Plain beats clever here (UX audit P2-B, 16 Oct 2026): every way in and the
+// planner itself use one name, and the thing it makes is a plan. "Describe the outing", "Sort it" and "Guide me
 // instead" were retired for these.
 
 /** The planner's heading, and the name of the map control that opens it. */
-export const PLAN_HEADING = "Plan a pub crawl";
+export const PLAN_HEADING = "Plan a night";
 
 /** The accessible name of the free-text field every planner ask uses. */
 export const PLAN_FIELD_LABEL = "Where, how many, what budget";
@@ -21,7 +21,7 @@ export const PLAN_RESUBMIT_LABEL = "Plan it again";
 export const PLAN_CREATE_SAVE_LABEL = "Create & get invite link";
 /** The same button while the crawl has no pub. It takes the reader to the pub search. */
 export const PLAN_CREATE_NEEDS_PUB_LABEL = "Add a pub to create it";
-export const PLAN_CREATE_SAVING_LABEL = "Saving crawl…";
+export const PLAN_CREATE_SAVING_LABEL = "Saving plan…";
 
 /** The quiet way into the step-by-step form instead of typing. */
 export const PLAN_STEP_BY_STEP_LABEL = "Step by step";

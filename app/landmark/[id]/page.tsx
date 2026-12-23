@@ -87,7 +87,7 @@ export default async function LandmarkChapterPage({ params }: PageProps) {
       <Screen
         kicker="London stories"
         title={landmark.name}
-        primary={crawlIds.length > 0 ? <a href={startCrawlHref(crawlIds)}>Start a crawl here</a> : <a href={mapHref}>Open on the map</a>}
+        primary={crawlIds.length > 0 ? <a href={startCrawlHref(crawlIds)}>Plan a night</a> : <a href={mapHref}>Open on the map</a>}
         secondary={crawlIds.length > 0 ? <a href={mapHref}>Open on the map</a> : undefined}
       >
       <div className="landmarkChapterContent">

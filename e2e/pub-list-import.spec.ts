@@ -48,7 +48,7 @@ test("reviews a pasted list at 390px with keyboard, honest states and private sa
   await expect(dialog.getByText("5 lines to review.", { exact: false })).toBeInViewport();
   await expect(dialog.getByText("We couldn't find this one", { exact: true })).toBeAttached();
   await expect(dialog.getByText("No price listed", { exact: false })).toBeAttached();
-  await expect(dialog.getByRole("button", { name: "Plan a crawl from these" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Plan a night at these" })).toBeDisabled();
   await expect(dialog.getByLabel("Paste your pub list")).toHaveCount(0);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   expect(results.violations).toEqual([]);

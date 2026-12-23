@@ -7,7 +7,7 @@ import { openOverviewFold } from "./helpers/overviewFolds";
 // WITHOUT the WebGL canvas:
 //
 //   • The rich landmark card (.landmarkCard — photo + credit + source + nearest
-//     story pubs + "Start a crawl here") is set ONLY by a map-pin click on the
+//     story pubs + "Plan a night") is set ONLY by a map-pin click on the
 //     MapLibre canvas; there is no ?landmark= URL state or list entry (see the
 //     RESIDUAL GAP note at the foot of this file). What IS reachable headlessly
 //     is the SAME heritage-story content rendered in the venue sheet's "Story"
@@ -175,7 +175,7 @@ test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas jo
 // RESIDUAL GAP (documented, not covered by a flaky test):
 //
 // The rich landmark story CARD (.landmarkCard — photo <img> + "Photo · <credit>"
-// figcaption + external source link + a "Start a crawl here" button seeded from
+// figcaption + external source link + a "Plan a night" button seeded from
 // the nearest story pubs) is set exclusively by `selectLandmark(...)`, which the
 // canvas wires to a MapLibre landmark-pin CLICK (components/PubMapCanvas.tsx).
 // There is NO ?landmark= URL state, no list entry, and the whole overlay lives

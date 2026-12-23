@@ -43,7 +43,7 @@ export default function BoroughScreen({
       titleId={titleId}
       primary={<Link<string> prefetch={false} href={mapHref}>{mapLabel}</Link>}
       secondary={<>
-        {nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night here</Link> : null}
+        {nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night</Link> : null}
         <Link prefetch={false} href="/near">Find my pint</Link>
         {stationLink ? <Link prefetch={false} href="/stations">Browse pubs by station</Link> : null}
       </>}

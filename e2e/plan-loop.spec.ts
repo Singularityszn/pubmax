@@ -28,7 +28,7 @@ test("concierge picks become a public Plan that a mate answers as their account"
   });
   await pinLondonEvening(page);
   await page.goto("/plan");
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible();
   await expect
     .poll(async () =>
       page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),

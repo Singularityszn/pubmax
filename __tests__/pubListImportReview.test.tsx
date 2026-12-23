@@ -66,7 +66,7 @@ describe("pub list review", () => {
     expect(document.querySelector("blockquote")?.textContent).toContain("Quoted from @pubmate");
     expect(document.querySelector('a[href^="/add-a-pub"]')?.getAttribute("href")).toContain("Imaginary");
     expect(document.querySelector("#pub-import-text")).toBeNull();
-    expect(button("Plan a crawl from these").disabled).toBe(true);
+    expect(button("Plan a night at these").disabled).toBe(true);
     expect(api.track).toHaveBeenCalledWith("pub_list_import_matched", { count_matched: 2, count_ambiguous: 1, count_unmatched: 1 });
   });
 
@@ -140,7 +140,7 @@ it("routes only resolved London pubs and explains the remaining pubs", async () 
     const field = document.querySelector<HTMLSelectElement>("select")!;
     field.value = "crown-soho"; field.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await click("Plan a crawl from these");
+  await click("Plan a night at these");
   const clusterCall = api.json.mock.calls.find(([, init]) => init.body?.includes('"action":"cluster"'))!;
   expect(JSON.parse(clusterCall[1].body).venueIds).toEqual(["harp", "crown-soho", "ship"]);
   const generateCall = api.json.mock.calls.find(([url]) => url === "/api/plans/generate")!;

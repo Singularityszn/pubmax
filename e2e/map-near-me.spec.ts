@@ -151,7 +151,7 @@ for (const action of ["map", "crawl"] as const) {
       await expect(sheet.locator(".nmnList > li .nmnCard").first()).toBeVisible();
       await expect(nearMe).toBeEnabled();
     } else {
-      const nearby = page.getByRole("button", { name: "Build a crawl from the pubs nearest to me", exact: true });
+      const nearby = page.getByRole("button", { name: "Plan a night at the pubs nearest to me", exact: true });
       await expect(nearby).toBeVisible();
       await nearby.click();
       await page.getByRole("button", { name: "Edit stops", exact: true }).click();

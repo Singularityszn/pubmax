@@ -263,7 +263,7 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     })));
     const draw = async () => {
       await act(async () => { await vi.dynamicImportSettled(); });
-      await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!.click());
+      await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Plan a night in"))!.click());
       await act(async () => { await vi.dynamicImportSettled(); });
     };
     if (!handle) account.id = null;
@@ -301,7 +301,7 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     await renderGate();
     expect(host.textContent).not.toContain("Locked in.");
     expect(host.querySelector("#fair-pint-name")).toBeNull();
-    expect(host.textContent).toContain("Draw my night");
+    expect(host.textContent).toContain("Plan a night in");
     await draw();
     expect(name().value).not.toBe("Alex");
     act(() => setInput(name(), "Jo"));

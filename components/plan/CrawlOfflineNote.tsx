@@ -6,7 +6,7 @@ export default function CrawlOfflineNote({ gap }: { gap: CrawlOfflineGap | null 
   if (!gap) return null;
   const { missed, total, dataSaver, retry } = gap;
   const stops = missed === 0 ? "This plan is"
-    : missed === total ? "The stops on this crawl are"
+    : missed === total ? "The stops on this plan are"
     : `${missed} of ${total} stops ${missed === 1 ? "is" : "are"}`;
   const it = missed === 0 || (missed === 1 && total > 1);
   return (

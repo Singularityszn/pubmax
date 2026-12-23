@@ -173,7 +173,7 @@ export default function HistoricPubDetail({
         }
         secondary={
           actionVenueId ? (
-            <Link<string> href={planNightHref(actionVenueId)}>Plan a night here</Link>
+            <Link<string> href={planNightHref(actionVenueId)}>Plan a night</Link>
           ) : undefined
         }
       >

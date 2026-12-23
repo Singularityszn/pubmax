@@ -432,14 +432,14 @@ describe("PlanComposer Night Area coverage states", () => {
   const groups = nightAreaSelectorGroups(new Date("2026-07-13T12:00:00.000Z"));
 
   it("does not present unreviewed areas as route-ready", () => {
-    const ready = groups.find((group) => group.label === "Crawl-ready");
+    const ready = groups.find((group) => group.label === "Ready to plan");
 
     expect(ready).toMatchObject({ disabled: false });
     expect(ready?.areas).toEqual([]);
   });
 
   it("lists plain area names while the gate says the same of every area", () => {
-    const notReady = groups.find((group) => group.label === "Not crawl-ready yet");
+    const notReady = groups.find((group) => group.label === "Not ready yet");
     const barnes = notReady?.areas.find((area) => area.slug === "barnes");
 
     expect(nightAreaPickerSplits(groups)).toBe(false);
@@ -457,10 +457,10 @@ describe("PlanComposer Night Area coverage states", () => {
   });
 
   it("names an unchecked area once another area is crawl-ready", () => {
-    const split = groups.map((group) => group.label === "Crawl-ready" ? { ...group, areas: [getNightArea("barnes")] } : group);
+    const split = groups.map((group) => group.label === "Ready to plan" ? { ...group, areas: [getNightArea("barnes")] } : group);
 
     expect(nightAreaPickerSplits(split)).toBe(true);
-    expect(nightAreaOptionLabel(getNightArea("clapham"), false, true)).toBe("Clapham, not crawl-ready yet");
+    expect(nightAreaOptionLabel(getNightArea("clapham"), false, true)).toBe("Clapham, not ready yet");
   });
 
   it("turns the structured route gate response into useful error copy", () => {

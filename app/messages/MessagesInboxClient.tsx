@@ -269,7 +269,7 @@ export default function MessagesInboxClient({
           <RobinMark />
           <EmptyState
             title="No messages yet."
-            action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
+            action={<Link href="/plan" prefetch={false}>Plan a night</Link>}
           />
         </div>
       ) : (

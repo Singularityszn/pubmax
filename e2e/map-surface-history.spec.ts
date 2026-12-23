@@ -111,7 +111,7 @@ test.describe("one Map surface history owner", () => {
     // planner opens, so a retry may tap it only while the planner is still
     // closed. The sole-drawer wait below owns the drawers settling, which a
     // loaded runner can stretch past one try.
-    const planOuting = page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" });
+    const planOuting = page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" });
     await expect(async () => {
       if ((await planner(page).getAttribute("aria-hidden")) !== "false") {
         await planOuting.click();
@@ -126,7 +126,7 @@ test.describe("one Map surface history owner", () => {
     await openMap(page);
     await page
       .locator(".mapToolbar")
-      .getByRole("button", { name: "Plan a pub crawl" })
+      .getByRole("button", { name: "Plan a night" })
       .click();
     await expectSoleDrawer(page, "planner");
 
@@ -239,7 +239,7 @@ test.describe("one Map surface history owner", () => {
     await expect.poll(savedFilters).toEqual(expectedFilters);
     expect(new URL(page.url()).search).toBe("");
 
-    await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+    await page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" }).click();
     await expectSoleDrawer(page, "planner");
     expect(new URL(page.url()).search).toBe("");
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -418,7 +418,7 @@ test.describe("one Map surface history owner", () => {
     // actionability, so it cannot race the history pop the way this case does.
     await page
       .locator(".mapToolbar")
-      .getByRole("button", { name: "Plan a pub crawl" })
+      .getByRole("button", { name: "Plan a night" })
       .evaluate((button) => {
         (button as HTMLElement).click();
         window.history.back();

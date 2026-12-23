@@ -256,7 +256,7 @@ function PickerDialog(props: PickerProps & { onClose: (review: boolean) => void 
           </div>
           <div className="planPick__title">
             <small>{route && stops.length ? "Your route" : "Live preview"}</small>
-            <h2>{stops.length ? inArea ? `${count} in ${area}` : `${count} in your plan` : "Your pub crawl"}</h2>
+            <h2>{stops.length ? inArea ? `${count} in ${area}` : `${count} in your plan` : "Your plan"}</h2>
           </div>
           {route && stops.length ? <Route {...props} legs={legs} /> : (
             <div className="planPick__ticket" ref={stub}>

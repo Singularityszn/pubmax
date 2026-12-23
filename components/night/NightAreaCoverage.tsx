@@ -22,7 +22,7 @@ type CoverageState = {
 };
 
 const STATUS_ORDER: Array<{ bucket: CoverageBucket; label: string }> = [
-  { bucket: "route_ready", label: "Plan a crawl" },
+  { bucket: "route_ready", label: "Plan a night" },
   { bucket: "captured", label: "Browse pubs" },
   { bucket: "reviewed", label: "Browse pubs" },
   { bucket: "discovered", label: "Browse pubs" },
@@ -34,8 +34,8 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
   if (routeReady) {
     return {
       bucket: "route_ready",
-      label: "Plan a crawl",
-      detail: "Enough checked information to plan a crawl.",
+      label: "Plan a night",
+      detail: "Enough checked information to plan a night.",
       tone: "ready",
       actionLabel: "Open planner",
       href: "/plan",
@@ -57,7 +57,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
       return {
         bucket: "paused",
         label: "Browse pubs",
-        detail: "The information needs updating before you can plan a crawl.",
+        detail: "The information needs updating before you can plan a night.",
         tone: "paused",
         ...shared,
       };
@@ -67,7 +67,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
         return {
           bucket: "paused",
           label: "Browse pubs",
-          detail: "The information needs updating before you can plan a crawl.",
+          detail: "The information needs updating before you can plan a night.",
           tone: "paused",
           ...shared,
         };
@@ -75,7 +75,7 @@ function stateForArea(area: NightArea, now: Date): CoverageState {
       return {
         bucket: "reviewed",
         label: "Browse pubs",
-        detail: "Not enough checked information to plan a crawl here yet.",
+        detail: "Not enough checked information to plan a night here yet.",
         tone: "reviewed",
         ...shared,
       };
@@ -149,7 +149,7 @@ export default function NightAreaCoverage() {
       <header className="nightAreaCoverage__head">
         <div>
           <p className="nightAreaCoverage__eyebrow">Across London</p>
-          <h2 id="night-area-coverage-title">Where you can plan a crawl tonight</h2>
+          <h2 id="night-area-coverage-title">Where you can plan a night</h2>
         </div>
         <Link prefetch={false} className="nightAreaCoverage__plannerLink" href="/plan">
           Open planner

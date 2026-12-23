@@ -53,15 +53,6 @@ export function normalizePlanStopCount(value: unknown): PlanStopCount {
   return isPlanStopCount(value) ? value : DEFAULT_PLAN_STOP_COUNT;
 }
 
-/**
- * What a Plan of this size IS. One pub is a meetup: nobody crawls anywhere, so
- * printing "crawl" over it is a small lie on the reader's own screen. Two pubs
- * and up is a crawl, because there is a walk between them.
- */
-export function planOutingNoun(stopCount: unknown): "meetup" | "crawl" {
-  return normalizePlanStopCount(stopCount) === 1 ? "meetup" : "crawl";
-}
-
 /** "1 stop" / "2 stops": a one-pub night may not be printed with a plural. */
 export function planStopCountPhrase(stopCount: unknown): string {
   const count = normalizePlanStopCount(stopCount);

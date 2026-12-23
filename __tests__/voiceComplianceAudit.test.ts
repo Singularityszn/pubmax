@@ -23,7 +23,7 @@ describe("VOICE.md compliance audit", () => {
     for (const row of rows) {
       const ready = row.getAttribute("data-route-ready") === "true";
       expect(row.querySelector(".nightAreaCoverage__badge")?.textContent).toBe(
-        ready ? "Plan a crawl" : "Browse pubs",
+        ready ? "Plan a night" : "Browse pubs",
       );
       expect(row.querySelector("a")?.textContent).toBe(ready ? "Open planner" : "See the pubs");
     }
@@ -42,8 +42,8 @@ describe("reader-facing evidence and coverage", () => {
 
     const groups = nightAreaSelectorGroups(new Date("2026-07-13T12:00:00.000Z"));
     expect(groups.map((group) => group.label)).toEqual([
-      "Crawl-ready",
-      "Not crawl-ready yet",
+      "Ready to plan",
+      "Not ready yet",
     ]);
     const notReady = groups[1]?.areas.find((area) => area.slug === "barnes");
     expect(notReady).toBeDefined();

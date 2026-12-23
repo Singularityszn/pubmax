@@ -160,10 +160,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     try {
       const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken });
       if (!response.ok) {
-        throw new Error(errorMessageFrom(await readApiJson(response), "Could not load the latest crawl."));
+        throw new Error(errorMessageFrom(await readApiJson(response), "Could not load the latest plan."));
       }
       const body = await response.json() as { inviteToken?: unknown };
-      if (!isPlanState(body)) throw new Error("Could not read the crawl details.");
+      if (!isPlanState(body)) throw new Error("Could not read the plan details.");
       const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, { cache: "no-store" }, { seat: memberToken });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
       if (attempt !== attemptRef.current) return;
@@ -175,7 +175,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         ? `/api/plans/${planId}/cover?v=${encodeURIComponent(cover.coverId)}`
         : null);
     } catch (error) {
-      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
+      if (attempt === attemptRef.current) setNotice(error instanceof Error ? error.message : "Could not load the latest plan.");
     } finally {
       if (attempt === attemptRef.current) setLoading(false);
     }
@@ -205,7 +205,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     const currentAttempt = () => attempt === attemptRef.current && stillOwner();
     const scope = { planId, memberToken, attempt };
     dispatchSave({ type: "start", scope });
-    setNotice("Saving crawl changes…");
+    setNotice("Saving plan changes…");
     try {
       const base = cleanNightContext(state.context);
       const context = base ? { ...base, ...draft.drink } : null;
@@ -220,11 +220,11 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       });
       const body = await readApiJson(response);
       if (!response.ok) {
-        if (currentAttempt()) setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
+        if (currentAttempt()) setNotice(errorMessageFrom(body, "Could not save the plan. Try again."));
         return;
       }
       if (!isPlanState(body) || body.plan.id !== planId) {
-        if (currentAttempt()) setNotice("Could not read the saved crawl. Reopen the editor to check it.");
+        if (currentAttempt()) setNotice("Could not read the saved plan. Reopen the editor to check it.");
         return;
       }
       if (currentAttempt()) {
@@ -250,16 +250,16 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           await savePendingPlanCover(planId, pendingCover);
           if (currentAttempt()) coverRef.current = pendingCover.current;
         } catch {
-          if (currentAttempt()) setNotice("Crawl details were saved, but the cover could not be saved. Try again.");
+          if (currentAttempt()) setNotice("Plan details were saved, but the cover could not be saved. Try again.");
           return;
         }
       }
       if (currentAttempt()) {
-        setNotice("Crawl changes saved. Your invite link is unchanged.");
+        setNotice("Plan changes saved. Your invite link is unchanged.");
         dispatchSave({ type: "succeeded", scope });
       }
     } catch (error) {
-      if (currentAttempt()) setNotice(error instanceof Error ? error.message : "Could not save the crawl. Try again.");
+      if (currentAttempt()) setNotice(error instanceof Error ? error.message : "Could not save the plan. Try again.");
     } finally {
       dispatchSave({ type: "settled", scope });
     }
@@ -271,8 +271,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   if (!isHost) return null;
   return (
     <>
-      <Button ref={triggerRef} type="button" variant="secondary" shape="pill" disabled={saving} onClick={() => void openEditor()}>Edit crawl</Button>
-      {!open && saving ? <p role="status" className="planEditModal__notice">Your crawl is still saving. You can edit again when it finishes.</p> : null}
+      <Button ref={triggerRef} type="button" variant="secondary" shape="pill" disabled={saving} onClick={() => void openEditor()}>Edit plan</Button>
+      {!open && saving ? <p role="status" className="planEditModal__notice">Your plan is still saving. You can edit again when it finishes.</p> : null}
       <dialog
         ref={dialogRef}
         aria-labelledby="plan-edit-title"
@@ -283,10 +283,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       >
         <form className="planEditModal__form" onSubmit={save}>
             <header className="planEditModal__header">
-              <div><p className="planEditModal__eyebrow">Published crawl</p><h2 id="plan-edit-title">Edit crawl</h2></div>
-              <IconButton type="button" aria-label="Close edit crawl" disabled={closeDisabled} onClick={closeEditor}><X size={20} aria-hidden="true" /></IconButton>
+              <div><p className="planEditModal__eyebrow">Published plan</p><h2 id="plan-edit-title">Edit plan</h2></div>
+              <IconButton type="button" aria-label="Close edit plan" disabled={closeDisabled} onClick={closeEditor}><X size={20} aria-hidden="true" /></IconButton>
             </header>
-            {loading ? <p>Loading the latest crawl…</p> : draft && state ? <>
+            {loading ? <p>Loading the latest plan…</p> : draft && state ? <>
               <label className="planEditModal__field">Crawl name
                 <input disabled={editingDisabled} maxLength={80} required value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
               </label>
@@ -307,10 +307,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>
               </label> : null}
-              {currentCoverUrl ? <PlanCoverImage className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} /> : null}
+              {currentCoverUrl ? <PlanCoverImage className="planEditModal__currentCover" src={currentCoverUrl} alt="Current plan cover" width={640} height={280} /> : null}
               <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={saving ? undefined : `/invite/${currentInviteToken}`} aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>Your current invite link stays live</a> : null}
-            </> : <p>Could not load the crawl. Close this window and try again.</p>}
+            </> : <p>Could not load the plan. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{slowSave ? "This save is taking longer than usual. You can close this window. Editing will return when the save finishes." : notice}</p> : null}
             <footer className="planEditModal__actions">
               <Button type="button" variant="secondary" shape="pill" onClick={closeEditor} disabled={closeDisabled}>{slowSave ? "Close" : saved ? "Done" : "Cancel"}</Button>

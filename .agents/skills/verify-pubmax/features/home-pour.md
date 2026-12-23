@@ -18,7 +18,7 @@ Preconditions: the doctor passes, and the theme is stored before load.
 
 - **Drink.** `page.getByRole("group", { name: "Choose a drink" }).getByRole("button")` lists the drinks. The selected one has `aria-pressed="true"` and the class `isSelected`.
 - **Budget.** Fill `page.getByLabel("Drink budget in pounds")`, then press `Tab`. The value commits on blur, and the `.dpBudgetAnswer` live region changes.
-- **Primary action.** `page.getByRole("link", { name: /^Open the map/ })` (class `dpCtaPrimary`) is the primary. `page.getByRole("link", { name: "Plan a crawl" })` (class `dpCtaSecondary`) is the secondary.
+- **Primary action.** `page.getByRole("link", { name: /^Open the map/ })` (class `dpCtaPrimary`) is the primary. `page.getByRole("link", { name: "Plan a night" })` (class `dpCtaSecondary`) is the secondary.
 - **Proof.** Shoot `/` at 768 and 1440 in both themes. Read `getComputedStyle` on `.dpDrinkTab.isSelected` and `.dpCtaPrimary` for colour changes.
 
 ## Gotchas

@@ -319,7 +319,7 @@ export default function PlanDescribeFirst({
             {PLAN_STEP_BY_STEP_LABEL}
           </button>
           {onMakeOwnCrawl ? (
-            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Build a crawl</button>
+            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Pick your own pubs</button>
           ) : null}
         </>
       }

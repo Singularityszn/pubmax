@@ -64,6 +64,6 @@ describe("unverified Night Area reviews", () => {
     expect(oneTapMessage("out-of-range")).toContain("Type an area instead.");
     const markup = renderToStaticMarkup(createElement(NightAreaCoverage));
     expect(markup).not.toMatch(/Last checked|Not checked yet|review through/);
-    expect(markup).not.toContain("Enough checked information to plan a crawl.");
+    expect(markup).not.toContain("Enough checked information to plan a night.");
   });
 });

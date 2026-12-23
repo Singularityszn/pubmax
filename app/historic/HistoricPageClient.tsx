@@ -190,7 +190,7 @@ export default function HistoricPageClient({
           </>
         }
         primary={<Link prefetch={false} href="/map">Open the map</Link>}
-        secondary={<Link href="/crawls">Start a crawl</Link>}
+        secondary={<Link href="/crawls">See crawl routes</Link>}
       >
         {totalPubs === 0 ? (
           <EmptyState title="The historic index isn’t loading just now.">

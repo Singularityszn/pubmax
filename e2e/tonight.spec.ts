@@ -11,12 +11,12 @@ test("a signed-out reader can browse Vibes and start a plan", async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/tonight");
   await expect(page.getByRole("heading", { name: "What’s on" })).toBeVisible();
-  const start = page.getByRole("link", { name: "Plan a pub crawl", exact: true });
+  const start = page.getByRole("link", { name: "Plan a night", exact: true });
   await expect(start).toHaveAttribute("href", "/plan");
   await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
   await expect(page.getByRole("region", { name: "Your nights", exact: true }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await start.click();
-  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
 });
 
 test("a listing keeps its occurrence while category filters change", async ({ page }) => {

@@ -141,7 +141,7 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
       <RobinEmpty
         title="No crawls yet"
         line="Plan a night with your mates and it lands here."
-        action={<Link prefetch={false} href="/plan">Plan a crawl</Link>}
+        action={<Link prefetch={false} href="/plan">Plan a night</Link>}
       />
     );
   }

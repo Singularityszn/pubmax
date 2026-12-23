@@ -376,7 +376,7 @@ scroll past the third shot, so the first three carry the listing.
 | 3 | `/crawls` | A crawl you can walk. | The differentiator, and the reason someone keeps the app. |
 | 4 | `/tonight` | What is on across London tonight. | Recurring use. |
 | 5 | `/pint-index` | Pint prices, month by month. | The receipt. Nobody else publishes this. |
-| 6 | `/plan` | Plan a pub crawl. | The planner, in the words the screen itself uses. |
+| 6 | `/plan` | Plan a night. | The planner, in the words the screen itself uses. |
 
 **Change requested, for the worker who owns `SHOTS`:**
 
@@ -384,7 +384,7 @@ scroll past the third shot, so the first three carry the listing.
   Shot 2 already says "actually" and two captions in a row leaning on the same
   word reads as one voice tic rather than two claims.
 - Shot 6 caption: "Describe the night. Get it in order." to "Plan a pub
-  crawl." The screen's own heading is "Plan a pub crawl"
+  crawl." The screen's own heading is "Plan a night"
   (`docs/design/LAUNCH_SCREENS.md`), and a caption that
   paraphrases the screen it sits beside is a small lie a reviewer can see.
 - **Add a seventh shot: `/pal`, caption "Your Pub Pal knows the round."** Pub

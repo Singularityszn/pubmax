@@ -143,7 +143,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
         || result.anchorSource !== "map-search" || typeof result.groundingProof !== "string"
         || stops.length !== cluster.venueIds.length || new Set(stops.map((stop) => stop.venueId)).size !== stops.length
         || stops.some((stop) => !cluster.venueIds.includes(String(stop.venueId)))) {
-        throw new Error(result.message ?? "We could not make a crawl from these pubs. Your list is still here.");
+        throw new Error(result.message ?? "We could not make a plan from these pubs. Your list is still here.");
       }
       setRoute(result);
       trackEvent("pub_list_import_routed", { stops: stops.length });
@@ -209,9 +209,9 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
           </section> : null}
           {unresolved ? <p>Choose a pub or remove each unclear line before planning or saving.</p> : null}
           <p>Closed pubs stay in the list. Only matched London pubs can join a crawl. Prices and opening hours come from PUBMAXX.</p>
-          {routable.length < 3 ? <p>Match at least three London pubs to plan a crawl.</p> : null}
+          {routable.length < 3 ? <p>Match at least three London pubs to plan a night.</p> : null}
           <div className="pubImport__actions">
-            <Button type="button" variant={route ? "secondary" : "primary"} disabled={busy || edit !== null || unresolved || routable.length < 3} onClick={() => void plan()}>Plan a crawl from these</Button>
+            <Button type="button" variant={route ? "secondary" : "primary"} disabled={busy || edit !== null || unresolved || routable.length < 3} onClick={() => void plan()}>Plan a night at these</Button>
             <Button type="button" variant="secondary" disabled={busy || edit !== null || unresolved || unique.length === 0} onClick={() => void act(async () => {
               if (!signedIn) {
                 keepPubImportReview(safeSessionStorage(), review);
@@ -224,7 +224,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
             })}>Save</Button>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => { setReview(null); setEdit(null); setRoute(null); }}>Import another list</Button>
           </div>
-          {route ? <section aria-label="Your imported crawl">
+          {route ? <section aria-label="Your imported plan">
             <h3 ref={routeHeadingRef} tabIndex={-1}>{routeIds.length} of {unique.length} matched pubs in this crawl</h3>
             <ol>{route.stops?.map((stop) => <li key={String(stop.venueId)}>{String(stop.venueName)}</li>)}</ol>
             {remaining.length ? <><h3>For another night</h3><ul>{remaining.map((venue) => <li key={venue.id}>{venue.name} · {venue.area}{venue.closed ? " · Closed" : ""}</li>)}</ul></> : null}
@@ -233,7 +233,7 @@ export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phas
               if (!transferGeneratedRouteToDraft(route, safeLocalStorage())) { setMessage("Your browser could not keep this crawl. Try again."); return; }
               // The composer reads the route draft once on mount, so this needs a document navigation.
               window.location.assign(new URL("/plan", window.location.origin).href);
-            }}>Review this crawl</Button>
+            }}>Review this plan</Button>
           </section> : null}
         </>}
       </>}

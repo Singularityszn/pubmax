@@ -102,7 +102,7 @@ async function expectStoryBodyHonest(page: Page, scope: string): Promise<void> {
   // height, one radius, labels centred.
   const primary = page.locator(`${scope} .landmarkStoryActions [data-primary-action]`);
   const secondary = page.locator(`${scope} .landmarkStoryActions button`).nth(1);
-  await expect(primary).toHaveText("Start a crawl here");
+  await expect(primary).toHaveText("Plan a night");
   await expect(secondary).toHaveText("Ask Pub Pal");
   const [p, s] = await Promise.all([
     primary.evaluate((el) => {

@@ -33,7 +33,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   const response = await page.goto("/plan");
   expect(response?.status()).toBe(200);
 
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   // This test exercises the full composer (its own template chips, editable
   // context fields), which needs the wizard's own "Describe instead" skip,

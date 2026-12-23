@@ -93,7 +93,7 @@ is. When you add a surface for one of these, print the right-hand column.
 | Desk mode (`/near?mode=desk`) | Work spots (the toggle reads Pints, Work spots) |
 | Pint Drops, as a section heading | Recent prices |
 | Drink Wall (`/wall`) | Photos from drinkers (heading), Photos (menu) |
-| Describe the outing, Sort it, Guide me instead | Plan a pub crawl, Plan it, Step by step (`lib/planCopy.ts`) |
+| Describe the outing, Sort it, Guide me instead | Plan a night, Plan it, Step by step (`lib/planCopy.ts`) |
 | Open Table (`featuredOpenTable`, `OpenTableCard`) | Open crawl. Never "Open Table" on a screen: OpenTable is a booking brand in the same trade |
 
 ## Template patterns
@@ -124,7 +124,7 @@ For current area coverage messages, see [`NightAreaCoverage`](../components/nigh
 
 | # | Before | After | Where |
 |---|--------|-------|-------|
-| 1 | Areas near you, with the gate visible | Where you can plan a crawl tonight | `NightAreaCoverage` heading |
+| 1 | Areas near you, with the gate visible | Where you can plan a night | `NightAreaCoverage` heading |
 | 2 | London capture | Across London | `NightAreaCoverage` eyebrow |
 | 3 | Reviewed nearby food recommendations are not available for this route yet. | No late food worth pointing you to round here yet. | `NightModeCard` |
 | 4 | No grounded nearby extension is available without widening the route. | Nothing close enough to add without dragging the night out. | `NightModeCard` |

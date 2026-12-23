@@ -123,7 +123,7 @@ export default function FairPintFrame({
         </button>
       </div>
       {error ? <p role="alert">{error}</p> : null}
-      {pending ? <p role="status">Drawing your night…</p> : null}
+      {pending ? <p role="status">Planning your night…</p> : null}
       <button
         type="button"
         className={buttonVariants({})}
@@ -132,7 +132,7 @@ export default function FairPintFrame({
         onClick={onDraw}
         disabled={drawDisabled}
       >
-        Draw my night in {area}
+        Plan a night in {area}
       </button>
       {reason ? (
         // While prices load, the count line already says so; this line then only names the button's wait.

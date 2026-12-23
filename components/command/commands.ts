@@ -214,7 +214,7 @@ export const commands: Command[] = [
   },
   {
     id: "action-build-crawl",
-    label: "Build a crawl on the map",
+    label: "Plan a night on the map",
     hint: "/map?mode=build&plan=1",
     keywords: ["route", "plan crawl", "stops"],
     group: "Actions",

@@ -26,7 +26,7 @@ test("mobile discover redirects to its selected Social tab and opens the planner
   await expect(page.getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
 
   const plannerCta = page
-    .getByRole("region", { name: "Where you can plan a crawl tonight" })
+    .getByRole("region", { name: "Where you can plan a night" })
     .locator("header")
     .getByRole("link", { name: "Open planner", exact: true });
   await expect(plannerCta).toBeVisible();
@@ -50,7 +50,7 @@ test("mobile discover redirects to its selected Social tab and opens the planner
   await plannerCta.tap();
 
   await expect(page).toHaveURL(/\/plan$/);
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a night", exact: true })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
   await expect(page.locator("details.planMore > summary")).toBeVisible();
   await expect

@@ -18,7 +18,7 @@ const INTENT_KEY = "pubmax:planning-intent:v1";
 const PLAN_DRAFT_V1 = "pubmaxx:plan-draft:v1";
 const PLAN_DRAFT_V2 = "pubmax:plan-draft:v2";
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
-const COMPOSER_HEADING = "Plan a pub crawl";
+const COMPOSER_HEADING = "Plan a night";
 const CONCIERGE_HEADING = "Describe your outing";
 
 type Seed = {
@@ -155,12 +155,12 @@ for (const viewport of [
       }
       if (state.pub) {
         // A restored draft reopens its route editor: its title, and its pub as Stop 1.
-        await expect(page.getByRole("textbox", { name: "Name the night", exact: true })).toHaveValue(state.title ?? "");
+        await expect(page.getByRole("textbox", { name: "Name the plan", exact: true })).toHaveValue(state.title ?? "");
         await expect(page.getByRole("list", { name: "Stops, in walking order" }).getByRole("listitem").first()
           .getByRole("link", { name: state.pub, exact: true })).toBeVisible();
       } else if (state.title !== undefined) {
-        await expect(page.getByRole("textbox", { name: "Name the crawl", exact: true })).toHaveValue(state.title);
-        await expect(page.getByRole("textbox", { name: "Name the night", exact: true })).toHaveCount(0);
+        await expect(page.getByRole("textbox", { name: "Name the plan", exact: true })).toHaveValue(state.title);
+        await expect(page.getByRole("textbox", { name: "Name the plan", exact: true })).toHaveCount(0);
       }
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);
     });

@@ -47,7 +47,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page).toHaveURL(/\/plan\?build=1$/);
 
   // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
-  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
   await expect(page.getByText("Draft on this device. Sign in to save and share.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
   // The header Sign in keeps this tab's guest Plan through the sign-in.

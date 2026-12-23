@@ -313,7 +313,7 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
   "/tonight": {
     selector: MARKED_PRIMARY,
     kind: "click",
-    label: "Plan a pub crawl",
+    label: "Plan a night",
   },
   "/today": {
     selector: MARKED_PRIMARY,

@@ -363,7 +363,7 @@ test.describe("screenshot baseline", () => {
         // Deterministic: the plan builder's h1 guards against shooting a
         // loading/error shell.
         await page
-          .getByRole("heading", { level: 1, name: "Plan a pub crawl" })
+          .getByRole("heading", { level: 1, name: "Plan a night" })
           .waitFor({ state: "visible", timeout: 15000 });
         await page.waitForLoadState("networkidle").catch(() => {});
         await shot(page, `plan-${theme}-${viewportName}`);
