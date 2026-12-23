@@ -19,7 +19,7 @@ beforeEach(async () => {
   vi.spyOn(MapLibreMap.prototype, "triggerRepaint").mockImplementation(() => {});
   vi.spyOn(MapLibreMap.prototype as unknown as { _setupPainter: () => void }, "_setupPainter")
     .mockImplementation(function (this: { painter?: unknown }) {
-      this.painter = new Proxy({ context: { gl: { isContextLost: () => true } } } as Record<string, unknown>, {
+      this.painter = new Proxy({ context: { gl: { isContextLost: () => true, getExtension: () => null } } } as Record<string, unknown>, {
         get: (target, name: string) => target[name] ?? (() => {}),
       });
     });
@@ -37,8 +37,10 @@ beforeEach(async () => {
 
 afterEach(() => {
   engine()._updatePlacement = own;
+  // A live map draws a real frame once its mocks are gone. The stubs above stay,
+  // because the map tells its worker goodbye after this hook.
+  map.remove();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
 });
 
 it("places labels again only when the camera, the layers or a symbol tile changed", () => {
