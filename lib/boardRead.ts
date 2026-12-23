@@ -27,6 +27,7 @@ import {
   statedDrinkMeasure,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
+import { cleanText } from "@/lib/textClean";
 
 /** The one line a keyless deployment answers, on the page and from the route. */
 export const BOARD_READ_KEYLESS_LINE = "Board-photo reading is currently unavailable.";
@@ -83,16 +84,6 @@ export type BoardRead = {
 const MIN_PENCE = Math.round(COMMUNITY_PRICE_MIN_GBP * 100);
 const MAX_PENCE = Math.round(COMMUNITY_PRICE_MAX_GBP * 100);
 
-function cleanName(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, BOARD_READ_NAME_MAX);
-}
-
 /** A whole number of pence inside the community envelope, or null. */
 function boardPricePence(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isInteger(value)) return null;
@@ -123,7 +114,7 @@ export function parseBoardReadAnswer(answer: unknown): BoardRead {
     if (proposals.length + keptOut.length >= BOARD_READ_MAX_ROWS) break;
     if (!raw || typeof raw !== "object") continue;
     const row = raw as Record<string, unknown>;
-    const name = cleanName(row.name);
+    const name = cleanText(row.name, BOARD_READ_NAME_MAX);
     const pricePence = boardPricePence(row.pricePence);
     if (!name || pricePence === null) continue;
     const id = `row-${proposals.length + keptOut.length + 1}`;

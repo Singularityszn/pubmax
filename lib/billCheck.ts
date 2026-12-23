@@ -38,6 +38,7 @@ import { BEERS } from "@/lib/beers";
 import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { PLAN_FOOD_ITEM } from "@/lib/planPriceLimits";
+import { cleanText } from "@/lib/textClean";
 
 const BILL_FOOD_CONTEXT = new RegExp(String.raw`\b(?:${PLAN_FOOD_ITEM}|pies?|fish|batter(?:ed)?|crisps|fries|desserts?|cakes?|puddings?)\b`, "i");
 const BILL_SERVING_LABELS = [
@@ -90,14 +91,7 @@ const BILL_LINE_NAME_MAX = 60;
 const BILL_LINE_MAX_GBP = 200;
 
 function cleanLineName(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, BILL_LINE_NAME_MAX)
-    .trim();
+  return cleanText(value, BILL_LINE_NAME_MAX).trim();
 }
 
 function pence(priceGbp: number): number {

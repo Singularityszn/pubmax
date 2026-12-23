@@ -8,6 +8,7 @@ import { prepareSocialPhoto, SOCIAL_PHOTO_MAX_BYTES, SocialPhotoError } from "@/
 import { isSocialPostExtraSlot } from "@/lib/socialPostPhotos";
 import { socialPostStore } from "@/lib/socialPostStore";
 import { hashActor } from "@/lib/supabase";
+import { cleanText } from "@/lib/textClean";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,12 +16,6 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ postId: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NO_STORE = { "Cache-Control": "private, no-store" };
-
-function cleanAlt(value: FormDataEntryValue | null): string | null {
-  if (typeof value !== "string") return null;
-  const text = value.replace(/[<>]/g, "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
-  return text || null;
-}
 
 /**
  * POST /api/social/posts/:postId/photos (multipart: photo, altText, slot):
@@ -49,7 +44,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("Photo request is not valid.", "MALFORMED_REQUEST", 400, { headers: NO_STORE });
   }
   const photo = form.get("photo");
-  const altText = cleanAlt(form.get("altText"));
+  const altText = cleanText(form.get("altText"), 300) || null;
   const slot = Number(form.get("slot"));
   if (!(photo instanceof File)) return publicApiError("Choose a photo.", "INVALID_PHOTO", 400, { headers: NO_STORE });
   if (!altText) return publicApiError("Add photo alt text.", "PHOTO_ALT_REQUIRED", 400, { headers: NO_STORE });

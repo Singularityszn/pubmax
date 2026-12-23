@@ -116,13 +116,7 @@ export function measureIsPint(measure: DrinkMeasure | null | undefined): boolean
 
 /** Trim and cap the free label an `other` measure carries. */
 export function cleanDrinkMeasureLabel(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, DRINK_MEASURE_LABEL_MAX);
+  return cleanText(value, DRINK_MEASURE_LABEL_MAX);
 }
 
 /**
@@ -149,6 +143,7 @@ export function drinkMeasureName(
  */
 export { NON_PINT_MEASURE_PATTERNS, measureNamedInDrinkText } from "./drinkMeasureText.mjs";
 import { isComparablePintServing, isPintServingField } from "./comparablePint.mjs";
+import { cleanText } from "./textClean";
 
 /**
  * The one line a refused submission reads. It hands the drinker the action

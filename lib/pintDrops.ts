@@ -32,7 +32,6 @@ import {
 } from "@/lib/pintDropSeeds";
 import {
   ANON_HANDLE_LABEL,
-  cleanPintDropText as clean,
   cleanVisibility,
   DEFAULT_VISIBILITY,
   PINT_DROP_MAX_NOTE,
@@ -59,6 +58,7 @@ import {
 } from "@/lib/supabase";
 import { log } from "@/lib/log";
 import { refundRateLimitHit } from "@/lib/rateLimitRefund.server";
+import { cleanText } from "@/lib/textClean";
 
 /** Unscoped feed/map reads: keep Manchester venue ids off the London surface. */
 export function dropMatchesCityScope(
@@ -144,13 +144,13 @@ export function validatePintDrop(input: unknown): ValidationResult {
   }
   const raw = input as Record<string, unknown>;
 
-  const venueId = clean(raw.venueId, 64);
+  const venueId = cleanText(raw.venueId, 64);
   if (!venueId) return { ok: false, error: "Choose a venue." };
 
-  const handle = normalizeViewerHandle(clean(raw.handle, HANDLE_MAX));
+  const handle = normalizeViewerHandle(cleanText(raw.handle, HANDLE_MAX));
   if (!handle) return { ok: false, error: "Add a contributor handle." };
 
-  const note = clean(raw.passedDownNote, MAX_NOTE);
+  const note = cleanText(raw.passedDownNote, MAX_NOTE);
 
   let priceGbp: number | null = null;
   if (raw.priceGbp !== undefined && raw.priceGbp !== null && raw.priceGbp !== "") {
@@ -174,7 +174,7 @@ export function validatePintDrop(input: unknown): ValidationResult {
   const measure = cleanDrinkMeasure(raw.measure);
   const measureLabel =
     measure === "other" ? cleanDrinkMeasureLabel(raw.measureLabel) : "";
-  const drink = clean(raw.drink, MAX_DRINK);
+  const drink = cleanText(raw.drink, MAX_DRINK);
 
   // A drop that CALLS ITSELF a half while claiming the pint measure is the
   // exact row this defect was found over. Refuse it and hand the drinker the
@@ -230,7 +230,7 @@ export function validatePintDrop(input: unknown): ValidationResult {
       priceGbp,
       ...(rating !== undefined ? { rating } : {}),
       passedDownNote: note,
-      era: clean(raw.era, MAX_ERA),
+      era: cleanText(raw.era, MAX_ERA),
       ...(vibeTags.length ? { vibeTags } : {}),
       provenance,
       status: "visible",

@@ -33,6 +33,7 @@ import { gateHandleAction } from "@/lib/profileOwnership";
 import { profileStore } from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
+import { cleanText } from "@/lib/textClean";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
@@ -44,20 +45,6 @@ const MAX_NOTE = 160;
 const MAX_VENUE_ID = 80;
 const MAX_STOPS = 12;
 
-function readString(value: unknown, cap: number): string {
-  if (typeof value !== "string") return "";
-  // Hold the same write-boundary invariant as lib/textClean.cleanText: strip angle
-  // brackets + control chars (so a stored crawl title/summary/note never carries raw
-  // markup), collapse whitespace, then cap. Defence-in-depth — every render path
-  // already escapes, but no untrusted `<>` should be persisted in the first place.
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\x00-\x1F\x7F]/g, " ")
-    .replace(/\s+/g, " ")
-    .slice(0, cap)
-    .trim();
-}
-
 // Coerce an untrusted stops array into the store's stop shape, clamped + capped.
 // A stop with no venue id is dropped (nothing to resolve or plan back).
 function readStops(value: unknown): CreateCrawlStoryInput["stops"] {
@@ -68,9 +55,9 @@ function readStops(value: unknown): CreateCrawlStoryInput["stops"] {
     const record = item as Record<string, unknown>;
     // Accept a few key spellings so a caller can pass either the crawl-story
     // stop shape or a leaner { venueId, note } object.
-    const venueId = readString(record.venueId ?? record.id ?? record.venue_id, MAX_VENUE_ID);
+    const venueId = cleanText(record.venueId ?? record.id ?? record.venue_id, MAX_VENUE_ID);
     if (!venueId) continue;
-    const note = readString(record.note ?? record.m, MAX_NOTE);
+    const note = cleanText(record.note ?? record.m, MAX_NOTE);
     const priceEvidence = crawlPriceEvidenceRef(record.priceEvidence);
     stops.push({
       venueId,
@@ -123,7 +110,7 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Missing submission body.", "INVALID_REQUEST", 400);
   }
 
-  const title = readString(body.title, MAX_TITLE);
+  const title = cleanText(body.title, MAX_TITLE);
   if (!title) {
     return publicApiError("Add a crawl title.", "INVALID_REQUEST", 400);
   }
@@ -170,7 +157,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // The verified account supplies its current handle even when the body omits it.
   // Authentication failures must not silently turn its save into an anonymous one.
-  const assertedAuthor = readString(body.authorHandle ?? body.handle, HANDLE_MAX);
+  const assertedAuthor = cleanText(body.authorHandle ?? body.handle, HANDLE_MAX);
   const verification = await verifyCallerAuth(request);
   const authError = crawlSaveAuthError(request, verification);
   if (authError) return authError;
@@ -203,7 +190,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const input: CreateCrawlStoryInput = {
     title,
-    summary: readString(body.summary ?? body.caption, MAX_SUMMARY),
+    summary: cleanText(body.summary ?? body.caption, MAX_SUMMARY),
     visibility: cleanVisibility(body.visibility),
     vibeTags: readVibeTags(body.vibeTags),
     ...(authorHandle ? { authorHandle } : {}),
@@ -222,7 +209,7 @@ export async function POST(request: Request): Promise<Response> {
   // story), notify that source author their crawl was saved. On a plain first-time
   // save there is no source author, so nothing is emitted. Never awaited — a
   // notification failure must not fail the crawl save.
-  const savedFromSlug = readString(body.savedFromSlug, 120);
+  const savedFromSlug = cleanText(body.savedFromSlug, 120);
   if (savedFromSlug && authorHandle) {
     void getStoryAuthor(savedFromSlug)
       .then((sourceAuthor) => {
@@ -264,7 +251,7 @@ export async function GET(request: Request): Promise<Response> {
   // something.
   const author = params.get("author");
   if (author !== null) {
-    const handle = normalizeHandle(readString(author, HANDLE_MAX));
+    const handle = normalizeHandle(cleanText(author, HANDLE_MAX));
     const limit = clampAuthorCrawlListLimit(params.get("limit"));
     const page: AuthoredCrawlPage = handle
       ? await listAuthoredCrawlPage(handle, limit)

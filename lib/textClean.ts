@@ -2,11 +2,6 @@
 // / `clean*` definitions that were copy-pasted across the community write paths
 // (pint-drops, comments, reactions, saved-pubs, profiles). One place so the trust
 // boundary can't drift between routes.
-//
-// NOTE: lib/pintDrops.ts keeps its OWN private clean() on purpose — it is a
-// load-bearing validator and is intentionally left untouched to avoid behaviour
-// drift there. This module reproduces the SAME behaviour, verbatim, for the
-// callers that duplicated it.
 
 /**
  * Read an untrusted value as a non-empty string, or undefined. The exact shape

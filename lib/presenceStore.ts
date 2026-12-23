@@ -24,6 +24,7 @@ import { storedVenueIds } from "@/lib/venueAliases";
 import { getVenueIndex, venueMapUrl } from "@/lib/venueIndex";
 import { PRESENCE_TTL_MS } from "@/lib/nightWindows";
 import type { PresenceDTO, PresenceInput } from "@/lib/presence";
+import { cleanText } from "@/lib/textClean";
 
 export type { PresenceDTO, PresenceInput } from "@/lib/presence";
 
@@ -37,20 +38,6 @@ const TABLE = "pub_presence";
 // The friendly label a card shows when an id has no resolvable pub name — kept
 // in step with lib/pintDrops route VENUE_FALLBACK_LABEL / venueIndex.venueLabel.
 const VENUE_FALLBACK_LABEL = "A London pub";
-
-// Same clean() family as lib/pintDrops: strip inline HTML/control chars,
-// collapse whitespace, cap. The route validates first; this is the store's own
-// last line of defence so markPresence is safe to call directly (tests, future
-// callers).
-function clean(value: unknown, cap: number): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\x00-\x1F\x7F]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, cap);
-}
 
 type PresenceStore = {
   mark(input: PresenceInput, now?: number): Promise<void>;
@@ -83,8 +70,8 @@ type MemoryRow = { handle: string; venueId: string; actorHash: string; expiresAt
 const memoryRows = new Map<string, MemoryRow>();
 
 function memoryMark(input: PresenceInput, now: number): void {
-  const handle = clean(input.handle, HANDLE_MAX);
-  const venueId = clean(input.venueId, MAX_VENUE_ID);
+  const handle = cleanText(input.handle, HANDLE_MAX);
+  const venueId = cleanText(input.venueId, MAX_VENUE_ID);
   if (!handle || !venueId || !input.actorHash) return;
   for (const [actorHash, row] of memoryRows) {
     if (row.handle === handle && actorHash !== input.actorHash) memoryRows.delete(actorHash);
@@ -128,7 +115,7 @@ function memoryRecent(
 
 const memoryPresenceStore: PresenceStore = {
   async leave(input) {
-    const handle = clean(input.handle, HANDLE_MAX);
+    const handle = cleanText(input.handle, HANDLE_MAX);
     if (!handle || !input.actorHash) return;
     for (const [actorHash, row] of memoryRows) {
       if (actorHash === input.actorHash || row.handle === handle) memoryRows.delete(actorHash);
@@ -138,7 +125,7 @@ const memoryPresenceStore: PresenceStore = {
     memoryMark(input, now);
   },
   async recent(venueId, now = Date.now(), handles) {
-    const scoped = venueId ? clean(venueId, MAX_VENUE_ID) : undefined;
+    const scoped = venueId ? cleanText(venueId, MAX_VENUE_ID) : undefined;
     try {
       return await enrich(
         memoryRecent(scoped ? await storedVenueIds(scoped) : undefined, now, handles),
@@ -155,7 +142,7 @@ const memoryPresenceStore: PresenceStore = {
 
 const supabasePresenceStore: PresenceStore = {
   async leave(input) {
-    const handle = clean(input.handle, HANDLE_MAX);
+    const handle = cleanText(input.handle, HANDLE_MAX);
     if (!handle || !input.actorHash) return;
     const admin = requireSupabaseAdmin();
     const byActor = await admin.from(TABLE).delete().eq("actor_hash", input.actorHash);
@@ -164,8 +151,8 @@ const supabasePresenceStore: PresenceStore = {
     if (byHandle.error) throw new Error(byHandle.error.message);
   },
   async mark(input, now = Date.now()) {
-    const handle = clean(input.handle, HANDLE_MAX);
-    const venueId = clean(input.venueId, MAX_VENUE_ID);
+    const handle = cleanText(input.handle, HANDLE_MAX);
+    const venueId = cleanText(input.venueId, MAX_VENUE_ID);
     if (!handle || !venueId || !input.actorHash) return;
     const at = new Date(now).toISOString();
     const expiresAt = new Date(now + PRESENCE_TTL_MS).toISOString();
@@ -194,7 +181,7 @@ const supabasePresenceStore: PresenceStore = {
 
   async recent(venueId, now = Date.now(), handles) {
     if (handles?.length === 0) return [];
-    const scoped = venueId ? clean(venueId, MAX_VENUE_ID) : undefined;
+    const scoped = venueId ? cleanText(venueId, MAX_VENUE_ID) : undefined;
     try {
       // Store read: non-expired only (mirrors the RLS `expires_at > now()`),
       // newest-first by created_at, capped.
@@ -283,7 +270,7 @@ export async function recentPresenceWithAmbient(
   if (isSupabaseConfigured()) return real;
 
   try {
-    const scoped = venueId ? clean(venueId, MAX_VENUE_ID) : undefined;
+    const scoped = venueId ? cleanText(venueId, MAX_VENUE_ID) : undefined;
     const seen = new Set(real.map((row) => `${row.handle}|${row.venueId}`));
     const ambient = (await enrich(ambientPresenceRows(new Date(now), scoped)))
       .filter((row) => !seen.has(`${row.handle}|${row.venueId}`))
