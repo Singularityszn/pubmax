@@ -172,7 +172,8 @@ export default function DrinkLanePicker({
           aria-label="Drink prices shown on the map"
         >
           {HOME_PAGE_ORDERED_DRINK_LANES.map((option) => {
-            const selected = option.pick === lane;
+            const pickPints = variant === "sheet" && option.isDefault ? onMapChipChange : undefined;
+            const selected = option.pick === lane && !(pickPints && activeMapChip && activeMapChip !== "pints");
             return (
               <button
                 key={option.pick}
@@ -183,7 +184,7 @@ export default function DrinkLanePicker({
                     : "drinkLanePickerOption"
                 }
                 aria-pressed={selected}
-                onClick={() => onChange(option.pick)}
+                onClick={() => pickPints ? pickPints("pints") : onChange(option.pick)}
               >
                 {option.label}
               </button>
