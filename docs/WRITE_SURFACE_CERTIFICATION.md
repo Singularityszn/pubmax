@@ -527,7 +527,7 @@ only Plan ID and Crew visibility. Capability is never returned or stored.
 
 #### `app/api/social/crews/[crewId]` (route 82)
 
-`PATCH` accepts separate payloads for visibility, admission settings, or the group chat link.
+`PATCH` accepts separate payloads for visibility, admission settings, the group chat link, or the host's meeting note.
 Admission settings use exactly `acceptsRequests`, `capacity`, and `expectedAuthorityRevision`.
 The admission revision is an integer from 1 to 2147483647.
 Visibility uses an expected authority revision from 0 to 2147483647.

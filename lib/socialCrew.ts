@@ -11,6 +11,7 @@ import type { OpenCrawlDetails, StillTruePublicFacts } from "@/lib/openCrawl";
 import type { OpenCrawlShareArea, OpenCrawlShareSpendBand } from "@/lib/openCrawlShareCard";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import type { CrewChat } from "@/lib/crewChatLink";
+import type { CrewMeetingNote } from "@/lib/crewMeetingNote";
 
 const SOCIAL_CREW_ROLES = ["owner", "cohost", "member"] as const;
 export type SocialCrewRole = (typeof SOCIAL_CREW_ROLES)[number];
@@ -158,6 +159,8 @@ export type SocialCrewPageDTO = {
   startsAt: string;
   authorityRevision: number;
   chat?: CrewChat;
+  /** The host's private note. Members only, never on a preview. */
+  meetingNote?: CrewMeetingNote;
   admission?: CrawlAdmissionSettings;
   viewer: { memberId: string; role: SocialCrewRole };
   owner: { memberId: string; handle: string };

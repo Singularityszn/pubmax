@@ -14,6 +14,7 @@
 
 import type { Route } from "next";
 import { parseCrewChat } from "@/lib/crewChatLink";
+import { parseCrewMeetingNote } from "@/lib/crewMeetingNote";
 import { isCrewId } from "@/lib/socialCrewId";
 import type {
   SocialCrewListItemDTO,
@@ -276,6 +277,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     kind: "member",
     members,
     chat: parseCrewChat(value.chat),
+    meetingNote: parseCrewMeetingNote(value.meetingNote),
     admission: parseCrawlAdmissionSettings(value.admission) ?? undefined,
   };
 }

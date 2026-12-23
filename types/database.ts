@@ -6577,6 +6577,8 @@ export type Database = {
           accepts_join_requests: boolean;
           vibe_tags: string[];
           new_faces_welcome: boolean;
+          meeting_note: string | null;
+          meeting_note_revision: number;
         };
         Insert: {
           id?: string;
@@ -6594,6 +6596,8 @@ export type Database = {
           accepts_join_requests?: boolean;
           vibe_tags?: string[];
           new_faces_welcome?: boolean;
+          meeting_note?: string | null;
+          meeting_note_revision?: number;
         };
         Update: {
           id?: string;
@@ -6611,6 +6615,8 @@ export type Database = {
           accepts_join_requests?: boolean;
           vibe_tags?: string[];
           new_faces_welcome?: boolean;
+          meeting_note?: string | null;
+          meeting_note_revision?: number;
         };
         Relationships: [
           {
@@ -11397,6 +11403,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      read_social_crew_meeting_note: {
+        Args: {
+          p_viewer_account_id: string | null;
+          p_viewer_profile_id: string | null;
+          p_crew_id: string | null;
+        };
+        Returns: Json;
+      };
       read_social_crew_member_page: {
         Args: {
           p_viewer_account_id: string | null;
@@ -12433,6 +12447,16 @@ export type Database = {
           p_actor_profile_id: string | null;
           p_crew_id: string | null;
           p_link: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: Json;
+      };
+      set_social_crew_meeting_note: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_actor_profile_id: string | null;
+          p_crew_id: string | null;
+          p_note: string | null;
           p_expected_revision: number | null;
         };
         Returns: Json;
