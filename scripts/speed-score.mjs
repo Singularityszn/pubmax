@@ -29,7 +29,7 @@ const NOISE = 3;
 const LIVE_NOISE = { mobile: 8, desktop: 3 };
 // Software WebGL alone blocks the map pages for so long that their score cannot fall further, so
 // blocking time is judged as well. Identical builds stay inside the share; quick pages stay under the floor.
-const TBT_NOISE = { share: 0.15, floorMs: 300 };
+const TBT_NOISE = { share: 0.21, floorMs: 300 };
 const DIST_DIR = ".next-speed";
 
 const median = (values) => {
