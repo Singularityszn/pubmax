@@ -43,7 +43,7 @@ const OUT_FETCH_TIMEOUT_MS = 8_000;
 export function useOutListings(
   window: OutDayWindow,
   city: CityId = DEFAULT_CITY_ID,
-  options: { shareCurrentNight?: boolean } = {},
+  options: { shareCurrentNight?: boolean; vibesOnly?: boolean; enabled?: boolean } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
   const { accountRevision, providerAuthState } = useAuth();
@@ -62,12 +62,13 @@ export function useOutListings(
     setGeneration((n) => n + 1);
   }, [setAnswer, setGeneration]);
 
+  const enabled = options.enabled !== false;
   useEffect(() => {
-    if (providerAuthState === "unresolved") return;
+    if (!enabled || providerAuthState === "unresolved") return;
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), OUT_FETCH_TIMEOUT_MS);
-    const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${options.shareCurrentNight ? "&audience=vibes" : ""}`;
+    const url = `/api/out?city=${encodeURIComponent(city)}&day=${apiDay}${options.shareCurrentNight || options.vibesOnly ? "&audience=vibes" : ""}`;
     void (async () => {
       try {
         if (sharedTonight) {
@@ -122,7 +123,7 @@ export function useOutListings(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiDay, authenticated, city, generation, options.shareCurrentNight, providerAuthState, sharedTonight, viewer]);
+  }, [apiDay, authenticated, city, enabled, generation, options.shareCurrentNight, options.vibesOnly, providerAuthState, sharedTonight, viewer]);
 
   return { ...view, retry };
 }

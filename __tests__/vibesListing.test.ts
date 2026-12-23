@@ -5,13 +5,13 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 const NOW = Date.parse("2026-12-10T19:00:00.000Z");
 const AT = "2026-12-10T20:30:00.000Z";
 
-const feeds = vi.hoisted(() => ({ whatsOn: [] as WhatsOnRow[], out: [] as WhatsOnRow[] }));
+const feeds = vi.hoisted(() => ({ whatsOn: [] as WhatsOnRow[], out: [] as WhatsOnRow[], outDay: "today" }));
 
 vi.mock("@/lib/whatsOnStore", () => ({
   loadWhatsOn: async () => ({ rows: feeds.whatsOn, readStatus: "ready" }),
 }));
 vi.mock("@/lib/out/loadOut", () => ({
-  buildOutResponse: async () => ({ status: "ready", events: feeds.out }),
+  buildOutResponse: async ({ day }: { day: string }) => ({ status: "ready", events: day === feeds.outDay ? feeds.out : [] }),
 }));
 vi.mock("@/lib/out/venueMatch.server", () => ({ loadOutVenueMatchIndex: async () => null }));
 vi.mock("@/lib/venueDetailIndex", () => ({ getVenueDetail: async () => null }));
@@ -36,6 +36,16 @@ function outRow(partial: Partial<WhatsOnRow>): WhatsOnRow {
 beforeEach(() => {
   feeds.whatsOn = [];
   feeds.out = [];
+  feeds.outDay = "today";
+});
+
+it.each([
+  ["tomorrow", "2026-12-11T20:30:00.000Z"],
+  ["weekend", "2026-12-12T20:30:00.000Z"],
+])("opens a %s listing that Vibes shows ahead of the day", async (day, at) => {
+  feeds.outDay = day;
+  feeds.out = [outRow({ venueId: "venue-the-dove", startsAt: at })];
+  expect((await loadVibesListing("out-tm-1", { at }, NOW))?.row.id).toBe("out-tm-1");
 });
 
 it("opens a pub-matched Out-only listing that Vibes shows", async () => {

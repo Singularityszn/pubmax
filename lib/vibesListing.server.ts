@@ -13,6 +13,7 @@ import { listingOccurrence } from "@/lib/listingRsvp";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
+import { vibesDay } from "@/lib/vibes";
 
 export async function loadVibesListing(
   listingId: string,
@@ -28,7 +29,7 @@ export async function loadVibesListing(
     candidate.id === listingId && (at
       ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
       : !candidate.startsAt && candidate.startsDate === on);
-  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(now).then((rows) => rows.find(sameOccurrence));
+  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now).then((rows) => rows.find(sameOccurrence));
   if (!row) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
   let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
@@ -54,8 +55,9 @@ export async function loadVibesListing(
   };
 }
 
-async function loadVibesOutRows(now: number): Promise<WhatsOnRow[]> {
-  const out = await loadTodayOutAnswer(now);
+async function loadVibesOutRows(occurrence: string, now: number): Promise<WhatsOnRow[]> {
+  const { label } = vibesDay(occurrence, now);
+  const out = await loadTodayOutAnswer(now, label === "Tonight" ? "today" : label === "Tomorrow" ? "tomorrow" : "weekend");
   return mergeTonightListingRows([], out.body?.events ?? [], now, "empty");
 }
 
