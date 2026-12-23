@@ -36,7 +36,7 @@ const median = (values) => {
 const signed = (value) => (value > 0 ? `+${value}` : String(value));
 
 let lighthouseBin;
-function lighthouse(url, form) {
+function load(url, form) {
   lighthouseBin ??= execFileSync("npx", ["--yes", `--package=${LIGHTHOUSE}`, "-c", "command -v lighthouse"], {
     encoding: "utf8", env: { ...process.env, npm_config_ignore_scripts: "true" },
   }).trim();
@@ -59,6 +59,18 @@ function lighthouse(url, form) {
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Lighthouse sometimes records no trace (NO_NAVSTART). Only a load that gave no score is repeated. */
+function lighthouse(url, form) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return load(url, form);
+    } catch (error) {
+      if (attempt === 3) throw error;
+      console.log(`No score for ${url} (${form}), attempt ${attempt} of 3.`);
+    }
   }
 }
 
@@ -99,6 +111,7 @@ async function score(origin, paths, { out, against }) {
     const now = middle(samples);
     const before = last?.pages[`${page} ${form}`]?.score;
     pages[`${page} ${form}`] = now;
+    console.log(`${page} ${form}: ${spread(samples)}`);
     rows.push([page, form, now.score, spread(samples), before ?? "none", before === undefined ? "" : signed(now.score - before), now.lcpMs, now.tbtMs, now.cls]);
     if (before - now.score > LIVE_NOISE[form]) {
       console.log(`::warning title=Speed score dropped::${page} ${form} scores ${now.score}. It scored ${before} at ${last.commit}.`);
@@ -153,6 +166,7 @@ async function compare(base, head, paths, rounds) {
       if (rounds === 1 && drop > NOISE[form]) drop = measure();
       if (drop > NOISE[form]) drops.push(`${page} ${form} dropped ${drop} points`);
       const [was, now] = [middle(samples.base), middle(samples.head)];
+      console.log(`${page} ${form}: base ${spread(samples.base)}, head ${spread(samples.head)}`);
       rows.push([page, form, was.score, now.score, signed(-drop), NOISE[form], `${spread(samples.base)} / ${spread(samples.head)}`, `${was.lcpMs} / ${now.lcpMs}`, `${was.tbtMs} / ${now.tbtMs}`]);
     }
     print("Speed score, base / head on one machine", ["page", "form", "base", "head", "change", "noise", "samples", "LCP ms", "TBT ms"], rows);
