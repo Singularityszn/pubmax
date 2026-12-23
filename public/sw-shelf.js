@@ -54,6 +54,11 @@
     return urls;
   }
 
+  // How many files earlier builds may keep once this build's own are counted:
+  // build files, then the map engine and its pictures.
+  const MAX_BUILD_FILES = 200;
+  const MAX_MAP_FILES = 24;
+
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
 
@@ -120,9 +125,39 @@
         if (!shelved) return;
         const cache = await deps.caches.open(deps.assetCache);
         const named = shellAssetUrls(await shelved.clone().text());
-        await Promise.allSettled((await missingAssetUrls(named)).map(async (url) => {
-          await deps.store(cache, url, await deps.fetch(url));
+        // A file only an earlier build's cache holds is copied, because the next
+        // trim may delete it there.
+        await Promise.allSettled([...named].map(async (url) => {
+          if (await cache.match(url)) return;
+          await deps.store(cache, url, await deps.matchAsset(new URL(url, scope.location.origin).href) ?? await deps.fetch(url));
         }));
+      },
+
+      // Makes room by dropping earlier builds' files, the oldest build first.
+      // It never deletes from this build's own cache. It runs at activation
+      // alone: later, a newer build may be waiting with its files already
+      // stored, and those are not old.
+      async trimEarlierBuilds() {
+        const names = await deps.assetCacheNames();
+        const limits = [
+          [MAX_BUILD_FILES, (url) => url.pathname.startsWith("/_next/static/")],
+          [MAX_MAP_FILES, deps.isMapAsset],
+        ];
+        for (const [limit, belongs] of limits) {
+          let room = limit;
+          for (const name of names) {
+            const cache = await deps.caches.open(name);
+            const keys = (await cache.keys()).filter((key) => belongs(new URL(key.url)));
+            if (name !== deps.assetCache) {
+              await Promise.all(keys.slice(0, Math.max(0, keys.length - room)).map((key) => cache.delete(key)));
+            }
+            room = Math.max(0, room - keys.length);
+          }
+        }
+        for (const name of names) {
+          if (name === deps.assetCache) continue;
+          if ((await (await deps.caches.open(name)).keys()).length === 0) await deps.caches.delete(name);
+        }
       },
 
       // The shelved shell that may answer this navigation now, or undefined

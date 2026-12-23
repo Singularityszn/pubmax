@@ -243,6 +243,30 @@ describe("a return visit to the map", () => {
     ]);
   });
 
+  it("keeps the new build's own files after a deploy, however many old ones are held", async () => {
+    const own = Array.from({ length: 27 }, (_, n) => `/_next/static/chunks/new-${n}.js?dpl=two`);
+    const old = Array.from({ length: 190 }, (_, n) => `/_next/static/chunks/old-${n}.js?dpl=one`);
+    const html = own.map((url) => `<script src="${url}" async=""></script>`).join("");
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: { "pubmax-sw-swr-previous": old.map((url) => [url, new Response("old")]) },
+      respond: (path) => basic(path === "/map" ? html : path),
+    });
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+    await Promise.all(dispatchLifecycle(listeners.get("activate")!));
+    for (let n = 0; n < 41; n += 1) {
+      const chunk = new Request(`https://pubmaxxing.com/_next/static/chunks/later-${n}.js?dpl=two`);
+      const load = dispatchFetch(listeners.get("fetch")!, chunk);
+      await load.response;
+      await Promise.all(load.lifetime);
+    }
+
+    const current = [...records.get(ASSETS)!.keys()];
+    expect(own.filter((url) => !current.includes(`https://pubmaxxing.com${url}`))).toEqual([]);
+    const previous = [...records.get("pubmax-sw-swr-previous")!.keys()];
+    expect(previous).toHaveLength(200 - own.length);
+    expect(previous.at(-1)).toContain("old-189.js");
+  });
+
   it("spends no data on build files when the reader asked to save data", async () => {
     const { fakeSelf, listeners, records } = rolloutWorkerHarness({
       entries: {},
