@@ -54,10 +54,49 @@
     return urls;
   }
 
+  // A page that never answers must not hold up the install.
+  const OPEN_PAGE_ANSWER_MS = 1000;
+  // A first map visit loads about half this many. It stays below the asset
+  // cache's own limit (MAX_SWR_ENTRIES in sw.js).
+  const MAX_OPEN_PAGE_FILES = 160;
+
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
 
+  function askOpenPage(client) {
+    return new Promise((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      const done = (urls) => {
+        clearTimeout(timer);
+        port1.close();
+        resolve(Array.isArray(urls) ? urls : []);
+      };
+      const timer = setTimeout(done, OPEN_PAGE_ANSWER_MS);
+      port1.onmessage = (event) => done(event.data?.urls);
+      client.postMessage({ type: "pubmax:loaded-files" }, [port2]);
+    });
+  }
+
   function create(deps) {
+    // The build and map files the open pages have loaded, at URLs that name
+    // their own content. components/OfflineReady.tsx answers. No other address
+    // a page names is ever fetched or stored.
+    async function openPageFileUrls() {
+      const pages = await scope.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const urls = new Set();
+      for (const name of (await Promise.all(pages.map(askOpenPage))).flat()) {
+        let url;
+        try {
+          url = new URL(name);
+        } catch {
+          continue;
+        }
+        const immutable = url.origin === scope.location.origin && url.pathname.startsWith("/_next/static/");
+        if (immutable || deps.isMapAsset(url)) urls.add(`${url.pathname}${url.search}`);
+      }
+      return [...urls].slice(0, MAX_OPEN_PAGE_FILES);
+    }
+
     async function missingAssetUrls(named) {
       const held = new Set();
       for (const name of await deps.assetCacheNames()) {
@@ -109,17 +148,19 @@
       },
 
       // The worker registers after the first visit's pins, so that visit
-      // loaded the map's build files before the worker could store them. On
-      // install the worker stores the ones the shelved /map shell loads by
-      // itself. They are still in the browser's HTTP cache, so this normally
-      // costs no network. Save-Data skips it, and /map then waits for the
-      // network as before.
+      // loaded the map's files before the worker could store them. On install
+      // the worker stores the ones the shelved /map shell loads by itself, and
+      // the ones the open page went on to load. They are still in the browser's
+      // HTTP cache, so this normally costs no network. It has to happen INSIDE
+      // the install event: Chromium compiles a script stored there at once and
+      // keeps the bytecode, so the second visit need not compile it again.
+      // Save-Data skips it, and /map then waits for the network as before.
       async holdMapAssets() {
         if (scope.navigator?.connection?.saveData) return;
         const shelved = await (await deps.caches.open(deps.shellCache)).match("/map");
-        if (!shelved) return;
+        const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
+        for (const url of await openPageFileUrls().catch(() => [])) named.add(url);
         const cache = await deps.caches.open(deps.assetCache);
-        const named = shellAssetUrls(await shelved.clone().text());
         await Promise.allSettled((await missingAssetUrls(named)).map(async (url) => {
           await deps.store(cache, url, await deps.fetch(url));
         }));

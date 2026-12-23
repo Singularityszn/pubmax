@@ -28,6 +28,18 @@ const OFFLINE_REGISTER_IDLE_TIMEOUT_MS = 2_000;
 /** How long a loaded route waits before registering without a first-pins event. */
 export const OFFLINE_REGISTER_FALLBACK_DELAY_MS = 4_000;
 
+/**
+ * A worker installs after this page loaded the map, so it asks for the files to
+ * keep (public/sw-shelf.js, holdMapAssets). The worker decides which it stores.
+ */
+function answerLoadedFiles(event: MessageEvent) {
+  if (event.data?.type !== "pubmax:loaded-files") return;
+  event.ports[0]?.postMessage({
+    urls: performance.getEntriesByType("resource").map(({ name }) => name)
+      .filter((name) => name.startsWith(`${window.location.origin}/`) && !name.includes("/api/")),
+  });
+}
+
 export default function OfflineReady() {
   useEffect(() => {
     // Dev builds churn assets constantly; a SW there only causes confusion.
@@ -37,11 +49,12 @@ export default function OfflineReady() {
     let registered = false;
     let pageLoaded = document.readyState === "complete";
     let firstPinsReady = Boolean(window.__pubmaxFirstPinsReady);
+    const onMap = /^\/map(?:\/|$)/.test(window.location.pathname);
     let fallbackTimer: number | undefined;
     try {
-      firstPinsReady =
-        firstPinsReady ||
-        window.localStorage.getItem("pubmax:first-pins-seen:v1") === "1";
+      // Pins seen on an earlier visit say nothing about this map. Installing a
+      // worker while it still draws takes the wire and the processor from it.
+      firstPinsReady ||= !onMap && window.localStorage.getItem("pubmax:first-pins-seen:v1") === "1";
     } catch {
       // A blocked storage area leaves the in-memory signal as the fallback.
     }
@@ -103,7 +116,15 @@ export default function OfflineReady() {
       firstPinsReady = true;
       scheduleRegister();
     };
+    // A short first visit leaves before the worker is due, and the next visit
+    // would then install it while it loads. A page on its way out has no work
+    // left to protect, so the worker installs behind the reader.
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") register();
+    };
 
+    navigator.serviceWorker.addEventListener?.("message", answerLoadedFiles);
+    document.addEventListener("visibilitychange", onHidden);
     window.addEventListener("pubmax:first-pins", onFirstPins, { once: true });
     if (pageLoaded) {
       scheduleRegister();
@@ -112,6 +133,8 @@ export default function OfflineReady() {
       window.addEventListener("load", onLoad, { once: true });
     }
     return () => {
+      navigator.serviceWorker.removeEventListener?.("message", answerLoadedFiles);
+      document.removeEventListener("visibilitychange", onHidden);
       window.removeEventListener("pubmax:first-pins", onFirstPins);
       window.removeEventListener("load", onLoad);
       if (fallbackTimer !== undefined) window.clearTimeout(fallbackTimer);

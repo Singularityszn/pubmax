@@ -114,6 +114,48 @@ describe("OfflineReady registration", () => {
     expect(register).toHaveBeenCalledTimes(1);
   });
 
+  it("waits for this map's own pins, whatever an earlier visit saw", async () => {
+    window.localStorage.setItem("pubmax:first-pins-seen:v1", "1");
+    window.history.replaceState(null, "", "/map");
+    mount();
+    await act(async () => { vi.advanceTimersByTime(OFFLINE_REGISTER_FALLBACK_DELAY_MS - 1); });
+    expect(register).not.toHaveBeenCalled();
+
+    await act(async () => {
+      window.dispatchEvent(new Event("pubmax:first-pins"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(register).toHaveBeenCalledTimes(1);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("registers as a short visit leaves", () => {
+    mount();
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(register).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells an installing worker which site files this page loaded", () => {
+    const serviceWorker = Object.assign(new EventTarget(), { register });
+    Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: serviceWorker });
+    const origin = window.location.origin;
+    performance.getEntriesByType = vi.fn(() => [
+      { name: `${origin}/_next/static/chunks/canvas.js` },
+      { name: `${origin}/api/auth/session` },
+      { name: "https://tiles.openfreemap.org/planet/1/1/1.pbf" },
+    ] as unknown as PerformanceEntryList);
+    mount();
+
+    const port = { postMessage: vi.fn() };
+    serviceWorker.dispatchEvent(Object.assign(new Event("message"), {
+      data: { type: "pubmax:loaded-files" }, ports: [port],
+    }));
+
+    expect(port.postMessage).toHaveBeenCalledWith({ urls: [`${origin}/_next/static/chunks/canvas.js`] });
+  });
+
   it("registers nothing outside a production build", async () => {
     vi.stubEnv("NODE_ENV", "development");
     mount();

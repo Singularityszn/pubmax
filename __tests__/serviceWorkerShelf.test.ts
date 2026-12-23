@@ -243,6 +243,63 @@ describe("a return visit to the map", () => {
     ]);
   });
 
+  // The page answers as components/OfflineReady.tsx does. A page from an older
+  // deploy never answers.
+  function openPage(fakeSelf: { clients: { matchAll: unknown } }, urls: string[] | null) {
+    fakeSelf.clients.matchAll = vi.fn(async () => [{
+      postMessage(message: { type: string }, [port]: MessagePort[]) {
+        if (urls && message.type === "pubmax:loaded-files") port?.postMessage({ urls });
+      },
+    }]);
+  }
+
+  it("keeps the files the open map went on to load, and nothing else the page names", async () => {
+    const origin = "https://pubmaxxing.com";
+    const { fakeSelf, listeners, records } = rolloutWorkerHarness({
+      entries: {},
+      respond: (path) => {
+        if (path.includes("gone.js")) return undefined;
+        return basic(path === "/map" ? MAP_HTML : path);
+      },
+    });
+    openPage(fakeSelf, [
+      `${origin}/_next/static/chunks/canvas.js?dpl=one`,
+      `${origin}/_next/static/chunks/gone.js?dpl=one`,
+      `${origin}/vendor/maplibre/6.22.0/abc/maplibre-gl.mjs`,
+      `${origin}/map-icons/light.png?v=abc`,
+      `${origin}/map-icons/light.png`,
+      `${origin}/api/pint-drops`,
+      `${origin}/u/you`,
+      "https://elsewhere.example/_next/static/chunks/other.js",
+      "not a url",
+    ]);
+
+    const installed = Promise.all(dispatchLifecycle(listeners.get("install")!));
+    vi.useRealTimers();
+    await installed;
+
+    expect([...(records.get(ASSETS)?.keys() ?? [])].sort()).toEqual([
+      `${origin}/_next/static/chunks/app.js?dpl=one`,
+      `${origin}/_next/static/chunks/canvas.js?dpl=one`,
+      `${origin}/_next/static/chunks/map.css?dpl=one`,
+      `${origin}/map-icons/light.png?v=abc`,
+      `${origin}/vendor/maplibre/6.22.0/abc/maplibre-gl.mjs`,
+    ]);
+  });
+
+  it("installs beside a page from the previous deploy, which never answers", async () => {
+    vi.useRealTimers();
+    const { fakeSelf, listeners, records } = rolloutWorkerHarness({
+      entries: {},
+      respond: (path) => basic(path === "/map" ? MAP_HTML : path),
+    });
+    openPage(fakeSelf, null);
+
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+
+    expect(records.get(ASSETS)?.size).toBe(2);
+  });
+
   it("spends no data on build files when the reader asked to save data", async () => {
     const { fakeSelf, listeners, records } = rolloutWorkerHarness({
       entries: {},

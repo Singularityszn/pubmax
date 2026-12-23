@@ -118,7 +118,7 @@ const shelf = self.shelf?.create({
   caches, fetch: (url) => fetch(url), shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
-  isTwin: isMapDocumentTwinUrl, ageMs: shelvedShellAgeMs,
+  isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset, ageMs: shelvedShellAgeMs,
 });
 const crawlPack = self.crawlPack?.create({
   caches, fetch: (request) => fetch(request), pageCache: CRAWL_PUB_CACHE, fileCache: CRAWL_FILE_CACHE,
