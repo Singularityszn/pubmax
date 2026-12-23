@@ -10,6 +10,7 @@ import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 const readers = {
   about_figures: () => fs.readFile(path.join(process.cwd(), "data", "generated", "about_figures.json"), "utf8"),
   guide_links: () => fs.readFile(path.join(process.cwd(), "data", "generated", "guide_links.json"), "utf8"),
+  pint_index_figures: () => fs.readFile(path.join(process.cwd(), "data", "generated", "pint_index_figures.json"), "utf8"),
 };
 
 /**

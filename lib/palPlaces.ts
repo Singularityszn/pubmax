@@ -30,10 +30,10 @@ const qualifiers = [
 
 const placePatterns = places.map((place) => {
   const name = normalizeSearchText(place.name);
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]?");
   return {
     place,
-    pattern: new RegExp(`\\b(near|around|in|close to|at)\\s+(?:the\\s+)?${escaped}(\\s+(?:(?:underground|tube|rail)\\s+)?station)?(?=$|\\s+(?:${qualifiers})\\b|\\s+(?:£\\s*\\d|\\d+(?:\\.\\d+)?\\s+(?:quid|pounds?)\\b)|[,.!?])`, "g"),
+    pattern: new RegExp(`\\b(near|around|in|close to|at|outside|opposite|beside|next to|nearby|close by|walking distance (?:of|from)|(?:nearest|closest) (?:[a-z'-]+ ){1,3}(?:to|from))\\s+(?:the\\s+)?${escaped}(\\s+(?:(?:underground|tube|rail)\\s+)?station)?(?=$|\\s+(?:${qualifiers})\\b|\\s+(?:£\\s*\\d|\\d+(?:\\.\\d+)?\\s+(?:quid|pounds?)\\b)|[,.!?])`, "g"),
   };
 });
 
@@ -43,7 +43,7 @@ export function palPlaceInQuery(query: string): PalPlace | null {
   for (const { place, pattern } of placePatterns) {
     for (const match of text.matchAll(pattern)) {
       if (/\b(?:not|never)\s+(?:(?:too|very|so|that|quite|really|particularly|especially)\s+)*$/.test(text.slice(0, match.index))) continue;
-      if (!match[2] && areaNames.has(normalizeSearchText(place.name)) && !/^(?:near|around|close to)$/.test(match[1] ?? "")) continue;
+      if (!match[2] && areaNames.has(normalizeSearchText(place.name)) && !/^(?:near|nearby|close by|around|close to|walking distance .*|(?:nearest|closest) .*)$/.test(match[1] ?? "")) continue;
       if (!best || match.index < best.index || (match.index === best.index && place.name.length > best.place.name.length)) {
         best = { place, index: match.index };
       }

@@ -176,6 +176,11 @@ function amenityScore(venue: ConciergeVenue, mood: ConciergeMood): number {
   }
 }
 
+/** How many of the asked moods a pub's record does not show. */
+export function moodsMissing(venue: ConciergeVenue, moods: readonly ConciergeMood[]): number {
+  return moods.filter((mood) => amenityScore(venue, mood) <= 0).length;
+}
+
 function areaFit(
   venue: ConciergeVenue,
   intent: ConciergeIntent,

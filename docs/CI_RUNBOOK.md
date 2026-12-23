@@ -731,6 +731,7 @@ gh api repos/Singularityszn/pubmax/actions/runs/<run-id>/jobs --jq '.jobs[] | [.
 | Heritage facts PR, monthly (Wikidata + Historic England + offline historic index rebuild and freshness stamp) | `heritage-refresh.yml` |
 | London Tavily pass PR | `tavily-london-nightly.yml` (see `docs/TAVILY_LONDON_NIGHTLY.md`) |
 | Performance budgets | `performance.yml` |
+| Speed score against the base (pull requests) and of the live site (deploys) | `speed-score.yml`, `prod-smoke.yml` |
 | Freshness gate, daily | `ci.yml` (`Freshness check`) |
 | Security CI, Mondays | `ci.yml` (`Security CI check`) |
 | Production uptime, every five minutes | `uptime.yml` (alerts through `alert-on-failure.yml`) |

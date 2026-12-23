@@ -5,6 +5,7 @@ import Link from "next/link";
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 import SignInStorageNote from "@/components/legal/SignInStorageNote";
+import { MapLocationNotices } from "./MapLocationNotices";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
@@ -419,12 +420,7 @@ export default function PrivacyPage() {
             station and relevant transport disruption. The last-train route passes the
             rounded point to Transport for London&rsquo;s public StopPoint API.
           </li>
-          <li>
-            <strong>In the sun:</strong>{" "}to read the weather, the map finds the
-            public night area nearest to the middle of your map. It sends the centre
-            of that area to our <code>/api/tonight-conditions</code> route, not
-            your location or the middle of your map.
-          </li>
+          <MapLocationNotices />
           <li>
             <strong>Photos near you:</strong>{" "}Near me on Photos rounds your
             point and finds the 60 nearest places on your device. It sends the

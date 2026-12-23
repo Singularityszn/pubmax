@@ -38,18 +38,20 @@ export {
 /**
  * How the anchor for a "cheapest pint near X" ask was found.
  *
- * There is deliberately no `viewer` member. The tool takes a listed pub or an
- * area name and nothing else: a viewer point would cross the one egress seam
- * (`lib/geo.ts`) for an answer an area name already gives.
+ * `reader` carries no coordinates. The point reaches the tool through its
+ * context, already coarsened (`lib/ask/readerPlace.ts`), never as an argument
+ * a model could write.
  */
 export type CheapestNearAnchor =
   | { kind: "venue"; venueId: string; name: string; area: string }
-  | { kind: "area"; area: string };
+  | { kind: "area"; area: string }
+  | { kind: "reader" };
 
 export function cheapestNearHeadline(
   anchor: CheapestNearAnchor,
   scope: "walkable" | "widened" | "none",
 ): string {
+  if (anchor.kind === "reader") return scope === "widened" ? "Nearest pints to you" : "Cheapest pints near you";
   if (anchor.kind === "area") return `Cheapest pints in ${anchor.area}`;
   if (scope === "widened") return `Nearest pints to ${anchor.name}`;
   return `Cheapest pints near ${anchor.name}`;
@@ -139,7 +141,7 @@ export function cheapestNearEmptyLine(
   if (read === "unavailable") {
     return "I couldn't read the prices just now, so I won't guess at the cheapest.";
   }
-  const place = anchor.kind === "area" ? anchor.area : anchor.name;
+  const place = anchor.kind === "reader" ? "you" : anchor.kind === "area" ? anchor.area : anchor.name;
   return `No pint prices round ${place} yet.`;
 }
 

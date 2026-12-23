@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutReaderDistance } from "@/lib/ask/nearReader";
 import type { AskMenuEvidence, AskProposal, AskTurn } from "@/lib/ask/types";
 import type { RememberedArea } from "@/lib/nightPatches";
 import type { PalAnswer } from "@/lib/palChat";
@@ -61,7 +62,9 @@ function menuEvidence(value: unknown): AskMenuEvidence | undefined {
 export async function savePalChatThread(owner: string, entries: PalChatEntry[], conversationId: string, conversationAt: number, turns: readonly AskTurn[], signal?: AbortSignal): Promise<void> {
   const recent = await recentPalSessionTurns(turns);
   if (signal?.aborted) return;
-  writeSurfaceSnapshot(key(owner), { version: 2, entries: entries.slice(-24), conversationId, conversationAt, turns: recent });
+  const kept = entries.slice(-24).map((entry) => entry.kind === "answer"
+    ? { ...entry, answer: { ...entry.answer, cards: withoutReaderDistance(entry.answer.cards) } } : entry);
+  writeSurfaceSnapshot(key(owner), { version: 2, entries: kept, conversationId, conversationAt, turns: recent });
 }
 
 export function clearPalChatThread(owner: string): void {

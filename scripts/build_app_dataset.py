@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 from urllib.parse import quote
@@ -33,8 +34,10 @@ DECISION_INPUT_FILES = [
     DATA / "postcode_coordinate_corrections.json",
     DATA / "postcode_coordinate_quarantine.json",
     DATA / "postcode_coordinate_exceptions.json",
+    DATA / "pint_price_rereads.jsonl",
 ]
 DECISION_REPORT = DATA / "postcode_coordinate_build_report.json"
+PRICE_REREADS_FILE = DATA / "pint_price_rereads.jsonl"
 PRICED_INDEX_EXCLUSIONS_FILE = DATA / "priced_index_excluded_venues.json"
 EXPECTED_COLUMNS = [
     "borough",
@@ -154,19 +157,19 @@ _CONTACT_SEGMENT_PATTERN = re.compile(
     + r"]|\s*$)"
 )
 _CONTACT_PHONE_PATTERN = re.compile(r"^\s*([+\d][\d\s().\-]*\d)\s*")
+_CHAIN_HOMEPAGE_PATTERN = re.compile(r"^https?://(www\.)?greeneking\.co\.uk/?$")
 _BARE_DOMAIN_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.\-]*\.[a-zA-Z]{2,}(/.*)?$")
 
 
 def website_value(value: object) -> str:
     """A website column holds a link or nothing. A bare domain is dead to
     `firstHttp`; give it the scheme the link needs to publish. Anything else
-    (`no website`, prose) is not a website."""
+    (`no website`, prose) is not a website, and a chain's homepage is no one
+    pub's own link."""
     text = clean(value)
-    if "://" in text:
-        return text
-    if _BARE_DOMAIN_PATTERN.match(text):
-        return f"https://{text}"
-    return ""
+    if "://" not in text:
+        text = f"https://{text}" if _BARE_DOMAIN_PATTERN.match(text) else ""
+    return "" if _CHAIN_HOMEPAGE_PATTERN.match(text) else text
 
 
 def split_contact_line(value: str) -> dict[str, str]:
@@ -513,6 +516,49 @@ def drop_priced_index_exclusions(
     ]
 
 
+def latest_read(value: object) -> datetime | None:
+    """The newest instant in a row's `scraped_at_values`, or None."""
+    instants = []
+    for part in clean(value).split("|"):
+        try:
+            instant = datetime.fromisoformat(part.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        instants.append(instant if instant.tzinfo else instant.replace(tzinfo=timezone.utc))
+    return max(instants, default=None)
+
+
+def apply_price_rereads(app: list[dict[str, object]]) -> None:
+    """Apply what scripts/refresh_pint_price_observations.mjs read after the
+    extracts. A read belongs to the listing, drink and extract price it names,
+    never to a row number, so its day and its moved price cannot reach a row
+    nobody read. An extract row that is newer than the read keeps its own figure
+    and day."""
+    rows_by_read: dict[tuple[object, ...], list[dict[str, object]]] = defaultdict(list)
+    for row in app:
+        rows_by_read[(row["pub_url"], row["pint_name"], row["price_gbp"])].append(row)
+    for line in PRICE_REREADS_FILE.read_text(encoding="utf-8").splitlines():
+        read = json.loads(line)
+        rows = rows_by_read.get((read["pubUrl"], read["pint"], read["extractPrice"]))
+        if not rows:
+            raise RuntimeError(
+                f"{PRICE_REREADS_FILE}: the extracts no longer hold {read['pint']} "
+                f"at £{read['extractPrice']:.2f} for {read['pubUrl']}, which was read "
+                f"on {read['readAt']}. Delete that line, then build again."
+            )
+        read_at = latest_read(read["readAt"])
+        if read_at is None:
+            raise RuntimeError(f"{PRICE_REREADS_FILE}: {read['readAt']} is not a date")
+        for row in rows:
+            extracted_at = latest_read(row["scraped_at_values"])
+            if extracted_at and extracted_at > read_at:
+                continue
+            row["scraped_at_values"] = read["readAt"]
+            if "price" in read:
+                row["price_gbp"] = float(read["price"])
+                row["price_text"] = f"£{read['price']:.2f}"
+
+
 def apply_postcode_coordinate_decisions(
     app: list[dict[str, object]],
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
@@ -591,13 +637,13 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
             handle,
             fieldnames=list(rows[0]),
             extrasaction="ignore",
-            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(rows)
 
 
-def main() -> None:
+def extract_rows() -> list[dict[str, object]]:
+    """The app rows as the three extracts state them, before any later read."""
     all_rows = [
         *prep(
             read_csv(
@@ -624,6 +670,30 @@ def main() -> None:
     app = sorted(assemble_records(all_rows), key=record_sort_key)
     for index, row in enumerate(app, start=1):
         row["app_price_id"] = f"app_price_{index:06d}"
+    return app
+
+
+def main() -> None:
+    app = extract_rows()
+    if "--print-extract-reads" in sys.argv[1:]:
+        # What the refresh script reads each listing against.
+        json.dump(
+            [
+                {
+                    "pubUrl": row["pub_url"],
+                    "pint": row["pint_name"],
+                    "extractPrice": row["price_gbp"],
+                    "readAt": row["scraped_at_values"],
+                }
+                for row in app
+                if isinstance(row["price_gbp"], float)
+            ],
+            sys.stdout,
+            ensure_ascii=False,
+        )
+        return
+
+    apply_price_rereads(app)
 
     # Applied AFTER ids are assigned, mirroring the postcode-coordinate
     # quarantine below: dropping a row here never renumbers any other row, so
