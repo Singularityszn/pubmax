@@ -19,7 +19,7 @@ tree. A beat never overrides a law in the root [AGENTS.md](../../AGENTS.md).
    on the final head. That run comes before any push and before the PR. Open the PR with
    before/after proof in the body, a screenshot or video for a visible surface, measured numbers or
    output pairs otherwise. Then run `/greploop` on the opened PR, or `/greploop-apps` past Greptile's
-   file-count limit, until Greptile reports 5/5 with zero unresolved comments. Every greploop fix cycle
+   file-count limit. Follow the review rules in [step 7](#review-loop). Every greploop fix cycle
    commits and then pushes through the gate, so the PR head is always a gate-validated head.
 
 ## Writing for humans
@@ -80,9 +80,9 @@ When a cloud session reaches a blocker:
    with its before/after pairs, the tests kept and what you could not check. A PR that touches auth, RLS, prices,
    money or migrations also carries the show-me body: pseudocode and one Mermaid diagram. Other PRs keep the
    short body.
-7. Run `/greploop` or `/greploop-apps` until Greptile reports 5/5 with zero unresolved comments, then
-   present the PR URL. After three fix cycles without 5/5, stop, question the approach and tell the captain
-   what keeps coming back. In this repo, each fix cycle commits and then pushes with
+7. <a id="review-loop"></a>Run `/greploop` or `/greploop-apps`. Present the PR URL when Greptile reports
+   5/5 with zero unresolved comments. If either condition remains unmet after three fix cycles, stop.
+   Question the approach and tell the captain what remains unresolved. Each fix cycle commits and then pushes with
    `git push no-mistakes <branch>` or a fresh `no-mistakes axi run`, never a plain `git push`. That
    command replaces the default push step of the greploop skill.
 
