@@ -2114,7 +2114,12 @@ function PlanComposerForm({
   // One door, one sheet: a blank start is the builder itself (issue #3913).
   // It becomes the reader's own crawl, and reads the pub list, on first use.
   const building = ownCrawl || showPlanEntry;
-  const [night, setNight] = useState<PlanNightAnswers>(EMPTY_PLAN_NIGHT);
+  const [night, setNight] = useState<PlanNightAnswers>(() => ownCrawl && !urlAsk ? {
+    area: recoveredIntent.explicitNightContext?.nightArea ?? null,
+    groupSize: planIntake.answers.groupSize,
+    budgetLimitPence: planIntake.answers.budgetLimitPence,
+    description: conciergeQuery,
+  } : EMPTY_PLAN_NIGHT);
   const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || Boolean(title.trim() && title !== DEFAULT_PLAN_COMPOSER_TITLE)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
@@ -3934,7 +3939,6 @@ function PlanComposerForm({
   }
 
   function openSuggestions() {
-    if (nightForm) setPlanIntake(planNightIntake(night));
     if (ownCrawl && !title) setTitle(DEFAULT_PLAN_COMPOSER_TITLE);
     setOwnCrawl(false);
     setSuggestionsOpened(true);
@@ -3949,7 +3953,12 @@ function PlanComposerForm({
   function changeNight(edit: Partial<PlanNightAnswers>) {
     clearNightMessage();
     if (edit.area && stops.length) updateOwnStops([], "");
-    setNight((current) => ({ ...current, ...edit }));
+    const next = { ...night, ...edit };
+    setNight(next);
+    pendingDraftSave.current = true;
+    setPlanIntake(planNightIntake(next));
+    setConciergeQuery(next.description);
+    setExplicitNightContext((current) => ({ ...current, nightArea: next.area }));
   }
 
   function findNightPubs() {
