@@ -17,6 +17,10 @@
 // app dates each price from its own row, so the registry stamp below is the
 // day the dataset was last collected and never the day of a row nobody read.
 //
+// ONE SCRIPT WRITES THE CSV. This lane records what it read in
+// data/pint_price_rereads.json, and scripts/build_app_dataset.py builds the CSV
+// from the extracts and that file, so a rebuild keeps the latest read.
+//
 // The registry stamp stays owned by scripts/export_app_dataset_json.py
 // (--collected-at, with --stamp-only for this lane), so one writer keeps the
 // single source of truth.
@@ -47,6 +51,7 @@
 //   node scripts/refresh_pint_price_observations.mjs --capture <dir> \
 //     --attach-matched-listings --unmatched-report <path>
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path, { dirname } from "node:path";
@@ -72,14 +77,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DATASET_JSON = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const DATASET_CSV = path.join(ROOT, "data", "pint_prices_app_dataset.csv");
-// scripts/validate-data.mjs holds the CSV to the hash the postcode-coordinate
-// build decisions were made against, so a price rewrite has to re-stamp it.
-const BUILD_REPORT = path.join(ROOT, "data", "postcode_coordinate_build_report.json");
-const BUILD_REPORT_OUTPUT_PATH = "data/pint_prices_app_dataset.csv";
-// The only columns this lane may touch. The re-stamp asserts against this set,
-// because the build report's decisions are about postcodes and coordinates: a
-// row whose geography moved here would silently inherit a decision nobody made.
-const WRITABLE_CSV_COLUMNS = new Set(["price_gbp", "price_text", "scraped_at_values"]);
+const PRICE_REREADS = path.join(ROOT, "data", "pint_price_rereads.json");
 
 /** The sourceRegistry row this lane needs before it may send one request. */
 export const PINT_PRICES_SOURCE_ID = "pint-prices-com";
@@ -450,12 +448,6 @@ function splitCsvLine(line) {
   return cells;
 }
 
-function joinCsvLine(cells) {
-  return cells
-    .map((cell) => (/[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell))
-    .join(",");
-}
-
 /** Split a CSV body into records, keeping embedded newlines inside quotes. */
 function splitCsvRecords(text) {
   const records = [];
@@ -475,36 +467,41 @@ function splitCsvRecords(text) {
 }
 
 /**
- * Prove this rewrite moved nothing but the price columns. A cell outside
- * WRITABLE_CSV_COLUMNS that changed means the CSV was rewritten by something
- * other than this lane, and the build report's postcode and coordinate
- * decisions could no longer be re-stamped honestly.
+ * The re-read file after this run. A CSV row the source still states takes
+ * `readAt`. A price that moved keeps the figure the extracts state as `from`,
+ * so the builder can refuse a row that is no longer the one that was read.
  */
-function assertOnlyPriceColumnsMoved(before, after, header) {
-  const beforeRecords = splitCsvRecords(before);
-  const afterRecords = splitCsvRecords(after);
-  if (beforeRecords.length !== afterRecords.length) {
-    throw new Error(
-      `Refusing to write ${DATASET_CSV}: record count moved from ${beforeRecords.length} to ${afterRecords.length}`,
-    );
+export function mergeRereads(previous, csvRows, observations, readAt) {
+  const readAtById = new Map(
+    previous.reads.flatMap((read) => read.appPriceIds.map((id) => [id, read.readAt])),
+  );
+  const movedPrices = { ...previous.movedPrices };
+  for (const row of csvRows) {
+    const fresh = freshPriceFor(observations, row);
+    if (fresh === null) continue;
+    const id = row.app_price_id;
+    readAtById.set(id, readAt);
+    const held = Number(row.price_gbp);
+    if (Math.abs(fresh - held) < 0.005) continue;
+    const from = movedPrices[id]?.from ?? held;
+    const to = Math.round(fresh * 100) / 100;
+    if (from === to) delete movedPrices[id];
+    else movedPrices[id] = { from, to };
   }
-  for (let index = 0; index < beforeRecords.length; index += 1) {
-    if (beforeRecords[index] === afterRecords[index]) continue;
-    const oldCells = splitCsvLine(beforeRecords[index]);
-    const newCells = splitCsvLine(afterRecords[index]);
-    if (oldCells.length !== newCells.length) {
-      throw new Error(`Refusing to write ${DATASET_CSV}: column count moved on record ${index}`);
-    }
-    for (let cell = 0; cell < oldCells.length; cell += 1) {
-      if (oldCells[cell] === newCells[cell]) continue;
-      const column = header[cell];
-      if (!WRITABLE_CSV_COLUMNS.has(column)) {
-        throw new Error(
-          `Refusing to write ${DATASET_CSV}: record ${index} changed "${column}", which this lane may not touch`,
-        );
-      }
-    }
-  }
+  const byReadAt = Map.groupBy(readAtById, ([, at]) => at);
+  return {
+    reads: [...byReadAt].sort(([a], [b]) => a.localeCompare(b)).map(([at, entries]) => ({
+      readAt: at,
+      appPriceIds: entries.map(([id]) => id).sort(),
+    })),
+    movedPrices,
+  };
+}
+
+/** The CSV's rows, with each cell under its column name. */
+function csvRowsOf(text) {
+  const [header, ...records] = splitCsvRecords(text.replaceAll("\r\n", "\n")).filter(Boolean).map(splitCsvLine);
+  return records.map((cells) => Object.fromEntries(header.map((column, index) => [column, cells[index] ?? ""])));
 }
 
 function argValue(name) {
@@ -601,79 +598,17 @@ async function main() {
   }
   await writeFile(DATASET_JSON, JSON.stringify([...rows, ...added]), "utf8");
 
-  // The CSV is the export's input, so it takes the same figures: leaving it
-  // behind would make the next `npm run export:data` revert this collection.
-  // Each record is read against the source by its OWN listing and pint, never
-  // by the bundle's app price id: the CSV's ids were reassigned by a later
-  // build and no longer name the same rows the bundle's ids name.
-  const csv = await readFile(DATASET_CSV, "utf8");
-  const records = splitCsvRecords(csv);
-  const header = splitCsvLine(records[0]);
-  const pubUrlIndex = header.indexOf("pub_url");
-  const constructedUrlIndex = header.indexOf("constructed_pub_url");
-  const pintIndex = header.indexOf("pint_name");
-  const priceIndex = header.indexOf("price_gbp");
-  const textIndex = header.indexOf("price_text");
-  const scrapedIndex = header.indexOf("scraped_at_values");
-  if (
-    [pubUrlIndex, constructedUrlIndex, pintIndex, priceIndex, textIndex, scrapedIndex].some((index) => index < 0)
-  ) {
-    throw new Error(
-      `${DATASET_CSV} is missing pub_url/constructed_pub_url/pint_name/price_gbp/price_text/scraped_at_values`,
-    );
-  }
-  let csvChanged = 0;
-  const out = [records[0]];
-  for (const record of records.slice(1)) {
-    if (record === "") {
-      out.push(record);
-      continue;
-    }
-    const cells = splitCsvLine(record);
-    const fresh = Number.isFinite(Number.parseFloat(cells[priceIndex]))
-      ? freshPriceFor(observations, {
-          pub_url: cells[pubUrlIndex],
-          constructed_pub_url: cells[constructedUrlIndex],
-          pint_name: cells[pintIndex],
-          price_gbp: cells[priceIndex],
-        })
-      : null;
-    if (fresh === null) {
-      out.push(record);
-      continue;
-    }
-    // A figure that did not move keeps its cell as written, so only the day
-    // it was read changes on that record.
-    if (Math.abs(fresh - Number(cells[priceIndex])) >= 0.005) {
-      cells[priceIndex] = String(Math.round(fresh * 100) / 100);
-      cells[textIndex] = priceText(Math.round(fresh * 100) / 100);
-    }
-    // The row's own evidence stamp is the day the source last stated it, so it
-    // moves on every re-observed row, not only on a row whose figure moved.
-    cells[scrapedIndex] = collectedAt;
-    csvChanged += 1;
-    out.push(joinCsvLine(cells));
-  }
-  // The committed file ends with a newline; joining alone would drop it and
-  // rewrite the last row for no reason.
-  const nextCsv = out.join("\n") + (csv.endsWith("\n") ? "\n" : "");
-  assertOnlyPriceColumnsMoved(csv, nextCsv, header);
-  await writeFile(DATASET_CSV, nextCsv, "utf8");
-
-  // Re-stamp the build report's output hash. The decisions it records are
-  // untouched: the assertion above proves no postcode, coordinate or identity
-  // cell moved, and the report's own input hashes are of the raw extracts,
-  // which this lane never writes.
-  const report = JSON.parse(await readFile(BUILD_REPORT, "utf8"));
-  if (report?.output?.path !== BUILD_REPORT_OUTPUT_PATH) {
-    throw new Error(`${BUILD_REPORT} does not report ${BUILD_REPORT_OUTPUT_PATH} as its output`);
-  }
-  report.output.sha256 = createHash("sha256").update(nextCsv, "utf8").digest("hex");
-  await writeFile(BUILD_REPORT, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+  // Each CSV row is read by its OWN listing and pint, never by the bundle's app
+  // price id: the two files number their rows independently.
+  const csvRows = csvRowsOf(await readFile(DATASET_CSV, "utf8")).filter((row) => row.price_gbp !== "");
+  const rereads = mergeRereads(JSON.parse(await readFile(PRICE_REREADS, "utf8")), csvRows, observations, collectedAt);
+  await writeFile(PRICE_REREADS, `${JSON.stringify(rereads)}\n`, "utf8");
+  const build = spawnSync("python3", ["scripts/build_app_dataset.py"], { cwd: ROOT, stdio: "inherit" });
+  if (build.status !== 0) throw new Error("scripts/build_app_dataset.py did not build the CSV from this read");
 
   console.log(`Dated ${observed.size} re-observed row(s) in ${DATASET_JSON}, ${changed} with a moved price`);
-  console.log(`Dated ${csvChanged} re-observed record(s) in ${DATASET_CSV}`);
-  console.log(`Re-stamped ${BUILD_REPORT} output hash`);
+  const csvRead = rereads.reads.find((read) => read.readAt === collectedAt)?.appPriceIds.length ?? 0;
+  console.log(`Dated ${csvRead} re-observed record(s) in ${PRICE_REREADS} and rebuilt ${DATASET_CSV}`);
   console.log(
     "Now stamp the collection date (the registry is the single source of truth):\n" +
       `  python3 scripts/export_app_dataset_json.py --collected-at ${collectedAt} --stamp-only`,
