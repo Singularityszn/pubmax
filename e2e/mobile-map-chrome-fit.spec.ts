@@ -323,6 +323,7 @@ for (const viewport of VIEWPORTS) {
     expect(canvasBox.width).toBeGreaterThanOrEqual(viewport.width);
     const mapControls = [
       { label: "Search", control: await mobileMapShellControl(page, "search") },
+      { label: "Filters", control: await mobileMapShellControl(page, "filters") },
       { label: "Near me", control: locate },
       { label: "Map credit", control: credit },
     ];

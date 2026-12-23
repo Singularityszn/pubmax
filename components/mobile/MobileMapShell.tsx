@@ -253,6 +253,13 @@ export default function MobileMapShell({
     outdoorSeatingActive,
     hiddenKinds,
   });
+  const filtersButton = limitedCoverage ? null : (
+    <button type="button" className={activeQuery ? "exploreFilter" : "mapTopFilters"}
+      aria-label={filtersChip.ariaLabel} aria-expanded={overlay === "filters"} onClick={() => set("filters")}>
+      <SlidersHorizontal size={18} aria-hidden="true" />
+      {filtersChip.refinements ? <span>{filtersChip.refinements}</span> : null}
+    </button>
+  );
   const requestedSheet = contextualSheetKind(overlay, sheetsEnabled, cityId);
   const pickerReady = useLogIntentFallbackReady(requestedSheet === "moment");
   const sheetKind = openableSheetKind(requestedSheet, pickerReady);
@@ -291,6 +298,7 @@ export default function MobileMapShell({
             searchOpen={false}
             onSearch={() => set("search")}
             onClear={activeQuery ? onClearQuery : undefined}
+            filters={filtersButton}
           >
             <MapChipRow label="Map filters">
               {limitedCoverage ? null : (
@@ -303,12 +311,7 @@ export default function MobileMapShell({
                 </ExploreFilter>
               )}
               {budgetChip}
-              {limitedCoverage ? null : (
-                <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
-                  <SlidersHorizontal size={16} aria-hidden="true" />
-                  <span className="mapFilterLabel">Filters</span>{filtersChip.refinements || null}
-                </ExploreFilter>
-              )}
+              {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
                 <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}

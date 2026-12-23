@@ -42,11 +42,12 @@ export function ExploreFilter({
 
 function PinActions({ pin }: { pin: ExplorePin }) {
   const [failed, setFailed] = useState(false);
+  const { onPlan } = pin;
   return (
     <div className="explorePinActions">
       <VenueDirectionsButton venue={pin} compact />
-      {pin.onPlan ? (
-        <Button type="button" variant="secondary" shape="pill" onClick={() => setFailed(!pin.onPlan?.())}>
+      {onPlan ? (
+        <Button type="button" variant="secondary" shape="pill" onClick={() => setFailed(!onPlan())}>
           Plan a night
         </Button>
       ) : null}
@@ -139,7 +140,7 @@ export default function ExploreMapDock({
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
         {!pin ? (
-          <Button type="button" size="large" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
+          <Button type="button" variant="secondary" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
             <List size={18} aria-hidden="true" />
             {listOpen ? "Back to map" : "Find pubs"}
           </Button>

@@ -63,7 +63,7 @@
   }
 
   .exploreMapDock .exploreFindPubsDoor {
-    width: 100%;
+    justify-self: center;
     height: 48px;
     min-height: 48px;
     box-shadow: var(--glass-shadow);
@@ -189,7 +189,8 @@
   }
 
   .mapTopSearchTrigger,
-  .mapTopSearchClear {
+  .mapTopSearchClear,
+  .mapTopFilters {
     display: inline-flex;
     align-items: center;
     border: 0;
@@ -215,7 +216,7 @@
   }
 
   /* Keep the action legible when enlarged text has less space than the icon and label together. */
-  @container map-search (max-width: 8rem) {
+  @container map-search (max-width: 10rem) {
     .mapTopSearchTrigger {
       justify-content: center;
       padding-inline: var(--space-1);
@@ -226,18 +227,37 @@
     }
   }
 
-  @container map-search (max-width: 4.25rem) {
+  @container map-search (max-width: 7rem) {
     .mapTopSearchTrigger:not(:has(+ .mapTopSearchClear)) > svg { display: block; }
     .mapTopSearchTrigger > span { display: none; }
   }
 
-  @container map-search (max-width: 12.5rem) {
+  @container map-search (max-width: 15.5rem) {
     .mapTopSearchHint { display: none; }
   }
 
-  .mapTopSearchClear {
+  .mapTopSearchClear,
+  .mapTopFilters {
     flex: 0 0 44px;
     justify-content: center;
+  }
+
+  .mapTopFilters {
+    position: relative;
+    min-height: 44px;
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+  }
+
+  .mapTopFilters span {
+    position: absolute;
+    inset: 0 0 auto auto;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--text-xs);
+    font-weight: 700;
   }
 
   .mapTopSignIn {
@@ -328,10 +348,6 @@
     display: grid;
     font-size: var(--text-xs);
     line-height: 1.05;
-  }
-
-  @media (max-width: 22.5rem) {
-    .mapChipRow .mapFilterLabel { display: none; }
   }
 
   .mapChip[aria-pressed="true"],
