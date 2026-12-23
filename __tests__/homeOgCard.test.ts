@@ -4,8 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/aboutStats", () => ({ loadAboutStats: vi.fn() }));
-vi.mock("@/lib/pricedPubCount.server", () => ({ loadPricedPubCount: vi.fn() }));
+vi.mock("@/lib/homeCardFigures.server", () => ({ loadHomeCardFigures: vi.fn() }));
 vi.mock("next/og", () => ({
   ImageResponse: class {
     constructor(element: ReactNode, options?: { headers?: HeadersInit }) {
@@ -19,8 +18,7 @@ import { metadata as homeMetadata } from "@/app/page";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { GET as referralGet } from "@/app/r/[code]/route";
 import LandingHero from "@/components/landing/LandingHero";
-import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
-import { loadPricedPubCount, type PricedPubCountRead } from "@/lib/pricedPubCount.server";
+import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures.server";
 import {
   HOME_CARD_EYEBROW,
   HOME_CARD_HERO_ACCENT,
@@ -33,120 +31,38 @@ import {
 } from "@/lib/homeOgCard";
 import { MARK_POLYGONS, OG_CACHE_HEADERS, Wordmark } from "@/lib/ogBrand";
 
-// The homepage share card is the most forwarded surface the product has: a
-// referral link (/r/<code>) 307s to /#referral=…, whose head is the homepage's,
-// so an invite preview IS this image. It went stale twice over in ways nothing
-// caught, which is what this file fences:
-//
-//   1. It claimed 1,908 pubs tracked while the landing hero and /about said
-//      953, because the card grouped the price dataset ITSELF and its copy of
-//      the read never dropped the rows carrying no price.
-//   2. It carried a coral chip holding an ink-deep X, the sanctioned plaque
-//      tile inverted, long after the site header had moved to the PUBMA××ING
-//      wordmark.
-//
-// So: one derived source for the numbers, and the header's own wordmark.
+// A referral link (/r/<code>) 307s to /#referral=…, whose head is the homepage's,
+// so an invite preview IS this image. One derived source for the numbers, and the
+// header's own wordmark.
 
-function stats(overrides: Partial<AboutStats> = {}): AboutStats {
-  return {
-    pubsTracked: 953,
-    pintPricesObserved: 2788,
-    cheapestPint: 1.99,
-    dearestPint: 13,
-    averagePint: 5.72,
-    boroughsCovered: 33,
-    historicPubsCited: 346,
-    citiesCovered: 9,
-    ...overrides,
-  };
-}
+const FIGURES: HomeCardFigures = { londonPubs: 1789, ukDrinkPrices: 571797, cities: 12 };
 
-function renderCard(value: AboutStats, pricedPubs: number | null = 1242): string {
-  return renderToStaticMarkup(HomeOgCard({ stats: value, pricedPubs }));
-}
-
-function pricedRead(pricedPubs: number, status: PricedPubCountRead["status"] = "ready"): PricedPubCountRead {
-  return { count: { listPubs: 2000, pricedPubs }, coverage: { total: 2000, pricedPubs, counts: {} }, status } as PricedPubCountRead;
+function renderCard(figures: HomeCardFigures | null = FIGURES): string {
+  return renderToStaticMarkup(HomeOgCard({ figures }));
 }
 
 describe("home card figures are derived, never typed in", () => {
-  it("takes every count from the stats it is handed", () => {
-    expect(homeCardCoverage(stats(), 1242)).toEqual([
-      "1,242 pubs with a pint price",
-      "2,788 prices on record",
-      "London + 8 cities",
-    ]);
-
-    // A different dataset must move every figure on the card. If any of these
-    // survived as a literal, this is where it would show.
-    expect(
-      homeCardCoverage(
-        stats({ pubsTracked: 12, pintPricesObserved: 40, citiesCovered: 1 }),
-        20,
-      ),
-    ).toEqual(["20 pubs with a pint price", "40 prices on record", "London"]);
-  });
-
-  it("drops a figure it does not have rather than printing a zero", () => {
-    expect(
-      homeCardCoverage(
-        stats({ pubsTracked: 0, pintPricesObserved: 0, citiesCovered: 0 }),
-        0,
-      ),
-    ).toEqual([]);
-
-    const markup = renderCard(
-      stats({ pubsTracked: 0, pintPricesObserved: 0, citiesCovered: 0 }),
-      0,
-    );
-    expect(markup).not.toContain("0 pubs");
-    expect(markup).not.toContain("0 prices");
-    // The card still renders its brand and its promise with no counts at all.
-    expect(markup).toContain(HOME_CARD_HERO_ACCENT);
-  });
-
   it.each([
-    [12, 20, 40, 1, ["20 pubs with a pint price", "40 prices on record", "London"]],
-    [24, 30, 80, 3, ["30 pubs with a pint price", "80 prices on record", "London + 2 cities"]],
-  ])("renders loaded counts for a cohort of %s and %s priced pubs", async (pubsTracked, pricedPubs, pintPricesObserved, citiesCovered, expected) => {
-    vi.mocked(loadAboutStats).mockResolvedValue(stats({ pubsTracked, pintPricesObserved, citiesCovered }));
-    vi.mocked(loadPricedPubCount).mockResolvedValue(pricedRead(pricedPubs));
+    [FIGURES, ["1,789 London pubs with a pint price", "571,797 UK drink prices", "12 cities"]],
+    [{ londonPubs: 20, ukDrinkPrices: 80, cities: 3 }, ["20 London pubs with a pint price", "80 UK drink prices", "3 cities"]],
+  ])("prints the figures it loads", async (figures, expected) => {
+    vi.mocked(loadHomeCardFigures).mockResolvedValueOnce(figures);
     const response = await renderHomeOgCard();
     const markup = await response.text();
     for (const figure of expected) expect(markup).toContain(figure);
-    // The average's cohort is not the priced-pub count /about leads with.
-    expect(markup).not.toContain(`${pubsTracked} pubs`);
-    expect(markup).not.toContain("2,788 prices on record");
     expect(response.headers.get("cache-control")).toBe(OG_CACHE_HEADERS["cache-control"]);
   });
 
-  it("drops the pub count when the pub list cannot be read, and the card is not held", async () => {
-    vi.mocked(loadAboutStats).mockResolvedValue(stats());
-    vi.mocked(loadPricedPubCount).mockResolvedValueOnce(pricedRead(0, "degraded"));
+  it.each([
+    ["is incomplete", async () => null],
+    ["fails", async () => { throw new Error("EIO: price read failed"); }],
+  ])("draws no counts when the read %s, and the card is not held", async (_, read) => {
+    vi.mocked(loadHomeCardFigures).mockImplementationOnce(read);
     const response = await renderHomeOgCard();
     const markup = await response.text();
-    expect(markup).not.toContain("pubs with a pint price");
-    expect(markup).toContain("2,788 prices on record");
-    expect(response.headers.get("cache-control")).toBe("no-store");
-  });
-
-  it("draws no counts after a failed read, and the card is not held", async () => {
-    vi.mocked(loadPricedPubCount).mockResolvedValue(pricedRead(1242));
-    vi.mocked(loadAboutStats).mockRejectedValueOnce(new Error("EIO: price read failed"));
-    const response = await renderHomeOgCard();
-    const markup = await response.text();
-    expect(markup).not.toContain("pubs tracked");
-    expect(markup).not.toContain("prices on record");
-    expect(markup).not.toContain("cities");
+    expect(markup).not.toMatch(/pint price|UK drink prices|cities/);
     expect(markup).toContain(HOME_CARD_HERO_ACCENT);
     expect(response.headers.get("cache-control")).toBe("no-store");
-  });
-
-  it("prints the figures it was handed", () => {
-    const markup = renderCard(stats());
-    expect(markup).toContain("1,242 pubs with a pint price");
-    expect(markup).toContain("2,788 prices on record");
-    expect(markup).toContain("London + 8 cities");
   });
 });
 
@@ -161,11 +77,11 @@ describe("home card copy", () => {
     expect(HOME_CARD_SUPPORT).toContain(`${HISTORIC_PUB_COUNT} historic pubs`);
     expect(HOME_CARD_SUPPORT).toContain("Plan a crawl and share the route with your mates");
     expect(homeMetadata.description).toBe(HOME_CARD_SUPPORT);
-    expect(renderCard(stats())).toContain(HOME_CARD_SUPPORT);
+    expect(renderCard()).toContain(HOME_CARD_SUPPORT);
   });
 
   it("keeps the retired night-OS lines off the card", () => {
-    const markup = renderCard(stats());
+    const markup = renderCard();
     expect(markup).not.toContain("worth remembering");
     expect(markup).not.toContain("worth keeping");
     expect(markup).not.toContain("Last train home");
@@ -181,7 +97,7 @@ describe("home card copy", () => {
       HOME_CARD_HERO_TAIL,
       HOME_CARD_HERO_ACCENT,
       HOME_CARD_SUPPORT,
-      ...homeCardCoverage(stats()),
+      ...homeCardCoverage(FIGURES),
     ];
     for (const line of lines) {
       expect(line).not.toMatch(/[—]|&mdash;|\s–\s/);
@@ -219,7 +135,7 @@ describe("home card brand", () => {
   });
 
   it("puts the wordmark on the card", () => {
-    const markup = renderCard(stats());
+    const markup = renderCard();
     expect(markup).toContain("PUBMA");
     expect(markup).toContain("pubmaxxing.com");
   });
@@ -240,9 +156,9 @@ describe("the invite path needs no card of its own", () => {
       expect(new URLSearchParams(destination.hash.slice(1)).get("referral")).toBe(code);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(homeMetadata.openGraph?.images).toEqual([
-        expect.objectContaining({ url: "/api/home-card?v=drinks-20261219", width: 1200, height: 630 }),
+        expect.objectContaining({ url: "/api/home-card?v=prices-20261223", width: 1200, height: 630 }),
       ]);
-      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=drinks-20261219"]);
+      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=prices-20261223"]);
     },
   );
 });
