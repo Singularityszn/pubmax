@@ -43,6 +43,7 @@ import {
 
 import "@/components/social/crews.css";
 import CrawlAdmissionSettings from "./CrawlAdmissionSettings";
+import CrewHost from "./CrewHost";
 import CrewJoined from "./CrewJoined";
 import CrewMembers from "./CrewMembers";
 import CrewDetailPreview from "./CrewDetailPreview";
@@ -82,9 +83,11 @@ function CrewArrivalControl({ arrival, busy, onMark }: {
 export default function CrewDetailClient({
   crewId,
   invitationId,
+  reviewing = false,
 }: {
   crewId: string;
   invitationId: string | null;
+  reviewing?: boolean;
 }) {
   const router = useRouter();
   const { accountRevision, identityResolved, user } = useAuth();
@@ -119,6 +122,14 @@ export default function CrewDetailClient({
   const canRefreshArrival = identityResolved && loadedIdentityKey === identityKey
     && crew?.kind === "member" && crew.visibility === "open" && Boolean(crew.arrival);
   const arrival = crew?.kind === "member" ? crew.arrival : undefined;
+
+  // An answer belongs to the screen it was given on.
+  const [reviewed, setReviewed] = useState(reviewing);
+  if (reviewed !== reviewing) {
+    setReviewed(reviewing);
+    setNotice(null);
+    setProblem(null);
+  }
 
   const refreshCrew = useCallback(() => setAttempt((value) => value + 1), []);
   useRefreshAt(arrival, canRefreshArrival, refreshCrew);
@@ -226,7 +237,7 @@ export default function CrewDetailClient({
     }
     let active = true;
     const controller = new AbortController();
-    void Promise.resolve().then(() => setJoinRequestStatus("loading"));
+    void Promise.resolve().then(() => setJoinRequestStatus((current) => (current === "ready" ? current : "loading")));
     authedActionFetch(
       `/api/social/crews/${encodeURIComponent(crewId)}/join-requests`,
       {
@@ -513,7 +524,7 @@ export default function CrewDetailClient({
       setAttempt((value) => value + 1);
     });
 
-  const saveAdmission = (settings: Omit<AdmissionSettings, "shareToken">) =>
+  const saveAdmission = (settings: Omit<AdmissionSettings, "shareToken">, said = "Crawl settings saved.") =>
     run(async () => {
       if (crew?.kind !== "member" || crew.viewer.role !== "owner") return;
       await write(crewApi, {
@@ -521,7 +532,7 @@ export default function CrewDetailClient({
         body: JSON.stringify({ ...settings, expectedAuthorityRevision: crew.authorityRevision }),
         prefix: "crawl-admission",
       });
-      setNotice({ identityKey, text: "Crawl settings saved." });
+      setNotice({ identityKey, text: said });
       refreshCrew();
     });
 
@@ -553,7 +564,8 @@ export default function CrewDetailClient({
         ));
       } catch (error) {
         setFocusJoinRequests(true);
-        setJoinRequestAttempt((value) => value + 1);
+        // Somebody else may have filled the last place or answered first.
+        refreshCrew();
         throw error;
       }
       trackHostLoopStep("decide", outcome);
@@ -584,10 +596,22 @@ export default function CrewDetailClient({
     }
   };
 
-  // A guest the host let in opens on their own screen until the night has ended.
-  const joined = identityResolved && loadedIdentityKey === identityKey && status === "ready" && crew?.kind === "member"
-    && crew.visibility === "open" && crew.phase !== "ended" && !canManageCrew(crew.viewer.role) && crew.openCrawl
+  const saveNote = async (note: string, expectedNoteRevision: number) => {
+    try {
+      await write(crewApi, {
+        method: "PATCH", body: JSON.stringify({ meetingNote: note, expectedNoteRevision }), prefix: "crew-meeting-note",
+      });
+    } finally {
+      refreshCrew();
+    }
+  };
+
+  // Until the night has ended, its host and the guests they let in each open on their own screen.
+  const night = identityResolved && loadedIdentityKey === identityKey && status === "ready" && crew?.kind === "member"
+    && crew.visibility === "open" && crew.phase !== "ended" && crew.openCrawl
     ? { crew, openCrawl: crew.openCrawl } : null;
+  const hosting = night && canManageCrew(night.crew.viewer.role) ? night : null;
+  const joined = hosting ? null : night;
 
   const body = (() => {
     if (!identityResolved || loadedIdentityKey !== identityKey) {
@@ -650,9 +674,20 @@ export default function CrewDetailClient({
     const starts = crewStartsCaption(crew.startsAt);
     const manages = canManageCrew(crew.viewer.role);
     const ownsCrawl = crew.viewer.role === "owner";
+    const hostScreen = hosting ? (
+      <CrewHost {...hosting} requests={{ items: joinRequests, hasMore: joinRequestsHaveMore, status: joinRequestStatus }}
+        reviewing={reviewing} busy={busy} titleRef={joinRequestHeading}
+        said={notice?.identityKey === identityKey ? notice.text : ""} problem={problem?.identityKey === identityKey ? problem.text : ""}
+        onDecide={(request, decision) => void decideJoinRequest(request, decision)}
+        onRetry={() => setJoinRequestAttempt((value) => value + 1)}
+        onTakeRequests={(acceptsRequests) => void saveAdmission({ acceptsRequests, capacity: hosting.openCrawl.capacity },
+          acceptsRequests ? "You’re taking requests again." : "Listing closed.")}
+        onSaveNote={saveNote} />
+    ) : null;
+    if (hostScreen && reviewing) return hostScreen;
     return (
       <>
-        {joined ? <CrewJoined {...joined} busy={busy} onLeave={() => void leave()} /> : <header className="crewPage__head">
+        {hostScreen ?? (joined ? <CrewJoined {...joined} busy={busy} onLeave={() => void leave()} /> : <header className="crewPage__head">
           <h1>{crew.title}</h1>
           <p className="crewPage__meta">
             <span className="crews__status">{manages ? "Hosting" : "Going"}</span>
@@ -664,14 +699,14 @@ export default function CrewDetailClient({
           {crew.plan.stops.length ? (
             <a className="crewPage__planLink" href={`#${CREW_PLAN_ANCHOR}`}>See the plan</a>
           ) : null}
-        </header>}
+        </header>)}
 
         {ownsCrawl && crew.admission ? (
           <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
             planId={crew.plan.plan.id} settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
         ) : null}
 
-        {manages ? (
+        {manages && !hosting ? (
           joinRequestStatus === "ready" ? (
             <section aria-labelledby="crew-join-requests-title">
               <h2
@@ -872,11 +907,11 @@ export default function CrewDetailClient({
   return (
     <>
       <SiteNav active="social" />
-      <main className={joined ? "crewPage crewPage--night" : "crewPage"} id="main-content">
-        {joined ? null : <Link className="crewPage__back" href="/social">
+      <main className={night ? "crewPage crewPage--night" : "crewPage"} id="main-content">
+        {night ? null : <Link className="crewPage__back" href="/social">
           Back to Social
         </Link>}
-        {identityResolved &&
+        {!hosting && identityResolved &&
         status === "ready" &&
         loadedIdentityKey === identityKey &&
         notice?.identityKey === identityKey ? (
@@ -884,7 +919,7 @@ export default function CrewDetailClient({
             {notice.text}
           </p>
         ) : null}
-        {identityResolved &&
+        {!hosting && identityResolved &&
         status === "ready" &&
         loadedIdentityKey === identityKey &&
         problem?.identityKey === identityKey ? (

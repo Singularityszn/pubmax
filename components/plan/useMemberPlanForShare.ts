@@ -81,11 +81,15 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null } }, children);
 }
 
-export function useCompletedMemberPlan() {
+/** The plan a signed-in member read through their own seat, and what that seat may do. */
+export function useMemberPlan() {
   const context = useContext(MemberPlanContext);
-  const state = context?.plan;
-  if (!state || !context.role || (state.plan.status !== "completed" && !state.ending)) return null;
-  return { state, role: context.role };
+  return context?.plan && context.role ? { state: context.plan, role: context.role } : null;
+}
+
+export function useCompletedMemberPlan() {
+  const member = useMemberPlan();
+  return member && (member.state.plan.status === "completed" || member.state.ending) ? member : null;
 }
 
 export function useMemberPlanForShare(planId: string, token: string, owner: string): PlanState | null {

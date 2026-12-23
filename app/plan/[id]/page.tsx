@@ -35,6 +35,7 @@ import {
   PlanSummary,
   PlanVibe,
   RepeatNight,
+  SparePlaces,
 } from "./PlanDetailTools";
 
 import "../plan.css";
@@ -181,6 +182,15 @@ export default async function PlanPage({ params, searchParams }: Props) {
       <main id="main" className="planPage">
         <SiteNav />
         <MemberPlanProvider planId={id}><RepeatNight planId={id} /></MemberPlanProvider>
+      </main>
+    );
+  }
+  // The host's spare places, read through their own seat in the same way.
+  if (query.spare === "1" && !state.ending && !isPlanTerminal(state.plan.status)) {
+    return (
+      <main id="main" className="planPage">
+        <SiteNav />
+        <MemberPlanProvider planId={id}><SparePlaces planId={id} /></MemberPlanProvider>
       </main>
     );
   }

@@ -2,14 +2,11 @@ import "server-only";
 
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { resolveOpenMeetingPoint } from "@/lib/openSocialCrew.server";
-import {
-  isOpenCrawlShareSpendBand,
-  type OpenCrawlShareArea,
-  type OpenCrawlShareCard,
-  type OpenCrawlShareSpendBand,
+import type {
+  OpenCrawlShareArea,
+  OpenCrawlShareCard,
 } from "@/lib/openCrawlShareCard";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
-import { oldestPintRead } from "@/lib/drinks";
 import {
   stillTrueListedPint,
   stillTrueSaidYesCount,
@@ -17,7 +14,7 @@ import {
   type StillTruePublicFacts,
 } from "@/lib/openCrawl";
 import type { OutOpenPlanMeetingPoint } from "@/lib/out";
-import { planInviteSpendBandFromListedPrices } from "@/lib/shareArtifacts";
+import { openCrawlSpendBand } from "@/lib/openCrawlSpendBand";
 import {
   createSocialCrewStore,
   SocialCrewStoreError,
@@ -82,16 +79,6 @@ function shareArea(
   if (claim.relation === "unplaced") return null;
   const area = areas.find((candidate) => candidate.slug === claim.area.slug);
   return area ? { name: area.name, relation: claim.relation } : null;
-}
-
-function shareSpendBand(
-  prices: readonly (VenueListedPint | null)[],
-): OpenCrawlShareSpendBand | null {
-  if (prices.length === 0) return null;
-  const range = planInviteSpendBandFromListedPrices(prices.map((price) => price?.priceGbp));
-  const observedOn = oldestPintRead(prices.map((price) => price?.publisher ? price.observedOn : null));
-  const band = { ...range, observedOn, sourceKind: "listed" };
-  return isOpenCrawlShareSpendBand(band) ? band : null;
 }
 
 function placesLeft(source: SocialCrewShareCardSource): number | null {
@@ -219,7 +206,7 @@ async function loadOpenCrawl(
       meetingPubClosure: crawlMeetingClosure(source.meetingVenueId, source.startsAt),
       area: shareArea(cityId, meetingPoint),
       placesLeft: placesLeft(source),
-      spendBand: shareSpendBand(prices),
+      spendBand: openCrawlSpendBand(prices),
     },
     stillTrue: includeStillTrue ? await stillTrueFacts(source, prices[0] ?? null) : null,
     meetingVenueId: source.meetingVenueId,

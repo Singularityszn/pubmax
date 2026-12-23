@@ -1,5 +1,5 @@
 // Open crawls (launch review 4.5, E1 and E2): the rules in lib/openCrawl.ts,
-// the "Open it up" route, and the store's two new calls.
+// the open-crew route, and the store's two new calls.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +14,6 @@ import {
   OPEN_CRAWL_DESCRIPTION_WORD_LINE,
   OPEN_CRAWL_MEETING_LINE,
   checkOpenCrawlDescription,
-  defaultMeetingVenueId,
   hostOnDateBounds,
   hostOnDatePlanBody,
   hostOnDateStartIso,
@@ -32,6 +31,7 @@ import {
   validateOpenCrawlInput,
   type OpenCrawlListing,
 } from "@/lib/openCrawl";
+import { meetableStops } from "@/lib/sparePlaces";
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
 import { PLAN_STOP_MAX, type PlanState } from "@/lib/plan";
 import type { SocialPostActor } from "@/lib/socialPostStore";
@@ -45,7 +45,7 @@ const STOPS = [
   { venueId: "venue-c", venueName: "The Third", position: 2 },
 ];
 
-describe("Open it up: the host's three answers", () => {
+describe("Spare places: the host's three answers", () => {
   it("uses the existing crew cap and refuses a capacity outside 4 to 20", () => {
     expect(OPEN_CRAWL_CAPACITY_MIN).toBe(4);
     expect(OPEN_CRAWL_CAPACITY_MAX).toBe(CREW_MAX_MEMBERS);
@@ -64,7 +64,7 @@ describe("Open it up: the host's three answers", () => {
   });
 
   it("only meets at one of the plan's own stops, and offers Stop 1 first", () => {
-    expect(defaultMeetingVenueId(STOPS)).toBe("venue-a");
+    expect(meetableStops({ stops: STOPS as PlanState["stops"] })[0]?.venueId).toBe("venue-a");
     expect(
       validateOpenCrawlInput({ capacity: 8, meetingVenueId: "venue-elsewhere", description: "A quiet one." }, STOPS),
     ).toEqual({ ok: false, field: "meetingVenueId", line: OPEN_CRAWL_MEETING_LINE });
@@ -201,7 +201,7 @@ describe("Host this on a date: a plan from a story", () => {
   });
 });
 
-// --- The "Open it up" route --------------------------------------------------
+// --- The open-crew route --------------------------------------------------
 
 const ACTOR: SocialPostActor = {
   accountId: "10000000-0000-4000-8000-000000000001",

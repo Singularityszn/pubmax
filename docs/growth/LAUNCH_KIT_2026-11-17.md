@@ -705,8 +705,9 @@ Thursday 19 November 2026, 19:00. Built on the open-crawl rules in
    by their listed pint prices on the map. **Call it "Cheapest" only if every
    stop carries a listed price, not an estimate.** Otherwise call it "Cheap Soho
    crawl".
-2. Lock it, then "Open it up". Pick a crew size from 4 to 20; 8 is the default.
-   The meeting pub must be one of the plan's own stops; Stop 1 is offered first.
+2. Lock it, then "Offer spare places". Pick the places, for 4 to 20 people in all,
+   and "Preview in Vibes". The meeting pub must be one of the plan's own stops;
+   Stop 1 is offered first.
 3. The host's one line: 140 characters at most, no links, no phone numbers, no
    email addresses, no handles, and none of the words that sell quantity
    (`sesh`, `session`, `wasted`, `smashed`, `hammered`, `carnage`, `blackout`,

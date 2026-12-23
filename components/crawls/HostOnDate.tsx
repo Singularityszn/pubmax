@@ -29,7 +29,7 @@ import "./hostOnDate.css";
 // E2 "HOST THIS ON A DATE" (launch review 4.5). A fixed route or a crawl story
 // becomes a plan on the day the host picks, through the planner's own create
 // door (POST /api/plans), with the stops in the story's own order. No model
-// is asked. The host lands on the plan page, where "Open it up" (E1) waits.
+// is asked. The host lands on the plan page, where "Offer spare places" waits.
 //
 // A plan needs a host with a name, and opening it up needs an account, so the
 // door is for a signed-in viewer. A signed-out viewer gets the sign-in line,

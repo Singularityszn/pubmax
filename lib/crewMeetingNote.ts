@@ -1,6 +1,6 @@
 import { isCrewChatRevision } from "@/lib/crewChatLink";
 
-const CREW_MEETING_NOTE_MAX = 280;
+export const CREW_MEETING_NOTE_MAX = 280;
 
 /** What the host tells people who are in, and nobody else. Never the public message. */
 export type CrewMeetingNote = { note: string | null; revision: number };

@@ -164,10 +164,11 @@ test("a host and guest complete the dogfood night with real local persistence", 
     });
 
     await test.step("The host opens the saved crawl", async () => {
-      await page.getByRole("button", { name: "Open it up", exact: true }).click();
-      await page.getByLabel("One line about the night").fill("Three pubs and a catch-up.");
+      await page.getByRole("link", { name: "Offer spare places", exact: true }).click();
+      await page.getByRole("button", { name: "Preview in Vibes", exact: true }).click();
+      await page.getByLabel("Message for newcomers").fill("Three pubs and a catch-up.");
       await contract(await capturedAction(page, `/api/plans/${planId}/open-crew`, ownClientIp, () =>
-        page.getByRole("button", { name: "Open it up", exact: true }).click()), 201, { crewId: uuid });
+        page.getByRole("button", { name: /^Post \d+ places? in Vibes$/ }).click()), 201, { crewId: uuid });
       await expect(page).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
       const hostRoster = page.getByRole("region", { name: "Who is in" });
       const hostGuest = hostRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
