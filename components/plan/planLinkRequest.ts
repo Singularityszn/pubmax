@@ -3,6 +3,7 @@ import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { waitingDraftWords } from "@/lib/palPlanHandoff";
 import { parsePlanDescribeFromSearch, parsePlanHandoffQueryFromSearch } from "@/lib/planOccasion";
+import type { PlanIntakeDraft } from "@/lib/planIntake";
 import type { OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
 type UrlPrefill = {
@@ -148,8 +149,17 @@ type SavedPlan = {
   handoff: { heldVenueId?: string | null } | null;
   recoveredDraft: { stops: readonly unknown[] } | null;
   route: { route: object | null };
-  requestIntake: { settledSteps: readonly unknown[] } | null;
+  requestIntake: Pick<PlanIntakeDraft, "settledSteps" | "skippedSteps" | "answers"> | null;
 };
+
+/** Any answer the reader gave. A stop count read from the words of the address is not theirs. */
+function hasPlanAnswer(intake: SavedPlan["requestIntake"]): boolean {
+  if (!intake) return false;
+  const { stopCount, stopCountSource, ...answers } = intake.answers;
+  return intake.settledSteps.length > 0 || intake.skippedSteps.length > 0
+    || (stopCount !== undefined && stopCountSource !== "text")
+    || Object.values(answers).some((answer) => Array.isArray(answer) ? answer.length > 0 : answer !== null);
+}
 
 /**
  * The planner saves the form it opened on, so a reload or a sign-in brings the reader back to their own request.
@@ -160,7 +170,7 @@ export function savedPlanOpensRequest(ask: string | null, saved: SavedPlan | nul
   if (!ask || !saved || saved.handoff?.heldVenueId) return null;
   const words = saved.intent.conciergeQuery.trim();
   if (words) return words === ask ? "open" : null;
-  const empty = !saved.route.route && !saved.recoveredDraft?.stops.length && !saved.requestIntake?.settledSteps.length
+  const empty = !saved.route.route && !saved.recoveredDraft?.stops.length && !hasPlanAnswer(saved.requestIntake)
     && !Object.keys(saved.intent.explicitNightContext ?? {}).length;
   return empty ? "fresh" : null;
 }
