@@ -261,7 +261,7 @@ describe("accepting, declining and reading operator facts", () => {
       evidenceKind: "email-domain",
       evidenceNote: "domain",
     });
-    await memoryVenueOperatorStore.setState(claim.id, "verified");
+    await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
   });
 
   afterEach(() => vi.clearAllMocks());

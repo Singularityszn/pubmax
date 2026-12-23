@@ -46,7 +46,7 @@ async function verifyOperator(accountId: string, venueId: string): Promise<void>
     evidenceKind: "email-domain",
     evidenceNote: "domain",
   });
-  await memoryVenueOperatorStore.setState(dto.id, "verified");
+  await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
 }
 
 const correction = { venueId: "v1", type: "correction", payload: { field: "hours", body: "Open till 1am" } };

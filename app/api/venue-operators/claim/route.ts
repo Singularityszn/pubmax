@@ -1,7 +1,9 @@
 // Venue operator claims (Wayfinder 3.5) — the claim + verification seam.
 //
 //   POST { venueId, evidenceKind, evidenceNote }              → 201 { claim } (signed-in)
-//   POST { action: "verify"|"reject"|"revoke", id, note? }    → 200 { ok }    (moderator)
+//   POST { action: "verify"|"reject"|"revoke", id, createdAt, note? }
+//                                                             → 200 { ok }    (moderator)
+//        409 when the claim changed after that createdAt was read
 //   GET  ?venueId=…                                           → 200 { claim } (signed-in, own)
 //   GET  ?state=pending|verified|rejected|revoked             → 200 { claims }(moderator)
 //
@@ -35,7 +37,7 @@ import {
   isOperatorVerificationState,
   toOperatorClaimDTO,
   validateOperatorClaim,
-  type OperatorVerificationState,
+  type OperatorDecision,
 } from "@/lib/venueOperators";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
@@ -49,7 +51,7 @@ assertServerEnv();
 const CLAIM_LIMIT = 10;
 
 // Moderator action → the verification state it sets.
-const ACTION_STATE: Record<string, OperatorVerificationState> = {
+const ACTION_STATE: Record<string, OperatorDecision> = {
   verify: "verified",
   reject: "rejected",
   revoke: "revoked",
@@ -79,15 +81,20 @@ export async function POST(request: Request): Promise<Response> {
     }
     const id = readString(body.id);
     if (!id) return publicApiError("Claim not found.", "NOT_FOUND", 404);
+    const createdAt = readString(body.createdAt);
+    if (!createdAt || Number.isNaN(Date.parse(createdAt))) {
+      return publicApiError("Refresh the claims, then decide.", "INVALID_REQUEST", 400);
+    }
     try {
       const done = await venueOperatorsStore().setState(
         id,
         ACTION_STATE[action],
+        createdAt,
         readString(body.note),
       );
       return done
         ? jsonNoStore({ ok: true }, { status: 200 })
-        : publicApiError("Claim not found.", "NOT_FOUND", 404);
+        : publicApiError("The claim changed. Refresh and review it again.", "CONFLICT", 409);
     } catch (err) {
       log("error", "venue_operators.set_state_failed", {
         route: "POST /api/venue-operators/claim",
