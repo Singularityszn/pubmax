@@ -9,6 +9,7 @@ import { beginAuthAttempt } from "@/lib/authRedirect";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { noteResetAsked } from "@/lib/passwordResetProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
@@ -127,6 +128,29 @@ it.each([true, false])("leaves proof only for a link that signed someone in (%s)
   await prepareAuthCallbackSession(auth as never, { accessToken: token("user-a"), refreshToken: "r" } as never, true, vi.fn(), vi.fn(), "guest-link");
   expect(localStorage.getItem(LINK_SIGN_IN_KEY) !== null).toBe(works);
 });
+
+it.each([["oauth", [null, null]], ["otp", ["9.99", "typed here"]], ["magiclink", ["9.99", "typed here"]]] as const)(
+  "gives the work in a tab that asked for a reset link to the account of that address only when a link was opened since, not after '%s' in another tab", async (method, left) => {
+    const values = new Map<string, string>();
+    const asked = {
+      getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); }, key: (index: number) => [...values.keys()][index] ?? null, get length() { return values.size; },
+    };
+    const email = "guest@example.test";
+    markGuestTab(localStorage, asked, true);
+    await noteResetAsked(localStorage, asked, email);
+    asked.setItem("pubmax_pint_drop_draft:pub-1", "9.99");
+    asked.setItem(PLAN, "typed here");
+    sessionStorage.clear();
+    vi.advanceTimersByTime(60_000);
+    const accessToken = `h.${btoa(JSON.stringify({ sub: "user-a", email, amr: [{ method, timestamp: 1 }] }))}.s`;
+    const auth = { setSession: async () => ({ data: { session: {} }, error: null }) };
+    await prepareAuthCallbackSession(auth as never, { accessToken, refreshToken: "r" } as never, true, vi.fn(), vi.fn(), "attempt-of-this-tab");
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    bindDeviceAccountOwner("user-a", localStorage, asked);
+    expect([asked.getItem("pubmax_pint_drop_draft:pub-1"), asked.getItem(PLAN)]).toEqual(left);
+  },
+);
 
 describe("the device's half of the Plan, with no open form to save it again", () => {
   function otherTab(holds: Record<string, string> = {}) {
