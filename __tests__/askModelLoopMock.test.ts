@@ -90,16 +90,15 @@ beforeEach(() => {
 });
 
 describe("runAsk against a mock Claude", () => {
-  it("runs a single allowlisted tool call and keeps its grounded cards", async () => {
+  it("ends a pubs-only ask on its first round and keeps the grounded cards", async () => {
     // A clock after the committed Camden price reads, which are never in its future.
     const body = await ask("Cheapest pint in Camden tonight", { now: PINT_DATASET_TEST_NOW });
 
     const requests = modelRequests();
-    expect(requests.map((entry) => entry.response.status)).toEqual([200, 200]);
+    expect(requests.map((entry) => entry.response.status)).toEqual([200]);
     expect(requests[0]!.path).toBe("/v1/messages");
     // aimock redacts the key in its journal; that it was sent is the check.
     expect(requests[0]!.headers.authorization).toBeTruthy();
-    expect(toolReplies(requests[1]!)).toHaveLength(1);
     expect(body.toolsUsed).toEqual(["cheapest_pint_near"]);
     expect(body.cards.length).toBeGreaterThan(0);
     for (const card of body.cards) {
@@ -145,7 +144,7 @@ describe("runAsk against a mock Claude", () => {
   });
 
   it("stops after three rounds and runs at most three calls a round", async () => {
-    const body = await ask("Cheapest pint in Islington");
+    const body = await ask("Plan a crawl in Islington");
 
     const requests = modelRequests();
     expect(requests).toHaveLength(3);
