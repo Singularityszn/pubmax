@@ -27,7 +27,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
-import { editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit } from "@/components/plan/generatedRouteFeedback";
+import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
@@ -2763,7 +2763,7 @@ function PlanComposerForm({
       : applyPlanStopCount(next, nightContext, next.answers.stopCount, next.answers.stopCountSource);
     const answersChanged = areaChanged || JSON.stringify(planIntakeHandoff(planIntake))
       !== JSON.stringify(planIntakeHandoff(reconciled.draft));
-    if (answersChanged) noteNightEdit(nightEdits, reconciled.context ? { stopCount: reconciled.context.stopCount } : {});
+    if (answersChanged) noteNightEdit(nightEdits, { ...changedAnswers(planIntake, next), ...(reconciled.context ? { stopCount: reconciled.context.stopCount } : {}) });
     if (answersChanged && nightContext) {
       setRouteStale(true);
       setRouteStatus("Route needs refreshing after those planning details changed.");
@@ -2859,7 +2859,7 @@ function PlanComposerForm({
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
       pendingDraftSave.current = true;
-      noteNightEdit(nightEdits);
+      if (activityRef.current === "generating") noteNightEdit(nightEdits);
     }
     setStartTime(value);
     if (planIntake.answers.timeWindow) {
@@ -2995,7 +2995,8 @@ function PlanComposerForm({
       clearUnnamedHeldStop(first.key, 0);
       return;
     }
-    if (canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
+    const nightEdited = nightEdits.current !== NO_NIGHT_EDITS;
+    if (!nightEdited && canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
     dropAcceptance();
     setRouteStatus(releasedAcceptanceStatus({ venueName: acceptedVenueName }));
   }
@@ -3361,6 +3362,7 @@ function PlanComposerForm({
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
+      setStaleUnchecked(false);
       setGroundingProof(!superseded && typeof body.groundingProof === "string" ? body.groundingProof : null);
       setCreateOperationKey(!superseded && typeof body.operationKey === "string" ? body.operationKey : null);
       setPlanAnchor(generatedAnchor);
@@ -3389,7 +3391,10 @@ function PlanComposerForm({
       givePalDraftBack(requestOwner.current);
       const message = caught instanceof Error ? caught.message : "PUBMAXX could not sort this one.";
       if (areaMismatchMessage) {
-        if (editsTheArea(nightEdits.current)) return;
+        if (editsTheArea(nightEdits.current)) {
+          if (!routeSorted) setRouteStatus("");
+          return;
+        }
         setAreaMismatch({ message: areaMismatchMessage, query });
         setError("");
         setGenerationFailed(false);

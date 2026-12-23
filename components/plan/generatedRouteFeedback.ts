@@ -1,4 +1,5 @@
 import type { NightContext } from "@/lib/nightPlanning";
+import { planIntakeNightContextPatch, type PlanIntakeDraft } from "@/lib/planIntake";
 import { reconcileGeneratedNightContext } from "@/lib/planComposerChipFill";
 import { ROUTE_NEEDS_REFRESH_STATUS } from "@/lib/planComposerHandoff";
 import { normalizePlanStopCount, planStopCountPhrase } from "@/lib/planStopCount";
@@ -11,6 +12,14 @@ export const NO_NIGHT_EDITS: NightEdits = Object.freeze({});
 /** Every edit is a new object, so an edit that names no field still differs from none. */
 export function noteNightEdit(edits: { current: NightEdits }, edit: NightEdits = {}): void {
   edits.current = { ...edits.current, ...edit };
+}
+
+/** The answers one guide step changed, as the night reads them. */
+export function changedAnswers(before: PlanIntakeDraft, after: PlanIntakeDraft): NightEdits {
+  const was = planIntakeNightContextPatch(before);
+  const now = planIntakeNightContextPatch(after);
+  return Object.fromEntries(Object.entries(now).filter(([field, value]) =>
+    JSON.stringify(value) !== JSON.stringify(was[field as keyof NightContext])));
 }
 
 export function editsTheArea(edits: NightEdits): boolean {
