@@ -561,9 +561,7 @@ test("background while the first microphone request is pending cancels without a
   await app.save("pending-permission-background");
 });
 
-// Playwright forces focus and visibility on its managed pages. A disposable
-// Chrome process with noDefaults keeps the browser's real tab visibility.
-// On macOS, a Chrome without --use-mock-keychain waits on the login Keychain and never loads a page.
+// Playwright keeps its own pages visible, so a tab that has to hide or freeze runs in a real one (helpers/realTab.ts).
 test("390px: a page frozen during SDK startup stops the microphone before the socket finishes", async () => {
   await inRealTab("frozen", 32169, async (page, context) => {
     const app = await setup(page); app.hold();

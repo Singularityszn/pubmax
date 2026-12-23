@@ -32,6 +32,7 @@ export async function inRealTab(name: string, port: number, run: (page: Page, co
   const executable = launcher.process().spawnfile;
   await launcher.close();
   const profile = `${process.cwd()}/artifacts/pal-lifecycle-chrome-profile-${name}`;
+  // On macOS, a Chrome without --use-mock-keychain waits on the login Keychain and never loads a page.
   // Playwright's own Linux launches pass --no-sandbox too: Ubuntu 24.04 blocks the sandbox's user namespaces.
   const child = spawn(executable, [...(process.platform === "linux" ? ["--no-sandbox"] : []), "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--use-fake-device-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const closed = new Promise<void>(resolve => child.once("close", () => resolve())); let stderr = "";
