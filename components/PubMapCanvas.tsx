@@ -284,7 +284,7 @@ import {
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
-import { adoptBootMap } from "@/components/map/canvas/bootMap";
+import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap";
 import { currentMapView, holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 import { lightenSlowMotion } from "@/components/map/canvas/lightMotion";
 
@@ -1643,6 +1643,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     let autoRetryTimer: ReturnType<typeof setTimeout> | undefined;
     let contextLostTimer: ReturnType<typeof setTimeout> | undefined;
     let didConstruct = false;
+    let cancelOpeningWait: (() => void) | undefined;
     let stopFollowingPixelRatio: (() => void) | undefined;
     let constructCleanup: (() => void) | undefined;
     let deferredSceneIdleId: number | null = null;
@@ -1650,12 +1651,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     let deferredTransitFallbackTimer: number | null = null;
     let deferredTransitHandler: (() => void) | null = null;
 
-    // --- Size gate. `.mapStage` is `absolute inset:0` inside a 100dvh shell, so
-    // it should be sized at mount — but if the shell hasn't laid out yet MapLibre
-    // would build against a 0×0 canvas and paint nothing. Rather than construct
-    // blind, wait (briefly) for a real box. This eliminates the 0-size hypothesis
-    // entirely: we only construct once the container has area, or after a short
-    // proceed-anyway timeout (so a genuinely-hidden container never hangs).
+    // Wait for layout, with a fallback if the container stays hidden.
     const container = containerRef.current;
     const rect = container.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) {
@@ -1687,7 +1683,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     function construct() {
       if (didConstruct) return;
       didConstruct = true;
+      cancelOpeningWait = afterOpeningPubs(buildMap);
+    }
 
+    function buildMap() {
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
     const style = openingStyle(themeRef.current, maplibregl);
@@ -3892,6 +3891,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (sizeProceedTimer) clearTimeout(sizeProceedTimer);
       if (autoRetryTimer) clearTimeout(autoRetryTimer);
       if (contextLostTimer) clearTimeout(contextLostTimer);
+      cancelOpeningWait?.();
       constructCleanup?.();
       // If the constructor threw before wiring, its own catch already removed
       // the window/media listeners; guard so cleanup is idempotent.

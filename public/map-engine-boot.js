@@ -124,10 +124,12 @@
   host.style.cssText = "position:fixed;inset:0;z-index:21;visibility:hidden;pointer-events:none";
   document.body.append(host);
   var boot = { host: host, map: null, loaded: false, picture: picture, controller: controller };
+  var finishPubs = function () {};
   window.__pubmaxMapBoot = boot;
 
   function abandon() {
     controller.abort();
+    finishPubs();
     var map = boot.map;
     boot.map = null;
     if (window.__pubmaxMapBoot === boot) delete window.__pubmaxMapBoot;
@@ -249,16 +251,18 @@
       }, { once: true });
       // Only the complete scene can start the app's painted-price watcher.
       pubs.then(function (result) {
-        if (!result || !result[1] || (config.revision && result[1].revision !== config.revision)) return;
+        if (!result) return;
         result[0].drawOpeningPubs(map, result[1], dark, controller.signal, function (hold) {
           boot.hold = hold;
           removeMarkers();
           host.style.pointerEvents = "auto";
           root.dataset.mapBoot = "pubs";
           root.dataset.mapPreview = "done";
+          // Give the price watcher its two visible frames before the app replaces the style.
+          requestAnimationFrame(() => requestAnimationFrame(finishPubs));
           performance.mark(config.doneMark);
         });
-      }).catch(() => { /* Keep the buttons until the app takes over. */ });
+      }).catch(() => finishPubs());
     }
     map.once("load", show);
   }
@@ -288,7 +292,11 @@
     pubs = Promise.all([
       import(config.pubs),
       fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
-    ]).catch(() => null);
+    ]).then(function (result) {
+      if (!result[1] || (config.revision && result[1].revision !== config.revision)) return null;
+      boot.pubsPaint = new Promise(function (resolve) { finishPubs = resolve; });
+      return result;
+    }).catch(() => null);
     pending.then(whenParsed).catch(abandon);
   });
 })();

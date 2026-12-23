@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { adoptBootMap } from "@/components/map/canvas/bootMap";
+import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap";
 import { MAP_OPENING_PREVIEW_CAMERA as opening } from "@/lib/mapOpeningPreview";
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 function start(phone = true) {
   const host = document.createElement("div");
@@ -17,9 +17,10 @@ function start(phone = true) {
     remove: vi.fn(),
   };
   vi.stubGlobal("matchMedia", () => ({ matches: phone }));
-  vi.stubGlobal("__pubmaxMapBoot", { host, map, controller: new AbortController(), picture: new Image() });
+  const boot = { host, map, controller: new AbortController(), picture: new Image() };
+  vi.stubGlobal("__pubmaxMapBoot", boot);
   const options = { ...opening, center: [...opening.center] as [number, number], container: document.createElement("div") };
-  return { map, host, options };
+  return { map, host, options, boot };
 }
 
 it("keeps a phone pan and gives the app the same map", () => {
@@ -40,4 +41,36 @@ it.each([
   const { map, options } = start(phone);
   expect(adoptBootMap({ ...options, ...overrides })).toBeNull();
   expect(map.remove).toHaveBeenCalledOnce();
+});
+
+it("keeps the opening map until the ready prices have painted, then constructs only once", async () => {
+  vi.useFakeTimers();
+  const { boot } = start();
+  const paint = Promise.withResolvers<void>();
+  Object.assign(boot, { pubsPaint: paint.promise });
+  const construct = vi.fn();
+  afterOpeningPubs(construct);
+  expect(construct).not.toHaveBeenCalled();
+  paint.resolve();
+  await paint.promise;
+  expect(construct).toHaveBeenCalledOnce();
+  vi.runAllTimers();
+  expect(construct).toHaveBeenCalledOnce();
+});
+
+it("leaves a stalled drawing behind and cancels a wait on unmount", async () => {
+  vi.useFakeTimers();
+  const { boot } = start();
+  const paint = Promise.withResolvers<void>();
+  Object.assign(boot, { pubsPaint: paint.promise });
+  const unmounted = vi.fn();
+  afterOpeningPubs(unmounted)();
+  const construct = vi.fn();
+  afterOpeningPubs(construct);
+  vi.advanceTimersByTime(1000);
+  expect(construct).toHaveBeenCalledOnce();
+  paint.resolve();
+  await paint.promise;
+  expect(construct).toHaveBeenCalledOnce();
+  expect(unmounted).not.toHaveBeenCalled();
 });
