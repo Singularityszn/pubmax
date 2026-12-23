@@ -283,6 +283,7 @@ import {
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { currentMapView, holdOpeningFrame } from "@/components/map/canvas/openingFrame";
+import { lightenSlowMotion } from "@/components/map/canvas/lightMotion";
 
 startMapWorkersOnMapRoute();
 
@@ -1727,6 +1728,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       markPubmaxTiming("pubmax:map-constructed");
       stopFollowingPixelRatio = followMapPixelRatio(map);
       holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
+      lightenSlowMotion(map);
       onBasemapProviderChangeRef.current?.(null);
       onMapConstructedRef.current?.();
       // MapLibre creates a forced-compact attribution control in its expanded
