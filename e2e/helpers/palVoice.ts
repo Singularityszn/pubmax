@@ -21,6 +21,15 @@ export async function openPalVoice(page: Page, input: "click" | "keyboard" = "cl
   return start;
 }
 
+/** Wide maps have a chip that starts the call in place. Only a dropped tap is tapped again. */
+export async function startCallFromMapChip(page: Page): Promise<void> {
+  const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
+  await expect(async () => {
+    if (await chip.isVisible()) await chip.click({ timeout: 2_000 });
+    await expect(page.locator(".palVoiceBar").getByRole("status")).toHaveText(/Ripley is (listening|talking)/, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 export async function openPalForVoiceTest(
   page: Page,
   { memoryProposals, hidden, mapOnly }: { memoryProposals: boolean; hidden: boolean; mapOnly: boolean },
@@ -70,6 +79,18 @@ export async function openPalForVoiceTest(
     return;
   }
   await openPalVoice(page, "keyboard");
+}
+
+/** The app's own answer with four pubs, which the stand-in provider then delivers. */
+export async function askForFourPubs(page: Page, query: string) {
+  // Asked from the page, so it spends this test's own rate budget (helpers/ownClientIp.ts).
+  const { status, answer } = await page.evaluate(async (query) => {
+    const response = await fetch("/api/pub-pal/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
+    return { status: response.status, answer: await response.json() };
+  }, query);
+  expect(status).toBe(200);
+  expect(answer.cards).toHaveLength(4);
+  return answer;
 }
 
 export async function observePalScripts(page: Page) {
