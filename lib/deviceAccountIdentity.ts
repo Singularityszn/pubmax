@@ -41,8 +41,8 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
-import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
-import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
+import { emptyDraft, giveBackOwnerPlan, ownerIsAway, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
+import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, leavesDevicePlan, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -356,6 +356,17 @@ function noteAccountChange(local: WritableStorage | null): void {
 
 export function guestPlanWasCleared(): boolean {
   return readKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY) !== null;
+}
+
+/**
+ * A person signs in here where the page did not show the device's Plan, so their sign-in clears it. It can be
+ * another guest's, or their own from a tab that they closed. `/plan` then says so. Returns the way back.
+ */
+export function noteDevicePlanLeft(local: SweepableStorage | null, session: SweepableStorage | null, userId: string): () => void {
+  const guests = deviceAccountOwner(local) === null || (local !== null && ownerIsAway(local, userId));
+  if (!guests || !isGuestTab(session) || !leavesDevicePlan(local, session, userId) || readKey(session, GUEST_PLAN_CLEARED_KEY) !== null) return () => {};
+  writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
+  return () => removeKey(session, GUEST_PLAN_CLEARED_KEY);
 }
 
 export function forgetGuestPlanWasCleared(): void {

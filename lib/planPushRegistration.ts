@@ -1,9 +1,9 @@
 import { providerOwnsSession } from "@/lib/authProviderRevision";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
-import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, noteDevicePlanLeft } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
-import { forgetTabSignIn, noteTabSignIn, tokenAddress } from "@/lib/guestPlanProof";
+import { forgetTabSignIn, noteTabSignIn, tokenAddress, tokenUserId } from "@/lib/guestPlanProof";
 import { holdGuestPlanForTabSignIn, keepTabPlanForSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -294,6 +294,7 @@ export async function withTabSignIn<T extends InstalledSession>(accessToken: str
     const address = await tokenAddress(accessToken);
     noteTabSignIn(safeSessionStorage(), accessToken, address);
     const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken, address);
+    const takeBackNotice = noteDevicePlanLeft(safeLocalStorage(), safeSessionStorage(), tokenUserId(accessToken) ?? "");
     let installed = false;
     try {
       const result = await install();
@@ -303,6 +304,7 @@ export async function withTabSignIn<T extends InstalledSession>(accessToken: str
       if (!installed) {
         forgetTabSignIn(safeSessionStorage(), accessToken);
         takeBackPlan();
+        takeBackNotice();
       }
     }
   });

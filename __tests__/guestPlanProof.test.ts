@@ -5,6 +5,7 @@ import {
   DEVICE_ACCOUNT_OWNER_KEY,
   dropPlanOfDepartedGuest,
   markGuestTab,
+  noteDevicePlanLeft,
   readStrangerArrivals,
   clearDepartedTabSession,
   releaseDeviceAccountOwner,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/deviceAccountIdentity";
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
 import { addressHash, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
-import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
+import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { ownerPlansToChoose, PLAN_OWNER_HOLD_KEY } from "@/lib/planOwnerHold";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
@@ -68,6 +69,27 @@ describe("a guest's Plan in this tab", () => {
     if (here) noteTabSignIn(session, token("user-b"));
     bindDeviceAccountOwner("user-b", local, session);
     expect(readPubImportReview(session, "user-b") !== null).toBe(given);
+  });
+
+  it.each([
+    ["goes with a notice from a page that did not show it", null, false, true, [null, "1"]],
+    ["goes with a notice when an owner comes back after their session ended", "user-a", false, true, [null, "1"]],
+    ["stays without a notice from a page that showed it", null, true, true, ["guest route", null]],
+    ["leaves no notice behind after a sign-in that failed", null, false, false, ["guest route", null]],
+  ] as const)("made in a tab that is closed now, %s", (_, owner, shown, installed, left) => {
+    const local = sweepableStorage(owner ? { [DEVICE_ACCOUNT_OWNER_KEY]: owner } : {});
+    const session = sweepableStorage();
+    setAsideDeviceOwnerPlan(local, session, true);
+    markGuestTab(local, session, true);
+    local.setItem(ROUTE, "guest route");
+    if (shown) showTabPlan(local, session, { [ROUTE]: "guest route" });
+    keepTabPlanForSignIn(local, session);
+    noteTabSignIn(session, token("user-a"));
+    holdGuestPlanForTabSignIn(local, session, token("user-a"));
+    const takeBack = noteDevicePlanLeft(local, session, "user-a");
+    if (installed) bindDeviceAccountOwner("user-a", local, session);
+    else takeBack();
+    expect([local.getItem(ROUTE), session.getItem("pubmax:guest-plan-cleared:v1")]).toEqual(left);
   });
 
   it.each([true, false])("clears a stranger's Plan and their other unfinished work (that tab binds first: %s)", (first) => {

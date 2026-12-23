@@ -5,7 +5,7 @@ import {
 import { cyrb53 } from "@/lib/cyrb53";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeStorageGet } from "@/lib/safeStorage";
@@ -437,6 +437,16 @@ export function guestPlanFromLink(local: DraftStorage | null, session: DraftStor
   if (!held || !linkSignedIn(local, session, linkOfPlan(held), userId)) return null;
   const opened = tabOpenedLink(session, linkOf(local, userId));
   return { owner: null, local: held.plan, session: opened && isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) ? held.tab : {}, older: null, opened };
+}
+
+/** The device holds a route or answers that nobody who signs in here keeps, and this tab has no Plan of its own either. */
+export function leavesDevicePlan(local: DraftStorage | null, session: DraftStorage | null, userId: string): boolean {
+  try {
+    const device = copy(local, PLAN_LOCAL_KEYS);
+    const answers = JSON.parse(device[PLAN_INTAKE_STORAGE_KEY] ?? "null")?.draft?.settledSteps?.length;
+    if (!answers && !device[PLAN_ROUTE_DRAFT_KEY] && !device[PLAN_ROUTE_DRAFT_V2_KEY]) return false;
+    return isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) && !hasKeys(readMarker(session)?.plan) && !hasKeys(guestPlanFromLink(local, session, userId)?.local);
+  } catch { return false; }
 }
 
 /** An account came from another tab, and this tab cannot tell yet whether it came through that link. */

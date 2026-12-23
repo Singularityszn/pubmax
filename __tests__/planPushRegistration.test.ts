@@ -4,7 +4,7 @@ import { guestPlanFromLink, keepGuestPlanForSignIn, showTabPlan } from "@/lib/pl
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ realStore: false, failPost: false, user: "fake-a", session: "fake-session-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
-vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => state.user }));
+vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => state.user, noteDevicePlanLeft: () => () => {} }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: (_provider: string, userId: string) => state.user === userId }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, init: RequestInit) => {
   const body = JSON.parse(String(init.body));

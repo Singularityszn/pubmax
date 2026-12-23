@@ -4375,16 +4375,17 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
         fromUrl.handoffAsk,
     );
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
-  useShownPlan(records, addressLanded && !waitsForOwner && !discarded && !conflict && !ownerHold.withheld && alternative?.phase !== "pending" && (choosing ? askBesideForm : identityResolved || !waitsForAccount));
+  const screen = ownerHold.withheld ? "full" : (hydrated && !addressLanded) || holdsLinkCity ? "blank"
+    : waitsForOwner || (hydrated && !identityResolved && waitsForAccount) ? "checking" : alternative?.phase === "pending" ? "interrupted"
+    : choosing && !askBesideForm ? "question" : "plan";
+  useShownPlan(records, screen === "plan" && !discarded && !conflict);
   // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
-  if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
-  if ((hydrated && !addressLanded) || holdsLinkCity) return null;
+  if (screen === "full") return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
+  if (screen === "blank") return null;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (waitsForOwner || (hydrated && !identityResolved && waitsForAccount)) {
-    return <p className="planComposer" role="status">Checking your saved plan…</p>;
-  }
-  if (alternative?.phase === "pending") {
+  if (screen === "checking") return <p className="planComposer" role="status">Checking your saved plan…</p>;
+  if (screen === "interrupted" && alternative) {
     return <PlanInterruptedSwitch waiting={freshRequest ? requestId : null} error={switchError}
       onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
   }
@@ -4394,7 +4395,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
     onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
   /> : null;
   // An open form stays mounted under the question, so an answer never costs the reader their edits.
-  if (question && !askBesideForm) return question;
+  if (screen === "question") return question;
   if (linkAsk !== null && !openedForAsk) setOpenedAsk(linkAsk);
   return <>
     {hydrated ? null : <PlanPaintedHold />}
