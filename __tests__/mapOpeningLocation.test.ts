@@ -74,7 +74,7 @@ describe("map opening location", () => {
       geolocation: { getCurrentPosition },
     });
 
-    expect(location).toEqual({ lat: 51.5, lng: -0.1 });
+    expect(location).toEqual({ lat: 51.5, lng: -0.1, granted: true });
     expect(getCurrentPosition).toHaveBeenCalledOnce();
   });
 

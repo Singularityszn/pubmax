@@ -418,7 +418,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
-| `contribution_gate` | Where identity added friction, and which step. |
+| `contribution_gate` | Where identity added friction, and which step. On a pub, `sign_in_required` needs a tap on the price button or a price link: the panel does not mount while a person only browses. It can fire again when the same panel opens again, so count people. |
 | `mission_viewed` | A ranked price mission was shown. |
 | `mission_opened` | It was opened. |
 | `mission_dismissed` | It was skipped. |
@@ -536,6 +536,7 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
+| `sign_in_ask_shown` | A signed-out person saw the sign-in sheet, the header sign-in panel or the `/login` form, and what they were asked for. "More ways to sign in" moves from the sheet to the page, so it counts both. The panel's "Open full sign-in page" link counts both too. The in-page prompts keep their own events. |
 | `sign_in_initiated` | Which door a sign-in started at. |
 | `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |

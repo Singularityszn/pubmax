@@ -9,7 +9,7 @@ import { stationListedPints } from "@/lib/stationListedPints.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -25,6 +25,7 @@ import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
@@ -329,9 +330,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // UK city pages and their beer pages, from the loader the routes prerender
-  // from, each dated by its newest listed price.
-  for (const { city, drinks } of cityPages.values()) {
+  // UK city pages and their beer pages, then the UK town pages, from the
+  // loaders the routes prerender from, each dated by its newest listed price.
+  const townPages = [...(await loadTownPages()).values()].map(({ town }) => ({ city: town, drinks: [] }));
+  for (const { city, drinks } of [...cityPages.values(), ...townPages]) {
     const pages = [
       { path: cityLandingRoute(city.citySlug), newestAt: city.newestAt, priority: 0.7 },
       ...drinks.map((drink) => ({ path: cityDrinkLandingRoute(drink), newestAt: drink.newestAt, priority: 0.6 })),
@@ -402,10 +404,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  for (const { id, lastModified } of await searchableLondonMenus()) {
+  for (const { id, lastModified } of (await searchPubPages()).values()) {
     entries.push({
       url: `${SITE_URL}/pubs/${encodeURIComponent(id)}`,
-      lastModified,
+      lastModified: lastModified ? new Date(lastModified) : undefined,
       changeFrequency: "weekly",
       priority: 0.5,
     });

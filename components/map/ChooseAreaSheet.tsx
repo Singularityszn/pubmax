@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import MapSpotChoices, { type MapSpotChoicesProps } from "./MapSpotChoices";
-import { LocateFixed } from "lucide-react";
+import { LocateFixed, Search } from "lucide-react";
 
 import { clearMapChosenArea } from "@/lib/mapChosenArea";
 import { useDestinationIntent } from "./useDestinationIntent";
 import { useOfflineAreas } from "./useOfflineAreas";
 import SheetStepProgress, { type SheetStep } from "@/components/ui/sheetStepProgress";
 import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
+import { UK_TOWN_SEARCH_HREF } from "@/lib/ukNationalBrowse";
 import { holdMapAreaPickerPrompts } from "@/lib/mapFirstVisitArrivalGate";
 
 import { CITIES, type CityId } from "@/lib/cities";
@@ -139,6 +141,13 @@ export default function ChooseAreaSheet({
                 {locationBusy ? "Locating" : "Near me"}
               </span>
             </button>
+          </li>
+          <li>
+            <Link<string> className="chooseAreaRow" prefetch={false} href={UK_TOWN_SEARCH_HREF}>
+              <span className="chooseAreaRowName">
+                <Search size={16} aria-hidden="true" /> Search a UK town
+              </span>
+            </Link>
           </li>
           {filtered.map((row) => (
             <li key={row.slug} className="chooseAreaOption">

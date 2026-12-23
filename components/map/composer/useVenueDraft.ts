@@ -10,6 +10,10 @@ import {
   writeLastLoggedDrink,
   seededPintDropDraftForm,
   writePintDropDraft,
+  clearPintDropDraft,
+  pintDropExtrasUnchanged,
+  type PintDropDraft,
+  type PintDropDraftForm,
 } from "@/lib/pintDropDraft";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
@@ -69,6 +73,12 @@ export function useVenueDraft({
   const [beerReport, setBeerReport] = useState(false);
   const seededDrink = useRef<string | null>(null);
   const seededServing = useRef<PintDropServing | null>(null);
+  // Each form that this hook filled, with the draft it came from. An edit makes a new form, even one with the same values.
+  const untouched = useRef(new WeakMap<PintDropDraftForm, PintDropDraft | null>());
+  // Any edit since this hook filled the form, also one that was undone.
+  const edited = useRef(false);
+  // The link's own seed leaves the address while the composer is open.
+  const linkSeed = useRef<{ venueId: string; price: string | null; serving: PintDropServing | null } | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
@@ -91,11 +101,16 @@ export function useVenueDraft({
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
       const beer = draft ? null : pintDropBeerFromSearch(params, venueId);
       setBeerReport(beer !== null);
-      const serving = beer ?? pintDropServingFromSearch(params, venueId);
+      const held = linkSeed.current?.venueId === venueId ? linkSeed.current : null;
+      const serving = beer ?? pintDropServingFromSearch(params, venueId) ?? held?.serving ?? null;
+      const price = priceSeed ?? held?.price ?? null;
+      linkSeed.current = { venueId, price, serving };
       const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
       seededServing.current = draft ? null : serving;
-      const seeded = seededPintDropDraftForm(draft?.form ?? null, priceSeed, lastDrink, serving);
+      const seeded = seededPintDropDraftForm(draft?.form ?? null, price, lastDrink, serving);
+      if (seeded) untouched.current.set(seeded, draft);
+      edited.current = false;
       if (draft) {
         writePintDropDraft(safeSessionStorage(), venueId, draft);
         if (seeded) setDropForm(seeded);
@@ -121,7 +136,9 @@ export function useVenueDraft({
             setDropForm((current) => {
               if (current.drink !== expectedDrink) return current;
               seededDrink.current = drink;
-              return { ...current, drink };
+              const next = { ...current, drink };
+              if (untouched.current.has(current)) untouched.current.set(next, null);
+              return next;
             });
           }).catch(() => undefined);
       }
@@ -141,6 +158,14 @@ export function useVenueDraft({
       vibeTags,
       updatedAt: new Date().toISOString(),
     }, transientVoiceNoteBaseline);
+    const stored = untouched.current.get(dropForm);
+    if (!edited.current && stored !== undefined && pintDropExtrasUnchanged(draft, stored)) {
+      if (stored) writePintDropDraft(safeSessionStorage(), venueId, stored);
+      else clearPintDropDraft(safeSessionStorage(), venueId);
+      return;
+    }
+    edited.current = true;
+    linkSeed.current = null;
     const serving = seededServing.current;
     const unchangedServing = serving && draft.form.drink === serving.drink
       && draft.form.measure === serving.measure && draft.form.measureLabel === serving.measureLabel;

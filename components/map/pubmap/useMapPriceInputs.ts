@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Venue } from "@/lib/venues";
 import { loadWetherspoonsDirectory, type WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
 import { type MapVenueListSortMode } from "@/lib/mapVenueList";
+import { withinReachOfCentre } from "@/lib/mapPriceAreas";
 import { floatingMapListOpen } from "@/lib/mapSplitListFocus";
 import { type BasemapProvider } from "@/components/map/canvas/tokens";
 import { usePintDrops } from "@/components/map/usePintDrops";
@@ -360,7 +361,8 @@ export function useMapPriceInputs(
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // The coffee lens lists the same capped cafes its pins draw, and calls no list empty before the pilot answers.
-  const coffeeRowsInView = useMemo(() => coffeePilotLensOn ? coffeePilotCafesInView(coffeePilot.listRows, mapBounds) : null, [coffeePilotLensOn, coffeePilot.listRows, mapBounds]);
+  const coffeeInView = useMemo(() => coffeePilotLensOn ? coffeePilotCafesInView(coffeePilot.listRows, mapBounds) : null, [coffeePilotLensOn, coffeePilot.listRows, mapBounds]);
+  const coffeeRowsInView = useMemo(() => coffeeInView && withinReachOfCentre(coffeeInView, mapViewport.center, (cafe) => [cafe.lng, cafe.lat]), [coffeeInView, mapViewport.center]);
   const listLensStatus = coffeePilotLensOn && coffeePilot.status !== "ready" ? coffeePilotLensStatus(coffeePilot.status) : drinkIndexStatus;
   const noAlcoholLensPrices = useMemo(
     () =>
@@ -395,6 +397,6 @@ export function useMapPriceInputs(
     loadDrinkCategoryIndex, mapDrinkLensCategory, activeMapDrinkLane, coffeePilotLensOn, coffeePilot,
     retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices,
     filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, clearBudget, drinkIndexStatus,
-    coffeeRowsInView, listLensStatus, noAlcoholLensPrices,
+    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices,
   };
 }

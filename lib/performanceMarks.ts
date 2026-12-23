@@ -98,16 +98,28 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   }
 }
 
+// Where the browser has no idle callback (Safari), the panels wait this long so
+// they do not share the frame that shows the pins.
+const IDLE_FALLBACK_MS = 2000;
+
 /**
  * Runs `run` once, at the first idle moment after the pin layers first show.
  * Code that no first pin needs loads here, so it never shares the network with
  * the pins. Returns a cancel.
  */
-// Where the browser has no idle callback (Safari), the panels wait this long so
-// they do not share the frame that shows the pins.
-const IDLE_FALLBACK_MS = 2000;
-
 export function afterPinsVisible(run: () => void): () => void {
+  return idleAfterMark(PINS_VISIBLE_EVENT, run);
+}
+
+/**
+ * The same, after the real map has drawn. On a phone the pins first show on the
+ * opening canvas, while the map still needs the network for its own first frame.
+ */
+export function afterBasemapDrawn(run: () => void): () => void {
+  return idleAfterMark(BASEMAP_DRAWN_EVENT, run);
+}
+
+function idleAfterMark(event: typeof PINS_VISIBLE_EVENT | typeof BASEMAP_DRAWN_EVENT, run: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   let idle: number | undefined;
   let timer: number | undefined;
@@ -115,11 +127,11 @@ export function afterPinsVisible(run: () => void): () => void {
     if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
     else timer = window.setTimeout(run, IDLE_FALLBACK_MS);
   };
-  const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length > 0;
+  const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(event).length > 0;
   if (shown) schedule();
-  else window.addEventListener(PINS_VISIBLE_EVENT, schedule, { once: true });
+  else window.addEventListener(event, schedule, { once: true });
   return () => {
-    window.removeEventListener(PINS_VISIBLE_EVENT, schedule);
+    window.removeEventListener(event, schedule);
     if (idle !== undefined) window.cancelIdleCallback(idle);
     if (timer !== undefined) window.clearTimeout(timer);
   };

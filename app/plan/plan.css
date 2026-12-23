@@ -664,6 +664,9 @@
   padding-block-start: var(--space-6);
 }
 
+/* A plan to recover holds the painted form back (PlanPaintedHold). */
+.planPaintedHold:not([hidden]) ~ * { display: none; }
+
 /* Before hydration, Suggest pubs opens this popover natively and the painted
    form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
@@ -691,6 +694,11 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+/* The document is painted in the wide order. A phone puts the search first (PlanManualStops). */
+@media (max-width: 640px) {
+  .planOwnCrawl__controls:not(:has(> .planComposer__stops)) > .planOwnCrawl__finder { order: -1; }
 }
 
 .planOwnCrawl__heading,
@@ -1087,6 +1095,8 @@
 .planDescribeFirst__oneTap { margin: var(--space-2) 0 0; display: grid; justify-items: start; gap: 6px; }
 .planDescribeFirst__chip--oneTap { display: inline-flex; align-items: center; gap: 8px; }
 .planDescribeFirst__chip[aria-busy="true"] { cursor: progress; color: var(--muted); }
+/* A tap on Plan it, held until the planner code arrives (planEarlyChoice.ts). */
+.planDescribeFirst [data-plan-early] { cursor: progress; opacity: 0.6; }
 .planDescribeFirst__oneTapNote { margin: 8px 0 0; max-width: 34rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
 /* The Culture Crawl example sits in the same row as the pub nights, in the same
    neutral outline, because a suggestion is never a second primary action and
@@ -2543,9 +2553,9 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    A member reads the whole night before the route: the first stop's photo,
    when it starts, the plan's name, the crew and three ways onward. It fits a
    390 by 844 phone with the site nav above it. While it stands, the page head
-   steps aside: it paints the same "Send to the crew" in coral, and a screen
-   spends coral once. A non-member never gets the card, so the head and the
-   privacy preview stay exactly as they were. */
+   steps aside: both lead with a coral action, and a screen spends coral once.
+   A non-member never gets the card, so they keep the head, which speaks to
+   someone outside the crew, and the privacy preview. */
 .planPage:has(.planCard) .planDetailScreen { display: none; }
 .planPage:has(.planCard[data-tonight="pending"], .planCard[data-tonight="on"]) .nightCrawl__enter--hold { display: flex; }
 .planPage:not(:has(.planCard, .planSavedCopy)) .nightCrawl__enter { display: none; }

@@ -1,4 +1,5 @@
-/* The signed-out Social door keeps one narrow column at every width. */
+/* The signed-out Social door: one narrow column, and two from 1024px. Messages
+   has no preview, so it keeps the narrow column. */
 
 .socialGate {
   width: min(34rem, 100%);
@@ -20,4 +21,105 @@
   .socialGateArt {
     display: none;
   }
+}
+
+.socialGatePreview {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialGatePreview li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding-block: var(--space-3);
+  color: var(--color-text);
+}
+
+.socialGatePreview li + li { border-top: 1px solid var(--hairline); }
+
+.socialGatePreview strong {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+}
+
+.socialGatePreview span {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.socialGatePoints {
+  padding-inline: var(--page-gutter);
+}
+
+.socialGatePoints h2 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+}
+
+.socialGatePoints ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.socialGatePoints li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.socialGatePoints li + li { border-top: 1px solid var(--hairline); }
+
+.socialGatePoints b {
+  color: var(--tint-ink-positive);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The drawing fills the column, so its edges are the text's edges. */
+@media (min-width: 600px) {
+  .socialGate--preview .pubStreetArt { width: 100%; }
+}
+
+/* Each column keeps its own gutter, so the two meet with an even gap. */
+@media (min-width: 1024px) {
+  .socialGate--preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    width: min(var(--content-max-wide), 100%);
+    padding-block-start: var(--space-4);
+  }
+
+  .socialGate--preview .socialGateHead { grid-area: 1 / 1 / 3 / 2; }
+
+  /* Level with the heading, whose own head starts this far down. */
+  .socialGate--preview .socialGateArt {
+    display: block;
+    grid-area: 1 / 2;
+    padding-block-start: var(--space-6);
+  }
+
+  .socialGate--preview .socialGatePreview { margin-block: var(--space-3); }
+
+  .socialGate--preview .socialGatePreview li {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    padding-block: var(--space-6);
+  }
+
+  .socialGate--preview .socialGatePreview strong { font-size: var(--text-lg); }
+  .socialGate--preview .socialGatePreview span { font-size: var(--text-base); }
+  .socialGate--preview .socialGatePoints { grid-area: 2 / 2; }
+  .socialGate--preview .socialGatePoints li { font-size: var(--text-base); }
 }

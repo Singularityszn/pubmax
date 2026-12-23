@@ -13,22 +13,15 @@ vi.mock("@/components/nav/MessagesLink", () => ({ default: () => null }));
 vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+import BoroughPhoto from "@/app/borough/[slug]/BoroughPhoto";
 import BoroughScreen from "@/app/borough/BoroughScreen";
-import { boroughPlacePhoto } from "@/components/listing/placePhotoRules";
 import { LANDING_PHOTOS } from "@/lib/landingImagery";
 import { defined } from "@/__tests__/helpers/defined";
 
 describe("a borough chapter carries its own photograph", () => {
   it("renders the band, its credit and its alt text", () => {
     const html = renderToStaticMarkup(
-      createElement(BoroughScreen, {
-        kicker: "Camden",
-        title: "Pubs in Camden.",
-        titleId: "boroughHeading",
-        mapHref: "/map",
-        mapLabel: "Open the map here",
-        photo: boroughPlacePhoto("Camden") ?? undefined,
-      }),
+      createElement(BoroughPhoto, { borough: "Camden" }),
     );
     expect(html).toContain("placePhoto boroughPhoto");
     expect(html).toContain("/landing/london/camden-lock-640.avif 640w");

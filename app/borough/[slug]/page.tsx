@@ -22,7 +22,6 @@ import {
 import type { Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
-import { boroughPlacePhoto, londonPlacePhoto } from "@/components/listing/placePhotoRules";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -32,6 +31,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import { plainDashes } from "@/components/listing/displayCase";
 import PubDirectory from "@/components/listing/PubDirectory";
 import BoroughScreen from "../BoroughScreen";
+import BoroughPhoto from "./BoroughPhoto";
 import BoroughPubList from "./BoroughPubList";
 import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
@@ -42,7 +42,7 @@ import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/
 import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 
 import "@/components/listing/listing.css";
@@ -220,7 +220,7 @@ export default async function BoroughPage({ params }: PageProps) {
   const [comparison, badge, menus] = await Promise.all([
     publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),
-    searchableLondonMenus(name).catch(() => []),
+    searchPubPages().then((pages) => [...pages.values()].filter(({ borough }) => borough === name), () => []),
   ]);
 
   // Fresh-facts layer (Cycle 15 Lane A): dated, sourced pub news for this
@@ -275,25 +275,12 @@ export default async function BoroughPage({ params }: PageProps) {
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
-        photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
-        <BoroughRound pubs={pubs} comparison={comparison} />
-        <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
-        {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
             Only {pubs.length} pubs mapped in {name} so far. Every pin&rsquo;s a real
             pub. We just haven&rsquo;t covered every street yet.
           </p>
-        ) : null}
-
-        {/* Only current news shows. An overdue or empty feed hides the section. */}
-        {areaNewsRead.status === "ready" && areaNews.length > 0 ? (
-          <AreaNewsList
-            areaLabel={name}
-            entries={areaNews}
-            headingId="boroughAreaNewsHeading"
-          />
         ) : null}
 
         {pubs.length === 0 ? (
@@ -321,13 +308,28 @@ export default async function BoroughPage({ params }: PageProps) {
           </section>
         )}
 
+        <BoroughPhoto borough={name} />
+        <BoroughRound pubs={pubs} comparison={comparison} />
+        <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
+        {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
+
+        {/* Only current news shows. An overdue or empty feed hides the section. */}
+        {areaNewsRead.status === "ready" && areaNews.length > 0 ? (
+          <AreaNewsList
+            areaLabel={name}
+            entries={areaNews}
+            headingId="boroughAreaNewsHeading"
+          />
+        ) : null}
+
         {menus.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughMenusHeading">
             <h2 id="boroughMenusHeading" className="listingSectionTitle">Drink menus in {name}</h2>
             <RowList className="boroughRows listingRead">
               {menus.sort((a, b) => a.name.localeCompare(b.name, "en-GB")).map((menu) => {
                 const area = mapSearchPostcode(menu.address) ?? mapSearchStreet(menu.address, name);
-                const drinks = menu.choices.charAt(0).toUpperCase() + menu.choices.slice(1);
+                const choices = menu.choices ?? "pints";
+                const drinks = choices.charAt(0).toUpperCase() + choices.slice(1);
                 return (
                   <RowListItem
                     key={menu.id}

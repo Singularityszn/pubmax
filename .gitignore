@@ -47,13 +47,19 @@ e2e/screenshots/
 # under these directories may be committed.
 public/vendor/maplibre/
 public/vendor/elevenlabs/
+data/generated/search_pub_pages.json
 data/generated/venue_detail_index.json
 data/generated/venue_details.jsonl
 data/generated/listed_beer_prices.json
+data/generated/reviewed_listings.json
+data/generated/uk_price_index.bin
 data/generated/london_map_opening.json
 data/generated/social_feed_prices.json
 data/generated/street_rounds.json
+data/generated/about_figures.json
+data/generated/guide_links.json
 data/generated/cheapest_hunt.json
+data/generated/uk_town_pints.json
 public/data/nearby_london_prices.json
 public/data/offer_venue_ids.json
 public/data/wikidata_notable_pubs.json

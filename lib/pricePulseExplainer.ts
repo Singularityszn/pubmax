@@ -96,11 +96,6 @@ export function splitPintPrice(
 }
 
 /** "£1.00" for a pound or more, "50p" under one. */
-export function formatPintMoney(gbp: number): string {
-  if (gbp < 1) return `${Math.round(gbp * 100)}p`;
-  return `£${gbp.toFixed(2)}`;
-}
-
 export type ExplainerView = {
   id: "tax" | "tie";
   heading: string;

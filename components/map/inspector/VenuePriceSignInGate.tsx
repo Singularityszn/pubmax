@@ -72,7 +72,7 @@ export default function VenuePriceSignInGate({
               }
             }}
           />
-          <p>Sign in to save your price at {venueName}. Check the amount before you post it.</p>
+          <p>Post your price at {venueName} with a free account. We keep the amount while you sign in.</p>
           {price && !result.ok ? <p id="draftPriceError" role="status">{result.error}</p> : (
             <SignInButton
               onSignInStart={() => {

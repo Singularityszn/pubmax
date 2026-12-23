@@ -90,7 +90,7 @@ describe("price contribution auth destination", () => {
 
     expect(html).toContain("What did you pay?");
     expect(html).toContain('inputMode="decimal"');
-    expect(html).toContain("Sign in to save");
+    expect(html).toContain("We keep the amount while you sign in.");
     expect(html).toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");

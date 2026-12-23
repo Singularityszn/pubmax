@@ -624,7 +624,7 @@ const NO_COFFEE_PILOT_CAFES: readonly CoffeePilotCafe[] = [];
 // Every pub-source layer shares the paint gate in pinRevealCoordinator.
 const PUB_PIN_LAYERS = [
   "uk-base-overview",
-  "uk-base-overview-count",
+  "uk-base-overview-count", "uk-base-overview-caption",
   "pubs-drops-halo",
   "pubs-whatson-badge",
   "band-members-halo",

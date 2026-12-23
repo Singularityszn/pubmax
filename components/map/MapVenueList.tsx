@@ -8,10 +8,12 @@ import { MapRecoveryRows } from "./MapRecovery";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
 import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
 import { Chip } from "@/components/ui/chip";
+import MapPriceAreas, { useMapPriceAreas } from "@/components/map/MapPriceAreas";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
 import type { CheaperNowSignals } from "@/lib/cheaperNow";
 import { basePubsWithinPintCap } from "@/lib/mapDrinkList";
+import { mapPriceAreasStatus, type MapPriceArea } from "@/lib/mapPriceAreas";
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 import type {
   MapVenueListModel,
@@ -164,6 +166,7 @@ export default function MapVenueList({
   onSelectVenue,
   onSelectUkBasePub,
   onPrefetchVenue,
+  onSelectPriceArea,
   sortMode = "nearest",
   onSortModeChange,
   filterState,
@@ -195,6 +198,8 @@ export default function MapVenueList({
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
   onPrefetchVenue: (id: string) => void;
+  /** Zooms the map to an area. Without it a zoomed-out list gives zoom guidance alone. */
+  onSelectPriceArea?: (area: MapPriceArea) => void;
   /** How the listed pubs are ordered. Default stays nearest. */
   sortMode?: MapVenueListSortMode;
   onSortModeChange?: (mode: MapVenueListSortMode) => void;
@@ -300,6 +305,8 @@ export default function MapVenueList({
   const shown = orderedRows ? rowCount : groupedShown;
   const truncated = orderedRows ? false : groupedTruncated;
   const firstRowId = orderedRows?.[0]?.row.id ?? groupedFirstRowId;
+  const zoomRequired = loaded && total === 0 && ukBaseStatus === "zoom_required" && !venueDataFailed && !mapUnavailable;
+  const areas = useMapPriceAreas(map, open && zoomRequired && onSelectPriceArea !== undefined);
   const firstVenueRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const venueFocusAssignedRef = useRef(false);
@@ -374,7 +381,7 @@ export default function MapVenueList({
   // reader's landmark list on both viewports.
   if (!open && !phone) return null;
 
-  const { status, emptyMessage: defaultEmptyMessage } = venueListStatus({
+  const { status: venueStatus, emptyMessage: defaultEmptyMessage } = venueListStatus({
     total,
     shown,
     truncated,
@@ -384,11 +391,12 @@ export default function MapVenueList({
     mapUnavailable,
     sortMode,
   });
+  const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : venueStatus;
   const emptyMessage =
     venueDataFailed && onRetryVenueData && total === 0
       ? VENUE_LIST_READ_FAILED.line
       // The UK layer's pubs count here, so nothing is settled while they load.
-      : pintCapped && ukBaseStatus !== "ready" ? defaultEmptyMessage
+      : zoomRequired || (pintCapped && ukBaseStatus !== "ready") ? defaultEmptyMessage
       : model.emptyMessage ?? defaultEmptyMessage;
 
   const resetList = (keepPointer = false) => {
@@ -410,7 +418,7 @@ export default function MapVenueList({
               </p>
             </>
           ) : <>
-          {model.drinkList || model.nonPintLens ? null : (
+          {model.drinkList || model.nonPintLens || zoomRequired ? null : (
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
           {onSortModeChange && total > 0 && !model.drinkList ? (
@@ -447,7 +455,9 @@ export default function MapVenueList({
               <Button type="button" variant="secondary" onClick={onRetryVenueData}>Retry</Button>
             </div>
           ) : null}
-          {total === 0 ? (
+          {areas.length > 0 ? (
+            <MapPriceAreas areas={areas} onSelect={(area) => { closeList(); onSelectPriceArea?.(area); }} />
+          ) : total === 0 ? (
             emptyMessage === null || (venueDataFailed && onRetryVenueData) ? null : <p className="mapVenueListEmpty">
               {emptyMessage}
             </p>
@@ -613,7 +623,7 @@ export default function MapVenueList({
           </>}
   </>;
   if (phone) return (
-    <MapPhoneVenueSheet open={open} status={status} mapUnavailable={mapUnavailable} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
+    <MapPhoneVenueSheet open={open} status={status} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
       {content}
     </MapPhoneVenueSheet>
   );

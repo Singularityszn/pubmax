@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
 import "./planCreateSheet.css";
@@ -12,7 +12,7 @@ import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/p
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
-import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
+import { PLAN_CREATE_NEEDS_PUB_LABEL, PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 /**
@@ -20,12 +20,16 @@ import { usePhoneLayout } from "@/lib/usePhoneLayout";
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, showAsk, onAsk, onPendingCover }: {
+export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, showAsk, onAsk, onPendingCover }: {
   askDisabled: boolean;
   showAsk: boolean;
   onAsk: (query: string) => void;
   onPendingCover: (cover: PendingPlanCover | null) => void;
+  /** Only while nothing can be pressed: before hydration, or while a request runs. */
   saveDisabled: boolean;
+  needsPub: boolean;
+  /** What stops the save, beside the button so a pinned bar shows it. */
+  saveNote: ReactNode;
   isSaving: boolean;
   notice: ReactNode;
   /** The name and the time. */
@@ -38,6 +42,9 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
 }) {
   const router = useRouter();
   const phone = usePhoneLayout();
+  const essentials = useRef<HTMLDivElement>(null);
+  const searchArrival = useRef<MutationObserver | null>(null);
+  useEffect(() => () => searchArrival.current?.disconnect(), []);
   const cost = perHead ? (
     <div className="planCreateSheet__cost">
       <p>{perHead.amount} a head</p>
@@ -52,6 +59,27 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
     router.push("/map");
   }
 
+  function focusPubSearch(): boolean {
+    const search = essentials.current?.querySelector<HTMLInputElement>('input[type="search"]');
+    search?.focus({ preventScroll: true });
+    search?.scrollIntoView({ block: "center" });
+    return Boolean(search);
+  }
+
+  function findPub() {
+    searchArrival.current?.disconnect();
+    if (focusPubSearch() || !essentials.current) return;
+    // The pub search loads after the sheet, so an early press waits for it,
+    // unless the person has moved to another field by then.
+    const pressedFrom = document.activeElement;
+    const arrival = new MutationObserver(() => {
+      const moved = document.activeElement !== pressedFrom && document.activeElement !== document.body;
+      if (moved || focusPubSearch()) arrival.disconnect();
+    });
+    searchArrival.current = arrival;
+    arrival.observe(essentials.current, { childList: true, subtree: true });
+  }
+
   return (
     <div className="planOwnCrawl__entry">
       <header className="planOwnCrawl__heading">
@@ -61,7 +89,7 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
       </header>
       {notice}
       <div className="planCreateSheet__columns">
-        <div className="planCreateSheet__right">
+        <div ref={essentials} className="planCreateSheet__right">
           <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
           {children}
@@ -74,7 +102,10 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
         </div>
         <div className="planCreateSheet__save planComposer__lock">
           {phone && cost}
-          <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
+          {saveNote}
+          <Button type={needsPub ? "button" : "submit"} variant={needsPub ? "secondary" : "primary"} shape="pill" disabled={saveDisabled} onClick={needsPub ? findPub : undefined}>
+            {isSaving ? PLAN_CREATE_SAVING_LABEL : needsPub ? PLAN_CREATE_NEEDS_PUB_LABEL : PLAN_CREATE_SAVE_LABEL}
+          </Button>
         </div>
       </div>
     </div>

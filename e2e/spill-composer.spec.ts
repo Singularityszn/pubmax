@@ -239,12 +239,12 @@ test.describe("price-first Spill composer", () => {
     const { form } = await openComposer(page);
 
     await expect(form.locator(".spillSignedOutNote")).toContainText(
-      "Sign in to post it under your name.",
+      "Set the price now. Sign in to post it.",
     );
     await expect(form.locator('[data-testid="spill-price-step"]')).toBeVisible();
     const gate = form.locator("a.spillSubmitLink");
     await expect(gate).toBeVisible();
-    await expect(gate).toHaveAttribute("href", /\/login\?mode=signin&from=/);
+    await expect(gate).toHaveAttribute("href", /\/login\?mode=signup&from=/);
     await expect(form.locator('button[type="submit"]')).toHaveCount(0);
     await expect(form.getByLabel("Handle")).toHaveCount(0);
 

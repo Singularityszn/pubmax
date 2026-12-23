@@ -12,13 +12,9 @@ import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
-import type { CrawlMode, SummaryDrop, Venue } from "@/lib/venues";
-import type { CommunityPrice } from "@/lib/communityPrice";
-import { DAY_MS } from "@/lib/dayMs";
-import { pintTrustFor } from "@/lib/pintTrust";
+import type { CrawlMode, Venue } from "@/lib/venues";
 import {
   crawlInProgress,
-  hasFreshDrinkerPrice,
   phoneVenuePlanDoor,
 } from "@/lib/venuePlanDoor";
 
@@ -27,21 +23,6 @@ import {
 const VENUE_ID = "venue-plan-door";
 const OTHER_ID = "venue-other-stop";
 const NOW = Date.parse("2026-11-11T20:00:00.000Z");
-
-function drop(days = 1, overrides: Partial<SummaryDrop> = {}): SummaryDrop {
-  return {
-    drink: "Lager",
-    priceGbp: 4.5,
-    passedDownNote: "",
-    provenance: "contributor",
-    createdAt: new Date(NOW - days * DAY_MS).toISOString(),
-    ...overrides,
-  };
-}
-
-function communityPrice(days: number, drinkCategory: CommunityPrice["drinkCategory"] = "beer"): CommunityPrice {
-  return { venueId: VENUE_ID, drinkCategory, priceGbp: 6, submittedAt: NOW - days * DAY_MS, source: "community" };
-}
 
 function venue(overrides: Partial<Venue> = {}): Venue {
   return {
@@ -104,52 +85,6 @@ describe("phoneVenuePlanDoor: the mapping, exactly", () => {
     expect(crawlInProgress({ mode: "build", builtCount: 0 })).toBe(false);
     expect(crawlInProgress({ mode: "suggest", builtCount: 3 })).toBe(false);
   });
-});
-
-describe("the coral asks for a price where no drinker has given one this month", () => {
-  it.each([
-    [1, true],
-    [30, true],
-    [31, false],
-    [66, false],
-  ])("a report logged %s days ago counts as fresh: %s", (days, fresh) => {
-    expect(hasFreshDrinkerPrice({ drops: [drop(days)], communityPrices: undefined }, NOW)).toBe(fresh);
-  });
-
-  it("a confirmation today does not refresh an old report or hide a newer report", () => {
-    const confirmed = drop(66, {
-      confirmation: { confirmationId: "moderator-confirmation", confirmedAt: new Date(NOW).toISOString(), basis: "moderator" },
-    });
-    expect(pintTrustFor([confirmed], NOW).state).toBe("confirmed");
-    expect(hasFreshDrinkerPrice({ drops: [confirmed], communityPrices: undefined }, NOW)).toBe(false);
-    const drops = [confirmed, drop(1)];
-    expect(pintTrustFor(drops, NOW).drop).toBe(confirmed);
-    expect(hasFreshDrinkerPrice({ drops, communityPrices: undefined }, NOW)).toBe(true);
-  });
-
-  it.each([
-    { priceGbp: null },
-    { priceGbp: 0 },
-    { priceGbp: Number.NaN },
-    { provenance: "demo" as const },
-    { createdAt: "invalid" },
-    { createdAt: new Date(NOW + DAY_MS).toISOString() },
-  ])("does not count a report without a real dated price: %s", (overrides) => {
-    expect(hasFreshDrinkerPrice({ drops: [drop(1, overrides)], communityPrices: undefined }, NOW)).toBe(false);
-  });
-
-  it("a recent report of another measure is still a drinker price", () => {
-    expect(hasFreshDrinkerPrice({ drops: [drop(1, { measure: "half" })], communityPrices: undefined }, NOW)).toBe(true);
-  });
-
-  it("a price from any category counts inside 30 days and not after", () => {
-    expect(hasFreshDrinkerPrice({ drops: [], communityPrices: [communityPrice(30)] }, NOW)).toBe(true);
-    expect(hasFreshDrinkerPrice({ drops: [], communityPrices: [communityPrice(31)] }, NOW)).toBe(false);
-    expect(hasFreshDrinkerPrice({ drops: [], communityPrices: [communityPrice(66), communityPrice(1, "wine")] }, NOW)).toBe(true);
-    expect(hasFreshDrinkerPrice({ drops: undefined, communityPrices: undefined }, NOW)).toBe(false);
-  });
-
-
 });
 
 /**

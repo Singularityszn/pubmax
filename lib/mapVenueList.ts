@@ -24,6 +24,7 @@ import type { PriceFall } from "@/lib/priceFall";
 import { priceStandingFor } from "@/lib/priceTier";
 import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { CITY_PUBS_REACH_KM } from "@/lib/mapPriceAreas";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
 export const SEE_PINT_PRICE = "See price";
@@ -540,12 +541,13 @@ export function buildLondonRestaurantListModel(
         left.id.localeCompare(right.id),
     );
   }
-  const bounded = rows.slice(0, Math.max(0, Math.floor(limit)));
+  const listed = (rows[0]?.distanceKm ?? 0) > CITY_PUBS_REACH_KM ? [] : rows;
+  const bounded = listed.slice(0, Math.max(0, Math.floor(limit)));
   return {
     rows: bounded,
-    total: restaurants.length,
+    total: listed.length,
     shown: bounded.length,
-    truncated: restaurants.length > bounded.length,
+    truncated: listed.length > bounded.length,
   };
 }
 

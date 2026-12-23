@@ -81,7 +81,8 @@ describe("map place-index tracing", () => {
       VENUE_MENU_ENRICHMENT_TRACING_INCLUDE,
       "./public/data/drink_price_updates/latest.json",
       "./public/data/food_price_updates/latest.json",
-      "./public/data/uk_prices/rows.json",
+      "./data/generated/uk_price_index.bin",
+      "./data/generated/reviewed_listings.json",
     ]));
   });
 

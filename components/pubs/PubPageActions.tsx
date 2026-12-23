@@ -1,6 +1,7 @@
 "use client";
 
-import { Bookmark, ChevronRight, CirclePoundSterling, Share } from "lucide-react";
+import { Bookmark, ChevronRight, CirclePoundSterling, PencilLine, Share } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
@@ -9,6 +10,7 @@ import type { ListedPub } from "@/lib/cheaperListedPint";
 import type { CheaperNearby } from "@/lib/cheaperNearbyMatch";
 import { formatGbp } from "@/lib/formatGbp";
 import { ICON_SIZE } from "@/lib/iconScale";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -46,8 +48,13 @@ function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; c
   return use(priceGbp) === null ? null : children;
 }
 
-/** `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one. */
-export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shownPriceGbp: Promise<number | null> }) {
+/**
+ * `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one.
+ * With `listsCheaper` the page already compares the pubs nearby, so a second search never gives a second answer.
+ */
+export default function PubPageActions({ pub, listsCheaper = false, logHref, shownPriceGbp }: {
+  pub: Pub; listsCheaper?: boolean; logHref?: Route; shownPriceGbp: Promise<number | null>;
+}) {
   const visit = useContext(PubVisitContext);
   const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
   const [feedback, share, sharing] = useActionState(async () => sharePub({ ...pub, priceGbp: await shownPriceGbp }), null);
@@ -77,7 +84,17 @@ export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shown
             Send to mates
           </span>
         </Button>
-        {pub.priceGbp !== null ? cheaper : (
+        {logHref && (
+          <Button asChild variant="ghost" size="sm">
+            <Link<string> href={logHref} prefetch={false}>
+              <span className="pubPage__choice">
+                <PencilLine aria-hidden="true" size={ICON_SIZE.control} />
+                {LOG_PRICE_DOOR_LABEL}
+              </span>
+            </Link>
+          </Button>
+        )}
+        {listsCheaper ? null : pub.priceGbp !== null ? cheaper : (
           <Suspense fallback={null}>
             <WithPrice priceGbp={shownPriceGbp}>{cheaper}</WithPrice>
           </Suspense>

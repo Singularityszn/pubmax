@@ -46,6 +46,16 @@ test.describe("profile saved venues after a full reload", () => {
     await page.waitForURL(/\/login\?/);
     expect(new URL(page.url()).searchParams.get("from")).toContain(`${pub}?wantToVisit=`);
     expect(rows).toHaveLength(0);
+    // The ask opens over the pub page and names the pub. The full page keeps the name.
+    const ask = `Keep ${COMMUNITY_SHEET_FIXTURE_VENUE_NAME} for later`;
+    const sheet = page.getByRole("dialog", { name: ask, exact: true });
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Not now", exact: true }).click();
+    await expect(page).toHaveURL(pub);
+    await bookmark.click();
+    await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
+    await expect(page.getByRole("heading", { name: ask, level: 1, exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Sign in", exact: true }).click();
     await page.route("**/api/auth/handle-password", (route) => route.fulfill({ json: {
       status: "signed_in", session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken },
     } }));
@@ -63,11 +73,13 @@ test.describe("profile saved venues after a full reload", () => {
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
     const picker = page.getByRole("region", { name: "Save this venue to a list" });
     const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
+    await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
 
     await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
     await page.reload();
+    await page.getByText("More actions", { exact: true }).click();
     await openLists.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
     await wantToVisit.click();

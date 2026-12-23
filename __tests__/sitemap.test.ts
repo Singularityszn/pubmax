@@ -2,6 +2,7 @@ import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "fs";
 import path, { join } from "path";
@@ -15,19 +16,25 @@ import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { stationFromSlug, stations } from "@/lib/stationPages";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
+import { searchPubPages } from "@/lib/searchPubPages.server";
+import { searchablePintPub } from "@/lib/searchPubPagesBuild.server";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
   DRINK_BRAND_LANDING_CATALOG,
   buildDrinkBrandLanding,
 } from "@/lib/drinkBrandLanding";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
 import { PERFORMANCE_BUDGETS } from "@/lib/performanceBudgets";
@@ -129,12 +136,12 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchableLondonMenus()).length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchPubPages()).size,
     editions,
     drinkBrands,
     drinkBrandAreas,
     drinkBrandPlaces: listDrinkBrandPlaceLandings("borough", venues).length + listDrinkBrandPlaceLandings("station", venues).length,
-    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0),
+    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0) + (await loadTownPages()).size,
     areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
@@ -182,6 +189,41 @@ describe("sitemap()", () => {
     expect(entries.length).toBe(expected.total);
     for (const venueId of expectedClosedIds()) expect(urls).not.toContain(`${SITE}/pubs/${venueId}`);
     expect(urls).toContain(`${SITE}/pubs/venue-1mfxgww`);
+  });
+
+  it("lists a national pub exactly when its page lets search index it", async () => {
+    const listed = new Set(urls.filter((url) => url.startsWith(`${SITE}/pubs/venue-uk-`)).map((url) => url.slice(`${SITE}/pubs/`.length)));
+    expect(listed.size).toBeGreaterThan(0);
+    const priced = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).filter((pub) => pub.listedPint && !pub.curatedVenueId);
+    const others = priced.filter(({ id }) => !listed.has(id)).filter((_, index) => index % 20 === 0);
+    expect(others.length).toBeGreaterThan(0);
+    const titles: string[] = [];
+    for (const id of [...listed, ...others.map((pub) => pub.id)]) {
+      const { title, robots, alternates } = await pubMetadata({ params: Promise.resolve({ id }) });
+      if (listed.has(id)) {
+        expect(robots, id).toBeUndefined();
+        expect(alternates?.canonical).toBe(`/pubs/${id}`);
+        titles.push(String(title));
+      } else expect(robots, id).toMatchObject({ index: false });
+    }
+    expect(new Set(titles).size).toBe(titles.length);
+    // The curated Green Man, venue-1k5hygo, stands 280 m from this record of the same pub.
+    expect(listed).not.toContain("venue-uk-w837636082");
+  });
+
+  it("needs a listed pint of a stated size and five drinks from the pub's own menu", async () => {
+    const pub = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).find(({ id }) => id === "venue-uk-n1455197864")!;
+    const now = Date.parse("2026-12-22T12:00:00Z");
+    const row = (drinkLabel: string, category = "soft-drink", servingSize?: string): UkPriceBundleRow => ({
+      venueId: pub.id, name: pub.name, category, priceGbp: 5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.org/menu",
+      publisher: "example.org", observedAt: "2026-12-15T12:00:00Z", basis: null, sampleSize: null, drinkLabel, ...(servingSize ? { servingSize } : {}),
+    });
+    const soft = ["Coca-Cola", "Lemonade", "Orange Juice", "Tonic Water"].map((name) => row(name));
+    const search = (rows: UkPriceBundleRow[]) => searchablePintPub({ ...pub, listedPint: [500, "2026-12-15"] }, rows, now);
+    expect(search([row("Guinness", "beer", "Pint"), ...soft])).toMatchObject({ pint: { priceGbp: 5, pintName: "Guinness", observedOn: "2026-12-15" } });
+    expect(search([row("Guinness", "beer", "Pint"), ...soft.slice(1)])).toBeNull();
+    expect(search([row("Guinness", "beer"), ...soft])).toBeNull();
+    expect(search([row("Guinness", "beer", "Half"), ...soft])).toBeNull();
   });
 
   it("lists the four supported station networks without tram or National Rail-only stops", () => {
@@ -320,24 +362,17 @@ describe("sitemap()", () => {
     // The catalogue decides what MAY publish; PRICED_LANDING_PUBLICATION_FLOORS
     // decides what does. Both halves matter, so walk every catalogue brand and
     // check the sitemap against the loader's own verdict for it.
-    const venues = groupVenuePrices(
-      JSON.parse(
-        await fs.readFile(
-          path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json"),
-          "utf8",
-        ),
-      ) as VenuePrice[],
-    );
-    let below = 0;
+    const venues = await loadBeerPricedVenues();
+    const published: string[] = [];
     const cityDrinks = [...(await loadCityPages()).values()].flatMap(city => city.drinks);
 
     for (const brand of DRINK_BRAND_LANDING_CATALOG) {
       const url = `${SITE}/drink/${encodeURIComponent(brand.id)}`;
       if (buildDrinkBrandLanding(brand.id, venues)) {
         expect(urls, `${brand.id} publishes but is unadvertised`).toContain(url);
+        published.push(url);
         continue;
       }
-      below += 1;
       expect(urls, `${brand.id} is below the floor but advertised`).not.toContain(url);
       // London children require the London parent. Other cities publish
       // independently and must match their own route loader exactly.
@@ -347,9 +382,8 @@ describe("sitemap()", () => {
       expect(children.sort()).toEqual(cities.sort());
     }
 
-    // A catalogue that published everything would make the two halves above
-    // indistinguishable.
-    expect(below).toBeGreaterThan(0);
+    // Every beer can clear the floor, so the sitemap must hold these pages and no others.
+    expect(urls.filter((url) => new URL(url).pathname.startsWith("/drink/")).sort()).toEqual(published.sort());
   });
 
   it("advertises area-brand pages again, each under its published brand parent", () => {

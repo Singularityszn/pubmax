@@ -77,6 +77,7 @@ export const PLACES_UK_LINE =
 
 /** The city guides the list links, so the guides' "Places" crumb lands on them. */
 export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";
+export const PLACES_TOWN_GUIDES_TITLE = "Cheapest pints in more UK towns";
 export type PlacesCityGuide = { href: Route; name: string; pricedPubs: number };
 
 export function placesCityGuideLine(pricedPubs: number): string {

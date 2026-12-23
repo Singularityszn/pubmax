@@ -146,9 +146,9 @@ export type HuntPint = {
   mapHref: Route;
 };
 
-/** Where a pub stands, as the claim prints it: always a city on the map. */
+/** Where a pub stands, as the claim prints it. The hunt's own resolver always names a map city. The UK town pages place pubs outside one. */
 type HuntPlace = {
-  cityId: CityId;
+  cityId: CityId | null;
   placeName: string;
   /** The pub's name when the bundle row does not state one. */
   pubName: string | null;

@@ -9,6 +9,7 @@ import PlanPubPicker from "@/components/plan/PlanPubPicker";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
 import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
+import type { PlanAreaPricedCounts } from "@/lib/planAreaPubs";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
@@ -17,10 +18,11 @@ import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, initialArea, perHead,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, swapVenueId, areaCityId, areaPricedCounts, initialArea, perHead,
 }: {
   /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
+  areaPricedCounts?: PlanAreaPricedCounts;
   initialArea?: string | null;
   perHead?: string;
   stops: DraftStop[];
@@ -95,7 +97,7 @@ export default function PlanManualStops({
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
       {areas ? (
-        <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
+        <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} pricedCounts={areaPricedCounts} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
           renderPicker={(area, options) => (
             <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} stops={stops} perHead={perHead}
@@ -111,7 +113,7 @@ export default function PlanManualStops({
     </Fragment>
   );
   const pubPicker = canAdd ? (
-    <div key="finder" ref={finder}>
+    <div key="finder" ref={finder} className="planOwnCrawl__finder">
       <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={offered} selected={selected}
         lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
         replacing={replacement?.venueName}

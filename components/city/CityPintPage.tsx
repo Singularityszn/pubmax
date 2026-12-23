@@ -20,6 +20,7 @@ import {
 } from "@/lib/cityPintLanding";
 import { cityPintJsonLd, loadCityDrinkLanding, loadCityPages, loadCityPintLanding } from "@/lib/cityPintLanding.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { pricedLandingCountLabel } from "@/lib/pricedLanding";
 
 import "@/components/drinks/drinkBrandDirectory.css";
@@ -28,7 +29,8 @@ import "@/components/listing/listing.css";
 export type CityPintParams = { params: Promise<{ city: string; brand?: string }> };
 
 export async function cityPintStaticParams(): Promise<Array<{ city: string }>> {
-  return [...(await loadCityPages()).keys()].map((city) => ({ city }));
+  const [cities, towns] = await Promise.all([loadCityPages(), loadTownPages()]);
+  return [...cities.keys(), ...towns.keys()].map((city) => ({ city }));
 }
 
 export async function cityDrinkStaticParams(): Promise<Array<{ city: string; brand: string }>> {
@@ -39,11 +41,15 @@ export async function cityDrinkStaticParams(): Promise<Array<{ city: string; bra
 
 async function landingFor({ params }: CityPintParams) {
   const { city, brand } = await params;
+  // Towns first: their file is small, and a city read opens the national price bundle.
+  const town = brand === undefined ? (await loadTownPages()).get(city) : undefined;
+  if (town) return { landing: town.town, beers: [], directory: town.directory, mapHref: town.mapHref, nearby: town.nearby };
   const pages = await loadCityPintLanding(city);
   if (!pages) return null;
-  if (brand === undefined) return { landing: pages.city, beers: pages.drinks, directory: pages.directory };
+  const shared = { mapHref: cityMapShareUrl(city), nearby: [] };
+  if (brand === undefined) return { ...shared, landing: pages.city, beers: pages.drinks, directory: pages.directory };
   const landing = await loadCityDrinkLanding(city, brand);
-  return landing ? { landing, beers: pages.drinks.filter((page) => page.brandSlug !== brand), directory: null } : null;
+  return landing ? { ...shared, landing, beers: pages.drinks.filter((page) => page.brandSlug !== brand), directory: null } : null;
 }
 
 function canonicalFor(landing: CityPintLanding | CityDrinkLanding): string {
@@ -66,11 +72,11 @@ export async function cityPintMetadata(props: CityPintParams): Promise<Metadata>
   };
 }
 
-/** A UK city's cheapest listed pints, or one beer there: prerendered, one copy for every visitor. */
+/** A UK city or town's cheapest listed pints, or one beer there: prerendered, one copy for every visitor. */
 export default async function CityPintPage(props: CityPintParams) {
   const page = await landingFor(props);
   if (!page) notFound();
-  const { landing, beers } = page;
+  const { landing, beers, mapHref, nearby } = page;
   const drink = "brandSlug" in landing ? landing : null;
   const londonBeerPage = drink
     ? (await loadDrinkBrandLandings()).some((row) => row.slug === drink.brandSlug)
@@ -99,7 +105,7 @@ export default async function CityPintPage(props: CityPintParams) {
         }
         title={cityLandingTitle(landing)}
         answer={<AreaPintAnswer landing={landing} />}
-        primary={<Link<string> prefetch={false} href={cityMapShareUrl(landing.citySlug)}>Open {landing.areaName} on the map</Link>}
+        primary={<Link<string> prefetch={false} href={mapHref}>Open {landing.areaName} on the map</Link>}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="city-price-heading">
           <div className="drinkBrandDirectory__sectionHead">
@@ -121,6 +127,19 @@ export default async function CityPintPage(props: CityPintParams) {
                   <Link<string> prefetch={false} href={cityDrinkLandingRoute(beer)}>
                     Cheapest {beer.brandLabel} in {beer.areaName}
                   </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+
+        {nearby.length > 0 ? (
+          <nav className="drinkBrandDirectory__areas" aria-labelledby="town-nearby-heading">
+            <h2 id="town-nearby-heading">Nearby</h2>
+            <ul>
+              {nearby.map(({ href, name }) => (
+                <li key={href}>
+                  <Link<string> prefetch={false} href={href}>Cheapest pints in {name}</Link>
                 </li>
               ))}
             </ul>

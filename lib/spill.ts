@@ -85,7 +85,7 @@ export const SPILL_LOG_ACTION_BUSY_LABEL = "Logging…";
 /** Signed-out line above the price step: the door stays open, the gate is the
  *  sign-in link where submit would be. Names the account rule plainly. */
 export const SPILL_SIGNED_OUT_DOOR_LINE =
-  "Set the price now. Sign in to post it under your name.";
+  "Set the price now. Sign in to post it.";
 
 /**
  * Whether the optional half starts open. A recovered draft that already

@@ -122,15 +122,18 @@ describe("build scripts", () => {
     tempDirs.push(root);
     const steps = [
       "prepare:maplibre-worker",
+      "build:uk-price-index",
       "build:places-enrichment",
       "build:slim",
       "build:nonbeer-listed-index",
       "build:city-slim",
       "build:map-search",
       "build:beer-prices",
+      "build:reviewed-listings",
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
+      "build:uk-town-pints",
       "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");
@@ -154,7 +157,7 @@ describe("build scripts", () => {
     if (result.error) throw result.error;
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n")).toEqual(
-      [...steps, "next build"],
+      [...steps, "build:uk-price-index", "--check", "next build"],
     );
   });
 
@@ -259,7 +262,7 @@ describe("build scripts", () => {
 
   it("regenerates the UK overview and place search index with the UK base layer", () => {
     expect(packageJson.scripts?.["build:uk-base"]).toBe(
-      "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_pub_search_index.mjs",
+      "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_pub_search_index.mjs",
     );
   });
 

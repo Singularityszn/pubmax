@@ -43,7 +43,11 @@ export default function NoiseNote({ venueId, venueName }: { venueId: string; ven
 
   const showing = note !== null;
   useEffect(() => {
-    if (showing) arrival.current?.scrollIntoView({ block: "center" });
+    if (!showing) return;
+    // The note arrives by link, so the closed group around it opens first.
+    const group = arrival.current?.closest("details");
+    if (group) group.open = true;
+    arrival.current?.scrollIntoView({ block: "center" });
   }, [showing]);
 
   async function share(noise: Noise, reported: number) {

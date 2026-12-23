@@ -251,7 +251,7 @@ for (const pub of [
   });
 }
 
-test("a fresh national overview loads counts without pub shards and gives the phone list zoom guidance", async ({
+test("a fresh national overview loads the overview without pub shards and lists priced areas on the phone", async ({
   page,
 }) => {
   const requests = ukBaseRequests(page);
@@ -272,12 +272,12 @@ test("a fresh national overview loads counts without pub shards and gives the ph
   const layers = await openMobileMapLayers(page);
   await layers.getByRole("button", { name: "List view of venues on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
-  await expect(list.getByRole("status").filter({ hasText: "Zoom in to list pubs" })).toBeVisible();
-  await expect(list).toContainText("Zoom in on the map to load pubs in this view.");
+  await expect(list.getByRole("status").filter({ hasText: /areas in view/ })).toBeVisible();
+  await expect(list.getByRole("list", { name: "Areas with listed pints" }).getByRole("button").first()).toContainText(/from £\d+\.\d{2}/);
   await list.getByRole("button", { name: "Close and return to the UK map", exact: true }).click();
   await expect(list).toHaveCount(0);
 
-  // Count bubbles and the search gazetteer are available below the zoom gate.
+  // The bubbles and the search gazetteer are available below the zoom gate.
   // The pub manifest and cell shards must stay unfetched.
   expect(requests.filter((url) => url.endsWith("places.json"))).toHaveLength(1);
   expect(requests.filter((url) => url.endsWith("overview.json"))).toHaveLength(1);
