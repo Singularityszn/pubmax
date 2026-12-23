@@ -87,7 +87,7 @@ function setupScratch(): string {
     "borough_embedded_pint_prices.csv",
     "pub_page_pint_prices.csv",
     "summary.json",
-    "pint_price_rereads.json",
+    "pint_price_rereads.jsonl",
     "postcode_coordinate_exceptions.json",
     "postcode_coordinate_quarantine.json",
     // The priced-index exclusion guard (#1463): a hand-curated, name+address

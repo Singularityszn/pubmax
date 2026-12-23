@@ -18,7 +18,7 @@
 // day the dataset was last collected and never the day of a row nobody read.
 //
 // ONE SCRIPT WRITES THE CSV. This lane records what it read in
-// data/pint_price_rereads.json, and scripts/build_app_dataset.py builds the CSV
+// data/pint_price_rereads.jsonl, and scripts/build_app_dataset.py builds the CSV
 // from the extracts and that file, so a rebuild keeps the latest read.
 //
 // The registry stamp stays owned by scripts/export_app_dataset_json.py
@@ -77,7 +77,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DATASET_JSON = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const DATASET_CSV = path.join(ROOT, "data", "pint_prices_app_dataset.csv");
-const PRICE_REREADS = path.join(ROOT, "data", "pint_price_rereads.json");
+const BUILD_REPORT = path.join(ROOT, "data", "postcode_coordinate_build_report.json");
+const SUMMARY = path.join(ROOT, "data", "summary.json");
+const PRICE_REREADS = path.join(ROOT, "data", "pint_price_rereads.jsonl");
 
 /** The sourceRegistry row this lane needs before it may send one request. */
 export const PINT_PRICES_SOURCE_ID = "pint-prices-com";
@@ -467,41 +469,44 @@ function splitCsvRecords(text) {
 }
 
 /**
- * The listing, drink and extract price a re-read belongs to. The builder
- * computes the same value (`reread_evidence`) and refuses a row that differs.
- */
-function rereadEvidence(row) {
-  const pence = Math.round(Number(row.price_gbp) * 100);
-  return createHash("sha256").update(`${row.pub_url}|${row.pint_name}|${pence}`).digest("hex").slice(0, 12);
-}
-
-/**
- * The re-read file after this run. A CSV row the source still states takes
- * `readAt`. A row already in the file keeps its evidence, because the CSV may
- * hold a moved price and the evidence names the extract's.
+ * The re-reads after this run. Each names the listing, drink and extract price
+ * it belongs to, and holds a `price` only when the source has moved from it. A
+ * CSV row with no re-read yet still holds its extract price.
  */
 export function mergeRereads(previous, csvRows, observations, readAt) {
-  const held = new Map(
-    previous.reads.flatMap((read) =>
-      Object.entries(read.rows).map(([id, evidence]) => [id, { readAt: read.readAt, evidence }]),
-    ),
-  );
-  const movedPrices = { ...previous.movedPrices };
+  const keyOf = (pubUrl, pint, price) => JSON.stringify([pubUrl, pint, Number(price)]);
+  const held = new Set(previous.map((read) => keyOf(read.pubUrl, read.pint, read.price ?? read.extractPrice)));
+  const unread = new Map();
   for (const row of csvRows) {
-    const fresh = freshPriceFor(observations, row);
-    if (fresh === null) continue;
-    const id = row.app_price_id;
-    held.set(id, { readAt, evidence: held.get(id)?.evidence ?? rereadEvidence(row) });
-    if (Math.abs(fresh - Number(row.price_gbp)) >= 0.005) movedPrices[id] = Math.round(fresh * 100) / 100;
+    const key = keyOf(row.pub_url, row.pint_name, row.price_gbp);
+    if (!held.has(key)) unread.set(key, { pubUrl: row.pub_url, pint: row.pint_name, extractPrice: Number(row.price_gbp) });
   }
-  const byReadAt = Map.groupBy([...held].sort(([a], [b]) => a.localeCompare(b)), ([, entry]) => entry.readAt);
-  return {
-    reads: [...byReadAt].sort(([a], [b]) => a.localeCompare(b)).map(([at, entries]) => ({
-      readAt: at,
-      rows: Object.fromEntries(entries.map(([id, entry]) => [id, entry.evidence])),
-    })),
-    movedPrices,
-  };
+  return [...previous, ...unread.values()]
+    .flatMap((read) => {
+      const { price: moved, ...entry } = read;
+      const fresh = freshPriceFor(observations, {
+        pub_url: read.pubUrl,
+        pint_name: read.pint,
+        price_gbp: moved ?? read.extractPrice,
+      });
+      if (fresh === null) return read.readAt ? [read] : [];
+      const price = Math.round(fresh * 100) / 100;
+      return [{ ...entry, readAt, ...(price === read.extractPrice ? {} : { price }) }];
+    })
+    .sort((a, b) => compare(a.pubUrl, b.pubUrl) || compare(a.pint, b.pint) || a.extractPrice - b.extractPrice);
+}
+
+const compare = (a, b) => (a < b ? -1 : Number(a > b));
+
+/** Write the re-reads and build the CSV from them, or change nothing. */
+async function buildCsvFrom(rereads) {
+  const written = [PRICE_REREADS, DATASET_CSV, BUILD_REPORT, SUMMARY];
+  const before = await Promise.all(written.map((file) => readFile(file)));
+  await writeFile(PRICE_REREADS, rereads.map((read) => `${JSON.stringify(read)}\n`).join(""), "utf8");
+  const build = spawnSync("python3", ["scripts/build_app_dataset.py"], { cwd: ROOT, stdio: "inherit" });
+  if (build.status === 0) return;
+  await Promise.all(written.map((file, index) => writeFile(file, before[index])));
+  throw new Error("scripts/build_app_dataset.py did not build the CSV from this read, so nothing was changed");
 }
 
 /** The CSV's rows, with each cell under its column name. */
@@ -595,6 +600,14 @@ async function main() {
     return;
   }
 
+  // Each CSV row is read by its OWN listing and pint, never by the bundle's app
+  // price id: the two files number their rows independently. The bundle is
+  // written last, so a failed build leaves both files as they were.
+  const csvRows = csvRowsOf(await readFile(DATASET_CSV, "utf8")).filter((row) => row.price_gbp !== "");
+  const previous = (await readFile(PRICE_REREADS, "utf8")).split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const rereads = mergeRereads(previous, csvRows, observations, collectedAt);
+  await buildCsvFrom(rereads);
+
   for (const row of rows) {
     const fresh = observed.get(String(row.app_price_id));
     if (fresh === undefined) continue;
@@ -604,17 +617,9 @@ async function main() {
   }
   await writeFile(DATASET_JSON, JSON.stringify([...rows, ...added]), "utf8");
 
-  // Each CSV row is read by its OWN listing and pint, never by the bundle's app
-  // price id: the two files number their rows independently.
-  const csvRows = csvRowsOf(await readFile(DATASET_CSV, "utf8")).filter((row) => row.price_gbp !== "");
-  const rereads = mergeRereads(JSON.parse(await readFile(PRICE_REREADS, "utf8")), csvRows, observations, collectedAt);
-  await writeFile(PRICE_REREADS, `${JSON.stringify(rereads)}\n`, "utf8");
-  const build = spawnSync("python3", ["scripts/build_app_dataset.py"], { cwd: ROOT, stdio: "inherit" });
-  if (build.status !== 0) throw new Error("scripts/build_app_dataset.py did not build the CSV from this read");
-
   console.log(`Dated ${observed.size} re-observed row(s) in ${DATASET_JSON}, ${changed} with a moved price`);
-  const csvRead = Object.keys(rereads.reads.find((read) => read.readAt === collectedAt)?.rows ?? {}).length;
-  console.log(`Dated ${csvRead} re-observed record(s) in ${PRICE_REREADS} and rebuilt ${DATASET_CSV}`);
+  const csvRead = rereads.filter((read) => read.readAt === collectedAt).length;
+  console.log(`Recorded ${csvRead} read(s) in ${PRICE_REREADS} and rebuilt ${DATASET_CSV}`);
   console.log(
     "Now stamp the collection date (the registry is the single source of truth):\n" +
       `  python3 scripts/export_app_dataset_json.py --collected-at ${collectedAt} --stamp-only`,

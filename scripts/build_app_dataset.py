@@ -33,10 +33,10 @@ DECISION_INPUT_FILES = [
     DATA / "postcode_coordinate_corrections.json",
     DATA / "postcode_coordinate_quarantine.json",
     DATA / "postcode_coordinate_exceptions.json",
-    DATA / "pint_price_rereads.json",
+    DATA / "pint_price_rereads.jsonl",
 ]
 DECISION_REPORT = DATA / "postcode_coordinate_build_report.json"
-PRICE_REREADS_FILE = DATA / "pint_price_rereads.json"
+PRICE_REREADS_FILE = DATA / "pint_price_rereads.jsonl"
 PRICED_INDEX_EXCLUSIONS_FILE = DATA / "priced_index_excluded_venues.json"
 EXPECTED_COLUMNS = [
     "borough",
@@ -515,31 +515,28 @@ def drop_priced_index_exclusions(
     ]
 
 
-def reread_evidence(row: dict[str, object]) -> str:
-    """The listing, drink and extract price a re-read belongs to. The refresh
-    script writes the same value (`rereadEvidence`)."""
-    pence = round(float(row["price_gbp"]) * 100)
-    text = f"{row['pub_url']}|{row['pint_name']}|{pence}"
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
-
-
 def apply_price_rereads(app: list[dict[str, object]]) -> None:
     """Apply what scripts/refresh_pint_price_observations.mjs read after the
-    extracts: the day each row was last read, and each price that has moved."""
-    rereads = json.loads(PRICE_REREADS_FILE.read_text(encoding="utf-8"))
-    rows_by_id = {str(row["app_price_id"]): row for row in app}
-    for read in rereads["reads"]:
-        for app_price_id, evidence in read["rows"].items():
-            row = rows_by_id.get(app_price_id)
-            if row is None or reread_evidence(row) != evidence:
-                raise RuntimeError(
-                    f"{PRICE_REREADS_FILE}: {app_price_id} is no longer the "
-                    f"listing, drink and price that was read on {read['readAt']}"
-                )
+    extracts. A read belongs to the listing, drink and extract price it names,
+    never to a row number, so its day and its moved price cannot reach a row
+    nobody read."""
+    rows_by_read: dict[tuple[object, ...], list[dict[str, object]]] = defaultdict(list)
+    for row in app:
+        rows_by_read[(row["pub_url"], row["pint_name"], row["price_gbp"])].append(row)
+    for line in PRICE_REREADS_FILE.read_text(encoding="utf-8").splitlines():
+        read = json.loads(line)
+        rows = rows_by_read.get((read["pubUrl"], read["pint"], read["extractPrice"]))
+        if not rows:
+            raise RuntimeError(
+                f"{PRICE_REREADS_FILE}: the extracts no longer hold {read['pint']} "
+                f"at £{read['extractPrice']:.2f} for {read['pubUrl']}, which was read "
+                f"on {read['readAt']}. Delete that line, then build again."
+            )
+        for row in rows:
             row["scraped_at_values"] = read["readAt"]
-    for app_price_id, price in rereads["movedPrices"].items():
-        rows_by_id[app_price_id]["price_gbp"] = float(price)
-        rows_by_id[app_price_id]["price_text"] = f"£{price:.2f}"
+            if "price" in read:
+                row["price_gbp"] = float(read["price"])
+                row["price_text"] = f"£{read['price']:.2f}"
 
 
 def apply_postcode_coordinate_decisions(

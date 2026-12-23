@@ -21,8 +21,8 @@
     "data/postcode_coordinate_exceptions.json": {
       "sha256": "d1a496eaef7e17ee859ac444c8a0d8a43a063012e388c1984e60871b9243a74f"
     },
-    "data/pint_price_rereads.json": {
-      "sha256": "8bc2aec291e6974cf66f43ab84f2d70218f2d5186c324ea326a11832a25952f4"
+    "data/pint_price_rereads.jsonl": {
+      "sha256": "be4f2892803538000938ca66bb8fd3699e75c7baad3faf24ecb8127160bb5160"
     }
   },
   "checkedRows": 2193,

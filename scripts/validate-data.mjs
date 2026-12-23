@@ -109,7 +109,7 @@ const POSTCODE_COORDINATE_DECISION_INPUTS = [
   "data/postcode_coordinate_corrections.json",
   "data/postcode_coordinate_quarantine.json",
   "data/postcode_coordinate_exceptions.json",
-  "data/pint_price_rereads.json",
+  "data/pint_price_rereads.jsonl",
 ];
 const DRINK_PRICE_UPDATES_DIR = join(DATA_DIR, "drink_price_updates");
 const PRICE_ESTIMATE_BASELINES_PATH = join(DATA_DIR, "price_estimates", "baselines.json");

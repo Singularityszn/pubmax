@@ -221,7 +221,7 @@ function buildBaseScratch(): string {
     "borough_embedded_pint_prices.csv",
     "pub_page_pint_prices.csv",
     "pint_prices_app_dataset.csv",
-    "pint_price_rereads.json",
+    "pint_price_rereads.jsonl",
     "postcode_coordinate_exceptions.json",
     "postcode_coordinate_quarantine.json",
     "postcode_coordinate_corrections.json",
