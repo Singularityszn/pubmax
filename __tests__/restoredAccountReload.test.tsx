@@ -26,7 +26,7 @@ afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
   reload.mockReset();
-  document.documentElement.style.visibility = "";
+  document.documentElement.style.display = "";
 });
 
 describe("a page the back button brings back whole", () => {
@@ -41,7 +41,7 @@ describe("a page the back button brings back whole", () => {
     transition("pageshow");
 
     expect(reload).toHaveBeenCalledOnce();
-    expect(document.documentElement.style.visibility).toBe("hidden");
+    expect(document.documentElement.style.display).toBe("none");
   });
 
   it("stays as it was for the same account", () => {
@@ -50,6 +50,6 @@ describe("a page the back button brings back whole", () => {
     transition("pageshow");
 
     expect(reload).not.toHaveBeenCalled();
-    expect(document.documentElement.style.visibility).toBe("");
+    expect(document.documentElement.style.display).toBe("");
   });
 });

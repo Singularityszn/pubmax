@@ -16,7 +16,8 @@ export default function RestoredAccountReload(): null {
     const onHide = () => { leftAs = storedBrowserSessionUser(safeLocalStorage()); };
     const onShow = (event: PageTransitionEvent) => {
       if (!event.persisted || storedBrowserSessionUser(safeLocalStorage()) === leftAs) return;
-      document.documentElement.style.visibility = "hidden";
+      // Not `visibility`: a child that sets its own stays on screen.
+      document.documentElement.style.display = "none";
       window.location.reload();
     };
     window.addEventListener("pagehide", onHide);
