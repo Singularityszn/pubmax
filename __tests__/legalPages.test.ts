@@ -249,7 +249,8 @@ describe("legal content pages", () => {
 
   it("discloses account-held Plan public invite RSVPs and reactions", () => {
     expect(privacyText).toMatch(/Plan can also publish a separate public invite link/i);
-    expect(privacyText).toMatch(/you sign in and choose a handle/i);
+    expect(privacyText).toMatch(/reply with a first name\. We store the name you type/i);
+    expect(privacyText).toMatch(/salted hash of a random id kept in a cookie/i);
     expect(privacyText).toMatch(/salted hash of your account id/i);
     expect(privacyText).not.toMatch(/salted hash of a browser device id/i);
     expect(privacyText).toMatch(/Plan host can remove an RSVP/i);
