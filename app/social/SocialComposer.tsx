@@ -791,6 +791,7 @@ export default function SocialComposer({
     setFeedback("error" in media ? media.error : null);
     if ("error" in media) {
       setBusy(false);
+      setOpen(true);
       return;
     }
     stagedVideoRef.current = media.video;
@@ -874,6 +875,7 @@ export default function SocialComposer({
             : "Couldn't save that post.")
       );
       setFeedbackIsStatus(false);
+      setOpen(true);
     } finally {
       setBusy(false);
     }
