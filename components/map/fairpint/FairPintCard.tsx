@@ -61,7 +61,8 @@ export default function FairPintCard({
   const count = counts(pence),
     draw = drawCounts(pence);
   const figure = formatPence(pence);
-  const geography = located ? "within 800 m" : "in this map area";
+  // Short on purpose: a longer line outgrows the list title as the largest paint, on the loads where it is painted with its answer already in.
+  const geography = located ? "within 800 m" : "here";
   const describeCount = (current: FairPintCounts, amount: string) =>
     offline
       ? "You're offline."
