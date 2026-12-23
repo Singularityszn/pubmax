@@ -40,6 +40,17 @@ test("mobile /map stays within the eager-JS budget and boots", async ({ page }) 
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
 
+  // Once the map has drawn, the dock fetches the whole Vibes page while the
+  // phone is idle (lib/mapWarmup.ts). That is the next page, not this one, and
+  // the route ceilings leave it out too (e2e/helpers/perfMeasurement.ts).
+  // Whether it starts before the network goes quiet depends on the machine, so
+  // it is held back here and the map is weighed alone.
+  // Blocked in the browser: page.route() turns the HTTP cache off, and a file
+  // read twice would then be weighed twice.
+  const session = await page.context().newCDPSession(page);
+  await session.send("Network.enable");
+  await session.send("Network.setBlockedURLs", { urls: ["*/tonight?*"] });
+
   await page.goto("/map");
 
   // Boot proxy: mobile map chrome visible + loading skeleton retired.
