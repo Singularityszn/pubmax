@@ -28,6 +28,7 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
           <Link prefetch={false} href="/stations">All stations</Link>
           <Link prefetch={false} href="/pubs">All pubs</Link>
           <Link prefetch={false} href="/pubs/venue-test#ledger"><span>Pub prices</span></Link>
+          <Link prefetch={false} href="/plan?build=1" data-guide-plan><span>Plan a night here</span></Link>
         </div>
         <div className="guidesNights">
           <Link prefetch={false} href="/pubs/venue-test">View pub</Link>
@@ -53,7 +54,7 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
     host.addEventListener("click", (event) => event.preventDefault());
     for (const link of host.querySelectorAll("a")) (link.querySelector("span") ?? link).click();
     expect(vi.mocked(trackEvent).mock.calls).toEqual([
-      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["guide_pub_clicked"],
+      ["plan_sign_in_shown"], ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_plan_clicked"], ["guide_pub_clicked"],
       ["guide_pub_clicked"], ["guide_pub_clicked"], ["pub_price_list_clicked"],
       ["pub_price_list_clicked"], ["pub_menu_clicked"], ["pub_map_clicked"],
       ["pub_directions_clicked"], ["pub_plan_clicked"],
