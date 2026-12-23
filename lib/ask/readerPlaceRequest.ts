@@ -15,7 +15,7 @@ export function mayNeedReaderPoint(query: string, priorAsks: readonly string[]):
  * when it does not, or when the browser gives none: the server then says so.
  */
 export async function readerPointForAsk(query: string, priorAsks: readonly string[]): Promise<LatLngPoint | null> {
-  if (typeof navigator === "undefined" || !navigator.geolocation) return null;
+  if (!mayNeedReaderPoint(query, priorAsks) || typeof navigator === "undefined" || !navigator.geolocation) return null;
   const [{ needsReaderPlace }, { refineRoutedAskQuery }] = await Promise.all([
     import("@/lib/ask/readerPlace"), import("@/lib/ask/router"),
   ]);

@@ -60,9 +60,6 @@ export type AskToolContext = {
    * requests redirected to cheapest_pint_near. A model cannot supply this set.
    */
   excludeVenueIds?: ReadonlySet<string>;
-  /**
-   * Set when the ask is about where the reader is (lib/ask/readerPlace.ts). A
-   * null point means they shared none, so a tool says so and never guesses.
-   */
-  readerPlace?: { point: LatLngPoint | null };
+  /** Set only when the ask is about where the reader is (lib/ask/readerPlace.ts). */
+  nearReader?: LatLngPoint;
 };

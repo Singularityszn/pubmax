@@ -5,6 +5,7 @@ import Link from "next/link";
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 import SignInStorageNote from "@/components/legal/SignInStorageNote";
+import { NearAskNotice } from "./NearAskNotice";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
@@ -419,15 +420,7 @@ export default function PrivacyPage() {
             station and relevant transport disruption. The last-train route passes the
             rounded point to Transport for London&rsquo;s public StopPoint API.
           </li>
-          <li>
-            <strong>Asking for pubs near you:</strong>{" "}when you ask the map or
-            Pub Pal for something near you, your browser asks for your location.
-            It rounds your point to three decimal places, roughly 70 to
-            110 metres in London, before sending it with that question to our
-            {" "}<code>/api/ask</code> or <code>/api/pub-pal/chat</code> route. We
-            answer from our own records, use the point for that answer only and
-            do not keep it. No AI model gets it.
-          </li>
+          <NearAskNotice />
           <li>
             <strong>In the sun:</strong>{" "}to read the weather, the map finds the
             public night area nearest to the middle of your map. It sends the centre

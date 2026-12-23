@@ -2,7 +2,7 @@
 
 import { isVenueHoursQuestion, recordedDrinkComparison, refineRoutedAskQuery, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import { routeAsk } from "@/lib/ask/routerJudged";
-import { needsReaderPlace } from "@/lib/ask/readerPlace";
+import { READER_PLACE_UNKNOWN, needsReaderPlace } from "@/lib/ask/readerPlace";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -208,7 +208,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
     ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
-    ...(readerAsk ? { readerPlace: { point: input.near ?? null } } : {}),
+    ...(readerAsk && input.near ? { nearReader: input.near } : {}),
   };
 
   const recordedDrinks = recordedDrinkComparison(query);
@@ -237,6 +237,10 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
       status: merged.degraded ? "degraded" : "ready",
       toolsUsed: merged.toolsUsed,
     };
+  }
+
+  if (readerAsk && !input.near) {
+    return { answer: READER_PLACE_UNKNOWN, cards: [], proposals: [], sources: [], status: "ready", toolsUsed: [] };
   }
 
   const lateFood = unsupported ? null : answerLateFoodQuestion(ctx, input.turns);

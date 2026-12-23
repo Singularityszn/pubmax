@@ -30,7 +30,6 @@ import {
   type CheapestNearAnchor,
   type FindDeskEmptyReason,
 } from "@/lib/ask/conciergeTools";
-import { READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { loadDeskVenues } from "@/lib/ask/deskVenues.server";
 import { toolFindLondonDesk } from "@/lib/ask/londonDeskSearch.server";
 import { formatGbp } from "@/lib/formatGbp";
@@ -177,14 +176,6 @@ export async function toolCheapestPintNear(
     };
   }
 
-  const readerPlace = ctx.readerPlace;
-  if (readerPlace && !readerPlace.point) {
-    return {
-      ok: false, tool: "cheapest_pint_near", data: null, provenance: [], cards: [], proposals: [],
-      answerHint: READER_PLACE_UNKNOWN,
-    };
-  }
-
   const venueId = str(args.venueId);
   // "near me" is not a place. A word that only names the reader's own position
   // is refused here, because this tool answers from a pub or an area alone.
@@ -211,7 +202,7 @@ export async function toolCheapestPintNear(
     (areaFromVenueName ? null : matchVenue(venues, venueNameArg));
 
   let anchor: CheapestNearAnchor | null = null;
-  if (readerPlace) {
+  if (ctx.nearReader) {
     anchor = { kind: "reader" };
     anchorVenue = null;
   } else if (anchorVenue) {
@@ -258,8 +249,8 @@ export async function toolCheapestPintNear(
   const points = toPricedPoints(args.foodOnly === true ? candidates.filter((venue) => venue.amenities.food) : candidates);
   let rows: NearMeCard[];
   let scope: "walkable" | "widened" | "none";
-  if (readerPlace?.point) {
-    const answer = rankNearMe(readerPlace.point.lat, readerPlace.point.lng, points, { maxAnswers: limit });
+  if (ctx.nearReader) {
+    const answer = rankNearMe(ctx.nearReader.lat, ctx.nearReader.lng, points, { maxAnswers: limit });
     rows = answer.cards.slice(0, limit);
     scope = answer.scope;
   } else if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {

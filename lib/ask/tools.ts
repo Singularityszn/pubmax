@@ -4,7 +4,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
-import { READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
+import { askIntent, nearestPicksLine, withinPlace } from "@/lib/ask/nearestPicks";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
@@ -21,7 +21,6 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import { walkableDraftAround, walkableDraftRoute } from "@/lib/palPlanDraft";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
-import { parseConciergeIntent } from "@/lib/concierge/intent";
 import {
   QUIET_NOT_CHECKED,
   rankConciergeVenues,
@@ -162,49 +161,16 @@ function requirementNote(
   return [...proofs.slice(0, 2), ...unchecked, row.nearAreaNote].filter(Boolean).join(" · ");
 }
 
-const PLACE_RADIUS_KM = 1.5;
-
-/** "near me" reads as an area called "me", so a reader's ask keeps no area. */
-async function askIntent(query: string, ctx: AskToolContext): ReturnType<typeof parseConciergeIntent> {
-  const parsed = await parseConciergeIntent(query, { skipModel: true });
-  return ctx.readerPlace ? { ...parsed, intent: { ...parsed.intent, area: undefined } } : parsed;
-}
-
-/** The ask is about where the reader is, and they shared no position. */
-function readerPlaceUnknown(tool: AskToolName): AskToolResult {
-  return { ok: false, tool, data: null, provenance: [], cards: [], proposals: [], answerHint: READER_PLACE_UNKNOWN };
-}
-
-function withinPlace(place: { lat: number; lng: number }, venue: ConciergeVenue): boolean {
-  return haversineKm([place.lng, place.lat], [venue.lng, venue.lat]) <= PLACE_RADIUS_KM;
-}
-
-/** What stands out among pubs ranked by distance, from the records alone. */
-function nearestPicksLine(venues: readonly ConciergeVenue[], from: string): string {
-  const [closest] = venues;
-  if (!closest || venues.length < 2) return "";
-  const priced = venues.flatMap((venue) => {
-    const price = comparablePint(venue);
-    return price === null ? [] : [{ venue, price }];
-  });
-  const lead = `${closest.name} is closest${from}`;
-  if (priced.length < 2) return `${lead}.`;
-  const cheapest = priced.reduce((best, row) => (row.price < best.price ? row : best));
-  return cheapest.venue.id === closest.id
-    ? `${lead} and the cheapest of these at ${formatGbp(cheapest.price)}.`
-    : `${lead}. ${cheapest.venue.name} is the cheapest of these at ${formatGbp(cheapest.price)}.`;
-}
-
 async function toolSearchVenues(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
-  if (ctx.readerPlace && !ctx.readerPlace.point) return readerPlaceUnknown("search_venues");
+  const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   const limitRaw = requestedVenueCount(query) ?? (typeof args.limit === "number" ? args.limit : 4);
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
-    const parsed = await askIntent(query, ctx);
+    const parsed = await askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
@@ -215,11 +181,10 @@ async function toolSearchVenues(
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
-    const reader = ctx.readerPlace?.point ?? null;
     // A model often rewrites the ask and drops the place, so the person's own words are read too.
     const place = reader ? { ...reader, name: "you", station: false }
       : ctx.cityId === "london" ? palPlaceInQuery(query) ?? (parsed.intent.area ? null : palPlaceInQuery(ctx.query)) : null;
-    const scopedVenues = place ? venues.filter((venue) => !venue.promoted && withinPlace(place, venue)) : venues;
+    const scopedVenues = place ? venues.filter((venue) => !venue.promoted && !isNonPublicVenue(venue) && withinPlace(place, venue)) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
       const price = comparablePint(venue);
       return price !== null && (ceiling === undefined || price <= ceiling);
@@ -863,11 +828,10 @@ async function toolProposePlan(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
-  if (ctx.readerPlace && !ctx.readerPlace.point) return readerPlaceUnknown("propose_plan");
-  const reader = ctx.readerPlace?.point ?? null;
+  const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   try {
-    const parsed = await askIntent(query, ctx);
+    const parsed = await askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;

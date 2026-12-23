@@ -10,7 +10,7 @@ import {
   type PalCard,
 } from "@/lib/palChat";
 import { isAskToolName, isAskSourceKind, type AskMenuEvidence, type AskProposal, type AskTurn, type AskWorkSpot } from "@/lib/ask/types";
-import { mayNeedReaderPoint, readerPointForAsk } from "@/lib/ask/readerPlaceRequest";
+import { readerPointForAsk } from "@/lib/ask/readerPlaceRequest";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { answerFromBody } from "@/lib/conciergeAskClient";
 import {
@@ -211,7 +211,7 @@ export function createPalChatSession(options: SessionOptions = {}) {
         const { refineRoutedAskQuery } = await withinDeadline(import("@/lib/ask/router"));
         const priorUsers = recent.filter((turn) => turn.role === "user").map((turn) => turn.content);
         routedQuery = refineRoutedAskQuery(query, priorUsers.at(-1), priorUsers);
-        const near = mayNeedReaderPoint(query, priorUsers) ? await withinDeadline(readerPointForAsk(query, priorUsers)) : null;
+        const near = await withinDeadline(readerPointForAsk(query, priorUsers));
         if (cancelled() || controller.signal.aborted) return null;
         response = await withinDeadline(fetchImpl("/api/pub-pal/chat", {
           method: "POST",
