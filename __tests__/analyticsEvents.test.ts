@@ -738,9 +738,9 @@ describe("invite loop events", () => {
   });
 
   it("keeps only the closed Going/Maybe vocabulary for invite_rsvp_submitted, with isUpdate", () => {
-    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false })).toEqual({
+    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "guest" })).toEqual({
       name: "invite_rsvp_submitted",
-      props: { status: "going", isUpdate: false },
+      props: { status: "going", isUpdate: false, replyAs: "guest" },
     });
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "maybe", isUpdate: true })).toEqual({
       name: "invite_rsvp_submitted",
@@ -770,7 +770,7 @@ describe("invite loop events", () => {
       status: "going",
       isUpdate: false,
       displayName: "Jamie",
-      submitterHash: "abc123",
+      submitterHash: "abc123", replyAs: "Jamie",
       inviteToken: "one-use-token",
     });
     expect(ev).toEqual({ name: "invite_rsvp_submitted", props: { status: "going", isUpdate: false } });
@@ -780,7 +780,7 @@ describe("invite loop events", () => {
     expect(ANALYTICS_EVENTS.plan_invite_link_copied).toEqual([]);
     expect(ANALYTICS_EVENTS.plan_invite_link_rotated).toEqual([]);
     expect(ANALYTICS_EVENTS.invite_page_viewed).toEqual(["hasRsvps"]);
-    expect(ANALYTICS_EVENTS.invite_rsvp_submitted).toEqual(["status", "isUpdate"]);
+    expect(ANALYTICS_EVENTS.invite_rsvp_submitted).toEqual(["status", "isUpdate", "replyAs"]);
     expect(ANALYTICS_EVENTS.invite_reaction_toggled).toEqual(["reaction", "active"]);
     expect(ANALYTICS_EVENTS.invite_map_opened).toEqual([]);
   });

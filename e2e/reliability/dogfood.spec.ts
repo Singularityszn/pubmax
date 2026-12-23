@@ -134,7 +134,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       return state.inviteToken as string;
     });
 
-    await test.step("A signed-out visitor is asked to sign in before replying", async () => {
+    await test.step("A signed-out visitor is asked for a first name before replying", async () => {
       const anonymous = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 },
         extraHTTPHeaders: { ...transportHeaders, "x-real-ip": ownClientIp } });
       try {
@@ -143,7 +143,8 @@ test("a host and guest complete the dogfood night with real local persistence", 
         visitor.on("request", request => { if (request.method() === "POST" && request.url().includes("/rsvp")) writes.push(request.url()); });
         await visitor.goto(`/invite/${invite}`);
         await visitor.getByRole("button", { name: "Going", exact: true }).click();
-        await expect(visitor.getByRole("button", { name: "Sign in to RSVP", exact: true })).toBeVisible();
+        await visitor.getByRole("button", { name: "RSVP", exact: true }).click();
+        await expect(visitor.getByText("Add your first name.", { exact: true })).toBeVisible();
         expect(writes).toEqual([]);
         await contract(await visitor.request.post(`/api/invite/${invite}/rsvp`, { data: { status: "going" } }), 401,
           { error: expect.any(String), code: "UNAUTHENTICATED", retryable: false });

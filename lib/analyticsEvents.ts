@@ -271,7 +271,7 @@ export const ANALYTICS_EVENTS = {
   plan_invite_link_copied: [],
   plan_invite_link_rotated: [],
   invite_page_viewed: ["hasRsvps"],
-  invite_rsvp_submitted: ["status", "isUpdate"],
+  invite_rsvp_submitted: ["status", "isUpdate", "replyAs"],
   invite_reaction_toggled: ["reaction", "active"],
   invite_map_opened: [],
   // "Out tonight" beacon (You page toggle). No handle and no area ever ride in
@@ -941,9 +941,8 @@ function isAllowedPintIndexArrivalProp(
 }
 
 /**
- * Invite loop strictness. `status` and `reaction` each have their own closed
- * vocabulary and share no key name with another event, so the check is
- * scoped to the two invite events rather than to the keys.
+ * Invite loop strictness. `status`, `replyAs` and `reaction` each have a closed
+ * vocabulary, checked for the two invite events only.
  */
 function isAllowedInviteLoopProp(
   name: AnalyticsEventName,
@@ -953,6 +952,7 @@ function isAllowedInviteLoopProp(
   if (name === "invite_rsvp_submitted") {
     if (key === "status") return includesValue(RSVP_STATUSES, value);
     if (key === "isUpdate") return typeof value === "boolean";
+    if (key === "replyAs") return value === "guest" || value === "account";
   }
   if (name === "invite_reaction_toggled") {
     if (key === "reaction") return includesValue(REACTION_KEYS, value);

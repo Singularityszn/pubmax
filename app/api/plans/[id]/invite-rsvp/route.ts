@@ -16,6 +16,7 @@ import { verifyCallerAuth } from "@/lib/authServer";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { planSeatServesAccount } from "@/lib/planCrewIdentity";
 import { isPlanId } from "@/lib/plan";
+import { retireGuestReply } from "@/lib/planGuestReply.server";
 import { isRsvpStatus } from "@/lib/planInvite";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
@@ -101,7 +102,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   try {
-    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
+    const { summary: savedSummary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       planId,
       submitterHash,
       displayName,
@@ -109,8 +110,10 @@ export async function POST(request: Request, context: Context): Promise<Response
       { memberToken: memberToken!, identity },
       caller.account.userId,
     );
-    if (statusChanged) deferPlanRsvpNotice(planId, status);
-    const response = jsonNoStore({ summary, isUpdate, ...(membership ?? {}) }, { status: 200 });
+    const replaced = await retireGuestReply(request, planId);
+    const summary = replaced ? await rsvpStore().summarize(planId) : savedSummary;
+    if (statusChanged && replaced !== status) deferPlanRsvpNotice(planId, status);
+    const response = jsonNoStore({ summary, isUpdate: isUpdate || replaced !== null, ...(membership ?? {}) }, { status: 200 });
     return membership
       ? attachPlanMemberSession(response, request, planId, membership.memberToken)
       : response;

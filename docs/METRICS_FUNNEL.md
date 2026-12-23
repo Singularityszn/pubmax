@@ -279,13 +279,14 @@ the host side, then view, RSVP, react and map-click on the guest side.
   RSVP summary the page already loads to render the card, so the funnel can
   split "guest lands on an empty invite" from "guest lands on one with a
   guest list already".
-- `invite_rsvp_submitted` — `{ status: "going" | "maybe", isUpdate: boolean
-  }`. Fires in `components/plan/PlanInviteRsvp.tsx` (`submitRsvp`) after
+- `invite_rsvp_submitted` — `{ status: "going" | "maybe", isUpdate: boolean,
+  replyAs: "guest" | "account" }`. Fires in `components/plan/PlanInviteRsvp.tsx` (`submitRsvp`) after
   `POST /api/invite/[token]/rsvp` confirms. `isUpdate` reports whether this
-  account already held an RSVP for the Plan (a Going/Maybe change) versus a
+  person already held an RSVP for the Plan (a Going/Maybe change) versus a
   brand-new guest — sourced server-side from the existence check the write
   already makes (`PlanInviteRsvpStore.upsert`'s widened
-  `{ summary, isUpdate }` return), not a second query.
+  `{ summary, isUpdate }` return), not a second query. `replyAs` says whether
+  the reply came with a first name or from an account. It never carries the name.
 - `invite_reaction_toggled` — `{ reaction, active: boolean }`. Fires in the
   same file (`toggleReaction`) after `POST /api/invite/[token]/reactions`
   confirms. `reaction` is the closed pub-reaction vocabulary
@@ -421,7 +422,7 @@ vocabularies:
 plan_invite_link_copied: [],
 plan_invite_link_rotated: [],
 invite_page_viewed: ["hasRsvps"],
-invite_rsvp_submitted: ["status", "isUpdate"],
+invite_rsvp_submitted: ["status", "isUpdate", "replyAs"],
 invite_reaction_toggled: ["reaction", "active"],
 invite_map_opened: [],
 ```

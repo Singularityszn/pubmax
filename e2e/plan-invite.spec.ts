@@ -64,7 +64,7 @@ const rsvpWrite = (response: Response) =>
   response.request().method() === "POST"
   && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname);
 
-test("a signed-out visitor sees the crawl and who's in, and replies once through sign-in", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
+test("a signed-out visitor sees the crawl and who's in, replies with a first name, and moves the reply to an account", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   const { token, venues, startTime, hostHandle } = await createInvite(browser, baseURL!, ownClientIp);
   let guestAccessToken: string | null = null;
   const posts: Array<{ path: string; body: unknown; guestAccount: boolean }> = [];
@@ -93,18 +93,25 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
   // which must never render as if it were a real figure.
   await expect(page.locator(".invite")).not.toContainText("No price");
 
-  // Who's in stays public. There is no name to type: the reply is the account's.
+  // Who's in stays public.
   await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
   await expect(page.locator(".inviteRsvp__guests")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("0");
-  await expect(page.getByLabel("Your name")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__as")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Going", exact: true }).click();
-  await page.getByRole("button", { name: "Sign in to RSVP", exact: true }).click();
+  await page.getByLabel("Your first name").fill("Priya");
+  const [named] = await Promise.all([
+    page.waitForResponse(rsvpWrite),
+    page.getByRole("button", { name: "RSVP", exact: true }).click(),
+  ]);
+  expect(named.status()).toBe(200);
+  expect(await named.json()).not.toHaveProperty("memberToken");
+  await expect(page.locator(".inviteRsvp__guestName")).toHaveText(["Priya"]);
+  await page.getByRole("button", { name: "Create an account", exact: true }).click();
   const back = `/invite/${token}?rsvp=going`;
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
-  expect(posts).toHaveLength(0);
+  expect(posts).toHaveLength(1);
 
   // Sign-in returns to the address it was handed. The tap is answered once.
   const guest = await signIn(page);
@@ -112,9 +119,11 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
   await page.goto(back);
   const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${guest.handle}` });
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
+  await expect(page.locator(".inviteRsvp__guest")).toHaveCount(1);
   await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
   expect(posts).toEqual([
+    { path: `/api/invite/${token}/rsvp`, guestAccount: false, body: { status: "going", name: "Priya" } },
     { path: `/api/invite/${token}/rsvp`, guestAccount: true, body: { status: "going" } },
   ]);
 
@@ -122,7 +131,7 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
   await page.goto(back);
   await expect(page.locator(".inviteRsvp__as")).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
-  expect(posts).toHaveLength(1);
+  expect(posts).toHaveLength(2);
 
   // A signed-in guest changes the reply in place, still as the account.
   await page.getByRole("button", { name: "Maybe", exact: true }).click();

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { PlanState } from "@/lib/plan";
 
 import InviteMapLink, { type InviteMapLinkProps } from "@/components/plan/InviteMapLink";
+import InviteReplyForm from "@/components/plan/InviteReplyForm";
 import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
@@ -39,10 +40,10 @@ import { REACTION_KEYS, REACTION_META, type ReactionKey, type ReactionSummary } 
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 // RSVP + reaction island on a Plan's public invite page. Anyone with the link
-// sees the crawl and who's in. A reply is sent as a signed-in account with a
-// handle, so a signed-out or handle-less tap goes through the account door and
-// comes back to finish (lib/planInviteRsvpReturn.ts). Failed fetches stay
-// inline and never take the static invite card down.
+// sees the crawl and who's in. A signed-out person replies with a first name. A
+// signed-in person replies under their handle. Signing in after a tap comes back
+// to finish the reply as the account (lib/planInviteRsvpReturn.ts). Failed
+// fetches stay inline and never take the static invite card down.
 
 const RSVP_SAVED_LINE = "RSVP saved.";
 
@@ -51,7 +52,7 @@ function isAccountDoor(account: PlanAccountGateState): boolean {
 }
 
 function inviteSubmitDisabled(account: PlanAccountGateState, status: RsvpStatus | null, submitting: boolean): boolean {
-  return submitting || account === "pending" || (!isAccountDoor(account) && !status);
+  return submitting || account === "pending" || (account !== "claim" && !status);
 }
 
 type InviteRsvpCapabilityResponse = {
@@ -113,6 +114,15 @@ function inviteRsvpRequestInit(
       }),
     },
   };
+}
+
+/** A first-name reply carries no bearer and no Plan seat. */
+function postGuestInviteRsvp(inviteToken: string, status: RsvpStatus, name: string): Promise<Response> {
+  return fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status, name }),
+  });
 }
 
 /** Send one reply and drop it when the captured account changes before the response is usable. */
@@ -254,6 +264,16 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
+function replyErrorLine(status: number, code: unknown, hostReply: boolean, isGuest: boolean): string {
+  if (isGuest && status === 400) return "Add your first name.";
+  if (status === 401) return "Sign in to RSVP.";
+  if (code === "HANDLE_REQUIRED") return "Choose a handle to RSVP.";
+  if (status === 429) return "That's a lot of RSVPs. Give it a moment.";
+  if (status === 404) return "This invite link isn't valid.";
+  if (status === 409) return hostReply ? "Host is already in this Plan." : "This guest list is full.";
+  return "Couldn't save that RSVP.";
+}
+
 function hapticForReply(chosen: RsvpStatus): void {
   if (chosen === "going") haptic("selection-kept");
 }
@@ -261,11 +281,11 @@ function hapticForReply(chosen: RsvpStatus): void {
 function stampForReply(
   chosen: RsvpStatus,
   summary: PlanInviteRsvpSummary,
-  handle: string | null,
+  displayName: string | null,
   previous: { id: string; revision: number } | null,
 ): { id: string; revision: number } | null {
   if (chosen !== "going") return null;
-  const guest = summary.guests.find((entry) => handle && entry.displayName === displayHandle(handle));
+  const guest = summary.guests.find((entry) => entry.displayName === displayName);
   return guest ? { id: guest.id, revision: (previous?.revision ?? 0) + 1 } : null;
 }
 
@@ -363,6 +383,8 @@ export default function PlanInviteRsvp({
   }, [token]);
   const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
   const { user, handle, account, accountReady } = useInviteAccount();
+  const isGuest = account === "sign-in";
+  const [guestName, setGuestName] = useState("");
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
@@ -394,6 +416,8 @@ export default function PlanInviteRsvp({
     () => null,
   );
   const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
+  const lastReply = committedStatus ?? rsvpRemembered;
+  const guestReplied = lastReply !== null && lastReply !== "declined";
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
 
   useEffect(() => {
@@ -473,7 +497,7 @@ export default function PlanInviteRsvp({
       setRsvpPlanRecovery(false);
 
       try {
-        const submitted = await submitInviteRsvpAtMembershipBoundary({
+        const submitted = isGuest ? { response: await postGuestInviteRsvp(token, chosen, guestName), capability: null } : await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
           status: chosen,
@@ -490,23 +514,8 @@ export default function PlanInviteRsvp({
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
-          setRsvpError(
-            recoverOnPlan
-              ? "Change your crew status on the plan."
-              : res.status === 401
-              ? "Sign in to RSVP."
-              : failure?.code === "HANDLE_REQUIRED"
-              ? "Choose a handle to RSVP."
-              : res.status === 429
-              ? "That's a lot of RSVPs. Give it a moment."
-              : res.status === 404
-                ? "This invite link isn't valid."
-                : res.status === 409 && (submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP")
-                  ? "Host is already in this Plan."
-                  : res.status === 409
-                  ? "This guest list is full."
-                  : "Couldn't save that RSVP.",
-          );
+          const hostReply = submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP";
+          setRsvpError(recoverOnPlan ? "Change your crew status on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
           return;
         }
         const data = (await res.json()) as {
@@ -519,19 +528,19 @@ export default function PlanInviteRsvp({
         };
         if (!action.same()) return;
         if (isPlanInviteRsvpSummary(data.summary)) {
-          if (!applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
+          if (!isGuest && !applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
             setRsvpError("Couldn't save that RSVP.");
             return;
           }
           hapticForReply(chosen);
           const summary = data.summary;
-          setStamp((previous) => stampForReply(chosen, summary, handle, previous));
+          setStamp((previous) => stampForReply(chosen, summary, isGuest ? guestName.trim() : handle && displayHandle(handle), previous));
           setRsvp(data.summary);
           setCommittedStatus(chosen);
           markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
           takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
           dropPendingReplyFromAddress();
-          if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
+          if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true, replyAs: isGuest ? "guest" : "account" });
           // The night, not the RSVP, is the unit: the server hands back a
           // receipt only for the seat that first takes the roster to the
           // crew-night threshold, the same rule the plan-page join follows.
@@ -553,7 +562,7 @@ export default function PlanInviteRsvp({
         setSubmittingRsvp(false);
       }
     },
-    [handle, memberToken, planId, readAccount, role, submittingRsvp, token],
+    [guestName, handle, isGuest, memberToken, planId, readAccount, role, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -574,36 +583,37 @@ export default function PlanInviteRsvp({
     void submitRsvpRef.current(replayTapped, replay);
   }, [accountReady, replayTapped]);
 
+  const openAccountDoor = useCallback(() => {
+    let back = `/invite/${encodeURIComponent(token)}`;
+    if (isRsvpStatus(status)) {
+      back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
+      const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+      if (!saved && !committedStatus && unsavedReply !== status) {
+        setUnsavedReply(status);
+        setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
+        return;
+      }
+    }
+    window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+  }, [account, committedStatus, status, token, unsavedReply]);
+
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       setMissingReplayNotice(false);
-      if (isAccountDoor(account)) {
-        let back = `/invite/${encodeURIComponent(token)}`;
-        if (isRsvpStatus(status)) {
-          back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
-          const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
-          if (!saved && unsavedReply !== status) {
-            setUnsavedReply(status);
-            setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
-            return;
-          }
-        }
-        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+      if (account === "claim") {
+        openAccountDoor();
         return;
       }
-      if (account !== "pending" && isRsvpStatus(status)) void submitRsvp(status);
+      if (account === "pending" || !isRsvpStatus(status)) return;
+      if (isGuest && !guestName.trim()) {
+        setRsvpError("Add your first name.");
+        return;
+      }
+      void submitRsvp(status);
     },
-    [account, setMissingReplayNotice, status, submitRsvp, token, unsavedReply],
+    [account, guestName, isGuest, openAccountDoor, setMissingReplayNotice, status, submitRsvp],
   );
-
-  const submitLabel = submittingRsvp
-    ? "Saving…"
-    : account === "sign-in"
-      ? "Sign in to RSVP"
-      : account === "claim"
-        ? "Choose a handle to RSVP"
-        : "RSVP";
 
   const toggleReaction = useCallback(
     async (reaction: ReactionKey) => {
@@ -673,47 +683,16 @@ export default function PlanInviteRsvp({
 
   return (
     <div className="inviteRsvp">
-      <form className="inviteRsvp__form" onSubmit={onSubmit}>
-        {accountReady && handle ? (
-          <p className="inviteRsvp__as">Replying as {displayHandle(handle)}</p>
-        ) : null}
-        <div className="inviteRsvp__statusRow">
-          <button
-            type="button"
-            className="inviteRsvp__statusButton"
-            disabled={statusChoiceDisabled}
-            aria-pressed={status === "going"}
-            onClick={() => setStatus("going")}
-          >
-            Going
-          </button>
-          <button
-            type="button"
-            className="inviteRsvp__statusButton"
-            disabled={statusChoiceDisabled}
-            aria-pressed={status === "maybe"}
-            onClick={() => setStatus("maybe")}
-          >
-            Maybe
-          </button>
-          <button
-            type="button"
-            className="inviteRsvp__statusButton"
-            disabled={statusChoiceDisabled}
-            aria-pressed={status === "declined"}
-            onClick={() => setStatus("declined")}
-          >
-            Can&apos;t go
-          </button>
-        </div>
-        <button
-          type="submit"
-          className="inviteRsvp__submit"
-          disabled={inviteSubmitDisabled(account, status, submittingRsvp)}
-        >
-          {submitLabel}
-        </button>
-      </form>
+      <InviteReplyForm
+        handle={accountReady ? handle : null}
+        guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor, replied: guestReplied } : null}
+        status={status}
+        onStatus={setStatus}
+        choiceDisabled={statusChoiceDisabled}
+        submitDisabled={inviteSubmitDisabled(account, status, submittingRsvp)}
+        submitLabel={submittingRsvp ? "Saving…" : account === "claim" ? "Choose a handle to RSVP" : "RSVP"}
+        onSubmit={onSubmit}
+      />
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
@@ -742,7 +721,7 @@ export default function PlanInviteRsvp({
       <InviteMapPrompt
         committedThisVisit={committedStatus !== null}
         rememberedFromDevice={rsvpRemembered !== null}
-        declined={(committedStatus ?? rsvpRemembered) === "declined"}
+        declined={lastReply === "declined"}
         venueIds={venueIds}
         drink={drink}
       />

@@ -388,6 +388,45 @@
   color: var(--state-selected-ink);
 }
 
+.inviteRsvp__name {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.inviteRsvp__name input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.inviteRsvp__door {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.inviteRsvp__doorLink {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .inviteRsvp__submit {
   align-self: flex-start;
   min-height: 44px;
