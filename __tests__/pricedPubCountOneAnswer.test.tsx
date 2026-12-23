@@ -19,6 +19,7 @@ const fixtures = vi.hoisted(() => ({
     status: "partial" as const,
   },
   calls: 0,
+  totals: { londonPubs: 1_789, ukDrinkPrices: 571_797, cities: 12 } as { londonPubs: number; ukDrinkPrices: number; cities: number } | null,
   snapshot: {
     schemaVersion: 1 as const, snapshotId: "controlled-empty", status: "empty" as const,
     generatedAt: "2026-10-01T00:00:00Z", observationWindow: null,
@@ -52,6 +53,10 @@ vi.mock("@/lib/pricedPubCount.server", () => ({
   },
 }));
 
+vi.mock("@/lib/homeCardFigures.server", () => ({
+  loadHomeCardFigures: async () => fixtures.totals,
+}));
+
 vi.mock("@/lib/pintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshotOrThrow: async () => fixtures.snapshot,
   loadPintIndexArchive: async () => [],
@@ -71,6 +76,7 @@ import { strangerSavingLine } from "@/lib/pintSavings";
 
 beforeEach(() => {
   fixtures.calls = 0;
+  fixtures.totals = { londonPubs: 1_789, ukDrinkPrices: 571_797, cities: 12 };
   fixtures.read.count = { listPubs: 2_034, pricedPubs: 960 };
   fixtures.read.coverage = { ...fixtures.read.coverage, total: 2_034, pricedPubs: 960,
     counts: { ...fixtures.read.coverage.counts, beer: 960 } };
@@ -84,17 +90,23 @@ describe("one priced-pub count", () => {
   it.each([
     { listPubs: 2_034, pricedPubs: 960, sentence: "960 of the 2,034 pubs in our London pub list have a pint price on record." },
     { listPubs: 10, pricedPubs: 3, sentence: "3 of the 10 pubs in our London pub list have a pint price on record." },
-  ])("prints the specified count on both pages for $pricedPubs priced pubs", async ({ listPubs, pricedPubs, sentence }) => {
+  ])("prints the specified count on the Pint Index for $pricedPubs priced pubs", async ({ listPubs, pricedPubs, sentence }) => {
     fixtures.read.count = { listPubs, pricedPubs };
     fixtures.read.coverage = { ...fixtures.read.coverage, total: listPubs, pricedPubs,
       counts: { ...fixtures.read.coverage.counts, beer: pricedPubs } };
     expect(pricedPubsSentence(fixtures.read.count)).toBe(sentence);
-    for (const page of [AboutPage, PintIndexPage]) {
-      const callsBefore = fixtures.calls;
-      const output = text(renderToStaticMarkup(await page({})));
-      expect(fixtures.calls).toBe(callsBefore + 1);
-      expect(output).toContain(sentence);
-    }
+    const output = text(renderToStaticMarkup(await PintIndexPage({})));
+    expect(fixtures.calls).toBe(1);
+    expect(output).toContain(sentence);
+  });
+
+  it("prints the landing page's totals on /about, and no total when a read failed", async () => {
+    const about = async () => text(renderToStaticMarkup(await AboutPage()));
+    expect(await about()).toContain("We list pint prices at 1,789 London pubs and 571,797 drink prices across the UK.");
+    fixtures.totals = null;
+    const unread = await about();
+    expect(unread).not.toContain("We list pint prices at");
+    expect(unread).toContain("historic pubs carry");
   });
 
   it("names the base of every average in the same words on the landing and /about", async () => {

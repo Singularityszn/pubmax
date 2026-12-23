@@ -23,12 +23,8 @@ const fixtures = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/aboutStats", () => ({ loadAboutStats: vi.fn(async () => fixtures.stats) }));
-vi.mock("@/lib/pricedPubCount.server", () => ({
-  loadPricedPubCount: async () => ({
-    count: { listPubs: 2_034, pricedPubs: 960 },
-    coverage: { total: 2_034, pricedPubs: 960, counts: {} },
-    status: "ready",
-  }),
+vi.mock("@/lib/homeCardFigures.server", () => ({
+  loadHomeCardFigures: async () => ({ londonPubs: 1_789, ukDrinkPrices: 571_797, cities: 12 }),
 }));
 vi.mock("@/lib/publicPintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshot: async () => null,

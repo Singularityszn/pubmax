@@ -3,24 +3,25 @@ import "server-only";
 import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
 import { readBuildPack } from "@/lib/buildPack.server";
 import { loadCityPintCandidatesOrNull } from "@/lib/cheapestHunt.server";
-import { loadPricedPubCount, type PricedPubCountRead } from "@/lib/pricedPubCount.server";
+import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures.server";
 import { tonightCheapPintRows, type TonightCheapPintCandidate } from "@/lib/tonightCheapPints";
 
 type AboutFigures = {
   /** Null when the price list could not be read. */
   stats: AboutStats | null;
-  pricedPubs: Pick<PricedPubCountRead, "count" | "status">;
+  /** The totals the landing page and the share card print. Null when a read failed. */
+  totals: HomeCardFigures | null;
 };
 
-type AboutPack = { stats: AboutStats; pricedPubs: AboutFigures["pricedPubs"]; londonPints: TonightCheapPintCandidate[] };
+type AboutPack = { stats: AboutStats; totals: HomeCardFigures; londonPints: TonightCheapPintCandidate[] };
 
 /** What the Discover build ships. An incomplete read fails the build rather than shipping a short count. */
 export async function buildAboutPack(): Promise<AboutPack> {
-  const [stats, { count, status }, candidates] = await Promise.all([
-    loadAboutStats(), loadPricedPubCount(), loadCityPintCandidatesOrNull("london"),
+  const [stats, totals, candidates] = await Promise.all([
+    loadAboutStats(), loadHomeCardFigures(), loadCityPintCandidatesOrNull("london"),
   ]);
-  if (status !== "ready" || !candidates?.length) throw new Error("about figures: a price read is incomplete");
-  return { stats, pricedPubs: { count, status }, londonPints: candidates };
+  if (!totals || !candidates?.length) throw new Error("about figures: a price read is incomplete");
+  return { stats, totals, londonPints: candidates };
 }
 
 let shipped: Promise<AboutPack | null> | undefined;
@@ -33,8 +34,8 @@ export async function loadAboutFigures(): Promise<AboutFigures> {
   const pack = await (shipped ??= readBuildPack<AboutPack>("about_figures"));
   if (pack) {
     const cheapestPint = tonightCheapPintRows(pack.londonPints)[0]?.priceGbp ?? null;
-    return { stats: { ...pack.stats, cheapestPint }, pricedPubs: pack.pricedPubs };
+    return { stats: { ...pack.stats, cheapestPint }, totals: pack.totals };
   }
-  const [stats, pricedPubs] = await Promise.all([loadAboutStats().catch(() => null), loadPricedPubCount()]);
-  return { stats, pricedPubs };
+  const [stats, totals] = await Promise.all([loadAboutStats().catch(() => null), loadHomeCardFigures().catch(() => null)]);
+  return { stats, totals };
 }

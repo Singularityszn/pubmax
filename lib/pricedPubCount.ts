@@ -10,7 +10,8 @@
 //   - `pricedPubCountFromCoverage` answers how many pubs are in OUR LONDON
 //     PUB LIST and how many of them have a pint price on record, from any
 //     source. It needs the menu and update packs, so it is read by the
-//     dynamic pages (/about, /pint-index), never by the prerendered landing.
+//     dynamic /pint-index, never by the prerendered landing. The landing and
+//     /about print the wider total in lib/homeCardFigures.server.ts.
 //   - `listedPriceCohort` is the set an AVERAGE is taken over: each pub in the
 //     same list that carries its own listed cheapest pint. A menu row or a
 //     drinker's update has no "cheapest pint" of the pub, so it stays out of
