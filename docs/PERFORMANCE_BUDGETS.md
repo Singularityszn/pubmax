@@ -890,13 +890,14 @@ for each route. The score answers one question: did this change make the page sl
   90 days). It writes a warning for a drop larger than `LIVE_NOISE` and never fails the
   smoke run.
 - **The noise** is measured, never chosen. Dispatch `speed-score.yml` to compare one commit
-  with itself four times. On 23 December 2026, 56 such comparisons on `ubuntu-24.04`
-  moved the score by 3 points at most and blocking time by 20 per cent at most. One live
+  with itself four times. On 23 December 2026, 64 same-commit comparisons on
+  `ubuntu-24.04` moved the score by 3 points at most. Blocking time moved by 20 per cent at
+  most on pages that block for seconds, and by 106 ms at most on the others. One live
   deployment differed by up to 8 points on mobile (three runners) and 1 on desktop (two).
 - **Blocking time is judged as well.** Software WebGL blocks `/map` and the mobile home page
   for many seconds, so their score is already at its floor for blocking time. A planted
-  600 ms block moved the `/map` score by one point. A slowdown there smaller than about a fifth
-  of the blocking time still passes.
+  600 ms block turned `/`, `/plan` and the pub page red but passed on `/map`, where a
+  slowdown must exceed about a fifth of the blocking time.
 
 ## Changing a number
 
