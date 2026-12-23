@@ -27,7 +27,7 @@ export const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic r
 
 type CanvasMap = { getCanvas(): HTMLCanvasElement } & Partial<PixelRatioMap>;
 
-const softwareMaps = new WeakSet<CanvasMap>();
+const softwareMaps = new WeakSet<object>();
 
 /**
  * Note a map that the processor, not a graphics card, draws, and hand it back.
@@ -90,6 +90,8 @@ export function followMapPixelRatio(
   map: PixelRatioMap,
   win: Pick<Window, "devicePixelRatio" | "matchMedia"> = window,
 ): () => void {
+  // A map the processor draws stays at 1 (noteMapRenderer).
+  if (softwareMaps.has(map)) return () => {};
   let query: MediaQueryList | null = null;
   const onChange = () => {
     arm();

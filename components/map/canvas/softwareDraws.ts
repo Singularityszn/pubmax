@@ -7,6 +7,7 @@
  * that answers taps, so the page is frozen for most of its load. Only the draw
  * waits here: MapLibre still loads and places on every frame. A frame that was
  * not drawn sends no "render", because the app reads that as "on the screen".
+ * A moving camera draws every frame.
  */
 import type * as maplibregl from "maplibre-gl";
 
@@ -38,7 +39,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
   };
   const paced: typeof draw = (...args) => {
     const wait = drawnAt + DRAW_GAP_MS - performance.now();
-    if (!due && wait > 0) {
+    if (!due && wait > 0 && !map.isMoving()) {
       owed = true;
       drew = false;
       timer ??= setTimeout(drawOwed, wait);
@@ -68,6 +69,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
     map.off("idle", drawOwed);
     map.off("moveend", drawOwed);
     map.off("remove", release);
+    map.off("webglcontextlost", release);
     for (const type of ACTIONS) window.removeEventListener(type, act, true);
     clearTimeout(timer);
   };
@@ -82,5 +84,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
   map.on("idle", drawOwed);
   map.on("moveend", drawOwed);
   map.on("remove", release);
+  // A restored context brings a new painter, which nothing here wraps.
+  map.on("webglcontextlost", release);
   for (const type of ACTIONS) window.addEventListener(type, act, true);
 }

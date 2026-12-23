@@ -4,6 +4,8 @@
 // positron styles name only these on a map of the UK. Run it again if
 // lib/mapBasemapStyles.ts moves to another style:
 //   node scripts/build_basemap_sprite.mjs
+// and put the version it prints in lib/mapBasemapTaste.ts.
+import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -17,6 +19,7 @@ async function read(url, kind) {
   return kind === "json" ? response.json() : Buffer.from(await response.arrayBuffer());
 }
 
+const version = createHash("sha256");
 await mkdir("public/map-icons", { recursive: true });
 for (const ratio of ["", "@2x"]) {
   const index = await read(`${SOURCE}${ratio}.json`, "json");
@@ -37,7 +40,10 @@ for (const ratio of ["", "@2x"]) {
   }
   const png = await sharp({ create: { width: x, height, channels: 4, background: "#0000" } })
     .composite(layers).png({ compressionLevel: 9, palette: true }).toBuffer();
+  const json = JSON.stringify(cut);
   await writeFile(`${TARGET}${ratio}.png`, png);
-  await writeFile(`${TARGET}${ratio}.json`, JSON.stringify(cut));
+  await writeFile(`${TARGET}${ratio}.json`, json);
+  version.update(png).update(json);
   console.log(`${TARGET}${ratio}: ${png.length} bytes`);
 }
+console.log(`BASEMAP_SPRITE version: ${version.digest("hex").slice(0, 12)}`);
