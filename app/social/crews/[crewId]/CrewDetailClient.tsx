@@ -237,7 +237,7 @@ export default function CrewDetailClient({
     }
     let active = true;
     const controller = new AbortController();
-    void Promise.resolve().then(() => setJoinRequestStatus("loading"));
+    void Promise.resolve().then(() => setJoinRequestStatus((current) => (current === "ready" ? current : "loading")));
     authedActionFetch(
       `/api/social/crews/${encodeURIComponent(crewId)}/join-requests`,
       {
