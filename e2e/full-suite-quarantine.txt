@@ -3,74 +3,13 @@
 # npm run gate:e2e-skips refuses a test line with no issue above it.
 # Delete a block in the pull request that fixes its tests, then close the issue.
 
-
 # https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
 [chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying
-[chromium] › map-drink-plan.spec.ts › phone planner refuses an unsupported Gin brand before requesting a generic plan
 
 # https://github.com/Singularityszn/pubmax/issues/2701 map-gl.spec.ts
 [chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
 # https://github.com/Singularityszn/pubmax/issues/2701 plan-intake.spec.ts
-[chromium] › plan-intake.spec.ts › reloading a recovered draft does not extend its near expiry
 [chromium] › plan-intake.spec.ts › submission revalidates that the exact start is still in the future
-
-# https://github.com/Singularityszn/pubmax/issues/2701 plan-invite-surface.spec.ts
-[chromium] › plan-invite-surface.spec.ts › M04: rotating the invite link re-points the WhatsApp share href
-
-
-
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-drink-plan.spec.ts
-[chromium] › map-drink-plan.spec.ts › phone generation respects the Wine map default
-[chromium] › map-drink-plan.spec.ts › phone generation respects an explicit Gin request
-[chromium] › map-drink-plan.spec.ts › phone generation respects an explicit no-alcohol request
-[chromium] › map-drink-plan.spec.ts › phone generation respects the Alcohol-free control
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Wine map default
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Beer map default
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Alcohol-free control
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects a location-only Soft drinks request
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks shares ordered stops and exports its drink
-[chromium] › map-drink-plan.spec.ts › generated Cocktail uses the map's Cocktail filter policy
-[chromium] › map-drink-plan.spec.ts › generated Alcohol-free in the No alcohol view keeps its drink, report and Copy link
-[chromium] › map-drink-plan.spec.ts › generated Wine in the Food view keeps its drink, report and Copy link
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks in the Food view keeps its drink, report and Copy link
-[chromium] › map-drink-plan.spec.ts › generated Soft drinks in the No alcohol view keeps its drink, report and Copy link
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-gl.spec.ts
-[chromium-gl] › map-gl.spec.ts › /map shows a readable fallback when the phone render loop never draws a frame
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-london-restaurants.spec.ts
-[chromium-gl] › map-london-restaurants.spec.ts › List view gives a keyboard reader every restaurant in view
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-performance.spec.ts
-[chromium] › map-performance.spec.ts › a filtered beer map link reaches a usable mobile map
-
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
-[chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads the overview without pub shards and lists priced areas on the phone
-
-# https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
-[chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable
-
-
-# https://github.com/Singularityszn/pubmax/issues/3864 pal-plan-send.spec.ts
-[chromium] › pal-plan-send.spec.ts › phone 390px: Pal crawl ask auto-plans and shares one invite link
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-intake.spec.ts
-[chromium] › plan-intake.spec.ts › a typed exact time rejects an autumn overlap once both occurrences have passed
-[chromium] › plan-intake.spec.ts › single-value intake fields advance with Enter without submitting the Plan
-[chromium] › plan-intake.spec.ts › editing the exact start marks a generated preview stale
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-loop.spec.ts
-[chromium] › plan-loop.spec.ts › host sends the invite first after Lock and meets Night mode on the next visit
-
-
-# https://github.com/Singularityszn/pubmax/issues/3864 pubpal-concierge-phone.spec.ts
-[chromium] › pubpal-concierge-phone.spec.ts › Pub Pal concierge at 390px › a text ask answers from our own rows, and every card keeps its source
-
-# https://github.com/Singularityszn/pubmax/issues/3864 search-growth-live.spec.ts
-[chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent granted
-[chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent denied
