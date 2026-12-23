@@ -9,8 +9,8 @@ Use this to decide how much defence a change needs. The sections below hold the 
 **What we protect, most important first:**
 
 1. **Accounts and private content.** Handles, messages, private plans and hidden posts. A client never supplies its own identity. The server checks the session and the owner.
-2. **Price authority.** Community price writes need a verified account with a claimed handle. One report never replaces a recorded price on the map until a second person agrees. It can replace an estimate. [The price rules](rules/lib-prices-trust-and-drinks.md) own the detail.
-3. **The production database and its keys.** Previews share it. Only the service role reads league and Plan invite codes, and that key never reaches a client bundle or a log.
+2. **Price authority.** Community price writes need a verified account with a claimed handle. Follow the [price rules](rules/lib-prices-trust-and-drinks.md) for corroboration, moderator confirmation and replacement of estimates.
+3. **The production database and its keys.** Previews share the production database. Keep the service role key out of client bundles and logs. Follow the [invite storage rules](#invite-and-capability-codes-leagues-and-plan-invites) for league codes and Plan tokens.
 4. **Paid capacity.** Rate limits on model calls and other metered routes reduce the risk of overspending. They do not cap total spend.
 
 **Who we expect:** an anonymous script, a signed-in account that spams or probes other people's objects, and a person who holds a leaked invite code.
