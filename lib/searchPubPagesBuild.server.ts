@@ -6,7 +6,7 @@ import { isComparisonPub } from "@/lib/comparisonPubs.server";
 import { postcodesMatch } from "@/lib/foodHygiene";
 import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
-import { menuBorough } from "@/lib/londonMenuPubs.server";
+import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
 import { mapSearchPostcode } from "@/lib/mapSearchIndex";
 import { NEAR_NAME_OWNER_RADIUS_M } from "@/lib/outerLondonOwnership.mjs";
@@ -104,7 +104,7 @@ export function searchablePintPub(pub: UkBasePub, rows: readonly UkPriceBundleRo
   if (new Set(menu.map(({ drinkName }) => drinkName.trim().toLowerCase())).size < MIN_MENU_DRINKS) return null;
   const lastModified = newestReadDate(authoritativeBundleRows(rows).map((row) => row.observedAt), now);
   if (!lastModified) return null;
-  const borough = menuBorough(lat, lng) ?? undefined;
+  const borough = londonBoroughAt(lat, lng) ?? undefined;
   return { id, name, address, lat, lng, town, pint, ...(borough ? { borough } : {}), lastModified: lastModified.toISOString() };
 }
 

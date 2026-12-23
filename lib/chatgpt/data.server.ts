@@ -1,7 +1,7 @@
 import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
-import { menuBorough } from "@/lib/londonMenuPubs.server";
+import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
@@ -50,7 +50,7 @@ export async function namedBranches(name: string, place: string, origin: Awaited
   if (!city) return [];
   const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/,\s*(?:Greater )?London$/i, ""));
   return (await resolvePubs([...ids])).filter(pub => {
-    if (origin.borough) return menuBorough(pub.latitude, pub.longitude) === origin.borough;
+    if (origin.borough) return londonBoroughAt(pub.latitude, pub.longitude) === origin.borough;
     if (enabledCityContainingPoint(pub.latitude, pub.longitude)?.id !== city.id) return false;
     if (origin.city) return true;
     // A district can extend beyond its station catchment.
@@ -174,7 +174,7 @@ async function readPublicPub(
   return {
     id: pub.id, name: pub.name.slice(0, 160),
     area: isNationalBaseVenueId(id)
-      ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
+      ? londonBoroughAt(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
     prices: filtered || menuPrices.length ? menuPrices.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
