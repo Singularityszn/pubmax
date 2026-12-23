@@ -105,7 +105,7 @@ describe("Lock it in hint", () => {
     expect(planLockHint({
       validation: null, busy: false, distinctStops: true, stopCountError, routeStale: false, startTimeIsValid: true,
     })).toBe(stopCountError);
-    expect(planStopCountLockError(1, 2)).toBe("This meetup needs exactly 1 stop.");
+    expect(planStopCountLockError(1, 2)).toBe("This plan needs exactly 1 stop.");
     expect(planStopCountLockError(3, 3)).toBeNull();
   });
 

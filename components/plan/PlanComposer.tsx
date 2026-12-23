@@ -3863,7 +3863,7 @@ function PlanComposerForm({
   const fieldsBlock = (
     <>
       <div className="planComposer__field planComposer__field--wide">
-        <label htmlFor="plan-title">{"Name the plan"}</label>
+        <label htmlFor="plan-title">Name the plan</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the plan" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Draft on this device. Sign in to save and share.</p> : null}
       </div>

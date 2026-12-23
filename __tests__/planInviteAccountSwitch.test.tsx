@@ -490,7 +490,7 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
   expect(api.coverPosts.filter((phase) => phase === "cancelled"), "later title save sent the cancelled cover").toHaveLength(0);
   expect(api.title()).toBe("Host title update");
   expect(container!.querySelector('[role="img"][aria-label="Selected cover"]')).toBeNull();
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
 
   await act(async () => namedButton("Done").click());
   await act(async () => namedButton("Edit plan").click());
@@ -499,7 +499,7 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
   await act(async () => namedButton("Save changes").click());
   expect(container!.querySelector('[role="status"]')?.textContent).toContain("the cover could not be saved. Try again.");
   await act(async () => namedButton("Save changes").click());
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
   expect(api.coverPosts).toEqual(["retry", "retry"]);
 
   capability.token = "guest-session";
@@ -671,7 +671,7 @@ it.each(["PATCH", "POST"])("prevents close and reopen while a cover save waits f
   expect([...container!.querySelectorAll<HTMLButtonElement>('[aria-label^="Choose "]')].every((button) => button.disabled)).toBe(true);
   expect(container!.querySelector<HTMLInputElement>('[aria-label="Upload cover photo"]')!.disabled).toBe(true);
   await act(async () => finish(json(heldBody)));
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
 });
 
 it.each([
@@ -722,7 +722,7 @@ it.each([
   await act(async () => namedButton("Save changes").click());
   expect(covers.at(-1)).toBe("cover-B.png");
   expect(covers.filter((name) => name === "cover-A.png")).toHaveLength(heldMethod === "PATCH" && outcome === "rejection" ? 0 : 1);
-  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Crawl changes saved.");
+  expect(container!.querySelector('[role="status"]')?.textContent).toContain("Plan changes saved.");
 });
 
 it.each([
