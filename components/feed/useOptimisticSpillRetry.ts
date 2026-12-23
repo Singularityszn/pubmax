@@ -19,7 +19,9 @@ import {
   rotateOptimisticSpillRetryKey,
   writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
+import { takeBackPintDropDraft } from "@/lib/pintDropDraft";
 import { startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 export function useOptimisticSpillRetry() {
@@ -83,6 +85,8 @@ export function useOptimisticSpillRetry() {
           reconciledDrop,
         ),
       );
+      // The failure gave the typed details back to the composer. They are posted now.
+      takeBackPintDropDraft(safeSessionStorage(), entry.retry.venueId, clientRequestId);
       window.localStorage.setItem("pubmax_handle", entry.retry.handle.trim());
       // The tags ride the retry: the first attempt never got a drop id to
       // tag, and proposing is idempotent on drop id plus handle.

@@ -31,6 +31,8 @@ export type PintDropDraft = {
   visibility: Visibility;
   vibeTags: VibeTag[];
   updatedAt: string;
+  /** The failed post that gave this draft back. An edit makes a draft without it. */
+  failedRequestId?: string;
 };
 type PintDropDraftV2 = PintDropDraft & { version: 2 };
 
@@ -123,6 +125,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
     visibility?: unknown;
     vibeTags?: unknown;
     updatedAt?: unknown;
+    failedRequestId?: unknown;
   };
   const form = raw.form ?? {};
   return {
@@ -141,6 +144,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
     visibility: cleanVisibility(raw.visibility),
     vibeTags: cleanVibeTags(raw.vibeTags),
     updatedAt: cleanUpdatedAt(raw.updatedAt),
+    ...(typeof raw.failedRequestId === "string" ? { failedRequestId: raw.failedRequestId } : {}),
   };
 }
 
@@ -211,19 +215,20 @@ export function clearPintDropDraft(
   }
 }
 
-/** The draft to give back if this post fails. An untouched seeded form has none stored, and a spoken note is never kept. */
+/** The draft to give back if this post fails. A spoken note is never kept, so the note is the stored one. */
 export function pintDropDraftToHold(
   storage: Pick<Storage, "getItem"> | null,
   venueId: string,
   typed: Pick<PintDropDraft, "form" | "visibility" | "vibeTags">,
+  requestId: string,
 ): PintDropDraft {
-  return readPintDropDraft(storage, venueId)
-    ?? { ...typed, form: { ...typed.form, note: "" }, updatedAt: new Date().toISOString() };
+  const note = readPintDropDraft(storage, venueId)?.form.note ?? "";
+  return { ...typed, form: { ...typed.form, note }, updatedAt: new Date().toISOString(), failedRequestId: requestId };
 }
 
 /** A resend takes the draft that its failure gave back, and leaves a newer one alone. */
-export function takeBackPintDropDraft(storage: Storage | null, venueId: string, held: PintDropDraft | null): void {
-  if (held && readPintDropDraft(storage, venueId)?.updatedAt === held.updatedAt) clearPintDropDraft(storage, venueId);
+export function takeBackPintDropDraft(storage: Storage | null, venueId: string, requestId: string): void {
+  if (readPintDropDraft(storage, venueId)?.failedRequestId === requestId) clearPintDropDraft(storage, venueId);
 }
 
 /** A failed post hands its draft back, unless a newer one is there. */
