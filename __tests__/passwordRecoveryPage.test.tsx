@@ -9,7 +9,7 @@ vi.mock("@/lib/authClient", () => ({ captureRecoverySessionBaseline: vi.fn(() =>
 vi.mock("@/lib/passwordRecoveryClient", () => ({ createPasswordRecoveryFinisher: vi.fn() }));
 
 import PasswordRecoveryPage from "@/components/auth/PasswordRecoveryPage";
-import { addressHash, LINK_SIGN_IN_KEY, linkSignedIn, tabAskedFor } from "@/lib/guestPlanProof";
+import { addressHash, AUTH_ATTEMPT_TTL_MS, LINK_SIGN_IN_KEY, linkSignedIn, tabAskedFor } from "@/lib/guestPlanProof";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -235,7 +235,7 @@ it.each([["the account this tab asked for", "Guest@example.test", "installed", t
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe("Check your inbox"));
     const address = (await addressHash(asked))!;
-    const link = { id: address, address };
+    const link = { id: address, address, expiresAt: Date.now() + AUTH_ATTEMPT_TTL_MS };
     expect(tabAskedFor(window.sessionStorage, link)).toBe(true);
 
     const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
