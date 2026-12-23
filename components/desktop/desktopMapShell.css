@@ -128,3 +128,12 @@
   margin: 0;
   font: 700 var(--text-lg) / var(--leading-tight) var(--font-display);
 }
+
+/* Leave room for the Plan button when the budget prompt closes. Longer
+   labels can still wrap, and drawers keep their own search row. */
+@media (min-width: 1280px) {
+  .appShell:has(> .mapSplitList) .mapToolbar:not([data-drawer-lane]) .mapToolbarSearch {
+    flex: 1 1 10rem;
+    min-width: min(100%, 10rem);
+  }
+}

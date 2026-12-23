@@ -108,7 +108,7 @@
   }
 
   .explorePinClose {
-    flex: 0 0 var(--control-height);
+    width: var(--control-height);
     justify-content: center;
   }
 
@@ -118,7 +118,7 @@
   }
 
   /* THE TOP BAR (MapTopBar.tsx, #3913): the search pill, the Pal's door and
-     Sign in or the face, then the chip rows. Every piece wears the chrome's
+     Sign in or the face, then the filters. Every piece wears the chrome's
      glass (app/glass.css), and a chip that is on is ink. */
   .mapTopBar {
     display: grid;
@@ -330,9 +330,8 @@
     line-height: 1.05;
   }
 
-  .mapChipRow .exploreFilter > .mobileMapActiveDrink {
-    color: inherit;
-    font-weight: 750;
+  @media (max-width: 22.5rem) {
+    .mapChipRow .mapFilterLabel { display: none; }
   }
 
   .mapChip[aria-pressed="true"],
@@ -403,7 +402,8 @@
   .explorePinCard {
     container: pin-preview / inline-size;
     grid-row: 2;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     margin-bottom: var(--space-2);
     width: 100%;
@@ -415,8 +415,17 @@
     backdrop-filter: var(--glass-filter);
   }
 
+  .explorePinActions {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+    gap: var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
+  }
+
+  .explorePinActions [role="alert"] { grid-column: 1 / -1; }
+
   .explorePinOpen {
-    flex: 1;
     min-width: 0;
     padding: var(--space-2);
     max-height: max(72px, calc(100dvh - var(--explore-dock-top) - var(--mobile-map-chrome-full-h) - 88px));
