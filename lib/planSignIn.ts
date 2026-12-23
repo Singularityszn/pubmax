@@ -1,6 +1,6 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import {
-  AUTH_ATTEMPT_TTL_MS, linkOf, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, noteShownPlanOf, shownPlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
+  AUTH_ATTEMPT_TTL_MS, linkOf, linkOpenedAt, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, noteShownPlanOf, shownPlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
 } from "@/lib/guestPlanProof";
 import { cyrb53 } from "@/lib/cyrb53";
 import { isPlanId } from "@/lib/planId";
@@ -287,7 +287,7 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
 /** `plan` is the device's half and `tab` is the half of the tab that asked. */
 type LinkPlan = { attempt: string; address?: string; expiresAt: number; plan: DeviceHalf; tab: Record<string, string> };
 
-const linkOfPlan = (held: LinkPlan): AskedLink => ({ id: held.attempt, address: held.address });
+const linkOfPlan = (held: LinkPlan) => ({ id: held.attempt, address: held.address, expiresAt: held.expiresAt });
 const hasKeys = (values: object | null | undefined): boolean => Object.keys(values ?? {}).length > 0;
 const samePlan = (one: DeviceHalf, other: DeviceHalf): boolean => PLAN_LOCAL_KEYS.every((key) => one[key] === other[key]);
 /** A planner that was opened and left empty saves a draft too. */
@@ -398,7 +398,7 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS, address);
   // This tab takes the copy back, and removes it, when it binds.
   const takeBackOpened = noteOpenedLink(session, { id, address });
-  const takeBackSignIn = noteLinkSignIn(local, id, accessToken, address);
+  const takeBackSignIn = noteLinkSignIn(local, id, accessToken, address, linkOpenedAt(local, userId));
   return () => {
     takeBackOpened();
     takeBackSignIn();
