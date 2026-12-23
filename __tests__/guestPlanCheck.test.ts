@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useShownPlanRecords } from "@/components/plan/useTabPlan";
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
 import { beginAuthAttempt } from "@/lib/authRedirect";
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, forgetGuestPlanWasCleared, forgetGuestPriceWasCleared, guestPlanWasCleared, guestPriceWasCleared, markGuestTab, noteTypedPlan, readStrangerArrivals, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, forgetGuestPlanWasCleared, forgetGuestPriceWasCleared, guestPlanWasCleared, guestPriceWasCleared, markGuestTab, noteOpenPlan, noteTypedPlan, readStrangerArrivals, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { safeSessionStorage } from "@/lib/safeStorage";
@@ -101,6 +101,38 @@ it.each((["writes", "reads", "all"] as const).flatMap((kind) => ([["from the sta
   // The account's own work after that is not a guest's.
   bindDeviceAccountOwner("user-b", localStorage, safeSessionStorage());
   expect(readStrangerArrivals() - before).toBe(1);
+});
+
+it.each((["writes", "reads", "all"] as const).flatMap((kind) => [true, false].map((otherFirst) => [kind, otherFirst ? "another tab" : "this tab", otherFirst] as const)))(
+  "resets a form that nobody edited since the page loaded again, and says so, when the storage then refuses %s and %s binds first", async (kind, _who, otherFirst) => {
+    const refuse = refusingTab();
+    leaveGuestWork();
+    // The page loads again: the storage has the note and the work, and the modules start empty.
+    vi.resetModules();
+    const [identity, check, storage, drafts] = await Promise.all([
+      import("@/lib/deviceAccountIdentity"), import("@/lib/guestPlanCheck"), import("@/lib/safeStorage"), import("@/lib/pintDropDraft"),
+    ]);
+    identity.markGuestTab(localStorage, storage.safeSessionStorage(), true);
+    const close = identity.noteOpenPlan(storage.safeSessionStorage());
+    drafts.writePintDropDraft(storage.safeSessionStorage(), "pub-1", drafts.readPintDropDraft(storage.safeSessionStorage(), "pub-1")!);
+    refuse[kind] = true;
+    if (otherFirst) localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-b");
+    const before = identity.readStrangerArrivals();
+    identity.bindDeviceAccountOwner("user-b", localStorage, storage.safeSessionStorage());
+    expect(check.readGuestPlanCheck()).toBe(false);
+    expect([identity.readStrangerArrivals() - before, identity.guestPlanWasCleared(), identity.guestPriceWasCleared()]).toEqual([1, true, true]);
+    close();
+  },
+);
+
+it("holds nobody back, and says nothing, for a Plan that went with its page", () => {
+  sessionStorage.removeItem(PLAN);
+  const close = noteOpenPlan(sessionStorage);
+  noteTypedPlan({ stops: [], title: "", conciergeQuery: "guest words" }, false);
+  close();
+  noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
+  arrive("SIGNED_IN", { user: { id: "user-b" } });
+  expect([readGuestPlanCheck(), guestPlanWasCleared()]).toEqual([false, false]);
 });
 
 it("holds an account back while a Plan that the tab could not store waits for the proof of the guest's link", () => {

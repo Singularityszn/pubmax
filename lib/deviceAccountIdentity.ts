@@ -186,9 +186,22 @@ export function tabHoldsPriceDraft(session: SweepableStorage | null): boolean {
   return holdsUnstoredWork(session, "price") || prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
 }
 
-/** The open Plan of this tab, after each save. */
+/** The open Plan of this tab, at each save. */
 export function noteTypedPlan(draft: object, stored: boolean): void {
   noteTypedWork("plan", !emptyDraft(PLAN_SESSION_KEYS[0], JSON.stringify(draft)), stored);
+}
+
+/** `/plan` is open. A Plan that it found in the tab counts before anybody edits it. Returns what to do when the page closes. */
+export function noteOpenPlan(session: WritableStorage | null): () => void {
+  if (tabStoresPlan(session)) noteTypedWork("plan", true, true);
+  return () => noteTypedWork("plan", false);
+}
+
+function tabStoresPlan(session: WritableStorage | null, kept: readonly string[] = []): boolean {
+  return PLAN_HANDOFF_SESSION_KEYS.some((key) => {
+    const value = kept.includes(key) ? null : readKey(session, key);
+    return value !== null && !emptyDraft(key, value);
+  });
 }
 
 function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
@@ -302,10 +315,7 @@ const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-f
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const kept = isGuestTabOf(session, userId) ? ownersOwnKeys(userId, local, session) : [];
-  const hadPlan = holdsUnstoredWork(session, "plan") || PLAN_HANDOFF_SESSION_KEYS.some((key) => {
-    const value = kept.includes(key) ? null : readKey(session, key);
-    return value !== null && !emptyDraft(key, value);
-  });
+  const hadPlan = tabStoresPlan(session, kept) || holdsUnstoredWork(session, "plan");
   if (hadPlan) writeTabNote(session, GUEST_PLAN_CLEARED_KEY, "1");
   dropGuestPlan(session, openPage, kept);
   return true;

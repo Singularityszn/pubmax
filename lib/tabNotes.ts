@@ -11,15 +11,25 @@ const copies = new WeakMap<object, Map<string, PageCopy>>();
 let tab: object = {};
 const copiesOf = (session: object | null) => copies.get(session ?? tab);
 
+function keepCopy(session: object | null, key: string, copy: PageCopy): void {
+  tab = session ?? tab;
+  copies.set(tab, (copiesOf(tab) ?? new Map<string, PageCopy>()).set(key, copy));
+}
+
 /** Unlike `safeStorageGet`, this tells a note that is not there from one that the browser refuses to read. */
 export function readTabNote(session: TabStorage | null, key: string): string | null {
   const copy = copiesOf(session)?.get(key);
   if (!session || copy?.refused) return copy?.value ?? null;
-  try { return session.getItem(key) ?? null; } catch { return copy?.value ?? null; }
+  try {
+    const value = session.getItem(key) ?? null;
+    // A page that loaded again finds the note in storage, and needs its own copy before the browser refuses.
+    if (value === null) forgetTabNote(session, key);
+    else keepCopy(session, key, { value, refused: false });
+    return value;
+  } catch { return copy?.value ?? null; }
 }
 
 export function writeTabNote(session: TabStorage | null, key: string, value: string): void {
-  tab = session ?? tab;
   let refused = true;
   try {
     if (session?.setItem) {
@@ -27,7 +37,7 @@ export function writeTabNote(session: TabStorage | null, key: string, value: str
       refused = false;
     }
   } catch { /* The page's copy is the note. */ }
-  copies.set(tab, (copiesOf(tab) ?? new Map<string, PageCopy>()).set(key, { value, refused }));
+  keepCopy(session, key, { value, refused });
 }
 
 /** Removes only the page's copy. The caller removes the stored note. */
