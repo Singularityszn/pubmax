@@ -1,7 +1,7 @@
 export type CrawlJoinState = "none" | "pending" | "declined";
 
 export default function CrawlJoinAction({
-  state, acceptsRequests, busy, label = "Request to join", onRequest, onCancel,
+  state, acceptsRequests, busy, label = "Ask to join", onRequest, onCancel,
 }: {
   state: CrawlJoinState;
   acceptsRequests?: boolean;
