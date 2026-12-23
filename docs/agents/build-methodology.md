@@ -81,7 +81,8 @@ When a cloud session reaches a blocker:
    money or migrations also carries the show-me body: pseudocode and one Mermaid diagram. Other PRs keep the
    short body.
 7. Run `/greploop` or `/greploop-apps` until Greptile reports 5/5 with zero unresolved comments, then
-   present the PR URL. In this repo, each fix cycle commits and then pushes with
+   present the PR URL. After three fix cycles without 5/5, stop, question the approach and tell the captain
+   what keeps coming back. In this repo, each fix cycle commits and then pushes with
    `git push no-mistakes <branch>` or a fresh `no-mistakes axi run`, never a plain `git push`. That
    command replaces the default push step of the greploop skill.
 

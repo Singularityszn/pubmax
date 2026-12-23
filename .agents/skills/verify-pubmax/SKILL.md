@@ -60,6 +60,18 @@ git rev-parse --short HEAD
 
 Use stable handles: roles, accessible names and `aria-label`s. The per-feature handles are in [`features/`](features/README.md).
 
+### Try to break it
+
+The happy path is half the proof. Before you capture the after state, try each of these that your change can reach:
+
+- Do the action twice, quickly. Then do it again after a reload.
+- Leave halfway: Back, close the sheet, switch tab. Then return.
+- Give it odd input: empty, very long, an emoji, a pub name with an apostrophe, a city with no prices.
+- Fail the network: abort the request with Playwright `page.route`, then restore it. The screen must offer a way to recover.
+- Change the person: signed out, then signed in, on the same link.
+
+Fix what breaks inside your change. File what breaks outside it. In the PR, say what you tried and what it showed.
+
 ## 4. Evidence
 
 - Reproduce the bug on the unfixed build first. A fix without a before image or a before number is not proven.

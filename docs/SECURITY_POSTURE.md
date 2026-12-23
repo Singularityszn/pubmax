@@ -2,6 +2,23 @@
 
 Register of ACCEPTED risks and FIXED-this-wave security hardening (wave S1–S5, 2026-07-07 onwards). Future audits should reference this document to avoid re-flagging accepted trade-offs.
 
+## Threat Model
+
+Use this to decide how much defence a change needs. The sections below hold the detail and the evidence.
+
+**What we protect, most important first:**
+
+1. **Accounts and private content.** Handles, messages, private plans and hidden posts. A client never supplies its own identity. The server checks the session and the owner.
+2. **Price authority.** Community price writes need a verified account with a claimed handle. One report never replaces a recorded price on the map until a second person agrees. It can replace an estimate. [The price rules](rules/lib-prices-trust-and-drinks.md) own the detail.
+3. **The production database and its keys.** Previews share it. Only the service role reads league and Plan invite codes, and that key never reaches a client bundle or a log.
+4. **Paid capacity.** Model calls and other metered routes have rate limits, so a script cannot spend our budget.
+
+**Who we expect:** an anonymous script, a signed-in account that spams or probes other people's objects, and a person who holds a leaked invite code.
+
+**What we accept:** a false "I'm here" tap, a Round code that works for anyone who has it, and other sites that embed our public map tiles and venue photos. Do not add friction, a permission prompt or a new sign-in step to stop these.
+
+**When unsure:** fail closed for accounts, private content and price authority. For everything else, choose the smoother journey and record the risk below.
+
 ## Accepted Risks
 
 ### Image Proxy DNS-Rebinding Residual
