@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState } from "react";
 
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
@@ -12,10 +12,15 @@ import {
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
+import type { LandingBudget } from "@/lib/landingBudgetPubs";
 import { countPourPubs, type PourLane } from "@/lib/landingPourData";
+import { buildPourMapHref } from "@/lib/landingPourLinks";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 
 import DesktopPourHero from "./DesktopPourHero";
+import LandingBudgetPubs from "./LandingBudgetPubs";
+
+const DEFAULT_MAX_PRICE = 5;
 
 function trackLandingCta(target: LandingCtaTarget) {
   trackEvent("landing_cta_clicked", { target });
@@ -23,20 +28,20 @@ function trackLandingCta(target: LandingCtaTarget) {
 
 export default function LandingHero({
   pourLanes,
-  mapArt,
+  budgets,
   socialFriendsLaunchEnabled,
 }: {
   pourLanes?: readonly PourLane[];
-  /** The drawn map, rendered on the server so its paths stay out of the bundle. */
-  mapArt?: ReactNode;
+  budgets?: readonly LandingBudget[];
   socialFriendsLaunchEnabled: boolean;
 }) {
+  const [picked, setPicked] = useState<number | null>(null);
   const pints = pourLanes?.find((lane) => lane.id === "beer");
   const pricedPubs = pints ? countPourPubs(pints.priceHistogram, Infinity) : 0;
   const primary = (
     <Link<string>
       prefetch={false}
-      href={LANDING_PRIMARY_HREF}
+      href={picked === null ? LANDING_PRIMARY_HREF : buildPourMapHref("beer", picked * 100)}
       onClick={() => trackLandingCta("map")}
     >
       {LANDING_PRIMARY_LABEL}
@@ -60,16 +65,8 @@ export default function LandingHero({
                   Listed pint prices at <strong>{pricedPubs.toLocaleString("en-GB")}</strong> London pubs, checked in the past 12 months.
                 </p>
               ) : null}
-              {mapArt ? (
-                <Link<string>
-                  prefetch={false}
-                  href={LANDING_PRIMARY_HREF}
-                  className="lpMapDoor"
-                  aria-label="See London pubs on the map"
-                  onClick={() => trackLandingCta("map")}
-                >
-                  {mapArt}
-                </Link>
+              {budgets?.length ? (
+                <LandingBudgetPubs budgets={budgets} maxPrice={picked ?? DEFAULT_MAX_PRICE} onBudget={setPicked} />
               ) : null}
             </>
           }

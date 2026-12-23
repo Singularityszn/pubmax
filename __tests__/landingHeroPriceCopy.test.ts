@@ -9,13 +9,13 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import LandingHero from "@/components/landing/LandingHero";
 import { POUR_LANES } from "@/lib/landingPourData";
 
-describe("the landing hero leaves the pint choice to the visitor", () => {
+describe("the landing hero", () => {
   const document = new JSDOM(renderToStaticMarkup(
     createElement(LandingHero, { socialFriendsLaunchEnabled: true }),
   )).window.document;
   const hero = document.querySelector(".lpHero");
 
-  it("shows no automatic pub or pint price", () => {
+  it("shows no pub or pint price when it was given none", () => {
     expect(hero).not.toBeNull();
     expect(hero?.textContent).not.toMatch(/£\d/);
   });

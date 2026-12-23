@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
-import LandingMapArt from "@/components/landing/LandingMapArt";
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
+import { landingBudgets } from "@/lib/landingBudgetPubs";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
+import { loadLondonPintPool } from "@/lib/londonPintPool.server";
+import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { homeProductDescription } from "@/lib/siteProductCopy";
 import { appPageTitle, BRAND_NAME } from "@/lib/brandNaming";
@@ -80,7 +82,7 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export default async function Home() {
-  const pourLanes = await loadLandingPourLanes();
+  const [pourLanes, { venues }] = await Promise.all([loadLandingPourLanes(), loadLondonPintPool()]);
   // Soft launch keeps friends-launch unset/off. Thread the same gate the Social
   // APIs use so Memory CTAs never promise "Open Social" while /social still
   // answers "not open yet."
@@ -93,7 +95,7 @@ export default async function Home() {
       <AppEntryRoute />
       <LandingPage
         pourLanes={pourLanes}
-        mapArt={<LandingMapArt />}
+        budgets={landingBudgets(venues, CENTRAL_PATCH)}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
       />
     </>
