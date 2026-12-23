@@ -131,6 +131,15 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+function NightShell({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <SiteNav active="social" />
+      <main className="crewPage crewPage--night" id="main-content">{children}</main>
+    </>
+  );
+}
+
 function RollbackPreview() {
   return (
     <Shell>
@@ -419,7 +428,7 @@ export default function PublicCrewRouteClient({
       if (action === "request") trackHostLoopStep("request", parseCrewMutation(body), currentPreview);
       setJoinState(action === "request" ? "pending" : "none");
       setJoinScope(operationScope);
-      if (currentPreview.kind === "public" && currentPreview.stillTrue) setPublicRevision((revision) => revision + 1);
+      if (currentPreview.kind === "public") setPublicRevision((revision) => revision + 1);
     } catch (error) {
       if (
         scopeRef.current !== operationScope ||
@@ -543,19 +552,18 @@ export default function PublicCrewRouteClient({
     (!canReadPrivate || currentPrivateRead?.kind === "preview")
   ) {
     return (
-      <Shell>
+      <NightShell>
         <PublicCrewPreview
           preview={currentPrivateRead?.kind === "preview" && currentPrivateRead.acceptsRequests !== undefined
             ? { ...currentPreview, acceptsRequests: currentPrivateRead.acceptsRequests }
             : currentPreview}
           joinState={currentJoinState}
           busy={currentBusy}
-          refreshing={publicState === "loading"}
           problem={currentProblem}
           onAskToJoin={askToJoin}
           onCancel={() => void changeJoinRequest("cancel")}
         />
-      </Shell>
+      </NightShell>
     );
   }
 

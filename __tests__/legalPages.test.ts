@@ -180,8 +180,9 @@ describe("legal content pages", () => {
       expect(page).toMatch(/friends[^]*current Mutuals[^]*preview/i);
     }
     expect(privacyText).toMatch(
-      /While a plan is open, anyone can see its title, your handle as host, its meeting pub or place, and its start day and time/i,
+      /While a plan is open, anyone can see its title, your handle as host, the message and labels you post with it, its meeting pub or place, and its start day and time/i,
     );
+    expect(privacyText).toMatch(/Only the host and current members can read the host.s private meeting note/i);
     expect(privacyText).toMatch(
       /Its page and shared link previews can also show the meeting area, places left and a listed pint price range/i,
     );

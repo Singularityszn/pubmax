@@ -37,6 +37,7 @@ import {
 } from "@/lib/socialCrew";
 import type { OpenPlanPlaceKind } from "@/lib/openSocialCrew";
 import { parseStillTrueField } from "@/lib/openCrawl";
+import { parseOpenCrawlTags } from "@/lib/openCrawlTags";
 import { isOpenCrawlShareSpendBand, type OpenCrawlShareArea } from "@/lib/openCrawlShareCard";
 import { isRecord } from "@/lib/isRecord";
 
@@ -329,10 +330,13 @@ const PUBLIC_CREW_PREVIEW_KEYS = [
 export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewDTO | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "meetingPubClosure", "stillTrue", "acceptsRequests"]);
+  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "meetingPubClosure", "stillTrue", "acceptsRequests", "message", "tags"]);
+  const tags = parseOpenCrawlTags("tags" in value ? value.tags : []);
   const stillTrue = parseStillTrueField("stillTrue" in value ? value.stillTrue : null);
   if (
     !stillTrue.ok ||
+    !tags ||
+    ("message" in value && (typeof value.message !== "string" || !value.message.trim())) ||
     keys.some((key) => !allowed.has(key)) ||
     !PUBLIC_CREW_PREVIEW_KEYS.every((key) => keys.includes(key)) ||
     ("meetingPubClosure" in value && (typeof value.meetingPubClosure !== "string" || !value.meetingPubClosure.trim())) ||
@@ -378,6 +382,8 @@ export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewD
         },
     ...(stillTrue.facts ? { stillTrue: stillTrue.facts } : {}),
     ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
+    ...(typeof value.message === "string" ? { message: value.message } : {}),
+    ...(tags.length ? { tags } : {}),
   };
 }
 

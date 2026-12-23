@@ -9,6 +9,7 @@ import type { NightContext } from "@/lib/nightPlanning";
 import type { OutOpenPlanMeetingPoint } from "@/lib/out";
 import type { OpenCrawlDetails, StillTruePublicFacts } from "@/lib/openCrawl";
 import type { OpenCrawlShareArea, OpenCrawlShareSpendBand } from "@/lib/openCrawlShareCard";
+import type { OpenCrawlTag } from "@/lib/openCrawlTags";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import type { CrewChat } from "@/lib/crewChatLink";
 import type { CrewMeetingNote } from "@/lib/crewMeetingNote";
@@ -211,6 +212,9 @@ export type SocialCrewPublicPreviewDTO = {
   /** Min-max listed pint price over the stops, or null. Never the stops themselves. */
   spendBand: OpenCrawlShareSpendBand | null;
   acceptsRequests?: boolean;
+  /** The host's public message. The private meeting note is never here. */
+  message?: string;
+  tags?: OpenCrawlTag[];
   /**
    * A one-pub night. Absent or null on a crawl with any other shape.
    * Unavailable counts stay null. lib/openCrawl.ts owns their definitions.

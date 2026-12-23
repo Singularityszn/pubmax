@@ -49,6 +49,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
       : socialCrewPublicUnavailableResponse();
   }
   const { card, meetingPoint } = result;
+  const details = admission ? await store.readOpenCrawl(crewId).catch(() => null) : null;
   return socialCrewPublicJson({
     kind: "public",
     crewId: card.crewId,
@@ -62,5 +63,6 @@ export async function GET(request: Request, context: Context): Promise<Response>
     spendBand: card.spendBand,
     stillTrue: result.stillTrue,
     ...(admission ? { acceptsRequests: admission.acceptsRequests } : {}),
+    ...(details ? { message: details.description, tags: details.tags ?? [] } : {}),
   });
 }

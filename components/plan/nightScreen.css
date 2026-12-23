@@ -93,6 +93,27 @@
   color: var(--color-text-soft);
 }
 
+.nightScreen__lead,
+.nightScreen__cost {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.nightScreen__lead {
+  margin-bottom: calc(var(--space-2) * -1);
+  font-weight: 650;
+}
+
+.nightScreen__cost {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.nightScreen__quote {
+  quotes: "“" "”";
+}
+
 .nightScreen__soft {
   color: var(--color-text-soft);
 }

@@ -356,14 +356,16 @@ test.describe("crawl preview journeys", () => {
       }
     });
     await page.goto(path);
-    await page.getByRole("button", { name: "Request to join", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: /^Pending$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Ask to join", exact: true }).click();
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /place is pending/ })).toBeVisible();
     await page.getByRole("button", { name: "Cancel request" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Cancellation unavailable" })).toBeVisible();
     await page.getByRole("button", { name: "Cancel request" }).click();
-    await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Request to join", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: /^Pending$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ask to join", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Ask to join", exact: true }).click();
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /place is pending/ })).toBeVisible();
     expect(writes.map((write) => write.method)).toEqual(["POST", "DELETE", "DELETE", "POST"]);
     for (const write of writes) expect(write.key?.length).toBeGreaterThanOrEqual(16);
     expect(writes[1].key).toBe(writes[2].key);
@@ -385,7 +387,8 @@ test.describe("crawl preview journeys", () => {
       await page.goto(destination);
       if (publicStatus === 200) {
         await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
-        await page.getByRole("button", { name: "Request to join", exact: true }).click();
+        await page.getByRole("button", { name: "Ask to join", exact: true }).click();
+        await page.getByRole("button", { name: "Send request" }).click();
       } else {
         await expect(page.getByRole("heading", { name: "Create your handle" })).toBeVisible();
         await page.getByRole("link", { name: "Create handle" }).click();
@@ -395,7 +398,7 @@ test.describe("crawl preview journeys", () => {
       await page.getByRole("button", { name: "Claim handle", exact: true }).click();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Ask to join", exact: true })).toBeVisible();
     });
   }
 });
