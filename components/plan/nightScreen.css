@@ -370,10 +370,14 @@
   font-weight: 400;
 }
 
-.nightSheet__notes,
-.nightSheet__more[open] {
+.nightSheet__notes {
   display: grid;
   gap: var(--space-3);
+}
+
+/* Margins, because the browser boxes a details body and a gap never reaches it. */
+.nightSheet .nightSheet__more > * + * {
+  margin-top: var(--space-3);
 }
 
 .nightSheet__notes > .nightNote {
