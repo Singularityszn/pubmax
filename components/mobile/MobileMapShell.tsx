@@ -256,7 +256,7 @@ export default function MobileMapShell({
   const filtersButton = limitedCoverage ? null : (
     <button type="button" className={activeQuery ? "exploreFilter" : "mapTopFilters"}
       aria-label={filtersChip.ariaLabel} aria-expanded={overlay === "filters"} onClick={() => set("filters")}>
-      <SlidersHorizontal size={18} aria-hidden="true" />
+      <SlidersHorizontal size={20} aria-hidden="true" />
       {filtersChip.refinements ? <span>{filtersChip.refinements}</span> : null}
     </button>
   );
@@ -302,7 +302,7 @@ export default function MobileMapShell({
           >
             <MapChipRow label="Map filters">
               {limitedCoverage ? null : (
-                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`}
+                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLabel}`}
                   expanded={overlay === "drink"} pressed={twentyBuys || (!pintsActive && !experienceFilterLabel)} onClick={() => set("drink")}>
                   {twentyBuys ? (
                     <span className="mobileMapCountDrink"><strong>£20 buys</strong>{drinkLabel}</span>
