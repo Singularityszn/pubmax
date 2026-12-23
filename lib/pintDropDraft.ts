@@ -7,6 +7,7 @@ import {
   DEFAULT_DRINK_MEASURE,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
+import { noteUnstoredWork } from "@/lib/tabNotes";
 import { VIBE_TAGS, cleanVisibility, type VibeTag, type Visibility } from "@/lib/pintDropShared";
 
 export type PintDropDraftForm = {
@@ -168,14 +169,15 @@ export function writePintDropDraft(
   venueId: string,
   draft: PintDropDraft,
 ): void {
-  if (!storage || !venueId) return;
+  if (!venueId) return;
   const key = pintDropDraftStorageKey(venueId);
+  const empty = isEmptyPintDropDraft(draft);
+  noteUnstoredWork("price", !empty);
   try {
-    if (isEmptyPintDropDraft(draft)) {
-      storage.removeItem(key);
-      return;
-    }
+    if (empty) return storage?.removeItem(key);
+    if (!storage) return;
     storage.setItem(key, JSON.stringify({ ...draft, version: 2 } satisfies PintDropDraftV2));
+    noteUnstoredWork("price", false);
   } catch {
     // Storage can be unavailable or full in private/locked-down contexts. Draft
     // persistence is a convenience; the composer must still work without it.
@@ -193,6 +195,7 @@ export function clearPintDropDraft(
   storage: Pick<Storage, "removeItem"> | null | undefined,
   venueId: string,
 ): void {
+  noteUnstoredWork("price", false);
   if (!storage || !venueId) return;
   try {
     storage.removeItem(pintDropDraftStorageKey(venueId));

@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useShownPlanRecords } from "@/components/plan/useTabPlan";
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
 import { beginAuthAttempt } from "@/lib/authRedirect";
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, guestPlanWasCleared, guestPriceWasCleared, markGuestTab, noteUnstoredPlan, readStrangerArrivals, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { normalisePintDropDraft, writePintDropDraft } from "@/lib/pintDropDraft";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
@@ -57,6 +58,26 @@ it("keeps a price draft, the tab's only unsent work, when the proof of the guest
   vi.advanceTimersByTime(400);
   proof("user-a");
   expect(sessionStorage.getItem("pubmax_pint_drop_draft:pub-1")).toBe("6.40");
+});
+
+it.each([["another tab", true], ["this tab", false]])("resets the open forms and says so when the browser refuses the tab's storage and %s binds the account first", (_, otherFirst) => {
+  sessionStorage.clear();
+  const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (this === sessionStorage) throw new DOMException("full", "QuotaExceededError");
+    Object.defineProperty(this, key, { value, configurable: true, enumerable: true, writable: true });
+  });
+  try {
+    markGuestTab(localStorage, sessionStorage, true);
+    noteUnstoredPlan({ stops: [], title: "", conciergeQuery: "guest words" }, false);
+    writePintDropDraft(sessionStorage, "pub-1", normalisePintDropDraft({ form: { price: "9.99" } })!);
+    if (otherFirst) localStorage[DEVICE_ACCOUNT_OWNER_KEY] = "user-b";
+    const before = readStrangerArrivals();
+    bindDeviceAccountOwner("user-b", localStorage, sessionStorage);
+    expect([readStrangerArrivals() - before, guestPlanWasCleared(), guestPriceWasCleared()]).toEqual([1, true, true]);
+    // The account's own work after that is not a guest's.
+    bindDeviceAccountOwner("user-b", localStorage, sessionStorage);
+    expect(readStrangerArrivals() - before).toBe(1);
+  } finally { refuse.mockRestore(); }
 });
 
 it.each([["never comes", () => {}], ["names another account", () => proof("user-a")], ["names another link", () => proof("user-b", "another-link")]])(
