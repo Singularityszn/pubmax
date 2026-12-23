@@ -21,6 +21,15 @@ export async function openPalVoice(page: Page, input: "click" | "keyboard" = "cl
   return start;
 }
 
+/** Wide maps have a chip that starts the call in place. Only a dropped tap is tapped again. */
+export async function startCallFromMapChip(page: Page): Promise<void> {
+  const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
+  await expect(async () => {
+    if (await chip.isVisible()) await chip.click({ timeout: 2_000 });
+    await expect(page.locator(".palVoiceBar").getByRole("status")).toHaveText(/Ripley is (listening|talking)/, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 export async function openPalForVoiceTest(
   page: Page,
   { memoryProposals, hidden, mapOnly }: { memoryProposals: boolean; hidden: boolean; mapOnly: boolean },
