@@ -89,10 +89,8 @@ export type BasemapTileReference = {
 };
 
 type BasemapTileReadinessMap = {
-  getStyle: () =>
-    | { sources?: Record<string, { type?: unknown }> }
-    | null
-    | undefined;
+  style?: { tileManagers: Record<string, unknown> } | null;
+  getSource: (id: string) => { type?: unknown } | undefined;
   areTilesLoaded: () => boolean;
   isSourceLoaded: (id: string) => boolean;
 };
@@ -102,17 +100,16 @@ type BasemapTileReadinessMap = {
  *
  * MapLibre briefly returns no style while `setStyle` swaps themes. That frame
  * is pending, not exceptional, and must never escape as a console crash.
+ *
+ * This runs on every map frame, so it reads the live sources. `getStyle()`
+ * copies every layer on the map.
  */
 export function areBasemapTilesLoaded(map: BasemapTileReadinessMap): boolean {
-  const sources = map.getStyle()?.sources;
-  if (!sources) return false;
-  const sourceIds = Object.entries(sources)
-    .filter(([, source]) => (
-      source.type === "vector" ||
-      source.type === "raster" ||
-      source.type === "raster-dem"
-    ))
-    .map(([id]) => id);
+  if (!map.style) return false;
+  const sourceIds = Object.keys(map.style.tileManagers).filter((id) => {
+    const type = map.getSource(id)?.type;
+    return type === "vector" || type === "raster" || type === "raster-dem";
+  });
   if (sourceIds.length === 0 || !map.areTilesLoaded()) return false;
   try {
     return sourceIds.every((id) => map.isSourceLoaded(id));
