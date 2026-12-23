@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { expectPubPageListsDrink } from "./helpers/pubPageDrink";
 
 const AREA_SLUG = "victoria";
 const AREA_NAME = "Victoria";
@@ -122,9 +123,8 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
   await expect(estimate).toBeVisible();
   await expect(estimate).toHaveText(`Area pint price: £${areaMedian.toFixed(2)}`);
 
-  // The pub's own page prints the price that this page quotes (#5563).
-  const pubPage = await page.request.get(`/pubs/${encodeURIComponent(first.venueId)}`);
-  expect(await pubPage.text()).toContain(first.priceLabel);
+  // The pub's own page lists this drink at the price that this page quotes (#5563).
+  await expectPubPageListsDrink(page, `/pubs/${encodeURIComponent(first.venueId)}`, BRAND_LABEL, first.priceLabel);
 
   const venueIds = new Set<string>();
   for (let index = 0; index < await rows.count(); index += 1) {
