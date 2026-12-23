@@ -20,6 +20,9 @@
     },
     "data/postcode_coordinate_exceptions.json": {
       "sha256": "d1a496eaef7e17ee859ac444c8a0d8a43a063012e388c1984e60871b9243a74f"
+    },
+    "data/pint_price_rereads.jsonl": {
+      "sha256": "be4f2892803538000938ca66bb8fd3699e75c7baad3faf24ecb8127160bb5160"
     }
   },
   "checkedRows": 2193,
@@ -378,7 +381,7 @@
   ],
   "output": {
     "path": "data/pint_prices_app_dataset.csv",
-    "sha256": "c2747a49262e05deca887bccade66e1fd69f2aafa907517c7cb9b1e479df5a9e",
+    "sha256": "761a3cd540864818dbad73a75a53c4fd87e56c6a325eed3a28ec4276fac9bee9",
     "rows": 3084
   }
 }

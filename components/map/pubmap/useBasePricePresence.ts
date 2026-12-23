@@ -12,6 +12,16 @@ const reads = new Map<string, Read>();
 const REUSE_MS = 60_000;
 const MAX_READS = 5000;
 
+/** What this page already read for these pubs, while each answer is fresh and its report unchanged. */
+function readsInHand(key: string): Map<string, PublicPricePresence> {
+  const held = new Map<string, PublicPricePresence>();
+  for (const [id, stamp] of JSON.parse(key) as [string, string][]) {
+    const cached = reads.get(id);
+    if (cached?.stamp === stamp && cached.expiresAt > Date.now()) held.set(id, cached.value);
+  }
+  return held;
+}
+
 async function readBatch(ids: string[], signal: AbortSignal) {
   const params = new URLSearchParams({ scope: "base-price-presence" });
   ids.forEach((id) => params.append("venueId", id));
@@ -104,5 +114,6 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
     })();
     return () => controller.abort();
   }, [key]);
-  return useMemo(() => read?.key === key ? read.values : new Map(), [key, read]);
+  // A new set of pubs starts from the answers in hand, so a pub in both sets keeps its estimate.
+  return useMemo(() => read?.key === key ? read.values : readsInHand(key), [key, read]);
 }

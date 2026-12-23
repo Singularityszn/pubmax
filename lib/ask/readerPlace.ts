@@ -2,9 +2,10 @@
 // position, and the one shape that position travels in.
 
 import { wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
-import { FOOD_RE, isVenueHoursQuestion, routeAskDeterministically, type RoutedToolCall } from "@/lib/ask/routingPolicy";
+import { FOOD_RE, isVenueHoursQuestion, requestedVenueCount, routeAskDeterministically, type RoutedToolCall } from "@/lib/ask/routingPolicy";
 import type { AskToolName } from "@/lib/ask/types";
-import { defaultKnownAreas } from "@/lib/concierge/intentPolicy";
+import { conciergeConstraintsInText, defaultKnownAreas } from "@/lib/concierge/intentPolicy";
+import { venueRequirementsInText } from "@/lib/concierge/requirements";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import { coarsenViewerPoint, type LatLngPoint } from "@/lib/geo";
 
@@ -46,6 +47,25 @@ export function readerAskCalls(text: string): RoutedToolCall[] | null {
 
 export function needsReaderPlace(text: string): boolean {
   return readerAskCalls(text) !== null;
+}
+
+const REFINES_LIST_RE = /\b(?:(?:cheap|clos|near|quiet|cosi|nic|liveli|bigg|small|bett)(?:er|est)|others?|(?:another|different|next)(?: (?:one|pub|bar|place))?$|(?:what|where|anything|anywhere|somewhere) else|(?:any|some|show me|few|\d) more|open (?:now|late|tonight)|instead)\b|^more$/i;
+/** A question about one thing, not a change to the list: "is it busy?", "who is playing", "is The Harp dog friendly?". */
+const ONE_THING_RE = /^(?:(?:who|why|when|tell me)\b|(?:is|was|does|did|has) (?!there|any|some|another|one)|how (?:is|are|do|does|did)\b|what(?:'s| is| are) (?:(?:it|its|their|they|that|this)\b|the (?!cheap|clos|near|quiet|cosi|nic|liveli|bigg|small|bett|best)))/i;
+
+/** The follow-up changes which nearby pubs are listed: "cheaper", "with a garden", "another one". */
+function refinesNearbyList(text: string): boolean {
+  const plain = text.replace(/[\u2018\u2019]/g, "'").replace(/[?.!\s]+$/, "").trim();
+  if (ONE_THING_RE.test(plain)) return false;
+  const { mood, groupSize, maxPintPrice } = conciergeConstraintsInText(plain, defaultKnownAreas());
+  return REFINES_LIST_RE.test(plain) || mood.some((name) => name !== "balanced") || groupSize !== undefined || maxPintPrice !== undefined
+    || requestedVenueCount(plain) !== null || venueRequirementsInText(plain).length > 0;
+}
+
+/** A follow-up to a near-me ask, with "near me" added only when it is still about those pubs. */
+export function followUpNearReader(query: string, text: string): string {
+  if (!refinesNearbyList(text)) return query;
+  return [`${query} pubs near me`, `${query} near me`].find(needsReaderPlace) ?? query;
 }
 
 /** The position a request carries, coarsened again here, or null when it holds none. */

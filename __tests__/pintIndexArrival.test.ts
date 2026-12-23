@@ -6,6 +6,7 @@ import {
   ARRIVAL_PARAM_VALUE,
   arrivalAreas as eligibleArrivalAreas,
   arrivalMapHref,
+  arrivalPubs,
   isPintIndexArrival,
   MIN_ARRIVAL_PRICED_PUBS,
 } from "@/lib/pintIndexArrival";
@@ -25,7 +26,7 @@ function areaOf(borough: string, priced: number, from = 500): Venue[] {
 
 function arrivalAreas(venues: readonly Venue[], limit?: number) {
   const pints = venues.flatMap((pub) => pub.cheapestPrice == null ? [] : [{ venueId: pub.id, priceGbp: pub.cheapestPrice }]);
-  return eligibleArrivalAreas(venues, pints, limit);
+  return eligibleArrivalAreas(arrivalPubs(venues, pints), limit);
 }
 
 describe("Pint Index arrival areas", () => {
@@ -48,7 +49,7 @@ describe("Pint Index arrival areas", () => {
   it("omits an uncorroborated cheaper price", () => {
     const pubs = [...areaOf("Camden", MIN_ARRIVAL_PRICED_PUBS, 500), venue("unbacked", "Camden", 2.09)];
     const eligible = pubs.slice(0, -1).map((pub) => ({ venueId: pub.id, priceGbp: pub.cheapestPrice! }));
-    expect(eligibleArrivalAreas(pubs, eligible)[0]).toMatchObject({ cheapestGbp: 5, pricedCount: 8 });
+    expect(eligibleArrivalAreas(arrivalPubs(pubs, eligible))[0]).toMatchObject({ cheapestGbp: 5, pricedCount: 8 });
   });
 
   it("never offers an area too thin to be worth the tap", () => {
