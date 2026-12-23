@@ -3,9 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl, mobileVenueSheet } from "./helpers/mobileMapShell";
+import { expectPubPageListsDrink } from "./helpers/pubPageDrink";
 
 const BRAND = "Guinness";
 const BRAND_SLUG = "guinness";
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function watchBrowserErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -51,8 +53,12 @@ async function assertLandingContract(page: Page): Promise<void> {
   ).toBeVisible();
 
   const answer = page.locator(".drinkBrandDirectory__from");
-  await expect(answer).toContainText(`The cheapest listed ${BRAND} pint in London is £3.09 at `);
-  await expect(answer.locator("strong")).toHaveText("£3.09");
+  await expect(answer.locator("strong")).toHaveText(/^£\d+\.\d{2}$/);
+  const cheapest = await answer.locator("strong").innerText();
+  // The answer, the description and the first row name one pub at one price.
+  const firstVenue = page.locator(".drinkBrandDirectory__venue").first();
+  const cheapestPub = await firstVenue.innerText();
+  await expect(answer).toContainText(`The cheapest listed ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`);
   await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
@@ -66,7 +72,7 @@ async function assertLandingContract(page: Page): Promise<void> {
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    new RegExp(`^The cheapest listed ${BRAND} pint in London is £3\\.09 at .+\\. ${total} London pubs list a ${BRAND} pint\\.$`),
+    new RegExp(`^${literal(`The cheapest listed ${BRAND} pint in London is ${cheapest} at ${cheapestPub}`)}.*\\. ${total} London pubs list a ${BRAND} pint\\.$`),
   );
 
   const actions = page.locator(".screenActions");
@@ -95,8 +101,10 @@ async function assertLandingContract(page: Page): Promise<void> {
 
   const rows = page.locator(".drinkBrandDirectory__row");
   await expect(rows).toHaveCount(20);
-  await expect(rows.first().locator(".drinkBrandDirectory__venue")).toHaveText("J.J. Moon's");
-  await expect(rows.first()).toContainText("£3.09");
+  const prices = (await rows.allInnerTexts()).map((text) => Number(text.match(/£(\d+\.\d{2})/)?.[1]));
+  expect(prices.every(Number.isFinite), "every ranked price should be numeric").toBe(true);
+  expect(prices).toEqual([...prices].sort((left, right) => left - right));
+  expect(prices[0]).toBe(Number(cheapest.slice(1)));
   await expect(page.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(page.locator(".drinkBrandDirectory__venue")).toHaveCount(20);
 
@@ -118,6 +126,12 @@ test.describe("Guinness landing cross-surface journey", () => {
     const errors = watchBrowserErrors(page);
     await setLandingState(page);
     await assertLandingContract(page);
+
+    // The pub's own page lists this drink at the price that this page quotes (#5563).
+    const first = page.locator(".drinkBrandDirectory__row").first();
+    const quoted = await page.locator(".drinkBrandDirectory__from strong").innerText();
+    const pubPath = await first.locator(".drinkBrandDirectory__venue").getAttribute("href");
+    await expectPubPageListsDrink(page, pubPath!, BRAND, quoted);
 
     await page.getByRole("link", { name: "Open the map", exact: true }).click();
     await expect(page).toHaveURL(/\/map\?brand=guinness$/);

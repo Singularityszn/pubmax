@@ -48,7 +48,7 @@ import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
@@ -121,6 +121,40 @@ it("opens the saved route when the link carries the same request", async () => {
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBe("Pub A");
   expect(sent()).toHaveLength(1);
+});
+
+it.each(["with the words", "before the words reached it"])("opens an onboarding request again when its own form was saved %s", async (saved) => {
+  const search = (query: string) => openLink(`from=onboarding&query=${encodeURIComponent(query)}`);
+  search(NEW_REQUEST);
+  await mountComposer();
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe(NEW_REQUEST);
+  if (saved !== "with the words") {
+    writePlanDraftEnvelope({ ...readPlanDraftEnvelope(sessionStorage)!.draft, conciergeQuery: "" }, "manual", sessionStorage);
+  }
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(describedNight()).toBe(NEW_REQUEST);
+
+  search("Pubs in Camden, maximum £5 per pint");
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Camden");
+  expect(sent()).toHaveLength(0);
+});
+
+it("asks before an onboarding request replaces an answer the reader gave without words", async () => {
+  openLink(`from=onboarding&query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  await editInput(REQUEST_FIELDS, "");
+  const five = () => document.querySelector<HTMLButtonElement>('.planStopCount button:nth-of-type(5)')!;
+  await act(async () => five().click());
+  await settle();
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ conciergeQuery: "", requestIntake: { answers: { stopCount: 5 } } });
+
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Existing plan: the plan you started");
+  await keepExistingPlan();
+  expect(five().getAttribute("aria-pressed")).toBe("true");
+  expect(describedNight()).toBe("");
 });
 
 it("keeps a saved plan open when the link is for another city", async () => {
@@ -403,6 +437,8 @@ async function guestOpensQuestion(): Promise<void> {
   authSeedFixture.handle = null;
   pinClock();
   seedStaleRoute();
+  forgetTabPlan(sessionStorage); // A page load starts with nothing shown.
+  for (const key of PLAN_LOCAL_KEYS) noteTabWrote(sessionStorage, key, localStorage.getItem(key));
   fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
     String(input).includes("/api/plans/generate") ? { ...generatedProofFixture(), stops: [{ venueId: "venue-b", venueName: "Pub B" }] } : [],
   ), { status: 200, headers: { "content-type": "application/json" } }));
@@ -451,4 +487,18 @@ it.each(["the question", "the new route"])("clears both plans when somebody else
     expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toMatch(/Pub [AB]/);
   }
   expect(sent()).toHaveLength(before);
+});
+
+it.each([["city=manchester", false], [`query=${encodeURIComponent(NEW_REQUEST)}`, false], ["", true]])("gives the device's route to a guest who signs in at /plan?%s only when that page shows it (%s)", async (search, shown) => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  // Another guest made that route in another tab, so this tab has no record of it.
+  sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
+  openLink(search);
+  await mountComposer();
+  await accountArrives(true);
+  expect(JSON.stringify({ ...localStorage }).includes("Pub A")).toBe(shown);
 });

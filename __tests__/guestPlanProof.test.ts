@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   bindDeviceAccountOwner,
@@ -398,7 +398,7 @@ describe("a guest's Plan in this tab", () => {
         expect(inTab(local, session)).toEqual(["A route", "A request", null]);
         expect([session.getItem(ASKED), readPubImportReview(session, "user-a")?.importId]).toEqual(["A asked Pal", "A list"]);
         expect(JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))))).not.toContain("visitor");
-        expect([session.getItem("pubmax:guest-plan-cleared:v1"), session.getItem("pubmax:guest-price-cleared:v1"), readStrangerArrivals() - before]).toEqual(["1", "1", 1]);
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), session.getItem("pubmax:guest-price-cleared:v1"), readStrangerArrivals() - before]).toEqual(["user-a", "1", 1]);
       });
 
     it("stays through a reload while nobody is signed in, and goes at the load that finds the owner's session", () => {
@@ -438,7 +438,7 @@ describe("a guest's Plan in this tab", () => {
         bindDeviceAccountOwner("user-a", local, session);
         const stored = JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))));
         expect(stored).not.toContain("visitor");
-        expect([session.getItem("pubmax:guest-plan-cleared:v1"), ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")]).toEqual(["1", null]);
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")]).toEqual(["user-a", null]);
         // What the owner types here now is theirs, also when the next departure cannot set it aside.
         session.setItem(REQUEST, "A new request");
         setAsideDeviceOwnerPlan(fullStorage(local), session, true);
@@ -455,7 +455,7 @@ describe("a guest's Plan in this tab", () => {
       dropPlanOfDepartedGuest(local, session, false, "user-a");
       bindDeviceAccountOwner("user-a", local, session);
       expect(inTab(local, session)).toEqual(ownPlan ? ["A route", "A request", null] : [null, null, null]);
-      expect(session.getItem("pubmax:guest-plan-cleared:v1")).toBe("1");
+      expect(session.getItem("pubmax:guest-plan-cleared:v1")).toBe("user-a");
     });
 
     it.each([
@@ -621,6 +621,50 @@ describe("a guest's Plan in this tab", () => {
       noteTabSignIn(failed, token("user-b"));
       bindDeviceAccountOwner("user-b", later.local, failed);
       expect([failed.getItem(REQUEST), later.local.getItem("pubmax:plan-route-draft:v2")]).toEqual([null, null]);
+    });
+
+    it.each([
+      ["a visitor's work", "opened a link before this request", [null, null]],
+      ["a visitor's work", "opened a link before this request, and has a Plan where they sign in", [null, null]],
+      ["a visitor's work", "never opened a link, and has a Plan where they sign in", [null, null]],
+      ["the guest's own work", "opens the link of an earlier request to the same address", ["9.99", "typed here"]],
+      ["the guest's own work", "opens the link in a tab that has a Plan", ["9.99", "typed here"]],
+    ] as const)("treats what the asking tab holds as %s when the account %s", async (_, how, left) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        const PRICE = "pubmax_pint_drop_draft:pub-1";
+        const local = sweepableStorage();
+        const minutes = (count: number) => vi.setSystemTime(Date.now() + count * 60_000);
+        if (how.startsWith("opened a link before")) {
+          await openLink(local, askForLink(local, sweepableStorage(), "the header"), "user-a");
+          minutes(5);
+          bindDeviceAccountOwner("user-b", local, sweepableStorage());
+        }
+        const session = sweepableStorage();
+        markGuestTab(local, session, true);
+        const first = askForLink(local, session, "the header");
+        minutes(1);
+        if (how.includes("an earlier request")) askForLink(local, session, "the header");
+        session.setItem(PRICE, "9.99");
+        session.setItem(REQUEST, "typed here");
+        local.setItem(ROUTE, "guest route");
+        showTabPlan(local, session, { [ROUTE]: "guest route" });
+        minutes(5);
+        const other = sweepableStorage();
+        if (how.includes("has a Plan")) {
+          other.setItem(REQUEST, "their other request");
+          showTabPlan(local, other, { [ROUTE]: "guest route" });
+          keepGuestPlanForSignIn(local, other);
+        }
+        if (how.startsWith("opens the link")) await openLink(local, first, "user-a", other);
+        else {
+          noteTabSignIn(other, token("user-a"), addressOf("user-a"));
+          holdGuestPlanForTabSignIn(local, other, token("user-a"), addressOf("user-a"));
+          bindDeviceAccountOwner("user-a", local, other);
+        }
+        bindDeviceAccountOwner("user-a", local, session);
+        expect([session.getItem(PRICE), session.getItem(REQUEST)]).toEqual(left);
+      } finally { vi.useRealTimers(); }
     });
 
     it.each(["another account's link", "a link more than an hour old", "the guest's link after another account signed in"])("is not there for %s", async (which) => {

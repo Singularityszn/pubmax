@@ -356,7 +356,7 @@ for (const view of refreshViews) {
   });
 }
 
-test("an absent drink lane stays neutral during a read despite a known pint price", async ({ page }) => {
+test("an absent drink lane names the known pint price as beer, and a read does not change it", async ({ page }) => {
   // A price harvest can list a wine here, so the test takes the wine out of what the map reads.
   await page.route("**/data/london-nonbeer-listed.json**", async (route) => {
     const response = await route.fetch();
@@ -374,11 +374,18 @@ test("an absent drink lane stays neutral during a read despite a known pint pric
   try {
     await page.goto(`/map?drink=wine&sel=${LISTED_ONLY}`);
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]');
-    await expect(peek).toContainText(drinkLensUnknownSentence("wine", "ready"), { timeout: 30_000 });
-    await expect(peek).not.toContainText(/Loading prices|£/);
+    // The one figure is the pub's own pint, under its drink's name, never a bare price that could pass for wine.
+    const absentWine = new RegExp(`^${drinkLensUnknownSentence("wine", "ready")}\\s*Beer £\\d+\\.\\d{2}$`);
+    await expect(peek).toHaveText(absentWine, { timeout: 30_000 });
+    const duringRead = await peek.innerText();
+    const answered = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/pint-drops" && url.searchParams.get("venueId") === LISTED_ONLY;
+    });
     releaseRead();
-    await expect(peek).toContainText(drinkLensUnknownSentence("wine", "ready"));
-    await expect(peek).not.toContainText(/Loading prices|£/);
+    await answered;
+    await expect(peek).toHaveText(absentWine);
+    expect(await peek.innerText()).toBe(duringRead);
   } finally {
     releaseRead();
   }

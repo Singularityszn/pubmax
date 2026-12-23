@@ -539,7 +539,7 @@ test('a guest who opens their own emailed link keeps the Plan when the proof com
   await page.evaluate(proof => {
     localStorage.setItem('pubmax:link-sign-in:v1', proof);
     window.dispatchEvent(new StorageEvent('storage', { key: 'pubmax:link-sign-in:v1', newValue: proof, storageArea: localStorage }));
-  }, JSON.stringify({ attemptId, userId: ACCOUNTS.A.id }));
+  }, JSON.stringify({ attemptId, userId: ACCOUNTS.A.id, at: Date.now(), linkedAt: Date.now() }));
   await signedIn(page, 'A');
   await expect(page.locator('.planStop__name')).toHaveText(stops);
 });

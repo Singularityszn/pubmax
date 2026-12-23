@@ -8,10 +8,9 @@ import { loadDutyAreas } from "@/lib/dutyComparison.server";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import RegionalPintIndex from "@/components/pintindex/RegionalPintIndex";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadPintIndexFigures } from "@/lib/pintIndexFigures.server";
 import NationalPintBenchmarks from "@/components/pintindex/NationalPintBenchmarks";
 import ListedDrinkCoverage from "@/components/pintindex/ListedDrinkCoverage";
-import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import BoroughCoverageStatus from "@/components/pintindex/BoroughCoverageStatus";
 import PintIndexArrival from "@/components/pintindex/PintIndexArrival";
 import PintIndexEditions from "@/components/pintindex/PintIndexEditions";
@@ -22,9 +21,7 @@ import { citableNationalBenchmarks, NATIONAL_PINT_BENCHMARKS } from "@/lib/natio
 import { buildLeagueTable, dearestFirst, formatPintIndexDate, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady, type PintIndexSnapshot } from "@/lib/pintIndex";
 import { londonMonthOf, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { arrivalAreas } from "@/lib/pintIndexArrival";
-import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
-import { loadGroupedVenues } from "@/lib/venueDataset";
 import { formatPrice } from "@/lib/venues";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { zonePintSummary } from "@/lib/mapPricesReadLine.server";
@@ -125,18 +122,16 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
       </main>
     );
   }
-  const [snapshot, zoneIndex, editions, venues, hunt, dutyAreas, regions] = await Promise.all([
+  const [snapshot, zoneIndex, editions, dutyAreas, figures] = await Promise.all([
     loadPublicPintIndexSnapshotOrThrow(),
     loadZonePintIndex(),
     loadPintIndexArchive(),
-    loadGroupedVenues(),
-    loadLondonHuntPints(),
     loadDutyAreas(),
-    loadRegionalPubPints({ days: 30 }),
+    // The priced-pub count here is the same read /about makes.
+    loadPintIndexFigures(),
   ]);
-  // The ONE priced-pub count (lib/pricedPubCount.ts), the same read /about makes.
-  const pricedPubs = await loadPricedPubCount(venues);
-  const seedBoroughCoverage = await loadSeedBoroughCoverage(venues);
+  const { pricedPubs, regions } = figures;
+  const seedBoroughCoverage = await loadSeedBoroughCoverage(figures.seedPubs);
   const rows = buildLeagueTable(snapshot);
   const summary = indexSummary(rows);
   const jsonLd = datasetJsonLd(snapshot, summary.boroughCount, summary.pubCount);
@@ -203,7 +198,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         </section>
 
         <PintIndexArrival
-          areas={arrivalAreas(venues, hunt)}
+          areas={arrivalAreas(figures.arrivals)}
           surface="index"
         />
 

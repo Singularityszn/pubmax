@@ -14,6 +14,7 @@ import {
   sortOsmPubs,
 } from "./osmPubNormalizer.mjs";
 import { haversineMeters } from "./geo.mjs";
+import { UK_BASE_SUCCESSORS } from "./venueCanonicalization.mjs";
 import { normalisePubName } from "./venueMatch.mjs";
 import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
 
@@ -265,13 +266,15 @@ export function annotateCuratedOverlap(pubs, curatedEntries) {
 
 /**
  * The pack and its overlap report without the refs a later review found wrong
- * (lib/reviewedSeparatePubs.json). A full re-annotation would also re-match
- * every other pub against today's index, so this removes those refs alone.
+ * (lib/reviewedSeparatePubs.json and UK_BASE_SUCCESSORS). A full re-annotation
+ * would also re-match every other pub against today's index, so this removes
+ * those refs alone.
  */
 export function dropReviewedSeparateRefs(pack, report) {
   const dropped = [];
   const pubs = pack.pubs.map((pub) => {
-    if (!pub.curatedRef || !areReviewedSeparatePubs(pub, pub.curatedRef.id)) return pub;
+    const ref = pub.curatedRef?.id;
+    if (!ref || !(areReviewedSeparatePubs(pub, ref) || Object.hasOwn(UK_BASE_SUCCESSORS, ref))) return pub;
     dropped.push(pub);
     const kept = { ...pub };
     delete kept.curatedRef;

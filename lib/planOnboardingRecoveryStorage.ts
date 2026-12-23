@@ -1,5 +1,6 @@
 import { PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { noteTabSave } from "@/lib/planOwnerHold";
+import { noteTabMoved } from "@/lib/planSignIn";
 import { transitionPlanRecovery, type OnboardingAlternative, type PlanRecoveryRecords } from "@/lib/planOnboardingRecovery";
 
 const KEY = PLAN_ONBOARDING_ALTERNATIVE_KEY;
@@ -67,6 +68,7 @@ function writeRecords(records: PlanRecoveryRecords, session: Storage, local: Sto
       if (store === local) noteTabSave(local, session, key, value);
       if (value === null) store.removeItem(key); else store.setItem(key, value);
       if (store.getItem(key) !== value) throw new Error("Plan storage did not retain the change");
+      if (store === local) noteTabMoved(session, key, prior[key] ?? null, value);
     }
   }
 }

@@ -40,25 +40,33 @@ export type ArrivalArea = {
   cheapestVenueId: string;
 };
 
+/** One pub with a hunt-eligible pint in a real borough. */
+export type ArrivalPub = { id: string; borough: string; priceGbp: number };
+
+export function arrivalPubs(venues: readonly Venue[], pints: readonly { venueId: string; priceGbp: number }[]): ArrivalPub[] {
+  const eligible = new Set(pints.map((pint) => `${pint.venueId}:${pint.priceGbp}`));
+  return venues.flatMap((venue) => {
+    const price = comparableVenuePint(venue, null, false);
+    if (price === null || !venue.id || !isPublicRankablePub(venue) || !eligible.has(`${venue.id}:${price}`)) return [];
+    const borough = canonicalBorough(venue);
+    return borough ? [{ id: venue.id, borough, priceGbp: price }] : [];
+  });
+}
+
 /**
  * Only exact venue-price pairs from the supplied hunt pints qualify.
  * Ties on price break on venue id so the pub a chip opens is stable between renders.
  */
-export function arrivalAreas(venues: readonly Venue[], pints: readonly { venueId: string; priceGbp: number }[], limit = ARRIVAL_AREA_LIMIT): ArrivalArea[] {
-  const eligible = new Set(pints.map((pint) => `${pint.venueId}:${pint.priceGbp}`));
+export function arrivalAreas(pubs: readonly ArrivalPub[], limit = ARRIVAL_AREA_LIMIT): ArrivalArea[] {
   const areas = new Map<string, ArrivalArea>();
-  for (const venue of venues) {
-    const price = comparableVenuePint(venue, null, false);
-    if (price === null || !venue.id || !isPublicRankablePub(venue) || !eligible.has(`${venue.id}:${price}`)) continue;
-    const name = canonicalBorough(venue);
-    if (!name) continue;
+  for (const { id, borough: name, priceGbp: price } of pubs) {
     const slug = slugifyBorough(name);
     const entry = areas.get(slug)
-      ?? { slug, name, pricedCount: 0, cheapestGbp: price, cheapestVenueId: venue.id };
+      ?? { slug, name, pricedCount: 0, cheapestGbp: price, cheapestVenueId: id };
     entry.pricedCount += 1;
-    if (price < entry.cheapestGbp || (price === entry.cheapestGbp && venue.id < entry.cheapestVenueId)) {
+    if (price < entry.cheapestGbp || (price === entry.cheapestGbp && id < entry.cheapestVenueId)) {
       entry.cheapestGbp = price;
-      entry.cheapestVenueId = venue.id;
+      entry.cheapestVenueId = id;
     }
     areas.set(slug, entry);
   }
