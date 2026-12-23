@@ -189,6 +189,7 @@ describe("build scripts", () => {
       "public/data/food_price_updates",
       "public/data/pint_prices_app_dataset.json",
       "public/data/spoonme",
+      "public/data/uk_base",
       "public/data/uk_prices",
       "public/data/venues_slim.json",
       "public/data/wetherspoons",
