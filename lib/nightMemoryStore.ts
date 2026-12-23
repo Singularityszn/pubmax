@@ -309,9 +309,8 @@ export async function addNightMoment(
   // NOT flow through this path pre-confirmed — route the suggestion to the UI and
   // let the author save it (setMomentAltText), never auto-stamp a machine guess.
   const altTextConfirmedAt = draft.altText ? createdAt : null;
-  const { clientRequestId } = raw as { clientRequestId?: unknown };
   const moment: NightMoment = {
-    id: savedOnceRowId("night-moment", ownerId, clientRequestId, { ...draft, memoryId, mediaObjectKey: options.photoDigest }),
+    id: savedOnceRowId("night-moment", ownerId, (raw as { clientRequestId?: unknown }).clientRequestId, { ...draft, memoryId, mediaObjectKey: options.photoDigest }),
     memoryId,
     ownerId,
     ...draft,
@@ -346,13 +345,10 @@ export async function addNightMoment(
     })
     .select("*")
     .single();
-  if (!written.error && written.data) return momentFromRow(written.data as Record<string, unknown>);
-  // A resend finds the first row here, and so does an insert that landed but lost its answer.
-  const saved = await table().select("*").eq("id", moment.id).eq("owner_id", ownerId).maybeSingle();
-  if (saved.data) return momentFromRow(saved.data as Record<string, unknown>);
-  // Without a code the database never answered, so the row may still land.
-  if (saved.error || !written.error?.code) throw new Error("night_moment_write_unconfirmed");
-  return null;
+  // A resend, or an insert that lost its answer, finds its row here. With no error code, the row may still land.
+  const saved = written.data ? written : await table().select("*").eq("id", moment.id).eq("owner_id", ownerId).maybeSingle();
+  if (!saved.data && (saved.error || !written.error?.code)) throw new Error("night_moment_write_unconfirmed");
+  return saved.data ? momentFromRow(saved.data as Record<string, unknown>) : null;
 }
 
 /**
