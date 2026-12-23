@@ -5,6 +5,7 @@ import { resolveAvatarUrlsForHandles } from "@/lib/avatarResolve";
 import { normalizeHandle } from "@/lib/profiles";
 import { hiddenNamePostRefusal } from "@/lib/socialHiddenName";
 import { normalizeSocialHashtag } from "@/lib/socialHashtag";
+import { cleanText } from "@/lib/textClean";
 import type { SocialPostReview } from "@/lib/socialPostReviews";
 import type { SocialPostVideo } from "@/lib/socialPostVideos";
 import type { SocialPostExtraPhoto } from "@/lib/socialPostPhotos";
@@ -131,16 +132,6 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)
     ? value as Record<string, unknown>
     : null;
-}
-
-function cleanText(value: unknown, cap: number): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, cap);
 }
 
 function oneOf<T extends string>(value: unknown, values: readonly T[]): T | null {

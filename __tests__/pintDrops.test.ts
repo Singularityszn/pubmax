@@ -1191,6 +1191,17 @@ describe("POST /api/pint-drops — a retry resends its first clientRequestId", (
   });
 });
 
+describe("validatePintDrop — text limits", () => {
+  it("never cuts an emoji in half, because PostgreSQL refuses the whole drop", () => {
+    const over = (cap: number) => `${"a".repeat(cap - 1)}\u{1F1EC}\u{1F1E7} and more`;
+    const result = validatePintDrop({
+      venueId: "venue-abc", handle: "sam", passedDownNote: over(500), drink: over(60), era: over(40),
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value).toMatchObject({ passedDownNote: "a".repeat(499), drink: "a".repeat(59), era: "a".repeat(39) });
+  });
+});
+
 describe("validatePintDrop — vibe tags (server-authoritative allowlist)", () => {
   const base = { venueId: VENUE, handle: "ale", priceGbp: 4.2 };
 

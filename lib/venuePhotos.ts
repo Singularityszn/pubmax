@@ -30,6 +30,7 @@
 import type { Route } from "next";
 import { categoryLabel, DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
 import type { CropTarget } from "@/lib/profileImagePicker";
+import { cleanText } from "@/lib/textClean";
 
 /**
  * Closed drink-wall categories, mirrored in the CHECK of migration 0158 as
@@ -50,13 +51,7 @@ export const DRINK_WALL_CATEGORY_LABEL: Record<DrinkWallCategory, string> = {
 export const DRINK_WALL_PLACE_LABEL_MAX = 80;
 
 export function cleanDrinkWallPlaceLabel(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, DRINK_WALL_PLACE_LABEL_MAX);
+  return cleanText(value, DRINK_WALL_PLACE_LABEL_MAX);
 }
 
 export function isDrinkWallCategory(value: unknown): value is DrinkWallCategory {
@@ -279,13 +274,7 @@ export function isVenuePhotoVenueId(value: unknown): value is string {
 }
 
 export function cleanVenuePhotoCaption(value: unknown): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, VENUE_PHOTO_CAPTION_MAX);
+  return cleanText(value, VENUE_PHOTO_CAPTION_MAX);
 }
 
 /**

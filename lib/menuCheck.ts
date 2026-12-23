@@ -1,7 +1,7 @@
 import { BOARD_READ_MAX_ROWS, type BoardReadProposal } from "@/lib/boardRead";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { cleanDrinkMeasureLabel, statedDrinkMeasure } from "@/lib/drinkMeasure";
-import { cleanPintDropText } from "@/lib/pintDropShared";
+import { cleanText } from "@/lib/textClean";
 
 export type MenuPrice = Pick<BoardReadProposal, "name" | "category" | "measure" | "measureLabel" | "pricePence">;
 export type MenuCheckReceipt = { id: string; checkedAt: string };
@@ -12,7 +12,7 @@ export function menuPricesFrom(venueId: string, value: unknown): MenuPrice[] | n
   for (const row of value) {
     if (!row || typeof row !== "object" || !Number.isSafeInteger(row.pricePence)) return null;
     const price = validateCommunityPrice({ venueId, drinkCategory: row.category, priceGbp: row.pricePence / 100 });
-    const name = cleanPintDropText(row.name, 80);
+    const name = cleanText(row.name, 80);
     const measure = statedDrinkMeasure(row.measure);
     if (!price.ok || !name || !measure) return null;
     const measureLabel = measure === "other" ? cleanDrinkMeasureLabel(row.measureLabel) : "";
