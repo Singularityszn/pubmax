@@ -182,7 +182,11 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
           : <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
       >
         <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
-          {state.status !== "ready" && <h2 id="mates-board-title" className="matesBoardHeading">{copy.title}</h2>}
+          {state.status !== "ready" && (
+            <header className="podiumHead">
+              <div className="podiumTitle"><h2 id="mates-board-title">Leaderboard</h2></div>
+            </header>
+          )}
           {boardBody}
         </section>
         {state.status !== "signed-out" && state.status !== "closed" && (
