@@ -35,6 +35,7 @@ import SkipLink from "@/components/a11y/SkipLink";
 import ServiceNoticeBanner from "@/components/notice/ServiceNoticeBanner";
 import SplashAperture from "@/components/splash/SplashAperture";
 import DeploymentSkewRecovery from "@/components/DeploymentSkewRecovery";
+import RestoredAccountReload from "@/components/auth/RestoredAccountReload";
 import FaceHoldRelease from "@/components/FaceHoldRelease";
 import NightFallGate from "@/components/wild/NightFallGate";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
@@ -463,6 +464,7 @@ export default async function RootLayout({
           <PosterLandingAnalytics />
         </Suspense>
         <DeploymentSkewRecovery />
+        <RestoredAccountReload />
         <FaceHoldRelease />
         {/* Wild switch preview (lib/wildMode.ts): Night falls. Renders nothing
             and loads nothing more while the switch is off. */}

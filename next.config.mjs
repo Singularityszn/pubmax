@@ -564,6 +564,12 @@ const nextConfig = {
       ...(ukBaseGeneration
         ? [cacheRule(`/data/uk_base/packs/${ukBaseGeneration}/:file*`, HASHED_STATIC_CACHE_CONTROL)]
         : []),
+      // The pub list and the pub page print public facts and nothing about the
+      // viewer, who is read in the browser after load. Next's own header adds
+      // `no-store`, which also bars the page from the back/forward cache, so a
+      // reader coming back from a menu or a map link loaded it all again.
+      // No shared cache may hold either page, and each visit still asks again.
+      ...["/pubs", "/pubs/:id"].map((source) => cacheRule(source, "private, no-cache, max-age=0, must-revalidate")),
       cacheRule("/_next/static/:path*", HASHED_STATIC_CACHE_CONTROL),
       cacheRule("/landing/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/vendor/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
