@@ -256,7 +256,6 @@ function announceSessionChange(): void {
 
 export function clearDepartedTabSession(session: SweepableStorage | null, preservePlan = false): void {
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
-  removeKey(session, GUEST_PLAN_CLEARED_KEY);
   clearDeviceAccountSessionArtifacts(session, preservePlan);
 }
 
@@ -292,7 +291,7 @@ export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | 
     const value = kept.includes(key) ? null : readKey(session, key);
     return value !== null && !emptyDraft(key, value);
   });
-  if (hadPlan) writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
+  if (hadPlan) writeKey(session, GUEST_PLAN_CLEARED_KEY, userId);
   dropGuestPlan(session, openPage, kept);
   return true;
 }
@@ -346,8 +345,6 @@ export function dropPlanOfDepartedGuest(local: SweepableStorage | null, session:
 
 /** Whatever a signed-out tab holds from here on is a guest's, even in a tab the device's owner used before. */
 export function markGuestTab(local: SweepableStorage | null, session: SweepableStorage | null, ended = false): void {
-  // The account that a notice was for has gone, and the next person here never made that Plan.
-  if (ended) removeKey(session, GUEST_PLAN_CLEARED_KEY);
   noteGuestTab(session, readKey(local, DEVICE_ACCOUNT_OWNER_KEY), readKey(local, ACCOUNT_CHANGE_KEY), ended);
 }
 
@@ -355,8 +352,9 @@ function noteAccountChange(local: WritableStorage | null): void {
   writeKey(local, ACCOUNT_CHANGE_KEY, `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
 }
 
-export function guestPlanWasCleared(): boolean {
-  return readKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY) !== null;
+/** The account whose sign-in cleared a guest's Plan in this tab. Nobody else is told. */
+export function guestPlanClearedFor(): string | null {
+  return readKey(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
 }
 
 export function forgetGuestPlanWasCleared(): void {
@@ -392,11 +390,8 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
-  // A page that was closed or loaded again never saw this tab's account leave. A notice for them is not for this one.
-  if (tabOwner !== null && tabOwner !== userId && !isGuestTab(session)) removeKey(session, GUEST_PLAN_CLEARED_KEY);
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const priceNotice = unownedTabNotice(session, tabOwner);
-  const planNotice = readKey(session, GUEST_PLAN_CLEARED_KEY);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const guestSignedInHere = tabOwner === null && tabMadeSignIn(session, userId);
@@ -420,7 +415,6 @@ export function bindDeviceAccountOwner(
     restoreGuestPlanAfterSignIn(current && { ...current, action, local: {}, session: {} }, local, session, userId);
     // The tab that opened the guest's link bound the device first.
     if (tabOwner === null) giveOlderPlan(session, userId);
-    if (planNotice !== null) writeKey(session, GUEST_PLAN_CLEARED_KEY, planNotice);
     return tabOwnerChanged || guestDropped || wasGuest;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
@@ -468,7 +462,6 @@ export function releaseDeviceAccountOwner(
   removeKey(local, LINK_SIGN_IN_KEY);
   forgetAttemptAddress(local, true);
   removeKey(local, PLAN_LINK_SIGN_IN_KEY);
-  removeKey(session, GUEST_PLAN_CLEARED_KEY);
   markGuestTab(local, session);
 }
 

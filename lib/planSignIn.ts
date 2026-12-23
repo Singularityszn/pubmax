@@ -8,7 +8,7 @@ import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft, ownerIsAway } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
-import { safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
+import { safeStorageGet } from "@/lib/safeStorage";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -37,7 +37,10 @@ type GuestPlan = {
 };
 
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
-/** Session storage: `/plan` says once that a guest's Plan was cleared. The clearing sweep keeps this, and it holds nothing from the Plan. */
+/**
+ * Session storage: `/plan` says once that a guest's Plan was cleared. It holds the id of the account whose sign-in did
+ * that, and nothing from the Plan. No sweep removes it: only that account is told, so it can wait for them.
+ */
 export const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
 export const PLAN_LINK_SIGN_IN_KEY = "pubmax:plan-link-sign-in:v1";
 export const PLAN_ACTION_RETURN_KEY = "pubmax:plan-action-return:v1";
@@ -438,13 +441,17 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   const takeBackPlan = holdPlanForTabSignIn(local, session, accessToken, address);
   const userId = tokenUserId(accessToken);
   try {
-    if (!session || !userId || !losesDevicePlan(local, session, userId) || session.getItem(GUEST_PLAN_CLEARED_KEY) !== null) return takeBackPlan;
-    session.setItem(GUEST_PLAN_CLEARED_KEY, "1");
+    if (!session || !userId || !losesDevicePlan(local, session, userId)) return takeBackPlan;
+    const before = session.getItem(GUEST_PLAN_CLEARED_KEY);
+    session.setItem(GUEST_PLAN_CLEARED_KEY, userId);
+    return () => {
+      takeBackPlan();
+      try {
+        if (before === null) session.removeItem(GUEST_PLAN_CLEARED_KEY);
+        else session.setItem(GUEST_PLAN_CLEARED_KEY, before);
+      } catch { /* A notice that stays is only for this account. */ }
+    };
   } catch { return takeBackPlan; }
-  return () => {
-    safeStorageRemove(session, GUEST_PLAN_CLEARED_KEY);
-    takeBackPlan();
-  };
 }
 
 /**

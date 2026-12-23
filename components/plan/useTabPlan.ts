@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
-import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanWasCleared, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanClearedFor, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { ownerIsAway } from "@/lib/planOwnerHold";
@@ -23,10 +24,13 @@ export function useTabPlanAccount() {
   }, [accountGeneration]);
   // An account has arrived, and this tab waits for the proof that the guest is that person.
   const planChecking = useSyncExternalStore(subscribeGuestPlanCheck, readGuestPlanCheck, no);
-  // True for the rest of this visit once a guest's Plan went when an account signed in.
-  const cleared = useSyncExternalStore(subscribeDeviceAccountSession, guestPlanWasCleared, no);
-  const [planCleared, setPlanCleared] = useState(false);
-  if (cleared && !planCleared) setPlanCleared(true);
+  // Until the session says who is here, a notice in this tab can be for somebody who has left.
+  const viewer = useAuth().user?.id ?? null;
+  const notice = useSyncExternalStore(subscribeDeviceAccountSession, guestPlanClearedFor, () => null);
+  // It stays for the rest of this visit, while that account is here.
+  const [told, setTold] = useState<string | null>(null);
+  if (viewer !== null && notice === viewer && told !== viewer) setTold(viewer);
+  const planCleared = viewer !== null && told === viewer;
   useEffect(() => { if (planCleared) forgetGuestPlanWasCleared(); }, [planCleared]);
   return { accountGeneration, planChecking, planCleared };
 }
