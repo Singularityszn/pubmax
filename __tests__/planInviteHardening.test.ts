@@ -39,7 +39,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
 import * as planStoreModule from "@/lib/planStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
-import { GUEST_LIST_DISPLAY_CAP, RSVP_PLAN_CEILING } from "@/lib/planInvite";
+import { RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
@@ -633,20 +633,20 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
   }, 20_000);
 });
 
-describe("guest-list display truncation", () => {
-  it("caps the displayed guest list while counts stay honest", async () => {
+describe("a long guest list", () => {
+  it("lists every reply, so an early guest still finds theirs", async () => {
     const host = await createPlan();
     const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
 
-    const total = GUEST_LIST_DISPLAY_CAP + 7;
+    const total = 47;
     for (let i = 0; i < total; i++) {
       await reply(inviteToken, `guest_${i}`, "maybe");
     }
 
     const summary = await rsvpStore().summarize(host.plan.plan.id);
-    expect(summary.guests.length).toBe(GUEST_LIST_DISPLAY_CAP);
+    expect(summary.guests.map((guest) => guest.displayName)).toContain("@guest_0");
+    expect(summary.guests).toHaveLength(total);
     expect(summary.counts.maybe).toBe(total);
-    expect(summary.counts.going + summary.counts.maybe - summary.guests.length).toBe(total - GUEST_LIST_DISPLAY_CAP);
   }, 20_000);
 });
 

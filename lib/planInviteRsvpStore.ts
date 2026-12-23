@@ -21,7 +21,7 @@
 import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
-import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
+import { isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
@@ -90,11 +90,9 @@ function summarizeRsvpRows(rows: RsvpRow[]): PlanInviteRsvpSummary {
     .filter((row): row is RsvpRow & { status: PlanInviteGuest["status"] } => isPublicRsvpStatus(row.status))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((row): PlanInviteGuest => ({ id: row.id, displayName: row.display_name, status: row.status }));
-  // Counts tally every row before the display cap, so "N going" always
-  // reflects the true guest list even once the shown names are trimmed.
   const counts = { going: 0, maybe: 0 };
   for (const guest of guests) counts[guest.status] += 1;
-  return { counts, guests: guests.slice(0, GUEST_LIST_DISPLAY_CAP) };
+  return { counts, guests };
 }
 
 type PlanInviteMembershipCapability = {

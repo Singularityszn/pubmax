@@ -1,6 +1,6 @@
 import type { PlanState } from "@/lib/plan";
 
-export function formatPlanStartLabel(startTime: string, month: "short" | "long" = "short"): string {
+export function formatPlanStartLabel(startTime: string): string {
   const parsed = Date.parse(startTime);
   if (!Number.isFinite(parsed)) return "Time to be confirmed";
   const date = new Date(parsed);
@@ -8,7 +8,7 @@ export function formatPlanStartLabel(startTime: string, month: "short" | "long" 
     timeZone: "Europe/London",
     weekday: "short",
     day: "numeric",
-    month,
+    month: "short",
   });
   const time = date.toLocaleTimeString("en-GB", {
     timeZone: "Europe/London",
@@ -16,6 +16,26 @@ export function formatPlanStartLabel(startTime: string, month: "short" | "long" 
     minute: "2-digit",
   });
   return `${day}, ${time}`;
+}
+
+/**
+ * "Saturday 2 January at 7:00 pm". Built from parts, because browsers and Node
+ * disagree about the comma and the case of "pm", and this line is hydrated.
+ */
+export function planStartWords(startTime: string): { weekday: string; line: string } | null {
+  const parsed = Date.parse(startTime);
+  if (!Number.isFinite(parsed)) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(parsed);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
+  const hour = Number(part("hour"));
+  const weekday = part("weekday");
+  return {
+    weekday,
+    line: `${weekday} ${part("day")} ${part("month")} at ${hour % 12 || 12}:${part("minute")} ${hour < 12 ? "am" : "pm"}`,
+  };
 }
 
 export type PlanPresentation = {

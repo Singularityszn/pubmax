@@ -295,7 +295,7 @@ the host side, then view, RSVP, react and map-click on the guest side.
   — no server change needed, since the toggle response already carries that
   answer.
 - `invite_map_opened` — no props. Fires from a new small client component,
-  `components/plan/InviteMapLink.tsx`, on the "Open these stops on the map"
+  `components/plan/InviteMapLink.tsx`, on the "Open on the map"
   link under the stop list. `InviteMapLink` selects the destination through
   `venueMapUrl` or `buildCrawlMapHref`. The
   [map URL contract](MAP_URL_PARAMS.md#history-and-filter-synchronisation)
@@ -317,7 +317,7 @@ is exactly what the registry's allow-list exists to prevent.
 **Privacy:** no raw device id, guest display name, or invite token ever
 rides in any of these six events — `submitterId`/`submitterHash` and the
 invite token stay server-side, matching the pattern below every other event
-in this rail. The "Open these stops on the map" link is pure navigation. The
+in this rail. The "Open on the map" link is pure navigation. The
 [invite write contract](WRITE_SURFACE_CERTIFICATION.md) describes identity
 and stored replies.
 

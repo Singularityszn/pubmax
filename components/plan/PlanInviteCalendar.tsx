@@ -14,11 +14,8 @@ export default function PlanInviteCalendar({ plan, startTime }: { plan: IcsCrawl
   }
 
   return (
-    <div className="invite__calendar">
-      <Button type="button" variant="secondary" onClick={saveCalendar}>
-        Add to calendar
-      </Button>
-      <span>Includes a 1-hour reminder</span>
-    </div>
+    <Button type="button" variant="secondary" size="large" shape="pill" onClick={saveCalendar}>
+      Add to calendar
+    </Button>
   );
 }

@@ -12,6 +12,7 @@ vi.mock("@/lib/safeStorage", () => ({ safeLocalStorage: () => ({ getItem: () => 
 vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
 
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import { keepDeviceRsvp } from "@/lib/planInvite";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const token = "0123456789abcdef0123456789abcdef";
@@ -21,7 +22,7 @@ it.each(["Going", "Maybe", "Can't go"])("warns before sign-in and on return when
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const render = () => createElement(PlanInviteRsvp, { token, planId: "plan", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] }, initialReactions: { counts: {}, mine: [] }, venueIds: [] } as never);
+  const render = () => createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } } as never);
   await act(async () => root.render(render()));
   const button = [...container.querySelectorAll("button")].find((item) => item.textContent === choice)!;
   await act(async () => button.click());
@@ -45,10 +46,9 @@ it("does not show zero replies when the initial read failed", async () => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", initialRsvp: null, initialReactions: { counts: {}, mine: [] }, venueIds: [] })));
+  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: null })));
   expect(container.textContent).toContain("We couldn’t load the replies.");
   expect(container.querySelector(".inviteRsvp__summary")).toBeNull();
-  expect(container.textContent).not.toContain("No public replies yet.");
   await act(async () => root.unmount());
   container.remove();
 });
@@ -58,13 +58,28 @@ it("retries unavailable replies and displays the refreshed counts", async () => 
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const props = { token, planId: "plan", initialRsvp: null, initialReactions: { counts: {}, mine: [] }, venueIds: [] };
+  const props = { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: null };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ summary: { counts: { going: 2, maybe: 1 }, guests: [] } }), { status: 200 })));
   await act(async () => root.render(createElement(PlanInviteRsvp, props)));
   const retry = [...container.querySelectorAll("button")].find(button => button.textContent === "Try again");
   expect(retry).toBeDefined();
   await act(async () => retry!.click());
-  expect(container.querySelector(".inviteRsvp__summary")?.textContent).toContain("2 going");
+  expect(container.querySelector(".inviteRsvp__summary")?.textContent).toBe("2 going, 1 maybe");
   await act(async () => root.unmount());
   container.remove();
+});
+
+it("shows an account's saved reply over a decline this device kept earlier", async () => {
+  state.signedIn = true;
+  keepDeviceRsvp("plan", window.localStorage, "declined");
+  const summary = { counts: { going: 1, maybe: 0 }, guests: [{ id: "row", displayName: "@guest", status: "going" as const }] };
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ summary })));
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: summary })));
+  expect(container.querySelector("h1")?.textContent).toBe("You\u2019re going");
+  await act(async () => root.unmount());
+  container.remove();
+  window.localStorage.clear();
 });

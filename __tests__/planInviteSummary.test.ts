@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  GUEST_LIST_DISPLAY_CAP,
   isPlanInviteRsvpSummary,
   RSVP_PLAN_CEILING,
 } from "@/lib/planInvite";
@@ -26,19 +25,6 @@ describe("isPlanInviteRsvpSummary", () => {
     { counts: { going: 1, maybe: 0 }, guests: [{ id: "guest-1", displayName: "Priya", status: "yes" }] },
   ])("rejects malformed summary %#", (value) => {
     expect(isPlanInviteRsvpSummary(value)).toBe(false);
-  });
-
-  it("rejects more visible guests than the public display cap", () => {
-    expect(
-      isPlanInviteRsvpSummary({
-        counts: { going: GUEST_LIST_DISPLAY_CAP + 1, maybe: 0 },
-        guests: Array.from({ length: GUEST_LIST_DISPLAY_CAP + 1 }, (_, index) => ({
-          id: `guest-${index}`,
-          displayName: `Guest ${index}`,
-          status: "going",
-        })),
-      }),
-    ).toBe(false);
   });
 
   it("rejects duplicate public guest IDs", () => {

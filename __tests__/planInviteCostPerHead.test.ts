@@ -74,9 +74,9 @@ describe("invite cost per head", () => {
       { venueId: "two", venueName: "Two", position: 0,
         listedPint: { pence: 500, observedAt, sourceLabel: "private", sourceUrl: null } },
     ] });
-    expect(inviteDetails(state, [stop("one", 5), stop("two", 5)], "initial").costPerHead).toBe("£10.00 a head");
+    expect(inviteDetails(state, [stop("one", 5), stop("two", 5)], "initial").costPence).toBe(1000);
     const card = inviteDetails(state, [{ ...stop("one", 5), address: "Camden" }, stop("two", 5)]);
-    expect(card.costPerHead).toBeNull();
+    expect(card.costPence).toBeNull();
     expect(card.stops[0]?.listedPint).toEqual({ pence: 500, observedAt });
     expect(card.stops[1]).toMatchObject({ venueId: "one", address: "Camden", listedPint: null });
   });
@@ -91,7 +91,7 @@ describe("invite cost per head", () => {
       },
     }));
     const card = inviteDetails(plan({ context, stops }), [stop("one", 5), stop("two", 6)], "initial");
-    expect(card.costPerHead).toBeNull();
+    expect(card.costPence).toBeNull();
     expect(card.stops[0]?.drinkReport).toBe("Wine £5.00. Reported 26 September 2026.");
     expect(JSON.stringify(card)).not.toContain("23:30");
     const glass = inviteDetails(plan({ context: { ...context, drinkServing: "glass" }, stops }), []);
@@ -114,16 +114,16 @@ describe("invite cost per head", () => {
         actions: arrivedAt === undefined ? [] : [{ id: "a", type: "arrived", stopPosition: arrivedAt, ending: null, createdAt: startTime }],
       });
       const card = inviteDetails({ ...state, plan: { ...state.plan, startTime, status } }, venues, "initial");
-      return [card.costPerHead, card.stops[1]?.closure];
+      return [card.costPence, card.stops[1]?.closure];
     };
     const nobodyEndedIt = "2026-08-23T19:00:00.000Z";
     const tonight = "2026-12-21T19:00:00.000Z";
-    expect(night(nobodyEndedIt, "ready")).toEqual(["£9.00 a head", null]);
-    expect(night(nobodyEndedIt, "active", 2)).toEqual(["£9.00 a head", null]);
-    expect(night(tonight, "active", 1)).toEqual(["£9.00 a head", null]);
-    expect(night(tonight, "active", 0)).toEqual(["£6.00 a head", "Permanently closed"]);
-    expect(night("", "ready", 1)).toEqual(["£9.00 a head", null]);
-    expect(night("", "ready")).toEqual(["£6.00 a head", "Permanently closed"]);
+    expect(night(nobodyEndedIt, "ready")).toEqual([900, null]);
+    expect(night(nobodyEndedIt, "active", 2)).toEqual([900, null]);
+    expect(night(tonight, "active", 1)).toEqual([900, null]);
+    expect(night(tonight, "active", 0)).toEqual([600, "Permanently closed"]);
+    expect(night("", "ready", 1)).toEqual([900, null]);
+    expect(night("", "ready")).toEqual([600, "Permanently closed"]);
   });
 
   it("never sends a guest to a closed pub, also after the group skipped it", () => {

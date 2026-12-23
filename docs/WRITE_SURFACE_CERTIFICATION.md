@@ -1539,10 +1539,8 @@ The public GET requires one known area, destination or city and a UK date in the
   a fresh `invite_token` (`rotateInviteToken`, `lib/planStore.ts`) and
   overwrites the plan's stored token, so the old `/invite/[token]` link 404s
   on its very next use through `resolveClassicInvitePlan`.
-- **Guest-list caps:** `GUEST_LIST_DISPLAY_CAP` (40, `lib/planInvite.ts`)
-  trims the invite page's visible guest list; `counts` still tallies every
-  row, so the shown "+N more" line stays honest. `RSVP_PLAN_CEILING` (200)
-  is a hard write-side limit enforced in both `PlanInviteRsvpStore`
+- **Guest-list cap:** the invite page lists every reply. `RSVP_PLAN_CEILING`
+  (200, `lib/planInvite.ts`) is a hard write-side limit enforced in both `PlanInviteRsvpStore`
   implementations: a brand-new guest is refused with `RsvpCapExceededError`,
   surfaced as a 409, once a plan already holds that many RSVP rows; an
   existing guest may still change Going/Maybe at the ceiling.

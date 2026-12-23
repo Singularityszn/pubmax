@@ -2,18 +2,19 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import InviteMapLink from "@/components/plan/InviteMapLink";
 import {
   applyInviteRsvpCapability,
   inviteCrewCommittedReceipt,
-  InviteMapPrompt,
   postInviteRsvp,
   resolveInviteRsvpSubmitCapability,
   submitInviteRsvpAtMembershipBoundary,
 } from "@/components/plan/PlanInviteRsvp";
 import {
   inviteRsvpDeviceKey,
-  markDeviceRsvpCommitted,
-  readDeviceRsvpCommitment,
+  keepDeviceRsvp,
+  readDeviceRsvp,
+  savedRsvpRow,
 } from "@/lib/planInvite";
 import {
   parsePlanCapabilitySnapshot,
@@ -21,7 +22,6 @@ import {
   readPlanCapabilitySnapshot,
   writePlanCapability,
 } from "@/lib/planSessionCapability";
-import { defined } from "@/__tests__/helpers/defined";
 
 function memoryStorage(seed: Record<string, string> = {}) {
   const values = new Map<string, string>(Object.entries(seed));
@@ -32,154 +32,46 @@ function memoryStorage(seed: Record<string, string> = {}) {
   };
 }
 
-/**
- * The text of every live region the prompt rendered, in order. The prompt's own
- * markup is the contract here: what a screen reader announces is the text that
- * appears INSIDE an already-mounted `role="status"` element, so the assertions
- * below read those regions rather than counting attributes.
- */
-function liveRegionTexts(html: string): string[] {
-  return [...html.matchAll(/<p[^>]*role="status"[^>]*>(.*?)<\/p>/g)].map((match) => defined(match[1]));
-}
+describe("InviteMapLink", () => {
+  const link = (venueIds: string[]) => renderToStaticMarkup(createElement(InviteMapLink, { venueIds }));
 
-function savedLineCount(html: string): number {
-  return html.split("RSVP saved.").length - 1;
-}
-
-describe("InviteMapPrompt", () => {
-  it("announces a committed RSVP without inventing a map destination", () => {
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: true,
-        rememberedFromDevice: false,
-        venueIds: [" "],
-      }),
-    );
-
-    expect(html).toContain("RSVP saved.");
-    expect(html).not.toContain("Open these stops on the map");
-  });
-
-  it("uses the canonical selected-Venue URL for one valid Crawl Stop", () => {
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: true,
-        rememberedFromDevice: false,
-        venueIds: [" venue-1 "],
-      }),
-    );
-
-    expect(html).toContain('href="/map?sel=venue-1"');
-    expect(html).toContain("Open these stops on the map");
-  });
-
-  it("still reaches the stops before this browser commits an RSVP", () => {
-    // The regression this pins: gating the link on a live RSVP left a guest who
-    // reloaded, returned the next day, answered on another device, or was
-    // already Going before the deploy with no way to the stops at all.
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: false,
-        rememberedFromDevice: false,
-        venueIds: ["venue-1"],
-      }),
-    );
-
-    expect(html).toContain('href="/map?sel=venue-1"');
-    expect(html).toContain("Open these stops on the map");
-    expect(html).not.toContain("RSVP saved.");
-  });
-
-  it("holds one empty live region open before any answer lands", () => {
-    // The regression this pins: the saved line arrived as a NEW element that
-    // already carried its own first words, and a screen reader watching the
-    // regions it can see has nothing to watch until that insertion happens.
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: false,
-        rememberedFromDevice: false,
-        venueIds: ["venue-1"],
-      }),
-    );
-
-    expect(liveRegionTexts(html)).toEqual([""]);
-  });
-
-  it("announces the save exactly once when it lands in this visit", () => {
-    // The regression this pins: the saved line carried no live region at all,
-    // so a screen-reader guest got no confirmation that their RSVP landed.
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: true,
-        rememberedFromDevice: false,
-        venueIds: ["venue-1"],
-      }),
-    );
-
-    expect(liveRegionTexts(html)).toEqual(["RSVP saved."]);
-    expect(savedLineCount(html)).toBe(1);
-  });
-
-  it("stays silent when the saved line is restored from device memory", () => {
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: false,
-        rememberedFromDevice: true,
-        venueIds: ["venue-1"],
-      }),
-    );
-
-    // The line is read on the page, and the region stays empty: an arrival that
-    // prints what this device already answered is news about nothing.
-    expect(savedLineCount(html)).toBe(1);
-    expect(liveRegionTexts(html)).toEqual([""]);
-  });
-
-  it("announces once, not twice, when the remembered guest saves again", () => {
-    const html = renderToStaticMarkup(
-      createElement(InviteMapPrompt, {
-        committedThisVisit: true,
-        rememberedFromDevice: true,
-        venueIds: ["venue-1"],
-      }),
-    );
-
-    expect(savedLineCount(html)).toBe(1);
-    expect(liveRegionTexts(html)).toEqual(["RSVP saved."]);
+  it("opens the only stop on the map, and nothing without a stop", () => {
+    expect(link([" venue-1 "])).toContain('href="/map?sel=venue-1"');
+    expect(link([" "])).toBe("");
   });
 });
 
 describe("device RSVP memory", () => {
-  it("remembers a confirmed RSVP per Plan on this device", () => {
+  const guest = (id: string, displayName: string) => ({ id, displayName, status: "going" as const });
+  const list = (...guests: ReturnType<typeof guest>[]) => ({ counts: { going: guests.length, maybe: 0 }, guests });
+
+  it("remembers the latest reply for each plan", () => {
     const storage = memoryStorage();
-
-    expect(readDeviceRsvpCommitment("plan-1", storage)).toBeNull();
-    markDeviceRsvpCommitted("plan-1", storage);
-
-    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
-    // Another Plan's invite on the same device is a separate question.
-    expect(readDeviceRsvpCommitment("plan-2", storage)).toBeNull();
-    expect(storage.values.get(inviteRsvpDeviceKey("plan-1"))).toBe("1");
+    expect(readDeviceRsvp("plan-1", storage)).toBeNull();
+    keepDeviceRsvp("plan-1", storage, "declined");
+    expect(readDeviceRsvp("plan-1", storage)).toBe("declined");
+    keepDeviceRsvp("plan-1", storage, "guest-1");
+    expect(readDeviceRsvp("plan-1", storage)).toBe("guest-1");
+    expect(readDeviceRsvp("plan-2", storage)).toBeNull();
   });
 
-  it("remembers a decline until a later reply replaces it", () => {
-    const storage = memoryStorage();
-    markDeviceRsvpCommitted("plan-1", storage, "declined");
-    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("declined");
-    markDeviceRsvpCommitted("plan-1", storage, "going");
-    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
-  });
-
-  it("returns no saved choice when storage is denied", () => {
+  it("reads nothing from an older build's bare mark or from denied storage", () => {
     const denied = {
       getItem: () => { throw new Error("denied"); },
       setItem: () => { throw new Error("denied"); },
     };
+    expect(readDeviceRsvp("plan-1", memoryStorage({ [inviteRsvpDeviceKey("plan-1")]: "1" }))).toBeNull();
+    expect(readDeviceRsvp("plan-1", denied)).toBeNull();
+    expect(() => keepDeviceRsvp("plan-1", denied, "guest-1")).not.toThrow();
+    expect(readDeviceRsvp("plan-1", null)).toBeNull();
+    expect(readDeviceRsvp("   ", memoryStorage())).toBeNull();
+  });
 
-    expect(readDeviceRsvpCommitment("plan-1", denied)).toBeNull();
-    expect(() => markDeviceRsvpCommitted("plan-1", denied)).not.toThrow();
-    expect(readDeviceRsvpCommitment("plan-1", null)).toBeNull();
-    expect(readDeviceRsvpCommitment("   ", memoryStorage())).toBeNull();
+  it("finds the new guest when two people share a first name", () => {
+    const before = list(guest("first", "Priya"));
+    const after = list(guest("second", "Priya"), guest("first", "Priya"));
+    expect(savedRsvpRow(after, before, null, "Priya")?.id).toBe("second");
+    expect(savedRsvpRow(after, before, "first", "Priya")?.id).toBe("first");
   });
 });
 
