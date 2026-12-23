@@ -8,6 +8,7 @@ import type { NightArea } from "@/lib/nightAreas";
 import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
+import { normalizeSearchText } from "@/lib/textSlug";
 import { venueAreaClaim } from "@/lib/venueTruth";
 
 const SUGGESTED_STOP_COUNT = 3;
@@ -81,23 +82,36 @@ export function planAreaSuggestedRoute(areaPubs: readonly PlanVenueOption[]): Pl
 }
 
 const NIGHT_AROUND_WALK_MINUTES = 12;
+const SAME_PUB_KM = 0.05;
+
+function pubsKm(left: PlanVenueOption, right: PlanVenueOption): number {
+  return haversineKm([left.lng!, left.lat!], [right.lng!, right.lat!]);
+}
+
+/** One pub can hold two ids that no alias links: the same name at the same spot. */
+function samePub(left: PlanVenueOption, right: PlanVenueOption): boolean {
+  return canonicalBundledVenueId(left.id) === canonicalBundledVenueId(right.id)
+    || (normalizeSearchText(left.name) === normalizeSearchText(right.name) && pubsKm(left, right) <= SAME_PUB_KM);
+}
 
 /**
- * The two pubs that turn one chosen pub into a night: a short walk from it, the
- * cheapest listed pints first, then the nearest pubs with no listed pint. In
- * walking order. Empty unless there are two.
+ * The two pubs that turn one chosen pub into a night, in walking order. Each is
+ * a short walk from the first pub and from the other. The cheapest listed pints
+ * come first, then the nearest pubs. `byPrice` is false for a plan that is not
+ * about pints. Empty unless there are two.
  */
-export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
+export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenueOption[], byPrice: boolean): PlanVenueOption[] {
   if (first.lat === undefined || first.lng === undefined) return [];
-  const from: [number, number] = [first.lng, first.lat];
-  const firstId = canonicalBundledVenueId(first.id);
-  const near = pubs.flatMap((pub) => {
-    if (pub.lat === undefined || pub.lng === undefined || canonicalBundledVenueId(pub.id) === firstId) return [];
-    const km = haversineKm(from, [pub.lng, pub.lat]);
-    return legMinutes(km) <= NIGHT_AROUND_WALK_MINUTES ? [{ pub, km }] : [];
-  }).sort((left, right) => (left.pub.listedPint?.pence ?? Infinity) - (right.pub.listedPint?.pence ?? Infinity) || left.km - right.km);
-  const picks = near.slice(0, SUGGESTED_STOP_COUNT - 1).map(({ pub }) => pub);
-  return picks.length === SUGGESTED_STOP_COUNT - 1 ? nearestNeighbourOrder([first, ...picks], (pub) => pub).slice(1) : [];
+  const close = (left: PlanVenueOption, right: PlanVenueOption) =>
+    legMinutes(pubsKm(left, right)) <= NIGHT_AROUND_WALK_MINUTES && !samePub(left, right);
+  const pence = (pub: PlanVenueOption) => (byPrice ? pub.listedPint?.pence : undefined) ?? Number.MAX_SAFE_INTEGER;
+  const near = pubs.filter((pub) => pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
+    .sort((left, right) => pence(left) - pence(right) || pubsKm(first, left) - pubsKm(first, right));
+  for (const [index, pick] of near.entries()) {
+    const other = near.slice(index + 1).find((pub) => close(pick, pub));
+    if (other) return nearestNeighbourOrder([first, pick, other], (pub) => pub).slice(1);
+  }
+  return [];
 }
 
 /** Where each pub sits on the small map, as a share of its width and height. One scale both ways, so the shape is true. */

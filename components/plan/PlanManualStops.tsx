@@ -54,8 +54,9 @@ export default function PlanManualStops({
   const selected = new Set(stops.map((stop) => stop.venueId));
   const last = venues.find((pub) => pub.id === (replacement ?? stops.at(-1))?.venueId);
 
+  const allowPintPrices = prices.allowPintPrices !== false;
   const onlyPub = stops.length === 1 ? last : undefined;
-  const nightPubs = useMemo(() => onlyPub ? planNightAround(onlyPub, offered) : [], [onlyPub, offered]);
+  const nightPubs = useMemo(() => onlyPub ? planNightAround(onlyPub, offered, allowPintPrices) : [], [onlyPub, offered, allowPintPrices]);
 
   function choose(pub: PlanVenueOption) {
     if (selected.has(pub.id)) return;
@@ -103,10 +104,11 @@ export default function PlanManualStops({
     onChange([...stops, ...pubs.map((pub, index): DraftStop => ({ key: first + index, venueId: pub.id, venueName: pub.name, alternatives: [] }))],
       `${pubs.map((pub) => pub.name).join(" and ")} added.`);
     trackEvent("plan_night_added");
+    // The button goes away with its card, so focus moves to the route it filled.
+    routeRef.current?.focus({ preventScroll: true });
   }
 
   const canAdd = stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement);
-  const allowPintPrices = prices.allowPintPrices !== false;
   const areaPicker = (
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
