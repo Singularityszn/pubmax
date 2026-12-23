@@ -9,9 +9,9 @@ import { beginAuthAttempt } from "@/lib/authRedirect";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, forgetGuestPlanWasCleared, forgetGuestPriceWasCleared, guestPlanWasCleared, guestPriceWasCleared, markGuestTab, noteTypedPlan, readStrangerArrivals, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { normalisePintDropDraft, writePintDropDraft } from "@/lib/pintDropDraft";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { safeSessionStorage } from "@/lib/safeStorage";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
