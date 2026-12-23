@@ -2859,7 +2859,7 @@ function PlanComposerForm({
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
       pendingDraftSave.current = true;
-      if (activityRef.current === "generating") noteNightEdit(nightEdits);
+      if (nightContext || activityRef.current === "generating") noteNightEdit(nightEdits);
     }
     setStartTime(value);
     if (planIntake.answers.timeWindow) {
@@ -2927,6 +2927,7 @@ function PlanComposerForm({
     setCreateOperationKey(mutation.createOperationKey);
     setPlanAnchor(mutation.planAnchor);
     setRouteStale(mutation.routeStale);
+    if (stopIdentitiesChanged && mutation.routeStale) noteNightEdit(nightEdits);
     // Removing or adding a Stop IS a request for a shorter or longer night, so
     // the asked-for count follows the route the drinker now has. Without this
     // the count stayed at what was generated, Lock it in went quietly dead on

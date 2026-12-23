@@ -14,12 +14,17 @@ export function noteNightEdit(edits: { current: NightEdits }, edit: NightEdits =
   edits.current = { ...edits.current, ...edit };
 }
 
+/** What a night holds once the answer behind a field is taken away. */
+const NO_ANSWER: NightEdits = { nightArea: null, groupSize: null, budget: "standard", budgetLimitPence: null, accessibility: [] };
+
 /** The answers one guide step changed, as the night reads them. */
 export function changedAnswers(before: PlanIntakeDraft, after: PlanIntakeDraft): NightEdits {
   const was = planIntakeNightContextPatch(before);
   const now = planIntakeNightContextPatch(after);
-  return Object.fromEntries(Object.entries(now).filter(([field, value]) =>
-    JSON.stringify(value) !== JSON.stringify(was[field as keyof NightContext])));
+  const changed = (Object.keys({ ...was, ...now }) as (keyof NightContext)[])
+    .filter((field) => JSON.stringify(now[field]) !== JSON.stringify(was[field]))
+    .map((field) => [field, now[field] ?? NO_ANSWER[field]] as const);
+  return Object.fromEntries(changed.filter(([, value]) => value !== undefined));
 }
 
 export function editsTheArea(edits: NightEdits): boolean {
