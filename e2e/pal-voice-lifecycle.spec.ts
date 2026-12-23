@@ -1,7 +1,7 @@
-import { chromium, expect, test, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { spawn } from "node:child_process";
+import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
 import { openPalVoice } from "./helpers/palVoice";
+import { inRealTab } from "./helpers/realTab";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -564,35 +564,6 @@ test("background while the first microphone request is pending cancels without a
 // Playwright forces focus and visibility on its managed pages. A disposable
 // Chrome process with noDefaults keeps the browser's real tab visibility.
 // On macOS, a Chrome without --use-mock-keychain waits on the login Keychain and never loads a page.
-async function inRealTab(name: string, port: number, run: (page: Page, context: BrowserContext) => Promise<void>) {
-  const launcher = await chromium.launchServer({ channel: "chromium", headless: true });
-  const executable = launcher.process().spawnfile;
-  await launcher.close();
-  const profile = `${process.cwd()}/artifacts/pal-lifecycle-chrome-profile-${name}`;
-  // Playwright's own Linux launches pass --no-sandbox too: Ubuntu 24.04 blocks the sandbox's user namespaces.
-  const child = spawn(executable, [...(process.platform === "linux" ? ["--no-sandbox"] : []), "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--use-fake-device-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  const closed = new Promise<void>(resolve => child.once("close", () => resolve())); let stderr = "";
-  let browser: Awaited<ReturnType<typeof chromium.connectOverCDP>> | undefined;
-  try {
-    await new Promise<void>((resolve, reject) => {
-      child.stderr.on("data", data => { stderr = (stderr + String(data)).slice(-8_000); if (stderr.includes("DevTools listening on")) resolve(); });
-      child.on("error", reject);
-      child.on("exit", (code, signal) => reject(new Error(`Disposable Chrome exited (code ${code}, signal ${signal}) before DevTools listened. stderr:\n${stderr}`)));
-    });
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true });
-    const context = browser.contexts()[0];
-    const page = context.pages()[0];
-    await page.setViewportSize({ width: 390, height: 950 });
-    await context.grantPermissions(["microphone"], { origin: String(test.info().project.use.baseURL) });
-    await run(page, context);
-  } finally {
-    await browser?.close();
-    if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
-    await closed; // "exit" is too early: Chrome's helpers outlive it, share its stderr and still write to the profile.
-    await rm(profile, { recursive: true, force: true });
-  }
-}
-
 test("390px: a page frozen during SDK startup stops the microphone before the socket finishes", async () => {
   await inRealTab("frozen", 32169, async (page, context) => {
     const app = await setup(page); app.hold();
@@ -627,8 +598,8 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     app.say("Your conversation stays here when you return.");
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Your conversation stays here when you return.");
     await page.screenshot({ path: `${evidence}/real-tab-connected.png`, fullPage: true });
-    const session = await context.newCDPSession(page);
-    const { targetInfo } = await session.send("Target.getTargetInfo");
+    const { targetInfo } = await (await context.newCDPSession(page)).send("Target.getTargetInfo");
+    const session = await context.browser()!.newBrowserCDPSession();
     const { targetId } = await session.send("Target.createTarget", { url: "about:blank", browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
     await session.send("Target.activateTarget", { targetId });
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe("hidden");
