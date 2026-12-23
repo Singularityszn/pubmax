@@ -8,9 +8,9 @@
  * The owner of a page is the pub that states it as its own website (OSM or
  * Google Places, see scripts/lib/menuPageOwners.mjs). A row is dropped only when
  * that owner is known and stands more than MENU_OWNER_MAX_METRES from the pub the
- * row was matched to, or a review found the two to be separate pubs. It fetches nothing and keeps `generatedAt`, because
- * removing a row observes nothing new. Rebuild the bundle after a rewrite:
- * `npm run build:uk-price-bundle`.
+ * row was matched to, or a review found the two to be separate pubs. It fetches
+ * nothing and keeps `generatedAt`, because removing a row observes nothing new.
+ * Rebuild the bundle after a rewrite: `npm run build:uk-price-bundle`.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";

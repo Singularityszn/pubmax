@@ -70,10 +70,32 @@ Two pubs can share a name on neighbouring streets.
 each such pair, with the two websites that state two addresses and the day they
 were read. No name match joins a pair on that list:
 [`areReviewedSeparatePubs`](../../../lib/reviewedSeparatePubs.mjs) is the one owner
-of the rule, and each new matcher must ask it. After you add one, run
-`npm run fetch:uk-pubs -- --apply-reviewed` to drop its `curatedRef` from the
-committed seed without a refetch. Then rebuild the base, the price bundle and the
-base again, because each reads the other.
+of the rule, and each new matcher must ask it.
+
+After you add a pair, run these steps in order. Each one reads what an earlier
+one wrote, and none of them uses the network.
+
+1. `npm run fetch:uk-pubs -- --apply-reviewed` drops the pair's `curatedRef`
+   from the committed seed.
+2. Two files have no offline build. If one holds the pair, correct it by hand:
+   set the row's `venueId` to `null` in
+   `data/amenities/london_pub_website_hours_dogs.json`, and delete the entry in
+   `data/uk_prices/curated_listing_owners.json`.
+3. Write the seed's new `shasum -a 256` into the `data/osm/uk/uk_osm_pubs.json`
+   input of `data/postcode_coordinate_build_report.json`.
+4. `npm run harvest:pub-website-amenities -- --restamp --venue=<notVenueId>`
+   takes the wrong pub's amenities off the curated pub.
+5. `npm run build:osm-fhrs-links` and `npm run build:osm-wikidata-links` drop
+   the curated pub's hygiene and Wikidata links. The hygiene and Wikidata packs
+   are keyed by their own ids, so they do not change.
+6. `npm run build:heritage-listings -- --offline`
+7. `npm run build:slim`
+8. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
+   `npm run build:uk-base` again, because each reads the other.
+9. `npm run build:slim` again, because it reads the bundle, then
+   `npm run build:nonbeer-listed-index` and `npm run build:last-orders`.
+10. `npm run harvest:uk-record-publications` records the new bundle hash.
+11. `node scripts/validate-data.mjs`
 
 The builders merge a named pub's way or relation into the nearest node with
 the same normalised name. The node must be within 50 m.
