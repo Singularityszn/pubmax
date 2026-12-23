@@ -73,7 +73,10 @@ it("draws a slow phone's moving map lighter, keeps every pub and main road, and 
   const { look, drag } = phoneMap();
   const full = look();
 
-  expect(drag(12, 200)).toEqual({ ...full, ratio: 1, highway_minor: 0, highway_path: 0, waterway: 0 });
+  const farOnly = (opacity: number) => ["step", ["zoom"], 0, 13, opacity];
+  expect(drag(12, 200)).toEqual({
+    ...full, ratio: 1, highway_minor: farOnly(0.9), highway_path: farOnly(0.9), waterway: farOnly(1),
+  });
   expect(look()).toEqual(full);
 });
 

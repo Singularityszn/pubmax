@@ -12,18 +12,23 @@ const REST_MS = 160;
 
 /** Side streets, paths and streams, as both OpenFreeMap styles name them. */
 const SMALL_LINES = ["highway_minor", "highway_path", "waterway"] as const;
+/** From this zoom the side streets are the map under the finger, so they stay. */
+const STREET_ZOOM = 13;
+
+const farHidden = (opacity: number): maplibregl.ExpressionSpecification =>
+  ["step", ["zoom"], 0, STREET_ZOOM, opacity];
 
 /**
  * Lighter frames while the map moves, on a phone whose own frames are slow.
  *
  * The phone shows this by the time each frame takes under the reader's finger.
- * After that a moving map draws one pixel for each CSS pixel and leaves out its
- * side streets. When it rests, the full picture returns. Pubs, prices, main
+ * After that a moving map draws one pixel for each CSS pixel and, seen from far
+ * out, leaves out its side streets. When it rests, the full picture returns. Pubs, prices, main
  * roads and place names draw throughout. If light frames are quick, full ones
  * get one more chance.
  */
 export function lightenSlowMotion(map: maplibregl.Map): void {
-  const held = new Map<string, unknown>();
+  const held = new Map<string, number | undefined>();
   let frames: number[] = [];
   let slow = false;
   let retried = false;
@@ -44,9 +49,11 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
     frames = [];
     for (const id of SMALL_LINES) {
       if (!map.getLayer(id)) continue;
-      held.set(id, map.getPaintProperty(id, "line-opacity"));
+      const opacity = map.getPaintProperty(id, "line-opacity");
+      if (opacity !== undefined && typeof opacity !== "number") continue;
+      held.set(id, opacity);
       map.setPaintProperty(id, "line-opacity-transition", { duration: 0, delay: 0 });
-      map.setPaintProperty(id, "line-opacity", 0);
+      map.setPaintProperty(id, "line-opacity", farHidden(opacity ?? 1));
     }
     if (full > 1) drawAt(1);
   };
@@ -56,7 +63,9 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
     full = null;
     frames = [];
     for (const [id, opacity] of held) {
-      if (map.getLayer(id)) map.setPaintProperty(id, "line-opacity", opacity as number | undefined);
+      // A new theme brings its own street paint. A restored graphics context brings this one back.
+      const now = map.getLayer(id) && map.getPaintProperty(id, "line-opacity");
+      if (JSON.stringify(now) === JSON.stringify(farHidden(opacity ?? 1))) map.setPaintProperty(id, "line-opacity", opacity);
     }
     held.clear();
     // A screen that changed meanwhile has already set its own ratio.
@@ -108,8 +117,6 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
     clearTimeout(timer);
     if (full !== null) timer = setTimeout(() => requestAnimationFrame(restore), REST_MS);
   });
-  // A new style brings its own street paint.
-  map.on("style.load", () => held.clear());
   map.once("remove", () => {
     clearTimeout(timer);
     cancelAnimationFrame(reading);
