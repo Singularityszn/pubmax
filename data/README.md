@@ -34,12 +34,25 @@ page is asked of robots.txt live and must stay on the row's own host. For every 
 states, it writes the figure the source states and stamps the row's
 `scraped_at_values` with the run's instant, whether or not the figure moved. It
 never removes a row, so the layered artifact below keeps every row it holds.
-It does not edit `pint_prices_app_dataset.csv`. It records the read days and the
-moved prices in `pint_price_rereads.json`, and runs `scripts/build_app_dataset.py`,
-which builds the CSV from the extracts and that file.
-Each read day is tied to the listing, drink and extract price that were read. If
-an edit to an extract changes one of those, the build stops. Delete that row's
-entry, and the row keeps the extract's own date until the next refresh.
+It does not edit `pint_prices_app_dataset.csv`. It records each read in
+`pint_price_rereads.jsonl` and runs `scripts/build_app_dataset.py`, which builds
+the CSV from the extracts and that file. The bundled JSON is written last, so a
+failed build changes nothing.
+
+Each line of `pint_price_rereads.jsonl` names one listing, drink and extract
+price, the instant it was read, and the source's `price` if that has moved. When
+you edit an extract:
+
+- **A price, drink or listing changes, or a row goes.** The build stops and names
+  the line that no longer matches. Delete that line and build again. A changed row
+  then takes the extract's own price and date until the next refresh.
+- **A row is added.** The re-reads need no change. The new row keeps the extract's
+  own date until the next refresh.
+- **Either way, later `app_price_id` values can shift.** The re-reads do not use
+  them, but the postcode correction, quarantine and exception registries do. If the
+  build stops on one, find the row by its name and postcode and update its
+  `appPriceId` in that registry.
+
 Each row and CSV record is read against the listing page in its own `pub_url`
 (or `constructed_pub_url`), never by its display name or the bundle's
 `app_price_id`. The venue canonicalizer rewrites a merged row's name and address

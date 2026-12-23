@@ -213,6 +213,24 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
   );
 
   it(
+    "refuses a re-read whose extract price has changed, so a moved price never reaches another figure",
+    () => {
+      const scratchRoot = setupScratch();
+      const rereadsPath = join(scratchRoot, "data", "pint_price_rereads.jsonl");
+      const [first, ...rest] = readFileSync(rereadsPath, "utf8").split("\n");
+      const stale = { ...JSON.parse(first ?? ""), extractPrice: 99, price: 7.5 };
+      writeFileSync(rereadsPath, [JSON.stringify(stale), ...rest].join("\n"), "utf8");
+
+      const result = runBuilder(scratchRoot);
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain("the extracts no longer hold");
+      expect(existsSync(join(scratchRoot, "data", "pint_prices_app_dataset.csv"))).toBe(false);
+    },
+    120_000,
+  );
+
+  it(
     "reproduces the committed CSV, and harmless source serialization changes keep it stable",
     () => {
       const scratchRoot = setupScratch();
