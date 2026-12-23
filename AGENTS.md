@@ -26,6 +26,10 @@ the task, say so and ask before you break it.
 
 Read `docs/working-with-karan/` (`SOUL.md`, `VOICE.md` and `USER.md`) for how the captain works and what his phrases mean.
 
+Before a decision about what the product does, how it looks or what it defends, read the principles for it:
+[`PRODUCT.md`](PRODUCT.md), [`DESIGN.md`](DESIGN.md) or the threat model in
+[`docs/SECURITY_POSTURE.md`](docs/SECURITY_POSTURE.md). Follow them over your own idea of how an app like this works.
+
 ## Words
 
 Use the terms in `CONTEXT.md`. **Captain** is the owner. **You** is the agent. **Pint Drop** is a price a person
@@ -97,8 +101,9 @@ of these applied:
   `.agents/skills/verify-pubmax/SKILL.md` to build, drive, capture and upload the proof. A PR with no proof in its body is
   not ready to merge.
 - On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
-- Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
-  checks are green on the latest commit.
+- Check each review finding against the source. Fix real ones, and every other instance of the same bug in your
+  change. Dismiss false ones with a reason. Stop when the checks are green on the latest commit. After three
+  rounds of fixes, stop and question the approach before a fourth.
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.
 
 ## Docs
