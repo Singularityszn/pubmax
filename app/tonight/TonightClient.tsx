@@ -40,7 +40,7 @@ import { useTonightPlaces } from "./useTonightPlaces";
 import OfferFinder from "./LazyOfferFinder";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
-import VibesPoster from "./VibesPoster";
+import VibesPoster from "@/components/plan/VibesPoster";
 import VibesNightRow from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";

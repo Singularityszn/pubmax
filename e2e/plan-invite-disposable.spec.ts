@@ -39,13 +39,14 @@ async function seat(page: Page, planId: string, accessToken: string): Promise<{ 
   }, { id: planId, headers: planReadHeaders(accessToken) });
 }
 
-async function reply(page: Page, status: "Going" | "Maybe"): Promise<void> {
+async function reply(page: Page, status: "Going" | "Maybe", change = false): Promise<void> {
+  if (change) await page.getByRole("button", { name: "Change reply", exact: true }).click();
   await page.getByRole("button", { name: status, exact: true }).click();
   await Promise.all([
     page.waitForResponse((response) => response.request().method() === "POST"
       && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname)
       && response.ok()),
-    page.getByRole("button", { name: "RSVP", exact: true }).click(),
+    page.getByRole("button", { name: "Send reply", exact: true }).click(),
   ]);
 }
 
@@ -141,11 +142,11 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
     expect(await seat(guestPage, planId, guest.accessToken)).toMatchObject({ active: true, role: "guest" });
 
-    await reply(guestPage, "Maybe");
+    await reply(guestPage, "Maybe", true);
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
     expect((await seat(guestPage, planId, guest.accessToken)).active).toBe(false);
 
-    await reply(guestPage, "Going");
+    await reply(guestPage, "Going", true);
     expect(await seat(guestPage, planId, guest.accessToken)).toMatchObject({ active: true, role: "guest" });
     await guestPage.reload();
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
@@ -157,6 +158,7 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
 
     // The host removes the guest from the invite page, through the HttpOnly member cookie.
     await page.goto(`/invite/${token}`);
+    await page.getByText("1 going", { exact: true }).click();
     await page.getByRole("button", { name: `Remove ${handle}` }).click();
     await expect(page.locator(".inviteRsvp__guest", { hasText: handle })).toHaveCount(0);
     await page.reload();

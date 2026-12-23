@@ -74,11 +74,9 @@ export function isPlanInviteRsvpSummary(value: unknown): value is PlanInviteRsvp
   return value.counts.going >= visibleCounts.going && value.counts.maybe >= visibleCounts.maybe;
 }
 
-// A guest's RSVP is remembered on their own device, per Plan, so returning to
-// the invite still reads as "you answered this one". It is a memory, never a
-// permission: the map link below it is unconditional, because the stops are
-// what the link was opened for and a guest who answered on another device, or
-// cleared their browser, has lost nothing but the emphasis.
+// A guest's reply is remembered on their own device, per Plan, as the id of its
+// row on the guest list. The list stays the truth: a reply the host removed, or
+// one changed elsewhere, reads as the list has it. "declined" has no public row.
 export const INVITE_RSVP_DEVICE_PREFIX = "pubmax:inviteRsvp:v1:";
 
 export type InviteRsvpDeviceStorage = Pick<Storage, "getItem" | "setItem">;
@@ -87,31 +85,37 @@ export function inviteRsvpDeviceKey(planId: string): string {
   return `${INVITE_RSVP_DEVICE_PREFIX}${planId.trim()}`;
 }
 
-export function readDeviceRsvpCommitment(
-  planId: string,
-  storage: InviteRsvpDeviceStorage | null,
-): "saved" | "declined" | null {
+/** "declined", the reply's row id, or null. Older builds stored a bare "1", which names no row. */
+export function readDeviceRsvp(planId: string, storage: InviteRsvpDeviceStorage | null): string | null {
   if (!planId.trim() || !storage) return null;
   try {
-    const committed = storage.getItem(inviteRsvpDeviceKey(planId));
-    if (committed === "declined") return "declined";
-    return committed === "1" ? "saved" : null;
+    const kept = storage.getItem(inviteRsvpDeviceKey(planId));
+    return kept && kept !== "1" ? kept : null;
   } catch {
     return null;
   }
 }
 
-/** Record a confirmed RSVP. Written only after the server accepted it. */
-export function markDeviceRsvpCommitted(
-  planId: string,
-  storage: InviteRsvpDeviceStorage | null,
-  status?: RsvpStatus,
-): void {
+/** Written only after the server accepted the reply. */
+export function keepDeviceRsvp(planId: string, storage: InviteRsvpDeviceStorage | null, reply: string): void {
   if (!planId.trim() || !storage) return;
   try {
-    storage.setItem(inviteRsvpDeviceKey(planId), status === "declined" ? "declined" : "1");
+    storage.setItem(inviteRsvpDeviceKey(planId), reply);
   } catch {
-    // Storage full or denied. The RSVP still landed; only the emphasis on a
-    // later visit is lost, and the map link never depended on it.
+    // Storage full or denied. The reply still landed.
   }
+}
+
+/** The row a saved reply became: the one this device knew, else the new one under that name. */
+export function savedRsvpRow(
+  summary: PlanInviteRsvpSummary,
+  before: PlanInviteRsvpSummary | null,
+  knownId: string | null,
+  displayName: string | null,
+): PlanInviteGuest | null {
+  const named = summary.guests.filter((guest) => guest.displayName === displayName);
+  return summary.guests.find((guest) => guest.id === knownId)
+    ?? named.find((guest) => !before?.guests.some((earlier) => earlier.id === guest.id))
+    ?? named[0]
+    ?? null;
 }

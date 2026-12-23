@@ -14,7 +14,7 @@ import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 import { vibesDay, vibesStartsIn, vibesWhen, type VibesNight } from "@/lib/vibes";
-import VibesPoster from "./VibesPoster";
+import VibesPoster from "@/components/plan/VibesPoster";
 import VibesCover, { useVibesVenue } from "./VibesCover";
 
 export function VibesMates({ handles }: { handles: string[] }) {

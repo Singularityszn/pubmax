@@ -183,11 +183,11 @@ it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a 
   window.history.replaceState(null, "", `/invite/${token}?rsvp=${status}`);
   markPlanInviteRsvpDoorTaken(localStorage, token, status, Date.now());
   const pending = installFetch();
-  await render(createElement(PlanInviteRsvp, { token, planId: "plan-1", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] }, initialReactions: { counts: {}, mine: [] }, venueIds: [] } as never));
+  await render(createElement(PlanInviteRsvp, { token, planId: "plan-1", title: "Friday", hostHandle: "@alder", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } } as never));
   const post = pending.find((call) => call.method === "POST");
   expect(post).toBeDefined();
   await act(async () => post!.resolve(json({}, 500)));
-  expect(container!.textContent).toContain("Couldn't save that RSVP.");
+  expect(container!.textContent).toContain("Couldn't send your reply.");
   expect(window.location.search).toBe(`?rsvp=${status}`);
   expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
 });
@@ -198,14 +198,14 @@ it("tells the host on a device without the host seat that the host is already in
   const pending = installFetch();
   await render(inviteElement());
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({ error: "Host is already in this Plan.", code: "PLAN_HOST_CANNOT_RSVP" }, 409)));
-  expect(container!.textContent).toContain("Host is already in this Plan.");
+  expect(container!.textContent).toContain("You're hosting this plan.");
 });
 
 it("clears a failed replay when a different reply succeeds", async () => {
   window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
   markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
   const pending = installFetch();
-  const invite = () => createElement(PlanInviteRsvp, { token, planId: "plan-1", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] }, initialReactions: { counts: {}, mine: [] }, venueIds: [] } as never);
+  const invite = () => createElement(PlanInviteRsvp, { token, planId: "plan-1", title: "Friday", hostHandle: "@alder", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } } as never);
   await render(invite());
   await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({}, 500)));
   expect(window.location.search).toBe("?rsvp=going");
@@ -227,9 +227,9 @@ function inviteElement() {
     token,
     planId: "plan-1",
     initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
-    initialReactions: { counts: {}, mine: [] },
-    venueIds: [],
-  } as never);
+    title: "Friday",
+    hostHandle: "@alder",
+  });
 }
 
 async function render(node: ReturnType<typeof createElement>) {
@@ -245,8 +245,9 @@ it("replies with a first name when signed out, then keeps the reply for sign-in"
   const send = vi.fn<typeof fetch>(async () => json({ summary: { counts: { going: 1, maybe: 0 }, guests: [] } }));
   vi.stubGlobal("fetch", send);
   await render(inviteElement());
-  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(container!.querySelector('button[type="submit"]')).toBeNull();
   await act(async () => namedButton("Going").click());
+  const submit = namedButton("Send reply");
   await act(async () => submit.click());
   expect(container!.textContent).toContain("Add your first name.");
   const field = container!.querySelector<HTMLInputElement>('input[autocomplete="given-name"]')!;
@@ -257,8 +258,9 @@ it("replies with a first name when signed out, then keeps the reply for sign-in"
   await act(async () => submit.click());
   expect(send.mock.calls.map(([url, init]) => [url, JSON.parse(String(init!.body))])).toEqual([[`/api/invite/${token}/rsvp`, { status: "going", name: "Priya" }]]);
   expect(fetches.authedActionFetch).not.toHaveBeenCalled();
-  expect(container!.textContent).toContain("RSVP saved.");
-  await act(async () => namedButton("Create an account").click());
+  expect(container!.querySelector("h1")?.textContent).toBe("You’re going, Priya");
+  expect(document.activeElement).toBe(container!.querySelector("h1"));
+  await act(async () => namedButton("Create an account to vote on the plan").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
 });
@@ -270,13 +272,11 @@ it("accepts a reply only after account bootstrap resolves", async () => {
   auth.resolved = false;
   auth.sessionResolved = false;
   await render(inviteElement());
-  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   for (const name of ["Going", "Maybe", "Can't go"]) {
     expect(namedButton(name).disabled).toBe(true);
     await act(async () => namedButton(name).click());
     expect(namedButton(name).getAttribute("aria-pressed")).toBe("false");
   }
-  expect(submit.disabled).toBe(true);
 
   auth.unavailable = true;
   await act(async () => root!.render(inviteElement()));
@@ -288,19 +288,17 @@ it("accepts a reply only after account bootstrap resolves", async () => {
   auth.unavailable = false;
   auth.sessionResolved = true;
   await act(async () => root!.render(inviteElement()));
-  expect(submit.textContent).toBe("RSVP");
-  expect(submit.disabled).toBe(true);
   for (const name of ["Going", "Maybe", "Can't go"]) expect(namedButton(name).disabled).toBe(false);
   await act(async () => namedButton("Maybe").click());
   expect(namedButton("Maybe").getAttribute("aria-pressed")).toBe("true");
-  expect(submit.disabled).toBe(false);
+  expect(namedButton("Send reply").disabled).toBe(false);
 });
 
 it("opens handle claim without a reply", async () => {
   auth.handle = null;
   await render(inviteElement());
   const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  expect(submit.textContent).toBe("Choose a handle to RSVP");
+  expect(submit.textContent).toBe("Choose a handle to reply");
   expect(submit.disabled).toBe(false);
   await act(async () => submit.click());
   expect(doors.claim).toHaveBeenCalledWith(`/invite/${token}`);
@@ -380,15 +378,13 @@ it("clears the selected reply when the account changes", async () => {
       collaborationAuthorized: false,
     }));
   });
-  expect(going()!.getAttribute("aria-pressed")).toBe("true");
-  expect(container!.textContent).toContain("RSVP saved.");
+  expect(container!.querySelector("h1")?.textContent).toBe("You’re going");
+  expect(going()).toBeUndefined();
 
   auth.userId = "account-b";
   await act(async () => root!.render(inviteElement()));
   expect(going()!.getAttribute("aria-pressed")).toBe("false");
-  const submit = [...container!.querySelectorAll("button")].find((button) => button.textContent === "RSVP") as HTMLButtonElement;
-  expect(submit.disabled).toBe(true);
-  expect(container!.textContent).not.toContain("RSVP saved.");
+  expect(container!.querySelector("h1")?.textContent).toBe("Friday");
 });
 
 it("drops an RSVP result when the account changes before it completes", async () => {
@@ -411,41 +407,12 @@ it("drops an RSVP result when the account changes before it completes", async ()
     collaborationAuthorized: false,
   })));
 
-  expect(container!.textContent).not.toContain("RSVP saved.");
+  expect(container!.querySelector("h1")?.textContent).toBe("Friday");
   expect([...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.getAttribute("aria-pressed")).toBe("false");
-  expect(container!.querySelector(".inviteRsvp__count")!.textContent).toBe("0");
+  expect(container!.querySelector(".inviteRsvp__summary")).toBeNull();
 });
 
-it("drops a reaction when the account changes before the response", async () => {
-  const pending = installFetch();
-  const invite = () => createElement(PlanInviteRsvp, {
-    token,
-    planId: "plan-1",
-    initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
-    initialReactions: { counts: {}, mine: [] },
-    venueIds: [],
-  });
-  await render(invite());
-  await act(async () => {
-    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
-  });
-
-  const cheers = container!.querySelector('button[aria-label="Cheers"]');
-  expect(cheers).toBeTruthy();
-  await act(async () => (cheers as HTMLButtonElement).click());
-  const post = pending.filter((call) => call.method === "POST" && !call.settled);
-  expect(post).toHaveLength(1);
-
-  auth.userId = "account-b";
-  await act(async () => root!.render(invite()));
-  await act(async () => {
-    post[0]!.resolve(json({ summary: { counts: { cheers: 1 }, mine: ["cheers"] } }));
-  });
-
-  expect(container!.querySelector('button[aria-label="Cheers"]')?.getAttribute("aria-pressed")).toBe("false");
-});
-
-it("stamps the guest and plays a haptic after a Going reply succeeds", async () => {
+it("plays a haptic after a Going reply succeeds", async () => {
   haptics.haptic.mockClear();
   const pending = installFetch();
   await render(inviteElement());
@@ -457,7 +424,6 @@ it("stamps the guest and plays a haptic after a Going reply succeeds", async () 
     memberToken: "a".repeat(64), role: "guest", collaborationAuthorized: false,
   })));
   expect(haptics.haptic).toHaveBeenCalledWith("selection-kept");
-  expect(container!.querySelector('[data-stamp="true"]')?.textContent).toBe("Going");
 });
 
 it("discards a cancelled cover on reopen and keeps same-attempt retries host-only", async () => {

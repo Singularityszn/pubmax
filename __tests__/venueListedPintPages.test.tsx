@@ -28,9 +28,10 @@ vi.mock("@/lib/planStore", () => ({
 vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
-  reactionStore: () => ({ summarize: async () => ({ counts: {}, mine: [] }) }),
 }));
-vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: () => null }));
+vi.mock("@/components/plan/PlanInviteRsvp", () => ({
+  default: ({ children, pubs }: { children: (directionsBelow: boolean) => React.ReactNode; pubs: React.ReactNode }) => [children(false), pubs],
+}));
 vi.mock("@/components/plan/InvitePageView", () => ({ default: () => null }));
 
 import LedgerPage from "@/app/pubs/[id]/page";
@@ -656,8 +657,7 @@ describe("pint receipts on venue pages", () => {
     expect(JSON.stringify(metadata)).not.toContain(venueId);
     expect(JSON.stringify(metadata)).not.toContain("Pint Prices");
     if (price) {
-      expect(root.textContent).toContain(`${price} a head`);
-      expect(root.textContent).toContain("One pint per person at each stop.");
+      expect(root.textContent).toContain(`1 pub, ${price} for a pint`);
       expect(metadata.openGraph?.description).toContain(`${price} a head`);
       expect(root.textContent).not.toContain(`Listed by Pint Prices, source read ${bundledReadDay("app_price_002417").words}.`);
     } else {

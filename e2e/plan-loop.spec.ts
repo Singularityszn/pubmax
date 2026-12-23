@@ -112,7 +112,7 @@ test("concierge picks become a public Plan that a mate answers as their account"
       .toBeLessThanOrEqual(1);
     await expect(nightMode).toBeHidden();
     await matePage.getByRole("button", { name: "Going", exact: true }).click();
-    await matePage.getByRole("button", { name: "RSVP", exact: true }).click();
+    await matePage.getByRole("button", { name: "Send reply", exact: true }).click();
     const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: `@${mateHandle}` });
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
     await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();

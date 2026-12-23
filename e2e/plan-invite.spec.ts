@@ -80,14 +80,9 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   // uninvited link recipient.
   await page.goto(`/invite/${token}`);
   await expect(page.locator(".invite__title")).toHaveText(PLAN_TITLE);
-  await expect(page.locator(".invite__eyebrow")).toContainText(`@${hostHandle}`);
+  await expect(page.locator(".invite__host")).toHaveText(`@${hostHandle} is hosting`);
   await expect(page.locator(".invite__stop")).toHaveCount(3);
-  // The route preview is a labelled diagram, not a bare grey box: each pin
-  // carries its stop number and a caption says it is straight lines.
-  await expect(page.locator(".invite__thumb text")).toHaveText(["1", "2", "3"]);
-  await expect(page.locator(".invite__thumbNote")).toHaveText(
-    "Straight lines between stops, not a walking route.",
-  );
+  await page.getByText(/^3 pubs/).click();
   for (const venue of venues) {
     await expect(page.locator(".invite__stop", { hasText: venue.name })).toBeVisible();
   }
@@ -96,21 +91,22 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   await expect(page.locator(".invite")).not.toContainText("No price");
 
   // Who's in stays public.
-  await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
-  await expect(page.locator(".inviteRsvp__guests")).toHaveCount(0);
-  await expect(page.locator(".inviteRsvp__count").first()).toHaveText("0");
+  await expect(page.locator(".inviteRsvp__who")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__as")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Going", exact: true }).click();
   await page.getByLabel("Your first name").fill("Priya");
   const [named] = await Promise.all([
     page.waitForResponse(rsvpWrite),
-    page.getByRole("button", { name: "RSVP", exact: true }).click(),
+    page.getByRole("button", { name: "Send reply", exact: true }).click(),
   ]);
   expect(named.status()).toBe(200);
   expect(await named.json()).not.toHaveProperty("memberToken");
   await expect(page.locator(".inviteRsvp__guestName")).toHaveText(["Priya"]);
-  await page.getByRole("button", { name: "Create an account", exact: true }).click();
+  // This device knows which reply is its own, so a reload does not ask again.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "You’re going, Priya" })).toBeVisible();
+  await page.getByRole("button", { name: "Create an account to vote on the plan", exact: true }).click();
   const back = `/invite/${token}?rsvp=going`;
   await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
   expect(posts).toHaveLength(1);
@@ -122,7 +118,7 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${guest.handle}` });
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
   await expect(page.locator(".inviteRsvp__guest")).toHaveCount(1);
-  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
+  await expect(page.getByRole("heading", { level: 1, name: "You’re going", exact: true })).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
   expect(posts).toEqual([
     { path: `/api/invite/${token}/rsvp`, guestAccount: false, body: { status: "going", name: "Priya" } },
@@ -139,14 +135,14 @@ test("a signed-out visitor sees the crawl and who's in, replies with a first nam
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   const [maybe] = await Promise.all([
     page.waitForResponse(rsvpWrite),
-    page.getByRole("button", { name: "RSVP", exact: true }).click(),
+    page.getByRole("button", { name: "Send reply", exact: true }).click(),
   ]);
   expect(JSON.parse(maybe.request().postData() ?? "{}")).toMatchObject({ status: "maybe" });
   expect(maybe.status()).toBe(200);
   expect(posts.at(-1)?.guestAccount).toBe(true);
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
 
-  const mapLink = page.getByRole("link", { name: "Open these stops on the map" });
+  const mapLink = page.getByRole("link", { name: "Open on the map", includeHidden: true });
   const mapUrl = new URL((await mapLink.getAttribute("href")) ?? "", "http://localhost");
   expect(mapUrl.searchParams.get("pubs")).toBe(venues.map((venue) => venue.id).join(","));
 
@@ -173,7 +169,7 @@ test("a reply link nobody tapped on this device records nothing", { tag: "@dispo
   await page.goto(`/invite/${token}?rsvp=going`);
   await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${guest.handle}`);
   await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
-  await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
+  await expect(page.locator(".inviteRsvp__who")).toHaveCount(0);
   expect(posts).toHaveLength(0);
 });
 

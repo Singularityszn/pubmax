@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import type { PlanState } from "@/lib/plan";
 
-import InviteMapLink, { type InviteMapLinkProps } from "@/components/plan/InviteMapLink";
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
-import InviteReplySummary from "@/components/plan/InviteReplySummary";
+import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
@@ -15,13 +14,14 @@ import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
 import { haptic } from "@/lib/nativeHaptics";
-import { planHandleClaimHref, planSignInHref, type PlanAccountGateState } from "@/lib/planAccountGate";
+import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
   inviteRsvpDeviceKey,
   isPlanInviteRsvpSummary,
   isRsvpStatus,
-  markDeviceRsvpCommitted,
-  readDeviceRsvpCommitment,
+  keepDeviceRsvp,
+  readDeviceRsvp,
+  savedRsvpRow,
   type PlanInviteRsvpSummary,
   type RsvpStatus,
 } from "@/lib/planInvite";
@@ -36,24 +36,12 @@ import {
   restorePlanCapability,
   writePlanCapability,
 } from "@/lib/planSessionCapability";
-import { REACTION_KEYS, REACTION_META, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
-// RSVP + reaction island on a Plan's public invite page. Anyone with the link
-// sees the crawl and who's in. A signed-out person replies with a first name. A
-// signed-in person replies under their handle. Signing in after a tap comes back
-// to finish the reply as the account (lib/planInviteRsvpReturn.ts). Failed
-// fetches stay inline and never take the static invite card down.
-
-const RSVP_SAVED_LINE = "RSVP saved.";
-
-function isAccountDoor(account: PlanAccountGateState): boolean {
-  return account === "sign-in" || account === "claim";
-}
-
-function inviteSubmitDisabled(account: PlanAccountGateState, status: RsvpStatus | null, submitting: boolean): boolean {
-  return submitting || account === "pending" || (account !== "claim" && !status);
-}
+// The reply on a Plan's public invite page. A signed-out person replies with a
+// first name. A signed-in person replies under their handle. Signing in after a
+// tap comes back to finish the reply as the account (lib/planInviteRsvpReturn.ts).
+// A failed request stays inline and never takes the invite down.
 
 type InviteRsvpCapabilityResponse = {
   memberToken?: unknown;
@@ -266,27 +254,16 @@ export function inviteCrewCommittedReceipt(
 
 function replyErrorLine(status: number, code: unknown, hostReply: boolean, isGuest: boolean): string {
   if (isGuest && status === 400) return "Add your first name.";
-  if (status === 401) return "Sign in to RSVP.";
-  if (code === "HANDLE_REQUIRED") return "Choose a handle to RSVP.";
-  if (status === 429) return "That's a lot of RSVPs. Give it a moment.";
+  if (status === 401) return "Sign in to reply.";
+  if (code === "HANDLE_REQUIRED") return "Choose a handle to reply.";
+  if (status === 429) return "Too many replies. Try again in a minute.";
   if (status === 404) return "This invite link isn't valid.";
-  if (status === 409) return hostReply ? "Host is already in this Plan." : "This guest list is full.";
-  return "Couldn't save that RSVP.";
+  if (status === 409) return hostReply ? "You're hosting this plan." : "This guest list is full.";
+  return "Couldn't send your reply.";
 }
 
 function hapticForReply(chosen: RsvpStatus): void {
   if (chosen === "going") haptic("selection-kept");
-}
-
-function stampForReply(
-  chosen: RsvpStatus,
-  summary: PlanInviteRsvpSummary,
-  displayName: string | null,
-  previous: { id: string; revision: number } | null,
-): { id: string; revision: number } | null {
-  if (chosen !== "going") return null;
-  const guest = summary.guests.find((entry) => entry.displayName === displayName);
-  return guest ? { id: guest.id, revision: (previous?.revision ?? 0) + 1 } : null;
 }
 
 function deviceStorage(): Storage | null {
@@ -309,79 +286,82 @@ function dropPendingReplyFromAddress(): void {
   window.history.replaceState(window.history.state, "", `${pathname}${withoutPlanInviteRsvp(search)}${hash}`);
 }
 
-export function InviteMapPrompt({
-  committedThisVisit,
-  rememberedFromDevice,
-  declined = false,
-  venueIds,
-  drink,
-}: InviteMapLinkProps & {
-  committedThisVisit: boolean;
-  rememberedFromDevice: boolean;
-  declined?: boolean;
-}) {
-  // The map link is never gated on the RSVP. Gating it meant a guest who
-  // answered and reloaded, came back the next day, answered from another
-  // device, or was already Going before the deploy could no longer reach the
-  // stops the invite is about. "RSVP saved." is emphasis laid on top of a way
-  // out that was always there, not the thing that unlocks it.
-  //
-  // The two reasons the line shows are one announcement apart. A save made in
-  // this visit is news, so it lands as a text change inside a live region that
-  // was already mounted and empty - a region inserted together with its own
-  // first words is the shape screen readers that watch existing regions miss.
-  // A line restored from device memory on arrival is not news, so it is printed
-  // outside that region and says nothing. One line is visible either way.
-  const savedLine = declined ? "You said you can't go." : RSVP_SAVED_LINE;
-  return (
-    <div className="inviteRsvp__mapPrompt">
-      <p className="inviteRsvp__status" role="status">
-        {committedThisVisit ? savedLine : ""}
-      </p>
-      {!committedThisVisit && rememberedFromDevice ? (
-        <p className="inviteRsvp__status">{savedLine}</p>
-      ) : null}
-      <InviteMapLink venueIds={venueIds} drink={drink} />
-    </div>
-  );
+type Reply = { status: RsvpStatus; name: string | null };
+
+function replyHeading({ status, name }: Reply): string {
+  const line = status === "going" ? "You\u2019re going" : status === "maybe" ? "You might go" : "You can\u2019t go";
+  return name ? `${line}, ${name}` : line;
+}
+
+/** The reply the guest list holds for this person, or the decline this device kept. */
+function standingReply(rsvp: PlanInviteRsvpSummary | null, kept: string | null, accountName: string | null): Reply | null {
+  if (kept === "declined") return { status: "declined", name: null };
+  const row = rsvp?.guests.find((guest) => accountName ? guest.displayName === accountName : guest.id === kept);
+  return row ? { status: row.status, name: row.displayName.startsWith("@") ? null : row.displayName } : null;
+}
+
+/** Null when the read fails or is dropped: the list already on the page stays. */
+async function fetchReplies(token: string, signal: AbortSignal): Promise<PlanInviteRsvpSummary | null> {
+  try {
+    const response = await fetch(`/api/invite/${encodeURIComponent(token)}/rsvp`, { cache: "no-store", signal });
+    if (!response.ok) { discardBody(response); return null; }
+    const data = await response.json() as { summary?: unknown };
+    return isPlanInviteRsvpSummary(data.summary) ? data.summary : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function PlanInviteRsvp({
   token,
   planId,
+  title,
+  hostHandle,
   initialRsvp,
-  initialReactions,
-  venueIds,
-  drink,
   anchorVenueId,
   onSaved,
-}: InviteMapLinkProps & {
+  actions,
+  pubs,
+  children,
+}: {
   token: string;
   planId: string;
+  title: string;
+  hostHandle: string;
   initialRsvp: PlanInviteRsvpSummary | null;
-  initialReactions: ReactionSummary;
   anchorVenueId?: string | null;
   onSaved?: (state: PlanState) => void;
+  /** What a person who is coming does next. */
+  actions?: ReactNode;
+  pubs?: ReactNode;
+  /** When and where. `directionsBelow` is true while `actions` is on the page. */
+  children?: (directionsBelow: boolean) => ReactNode;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [retryingReplies, setRetryingReplies] = useState(false);
   const retryController = useRef<AbortController | null>(null);
   useEffect(() => () => retryController.current?.abort(), [token, planId]);
-  const retryReplies = useCallback(() => {
-    if (retryController.current) return;
+  const readReplies = useCallback(async () => {
+    if (retryController.current) return null;
     const controller = new AbortController();
     retryController.current = controller;
-    setRetryingReplies(true);
-    void fetch(`/api/invite/${encodeURIComponent(token)}/rsvp`, { cache: "no-store", signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) { discardBody(response); return; }
-        const data = await response.json() as { summary?: unknown };
-        if (!controller.signal.aborted && isPlanInviteRsvpSummary(data.summary)) setRsvp(current => current ?? data.summary as PlanInviteRsvpSummary);
-      }).catch(() => undefined).finally(() => {
-        if (retryController.current === controller) { retryController.current = null; setRetryingReplies(false); }
-      });
+    const summary = await fetchReplies(token, controller.signal);
+    if (retryController.current === controller) retryController.current = null;
+    return controller.signal.aborted ? null : summary;
   }, [token]);
-  const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
+  const retryReplies = useCallback(() => {
+    setRetryingReplies(true);
+    void readReplies().then((summary) => {
+      if (summary) setRsvp(summary);
+      setRetryingReplies(false);
+    });
+  }, [readReplies]);
+  // Back from the map paints the page the router kept, which is older than this
+  // guest's own reply.
+  useEffect(() => {
+    if (!readDeviceRsvp(planId, deviceStorage())) return;
+    void readReplies().then((summary) => { if (summary) setRsvp(summary); });
+  }, [planId, readReplies]);
   const { user, handle, account, accountReady } = useInviteAccount();
   const isGuest = account === "sign-in";
   const [guestName, setGuestName] = useState("");
@@ -390,10 +370,9 @@ export default function PlanInviteRsvp({
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [unsavedReply, setUnsavedReply] = useState<RsvpStatus | null>(null);
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
-  const [stamp, setStamp] = useState<{ id: string; revision: number } | null>(null);
-  const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
-  const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
-  const [reactionError, setReactionError] = useState<string | null>(null);
+  const [sentReply, setSentReply] = useState<Reply | null>(null);
+  const [changing, setChanging] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -406,19 +385,23 @@ export default function PlanInviteRsvp({
   // HttpOnly member cookie authorizes after a hard /invite/[token] open.
   const { memberToken, role, isHost } = usePlanCapability(planId);
 
-  // A guest's own device is the only record we hold of their answer, so a
-  // return visit restores the saved emphasis from it. The server snapshot is
-  // null because the server knows nothing about this device. Another tab's
-  // RSVP arrives through `storage`; this tab's own arrives through `committedStatus`.
-  const rsvpRemembered = useSyncExternalStore(
+  // A guest's own device is the only record of which reply is theirs. Another
+  // tab's reply arrives through `storage`, this tab's own through `sentReply`.
+  const kept = useSyncExternalStore(
     subscribeDeviceRsvp,
-    () => readDeviceRsvpCommitment(planId, deviceStorage()),
+    () => readDeviceRsvp(planId, deviceStorage()),
     () => null,
   );
-  const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
-  const lastReply = committedStatus ?? rsvpRemembered;
-  const guestReplied = lastReply !== null && lastReply !== "declined";
+  const reply = sentReply ?? standingReply(rsvp, kept, accountReady && handle ? displayHandle(handle) : null);
+  const status = selectedStatus ?? reply?.status ?? null;
   const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
+  const answered = reply !== null && !changing && !missingReplayNotice ? reply : null;
+  const coming = answered !== null && answered.status !== "declined";
+
+  // The reply form leaves the page once it is sent, so focus goes to the answer.
+  useEffect(() => {
+    if (sentReply) heading.current?.focus();
+  }, [sentReply]);
 
   useEffect(() => {
     if (memberToken) return;
@@ -427,28 +410,7 @@ export default function PlanInviteRsvp({
 
   useEffect(() => {
     viewerId.current = user?.id ?? null;
-    let cancelled = false;
-    if (!accountReady) return;
-    void (async () => {
-      try {
-        const res = await accountRequest(
-          `/api/invite/${encodeURIComponent(token)}/reactions`,
-          { cache: "no-store" },
-        );
-        if (!res.ok || cancelled) {
-          discardBody(res);
-          return;
-        }
-        const data = (await res.json()) as { summary?: ReactionSummary };
-        if (data.summary && !cancelled) setReactions(data.summary);
-      } catch {
-        // Counts from SSR still render; pressed state stays empty until a toggle.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [accountReady, planId, token, user?.id]);
+  }, [user?.id]);
 
   const removeGuest = useCallback(
     async (rsvpId: string) => {
@@ -463,7 +425,7 @@ export default function PlanInviteRsvp({
         });
         if (!res.ok) {
           discardBody(res);
-          setRemoveError("Couldn't remove that RSVP.");
+          setRemoveError("Couldn't remove that reply.");
           return;
         }
         setRsvp((current) => {
@@ -476,7 +438,7 @@ export default function PlanInviteRsvp({
           };
         });
       } catch {
-        setRemoveError("Couldn't remove that RSVP.");
+        setRemoveError("Couldn't remove that reply.");
       } finally {
         setRemovingId(null);
       }
@@ -491,6 +453,7 @@ export default function PlanInviteRsvp({
       const action = started ?? captureInviteAccount(readAccount);
       if (!action.same()) return;
 
+      retryController.current?.abort();
       setStatus(chosen);
       setSubmittingRsvp(true);
       setRsvpError(null);
@@ -529,15 +492,19 @@ export default function PlanInviteRsvp({
         if (!action.same()) return;
         if (isPlanInviteRsvpSummary(data.summary)) {
           if (!isGuest && !applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
-            setRsvpError("Couldn't save that RSVP.");
+            setRsvpError("Couldn't send your reply.");
             return;
           }
           hapticForReply(chosen);
           const summary = data.summary;
-          setStamp((previous) => stampForReply(chosen, summary, isGuest ? guestName.trim() : handle && displayHandle(handle), previous));
-          setRsvp(data.summary);
-          setCommittedStatus(chosen);
-          markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
+          const name = isGuest ? guestName.trim() : handle && displayHandle(handle);
+          const row = savedRsvpRow(summary, rsvp, kept, name);
+          setRsvp(summary);
+          setSentReply({ status: chosen, name: isGuest ? name : null });
+          setChanging(false);
+          setMissingReplayNotice(false);
+          if (chosen === "declined") keepDeviceRsvp(planId, deviceStorage(), "declined");
+          else if (row) keepDeviceRsvp(planId, deviceStorage(), row.id);
           takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
           dropPendingReplyFromAddress();
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true, replyAs: isGuest ? "guest" : "account" });
@@ -553,16 +520,16 @@ export default function PlanInviteRsvp({
             );
           }
         } else {
-          setRsvpError("Couldn't save that RSVP.");
+          setRsvpError("Couldn't send your reply.");
         }
       } catch (error) {
         if (!action.same()) return;
-        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't save that RSVP.");
+        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't send your reply.");
       } finally {
         setSubmittingRsvp(false);
       }
     },
-    [guestName, handle, isGuest, memberToken, planId, readAccount, role, submittingRsvp, token],
+    [guestName, handle, isGuest, kept, memberToken, planId, readAccount, role, rsvp, setMissingReplayNotice, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -588,14 +555,14 @@ export default function PlanInviteRsvp({
     if (isRsvpStatus(status)) {
       back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
       const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
-      if (!saved && !committedStatus && unsavedReply !== status) {
+      if (!saved && !sentReply && unsavedReply !== status) {
         setUnsavedReply(status);
         setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
         return;
       }
     }
     window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
-  }, [account, committedStatus, status, token, unsavedReply]);
+  }, [account, sentReply, status, token, unsavedReply]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -615,52 +582,6 @@ export default function PlanInviteRsvp({
     [account, guestName, isGuest, openAccountDoor, setMissingReplayNotice, status, submitRsvp],
   );
 
-  const toggleReaction = useCallback(
-    async (reaction: ReactionKey) => {
-      if (pendingReaction) return;
-      if (isAccountDoor(account)) {
-        const back = `/invite/${encodeURIComponent(token)}`;
-        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
-        return;
-      }
-      if (!accountReady) return;
-      const action = captureInviteAccount(() => viewerId.current);
-      setPendingReaction(reaction);
-      setReactionError(null);
-
-      try {
-        const res = await accountRequest(`/api/invite/${encodeURIComponent(token)}/reactions`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ reaction }),
-        });
-        if (!action.same()) {
-          discardBody(res);
-          return;
-        }
-        if (!res.ok) {
-          discardBody(res);
-          setReactionError(res.status === 429 ? "Slow down a moment." : "Couldn't save that reaction.");
-          return;
-        }
-        const data = (await res.json()) as { summary?: ReactionSummary };
-        if (!action.same()) return;
-        if (data.summary) {
-          setReactions(data.summary);
-          trackEvent("invite_reaction_toggled", { reaction, active: data.summary.mine.includes(reaction) });
-        }
-      } catch {
-        if (!action.same()) return;
-        setReactionError("Couldn't save that reaction.");
-      } finally {
-        setPendingReaction(null);
-      }
-    },
-    [account, accountReady, pendingReaction, token],
-  );
-
-  const reactionKey = `${signedInAccountId ?? ""}:${token}:${accountReady ? "1" : "0"}`;
-  const [seenReactionKey, setSeenReactionKey] = useState(reactionKey);
   if (seenAccountId !== signedInAccountId) {
     if (seenAccountId) {
       try {
@@ -671,30 +592,47 @@ export default function PlanInviteRsvp({
     }
     setSeenAccountId(signedInAccountId);
     setStatus(null);
-    setCommittedStatus(null);
-    setStamp(null);
+    setSentReply(null);
+    setChanging(false);
     setRsvpError(null);
     setUnsavedReply(null);
   }
-  if (seenReactionKey !== reactionKey) {
-    setSeenReactionKey(reactionKey);
-    setReactions((current) => ({ ...current, mine: [] }));
-  }
 
   return (
-    <div className="inviteRsvp">
-      <InviteReplyForm
-        handle={accountReady ? handle : null}
-        guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor, replied: guestReplied } : null}
-        status={status}
-        onStatus={setStatus}
-        choiceDisabled={statusChoiceDisabled}
-        submitDisabled={inviteSubmitDisabled(account, status, submittingRsvp)}
-        submitLabel={submittingRsvp ? "Saving…" : account === "claim" ? "Choose a handle to RSVP" : "RSVP"}
-        onSubmit={onSubmit}
-      />
+    <div className="inviteRsvp" data-awaiting-reply={reply || isHost ? undefined : ""}>
+      <header>
+        <h1 className="invite__title" ref={heading} tabIndex={-1}>{answered ? replyHeading(answered) : title}</h1>
+        {answered ? (
+          <button type="button" className="inviteRsvp__textButton" onClick={() => {
+            setGuestName((typed) => typed || answered.name || "");
+            setChanging(true);
+          }}>Change reply</button>
+        ) : (
+          <p className="invite__fact invite__host"><InviteFace order="host" /><span>{hostHandle} is hosting</span></p>
+        )}
+        {children?.(Boolean(coming && actions))}
+      </header>
 
       {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
+
+      {coming ? actions : null}
+      {answered || isHost ? null : (
+        <InviteReplyForm
+          handle={accountReady ? handle : null}
+          guest={isGuest ? { name: guestName, onName: setGuestName, onSignIn: openAccountDoor } : null}
+          status={status}
+          onStatus={setStatus}
+          choiceDisabled={statusChoiceDisabled}
+          needsHandle={account === "claim"}
+          sending={submittingRsvp}
+          onCancel={changing ? () => {
+            setChanging(false);
+            setStatus(null);
+            setRsvpError(null);
+          } : null}
+          onSubmit={onSubmit}
+        />
+      )}
 
       {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">
@@ -703,55 +641,18 @@ export default function PlanInviteRsvp({
         </p>
       ) : null}
 
-      <InviteReplySummary rsvp={rsvp} stamp={stamp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
-
-      {removeError ? (
-        <p className="inviteRsvp__error" role="status">
-          {removeError}
-        </p>
-      ) : null}
-
-      {memberToken && role === "guest" && !rsvpPlanRecovery ? (
-        <p className="inviteRsvp__planDoor">
-          You&apos;re in the crew. Vote, suggest a swap and check in on the plan.{" "}
-          <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
-        </p>
-      ) : null}
-
-      <InviteMapPrompt
-        committedThisVisit={committedStatus !== null}
-        rememberedFromDevice={rsvpRemembered !== null}
-        declined={lastReply === "declined"}
-        venueIds={venueIds}
-        drink={drink}
-      />
-
-      <div className="inviteRsvp__reactions">
-        {REACTION_KEYS.map((key) => {
-          const meta = REACTION_META[key];
-          const count = reactions.counts[key] || 0;
-          const mine = reactions.mine.includes(key);
-          return (
-            <button
-              key={key}
-              type="button"
-              className="inviteRsvp__reaction"
-              aria-pressed={mine}
-              aria-label={meta.label}
-              disabled={pendingReaction !== null}
-              onClick={() => void toggleReaction(key)}
-            >
-              <span aria-hidden="true">{meta.emoji}</span>
-              {count > 0 ? <span>{count}</span> : null}
-            </button>
-          );
-        })}
+      <div className="inviteRsvp__rows">
+        {pubs}
+        <InviteReplySummary rsvp={rsvp} isHost={isHost} removingId={removingId} removeGuest={removeGuest} retry={retryReplies} retrying={retryingReplies} />
       </div>
 
-      {reactionError ? (
-        <p className="inviteRsvp__error" role="status">
-          {reactionError}
-        </p>
+      {removeError ? <p className="inviteRsvp__error" role="status">{removeError}</p> : null}
+
+      {memberToken && role === "guest" && !rsvpPlanRecovery ? (
+        <Link className="inviteRsvp__textButton" prefetch={false} href={`/plan/${planId}`}>Open the plan</Link>
+      ) : null}
+      {isGuest && coming ? (
+        <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
       ) : null}
     </div>
   );

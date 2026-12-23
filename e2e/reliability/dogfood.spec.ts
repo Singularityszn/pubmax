@@ -143,7 +143,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
         visitor.on("request", request => { if (request.method() === "POST" && request.url().includes("/rsvp")) writes.push(request.url()); });
         await visitor.goto(`/invite/${invite}`);
         await visitor.getByRole("button", { name: "Going", exact: true }).click();
-        await visitor.getByRole("button", { name: "RSVP", exact: true }).click();
+        await visitor.getByRole("button", { name: "Send reply", exact: true }).click();
         await expect(visitor.getByText("Add your first name.", { exact: true })).toBeVisible();
         expect(writes).toEqual([]);
         await contract(await visitor.request.post(`/api/invite/${invite}/rsvp`, { data: { status: "going" } }), 401,
@@ -155,9 +155,10 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await guest.goto(`/invite/${invite}`);
       await guest.getByRole("button", { name: "Going", exact: true }).click();
       await contract(await action(guest, `/api/invite/${invite}/rsvp`, "POST", () =>
-        guest.getByRole("button", { name: "RSVP", exact: true }).click()), 200, { summary: { guests: expect.any(Array) }, isUpdate: false });
+        guest.getByRole("button", { name: "Send reply", exact: true }).click()), 200, { summary: { guests: expect.any(Array) }, isUpdate: false });
       await guest.reload();
-      await expect(guest.locator(".inviteRsvp__guest", { hasText: `@${guestHandle}` })).toBeVisible();
+      await expect(guest.getByRole("heading", { level: 1, name: "You’re going", exact: true })).toBeVisible();
+      await expect(guest.locator(".inviteRsvp__guest", { hasText: `@${guestHandle}` })).toHaveCount(1);
       await page.reload();
       await expect(page.getByRole("region", { name: /Who.s in/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
     });

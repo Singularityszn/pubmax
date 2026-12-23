@@ -9,10 +9,9 @@ import { inviteDetails } from "@/lib/planInviteDetails";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
-import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { readPlanCover } from "@/lib/planCoverStore";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
-import type { ReactionSummary } from "@/lib/reactions";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
@@ -27,8 +26,7 @@ import "@/components/plan/planShortlist.css";
 // card a Plan's invite link opens on. A server component so the crawler gets
 // real OG tags and the card renders with no client fetch — the token resolves
 // to a plan id through a deliberate, token-scoped seam
-// (resolvePlanIdByInviteToken), never the plan's own guarded RLS row. Social
-// proof (RSVP + reactions) mounts as a client island below the static card.
+// (resolvePlanIdByInviteToken), never the plan's own guarded RLS row.
 //
 // The RSVP write (a signed-in account with a handle) lives at
 // app/api/invite/[token]/rsvp/route.ts; this page only reads. Anyone with the
@@ -68,18 +66,12 @@ async function followCrawl(planId: string, token?: string): Promise<"unavailable
   return "none";
 }
 
-async function loadInitialSummaries(
-  planId: string,
-): Promise<{ rsvp: PlanInviteRsvpSummary; rsvpAvailable: boolean; reactions: ReactionSummary }> {
-  const [rsvp, reactions] = await Promise.allSettled([
-    Promise.resolve().then(() => rsvpStore().summarize(planId)),
-    Promise.resolve().then(() => reactionStore().summarize(planId, "")),
-  ]);
-  return {
-    rsvp: rsvp.status === "fulfilled" ? rsvp.value : { counts: { going: 0, maybe: 0 }, guests: [] },
-    rsvpAvailable: rsvp.status === "fulfilled",
-    reactions: reactions.status === "fulfilled" ? reactions.value : { counts: {}, mine: [] },
-  };
+async function loadReplies(planId: string): Promise<PlanInviteRsvpSummary | null> {
+  try {
+    return await rsvpStore().summarize(planId);
+  } catch {
+    return null;
+  }
 }
 
 // A bearer invite identifies one crew's night, so every branch stays noindex.
@@ -154,7 +146,6 @@ function InviteNotFound({ expired = false }: { expired?: boolean }) {
     <SiteNav />
     <main id="main" className="invite invite--empty">
       <div className="invite__emptyCard">
-        <p className="invite__eyebrow">Invite</p>
         <h1 className="invite__emptyTitle">{expired ? "This invite link has expired" : "This invite link isn’t valid"}</h1>
         <p className="invite__emptyBody">{expired ? "Ask the organiser for a new shortlist." : "Ask the person who sent it for a fresh link."}</p>
         <Link className="invite__primary" href="/map" prefetch={false}>
@@ -172,7 +163,6 @@ function InviteUnavailable() {
     <SiteNav />
     <main id="main" className="invite invite--empty">
       <div className="invite__emptyCard">
-        <p className="invite__eyebrow">Invite</p>
         <h1 className="invite__emptyTitle">This invite isn&rsquo;t available right now</h1>
         <p className="invite__emptyBody">Try the link again shortly.</p>
       </div>
@@ -211,9 +201,9 @@ export default async function PlanInvitePage({ params }: PageProps) {
       </>
     );
   }
-  const [stops, summaries, cover] = await Promise.all([
+  const [stops, rsvp, cover] = await Promise.all([
     loadInviteStops(state.stops),
-    loadInitialSummaries(lookup.planId),
+    loadReplies(lookup.planId),
     readPlanCover(lookup.planId, { inviteToken: token }),
   ]);
 
@@ -227,7 +217,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           initial={inviteDetails(state, stops, "initial")}
           hostHandle={state.crew[0]?.name || "Your host"}
           hasCover={Boolean(cover.ok && cover.coverId)}
-          summaries={summaries}
+          rsvp={rsvp}
         />
       </main>
     </>

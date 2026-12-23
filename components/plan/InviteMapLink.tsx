@@ -34,7 +34,7 @@ export default function InviteMapLink({ venueIds, drink }: InviteMapLinkProps) {
       href={href}
       onClick={() => trackEvent("invite_map_opened")}
     >
-      Open these stops on the map
+      Open on the map
     </Link>
   );
 }

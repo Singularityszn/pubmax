@@ -7,8 +7,7 @@ import { slimListedPrice } from "./helpers/slimListedPrice";
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
 const GOLDEN_LION = slimListedPrice("venue-15i2wst");
-// The invite shows one pint per person at each stop as a cost per head.
-const SPEND_LABEL = `£${(SHAKESPEARES_HEAD.priceGbp + GOLDEN_LION.priceGbp).toFixed(2)} a head`;
+const PUBS_LABEL = `2 pubs, £${(SHAKESPEARES_HEAD.priceGbp + GOLDEN_LION.priceGbp).toFixed(2)} for a pint in each`;
 
 // Saving a Plan needs an account the server verifies, so a real host makes
 // each plan in its own context on the disposable Plan auth runner.
@@ -57,9 +56,9 @@ for (const width of [390, 1440]) {
     ]);
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/invite/${inviteToken}`);
-    await expect(page.locator(".invite__spend")).toHaveText(SPEND_LABEL);
-    await expect(page.locator(".invite__spend + .invite__softNote")).toHaveText("One pint per person at each stop.");
+    await page.getByText(PUBS_LABEL, { exact: true }).click();
     const stop = page.locator(".invite__stop").filter({ hasText: "Shakespeares Head" });
+    await expect(stop).toBeVisible();
     await expect(stop).not.toContainText(`Listed by ${SHAKESPEARES_HEAD.source}`);
     await expect(stop.getByRole("link", { name: "Pint Prices", exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -93,7 +92,7 @@ test("a guest who joined on the plan can return there from an RSVP ownership ref
   await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${handle}`);
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(page.getByRole("button", { name: "Maybe", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "RSVP", exact: true }).click();
+  await page.getByRole("button", { name: "Send reply", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Change your crew status on the plan." })).toBeVisible();
   const recovery = page.getByRole("link", { name: "Open the plan", exact: true });
   await expect(recovery).toHaveAttribute("href", `/plan/${id}`);

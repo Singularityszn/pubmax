@@ -1,6 +1,5 @@
 .invite {
-  min-height: 100dvh;
-  padding: clamp(20px, 5vw, 56px) 16px 96px;
+  padding: clamp(20px, 5vw, 56px) 16px var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -26,65 +25,6 @@
   pointer-events: none;
 }
 
-.invite__kicker {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.invite__edition {
-  font-family: var(--serif);
-  font-style: italic;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  letter-spacing: 0.04em;
-}
-
-/* Route thumbnail — a small square, framed like the pint-drop photo frame. */
-.invite__thumbFrame {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 20px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: var(--radius-sm);
-}
-
-.invite__thumb {
-  width: 100%;
-  max-width: 260px;
-  height: auto;
-  color: var(--color-text-muted);
-}
-
-/* The number sits on the filled brass pin, so it takes the dark ink the coral
-   buttons use rather than the paper colour, which is too pale on coral. */
-.invite__thumb .routeThumbnailNumber {
-  fill: var(--ink-deep);
-  font-family: var(--font-body);
-}
-
-.invite__thumbNote {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  text-align: center;
-}
-
-.invite__eyebrow {
-  margin: 0 0 6px;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
 .invite__title {
   margin: 0;
   font-family: var(--serif);
@@ -94,328 +34,93 @@
   color: var(--ink);
 }
 
-.invite__start {
-  margin: 8px 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-/* Where to meet: the first stop, its address and one ink link out to a map.
-   It sits under the time so who, when and where read as one block. */
-.invite__meet {
-  margin: 10px 0 0;
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-}
-
-.invite__meetName,
-.invite__meetAddress {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.invite__meetName {
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-
-.invite__meetAddress {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
-.invite__meetDirections {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.invite__spend {
-  margin: 4px 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-base);
-  font-weight: 700;
-}
-
-.invite__softNote {
-  margin: 10px 0 0;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  line-height: 1.45;
-}
-
-.invite__calendar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-2);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-}
-
-.invite__reply {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.invite__reply h2 {
-  margin: 0 0 var(--space-3);
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 700;
-}
-
-/* On a phone the reply comes before these, so it stays on the first screen. */
-.invite__extras {
-  margin-top: var(--space-4);
-}
-
-/* Stop list. */
-.invite__stops {
-  list-style: none;
-  margin: 22px 0 0;
+.invite__mat--plan {
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.invite__stop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
+.invite__mat--plan::before {
+  display: none;
 }
 
-.invite__stop:last-child {
-  border-bottom: none;
+.invite__cover {
+  width: 100%;
+  aspect-ratio: 360 / 176;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-panel) var(--invite-cover-image, none) center / cover no-repeat;
 }
 
-.invite__stopPosition {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
+.invite__cover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-display);
   font-weight: 700;
 }
 
-.invite__stopName {
-  flex: 1 1 auto;
-  color: var(--ink);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.invite__stopName small { display: block; }
-
-/* Layout only: the figure is the one price look (components/PriceBadge.tsx). */
-.invite__stopPrice {
-  flex: 0 0 auto;
-}
-
-.invite__mapLink {
-  display: inline-block;
-  margin-top: 14px;
-  color: var(--ink);
-  font-weight: 600;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-/* ── RSVP + reactions (mounted by components/plan/PlanInviteRsvp.tsx) ────── */
 .inviteRsvp {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.inviteRsvp__summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: baseline;
-}
-
-.inviteRsvp__count {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.inviteRsvp__countLabel {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.inviteRsvp__guests {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.inviteRsvp__guest {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--text-sm);
-}
-
-.inviteRsvp__guestName {
+  gap: var(--space-5);
+  margin-top: var(--space-5);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.inviteRsvp__guestStatus {
-  flex: 0 0 auto;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
+.inviteRsvp .invite__title {
+  outline: none;
 }
 
-.inviteRsvp__guestStatus--going {
-  color: var(--tint-ink-positive);
-  background: color-mix(in srgb, var(--pint) 16%, transparent);
-}
-
-.inviteRsvp__guestStatus--maybe {
-  color: var(--muted);
-  background: var(--panel);
-}
-
-/* Host-only remove control (Task: plan-invite-host-ui, deliverable 2) — a
-   quiet, uppercase-free text button, never shown to guests. */
-.inviteRsvp__guestRemove {
-  flex: 0 0 auto;
-  padding: 2px 8px;
-  border: none;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .inviteRsvp__guestRemove:hover {
-    color: var(--brick);
-  }
-}
-
-.inviteRsvp__guestRemove:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.inviteRsvp__empty {
+.inviteRsvp p {
   margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
 }
 
-.inviteRsvp__more {
-  margin: -6px 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.inviteRsvp__form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.inviteRsvp__as {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.inviteRsvp__statusRow {
+.invite__fact {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
-  gap: 10px;
-}
-
-.inviteRsvp__statusButton {
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: var(--control-radius);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .inviteRsvp__statusButton:hover {
-    border-color: var(--hairline-strong);
-  }
-}
-
-.inviteRsvp__statusButton[aria-pressed="true"] {
-  background: var(--state-selected-surface);
-  border-color: var(--state-selected-border);
-  color: var(--state-selected-ink);
-}
-
-.inviteRsvp__name {
-  display: grid;
-  gap: 6px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.inviteRsvp__name input {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--control-radius);
-  background: var(--panel);
-  color: var(--ink);
-}
-
-.inviteRsvp__door {
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 8px;
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-1);
 }
 
-.inviteRsvp__doorLink {
+.invite__fact > svg {
+  justify-self: center;
+  color: var(--color-text-muted);
+}
+
+.invite__face {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: center / contain no-repeat;
+}
+
+.invite__meetName {
+  font-weight: 600;
+}
+
+.invite__meetAddress,
+.invite__softNote {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.inviteRsvp .invite__softNote {
+  margin-top: var(--space-2);
+}
+
+.invite__meetDirections,
+.invite__mapLink,
+.inviteRsvp__textButton {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -423,129 +128,206 @@
   color: var(--ink);
   font: inherit;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.inviteRsvp__submit {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 10px 20px;
-  background: var(--ink-deep);
-  color: var(--color-on-inverse);
-  border: 1px solid var(--ink-deep);
-  border-radius: var(--control-radius);
+@media (hover: hover) and (pointer: fine) {
+  .invite__meetDirections:hover,
+  .invite__mapLink:hover,
+  .inviteRsvp__textButton:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.invite__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--space-2);
+}
+
+/* ── The reply (components/plan/InviteReplyForm.tsx) ─────────────────────── */
+.inviteRsvp__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.inviteRsvp__form h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.inviteRsvp__statusRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  gap: var(--space-2);
+}
+
+.inviteRsvp__statusButton {
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .inviteRsvp__submit:hover {
-    background: color-mix(in srgb, var(--ink-deep) 88%, var(--ink));
-  }
+.inviteRsvp__statusButton[aria-pressed="true"] {
+  background: var(--color-text);
+  color: var(--color-surface);
 }
 
-.inviteRsvp__submit:disabled {
+.inviteRsvp__statusButton:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
-.inviteRsvp__reactions {
+.inviteRsvp__send {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-end;
+  gap: var(--space-2);
 }
 
-.inviteRsvp__reaction {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: var(--control-radius);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--text-sm);
+.inviteRsvp__send > button {
+  flex: 1 0 auto;
+}
+
+.inviteRsvp__name {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: var(--space-2);
+  min-width: 0;
   font-weight: 600;
-  cursor: pointer;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .inviteRsvp__reaction:hover {
-    border-color: var(--hairline-strong);
-  }
-}
-
-.inviteRsvp__reaction[aria-pressed="true"] {
-  border-color: var(--state-selected-border);
-  color: var(--state-selected-ink);
-  background: var(--state-selected-surface);
-}
-
-.inviteRsvp__status,
-.inviteRsvp__planDoor,
-.inviteRsvp__error {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-}
-
-.inviteRsvp__planDoor a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* The saved-RSVP live region stays mounted and empty until an answer lands, so
-   the spacing rides the link's own margin rather than a column gap the empty
-   region would still claim. Never `display: none` on it: a hidden region that
-   appears with its text is the insertion this shape exists to avoid. */
-.inviteRsvp__mapPrompt {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.inviteRsvp__mapPrompt .invite__mapLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.inviteRsvp__name input {
   width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 10px 14px;
-  border: 1px solid var(--ink-deep);
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--control-radius);
-  background: var(--ink-deep);
-  text-decoration: none;
-  color: var(--color-on-inverse);
-  font-size: var(--text-base);
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
+  background: var(--panel-raised);
+  color: var(--ink);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .inviteRsvp__mapPrompt .invite__mapLink:hover {
-    background: color-mix(in srgb, var(--ink-deep) 88%, var(--ink));
-  }
-}
-
-.inviteRsvp__mapPrompt .invite__mapLink:focus-visible {
-  outline-color: var(--ink);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--brass);
+.inviteRsvp__as,
+.inviteRsvp__door,
+.inviteRsvp__more {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
 }
 
 .inviteRsvp__error {
   color: var(--brick);
+  font-size: var(--text-sm);
+}
+
+/* ── The pubs and the replies, each one row until it is opened ───────────── */
+.invite__more + .invite__more {
+  border-top: 1px solid var(--line);
+}
+
+.invite__more summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.invite__more summary::-webkit-details-marker {
+  display: none;
+}
+
+.invite__more summary > svg {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.invite__more[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.invite__faces {
+  display: flex;
+}
+
+.invite__faces .invite__face + .invite__face {
+  margin-inline-start: -6px;
+}
+
+.invite__stops,
+.inviteRsvp__guests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.invite__stop,
+.inviteRsvp__guest {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+}
+
+.invite__stopPosition {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.invite__stopName,
+.inviteRsvp__guestName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.invite__stopName small {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.invite__stopPrice,
+.inviteRsvp__guestStatus {
+  flex: none;
+}
+
+.inviteRsvp__guestStatus {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+/* An invited person has one thing to do. The app's own ways round arrive with
+   the answer. The wordmark still goes home. */
+@media (max-width: 640px) {
+  body:has(.inviteRsvp[data-awaiting-reply]) :is(.mobileTabBar, .siteNavActions) {
+    visibility: hidden;
+  }
 }
 
 /* ── Empty / not-found state ─────────────────────────────────────────────── */
 .invite--empty {
+  min-height: 100dvh;
   justify-content: center;
 }
 
@@ -596,177 +378,16 @@
 /* The primary is ink on paper in the light theme. Both tokens flip in dark, so
    it would paint near-black text on a near-black fill. Dark wears the house
    primary instead: coral with on-accent ink, as components/ui/button.css does. */
-html[data-theme="dark"] .invite__primary,
-html[data-theme="dark"] .inviteRsvp__submit {
+html[data-theme="dark"] .invite__primary {
   background: var(--color-action-primary);
   border-color: var(--color-action-primary);
   color: var(--color-on-primary);
 }
 
-/* The map link sits under the RSVP primary, so dark gives it the house
-   secondary: an ink outline on the card, not a second dark fill. */
-html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink {
-  background: transparent;
-  border-color: color-mix(in srgb, var(--color-text) 60%, transparent);
-  color: var(--color-text);
-}
-
 @media (hover: hover) and (pointer: fine) {
-  html[data-theme="dark"] .invite__primary:hover,
-  html[data-theme="dark"] .inviteRsvp__submit:hover {
+  html[data-theme="dark"] .invite__primary:hover {
     background: var(--color-action-primary-hover);
     border-color: var(--color-action-primary-hover);
     color: var(--color-on-primary);
   }
-
-  html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink:hover {
-    background: color-mix(in srgb, var(--color-text) 10%, transparent);
-    border-color: var(--color-text);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .invite__primary,
-  .inviteRsvp__statusButton,
-  .inviteRsvp__submit,
-  .inviteRsvp__reaction {
-    transition: none;
-  }
-}
-
-/* ── The invite as a timeline (launch UX variations, V2 "Invite page") ─────
-   The host and their line lead; the stops hang on one rail with each listed
-   price plaque beside its pub; the route shape follows them. Presentation
-   only: the same stops, the same badges, the same RSVP island. */
-.invite__host {
-  display: grid;
-  gap: 0;
-  overflow-wrap: anywhere;
-}
-
-.invite__cover {
-  position: relative;
-  width: 100%;
-  min-height: clamp(12rem, 42vw, 22rem);
-  margin: var(--space-4) 0;
-  overflow: hidden;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  background-color: var(--ink-deep);
-  background-image: var(--invite-cover-image, none), linear-gradient(135deg, var(--pint), var(--ink-deep));
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
-.invite__cover--photo { background-image: none; }
-.invite__cover--art { background: none; }
-
-.invite__timeline {
-  position: relative;
-  gap: 0;
-}
-
-/* The rail runs through the centre of the 26px stop numbers, from the first
-   to the last, and never past either end. */
-.invite__timeline::before {
-  content: "";
-  position: absolute;
-  top: calc(var(--space-3) + 13px);
-  bottom: calc(var(--space-3) + 13px);
-  left: 12px;
-  width: 2px;
-  background: var(--hairline-strong);
-}
-
-.invite__timeline .invite__stop {
-  position: relative;
-  align-items: flex-start;
-  padding: var(--space-3) 0;
-  border-bottom: none;
-}
-
-.invite__timeline .invite__stopPosition {
-  position: relative;
-  background: var(--panel-raised);
-  border-color: var(--hairline-strong);
-  color: var(--color-text);
-}
-
-.invite__timeline .invite__stopName {
-  padding-top: 3px;
-}
-
-.invite__timeline + .invite__thumbFrame {
-  margin: var(--space-5) 0 0;
-}
-
-@media (min-width: 901px) {
-  .invite__mat--plan {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: var(--space-8);
-    align-items: start;
-    max-width: 920px;
-  }
-
-  .invite__reply {
-    grid-area: 1 / 2 / 4 / 3;
-    margin: 0;
-    padding: 0 0 0 var(--space-6);
-    border-top: 0;
-    border-inline-start: 1px solid var(--line);
-  }
-
-  .invite__extras,
-  .invite__route {
-    grid-column: 1;
-  }
-
-  .invite__extras {
-    margin-top: 0;
-  }
-}
-
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .invite__thumbFrame[data-walk-visible] [data-walk="line"] {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-  }
-
-  .invite__thumbFrame[data-walk-visible] [data-walk="stop"] {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  .invite__thumbFrame[data-walk-visible="true"] [data-walk="line"] {
-    animation: invite-walk-line 800ms var(--ease-out-strong) both;
-  }
-
-  .invite__thumbFrame[data-walk-visible="true"] [data-walk="stop"] {
-    animation: invite-walk-stop 200ms var(--ease-out-strong) var(--walk-delay) both;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .inviteRsvp__guestStatus[data-stamp="true"] {
-    animation: invite-stamp 260ms var(--ease-out-strong) both;
-  }
-}
-
-@keyframes invite-walk-line {
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes invite-walk-stop {
-  0% { opacity: 0; transform: scale(0.6); }
-  70% { opacity: 1; transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes invite-stamp {
-  0% { transform: scale(1.12); }
-  60% { transform: scale(0.98); }
-  100% { transform: scale(1); }
 }

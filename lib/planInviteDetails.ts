@@ -18,7 +18,8 @@ export type InviteStop = {
   imageUrl?: string | null;
 };
 
-export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
+/** One pint at every open pub ahead, or null when any of them has no price. */
+function inviteCostPence(state: PlanState, stops: readonly InviteStop[]): number | null {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
   const priced = planStopsAhead(state, stops).filter((stop) => !stop.closure);
   if (!priced.length) return null;
@@ -27,7 +28,12 @@ export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]
     if (!stop.listedPint) return null;
     pence += stop.listedPint.pence;
   }
-  return `${formatGbp(pence / 100)} a head`;
+  return pence;
+}
+
+export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
+  const pence = inviteCostPence(state, stops);
+  return pence === null ? null : `${formatGbp(pence / 100)} a head`;
 }
 
 // Only the public card crosses the server boundary. Keep crew, member credentials and private actions out.
@@ -48,14 +54,13 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
       drinkReport: report && !closure && report.category === reportCategory ? selectedDrinkPriceDescription(report) : null,
       coordinates: venue?.coordinates ?? null,
       address: venue?.address ?? null,
-      imageUrl: venue?.imageUrl ?? null,
     };
   });
   return {
     id, title, startTime, note, anchorVenueId, stops,
     meetingPosition: planMeetingStop(state, state.stops)?.position ?? null,
     drink,
-    costPerHead: inviteCostPerHead(state, stops),
+    costPence: inviteCostPence(state, stops),
     alcoholOptionalLine: planAlcoholOptionalInviteLine({ title, context: state.context }),
     canAddToCalendar: !isPlanTerminal(status) && Date.parse(startTime) > Date.now(),
   };
