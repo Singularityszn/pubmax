@@ -1,4 +1,4 @@
-// GET /api/venue-search?q= - curated pub search.
+// GET /api/venue-search?q=&city= - curated pub search. `city` narrows before the result limit.
 //
 // The curated counterpart to `/api/map-search`, which searches the national UK
 // base layer. Two layers, two routes, on purpose: the base layer is 38k unpriced
@@ -8,6 +8,7 @@
 // Keyless and read-only, because the curated index is what the map already
 // serves. The country-wide file never leaves the server.
 
+import { parseCityId } from "@/lib/cities";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { publicApiError } from "@/lib/apiError";
 import {
@@ -39,6 +40,11 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
   }
 
+  const city = parseCityId(params.get("city"));
+  if (params.has("city") && !city) {
+    return publicApiError("Choose a listed city.", "INVALID_REQUEST", 400);
+  }
+
   const limiterKey = `venue-search:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { read: true })) {
     return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
@@ -49,7 +55,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const venues = params.get("scope") === "pub-comparison"
       ? await searchComparisonPubs(query, MAX_HITS)
-      : await searchCuratedVenues(query, MAX_HITS);
+      : await searchCuratedVenues(query, MAX_HITS, "all", city);
     return Response.json(
       { status: "ready", venues },
       { status: 200, headers: { "Cache-Control": CACHE_CONTROL } },

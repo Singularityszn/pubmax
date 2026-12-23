@@ -236,12 +236,12 @@ describe("sanitizeEvent", () => {
       });
     });
 
-    // The three reinvite surfaces are the whole emitter list. A fourth that
-    // builds its own props inline would be free to attach a name or a venue
-    // id, so every emitter is held to the one `nextNightCommittedProps` seam.
+    // The four reinvite surfaces are the whole emitter list. One that builds its own props
+    // could attach a name or a venue id, so each is held to the `nextNightCommittedProps` seam.
     const REINVITE_SURFACES = [
       "components/plan/LastCrewInvite.tsx",
       "components/plan/CompletedPlanUsualLot.tsx",
+      "components/plan/RepeatNight.tsx",
       "components/night/MorningReentryCard.tsx",
     ];
     // MorningReentryCard wraps its call across lines, so the emitter is matched

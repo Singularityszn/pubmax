@@ -53,6 +53,13 @@ describe("branch search before the eight-result limit", () => {
     expect((await resolveWantedPaste(query)).candidates.map((candidate) => candidate.venueId)).toEqual([id]);
   });
 
+  it("narrows to the asked city before the limit", async () => {
+    fixtures.index.set("venue-lds-crown", { id: "venue-lds-crown", name: "The Crown", borough: "", lat: 53.8, lng: -1.5 });
+    const search = (city: string) => GET(new Request(`https://pubmaxxing.com/api/venue-search?q=The%20Crown&city=${city}`));
+    expect((await (await search("leeds")).json()).venues.map(({ id }: { id: string }) => id)).toEqual(["venue-lds-crown"]);
+    expect((await search("atlantis")).status).toBe(400);
+  });
+
   it("requires every branch query word and keeps unknown branches absent", async () => {
     expect(await searchCuratedVenues("Crown Sutton Greenwich", 8)).toEqual([]);
     expect(await searchCuratedVenues("Crown Atlantis", 8)).toEqual([]);

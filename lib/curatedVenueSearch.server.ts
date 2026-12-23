@@ -16,7 +16,7 @@ import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { loadPintPriceLandingVenues, loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
-import { getCity } from "@/lib/cities";
+import { DEFAULT_CITY_ID, getCity, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -50,6 +50,7 @@ export async function searchCuratedVenues(
   rawQuery: string,
   limit: number,
   scope: "all" | "pub-comparison" = "all",
+  inCity: CityId | null = null,
 ): Promise<CuratedVenueHit[]> {
   const query = normaliseUkPlaceQuery(rawQuery);
   if (query.length < CURATED_VENUE_SEARCH_MIN_QUERY || limit <= 0) return [];
@@ -61,6 +62,7 @@ export async function searchCuratedVenues(
   const scored: { tier: number; hit: CuratedVenueHit }[] = [];
   for (const [id, venue] of index) {
     if (isVerifiedClosedVenue(id)) continue;
+    if (inCity && (cityIdFromVenueId(id) ?? DEFAULT_CITY_ID) !== inCity) continue;
     if (scope === "pub-comparison" && (venue.retired || !isPublicRankablePub(venue)
       || isNationalBaseVenueId(id))) continue;
     const cityId = scope === "pub-comparison" ? cityIdFromVenueId(id) : null;
