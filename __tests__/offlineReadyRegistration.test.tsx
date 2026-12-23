@@ -137,7 +137,7 @@ describe("OfflineReady registration", () => {
     expect(register).toHaveBeenCalledTimes(1);
   });
 
-  it("tells an installing worker which site files this page loaded", () => {
+  it("tells an installing worker of its own build which site files this page loaded", () => {
     const serviceWorker = Object.assign(new EventTarget(), { register });
     Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: serviceWorker });
     const origin = window.location.origin;
@@ -149,11 +149,16 @@ describe("OfflineReady registration", () => {
     mount();
 
     const port = { postMessage: vi.fn() };
-    serviceWorker.dispatchEvent(Object.assign(new Event("message"), {
-      data: { type: "pubmax:loaded-files" }, ports: [port],
-    }));
+    for (const build of ["test-build-id", "next-build-id"]) {
+      serviceWorker.dispatchEvent(Object.assign(new Event("message"), {
+        data: { type: "pubmax:loaded-files", build }, ports: [port],
+      }));
+    }
 
-    expect(port.postMessage).toHaveBeenCalledWith({ urls: [`${origin}/_next/static/chunks/canvas.js`] });
+    expect(port.postMessage.mock.calls).toEqual([
+      [{ urls: [`${origin}/_next/static/chunks/canvas.js`] }],
+      [{ urls: [] }],
+    ]);
   });
 
   it("registers nothing outside a production build", async () => {

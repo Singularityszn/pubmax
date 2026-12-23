@@ -21,9 +21,10 @@
  *   tiles.openfreemap.org
  *       → stale-while-revalidate, trimmed at MAX_TILE_ENTRIES
  *   /_next/static/*
- *       → cache-first, periodically trimmed at MAX_SWR_ENTRIES
+ *       → cache-first. This build's files all stay, and activation trims
+ *         earlier builds' files (trimEarlierBuilds, public/sw-shelf.js)
  *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
- *       → cache-first, trimmed at MAX_MAP_ASSET_ENTRIES
+ *       → cache-first, kept and trimmed the same way
  *   navigations
  *       → bare /app-entry: a fresh, self-contained launch document at once
  *       → plain /map: a fresh shelf whose build files are held, at once
@@ -71,7 +72,10 @@ const DATA_CACHE_FAMILY = {
 };
 const CACHE_FAMILIES = [
   DATA_CACHE_FAMILY,
-  { current: SWR_CACHE, prefix: `${PREFIX}swr-`, purgeTileHost: true },
+  // Each build's files stay in that build's own cache, so a trim can tell them
+  // apart. Merged, the new build's shell files were the oldest entries, and the
+  // trim deleted them first.
+  { current: SWR_CACHE, prefix: `${PREFIX}swr-`, purgeTileHost: true, copyEntries: false },
   { current: SHELL_CACHE, prefix: SHELL_CACHE_PREFIX },
   { current: PLAN_CACHE, prefix: PLAN_CACHE_PREFIX },
   { current: CRAWL_FILE_CACHE, prefix: CRAWL_FILE_CACHE_PREFIX },
@@ -87,13 +91,10 @@ try {
   // Existing eligible previews and fixed shells remain available offline.
 }
 
-// Tiles + hashed build assets can grow without bound (a long crawl-planning
-// session pulls hundreds of tiles). Cache.keys() returns entries oldest-first,
-// so trimming from the front is a cheap LRU-ish FIFO cap.
-const MAX_SWR_ENTRIES = 200;
+// Tiles can grow without bound (a long crawl-planning session pulls hundreds).
+// Cache.keys() returns entries oldest-first, so trimming from the front is a
+// cheap LRU-ish FIFO cap. Build files: trimEarlierBuilds in public/sw-shelf.js.
 const MAX_TILE_ENTRIES = 150;
-// A handful of files per MapLibre version or redrawn picture: room for a few.
-const MAX_MAP_ASSET_ENTRIES = 24;
 const MAX_DATA_ENTRIES = 350;
 
 const TILE_HOST = "tiles.openfreemap.org";
@@ -115,8 +116,9 @@ const MAP_DOCUMENT_QUERY_KEYS = ["place", "uk", "band", "crawl", "pubs", "card"]
 const MAX_MAP_DOCUMENT_ENTRIES = 20;
 
 const shelf = self.shelf?.create({
-  caches, fetch: (url) => fetch(url), shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
+  caches, fetch: (url) => fetch(url), build: VERSION, shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
+  matchAsset: (url) => matchCacheFamily(SWR_CACHE, url),
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
   isTwin: isMapDocumentTwinUrl, isMapAsset: isVersionedMapAsset, ageMs: shelvedShellAgeMs,
 });
@@ -146,7 +148,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.allSettled([
-      ...CACHE_FAMILIES.map(migrateCacheFamily),
+      Promise.allSettled(CACHE_FAMILIES.map(migrateCacheFamily)).then(() => shelf?.trimEarlierBuilds()),
       retireLegacyPlanCaches(),
       retireLegacyShellCaches(),
       enableNavigationPreload(),
@@ -576,7 +578,7 @@ self.addEventListener("fetch", (event) => {
   // changes, so a return visit draws them without a round trip even after the
   // browser's own cache has let them go.
   if (isVersionedMapAsset(url)) {
-    event.respondWith(cacheFirstAsset(event, request, true));
+    event.respondWith(cacheFirstAsset(event, request));
     return;
   }
 
@@ -836,31 +838,19 @@ async function networkFirstWithCache(event, request) {
   }
 }
 
-let nextAssetWrites = 0;
-
-async function cacheFirstAsset(event, request, mapAsset = false) {
+async function cacheFirstAsset(event, request) {
   const cache = await caches.open(SWR_CACHE);
-  const cached = await cache.match(request) ?? await matchCacheFamily(SWR_CACHE, request);
-  if (cached) return cached;
+  const own = await cache.match(request);
+  if (own) return own;
+  const earlier = await matchCacheFamily(SWR_CACHE, request);
+  if (earlier) {
+    // This build uses it too, so it moves out of the next trim's reach.
+    event.waitUntil(cachePutBestEffort(cache, request, earlier.clone()));
+    return earlier;
+  }
   try {
     const response = await fetch(request);
-    if (isCacheable(response)) {
-      event.waitUntil(cachePutBestEffort(cache, request, response).then(async (stored) => {
-        if (!stored) return;
-        if (!mapAsset && ++nextAssetWrites % 20 !== 1) return;
-        try {
-          if (mapAsset) {
-            await trimCache(SWR_CACHE, MAX_MAP_ASSET_ENTRIES,
-              (candidate) => isVersionedMapAsset(new URL(candidate.url)));
-          } else {
-            await trimCache(SWR_CACHE, MAX_SWR_ENTRIES,
-              (candidate) => new URL(candidate.url).pathname.startsWith("/_next/static/"));
-          }
-        } catch {
-          // Trimming is best-effort, like the cache write.
-        }
-      }));
-    }
+    if (isCacheable(response)) event.waitUntil(cachePutBestEffort(cache, request, response));
     return response;
   } catch {
     // A build file that only a saved crawl stop kept. Its name is its hash.
@@ -871,7 +861,7 @@ async function cacheFirstAsset(event, request, mapAsset = false) {
 
 async function staleWhileRevalidate(event, request, {
   cacheName = SWR_CACHE,
-  maxEntries = MAX_SWR_ENTRIES,
+  maxEntries,
   belongsToCache = () => true,
   preferNetworkForLegacy = false,
   afterStore = async () => undefined,

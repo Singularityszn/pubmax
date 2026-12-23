@@ -34,7 +34,9 @@ function visiblePricedDonut(): boolean {
 
 function canvasReady(): boolean {
   const canvas = document.querySelector<HTMLCanvasElement>(".maplibregl-canvas");
-  return document.visibilityState === "visible" && !document.querySelector(".mapLoading") &&
+  // The document's own map lies over the app's loading frame (public/map-engine-boot.js).
+  const covered = document.querySelector(".mapLoading") && document.documentElement.dataset.mapBoot !== "pubs";
+  return document.visibilityState === "visible" && !covered &&
     document.documentElement.dataset.mapPreview !== "on" && Boolean(canvas && isVisible(canvas));
 }
 

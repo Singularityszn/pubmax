@@ -31,11 +31,13 @@ export const OFFLINE_REGISTER_FALLBACK_DELAY_MS = 4_000;
 /**
  * A worker installs after this page loaded the map, so it asks for the files to
  * keep (public/sw-shelf.js, holdMapAssets). The worker decides which it stores.
+ * A page of another build names none, because that build's files are not the worker's.
  */
 function answerLoadedFiles(event: MessageEvent) {
   if (event.data?.type !== "pubmax:loaded-files") return;
+  const sameBuild = event.data.build === process.env.NEXT_PUBLIC_SW_VERSION?.trim();
   event.ports[0]?.postMessage({
-    urls: performance.getEntriesByType("resource").map(({ name }) => name)
+    urls: !sameBuild ? [] : performance.getEntriesByType("resource").map(({ name }) => name)
       .filter((name) => name.startsWith(`${window.location.origin}/`) && !name.includes("/api/")),
   });
 }

@@ -1066,14 +1066,14 @@ describe("service worker map cache", () => {
     expect(doFetch).not.toHaveBeenCalled();
   });
 
-  it("does not scan the cache after every immutable Next asset write", async () => {
+  it("does not scan the cache after an immutable Next asset write", async () => {
     const { listeners, cache } = workerHarness({ response: fakeResponse("cors") });
     for (const name of ["first", "second"]) {
       const event = dispatchFetch(listeners.get("fetch")!, new Request(`https://pubmaxxing.com/_next/static/chunks/${name}.js`));
       await event.response;
       await Promise.all(event.lifetime);
     }
-    expect(cache.keys).toHaveBeenCalledTimes(1);
+    expect(cache.keys).not.toHaveBeenCalled();
   });
 
   it("returns a successful tile when cache trimming rejects", async () => {

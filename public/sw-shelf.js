@@ -56,14 +56,18 @@
 
   // A page that never answers must not hold up the install.
   const OPEN_PAGE_ANSWER_MS = 1000;
-  // A first map visit loads about half this many. It stays below the asset
-  // cache's own limit (MAX_SWR_ENTRIES in sw.js).
+  // A first map visit loads about half this many.
   const MAX_OPEN_PAGE_FILES = 160;
+
+  // How many files earlier builds may keep once this build's own are counted:
+  // build files, then the map engine and its pictures.
+  const MAX_BUILD_FILES = 200;
+  const MAX_MAP_FILES = 24;
 
   const AREA_CACHE = "pubmax-offline-areas-v1";
   const AREA_SCRIPT = "/offline-area.js?v=1";
 
-  function askOpenPage(client) {
+  function askOpenPage(client, build) {
     return new Promise((resolve) => {
       const { port1, port2 } = new MessageChannel();
       const done = (urls) => {
@@ -73,18 +77,18 @@
       };
       const timer = setTimeout(done, OPEN_PAGE_ANSWER_MS);
       port1.onmessage = (event) => done(event.data?.urls);
-      client.postMessage({ type: "pubmax:loaded-files" }, [port2]);
+      client.postMessage({ type: "pubmax:loaded-files", build }, [port2]);
     });
   }
 
   function create(deps) {
-    // The build and map files the open pages have loaded, at URLs that name
-    // their own content. components/OfflineReady.tsx answers. No other address
-    // a page names is ever fetched or stored.
+    // The build and map files the open pages of this build have loaded, at URLs
+    // that name their own content. components/OfflineReady.tsx answers. No other
+    // address a page names is ever fetched or stored.
     async function openPageFileUrls() {
       const pages = await scope.clients.matchAll({ type: "window", includeUncontrolled: true });
       const urls = new Set();
-      for (const name of (await Promise.all(pages.map(askOpenPage))).flat()) {
+      for (const name of (await Promise.all(pages.map((page) => askOpenPage(page, deps.build)))).flat()) {
         let url;
         try {
           url = new URL(name);
@@ -161,9 +165,39 @@
         const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
         for (const url of await openPageFileUrls().catch(() => [])) named.add(url);
         const cache = await deps.caches.open(deps.assetCache);
-        await Promise.allSettled((await missingAssetUrls(named)).map(async (url) => {
-          await deps.store(cache, url, await deps.fetch(url));
+        // A file only an earlier build's cache holds is copied, because the next
+        // trim may delete it there.
+        await Promise.allSettled([...named].map(async (url) => {
+          if (await cache.match(url)) return;
+          await deps.store(cache, url, await deps.matchAsset(new URL(url, scope.location.origin).href) ?? await deps.fetch(url));
         }));
+      },
+
+      // Makes room by dropping earlier builds' files, the oldest build first.
+      // It never deletes from this build's own cache. It runs at activation
+      // alone: later, a newer build may be waiting with its files already
+      // stored, and those are not old.
+      async trimEarlierBuilds() {
+        const names = await deps.assetCacheNames();
+        const limits = [
+          [MAX_BUILD_FILES, (url) => url.pathname.startsWith("/_next/static/")],
+          [MAX_MAP_FILES, deps.isMapAsset],
+        ];
+        for (const [limit, belongs] of limits) {
+          let room = limit;
+          for (const name of names) {
+            const cache = await deps.caches.open(name);
+            const keys = (await cache.keys()).filter((key) => belongs(new URL(key.url)));
+            if (name !== deps.assetCache) {
+              await Promise.all(keys.slice(0, Math.max(0, keys.length - room)).map((key) => cache.delete(key)));
+            }
+            room = Math.max(0, room - keys.length);
+          }
+        }
+        for (const name of names) {
+          if (name === deps.assetCache) continue;
+          if ((await (await deps.caches.open(name)).keys()).length === 0) await deps.caches.delete(name);
+        }
       },
 
       // The shelved shell that may answer this navigation now, or undefined

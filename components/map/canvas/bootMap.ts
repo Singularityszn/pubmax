@@ -5,7 +5,7 @@ import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import { mapPixelRatio } from "./webgl";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean };
+type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; pubsDrawn?: Promise<void>; hold?: () => boolean };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
 const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
@@ -13,6 +13,42 @@ const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
 /** The street picture an adopted map drew, already loaded. A new image of it can lose the race with the style on a slow link. */
 export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
   return pictures.get(map);
+}
+
+// Longer than the drawing takes on a slow phone. It only ends a wait for a draw that never comes.
+const OPENING_PUBS_CEILING_MS = 1000;
+// The painted-price watcher confirms a price over two frames (lib/watchPaintedPrice.ts).
+const OPENING_PUBS_PAINT_FRAMES = 2;
+
+/**
+ * Runs `construct` once the document's map has shown its pubs. Taking the map
+ * over replaces its style. When the app's files are already on the device, that
+ * happened a moment before the pubs drew, and the pins then waited for the
+ * app's whole scene. Without a drawing under way it runs at once. Returns a cancel.
+ */
+export function afterOpeningPubs(construct: () => void): () => void {
+  const boot = (window as BootWindow).__pubmaxMapBoot;
+  if (!boot?.map || !boot.pubsDrawn) {
+    construct();
+    return () => {};
+  }
+  let settled = false;
+  const run = () => {
+    if (settled) return;
+    cancel();
+    construct();
+  };
+  const ceiling = window.setTimeout(run, OPENING_PUBS_CEILING_MS);
+  const cancel = () => {
+    settled = true;
+    window.clearTimeout(ceiling);
+  };
+  const paint = (frames: number) => {
+    if (frames === 0) run();
+    else window.requestAnimationFrame(() => paint(frames - 1));
+  };
+  void boot.pubsDrawn.then(() => paint(OPENING_PUBS_PAINT_FRAMES));
+  return cancel;
 }
 
 // Check the view the app asked for. The reader can already have moved the phone map.
