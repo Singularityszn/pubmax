@@ -7,7 +7,6 @@
  * that answers taps, so the page is frozen for most of its load. Only the draw
  * waits here: MapLibre still loads and places on every frame. A frame that was
  * not drawn sends no "render", because the app reads that as "on the screen".
- * A moving camera draws every frame.
  */
 import type * as maplibregl from "maplibre-gl";
 
@@ -15,6 +14,9 @@ import { drawnInSoftware } from "@/components/map/canvas/webgl";
 
 /** The longest a change stays undrawn while the map loads. */
 const DRAW_GAP_MS = 2_000;
+
+/** The same while the camera travels, so the street map keeps up with the markers over it. */
+const MOVING_DRAW_GAP_MS = 250;
 
 /** The reader's first action on the page ends the wait for good: from then on every frame draws. */
 const ACTIONS = ["pointerdown", "wheel", "keydown"] as const;
@@ -38,8 +40,8 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
     map.triggerRepaint();
   };
   const paced: typeof draw = (...args) => {
-    const wait = drawnAt + DRAW_GAP_MS - performance.now();
-    if (!due && wait > 0 && !map.isMoving()) {
+    const wait = drawnAt + (map.isMoving() ? MOVING_DRAW_GAP_MS : DRAW_GAP_MS) - performance.now();
+    if (!due && wait > 0) {
       owed = true;
       drew = false;
       timer ??= setTimeout(drawOwed, wait);
