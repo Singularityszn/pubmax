@@ -61,7 +61,8 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
+import PlanCoverRetry from "@/components/plan/PlanCoverRetry";
+import { savePendingPlanCover, type PendingPlanCover, type UnsavedPlanCover } from "@/components/plan/planCoverPreset";
 import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
@@ -173,7 +174,7 @@ import {
   syncPlanIntakeAreaFromQuery,
 } from "@/lib/planComposerChipFill";
 import { writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { planReportLine, rememberPlanReportLine } from "@/lib/planReportLine";
+import { planReportLine, rememberLockedReportLine } from "@/lib/planReportLine";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
@@ -2058,7 +2059,8 @@ function PlanComposerForm({
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
-  const pendingCoverState = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const pendingCover = useRef<PendingPlanCover | null>(null);
+  const [unsavedCover, setUnsavedCover] = useState<UnsavedPlanCover | null>(null);
   useLayoutEffect(() => {
     const lifetime = new AbortController();
     formLifetime.current = lifetime;
@@ -3523,7 +3525,6 @@ function PlanComposerForm({
     beginActivity("locking");
     setError("");
     try {
-      if (await finishPendingCoverRetry(pendingCoverState, (id) => { clearConsumedComposerDrafts(requestOwner.current); router.push(`/plan/${id}#share`); })) return;
       const exactStartIso = resolveFutureLondonStartIso(
         startTime,
         planIntake.answers.exactStartIso,
@@ -3591,7 +3592,7 @@ function PlanComposerForm({
           }
         }
       }
-      await savePendingPlanCover(planId, pendingCoverState);
+      const unsaved = await savePendingPlanCover(planId, pendingCover.current);
       trackEvent("plan_saved", { stops: completeStops.length, grounded, resumed });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
@@ -3600,7 +3601,8 @@ function PlanComposerForm({
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
       bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId);
-      router.push(`/plan/${planId}#share`);
+      if (unsaved) setUnsavedCover(unsaved);
+      else router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (!signal.aborted) setError(caught instanceof Error ? caught.message : "The plan could not be created.");
     } finally {
@@ -4011,7 +4013,7 @@ function PlanComposerForm({
   const sheet = (
     <PlanCreateSheet
       askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
-      onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
+      onPendingCover={(cover) => { pendingCover.current = cover; }}
       meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy} needsPub={stops.length === 0} isSaving={submitting}
       saveNote={<>
@@ -4043,6 +4045,8 @@ function PlanComposerForm({
     </PlanCreateSheet>
   );
 
+  // The plan is saved, so the form that made it is gone. An edit here would reach no plan.
+  if (unsavedCover) return <PlanCoverRetry unsaved={unsavedCover} onOpenPlan={() => router.push(`/plan/${unsavedCover.planId}#share`)} />;
   return (
     <div className={building && !readOnly ? "planCreateOverlay" : undefined} inert={readOnly || undefined}>
     {planCleared ? <GuestPlanCleared /> : null}
@@ -4432,19 +4436,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
     />
     </div>
   </>;
-}
-
-/**
- * The report line rides to the card only when the locked stops are the ones
- * the planner reported on; an edited route has no report.
- */
-function rememberLockedReportLine(
-  planId: string,
-  generated: { line: string; venueIds: string } | null,
-  lockedStops: readonly { venueId: string }[],
-): void {
-  const sameRoute = generated !== null && generated.venueIds === lockedStops.map((stop) => stop.venueId).join(",");
-  rememberPlanReportLine(planId, sameRoute ? generated.line : null);
 }
 
 export function planGenerationFailureStatus(message: string, hasPreviousRoute: boolean): string {

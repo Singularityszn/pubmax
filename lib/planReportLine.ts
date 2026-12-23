@@ -47,13 +47,26 @@ export function planReportLine(report: unknown): string | null {
 }
 
 /** Keep a plan's report line on this device, for its card to print. */
-export function rememberPlanReportLine(planId: string, line: string | null): void {
+function rememberPlanReportLine(planId: string, line: string | null): void {
   try {
     if (line) window.localStorage.setItem(`${STORAGE_PREFIX}${planId}`, line.slice(0, LINE_MAX));
     else window.localStorage.removeItem(`${STORAGE_PREFIX}${planId}`);
   } catch {
     // Storage blocked or full: the card prints no line, which is the honest default.
   }
+}
+
+/**
+ * The report line rides to the card only when the locked stops are the ones
+ * the planner reported on; an edited route has no report.
+ */
+export function rememberLockedReportLine(
+  planId: string,
+  generated: { line: string; venueIds: string } | null,
+  lockedStops: readonly { venueId: string }[],
+): void {
+  const sameRoute = generated !== null && generated.venueIds === lockedStops.map((stop) => stop.venueId).join(",");
+  rememberPlanReportLine(planId, sameRoute ? generated.line : null);
 }
 
 /** The report line this device kept for a plan, or null. */

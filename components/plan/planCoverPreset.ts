@@ -48,35 +48,13 @@ async function uploadPendingPlanCover(
   return uploadPlanCover(planId, file);
 }
 
-export type PendingCoverState = {
-  cover: PendingPlanCover | null;
-  retryPlanId: string | null;
-};
+/** A cover that did not reach a plan that is already saved. */
+export type UnsavedPlanCover = { planId: string; cover: PendingPlanCover; message: string };
 
-export async function savePendingPlanCover(
-  planId: string,
-  stateRef: { current: PendingCoverState },
-): Promise<void> {
-  const { cover } = stateRef.current;
-  if (!cover) {
-    stateRef.current.retryPlanId = null;
-    return;
-  }
-  const result = await uploadPendingPlanCover(planId, cover);
-  if (!result.ok) {
-    stateRef.current.retryPlanId = planId;
-    throw new Error(`Your plan was created, but its cover could not be saved: ${result.message}`);
-  }
-  stateRef.current = { cover: null, retryPlanId: null };
-}
-
-export async function finishPendingCoverRetry(
-  stateRef: { current: PendingCoverState },
-  onComplete: (planId: string) => void,
-): Promise<boolean> {
-  const retryPlanId = stateRef.current.retryPlanId;
-  if (!retryPlanId) return false;
-  await savePendingPlanCover(retryPlanId, stateRef);
-  onComplete(retryPlanId);
-  return true;
+/** Null once the plan has its cover, or when none was chosen. */
+export async function savePendingPlanCover(planId: string, cover: PendingPlanCover | null): Promise<UnsavedPlanCover | null> {
+  if (!cover) return null;
+  const result = await uploadPendingPlanCover(planId, cover)
+    .catch(() => ({ ok: false as const, message: "Could not save the cover photo. Try again." }));
+  return result.ok ? null : { planId, cover, message: result.message };
 }

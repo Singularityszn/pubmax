@@ -8,8 +8,7 @@ import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
 import PlanSavedStopEditor from "@/components/plan/PlanSavedStopEditor";
 import { usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
-import type { PendingCoverState } from "@/components/plan/planCoverPreset";
-import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
+import { savePendingPlanCover, type PendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { cleanNightContext } from "@/lib/nightPlanning";
 import type { PlanState } from "@/lib/plan";
@@ -107,7 +106,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [currentInviteToken, setCurrentInviteToken] = useState(inviteToken ?? "");
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const coverRef = useRef<PendingPlanCover | null>(null);
   const saveLifecycleRef = useRef(saveLifecycle);
   const attemptRef = useRef(0);
   const parentRefreshRef = useRef(0);
@@ -126,7 +125,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   useLayoutEffect(() => {
     if (ownerRef.current.planId !== planId || ownerRef.current.memberToken !== memberToken || ownerRef.current.isHost !== isHost) {
       attemptRef.current++;
-      coverRef.current = { cover: null, retryPlanId: null };
+      coverRef.current = null;
       setOpen(false);
       setDraft(null);
     }
@@ -151,7 +150,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   async function openEditor() {
     if (!memberToken || !isHost || planEditSaveInFlight(saveLifecycleRef.current)) return;
     const attempt = ++attemptRef.current;
-    coverRef.current = { cover: null, retryPlanId: null };
+    coverRef.current = null;
     setCoverSlotKey((key) => key + 1);
     setOpen(true);
     dispatchSave({ type: "reset" });
@@ -184,7 +183,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   function closeEditor() {
     if (planEditSaveInFlight(saveLifecycleRef.current) && saveLifecycleRef.current.phase !== "slow") return;
     attemptRef.current++;
-    coverRef.current = { cover: null, retryPlanId: null };
+    coverRef.current = null;
     dialogRef.current?.close();
     setOpen(false);
     triggerRef.current?.focus();
@@ -199,7 +198,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       return;
     }
     const attempt = attemptRef.current;
-    const pendingCover = { current: { ...coverRef.current } };
+    const pendingCover = coverRef.current;
     const stillOwner = () => mountedRef.current && ownerRef.current.planId === planId
       && ownerRef.current.memberToken === memberToken && ownerRef.current.isHost;
     const currentAttempt = () => attempt === attemptRef.current && stillOwner();
@@ -245,14 +244,13 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           }).catch(() => undefined);
         }
       }
-      if (pendingCover.current.cover && stillOwner()) {
-        try {
-          await savePendingPlanCover(planId, pendingCover);
-          if (currentAttempt()) coverRef.current = pendingCover.current;
-        } catch {
+      if (pendingCover && stillOwner()) {
+        const unsaved = await savePendingPlanCover(planId, pendingCover);
+        if (unsaved) {
           if (currentAttempt()) setNotice("Plan details were saved, but the cover could not be saved. Try again.");
           return;
         }
+        if (currentAttempt()) coverRef.current = null;
       }
       if (currentAttempt()) {
         setNotice("Plan changes saved. Your invite link is unchanged.");
@@ -308,7 +306,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                 </select>
               </label> : null}
               {currentCoverUrl ? <PlanCoverImage className="planEditModal__currentCover" src={currentCoverUrl} alt="Current plan cover" width={640} height={280} /> : null}
-              <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current.cover = cover; }} />
+              <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={saving ? undefined : `/invite/${currentInviteToken}`} aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the plan. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{slowSave ? "This save is taking longer than usual. You can close this window. Editing will return when the save finishes." : notice}</p> : null}
