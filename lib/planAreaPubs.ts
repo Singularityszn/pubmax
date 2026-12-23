@@ -82,16 +82,20 @@ export function planAreaSuggestedRoute(areaPubs: readonly PlanVenueOption[]): Pl
 }
 
 const NIGHT_AROUND_WALK_MINUTES = 12;
-const SAME_PUB_KM = 0.05;
 
 function pubsKm(left: PlanVenueOption, right: PlanVenueOption): number {
   return haversineKm([left.lng!, left.lat!], [right.lng!, right.lat!]);
 }
 
-/** One pub can hold two ids that no alias links: the same name at the same spot. */
-function samePub(left: PlanVenueOption, right: PlanVenueOption): boolean {
+/**
+ * Some pubs are listed under two ids that no alias links, so a night never
+ * offers one name twice. Two pubs on exactly one point share a rough placement,
+ * so the walk between them is not known.
+ */
+function clashes(left: PlanVenueOption, right: PlanVenueOption): boolean {
   return canonicalBundledVenueId(left.id) === canonicalBundledVenueId(right.id)
-    || (normalizeSearchText(left.name) === normalizeSearchText(right.name) && pubsKm(left, right) <= SAME_PUB_KM);
+    || normalizeSearchText(left.name) === normalizeSearchText(right.name)
+    || pubsKm(left, right) === 0;
 }
 
 /**
@@ -103,7 +107,7 @@ function samePub(left: PlanVenueOption, right: PlanVenueOption): boolean {
 export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenueOption[], byPrice: boolean): PlanVenueOption[] {
   if (first.lat === undefined || first.lng === undefined) return [];
   const close = (left: PlanVenueOption, right: PlanVenueOption) =>
-    legMinutes(pubsKm(left, right)) <= NIGHT_AROUND_WALK_MINUTES && !samePub(left, right);
+    legMinutes(pubsKm(left, right)) <= NIGHT_AROUND_WALK_MINUTES && !clashes(left, right);
   const pence = (pub: PlanVenueOption) => (byPrice ? pub.listedPint?.pence : undefined) ?? Number.MAX_SAFE_INTEGER;
   const near = pubs.filter((pub) => pub.lat !== undefined && pub.lng !== undefined && close(first, pub))
     .sort((left, right) => pence(left) - pence(right) || pubsKm(first, left) - pubsKm(first, right));
