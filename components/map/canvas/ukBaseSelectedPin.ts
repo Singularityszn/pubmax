@@ -64,7 +64,13 @@ export function buildUkBaseSelectedPill(
   });
 }
 
+/**
+ * For the filters that move with the selection. MapLibre checks a new filter against a copy of
+ * the whole style, and one tap on a pin sets a dozen. These hold only our own expression and an id.
+ */
+export const UNCHECKED = { validate: false } as const;
+
 export function selectUkBasePin(map: maplibregl.Map, selectedId: string) {
-  if (map.getLayer(RING_LAYER)) map.setFilter(RING_LAYER, ukBaseRingFilter(selectedId));
-  if (map.getLayer(PILL_LAYER)) map.setFilter(PILL_LAYER, selectedPillFilter(selectedId));
+  if (map.getLayer(RING_LAYER)) map.setFilter(RING_LAYER, ukBaseRingFilter(selectedId), UNCHECKED);
+  if (map.getLayer(PILL_LAYER)) map.setFilter(PILL_LAYER, selectedPillFilter(selectedId), UNCHECKED);
 }

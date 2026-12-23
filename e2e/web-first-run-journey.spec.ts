@@ -13,7 +13,7 @@ import {
   LANDING_NEAR_NAME as LANDING_PRIMARY_NAME,
   NEAR_FIRST_RUN_CHIP_NAME,
 } from "./helpers/landingHero";
-import { installAuthDoubles } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, signInWithPassword } from "./helpers/authDoubles";
 
 // The first-run journey on the web (lib/onboardingFlow.ts). A browser reaches
 // it only from the chip /near offers a first-time visitor, under the answer the
@@ -100,12 +100,18 @@ function heroPrimary(page: Page): Locator {
  * Arrive the way a first-time visitor does: a fresh browser taps the landing
  * hero's primary, is answered on /near, and takes the chip offered there.
  */
-// The planner opens for a guest. A first-run reader then signs in and comes
-// back to the same address with their choices.
+// The planner opens for a guest. A first-run reader then signs in from the
+// header and comes back to the same address with their choices. The real door
+// matters: an account that arrives without it clears a guest's plan on purpose.
 async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof installAuthDoubles>>): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
-  await auth.signedInAs("A");
-  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).not.toHaveValue("");
+  await page.locator(".authUserNav .authCompactTrigger:visible").click();
+  await page.getByRole("link", { name: /^(More ways to sign in|Open full sign-in page)$/ }).click();
+  await expect(page).toHaveURL(/\/login\?/);
+  await signInWithPassword(page, auth, "A");
+  await expect(page).toHaveURL(/\/plan\?/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:tab-account-owner:v1"))).toBe(ACCOUNTS.A.id);
 }
 
 async function openJourneyFromTheApp(page: Page): Promise<void> {

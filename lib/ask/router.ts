@@ -2,6 +2,7 @@
 // Client navigation reads the shared rules without loading this deferred module.
 
 import { askAgainNearReader, wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
+import { followUpNearReader } from "@/lib/ask/readerPlace";
 import { semanticAskRequest } from "@/lib/ask/requestPolicy";
 import { defaultKnownAreas, deterministicAreaInText, extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import { extractArea, FOOD_RE, isVenueDiscoveryAsk, requestedVenueCount, resolveAskPriceIntent, routeAskDeterministically, socialTurnKind } from "@/lib/ask/routingPolicy";
@@ -24,6 +25,8 @@ export {
 } from "@/lib/ask/routingPolicy";
 export type { RoutedToolCall, UnsupportedPriceComparison } from "@/lib/ask/routingPolicy";
 
+const NEAR_READER_LOCALITY = "pubs near me";
+
 /**
  * A short follow-up borrows the prior turn's PLACE only. A social prior turn
  * ("hi", "thanks") is not context, so a bare "Soho" after it stays "Soho". The current ask's
@@ -40,7 +43,7 @@ function priorAskLocality(priorLines: readonly string[]): string | undefined {
     const place = palPlaceInQuery(prior);
     if (place) return `near ${place.name}`;
     const rest = withoutNearReader(prior);
-    if (rest !== null && wantsPubs(prior) && !deterministicAreaInText(rest, knownAreas)) return "pubs near me";
+    if (rest !== null && wantsPubs(prior) && !deterministicAreaInText(rest, knownAreas)) return NEAR_READER_LOCALITY;
     const area = deterministicAreaInText(prior, knownAreas) ?? extractArea(prior);
     return area ? `in ${area}` : undefined;
   }).findLast(Boolean);
@@ -85,10 +88,12 @@ export function refineVenueLocalityFollowUp(
   const requirementFollowUp = words.length > 4 && isPlacelessRequirementAsk(request);
   if (words.length > 4 && !requirementFollowUp) return query;
   if (socialTurnKind(text) || socialTurnKind(priorUserContent)) return query;
+  const priorLocality = priorAskLocality(priorUserContents ?? [priorUserContent]);
+  const namesPlace = () => Boolean(deterministicAreaInText(request, defaultKnownAreas()) || extractArea(request) || palPlaceInQuery(request));
+  if (priorLocality === NEAR_READER_LOCALITY && !sameAreaReference && !namesPlace()) return followUpNearReader(query, request);
   const current = routeAskDeterministically(query);
   if (current.some((call) => call.name !== "search_venues")) return query;
-  const priorLocality = priorAskLocality(priorUserContents ?? [priorUserContent]);
-  if (deterministicAreaInText(request, defaultKnownAreas()) || extractArea(request) || palPlaceInQuery(request)) {
+  if (namesPlace()) {
     return priorLocality || isVenueDiscoveryAsk(request) ? query : null;
   }
   if (priorLocality) return sameAreaReference

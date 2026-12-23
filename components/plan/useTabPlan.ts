@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
-import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanWasCleared, noteOpenPlan, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanClearedFor, noteOpenPlan, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { ownerIsAway } from "@/lib/planOwnerHold";
@@ -23,22 +24,30 @@ export function useTabPlanAccount() {
   }, [accountGeneration]);
   // An account has arrived, and this tab waits for the proof that the guest is that person.
   const planChecking = useSyncExternalStore(subscribeGuestPlanCheck, readGuestPlanCheck, no);
-  // True for the rest of this visit once a guest's Plan went when an account signed in.
-  const cleared = useSyncExternalStore(subscribeDeviceAccountSession, guestPlanWasCleared, no);
-  const [planCleared, setPlanCleared] = useState(false);
-  if (cleared && !planCleared) setPlanCleared(true);
+  // Until the session says who is here, a notice in this tab can be for somebody who has left.
+  const viewer = useAuth().user?.id ?? null;
+  const notice = useSyncExternalStore(subscribeDeviceAccountSession, guestPlanClearedFor, () => null);
+  // It stays for the rest of this visit, while that account is here.
+  const [told, setTold] = useState<string | null>(null);
+  if (viewer !== null && notice === viewer && told !== viewer) setTold(viewer);
+  const planCleared = viewer !== null && told === viewer;
   useEffect(() => noteOpenPlan(safeSessionStorage()), []);
   useEffect(() => { if (planCleared) forgetGuestPlanWasCleared(); }, [planCleared]);
   return { accountGeneration, planChecking, planCleared };
 }
 
-/** The saved Plan, read again at each `revision`. What the page shows of it is the only thing a sign-in here may take. */
-export function useShownPlanRecords(ready: boolean, shown: boolean, revision: string) {
-  // The revision stands for changes that only storage knows.
+/** The saved Plan, read again at each `revision`, which stands for changes that only storage knows. */
+export function usePlanRecords(ready: boolean, revision: string) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const records = useMemo(() => ready ? readComposerAcceptanceRecords() : null, [ready, shown, revision]);
+  return useMemo(() => ready ? readComposerAcceptanceRecords() : null, [ready, revision]);
+}
+
+/**
+ * What the page shows of the saved Plan is the only thing a sign-in here may take. A Plan for another city, or one
+ * that still waits for its owner, was only read. The question about a new request names one pub, which is not the Plan.
+ */
+export function useShownPlan(records: ReturnType<typeof usePlanRecords>, shown: boolean) {
   useLayoutEffect(() => {
     if (records && shown) showTabPlan(safeLocalStorage(), safeSessionStorage(), records.local);
   }, [records, shown]);
-  return records;
 }

@@ -20,8 +20,8 @@ export async function askIntent(query: string, nearReader: boolean): ReturnType<
 export const WITHIN_READER_WALK = "within a 20 minute walk of you";
 
 /**
- * What stands out among pubs ranked by distance, from the records alone. The
- * reader's position is rounded, so their closest pub is only "about" that.
+ * What stands out among pubs ranked by distance, from the records alone. Chats
+ * keep this line, so near the reader it never says which pub is closest.
  */
 export function nearestPicksLine(venues: readonly ConciergeVenue[], placeName: string | null): string {
   const [closest] = venues;
@@ -30,10 +30,11 @@ export function nearestPicksLine(venues: readonly ConciergeVenue[], placeName: s
     const price = comparablePint(venue);
     return price === null ? [] : [{ venue, price }];
   });
-  const lead = `${closest.name} is ${placeName ? `closest to ${placeName}` : "about the closest"}`;
-  if (priced.length < 2) return `${lead}.`;
+  const lead = placeName ? `${closest.name} is closest to ${placeName}` : "";
+  if (priced.length < 2) return lead && `${lead}.`;
   const cheapest = priced.reduce((best, row) => (row.price < best.price ? row : best));
-  return cheapest.venue.id === closest.id
-    ? `${lead} and the cheapest of these at ${formatGbp(cheapest.price)}.`
-    : `${lead}. ${cheapest.venue.name} is the cheapest of these at ${formatGbp(cheapest.price)}.`;
+  const price = `the cheapest of these at ${formatGbp(cheapest.price)}.`;
+  return lead && cheapest.venue.id === closest.id
+    ? `${lead} and ${price}`
+    : `${lead && `${lead}. `}${cheapest.venue.name} is ${price}`;
 }
