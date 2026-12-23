@@ -95,8 +95,10 @@ async function deliver(sender: string, mate: string, body: string, venueId: stri
   if (!conversationId) return false;
   const attachment = { kind: "venue", venueId } as const;
   let sent = await store.send(conversationId, sender, body, attachment, { clientMessageId });
-  // The first one was unsent since, so this summon is a new message.
-  if (sent?.message.unsent) sent = await store.send(conversationId, sender, body, attachment);
+  if (!sent) return false;
+  // An earlier one was unsent, or the mate deleted the chat since, so this summon is a new message.
+  const seen = await store.listMessages(conversationId, mate, { messageId: sent.message.id }).catch(() => null);
+  if (seen && !seen.some((message) => !message.unsent)) sent = await store.send(conversationId, sender, body, attachment);
   if (!sent) return false;
   deferMessagesSignal(async () => {
     await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
