@@ -19,6 +19,44 @@ export async function isSignedInPlanSessionRead(response: Response, planId: stri
     && await response.finished() === null;
 }
 
+// An open Plan page keeps calling Plan RPCs that lock the plan row, and an account
+// deletion that meets one can fail. So each page stops calling the API, the server
+// answers every call already sent, and only then does the page close and the
+// accounts go. The app aborts some calls the server is still running, so its abort
+// rejects at once in the page while the request stays out until the server answers.
+const closePages: Array<() => Promise<void>> = [];
+export async function closeAfterApiSettles(page: Page) {
+  await page.addInitScript(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const signal = init?.signal;
+      if (!signal || signal.aborted || init.keepalive || input instanceof window.Request) return send(input, init);
+      const { origin, pathname } = new URL(input, location.href);
+      if (origin !== location.origin || !pathname.startsWith("/api/")) return send(input, init);
+      const answer = send(input, { ...init, signal: undefined });
+      return new Promise((resolve, reject) => {
+        const stop = () => reject(signal.reason);
+        signal.addEventListener("abort", stop, { once: true });
+        answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+      });
+    };
+  });
+  const open = new Set<Request>();
+  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) open.add(request); });
+  page.on("response", (response) => open.delete(response.request()));
+  page.on("requestfailed", (request) => open.delete(request));
+  closePages.push(async () => {
+    await page.route("**/api/**", (route) => route.abort());
+    await expect.poll(() => open.size).toBe(0);
+    await page.close();
+  });
+}
+
+/** Call it before the accounts go. */
+export async function closeSettledPages(): Promise<void> {
+  for (const close of closePages.splice(0)) await close();
+}
+
 export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
   await expect.poll(async () => (await context.cookies())
     .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);

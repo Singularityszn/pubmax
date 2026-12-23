@@ -3,7 +3,7 @@ import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { closeAfterApiSettles, closeSettledPages, completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { setFirstPintIn } from "./helpers/planFirstPint";
@@ -12,11 +12,13 @@ import { setFirstPintIn } from "./helpers/planFirstPint";
 const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
 const hostContexts: BrowserContext[] = [];
 test.afterEach(async () => {
+  await closeSettledPages();
   for (const context of hostContexts.splice(0)) await context.close();
   for (const account of accounts.splice(0)) await account.cleanup();
 });
 
 async function signIn(page: Page) {
+  await closeAfterApiSettles(page);
   const account = await seedRealPlanHost(page);
   accounts.push(account);
   const handle = await completeRealPlanHostOnboarding(page);
@@ -311,6 +313,7 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   expect(inviteToken).toMatch(/^[0-9a-f]{64}$/);
 
   const guest = await browser.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+  hostContexts.push(guest);
   await guest.addInitScript(quietFirstRun);
   const guestPage = await guest.newPage();
   const guestAccount = await signIn(guestPage);
@@ -330,5 +333,4 @@ test("a fresh guest opens the host's private one-use invite and joins the crew",
   expect(joined.status()).toBe(200);
   await expect(guestPage.getByRole("group", { name: "Update your status" })).toBeVisible();
   expect(new URL(guestPage.url()).hash).toBe("");
-  await guest.close();
 });
