@@ -2,6 +2,7 @@
 // cheapest listed pint first, and the route a "Suggest a route" tap makes. Pure,
 // so the cards, the small map, the list and the tests agree.
 
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
 import type { NightArea } from "@/lib/nightAreas";
 import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
@@ -77,6 +78,26 @@ export function planAreaPubs(
 export function planAreaSuggestedRoute(areaPubs: readonly PlanVenueOption[]): PlanVenueOption[] {
   const cheapest = areaPubs.filter((pub) => pub.listedPint).slice(0, SUGGESTED_STOP_COUNT);
   return nearestNeighbourOrder(cheapest, (pub) => pub);
+}
+
+const NIGHT_AROUND_WALK_MINUTES = 12;
+
+/**
+ * The two pubs that turn one chosen pub into a night: a short walk from it, the
+ * cheapest listed pints first, then the nearest pubs with no listed pint. In
+ * walking order. Empty unless there are two.
+ */
+export function planNightAround(first: PlanVenueOption, pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
+  if (first.lat === undefined || first.lng === undefined) return [];
+  const from: [number, number] = [first.lng, first.lat];
+  const firstId = canonicalBundledVenueId(first.id);
+  const near = pubs.flatMap((pub) => {
+    if (pub.lat === undefined || pub.lng === undefined || canonicalBundledVenueId(pub.id) === firstId) return [];
+    const km = haversineKm(from, [pub.lng, pub.lat]);
+    return legMinutes(km) <= NIGHT_AROUND_WALK_MINUTES ? [{ pub, km }] : [];
+  }).sort((left, right) => (left.pub.listedPint?.pence ?? Infinity) - (right.pub.listedPint?.pence ?? Infinity) || left.km - right.km);
+  const picks = near.slice(0, SUGGESTED_STOP_COUNT - 1).map(({ pub }) => pub);
+  return picks.length === SUGGESTED_STOP_COUNT - 1 ? nearestNeighbourOrder([first, ...picks], (pub) => pub).slice(1) : [];
 }
 
 /** Where each pub sits on the small map, as a share of its width and height. One scale both ways, so the shape is true. */
