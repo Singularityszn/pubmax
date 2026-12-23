@@ -38,7 +38,7 @@ html:has(.appShell) {
     --mobile-map-row-gap: 2px;
     --mobile-map-chip-inset: 1px;
     --mobile-map-chrome-full-h: calc(
-      var(--mobile-map-chrome-h) + 2 * (var(--mobile-map-row-gap) + var(--mobile-map-chip-row-h) + 2 * var(--mobile-map-chip-inset))
+      var(--mobile-map-chrome-h) + var(--mobile-map-row-gap) + var(--mobile-map-chip-row-h) + 2 * var(--mobile-map-chip-inset)
     );
     /* The floating stack's own base (mobileNav.css owns it), so the map's
        bottom band and the members above it cannot drift apart. */

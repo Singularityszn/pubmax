@@ -311,7 +311,8 @@ for (const viewport of VIEWPORTS) {
       expect(dimensions.height).toBeGreaterThanOrEqual(44);
       expect(dimensions.inset).toBe("3px");
     }
-    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Pints", "Wine", "More drinks"]);
+    await expect(topBar.locator(".mapChipRow")).toHaveCount(1);
+    await expect(await mobileMapShellControl(page, "drink")).toHaveText("Pints");
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
     const tabBox = (await tab.boundingBox())!;
@@ -322,6 +323,7 @@ for (const viewport of VIEWPORTS) {
     expect(canvasBox.width).toBeGreaterThanOrEqual(viewport.width);
     const mapControls = [
       { label: "Search", control: await mobileMapShellControl(page, "search") },
+      { label: "Filters", control: await mobileMapShellControl(page, "filters") },
       { label: "Near me", control: locate },
       { label: "Map credit", control: credit },
     ];

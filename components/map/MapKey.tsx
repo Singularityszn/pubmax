@@ -77,6 +77,14 @@ export default function MapKey({
 }) {
   return (
     <div className="mapKey" aria-label="Map key">
+      {onTips ? (
+        <Button type="button" variant="secondary" onClick={() => {
+          onTips();
+          requestFirstRunTour();
+        }}>
+          Map tips
+        </Button>
+      ) : null}
       <section className="mapKeySection" aria-labelledby="mapKeyPriceHeading">
         <h3 id="mapKeyPriceHeading">{legend.title}</h3>
         <p>{legend.hint}</p>
@@ -152,15 +160,6 @@ export default function MapKey({
           <summary>Routes</summary>
           <EntryList entries={legend.routeMarks} markerKind="route" />
         </details>
-      ) : null}
-
-      {onTips ? (
-        <Button type="button" variant="secondary" onClick={() => {
-          onTips();
-          requestFirstRunTour();
-        }}>
-          Map tips
-        </Button>
       ) : null}
     </div>
   );

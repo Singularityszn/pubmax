@@ -380,7 +380,7 @@ type AcceptedArrivalInput,
 } from "@/lib/mapAcceptance";
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
-import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
+import { crawlInProgress, phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueCheaperNearby from "@/components/map/VenueCheaperNearby";
@@ -1536,11 +1536,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
   // Only a confirmed PlanningIntent write may hand the pub to Plan.
-  const acceptStop1 = useCallback(() => {
-    if (!selectedVenue) return false;
+  const acceptStop1 = useCallback((acceptedVenueId = selectedVenue?.id) => {
+    if (!acceptedVenueId) return false;
     const result = acceptMapVenue({
       cityId,
-      acceptedVenueId: selectedVenue.id,
+      acceptedVenueId,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
@@ -1560,7 +1560,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, price: pinPrice ?? undefined, open });
+      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, latitude: pub.lat, longitude: pub.lng, area: pub.address || undefined, price: pinPrice ?? undefined, open });
       else open();
     },
     [setExplorePin, mobileViewport, selectVenue],
@@ -2328,7 +2328,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       dismissMapFirstVisitArrivalOnMapUse();
       const venue = pinPrice !== undefined ? venueById.get(id) : undefined;
       if (mobileViewport && !ukPlaceArrival && venue && mapSurfaceRef.current.surface.kind === "none") {
-        setExplorePin({ id, name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
+        setExplorePin({ id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude, isPub: isPubVenue(venue), area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
       } else {
         selectVenue(id);
       }
@@ -3911,7 +3911,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={activeDrinkPick.label} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
-        onDrinkChip={changeDrinkChip}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
             ? "no-alcohol view"
@@ -3932,10 +3931,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         priceCap={experienceLens === "all" && mapDrinkLensCategory === null && hasPintPriceCap(filters.maxPrice) ? filters.maxPrice : null}
         pin={explorePin && {
           ...explorePin,
-          open: () => {
-            setExplorePin(undefined);
-            explorePin.open();
-          },
+          onPlan: explorePin.id && explorePin.isPub && !crawlInProgress({ mode, builtCount: builtIds.length })
+            ? () => acceptStop1(explorePin.id)
+            : undefined,
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}

@@ -44,6 +44,9 @@ for (const theme of ["light", "dark"] as const) {
     await selectPricedPin();
     await expect(card.locator("strong")).toHaveText(/\S/);
     await expect(card.locator(".explorePinPrice")).toHaveText(/^£\d+(?:\.\d{2})?$/);
+    await expect(card.getByRole("link", { name: /Walking directions/ })).toHaveAttribute("href", /walking/);
+    await expect(card.getByRole("button", { name: "Plan a night" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toHaveCount(0);
     const cardBox = (await card.boundingBox())!;
     const dockBox = (await page.locator(".exploreMapDock").boundingBox())!;
     expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(dockBox.y);
@@ -52,6 +55,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await card.getByRole("button", { name: "Dismiss selected pub" }).click();
     await expect(card).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Find pubs", exact: true })).toBeVisible();
     await selectPricedPin();
     await card.locator(".explorePinOpen").click();
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]')).toBeVisible();

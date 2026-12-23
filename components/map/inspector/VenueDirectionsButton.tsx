@@ -1,5 +1,6 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { Navigation } from "lucide-react";
 import { nativePlatform } from "@/lib/nativePlatform";
@@ -10,15 +11,17 @@ import type { Venue } from "@/lib/venues";
 /** The pub's street, which opens a walking route. The sheet's one way to directions. */
 export default function VenueDirectionsButton({
   venue,
-  address = venueAddressLine(venue.address ?? ""),
+  compact = false,
+  address = compact ? null : venueAddressLine(venue.address ?? ""),
 }: {
-  venue: Pick<Venue, "name" | "address" | "latitude" | "longitude">;
+  venue: Pick<Venue, "name" | "latitude" | "longitude"> & { address?: string };
+  compact?: boolean;
   address?: string | null;
 }) {
   const destination = { lat: venue.latitude, lng: venue.longitude };
   return (
     <a
-      className="venueHeroWhere"
+      className={compact ? buttonVariants({ shape: "pill" }) : "venueHeroWhere"}
       href={venueDirectionsUrl(destination, null, { mode: "walking" })}
       target="_blank"
       rel="noopener noreferrer"
@@ -32,7 +35,7 @@ export default function VenueDirectionsButton({
       }}
     >
       <Navigation size={18} aria-hidden="true" />
-      <span>{address ? <>{address} <small>Walking directions</small></> : "Walking directions"}</span>
+      <span>{compact ? "Directions" : address ? <>{address} <small>Walking directions</small></> : "Walking directions"}</span>
     </a>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Beer, ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, Wine, X } from "lucide-react";
+import { ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
 import CitySwitcher from "@/components/map/CitySwitcher";
@@ -14,7 +14,7 @@ import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { formatGbp } from "@/lib/formatGbp";
 
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
-import { MapChip, MapChipRow } from "./MapChipRow";
+import { MapChipRow } from "./MapChipRow";
 import MapTopBar from "./MapTopBar";
 import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
@@ -102,7 +102,7 @@ export default function MobileMapShell({
   openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, hiddenKinds, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, onList, listOpen = false, budgetChip,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onList, listOpen = false, budgetChip,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -138,7 +138,6 @@ export default function MobileMapShell({
   /** The drink chip the map is under, if any (lib/mapDrinkChips.ts). */
   drinkChip?: MapDrinkChipId | null;
   pintsActive?: boolean;
-  onDrinkChip?: (id: MapDrinkChipId) => void;
   /** Opens the current map's venue list. */
   onList: () => void;
   listOpen?: boolean;
@@ -254,6 +253,13 @@ export default function MobileMapShell({
     outdoorSeatingActive,
     hiddenKinds,
   });
+  const filtersButton = limitedCoverage ? null : (
+    <button type="button" className={activeQuery ? "exploreFilter" : "mapTopFilters"}
+      aria-label={filtersChip.ariaLabel} aria-expanded={overlay === "filters"} onClick={() => set("filters")}>
+      <SlidersHorizontal size={20} aria-hidden="true" />
+      {filtersChip.refinements ? <span>{filtersChip.refinements}</span> : null}
+    </button>
+  );
   const requestedSheet = contextualSheetKind(overlay, sheetsEnabled, cityId);
   const pickerReady = useLogIntentFallbackReady(requestedSheet === "moment");
   const sheetKind = openableSheetKind(requestedSheet, pickerReady);
@@ -273,10 +279,7 @@ export default function MobileMapShell({
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false) && !experienceFilterLabel;
-  const activeMoreDrinkLabel = drinkChip === "wine" || drinkChip === "pints"
-    ? null
-    : drinkChip ? MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label
-      : drinkLaneLabel !== "Pints" && drinkLaneLabel !== "Wine" ? drinkLaneLabel : null;
+  const drinkLabel = experienceFilterLabel ? "Drinks" : MAP_DRINK_CHIPS.find((chip) => chip.id === drinkChip)?.label ?? drinkLaneLabel;
 
   return (
     <>
@@ -295,33 +298,20 @@ export default function MobileMapShell({
             searchOpen={false}
             onSearch={() => set("search")}
             onClear={activeQuery ? onClearQuery : undefined}
+            filters={filtersButton}
           >
-            {limitedCoverage || !onDrinkChip ? null : (
-              <MapChipRow label="Drink">
-                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>
-                  <Beer size={16} aria-hidden="true" /> Pints
-                </MapChip>
-                {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
-                  <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
-                    <Wine size={16} aria-hidden="true" /> {chip.label}
-                  </MapChip>
-                ))}
-                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={twentyBuys || Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
+            <MapChipRow label="Map filters">
+              {limitedCoverage ? null : (
+                <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLabel}`}
+                  expanded={overlay === "drink"} pressed={twentyBuys || (!pintsActive && !experienceFilterLabel)} onClick={() => set("drink")}>
                   {twentyBuys ? (
-                    <span className="mobileMapCountDrink"><strong>£20 buys</strong>{activeMoreDrinkLabel ?? "More drinks"}</span>
-                  ) : activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
+                    <span className="mobileMapCountDrink"><strong>£20 buys</strong>{drinkLabel}</span>
+                  ) : <span>{drinkLabel}</span>}
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
-              </MapChipRow>
-            )}
-            <MapChipRow label="Map filters">
+              )}
               {budgetChip}
-              {limitedCoverage ? null : <>
-                <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
-                  <SlidersHorizontal size={16} aria-hidden="true" />
-                  Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
-                </ExploreFilter>
-              </>}
+              {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
                 <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}

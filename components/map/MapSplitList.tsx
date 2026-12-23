@@ -599,7 +599,7 @@ export default function MapSplitList({
         key={group}
         data-fresh={generation > 0 || undefined}
       >
-        <h3 className="mapSplitListGroupTitle">{GROUP_TITLES[group]}</h3>
+        <h3 className={group === "all" ? "sr-only" : "mapSplitListGroupTitle"}>{GROUP_TITLES[group]}</h3>
         <ul className="mapSplitListRows" aria-label={GROUP_TITLES[group]}>
           {rows.map((row) => {
             const facts = factsById.get(row.id) ?? [];

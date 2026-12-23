@@ -20,13 +20,14 @@ export default function MapTopBar({
   searchOpen,
   onSearch,
   onClear,
+  filters,
   children,
 }: {
   query?: string;
   searchOpen: boolean;
   onSearch: () => void;
   onClear?: () => void;
-  /** The chip rows under the bar. */
+  filters?: ReactNode;
   children: ReactNode;
 }) {
   const signedIn = Boolean(useAuth().user);
@@ -44,7 +45,7 @@ export default function MapTopBar({
             <button type="button" className="mapTopSearchClear" aria-label="Clear pub search" onClick={onClear}>
               <X size={16} aria-hidden="true" />
             </button>
-          ) : null}
+          ) : filters}
         </div>
         <PalNavButton pathname={pathname} />
         {signedIn ? (

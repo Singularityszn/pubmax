@@ -65,6 +65,19 @@ test("Explore search, drink filters and map layers are tappable", async ({
   const drinkGroup = drinks.getByRole("group", { name: "Drink prices shown on the map" });
   await expect(drinkGroup).toBeVisible();
 
+  const guinness = drinks.getByRole("button", { name: "Guinness", exact: true });
+  const pints = drinkGroup.getByRole("button", { name: "Pints", exact: true });
+  await guinness.click();
+  await expect(guinness).toHaveAttribute("aria-pressed", "true");
+  await expect(pints).toHaveAttribute("aria-pressed", "false");
+  await drinks.locator(".surfaceNavHome").click();
+  await expect(drink).toHaveText("Guinness");
+  await expect(drink).toHaveAccessibleName(/Drink shown on the map: Guinness$/);
+  await drink.click();
+  await pints.click();
+  await expect(guinness).toHaveAttribute("aria-pressed", "false");
+  await expect(pints).toHaveAttribute("aria-pressed", "true");
+
   const wine = drinkGroup.getByRole("button", { name: "Wine" });
   await expectTapTarget(wine, "Wine drink-shape chip");
   await wine.click();

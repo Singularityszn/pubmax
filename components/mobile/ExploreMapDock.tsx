@@ -1,13 +1,19 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
+import VenueDirectionsButton from "@/components/map/inspector/VenueDirectionsButton";
+import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import { Button } from "@/components/ui/button";
 import MapVenueThumbnail from "./MapVenueThumbnail";
 
 export type ExplorePin = {
   name: string;
+  latitude: number;
+  longitude: number;
+  isPub?: boolean;
+  onPlan?: () => boolean;
   area?: string;
   id?: string;
   price?: string;
@@ -31,6 +37,22 @@ export function ExploreFilter({
     <button type="button" className="exploreFilter" aria-expanded={expanded} aria-pressed={pressed} aria-label={label} onClick={onClick}>
       {children}
     </button>
+  );
+}
+
+function PinActions({ pin }: { pin: ExplorePin }) {
+  const [failed, setFailed] = useState(false);
+  const { onPlan } = pin;
+  return (
+    <div className="explorePinActions">
+      <VenueDirectionsButton venue={pin} compact />
+      {onPlan ? (
+        <Button type="button" variant="secondary" shape="pill" onClick={() => setFailed(!onPlan())}>
+          Plan a night
+        </Button>
+      ) : null}
+      {failed ? <span role="alert">{VENUE_ACCEPTANCE_STORAGE_ERROR}</span> : null}
+    </div>
   );
 }
 
@@ -91,7 +113,7 @@ export default function ExploreMapDock({
         <div className="exploreMapEdge" ref={edge}>
           {pin ? (
             <div className="explorePinCard" data-map-pin-preview ref={card} role="group" aria-label="Selected pub">
-              <button type="button" className="explorePinOpen" onClick={pin.open}>
+              <button type="button" className="explorePinOpen" onClick={() => { onDismissPin(); pin.open(); }}>
                 <MapVenueThumbnail venueId={pin.id} name={pin.name} />
                 <span className="explorePinInfo">
                   <strong>{pin.name}</strong>
@@ -103,6 +125,7 @@ export default function ExploreMapDock({
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
                 <X size={20} aria-hidden="true" />
               </button>
+              <PinActions pin={pin} key={pin.id ?? pin.name} />
             </div>
           ) : null}
           <div className="exploreMapEdgeActions">
@@ -116,10 +139,12 @@ export default function ExploreMapDock({
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
-        <Button type="button" size="large" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
-          <List size={18} aria-hidden="true" />
-          {listOpen ? "Back to map" : "Find pubs"}
-        </Button>
+        {!pin ? (
+          <Button type="button" variant="secondary" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
+            <List size={18} aria-hidden="true" />
+            {listOpen ? "Back to map" : "Find pubs"}
+          </Button>
+        ) : null}
       </section>
     </>
   );
