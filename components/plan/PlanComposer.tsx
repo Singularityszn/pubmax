@@ -42,6 +42,7 @@ import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/Plan
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import GuestPlanCleared from "@/components/plan/GuestPlanCleared";
 import { usePlanRecords, useShownPlan, useTabPlanAccount } from "@/components/plan/useTabPlan";
+import PlanNotReady from "@/components/plan/PlanNotReady";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
 import PlanManualStops from "@/components/plan/PlanManualStops";
 import { PLAN_EARLY_SUGGEST_ID, readPlanEarlyTitle, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
@@ -4380,12 +4381,9 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
     : waitsForOwner || (hydrated && !identityResolved && waitsForAccount) ? "checking" : alternative?.phase === "pending" ? "interrupted"
     : choosing && !askBesideForm ? "question" : "plan";
   useShownPlan(records, screen === "plan" && !discarded && !conflict);
-  // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
-  if (screen === "full") return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
-  if (screen === "blank") return null;
+  if (screen === "full" || screen === "blank" || screen === "checking") return <PlanNotReady screen={screen} />;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (screen === "checking") return <p className="planComposer" role="status">Checking your saved plan…</p>;
   if (screen === "interrupted" && alternative) {
     return <PlanInterruptedSwitch waiting={freshRequest ? requestId : null} error={switchError}
       onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
