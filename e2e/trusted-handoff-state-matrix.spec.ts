@@ -160,7 +160,7 @@ for (const viewport of [
           .getByRole("link", { name: state.pub, exact: true })).toBeVisible();
       } else if (state.title !== undefined) {
         await expect(page.getByRole("textbox", { name: "Name the plan", exact: true })).toHaveValue(state.title);
-        await expect(page.getByRole("textbox", { name: "Name the plan", exact: true })).toHaveCount(0);
+        await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
       }
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);
     });
