@@ -3,7 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false, unavailable: false }));
 
@@ -428,6 +428,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
   describe("a tap before hydration", () => {
     async function tapThenHydrate(between: () => void = () => undefined, told = false) {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      onTestFinished(() => { vi.useRealTimers(); });
       vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
       for (const storage of [window.localStorage, window.sessionStorage]) storage.clear();
       const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
@@ -445,11 +446,9 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
       expect(host.querySelector<HTMLElement>("#plan-early-busy")!.hidden).toBe(false);
       between();
       expect(host.querySelector<HTMLElement>("#plan-early-failed")!.hidden).toBe(!told);
-      vi.useRealTimers();
-      await act(async () => {
-        root = hydrateRoot(host!, createElement(PlanComposer));
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
+      await act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
+      // The live form takes the held tap on its own zero timer. Fire that timer here: a second one would race it.
+      await act(async () => { vi.advanceTimersByTime(0); });
       expect(host.querySelector("[data-plan-early], #plan-early-failed")).toBeNull();
       if (told) expect(field().value).toBe("Quiet in Clapham for 4");
       return fetchMock.mock.calls.filter(([url]) => String(url) === "/api/plans/generate");

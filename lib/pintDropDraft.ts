@@ -71,6 +71,13 @@ function cleanUpdatedAt(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? new Date(0).toISOString() : parsed.toISOString();
 }
 
+/** The rating, visibility and tags are those of `stored`, or of a composer that was only opened. */
+export function pintDropExtrasUnchanged(draft: PintDropDraft, stored: PintDropDraft | null): boolean {
+  return draft.rating === stored?.rating
+    && draft.visibility === (stored?.visibility ?? "public")
+    && draft.vibeTags.join() === (stored?.vibeTags.join() ?? "");
+}
+
 function emptyPintDropDraftForm(): PintDropDraftForm {
   return { ...EMPTY_FORM };
 }

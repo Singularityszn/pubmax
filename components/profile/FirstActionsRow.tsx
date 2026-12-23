@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
 
 import "./firstActionsRow.css";
@@ -19,12 +20,12 @@ export default function FirstActionsRow() {
     <section className="firstActionsRow" aria-labelledby="first-actions-title">
       <p className="firstActionsKicker" id="first-actions-title">Where to start</p>
       <div className="firstActionsLinks">
-        <Link className="firstActionsLink" href="/map">
+        <MapDoorLink className="firstActionsLink">
           Open the map
-        </Link>
-        <Link className="firstActionsLink" href="/map?log=1">
+        </MapDoorLink>
+        <MapDoorLink className="firstActionsLink" door="/map?log=1">
           Log your first pint
-        </Link>
+        </MapDoorLink>
         <Link className="firstActionsLink" href="/plan">
           Start a plan
         </Link>

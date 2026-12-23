@@ -11,7 +11,6 @@
 // Entrance motion is gated behind prefers-reduced-motion in the CSS.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
-import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
@@ -114,8 +113,7 @@ export default function CommandPalette({
             window.history.pushState(href !== door ? { [MAP_ROUTE_ENTRY]: true } : null, "", href);
             return;
           }
-          // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
-          router.push(href as Route);
+          router.push<string>(href);
         },
         close: onClose,
         toggleTheme: toggleThemeChoice,

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 
 const PAL_SIGN_IN_AGAIN_LINE = "Your sign-in has ended. Sign in again so Pal can answer. Your question's still in the box.";
@@ -44,7 +45,7 @@ export default function PalSignInNeeded({ message, retryQuery }: { message: stri
       <p className="palChatBubble palChatBubble--error" role="alert">{PAL_SIGN_IN_AGAIN_LINE}</p>
       <div className="palChatSignInAgain">
         <Button type="button" disabled={leaving} onClick={() => void signInAgain()}>Sign in again</Button>
-        <Link prefetch={false} className="palGlanceExit" href="/map">Back to the map</Link>
+        <MapDoorLink className="palGlanceExit">Back to the map</MapDoorLink>
       </div>
     </>
   );
