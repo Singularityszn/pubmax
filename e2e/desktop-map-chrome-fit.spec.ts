@@ -243,8 +243,10 @@ test("1440px planner hands ownership to venue and Back restores composed state",
     .first();
   // The list says "Counting them up…" until its rows have loaded, and a slow
   // runner can spend longer than the row wait below on that read alone.
-  await expect(page.locator(".mapSplitListCount")).toBeVisible();
-  await expect(page.locator(".mapSplitListCount")).not.toHaveText(
+  // The page's opening head has a count line of its own, hidden once the list is up.
+  const count = page.locator(".mapSplitList .mapSplitListCount");
+  await expect(count).toBeVisible();
+  await expect(count).not.toHaveText(
     "Counting them up…",
     { timeout: 90_000 },
   );
