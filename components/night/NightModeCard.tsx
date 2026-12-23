@@ -98,8 +98,8 @@ import {
   MORNING_REENTRY_VERSION,
 } from "@/lib/morningReentry";
 import {
+  accountRecapResolvedHere,
   ensurePendingPlanRecap,
-  isPendingPlanRecapResolved,
   readPendingPlanRecap,
   resolvePendingPlanRecap,
   subscribePendingPlanRecap,
@@ -613,6 +613,7 @@ function NightModeSheet({
     void (async () => {
       setRecapSeeding(true);
       try {
+        const before = readPendingPlanRecap(id);
         let owned: PendingPlanRecap | null = null;
         try {
           const ownedResponse = await authedActionFetch("/api/me/pending-plan-recaps", {
@@ -628,14 +629,15 @@ function NightModeSheet({
           // Signed out or store unavailable: fall through with local only.
         }
         if (controller.signal.aborted) return;
-        // A recap this device discarded or saved never comes back from the account.
-        if (owned && isPendingPlanRecapResolved(id, owned.completionId)) {
+        // A recap this account discarded or saved here never comes back.
+        if (owned && accountRecapResolvedHere(id, owned.completionId)) {
           void discardPendingPlanRecapFromAccount(owned.completionId);
           owned = null;
         }
-        // Read after the wait, so words typed during it are the local draft.
+        // Words typed during the wait win, whatever the two clocks say.
         const local = readPendingPlanRecap(id);
-        const chosen = preferFresherPendingPlanRecap(local, owned);
+        const typed = local !== null && local.savedAt !== before?.savedAt;
+        const chosen = typed ? local : preferFresherPendingPlanRecap(local, owned);
         if (chosen) {
           if (chosen !== local) writePendingPlanRecap(chosen);
           setRecap(chosen);

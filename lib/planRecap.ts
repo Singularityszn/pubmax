@@ -1,3 +1,4 @@
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { cleanEndingSelection, isPlanId, PLAN_STOP_MAX, type CrawlEnding, type EndingSelection, type PlanCompletionDTO } from "@/lib/plan";
 
 const PENDING_PLAN_RECAP_VERSION = 1 as const;
@@ -35,6 +36,8 @@ type PendingPlanRecapResolution = {
   completionId: string;
   status: "discarded" | "saved";
   resolvedAt: string;
+  /** Members share one completion id, so a marker speaks only for the account that made it. */
+  accountId?: string | null;
 };
 
 function localStorageSafe(): Storage | null {
@@ -119,18 +122,28 @@ export function pendingPlanRecapFromCompletion(
   };
 }
 
-export function isPendingPlanRecapResolved(planId: string, completionId: string): boolean {
-  if (!isPlanId(planId) || !completionId) return false;
+function readResolution(planId: string, completionId: string): Partial<PendingPlanRecapResolution> | null {
+  if (!isPlanId(planId) || !completionId) return null;
   try {
     const raw = JSON.parse(localStorageSafe()?.getItem(resolutionKey(planId, completionId)) ?? "null") as Partial<PendingPlanRecapResolution> | null;
     return raw?.version === PENDING_PLAN_RECAP_VERSION
       && raw.completionId === completionId
       && (raw.status === "discarded" || raw.status === "saved")
       && typeof raw.resolvedAt === "string"
-      && Number.isFinite(Date.parse(raw.resolvedAt));
+      && Number.isFinite(Date.parse(raw.resolvedAt)) ? raw : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function isPendingPlanRecapResolved(planId: string, completionId: string): boolean {
+  return readResolution(planId, completionId) !== null;
+}
+
+/** True when the account signed in here is the one that discarded or saved this recap here. */
+export function accountRecapResolvedHere(planId: string, completionId: string): boolean {
+  const accountId = readResolution(planId, completionId)?.accountId;
+  return Boolean(accountId) && accountId === deviceAccountOwner(localStorageSafe());
 }
 
 export function ensurePendingPlanRecap(completion: PlanCompletionDTO, title: string): PendingPlanRecap | null {
@@ -174,18 +187,20 @@ export function discardPendingPlanRecap(planId: string): void {
 }
 
 export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discarded" | "saved"): void {
-  const safe = validatePendingPlanRecap(recap);
+  const { planId, completionId } = recap;
   const storage = localStorageSafe();
-  if (!safe || !storage) return;
+  // The words do not matter here: a recap with an empty title can be discarded too.
+  if (!isPlanId(planId) || !completionId || !storage) return;
   try {
-    storage.setItem(resolutionKey(safe.planId, safe.completionId), JSON.stringify({
+    storage.setItem(resolutionKey(planId, completionId), JSON.stringify({
       version: PENDING_PLAN_RECAP_VERSION,
-      completionId: safe.completionId,
+      completionId,
       status,
       resolvedAt: new Date().toISOString(),
+      accountId: deviceAccountOwner(storage),
     } satisfies PendingPlanRecapResolution));
-    storage.removeItem(key(safe.planId));
-    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { planId: safe.planId } }));
+    storage.removeItem(key(planId));
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { planId } }));
   } catch {
     // Best effort only.
   }
