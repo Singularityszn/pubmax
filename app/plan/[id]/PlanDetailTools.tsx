@@ -10,4 +10,5 @@ export const PlanInviteNextStep = dynamic(() => import("@/components/plan/PlanIn
 export const PlanNightReceipt = dynamic(() => import("@/components/plan/PlanNightReceipt"));
 export const PlanShortlistHost = dynamic(() => import("@/components/plan/PlanShortlistHost"));
 export const PlanSummary = dynamic(() => import("@/components/plan/PlanSummary"));
+export const RepeatNight = dynamic(() => import("@/components/plan/RepeatNight"));
 export const PlanVibe = dynamic(() => import("@/components/plan/PlanVibe"));

@@ -1,0 +1,348 @@
+.nightScreen {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  color: var(--color-text);
+}
+
+.nightScreen__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  min-height: 48px;
+}
+
+.nightScreen__back,
+.nightScreen__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nightScreen__back {
+  min-height: 44px;
+  color: var(--tint-ink-positive);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.nightScreen__status {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.nightScreen__panel {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.nightScreen__art {
+  aspect-ratio: 420 / 230;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.nightScreen__art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The phone crops the picture above the lights. */
+.repeatNightArt__lights {
+  display: none;
+}
+
+.nightScreen__content {
+  display: grid;
+  align-content: center;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nightScreen__content p {
+  margin: 0;
+}
+
+.nightScreen__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.nightScreen__facts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.nightScreen__rule {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.nightScreen__with {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-soft);
+}
+
+.nightScreen__soft {
+  color: var(--color-text-soft);
+}
+
+.nightScreen__actions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.nightScreen__actions > .nightNote {
+  margin-bottom: var(--space-2);
+}
+
+.nightScreen__soft:empty {
+  display: none;
+}
+
+.nightAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tint-ink-positive);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nightAction:disabled {
+  opacity: 0.45;
+}
+
+.nightFact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.nightFact > svg {
+  flex: none;
+  color: var(--tint-ink-positive);
+}
+
+.nightFact > .nightFact__more {
+  margin-inline-start: auto;
+  color: var(--color-text-soft);
+}
+
+.nightFact__words {
+  display: grid;
+  min-width: 0;
+}
+
+.nightFact__words strong {
+  font-weight: 650;
+}
+
+.nightFact__words > span {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.nightNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.nightNote > svg {
+  flex: none;
+  color: var(--tint-ink-positive);
+}
+
+.nightNote--panel {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+}
+
+.nightFaces {
+  display: flex;
+  flex: none;
+}
+
+.nightFaces__face {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: color-mix(in srgb, var(--face-tint, var(--pint)) 45%, var(--paper)) center / contain no-repeat;
+}
+
+.nightFaces__face:nth-child(4n + 1) { --face-tint: var(--night-amber); }
+.nightFaces__face:nth-child(4n + 2) { --face-tint: var(--brass); }
+
+.nightFaces__face + .nightFaces__face {
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+
+.nightSheet {
+  width: 100%;
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--sheet-material-solid);
+  color: var(--color-text);
+}
+
+.nightSheet::backdrop {
+  background: color-mix(in srgb, var(--ink-deep) 46%, transparent);
+}
+
+.nightSheet__body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--page-gutter) max(var(--space-5), env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+.nightSheet__body p {
+  margin: 0;
+}
+
+.nightSheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.nightSheet__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.12;
+}
+
+.nightSheet__form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.nightSheet__field {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.nightSheet__field input,
+.nightSheet__field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.nightSheet__card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.nightSheet__card strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.nightSheet__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nightSheet__list > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.nightSheet__list .nightFact {
+  min-height: 60px;
+}
+
+@media (min-width: 640px) {
+  .nightSheet {
+    width: 465px;
+    margin: auto;
+    border-radius: var(--radius-lg);
+  }
+}
+
+@media (min-width: 900px) {
+  .nightScreen__top {
+    min-height: 72px;
+  }
+
+  .nightScreen__panel {
+    grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(var(--space-6), 5vw, 66px);
+  }
+
+  .nightScreen__art {
+    aspect-ratio: auto;
+    height: 502px;
+  }
+
+  .repeatNightArt__lights {
+    display: inline;
+  }
+
+  .nightScreen__content {
+    gap: var(--space-5);
+    min-height: 502px;
+  }
+
+  .nightScreen__title {
+    font-size: 3.375rem;
+  }
+
+  .nightFact__words strong {
+    font-size: var(--text-lg);
+  }
+}

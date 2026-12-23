@@ -11,6 +11,7 @@ import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import type { PlanStopDTO } from "@/lib/plan";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
+import { repeatNightPath } from "@/lib/repeatNight";
 
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -35,6 +36,7 @@ export function CompletedPlanNextLink() {
   const [venueId, name] = [...pubs][0]!;
   const cityId = cityIdFromVenueId(venueId);
   if (!name.trim() || isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return fallback;
+  if (member?.role === "host") return <Link<string> prefetch={false} href={repeatNightPath(member.state.plan.id) as Route}>Same time next week?</Link>;
   const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=repeat`, {
     acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
   }) as Route;

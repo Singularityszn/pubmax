@@ -34,6 +34,7 @@ import {
   PlanShortlistHost,
   PlanSummary,
   PlanVibe,
+  RepeatNight,
 } from "./PlanDetailTools";
 
 import "../plan.css";
@@ -152,8 +153,8 @@ async function planLeadPhoto(state: PlanState): Promise<PlacePhotoData | null> {
   return areaRoutePlacePhoto(area, points);
 }
 
-export default async function PlanPage({ params }: Props) {
-  const { id } = await params;
+export default async function PlanPage({ params, searchParams }: Props) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const read = await readPlan(id);
   // THE PLAN HAS NOT CLOSED; WE COULD NOT LOOK. `get` answered null for an
   // unknown plan and for a store error alike, and this page turned both into
@@ -170,6 +171,16 @@ export default async function PlanPage({ params }: Props) {
       <main id="main" className="planPage">
         <SiteNav />
         <PlanShortlistHost planId={id} />
+      </main>
+    );
+  }
+  // The host's next night. It takes no name from the server: the client reads
+  // the last night through the member's own seat, as this page does.
+  if (query.again === "1" && (state.plan.status === "completed" || state.ending)) {
+    return (
+      <main id="main" className="planPage">
+        <SiteNav />
+        <MemberPlanProvider planId={id}><RepeatNight planId={id} /></MemberPlanProvider>
       </main>
     );
   }

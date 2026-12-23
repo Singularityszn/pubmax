@@ -689,8 +689,8 @@ it.each([
   planSession.role = "host";
   await show();
   if (new Set(ids).size === 1) {
-    expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
-    expect(container.textContent).toContain("Plan a night at Public pub 0");
+    expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(`/plan/${planId}?again=1`);
+    expect(container.textContent).toContain("Same time next week?");
   } else {
     expect(container.textContent).not.toContain("Public pub");
     expect(container.querySelector("a[href*='shortlist']")).toBeNull();
