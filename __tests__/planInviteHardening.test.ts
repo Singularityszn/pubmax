@@ -697,6 +697,77 @@ describe("public invite writes with generated bodies", () => {
 });
 
 
+describe("a reply with just a first name", () => {
+  function guestReply(inviteToken: string, body: Record<string, unknown>, cookie?: string, headers: Record<string, string> = {}) {
+    return RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST",
+      headers: { ...headers, ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    }), tokenCtx(inviteToken));
+  }
+  const names = async (planId: string) => (await rsvpStore().summarize(planId)).guests.map(({ displayName, status }) => ({ displayName, status }));
+
+  it("saves one editable name and grants no Plan session", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+
+    const going = await guestReply(inviteToken, { status: "going", name: " @Priya " });
+    expect(going.status).toBe(200);
+    const body = await going.json() as Record<string, unknown>;
+    expect(body).toMatchObject({ isUpdate: false, summary: { counts: { going: 1 } } });
+    for (const key of ["memberToken", "role", "collaborationAuthorized"]) expect(body).not.toHaveProperty(key);
+    const setCookie = going.headers.get("set-cookie")!;
+    expect(setCookie).toMatch(/^pubmax_guest=[0-9a-f]{32}; Path=\/api; HttpOnly; SameSite=Lax;/);
+    expect(setCookie).not.toContain("pubmax_plan_member");
+    expect(await names(planId)).toEqual([{ displayName: "Priya", status: "going" }]);
+
+    const changed = await guestReply(inviteToken, { status: "maybe", name: "Pri" }, setCookie.split(";")[0]);
+    expect(await changed.json()).toMatchObject({ isUpdate: true });
+    expect(await names(planId)).toEqual([{ displayName: "Pri", status: "maybe" }]);
+    expect((await planStore().get(planId))?.crew).toHaveLength(1);
+  });
+
+  it("moves the reply to the account that signs in on the same browser", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const first = await guestReply(inviteToken, { status: "going", name: "Priya" });
+    const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
+
+    const account = await guestReply(inviteToken, { status: "going" }, cookie, await accountWithHandle("priya"));
+    const body = await account.json() as Record<string, unknown>;
+    expect(body).toMatchObject({ isUpdate: true, summary: { counts: { going: 1 } }, role: "guest" });
+    expect(body).not.toHaveProperty("crewCommitted");
+    expect(await names(planId)).toEqual([{ displayName: "@priya", status: "going" }]);
+    expect((await planStore().get(planId))?.crew).toHaveLength(2);
+  });
+
+  it("keeps the guest reply when the host's account is refused on the same browser", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const first = await guestReply(inviteToken, { status: "going", name: "Priya" });
+    await memoryProfileStore.createOwned("test_host", "test-host");
+    const refused = await guestReply(inviteToken, { status: "going" }, first.headers.get("set-cookie")!.split(";")[0], signedInAs("test-host"));
+    expect(await refused.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
+    expect(await names(planId)).toEqual([{ displayName: "Priya", status: "going" }]);
+  });
+
+  it("refuses a blank name, and a signed-out reply with no name", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    for (const name of ["", " @ ", "\u200B", 7, null]) {
+      const response = await guestReply(inviteToken, { status: "going", name });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "GUEST_NAME_REQUIRED" });
+    }
+    expect((await guestReply(inviteToken, { status: "going" })).status).toBe(401);
+    expect(await names(planId)).toEqual([]);
+  });
+});
+
 it("requires an account with a handle for reaction writes and personal reads", async () => {
   const host = await createPlan();
   const token = await ownInviteToken(host.plan.plan.id, host.memberToken);

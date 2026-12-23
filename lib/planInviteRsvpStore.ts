@@ -3,9 +3,9 @@
 // process-memory and a Supabase implementation, same seam pattern as
 // lib/reactionsStore.ts.
 //
-// A guest is identified only by `submitter_hash` — the salted hash of their
-// anonymous device id (lib/anonId.ts + lib/supabase.ts hashActor), never a
-// raw id. `unique(plan_id, submitter_hash)` on the RSVP table means a
+// A guest is identified only by `submitter_hash`: the salted hash of their
+// account id, or of a random browser id for a first-name reply
+// (lib/planGuestReply.server.ts), never a raw id. `unique(plan_id, submitter_hash)` on the RSVP table means a
 // resubmit UPDATES the same row (a guest can change Going to Maybe without
 // stacking rows); reactions keep the reactionsStore shape of one row per
 // (plan, device, reaction) so a device can't double-count one reaction.
@@ -127,6 +127,8 @@ export type PlanInviteRsvpStore = {
   summarize(planId: string): Promise<PlanInviteRsvpSummary>;
   /** Host-only removal of one guest's RSVP row. No-op if already gone. */
   remove(planId: string, rsvpId: string): Promise<void>;
+  /** Remove the reply held under one submitter hash. Returns its status, or null when there was none. */
+  retire(planId: string, submitterHash: string): Promise<RsvpStatus | null>;
 };
 
 /**
@@ -236,6 +238,18 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     if (data !== "removed" && data !== "missing") {
       throw new Error("Invite RSVP membership removal failed");
     }
+  },
+  async retire(planId, submitterHash) {
+    const { data, error } = await admin()
+      .from(RSVP_TABLE)
+      .select("id, status")
+      .eq("plan_id", planId)
+      .eq("submitter_hash", submitterHash)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    await supabaseRsvpStore.remove(planId, String(data.id));
+    return data.status as RsvpStatus;
   },
 };
 
@@ -358,6 +372,12 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       }
       byPlan.delete(hash);
     }
+  },
+  async retire(planId, submitterHash) {
+    const row = memoryRsvps.get(planId)?.get(submitterHash);
+    if (!row) return null;
+    await memoryRsvpStore.remove(planId, row.id);
+    return row.status;
   },
 };
 

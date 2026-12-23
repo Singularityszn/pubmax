@@ -1,15 +1,18 @@
-// RSVP on a plan's public invite page. POST needs the invite link and a
-// signed-in account with a handle (lib/planInviteRsvpAccount.server.ts).
+// RSVP on a plan's public invite page. POST needs the invite link and either a
+// signed-in account with a handle (lib/planInviteRsvpAccount.server.ts) or, when
+// signed out, a first name (lib/planGuestReply.server.ts).
 // Host removal of a guest row lives under /api/plans/[id]/invite-rsvp so the
 // path-scoped HttpOnly member cookie can authorize after a hard invite open.
 
-import { publicApiError } from "@/lib/apiError";
+import { authUnavailableError, publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
+import { verifyCallerAuth } from "@/lib/authServer";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
+import { cleanGuestName, guestReplier, retireGuestReply } from "@/lib/planGuestReply.server";
 import { isRsvpStatus } from "@/lib/planInvite";
-import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
+import { inviteRsvpAccount, type InviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import {
   PlanCrewFullError,
@@ -41,6 +44,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
 }
 
+type Replier = { account: InviteRsvpAccount } | { guestName: string } | { response: Response };
+
+/** A signed-out caller who sends a name replies as a guest. Everyone else replies as their account. */
+async function resolveReplier(request: Request, body: Record<string, unknown>): Promise<Replier> {
+  if (!("name" in body)) return inviteRsvpAccount(request);
+  const auth = await verifyCallerAuth(request);
+  if (auth.status === "unavailable") return { response: authUnavailableError() };
+  if (auth.status !== "absent") return inviteRsvpAccount(request);
+  const guestName = cleanGuestName(body.name);
+  return guestName ? { guestName } : { response: publicApiError("Add your first name.", "GUEST_NAME_REQUIRED", 400) };
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
@@ -61,16 +76,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const status = body?.status;
   if (!isRsvpStatus(status)) return publicApiError("Choose Going, Maybe or Can't go.", "INVALID_REQUEST", 400);
 
-  const caller = await inviteRsvpAccount(request);
-  if ("response" in caller) return caller.response;
-  const { submitterHash, displayName } = caller.account;
+  const replier = await resolveReplier(request, body);
+  if ("response" in replier) return replier.response;
 
   const { token } = await params;
   const resolved = await resolveClassicInvitePlan(token);
   if ("response" in resolved) return resolved.response;
 
+  const guest = "guestName" in replier ? guestReplier(request, resolved.planId) : null;
+  const userId = "account" in replier ? replier.account.userId : undefined;
+  const submitterHash = "account" in replier ? replier.account.submitterHash : guest!.submitterHash;
+  const displayName = "account" in replier ? replier.account.displayName : replier.guestName;
+
   const tokenHash = hashActor(token);
-  // Per-account and per-invite budgets.
+  // Per-person and per-invite budgets.
   if (
     (await isLimited(`invite-rsvp:${submitterHash}`, `invite-rsvp:${submitterHash}`, RSVP_LIMIT, RSVP_WINDOW_MS)) ||
     (await isLimited(`invite-rsvp-token:${tokenHash}`, `invite-rsvp-token:${tokenHash}`, RSVP_LIMIT * 4, RSVP_WINDOW_MS))
@@ -79,32 +98,38 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
-    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
+    const saved = await rsvpStore().upsert(
       resolved.planId,
       submitterHash,
       displayName,
       status,
       undefined,
-      caller.account.userId,
+      userId,
     );
+    const replaced = guest ? null : await retireGuestReply(request, resolved.planId);
+    const summary = replaced ? await rsvpStore().summarize(resolved.planId) : saved.summary;
+    const statusChanged = saved.statusChanged && replaced !== status;
     if (statusChanged) deferPlanRsvpNotice(resolved.planId, status);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
     // crew-night threshold carries the same receipt the join does. A plan
     // read that fails costs the beacon, never the RSVP.
     let crewCommitted: PlanCrewCommittedReceipt | undefined;
-    if (membership) {
+    if (saved.membership && replaced !== "going") {
       const state = await planStateResult(resolved.planId).catch(() => null);
       crewCommitted = state?.ok ? planCrewCommittedReceipt(state.plan) : undefined;
     }
+    // A first name is a place on the guest list, not a session on the Plan.
+    const membership = guest ? null : saved.membership;
     const response = jsonNoStore(
       {
         summary,
-        isUpdate,
+        isUpdate: saved.isUpdate || replaced !== null,
         ...(membership ?? {}),
         ...(crewCommitted ? { crewCommitted } : {}),
       },
       { status: 200 },
     );
+    if (guest) return guest.remember(response);
     return membership
       ? attachPlanMemberSession(response, request, resolved.planId, membership.memberToken)
       : response;

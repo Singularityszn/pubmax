@@ -197,12 +197,11 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           A Plan can also publish a separate public invite link. Anyone with
-          that link can see the crawl. To RSVP (Going or Maybe) or leave one of
-          a closed set of emoji reactions, you sign in and choose a handle, and
-          your reply shows under that handle. We store your handle, your RSVP
-          choice, your reaction choices, and a salted hash of your account id,
-          so one account keeps one reply per Plan on every device instead of
-          stacking duplicates. Anyone who has the link can see the guest list and reaction
+          that link can see the crawl and reply with a first name. We store the
+          name you type, your RSVP choice, and a salted hash of a random id
+          kept in a cookie, so a changed reply updates the same one. If you
+          sign in, your reply shows under your handle instead, and we store a
+          salted hash of your account id. Emoji reactions need an account. Anyone who has the link can see the guest list and reaction
           counts on that invite page. The Plan host can remove an RSVP from the
           list. Closing or deleting the Plan removes those invite RSVPs and
           reactions with it.
@@ -715,6 +714,11 @@ export default function PrivacyPage() {
             visitor identifier, analytics cookie or event outbox is stored.
             A previous No thanks stays off. Earlier persistent analytics
             identifiers and cookies are removed when the app loads.
+          </li>
+          <li>
+            If you reply to a Plan invite with a first name, a cookie keeps a
+            random id for 30 days so you can change that reply. It
+            doesn&rsquo;t hold your name.
           </li>
           <li>
             If you save an area, this browser keeps the public pub list and

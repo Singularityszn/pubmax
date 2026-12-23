@@ -25,7 +25,7 @@ it.each(["Going", "Maybe", "Can't go"])("warns before sign-in and on return when
   await act(async () => root.render(render()));
   const button = [...container.querySelectorAll("button")].find((item) => item.textContent === choice)!;
   await act(async () => button.click());
-  await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await act(async () => [...container.querySelectorAll("button")].find((item) => item.textContent === "Sign in")!.click());
   expect(container.textContent).toContain("After signing in, pick your reply again");
   await act(async () => root.unmount());
   window.history.replaceState(null, "", `/invite/${token}?rsvp=${choice === "Can't go" ? "declined" : choice.toLowerCase()}`);

@@ -746,6 +746,8 @@ describe("invite loop events", () => {
       name: "invite_rsvp_submitted",
       props: { status: "maybe", isUpdate: true },
     });
+    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "guest" })?.props).toEqual({ status: "going", isUpdate: false, replyAs: "guest" });
+    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "Jamie" })?.props ?? {}).not.toHaveProperty("replyAs");
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "not_going", isUpdate: false })).toBeNull();
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: "false" })).toBeNull();
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "going" })).toBeNull();
@@ -780,7 +782,7 @@ describe("invite loop events", () => {
     expect(ANALYTICS_EVENTS.plan_invite_link_copied).toEqual([]);
     expect(ANALYTICS_EVENTS.plan_invite_link_rotated).toEqual([]);
     expect(ANALYTICS_EVENTS.invite_page_viewed).toEqual(["hasRsvps"]);
-    expect(ANALYTICS_EVENTS.invite_rsvp_submitted).toEqual(["status", "isUpdate"]);
+    expect(ANALYTICS_EVENTS.invite_rsvp_submitted).toEqual(["status", "isUpdate", "replyAs"]);
     expect(ANALYTICS_EVENTS.invite_reaction_toggled).toEqual(["reaction", "active"]);
     expect(ANALYTICS_EVENTS.invite_map_opened).toEqual([]);
   });

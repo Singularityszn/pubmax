@@ -239,17 +239,35 @@ async function render(node: ReturnType<typeof createElement>) {
   await act(async () => root!.render(node));
 }
 
-it("opens sign-in without a reply and keeps selected replies for replay", async () => {
+it("replies with a first name when signed out, then keeps the reply for sign-in", async () => {
   auth.userId = null;
+  auth.handle = null;
+  const send = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => json({
+    summary: { counts: { going: 1, maybe: 0 }, guests: [{ id: "guest-1", displayName: "Priya", status: "going" }] }, isUpdate: false,
+  }));
+  vi.stubGlobal("fetch", send);
   await render(inviteElement());
   const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  expect(submit.textContent).toBe("Sign in to RSVP");
-  expect(submit.disabled).toBe(false);
+  expect(submit.textContent).toBe("RSVP");
+  expect(submit.disabled).toBe(true);
+  await act(async () => namedButton("Going").click());
   await act(async () => submit.click());
-  expect(doors.signIn).toHaveBeenCalledWith(`/invite/${token}`);
-  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBeNull();
-  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  expect(container!.textContent).toContain("Add your first name.");
+  expect(send).not.toHaveBeenCalled();
+
+  const field = container!.querySelector<HTMLInputElement>('input[autocomplete="given-name"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Priya");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await act(async () => submit.click());
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]![0]).toBe(`/api/invite/${token}/rsvp`);
+  expect(JSON.parse(String(send.mock.calls[0]![1]!.body))).toEqual({ status: "going", name: "Priya" });
+  expect(fetches.authedActionFetch).not.toHaveBeenCalled();
+  expect(container!.textContent).toContain("RSVP saved.");
+
+  await act(async () => namedButton("Create an account").click());
   expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
   expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
 });

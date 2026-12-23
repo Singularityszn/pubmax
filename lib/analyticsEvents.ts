@@ -271,7 +271,7 @@ export const ANALYTICS_EVENTS = {
   plan_invite_link_copied: [],
   plan_invite_link_rotated: [],
   invite_page_viewed: ["hasRsvps"],
-  invite_rsvp_submitted: ["status", "isUpdate"],
+  invite_rsvp_submitted: ["status", "isUpdate", "replyAs"],
   invite_reaction_toggled: ["reaction", "active"],
   invite_map_opened: [],
   // "Out tonight" beacon (You page toggle). No handle and no area ever ride in
@@ -953,6 +953,7 @@ function isAllowedInviteLoopProp(
   if (name === "invite_rsvp_submitted") {
     if (key === "status") return includesValue(RSVP_STATUSES, value);
     if (key === "isUpdate") return typeof value === "boolean";
+    if (key === "replyAs") return value === "guest" || value === "account";
   }
   if (name === "invite_reaction_toggled") {
     if (key === "reaction") return includesValue(REACTION_KEYS, value);
