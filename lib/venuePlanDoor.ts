@@ -1,4 +1,13 @@
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import type { UkBasePub } from "@/lib/ukBasePubs";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { CrawlMode } from "@/lib/venues";
+
+export function linkedPlanPubId(pub: UkBasePub): string | undefined {
+  const id = pub.curatedVenueId;
+  if (!id || isNationalBaseVenueId(id) || pub.unnamed || !pub.name.trim()) return;
+  return isPublicRankablePub({ id, name: pub.name, kind: pub.kind }) ? id : undefined;
+}
 
 const ADD_TO_PLAN_LABEL = "Add to plan";
 const IN_PLAN_LABEL = "In plan";

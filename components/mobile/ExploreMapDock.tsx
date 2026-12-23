@@ -1,10 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import VenueDirectionsButton from "@/components/map/inspector/VenueDirectionsButton";
-import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
+import MapPlanAction from "@/components/map/MapPlanAction";
 import { Button } from "@/components/ui/button";
 import MapVenueThumbnail from "./MapVenueThumbnail";
 
@@ -13,6 +13,7 @@ export type ExplorePin = {
   latitude: number;
   longitude: number;
   isPub?: boolean;
+  linkedId?: string;
   onPlan?: () => boolean;
   area?: string;
   id?: string;
@@ -41,17 +42,11 @@ export function ExploreFilter({
 }
 
 function PinActions({ pin }: { pin: ExplorePin }) {
-  const [failed, setFailed] = useState(false);
   const { onPlan } = pin;
   return (
     <div className="explorePinActions">
       <VenueDirectionsButton venue={pin} compact />
-      {onPlan ? (
-        <Button type="button" variant="secondary" shape="pill" onClick={() => setFailed(!onPlan())}>
-          Plan a night
-        </Button>
-      ) : null}
-      {failed ? <span role="alert">{VENUE_ACCEPTANCE_STORAGE_ERROR}</span> : null}
+      {onPlan ? <MapPlanAction pin linkedId={pin.linkedId} onPlan={onPlan} /> : null}
     </div>
   );
 }
@@ -125,7 +120,7 @@ export default function ExploreMapDock({
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
                 <X size={20} aria-hidden="true" />
               </button>
-              <PinActions pin={pin} key={pin.id ?? pin.name} />
+              <PinActions pin={pin} key={pin.id ?? pin.linkedId ?? pin.name} />
             </div>
           ) : null}
           <div className="exploreMapEdgeActions">

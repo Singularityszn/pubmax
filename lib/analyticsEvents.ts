@@ -1,14 +1,6 @@
-// The self-owned analytics event set (Wave D · D0). One registry, shared by the
-// client beacon (lib/analytics.ts) and the ingest route (app/api/events), so
-// both agree on which events exist and which props each may carry.
-//
-// Privacy-first by construction: no account identifiers and no free text.
-// PostHog receives only this sanitized contract, with a stable pseudonymous id
-// available solely after analytics consent. Every event is a fixed name and
-// its props are a small allow-list of low-cardinality primitives — anything
-// else is dropped before it can leave the device or land in the log. This keeps
-// the "measurement spine" the other waves draw their success signals from
-// honest and PII-free even as new events are added.
+// The client beacon and the ingest route share this registry. Only fixed event
+// names and allow-listed properties reach analytics. Never include an account
+// identifier, a plan ID or free text in a new event.
 
 import { CONTRIBUTION_GATE_STATUSES } from "@/lib/contributionGateStatus";
 import { OFFER_ACTIONS, OFFER_TYPES } from "@/lib/offerSignals";
@@ -53,6 +45,8 @@ export const ANALYTICS_EVENTS = {
   pub_menu_clicked: [],
   pub_directions_clicked: [],
   pub_plan_clicked: [],
+  map_pin_plan_shown: [],
+  map_pin_plan_selected: [],
   plan_sign_in_shown: [],
   plan_pub_loaded: [],
   plan_pub_added: [],
