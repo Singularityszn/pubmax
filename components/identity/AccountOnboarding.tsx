@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -18,6 +17,7 @@ import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useAuth, type SignOutScope } from "@/components/auth/AuthProvider";
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { AUTH_ACCOUNT_BANNED_TERMS_PATH } from "@/lib/authAccountBan";
 import {
@@ -176,7 +176,7 @@ export function AccountOnboardingForm({
             >
               {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
             </button>
-            <Link prefetch={false} href="/map" className="accountOnboardingExplore">Explore</Link>
+            <MapDoorLink className="accountOnboardingExplore">Explore</MapDoorLink>
             {accountActions}
           </div>
         </form>

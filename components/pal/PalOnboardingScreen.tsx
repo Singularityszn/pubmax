@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, LockKeyhole, ShieldCheck, Shuffle } from "lucide-react";
 import SignInButton from "@/components/auth/SignInButton";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Chip } from "@/components/ui/chip";
@@ -169,7 +170,7 @@ function PalAccountGate({ configured, title, body }: { configured: boolean; titl
   return (
     <div className="palAccountGate">
       <LockKeyhole />
-      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <Link prefetch={false} href="/map">Explore the map</Link>}</div>
+      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <MapDoorLink>Explore the map</MapDoorLink>}</div>
     </div>
   );
 }

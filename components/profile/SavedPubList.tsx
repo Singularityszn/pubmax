@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import EmptyState from "@/components/ui/empty-state";
 import { normalizeHandle } from "@/lib/profiles";
 import { formatSavedVenueCount } from "@/lib/savedListPresentation";
@@ -78,7 +79,7 @@ export default function SavedPubList({
           <EmptyState
             title="No saved venues yet."
             mascot="heart"
-            action={<Link href="/map">Open the map</Link>}
+            action={<MapDoorLink>Open the map</MapDoorLink>}
           >
             Save a venue from the map to start a list. Favourites, want-to-try,
             whatever you call it.

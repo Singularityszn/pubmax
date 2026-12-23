@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { curatedCrawlMapHref, formatCrawlStyleLabel, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
 
@@ -25,7 +26,7 @@ export default function SocialBeliHub({
             <h2 id="social-london-pints">London pints</h2>
             <p>Listed prices from London pubs</p>
           </div>
-          <Link href="/map" prefetch={false}>Open map <ArrowRight size={15} aria-hidden="true" /></Link>
+          <MapDoorLink>Open map <ArrowRight size={15} aria-hidden="true" /></MapDoorLink>
         </div>
         {pints.length ? (
           <div className="socialBeliStream">
