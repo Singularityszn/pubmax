@@ -143,6 +143,28 @@ export function planLinkRequest({ ask, city, otherCity, savedRoute, alternative 
   return open || (otherCity && (savedRoute || alternative?.otherRequestId === request)) ? request : null;
 }
 
+type SavedPlan = {
+  intent: { conciergeQuery: string; explicitNightContext?: object };
+  handoff: { heldVenueId?: string | null } | null;
+  recoveredDraft: { stops: readonly unknown[] } | null;
+  route: { route: object | null };
+  requestIntake: { settledSteps: readonly unknown[] } | null;
+};
+
+/**
+ * The planner saves the form it opened on, so a reload or a sign-in brings the reader back to their own request.
+ * "open" is that plan, with their changes. "fresh" is a form saved before the words reached it, which holds nothing.
+ * Null is a different plan, and the reader has to choose.
+ */
+export function savedPlanOpensRequest(ask: string | null, saved: SavedPlan | null): "open" | "fresh" | null {
+  if (!ask || !saved || saved.handoff?.heldVenueId) return null;
+  const words = saved.intent.conciergeQuery.trim();
+  if (words) return words === ask ? "open" : null;
+  const empty = !saved.route.route && !saved.recoveredDraft?.stops.length && !saved.requestIntake?.settledSteps.length
+    && !Object.keys(saved.intent.explicitNightContext ?? {}).length;
+  return empty ? "fresh" : null;
+}
+
 /**
  * What a `/plan` link does to the plan this browser holds: "ask" before it
  * replaces a saved route, or "open" the route it already made. Null when no

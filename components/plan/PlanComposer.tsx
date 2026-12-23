@@ -94,7 +94,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, startPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink } from "@/components/plan/planLinkRequest";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
@@ -4292,7 +4292,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
   const recoveredIntake = useMemo(() => selectRecoveredComposerIntake(conflict ? null : recovery), [conflict, recovery]);
   const handoffAsk = hydrated && accountGeneration === 0 ? describeAskFromLocation().handoffAsk : null;
   const ownedAsk = readTabOwnedAskPlanDraft(hydrated ? safeSessionStorage() : null, identityResolved ? user?.id ?? null : undefined);
-  const palRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
+  const palDraft = Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
   const savedStops = recovery?.recoveredDraft?.stops.length ? recovery.recoveredDraft.stops : recovery?.route.route?.stops ?? [];
   const savedRoute = hasSavedRoute(savedStops, recovery?.handoff?.heldVenueId ?? null);
   const planOwner = identityResolved ? user?.id ?? null : unverified?.owner;
@@ -4300,7 +4300,9 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
     ? readOnboardingAlternative(safeSessionStorage(), planOwner) : null;
   const requestId = hydrated && accountGeneration === 0 ? planLinkRequest({ ask: describeAskFromLocation().ask, city: destinationCity, otherCity: conflict, savedRoute, alternative }) : null;
   const linkAsk = handoffAsk ?? requestId;
-  const link = palRequest ? null : planLinkOverSavedRoute({ ask: linkAsk, sends: handoffAsk !== null, savedAsk: recovery?.intent.conciergeQuery ?? "", savedRoute, otherCity: conflict });
+  const ownRequest = !onboarding || palDraft || conflict || alternative ? null : savedPlanOpensRequest(requestId, recovery);
+  const palRequest = palDraft || (onboarding && !ownRequest);
+  const link = ownRequest === "open" ? "open" : palRequest ? null : planLinkOverSavedRoute({ ask: linkAsk, sends: handoffAsk !== null, savedAsk: recovery?.intent.conciergeQuery ?? "", savedRoute, otherCity: conflict });
   const waitingWords = hydrated && accountGeneration === 0 ? planLinkWords(ownedAsk.raw, destinationCity) : null;
   const incomingRequest = palRequest || link === "ask";
   // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
