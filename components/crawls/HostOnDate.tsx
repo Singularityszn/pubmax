@@ -60,7 +60,7 @@ export default function HostOnDate({
   const [time, setTime] = useState(HOST_ON_DATE_DEFAULT_TIME);
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
-  const request = useRef({ key: "", body: "" });
+  const keys = useRef(new Map<string, string>());
   const plannable = planStopsFromStory(stops);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,14 +78,15 @@ export default function HostOnDate({
     }
     const sent = JSON.stringify(body);
     // The same night keeps its key, so an answer that never arrived cannot make two plans.
-    if (request.current.body !== sent) request.current = { key: crewIdempotencyKey("host-date"), body: sent };
+    const key = keys.current.get(sent) ?? crewIdempotencyKey("host-date");
+    keys.current.set(sent, key);
     setProblem("");
     setWorking(true);
     try {
       const response = await authedActionFetch("/api/plans", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "application/json", "idempotency-key": request.current.key },
+        headers: { "content-type": "application/json", "idempotency-key": key },
         body: sent,
       }, { requiresIdentity: true });
       const created = (await response.json().catch(() => null)) as
