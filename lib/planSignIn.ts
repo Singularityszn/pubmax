@@ -5,10 +5,10 @@ import {
 import { cyrb53 } from "@/lib/cyrb53";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
-import { emptyDraft } from "@/lib/planOwnerHold";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { emptyDraft, ownerIsAway } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
-import { safeStorageGet } from "@/lib/safeStorage";
+import { safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -37,6 +37,8 @@ type GuestPlan = {
 };
 
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
+/** Session storage: `/plan` says once that a guest's Plan was cleared. The clearing sweep keeps this, and it holds nothing from the Plan. */
+export const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
 export const PLAN_LINK_SIGN_IN_KEY = "pubmax:plan-link-sign-in:v1";
 export const PLAN_ACTION_RETURN_KEY = "pubmax:plan-action-return:v1";
 export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
@@ -399,12 +401,58 @@ function leavePlanToItsGuest(local: DraftStorage | null, session: DraftStorage |
   return () => notePlanOf(session, undefined);
 }
 
+/** The tab's own draft has a stop, other than the pub that it was opened with. */
+function tabHasRoute(session: DraftStorage | null): boolean {
+  return [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY].some((key) => {
+    try {
+      const saved = JSON.parse(session?.getItem(key) ?? "null");
+      const { stops, acceptedAnchor } = saved.draft ?? saved;
+      return stops.some((stop: { venueId?: string; venueName?: string }) => (stop.venueId || stop.venueName) && stop.venueId !== acceptedAnchor?.venueId);
+    } catch { return false; }
+  });
+}
+
+/**
+ * A person signs in here, and that clears a Plan on the device that nobody keeps: another guest's, or their own from
+ * a tab that they closed. A request, a kept pub or an imported list that waits in this tab is not that Plan.
+ */
+function losesDevicePlan(local: DraftStorage | null, session: DraftStorage | null, userId: string): boolean {
+  try {
+    const owner = local?.getItem("pubmax_account_owner") ?? null;
+    // Without a guest here, what is on the device is the owner's own.
+    if (!local || (owner !== null && !ownerIsAway(local, owner))) return false;
+    const device = copy(local, PLAN_LOCAL_KEYS);
+    const answers = JSON.parse(device[PLAN_INTAKE_STORAGE_KEY] ?? "null")?.draft?.settledSteps?.length;
+    const onDevice = Boolean(answers || device[PLAN_ROUTE_DRAFT_KEY] || device[PLAN_ROUTE_DRAFT_V2_KEY]);
+    // After another owner, an account that arrives keeps nothing of a guest.
+    if (owner !== null && owner !== userId) return onDevice || tabHasRoute(session);
+    return onDevice && !tabHasRoute(session) && !hasKeys(readMarker(session)?.plan) && !hasKeys(guestPlanFromLink(local, session, userId)?.local);
+  } catch { return false; }
+}
+
+/**
+ * Every sign-in door goes through here before it installs the session. It keeps the guest's Plan for the account,
+ * and leaves a notice for `/plan` when the device's Plan goes instead. Returns the way back.
+ */
+export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
+  const takeBackPlan = holdPlanForTabSignIn(local, session, accessToken, address);
+  const userId = tokenUserId(accessToken);
+  try {
+    if (!session || !userId || !losesDevicePlan(local, session, userId) || session.getItem(GUEST_PLAN_CLEARED_KEY) !== null) return takeBackPlan;
+    session.setItem(GUEST_PLAN_CLEARED_KEY, "1");
+  } catch { return takeBackPlan; }
+  return () => {
+    safeStorageRemove(session, GUEST_PLAN_CLEARED_KEY);
+    takeBackPlan();
+  };
+}
+
 /**
  * Every tab hears of an account at the same moment, and one without a Plan would clear the
  * device's half that this tab keeps. So a guest who signs in here leaves it under an attempt
  * that is already complete, before any tab can hear of them. Returns the way back.
  */
-export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
+function holdPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
   const userId = tokenUserId(accessToken);
   const held = readLinkPlan(local);
   // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
@@ -437,16 +485,6 @@ export function guestPlanFromLink(local: DraftStorage | null, session: DraftStor
   if (!held || !linkSignedIn(local, session, linkOfPlan(held), userId)) return null;
   const opened = tabOpenedLink(session, linkOf(local, userId));
   return { owner: null, local: held.plan, session: opened && isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) ? held.tab : {}, older: null, opened };
-}
-
-/** The device holds a route or answers that nobody who signs in here keeps, and this tab has no Plan of its own either. */
-export function leavesDevicePlan(local: DraftStorage | null, session: DraftStorage | null, userId: string): boolean {
-  try {
-    const device = copy(local, PLAN_LOCAL_KEYS);
-    const answers = JSON.parse(device[PLAN_INTAKE_STORAGE_KEY] ?? "null")?.draft?.settledSteps?.length;
-    if (!answers && !device[PLAN_ROUTE_DRAFT_KEY] && !device[PLAN_ROUTE_DRAFT_V2_KEY]) return false;
-    return isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) && !hasKeys(readMarker(session)?.plan) && !hasKeys(guestPlanFromLink(local, session, userId)?.local);
-  } catch { return false; }
 }
 
 /** An account came from another tab, and this tab cannot tell yet whether it came through that link. */
