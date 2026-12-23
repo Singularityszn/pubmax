@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { trackEvent } from "@/lib/analytics";
+import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { warmVenueDetail } from "@/lib/warmVenueDetail";
+
+type Props = {
+  linkedId?: string;
+  onPlan?: () => boolean;
+  pin?: boolean;
+};
+
+export default function MapPlanAction({ linkedId, onPlan, pin }: Props) {
+  const [confirmedId, setConfirmedId] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const seen = useRef(false);
+
+  const enabled = Boolean(onPlan);
+  // The UK map and the city listing can disagree about public access and venue kind.
+  useEffect(() => {
+    if (!linkedId || !enabled) return;
+    let active = true;
+    void warmVenueDetail(linkedId).then((detail) => {
+      if (active && detail.status === "found" && detail.venue.id === linkedId && isPublicRankablePub(detail.venue)) {
+        setConfirmedId(linkedId);
+      }
+    });
+    return () => { active = false; };
+  }, [linkedId, enabled]);
+
+  const ready = !linkedId || confirmedId === linkedId;
+  useEffect(() => {
+    if (!enabled || !pin || !ready || seen.current) return;
+    seen.current = true;
+    trackEvent("map_pin_plan_shown");
+  }, [enabled, pin, ready]);
+
+  if (!ready || !onPlan) return null;
+  const start = () => {
+    const accepted = onPlan();
+    if (pin && accepted) trackEvent("map_pin_plan_selected");
+    setFailed(!accepted);
+  };
+  return (
+    <>
+      <Button type="button" variant="secondary" shape={pin ? "pill" : undefined} onClick={start}>
+        Plan a night
+      </Button>
+      {failed ? <span role="alert">{VENUE_ACCEPTANCE_STORAGE_ERROR}</span> : null}
+    </>
+  );
+}

@@ -300,3 +300,29 @@ describe("desktop reads the same one door", () => {
     expect(accept).not.toHaveBeenCalled();
   });
 });
+
+describe("a UK map pub with a city listing", () => {
+  it("uses the agreed listing and never offers the last pub while a new one loads", async () => {
+    const { default: MapPlanAction } = await import("@/components/map/MapPlanAction");
+    const detail = await import("@/lib/warmVenueDetail");
+    const next = Promise.withResolvers<Awaited<ReturnType<typeof detail.warmVenueDetail>>>();
+    const id = "venue-mcr-1i5dod4";
+    vi.spyOn(detail, "warmVenueDetail")
+      .mockResolvedValueOnce({ status: "found", venue: venue({ id }) })
+      .mockReturnValueOnce(next.promise);
+    const onPlan = vi.fn(() => true);
+    const draw = (linkedId: string) => act(async () => {
+      root.render(createElement(MapPlanAction, { linkedId, onPlan }));
+    });
+    await draw(id);
+    expect(host.textContent).toContain("Plan a night");
+    act(() => host.querySelector("button")!.click());
+    expect(onPlan).toHaveBeenCalledOnce();
+    await draw(OTHER_ID);
+    expect(host.querySelector("button")).toBeNull();
+    await act(async () => {
+      next.resolve({ status: "found", venue: venue({ id: OTHER_ID, kind: "bar" }) });
+    });
+    expect(host.querySelector("button")).toBeNull();
+  });
+});

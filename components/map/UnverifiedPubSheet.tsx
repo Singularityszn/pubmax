@@ -52,6 +52,7 @@ import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { priceStandingFor, type ListedPriceInput } from "@/lib/priceTier";
+import MapPlanAction from "./MapPlanAction";
 import VenueOsmDetails from "./VenueOsmDetails";
 import VenuePlacesDetails from "./VenuePlacesDetails";
 import {
@@ -75,6 +76,7 @@ const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
   priceRequested?: boolean;
+  onPlan?: () => boolean;
   communityPrices: CommunityPricesState;
   /** This pub's Pint Drops, read once by `usePintDrops`. */
   dropPrice?: Partial<PintTrustSignalFields> | null;
@@ -397,6 +399,7 @@ function supportsInvitation(pub: UkBasePub): boolean {
 export default function UnverifiedPubSheet({
   pub,
   priceRequested = false,
+  onPlan,
   communityPrices,
   dropPrice = null,
   dropReadStatus = "ready",
@@ -481,6 +484,7 @@ export default function UnverifiedPubSheet({
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>
+        <MapPlanAction key={pub.id} linkedId={pub.curatedVenueId} onPlan={onPlan} />
         {canInvite ? (
           <Button type="button" variant="secondary" aria-expanded={inviteOpen}
             onClick={() => {

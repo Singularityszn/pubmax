@@ -395,6 +395,8 @@ vocabularies. The column here is the question the event exists to answer.
 | `pub_save_confirmed` | The account confirmed the pub is on the chosen list. Includes an existing bookmark and a private save resumed after sign-in. |
 | `pub_save_failed` | The browser could not keep the choice or confirm the account save. A retry can still succeed. |
 | `venue_sheet_opened` | A pub sheet opened on the Map, and on which pub layer. Step 3 of the release funnel. |
+| `map_pin_plan_shown` | A selected pin offered Plan a night on the phone map. Opening the full pub sheet is optional. |
+| `map_pin_plan_selected` | The visitor chose Plan a night on that card and the map saved the selection. This does not confirm that Plan opened. |
 | `pub_viewed` | The same pub sheet read under the product-journey name, with its layer. Never summed with `venue_sheet_opened`. |
 | `map_search_no_results` | A search found nothing. |
 | `map_search_jump` | A search result moved the camera. |
