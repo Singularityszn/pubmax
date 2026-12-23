@@ -34,14 +34,14 @@ function phoneMap() {
   };
   let moving = false;
   const map = {
-    style: {},
+    style: { _loaded: true } as { _loaded: boolean } | null,
     _overridePixelRatio: 2,
     _resizeInternal: vi.fn(),
     redraw: vi.fn(),
     getCanvasContainer: () => stage,
     getPixelRatio: () => map._overridePixelRatio,
     isMoving: () => moving,
-    getLayer: (id: string) => id in paint,
+    getLayer: (id: string) => Boolean(map.style?._loaded) && id in paint,
     getPaintProperty: (id: string) => paint[id],
     setPaintProperty: (id: string, name: string, value: unknown) => {
       if (name === "line-opacity") paint[id] = value;
@@ -51,7 +51,7 @@ function phoneMap() {
   };
   lightenSlowMotion(map as unknown as maplibregl.Map);
   const look = () => ({ ratio: map.getPixelRatio(), ...paint });
-  const drag = (count: number, frameMs: number) => {
+  const drag = (count: number, frameMs: number, lift = () => {}) => {
     stage.dispatchEvent(new Event("pointerdown"));
     moving = true;
     for (let i = 0; i < count; i++) {
@@ -60,13 +60,26 @@ function phoneMap() {
       nextFrame(frameMs);
     }
     const seen = look();
+    lift();
     moving = false;
     say("moveend");
     vi.advanceTimersByTime(1_000);
     nextFrame(16);
     return seen;
   };
-  return { look, drag };
+  // MapLibre drops the style with the context, then rebuilds it from a copy that has the same paint.
+  const loseContext = () => { map.style = null; };
+  const restoreContext = () => {
+    map.style = { _loaded: false };
+    say("webglcontextrestored");
+    vi.advanceTimersByTime(1_000);
+    nextFrame(16);
+    map.style = { _loaded: true };
+    say("style.load");
+    vi.advanceTimersByTime(1_000);
+    nextFrame(16);
+  };
+  return { look, drag, loseContext, restoreContext };
 }
 
 it("draws a slow phone's moving map lighter, keeps every pub and main road, and gives the full map back at rest", () => {
@@ -87,4 +100,13 @@ it("leaves a phone alone when its frames are quick, or slow only once", () => {
   expect(drag(90, 16)).toEqual(full);
   drag(1, 900);
   expect(drag(90, 16)).toEqual(full);
+});
+
+it("gives the full map back when the finger lifts while the graphics context is lost", () => {
+  const { look, drag, loseContext, restoreContext } = phoneMap();
+  const full = look();
+
+  drag(12, 200, loseContext);
+  restoreContext();
+  expect(look()).toEqual(full);
 });

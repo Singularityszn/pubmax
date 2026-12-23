@@ -35,6 +35,7 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
   // The pixel ratio to give back, while the frames are light.
   let full: number | null = null;
   let reading = 0;
+  let returning = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   // `setPixelRatio` stops the gesture under the reader's finger. This resizes
@@ -58,7 +59,8 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
     if (full > 1) drawAt(1);
   };
   const restore = () => {
-    if (full === null || map.isMoving()) return;
+    // A lost graphics context takes the style with it. The rebuilt one calls `rest` again.
+    if (full === null || map.isMoving() || !map.style?._loaded) return;
     const ratio = full;
     full = null;
     frames = [];
@@ -113,12 +115,21 @@ export function lightenSlowMotion(map: maplibregl.Map): void {
   map.on("move", () => {
     if (slow && full === null && map.isMoving()) lighten();
   });
-  map.on("moveend", () => {
+  const stopResting = () => {
     clearTimeout(timer);
-    if (full !== null) timer = setTimeout(() => requestAnimationFrame(restore), REST_MS);
-  });
+    cancelAnimationFrame(returning);
+  };
+  const rest = () => {
+    stopResting();
+    if (full === null) return;
+    timer = setTimeout(() => {
+      returning = requestAnimationFrame(restore);
+    }, REST_MS);
+  };
+  map.on("moveend", rest);
+  map.on("style.load", rest);
   map.once("remove", () => {
-    clearTimeout(timer);
+    stopResting();
     cancelAnimationFrame(reading);
   });
 }
