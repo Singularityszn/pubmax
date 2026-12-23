@@ -127,7 +127,7 @@ describe("launch routes (group b) carry one primary action", () => {
     expect(rendered).toMatch(
       /data-primary-action=""><a[^>]*href="\/login\?mode=signin&amp;from=%2Fsocial"[^>]*>Sign in<\/a>/,
     );
-    expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/map"[^>]*>Explore<\/a>/);
+    expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/map\?log=1"[^>]*>Log a price<\/a>/);
   });
 
   it("/places carries one primary action", () => {

@@ -23,7 +23,7 @@ export default function SocialSignInGate({ signInHref, inbox = false }: { signIn
         answer={inbox ? undefined : <SocialDoorPreview />}
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
         primaryShape="pill"
-        secondary={<MapDoorLink>Explore</MapDoorLink>}
+        secondary={inbox ? <MapDoorLink>Explore</MapDoorLink> : <MapDoorLink door="/map?log=1">Log a price</MapDoorLink>}
       />
       {inbox ? null : <SocialDoorPoints />}
     </main>
