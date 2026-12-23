@@ -34,6 +34,9 @@ page is asked of robots.txt live and must stay on the row's own host. For every 
 states, it writes the figure the source states and stamps the row's
 `scraped_at_values` with the run's instant, whether or not the figure moved. It
 never removes a row, so the layered artifact below keeps every row it holds.
+It does not edit `pint_prices_app_dataset.csv`. It records the read days and the
+moved prices in `pint_price_rereads.json`, and runs `scripts/build_app_dataset.py`,
+which builds the CSV from the extracts and that file.
 Each row and CSV record is read against the listing page in its own `pub_url`
 (or `constructed_pub_url`), never by its display name or the bundle's
 `app_price_id`. The venue canonicalizer rewrites a merged row's name and address
