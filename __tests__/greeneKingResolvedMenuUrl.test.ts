@@ -50,7 +50,16 @@ function makeFixture({ cached = false, ownerLat = 51.5 } = {}) {
     join(process.cwd(), "scripts/lib/venueMatch.mjs"),
     join(root, "scripts/lib/venueMatch.mjs"),
   );
-  for (const path of ["scripts/lib/menuPageOwners.mjs", "scripts/lib/geo.mjs", "lib/greatCircle.mjs"]) {
+  for (const path of [
+    "scripts/lib/menuPageOwners.mjs",
+    "scripts/lib/geo.mjs",
+    "scripts/lib/venueCanonicalization.mjs",
+    "scripts/lib/verifiedVenueLocations.mjs",
+    "lib/greatCircle.mjs",
+    "lib/reviewedSeparatePubs.json",
+    "lib/reviewedSeparatePubs.mjs",
+    "lib/venueOperatorSuffix.mjs",
+  ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(join(process.cwd(), path), join(root, path));
   }
