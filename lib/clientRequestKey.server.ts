@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 
@@ -15,7 +15,16 @@ export function signedUuid(material: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
-export function clientRequestRowId(kind: "pint-drop" | "round" | "wanted", actor: string, key: unknown): string | null {
+type ClientRequestKind = "pint-drop" | "round" | "wanted" | "night-memory" | "night-moment";
+
+export function clientRequestRowId(kind: ClientRequestKind, actor: string, key: unknown): string | null {
   if (!validClientRequestKey(key)) return null;
   return signedUuid(`client-request:${kind}:${actor.toLowerCase()}:${key}`);
+}
+
+/** The same key with the same words names the same row. Changed words, or no key, name a new one. */
+export function savedOnceRowId(kind: ClientRequestKind, actor: string, key: unknown, sent: unknown): string {
+  if (!validClientRequestKey(key)) return randomUUID();
+  const digest = createHash("sha256").update(JSON.stringify(sent)).digest("hex");
+  return clientRequestRowId(kind, actor, `${key}:${digest}`) ?? randomUUID();
 }

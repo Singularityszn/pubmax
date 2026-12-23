@@ -170,6 +170,7 @@ export default function MomentCapture(): React.JSX.Element {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedMemoryId, setSavedMemoryId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [readingPhotos, setReadingPhotos] = useState(false);
   const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
   const [editorSession, setEditorSession] = useState<EditorSession | null>(null);
   const editorSessionRef = useRef<EditorSession | null>(null);
@@ -237,9 +238,10 @@ export default function MomentCapture(): React.JSX.Element {
   }, []);
 
   const canSave = useMemo(
-    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && saveState !== "saving",
-    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, saveState],
+    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !readingPhotos && saveState !== "saving",
+    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, readingPhotos, saveState],
   );
+  const heldStill = saveState === "saving" || undefined;
 
   // A patch may be a function of the CURRENT draft. Two removals in one tick
   // each read `draft.media` off their own closure and the second overwrote
@@ -352,11 +354,14 @@ export default function MomentCapture(): React.JSX.Element {
   async function addFiles(files: File[]) {
     if (!files.length) return;
     const admitted: File[] = [];
+    setReadingPhotos(true);
     for (const file of files) {
-      const ready = await admitFile(file);
-      if (!ready) return;
-      admitted.push(ready);
+      const ready = await admitFile(file).catch(() => null);
+      if (ready) admitted.push(ready);
+      else break;
     }
+    setReadingPhotos(false);
+    if (admitted.length < files.length) return;
     const incoming = admitted.map(makeMedia);
     const selection = selectMomentMedia(draft.media, incoming);
     if (selection.error) {
@@ -481,7 +486,7 @@ export default function MomentCapture(): React.JSX.Element {
       const memoryResponse = await authedActionFetch("/api/night-memories", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: draft.memoryTitle.trim() || "Tonight's Memory" }),
+        body: JSON.stringify({ title: draft.memoryTitle.trim() || "Tonight's Memory", clientRequestId: draft.id }),
       }, { requiresIdentity: true }).catch(() => null);
       const memoryBody = memoryResponse
         ? await memoryResponse.json().catch(() => ({})) as { memory?: { id: string }; error?: string }
@@ -515,6 +520,7 @@ export default function MomentCapture(): React.JSX.Element {
         caption: draft.caption,
         venueId: draft.venueId || null,
         occurredAt: draft.occurredAt,
+        clientRequestId: draft.id,
       });
       if (item && body instanceof FormData) {
         body.set("photo", item.blob, item.name);
@@ -524,6 +530,7 @@ export default function MomentCapture(): React.JSX.Element {
         // Author-confirmed alt text travels with the photo. Empty is allowed for a
         // private save; it only blocks publication later, never this save.
         body.set("altText", item.alt ?? "");
+        body.set("clientRequestId", item.id);
       }
       const response = await authedActionFetch(
         `/api/night-memories/${encodeURIComponent(memoryId)}/moments`,
@@ -629,7 +636,7 @@ export default function MomentCapture(): React.JSX.Element {
           onSubmit={saveMoment}
           aria-label="Private Moment composer"
         >
-          <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`}>
+          <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`} inert={heldStill}>
             {draft.media.map((item) => (
               <figure className="momentMedia" key={item.id}>
                 {item.objectUrl ? (
@@ -692,7 +699,7 @@ export default function MomentCapture(): React.JSX.Element {
           </div>
 
           {draft.media.length ? (
-            <fieldset className="momentAltText">
+            <fieldset className="momentAltText" inert={heldStill}>
               <legend>Describe each photo</legend>
               <p className="momentAltText__hint">
                 Describe the photo for someone who cannot see it. Write one clear line
@@ -717,7 +724,7 @@ export default function MomentCapture(): React.JSX.Element {
             </fieldset>
           ) : null}
 
-          <div className="momentFields">
+          <div className="momentFields" inert={heldStill}>
             <label>
               <span>What happened?</span>
               <textarea

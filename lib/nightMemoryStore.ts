@@ -20,7 +20,8 @@ import {
   type StoryContributor,
   type StoryContributorRole,
 } from "@/lib/nightMemory";
-import { selectStore } from "@/lib/storeBackend";
+import { savedOnceRowId } from "@/lib/clientRequestKey.server";
+import { isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { profileStore } from "@/lib/profileStore";
 import type { PendingPlanRecap } from "@/lib/planRecap";
@@ -147,7 +148,7 @@ export async function createNightMemory(
   if (!title || planCompletionId) return null;
   const timestamp = now();
   const memory: NightMemory = {
-    id: randomUUID(),
+    id: savedOnceRowId("night-memory", ownerId, input.clientRequestId, title),
     ownerId,
     title,
     planCompletionId,
@@ -156,8 +157,8 @@ export async function createNightMemory(
     updatedAt: timestamp,
   };
   if (!isSupabaseConfigured()) {
-    memories.set(memory.id, memory);
-    return memory;
+    if (!memories.has(memory.id)) memories.set(memory.id, memory);
+    return memories.get(memory.id) ?? null;
   }
   const { data, error } = await requireSupabaseAdmin()
     .from("night_memories")
@@ -172,6 +173,7 @@ export async function createNightMemory(
     })
     .select("*")
     .single();
+  if (isUniqueViolation(error)) return getMemory(memory.id);
   return error || !data ? null : memoryFromRow(data as Record<string, unknown>);
 }
 
@@ -295,7 +297,7 @@ export async function addNightMoment(
   ownerId: string,
   memoryId: string,
   raw: unknown,
-  options: { allowContributor?: boolean; mediaObjectKey?: string | null } = {},
+  options: { allowContributor?: boolean; mediaObjectKey?: string | null; photoDigest?: string | null } = {},
 ): Promise<NightMoment | null> {
   const memory = await getMemory(memoryId);
   const draft = cleanNightMomentDraft(raw, options.mediaObjectKey ?? null);
@@ -307,8 +309,9 @@ export async function addNightMoment(
   // NOT flow through this path pre-confirmed — route the suggestion to the UI and
   // let the author save it (setMomentAltText), never auto-stamp a machine guess.
   const altTextConfirmedAt = draft.altText ? createdAt : null;
+  const { clientRequestId } = raw as { clientRequestId?: unknown };
   const moment: NightMoment = {
-    id: randomUUID(),
+    id: savedOnceRowId("night-moment", ownerId, clientRequestId, { ...draft, memoryId, mediaObjectKey: options.photoDigest }),
     memoryId,
     ownerId,
     ...draft,
@@ -316,11 +319,11 @@ export async function addNightMoment(
     createdAt,
   };
   if (!isSupabaseConfigured()) {
-    moments.set(moment.id, moment);
-    return moment;
+    if (!moments.has(moment.id)) moments.set(moment.id, moment);
+    return moments.get(moment.id) ?? null;
   }
-  const { data, error } = await requireSupabaseAdmin()
-    .from("night_moments")
+  const table = () => requireSupabaseAdmin().from("night_moments");
+  const written = await table()
     .insert({
       id: moment.id,
       memory_id: memoryId,
@@ -343,6 +346,8 @@ export async function addNightMoment(
     })
     .select("*")
     .single();
+  const { data, error } = !isUniqueViolation(written.error) ? written
+    : await table().select("*").eq("id", moment.id).eq("owner_id", ownerId).maybeSingle();
   return error || !data ? null : momentFromRow(data as Record<string, unknown>);
 }
 
@@ -411,19 +416,17 @@ async function removeMomentFromMemory(
   ownerId: string,
   momentId: string,
 ): Promise<NightRemovalResult> {
-  {
-    const moment = moments.get(momentId);
-    if (!moment || moment.ownerId !== ownerId) return refusal("not_found");
-    const published = [...stories.values()].some(
-      (story) => story.status === "published" && story.publishedMomentIds.includes(momentId),
-    );
-    if (published) return refusal("published");
-    moments.delete(momentId);
-    for (const [storyId, rows] of consents) {
-      consents.set(storyId, rows.filter((row) => row.momentId !== momentId));
-    }
-    return { ok: true, mediaObjectKeys: moment.mediaObjectKey ? [moment.mediaObjectKey] : [] };
+  const moment = moments.get(momentId);
+  if (!moment || moment.ownerId !== ownerId) return refusal("not_found");
+  const published = [...stories.values()].some(
+    (story) => story.status === "published" && story.publishedMomentIds.includes(momentId),
+  );
+  if (published) return refusal("published");
+  moments.delete(momentId);
+  for (const [storyId, rows] of consents) {
+    consents.set(storyId, rows.filter((row) => row.momentId !== momentId));
   }
+  return { ok: true, mediaObjectKeys: moment.mediaObjectKey ? [moment.mediaObjectKey] : [] };
 }
 
 async function removeMomentFromDatabase(

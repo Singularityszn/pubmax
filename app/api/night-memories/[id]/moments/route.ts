@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { authUnavailableError, publicApiError } from "@/lib/apiError";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -58,6 +60,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   const contentType = request.headers.get("content-type") ?? "";
   let body: unknown;
   let uploadedKey: string | null = null;
+  let photoDigest: string | null = null;
   if (contentType.includes("multipart/form-data")) {
     let form: FormData;
     try {
@@ -74,6 +77,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       return publicApiError("Choose a photo for this Moment.", "INVALID_REQUEST", 400);
     }
     try {
+      photoDigest = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");
       uploadedKey = await uploadNightMomentPhoto(ownerId, id, photo);
     } catch (error) {
       // Only a refusal about the file itself is the caller's to hear. Every
@@ -98,6 +102,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       // save time (a photo can be kept privately without one); it only becomes
       // REQUIRED at publication (the publish gate), never for a private save.
       altText: form.get("altText"),
+      clientRequestId: form.get("clientRequestId"),
     };
   } else {
     try {
@@ -109,12 +114,16 @@ export async function POST(request: Request, context: Context): Promise<Response
   let writeFailed = false;
   const moment = await addNightMoment(ownerId, id, body, {
     mediaObjectKey: uploadedKey,
+    photoDigest,
   }).catch(async () => {
     writeFailed = true;
     if (uploadedKey) await removeNightMomentPhoto(uploadedKey, ownerId);
     return null;
   });
-  if (!moment && uploadedKey) await removeNightMomentPhoto(uploadedKey, ownerId);
+  // A resent photo answers with the Moment it already made, so this copy goes.
+  if (!writeFailed && uploadedKey && moment?.mediaObjectKey !== uploadedKey) {
+    await removeNightMomentPhoto(uploadedKey, ownerId);
+  }
   return moment
     ? jsonNoStore({
         moment: {
