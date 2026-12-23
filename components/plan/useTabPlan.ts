@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } f
 
 import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
-import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanWasCleared, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, forgetGuestPlanWasCleared, guestPlanWasCleared, noteOpenPlan, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { ownerIsAway } from "@/lib/planOwnerHold";
@@ -27,6 +27,7 @@ export function useTabPlanAccount() {
   const cleared = useSyncExternalStore(subscribeDeviceAccountSession, guestPlanWasCleared, no);
   const [planCleared, setPlanCleared] = useState(false);
   if (cleared && !planCleared) setPlanCleared(true);
+  useEffect(() => noteOpenPlan(safeSessionStorage()), []);
   useEffect(() => { if (planCleared) forgetGuestPlanWasCleared(); }, [planCleared]);
   return { accountGeneration, planChecking, planCleared };
 }
