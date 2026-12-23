@@ -11,7 +11,7 @@ import {
   seededPintDropDraftForm,
   writePintDropDraft,
   clearPintDropDraft,
-  hasStoredPintDropExtras,
+  pintDropExtrasUnchanged,
   type PintDropDraft,
   type PintDropDraftForm,
 } from "@/lib/pintDropDraft";
@@ -75,6 +75,8 @@ export function useVenueDraft({
   const seededServing = useRef<PintDropServing | null>(null);
   // Each form that this hook filled, with the draft it came from. An edit makes a new form, even one with the same values.
   const untouched = useRef(new WeakMap<PintDropDraftForm, PintDropDraft | null>());
+  // Any edit since this hook filled the form, also one that was undone.
+  const edited = useRef(false);
   // The link's own seed leaves the address while the composer is open.
   const linkSeed = useRef<{ venueId: string; price: string | null; serving: PintDropServing | null } | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
@@ -108,6 +110,7 @@ export function useVenueDraft({
       seededServing.current = draft ? null : serving;
       const seeded = seededPintDropDraftForm(draft?.form ?? null, price, lastDrink, serving);
       if (seeded) untouched.current.set(seeded, draft);
+      edited.current = false;
       if (draft) {
         writePintDropDraft(safeSessionStorage(), venueId, draft);
         if (seeded) setDropForm(seeded);
@@ -156,11 +159,12 @@ export function useVenueDraft({
       updatedAt: new Date().toISOString(),
     }, transientVoiceNoteBaseline);
     const stored = untouched.current.get(dropForm);
-    if (stored !== undefined && hasStoredPintDropExtras(draft, stored)) {
+    if (!edited.current && stored !== undefined && pintDropExtrasUnchanged(draft, stored)) {
       if (stored) writePintDropDraft(safeSessionStorage(), venueId, stored);
       else clearPintDropDraft(safeSessionStorage(), venueId);
       return;
     }
+    edited.current = true;
     linkSeed.current = null;
     const serving = seededServing.current;
     const unchangedServing = serving && draft.form.drink === serving.drink

@@ -295,13 +295,21 @@ it("opens the normal composer when a normal log action follows a timed deal", as
 
 const type = (part: Partial<PintDropsState["dropForm"]>) => act(async () => { drops.setDropForm((form) => ({ ...form, ...part })); });
 const leaves = () => act(async () => { drops.seedComposerPrice(null); });
+const tag = () => act(async () => { drops.toggleVibeTag("cheap"); });
+const stars = (rating: PintDropsState["rating"]) => act(async () => { drops.setRating(rating); });
+const seenBy = (visibility: PintDropsState["visibility"]) => act(async () => { drops.setVisibility(visibility); });
 it.each<[string, () => Promise<unknown>, object, object | null]>([
   ["nothing", async () => {}, { price: "4.50" }, null],
   ["nothing, and the link's price leaves the address", leaves, { price: "4.50" }, null],
   ["the measure", () => type({ measure: "half" }), { price: "4.50", measure: "half" }, { price: "4.50", measure: "half" }],
   ["the price, and then back", async () => { await type({ price: "5" }); await type({ price: "4.50" }); }, { price: "4.50" }, { price: "4.50" }],
   ["the price, and the link's price leaves the address", async () => { await type({ price: "5" }); await leaves(); }, { price: "5" }, { price: "5" }],
-  ["a tag only", () => act(async () => { drops.toggleVibeTag("cheap"); }), { price: "4.50" }, { price: "4.50" }],
+  ["a tag", tag, { price: "4.50" }, { price: "4.50" }],
+  ["a tag, and then back", async () => { await tag(); await tag(); }, { price: "4.50" }, { price: "4.50" }],
+  ["the stars", () => stars(4), { price: "4.50" }, { price: "4.50" }],
+  ["the stars, and then back", async () => { await stars(4); await stars(null); }, { price: "4.50" }, { price: "4.50" }],
+  ["the visibility", () => seenBy("friends"), { price: "4.50" }, { price: "4.50" }],
+  ["the visibility, and then back", async () => { await seenBy("friends"); await seenBy("public"); }, { price: "4.50" }, { price: "4.50" }],
 ])("saves a price that a link filled in only once the person changed something: %s", async (_, change, shown, stored) => {
   drops.seedComposerPrice("4.50");
   await act(async () => { root.render(createElement(Probe, { composer: true })); });
