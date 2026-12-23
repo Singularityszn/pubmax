@@ -3291,6 +3291,17 @@
       "appPriceId": "app_price_004449",
       "packFetchedAt": "2026-10-02T10:12:37.575Z",
       "promotedAt": "2026-10-05T23:14:18.714Z"
+    },
+    {
+      "osmId": "way/183024352",
+      "name": "Yorkshire Grey",
+      "borough": "Westminster",
+      "lat": 51.5189024,
+      "lng": -0.1413529,
+      "website": "",
+      "appPriceId": "app_price_004453",
+      "packFetchedAt": "2026-10-06T00:13:28.633Z",
+      "promotedAt": "2026-12-23T00:00:00.000Z"
     }
   ]
 }
