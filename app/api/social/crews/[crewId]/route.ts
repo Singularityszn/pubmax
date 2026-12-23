@@ -17,6 +17,8 @@ import {
 import { isSocialCrewVisibility, parseCrawlAdmissionSettings } from "@/lib/socialCrew";
 import { cleanCrewChatLink, isCrewChatRevision } from "@/lib/crewChatLink";
 import { readCrewChat, saveCrewChat } from "@/lib/crewChatLink.server";
+import { cleanCrewMeetingNote } from "@/lib/crewMeetingNote";
+import { readCrewMeetingNote, saveCrewMeetingNote } from "@/lib/crewMeetingNote.server";
 import { readCrewInvitationInbox } from "@/lib/crewInvitationInbox.server";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingFromStops } from "@/lib/openSocialCrew.server";
@@ -58,10 +60,14 @@ export async function GET(request: Request, context: Context): Promise<Response>
         ...(invitation ? { canDecideInvitation: invitation.length > 0 } : {}),
       });
     }
-    const chat = await readCrewChat(crewId, authority.actor).catch(() => null);
+    const [chat, meetingNote] = await Promise.all([
+      readCrewChat(crewId, authority.actor).catch(() => null),
+      readCrewMeetingNote(crewId, authority.actor).catch(() => null),
+    ]);
     return socialCrewPrivateJson({
       ...crew,
       ...(chat ? { chat } : {}),
+      ...(meetingNote ? { meetingNote } : {}),
       ...(admission && crew.viewer.role === "owner" ? { admission: parseCrawlAdmissionSettings(admission) } : {}),
     });
   } catch (error) {
@@ -97,6 +103,12 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       return socialCrewInvalidResponse();
     }
     return socialCrewMutation(() => saveCrewChat(crewId, authority.actor, url, expectedChatRevision));
+  }
+  if (socialCrewExactKeys(input.body, ["meetingNote", "expectedNoteRevision"])) {
+    const note = cleanCrewMeetingNote(input.body.meetingNote);
+    const { expectedNoteRevision } = input.body;
+    if (note === undefined || !isCrewChatRevision(expectedNoteRevision)) return socialCrewInvalidResponse();
+    return socialCrewMutation(() => saveCrewMeetingNote(crewId, authority.actor, note, expectedNoteRevision));
   }
   if (!socialCrewExactKeys(input.body, ["visibility", "expectedAuthorityRevision"])) {
     return socialCrewInvalidResponse();

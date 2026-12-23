@@ -2379,6 +2379,8 @@ describe("Social Crew: at the table", () => {
       `select public.read_social_crew_snapshot('${BOB_ACCOUNT}'::uuid, '${BOB_PROFILE}'::uuid, '${crew.id}'::uuid)`,
       `select public.read_social_crew_chat_link('${BOB_ACCOUNT}', '${BOB_PROFILE}', '${crew.id}')`,
       `select public.set_social_crew_chat_link('${ALICE_ACCOUNT}', '${ALICE_PROFILE}', '${crew.id}', null, 0)`,
+      `select public.read_social_crew_meeting_note('${BOB_ACCOUNT}', '${BOB_PROFILE}', '${crew.id}')`,
+      `select public.set_social_crew_meeting_note('${ALICE_ACCOUNT}', '${ALICE_PROFILE}', '${crew.id}', null, 0)`,
       `select public.remove_social_crew_member_atomic('${BOB_ACCOUNT}'::uuid, '${crew.id}'::uuid, '${crew.bobMemberId}'::uuid, 'pm-matrix-key-000000', repeat('a', 64))`,
       `select public.social_relationship_between_profiles('${ALICE_PROFILE}'::uuid, '${BOB_PROFILE}'::uuid)`,
       `select public.read_social_crew_block_cases_admin('${UNKNOWN_ID}'::uuid, 1)`,

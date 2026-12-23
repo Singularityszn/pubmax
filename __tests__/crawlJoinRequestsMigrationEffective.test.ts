@@ -145,13 +145,13 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     }
 
     expect(settings(host, crew, true, 4)).toMatchObject({ ok: true });
+    const overflow = request(person(), crew, link);
     for (const applicant of [visitor, person()]) {
       const asked = request(applicant, crew, link);
       expect(asked).toMatchObject({ ok: true, code: "requested" });
       expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
       expect(snapshot(applicant)).toMatchObject({ kind: "member", inviteGuests: [{ id: guestSeat, name: "Example" }] });
     }
-    const overflow = request(person(), crew, link);
     expect(decide(host, crew, overflow.request_id)).toMatchObject({ ok: false, code: "full" });
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 4 });
     expect(rpc(publish)).toMatchObject({ ok: true, code: "replayed" });
