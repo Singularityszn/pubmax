@@ -211,6 +211,26 @@ export function clearPintDropDraft(
   }
 }
 
+/** The draft to give back if this post fails. An untouched seeded form has none stored, and a spoken note is never kept. */
+export function pintDropDraftToHold(
+  storage: Pick<Storage, "getItem"> | null,
+  venueId: string,
+  typed: Pick<PintDropDraft, "form" | "visibility" | "vibeTags">,
+): PintDropDraft {
+  return readPintDropDraft(storage, venueId)
+    ?? { ...typed, form: { ...typed.form, note: "" }, updatedAt: new Date().toISOString() };
+}
+
+/** A resend takes the draft that its failure gave back, and leaves a newer one alone. */
+export function takeBackPintDropDraft(storage: Storage | null, venueId: string, held: PintDropDraft | null): void {
+  if (held && readPintDropDraft(storage, venueId)?.updatedAt === held.updatedAt) clearPintDropDraft(storage, venueId);
+}
+
+/** A failed post hands its draft back, unless a newer one is there. */
+export function restorePintDropDraft(storage: Storage | null, venueId: string, draft: PintDropDraft | null): void {
+  if (draft && !readPintDropDraft(storage, venueId)) writePintDropDraft(storage, venueId, draft);
+}
+
 const LAST_LOGGED_DRINK_KEY = "pubmax:last-logged-drink:v1";
 
 export function readLastLoggedDrink(storage: Pick<Storage, "getItem"> | null, accountId: string | null): string | null {

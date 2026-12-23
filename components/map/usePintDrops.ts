@@ -38,8 +38,9 @@ import {
   type VenueDropRead,
   type VenueDropReadStatus,
 } from "@/lib/venueDropRead";
-import { clearPintDropDraft, writeLastLoggedDrink } from "@/lib/pintDropDraft";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+
+import { clearPintDropDraft, pintDropDraftToHold, restorePintDropDraft, takeBackPintDropDraft, writeLastLoggedDrink } from "@/lib/pintDropDraft";
+>>>>>>> fad7ddb24b (fix(map): a failed Pint Drop keeps a link's price and any newer draft)import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
 import { notifyCheapPintPingQualified } from "@/lib/cheapPintPingQualifyClient";
 import type { PintDrop, VibeTag } from "@/lib/pintDropShared";
@@ -688,6 +689,7 @@ export function usePintDrops(
       readActiveRoundCode(),
       safeLocalStorage(),
     );
+    const heldDraft = rating === null ? pintDropDraftToHold(safeSessionStorage(), venueId, { form: dropForm, visibility, vibeTags }) : null;
     setSubmitting(true);
     setDropMsg(null);
     const clientRequestId = newOptimisticSpillClientId();
@@ -878,12 +880,10 @@ export function usePintDrops(
       }
       setOptimisticRow({ state: "failed", message, uploadProgress: null, canRetry: true, clientRequestId });
       if (!ownsComposer()) return;
-      setDropMsg({
-        ok: false,
-        text: message,
-        retry: submittedRating !== null ? { venueId, send } : undefined,
-      });
-    };
+
+      restorePintDropDraft(safeSessionStorage(), venueId, heldDraft);
+      setDropMsg({ ok: false, text: message, retry: { venueId, send, ownsForm: submittedRating !== null } });
+>>>>>>> fad7ddb24b (fix(map): a failed Pint Drop keeps a link's price and any newer draft)    };
 
     // multipart/form-data — do NOT set Content-Type, the browser adds the boundary.
     body.set("clientRequestId", clientRequestId);
@@ -910,7 +910,10 @@ export function usePintDrops(
       body.set("lastTrainDecision", trainFields.lastTrainDecision);
     }
 
-    let sending = false;
+
+    const beginSend = () => submittedRating !== null
+      ? setSubmitting(true) : takeBackPintDropDraft(safeSessionStorage(), venueId, heldDraft);
+>>>>>>> fad7ddb24b (fix(map): a failed Pint Drop keeps a link's price and any newer draft)    let sending = false;
     // The retry closure below reuses this submission.
     if (hasPositivePrice(submittedPrice)) trackEvent("pint_drop_price_attempted");
     let priceContributionTracked = false;
@@ -1004,8 +1007,9 @@ export function usePintDrops(
           saved: unsaved ? undefined : { requestId: clientRequestId },
           text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
-          retry: unsaved ? { venueId, send } : undefined,
-          links,
+
+          retry: unsaved ? { venueId, send, ownsForm: submittedRating !== null } : undefined,
+>>>>>>> fad7ddb24b (fix(map): a failed Pint Drop keeps a link's price and any newer draft)          links,
           census: isPricedWrite(submittedPrice),
           receipt: receiptShareFromSavedDrop(data.drop, venueLabel),
           accountRevision: submittedAccountRevision,
