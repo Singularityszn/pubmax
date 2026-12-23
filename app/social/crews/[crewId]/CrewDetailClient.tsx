@@ -43,6 +43,7 @@ import {
 
 import "@/components/social/crews.css";
 import CrawlAdmissionSettings from "./CrawlAdmissionSettings";
+import CrewJoined from "./CrewJoined";
 import CrewMembers from "./CrewMembers";
 import CrewDetailPreview from "./CrewDetailPreview";
 import CrewPlanSection, { CREW_PLAN_ANCHOR } from "./CrewPlanSection";
@@ -583,6 +584,11 @@ export default function CrewDetailClient({
     }
   };
 
+  // A guest the host let in opens on their own screen until the night has ended.
+  const joined = identityResolved && loadedIdentityKey === identityKey && status === "ready" && crew?.kind === "member"
+    && crew.visibility === "open" && crew.phase !== "ended" && !canManageCrew(crew.viewer.role) && crew.openCrawl
+    ? { crew, openCrawl: crew.openCrawl } : null;
+
   const body = (() => {
     if (!identityResolved || loadedIdentityKey !== identityKey) {
       return (
@@ -646,7 +652,7 @@ export default function CrewDetailClient({
     const ownsCrawl = crew.viewer.role === "owner";
     return (
       <>
-        <header className="crewPage__head">
+        {joined ? <CrewJoined {...joined} busy={busy} onLeave={() => void leave()} /> : <header className="crewPage__head">
           <h1>{crew.title}</h1>
           <p className="crewPage__meta">
             <span className="crews__status">{manages ? "Hosting" : "Going"}</span>
@@ -658,7 +664,7 @@ export default function CrewDetailClient({
           {crew.plan.stops.length ? (
             <a className="crewPage__planLink" href={`#${CREW_PLAN_ANCHOR}`}>See the plan</a>
           ) : null}
-        </header>
+        </header>}
 
         {ownsCrawl && crew.admission ? (
           <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
@@ -842,7 +848,7 @@ export default function CrewDetailClient({
           </section>
         ) : null}
 
-        <section aria-labelledby="crew-leave-title">
+        {joined ? null : <section aria-labelledby="crew-leave-title">
           <h2 id="crew-leave-title" className="crews__title">
             Leaving
           </h2>
@@ -858,7 +864,7 @@ export default function CrewDetailClient({
           ) : (
             <p className="crews__muted">{CREW_OWNER_LEAVE_NOTE}</p>
           )}
-        </section>
+        </section>}
       </>
     );
   })();
@@ -866,10 +872,10 @@ export default function CrewDetailClient({
   return (
     <>
       <SiteNav active="social" />
-      <main className="crewPage" id="main-content">
-        <Link className="crewPage__back" href="/social">
+      <main className={joined ? "crewPage crewPage--night" : "crewPage"} id="main-content">
+        {joined ? null : <Link className="crewPage__back" href="/social">
           Back to Social
-        </Link>
+        </Link>}
         {identityResolved &&
         status === "ready" &&
         loadedIdentityKey === identityKey &&

@@ -10,10 +10,12 @@ import { IconButton } from "@/components/ui/icon-button";
 import "./nightScreen.css";
 
 /** One night, one picture, one primary action. A phone stacks them; a wide screen sets them side by side. */
-export function NightScreen({ back, status, art, title, children, actions }: {
+export function NightScreen({ back, status, art, lead, title, children, actions }: {
   back: { href: string; label: string };
   status?: { icon: LucideIcon; label: string };
   art: ReactNode;
+  /** Whose night it is, above the title. */
+  lead?: ReactNode;
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
@@ -28,6 +30,7 @@ export function NightScreen({ back, status, art, title, children, actions }: {
       <div className="nightScreen__panel">
         <div className="nightScreen__art">{art}</div>
         <div className="nightScreen__content">
+          {lead ? <div className="nightScreen__lead">{lead}</div> : null}
           <h1 className="nightScreen__title">{title}</h1>
           {children}
           {actions ? <div className="nightScreen__actions">{actions}</div> : null}

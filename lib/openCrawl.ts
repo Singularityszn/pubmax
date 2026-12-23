@@ -16,7 +16,6 @@
 
 import { parseOpenCrawlTags, type OpenCrawlTag } from "@/lib/openCrawlTags";
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
-import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
@@ -375,11 +374,9 @@ export function hostOnDatePlanBody(input: HostOnDateInput): Record<string, unkno
   };
 }
 
-// A one-pub night on the open-crawl page. The button is the reply. The counts
-// are rows: people who joined or were accepted, and seats marked here.
+// A one-pub night on the open-crawl page. The counts are
+// rows: people who joined or were accepted, and seats marked here.
 
-export const STILL_TRUE_JOIN_LABEL = "I'll be there";
-export const STILL_TRUE_SMALL_PRINT = "Buy your own. When the pint lands, log what you paid.";
 export const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
 
 const STILL_TRUE_READ_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -489,13 +486,6 @@ export function stillTrueListedPint(price: {
     source: price.publisher?.label ?? "",
     readOn: price.observedOn ?? "",
   }) ?? null;
-}
-
-/** The one price line. Null unless drink, price, source and read day are all present. */
-export function stillTrueListedLine(pint: StillTrueListedPint | null): string | null {
-  const parsed = pint ? listedPintField(pint) : null;
-  if (!parsed) return null;
-  return `${parsed.drink}: ${formatGbp(parsed.priceGbp)}.`;
 }
 
 export function parseStillTrueField(

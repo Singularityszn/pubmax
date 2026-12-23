@@ -26,7 +26,6 @@ import {
   planStopsFromStory,
   STILL_TRUE_EMPTY_LINE,
   stillTrueHeadcountLines,
-  stillTrueListedLine,
   stillTrueVenueId,
   stillTrueListedPint,
   stillTrueSaidYesCount,
@@ -467,16 +466,13 @@ describe("a one-pub night", () => {
       publisher: { label: "pint-prices.com" },
       observedOn: "2026-08-20",
     });
-    expect(stillTrueListedLine(pint)).toBe(
-      "Lager: £6.20.",
-    );
+    expect(pint).toMatchObject({ drink: "Lager", priceGbp: 6.2 });
     expect(stillTrueListedPint({
       priceGbp: 6.2,
       pintName: "Lager",
       publisher: null,
       observedOn: "2026-08-20",
     })).toBeNull();
-    expect(stillTrueListedLine(null)).toBeNull();
     expect(parseStillTrueField({ saidYes: -1, markedHere: 0, listedPint: null })).toEqual({ ok: false });
     expect(parseStillTrueField({ saidYes: 0, markedHere: null, listedPint: null })).toEqual({
       ok: true,

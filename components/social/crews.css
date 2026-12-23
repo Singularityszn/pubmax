@@ -319,6 +319,18 @@
   padding: var(--space-4) var(--page-gutter) var(--space-8);
 }
 
+/* A night screen is wide. What follows it keeps the reading width. */
+.crewPage--night {
+  max-width: 1160px;
+  padding-top: 0;
+}
+
+.crewPage--night > :not(.nightScreen) {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
 /* The grid gap is the one rhythm between a crew's sections. */
 .crewPage > .crews__notice {
   margin-top: 0;

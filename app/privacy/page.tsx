@@ -576,14 +576,14 @@ export default function PrivacyPage() {
           does not show the roster or full Crew-bound Plan. Eligible signed-in readers can request a place when the host accepts requests.
           A shared link does not grant membership. A block between the reader and owner in either
           direction closes the read. While a plan is open, anyone can see its
-          title, your handle as host, its meeting pub or place, and its start
+          title, your handle as host, the message and labels you post with it, its meeting pub or place, and its start
           day and time. Its page and shared link previews can also show the
           meeting area, places left and a listed pint price range. Unavailable
           details are omitted. The price range is per pint, not a total for the
           night. The range never names a publisher or a remaining stop. Public
           discovery can also show how many people are in the plan. The roster and remaining stops stay behind the member read.
-          For a one-pub night, the public page can show aggregate counts of
-          people who said yes and members marked here. It can also name the
+          Only the host and current members can read the host&rsquo;s private meeting note.
+          For a one-pub night, the public page can show aggregate counts of people who said yes and members marked here. It can also name the
           listed pint and its price.
           These extra facts appear on the public page, not in shared image previews.
           Close the plan and it drops out of the public list.

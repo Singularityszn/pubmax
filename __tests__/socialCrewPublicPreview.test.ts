@@ -24,6 +24,13 @@ describe("public Open Crew preview parser", () => {
     expect(parsePublicCrewPreview(PREVIEW)).toEqual(PREVIEW);
   });
 
+  it("carries the host's public message and labels, and no private note", () => {
+    const posted = { ...PREVIEW, message: "Two short for the quiz.", tags: ["quiz"] };
+    expect(parsePublicCrewPreview(posted)).toEqual(posted);
+    expect(parsePublicCrewPreview({ ...posted, tags: ["unknown"] })).toBeNull();
+    expect(parsePublicCrewPreview({ ...posted, meetingNote: { note: "Back room", revision: 1 } })).toBeNull();
+  });
+
   it.each([
     ["member count", { memberCount: 2 }],
     ["visibility", { visibility: "open" }],
