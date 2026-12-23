@@ -150,9 +150,11 @@ it.each([
   history.replaceState(null, "", "/plan?build=1&via=repeat&add=venue-lds-new&addCity=leeds");
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(replace);
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ venue: { id: "venue-lds-new", name: "New Arms" } })));
-  const root = createRoot(document.createElement("div"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
   try {
     await act(async () => root.render(createElement(PlanPubReturn, null, "Plan")));
+    expect(host.textContent).toBe("Plan");
     const recoveredDraft = readPlanDraftEnvelope(sessionStorage)?.draft ?? null;
     const planningIntent = readPlanningIntent();
     if (!replace) expect(planningIntent).toBeNull();

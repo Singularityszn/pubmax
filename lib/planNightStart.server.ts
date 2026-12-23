@@ -21,7 +21,8 @@ function readLondonPubs(): Promise<PlanVenueOption[]> {
 
 /**
  * The planner, opened on the first of these London pubs that has a listed pint
- * and two more pubs a short walk away. Null when none does, so a page never
+ * and two more pubs a short walk away. `repeat` starts a fresh night and asks
+ * before it replaces a saved draft. Null when none does, so a page never
  * offers a night that the planner cannot suggest.
  */
 export async function londonNightHref(idsInOrder: readonly string[]): Promise<Route | null> {
@@ -30,7 +31,7 @@ export async function londonNightHref(idsInOrder: readonly string[]): Promise<Ro
   for (const id of idsInOrder) {
     const pub = byId.get(id);
     if (!pub?.listedPint || planNightAround(pub, pubs, true).length === 0) continue;
-    return planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, { acceptedVenueId: id, cityId: "london" }) as Route;
+    return planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=repeat`, { acceptedVenueId: id, cityId: "london" }) as Route;
   }
   return null;
 }
