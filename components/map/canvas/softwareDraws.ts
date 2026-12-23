@@ -59,7 +59,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
     if (!drew && typeof event === "object" && event && "type" in event && event.type === "render") return map;
     return fire.apply(map, args);
   }) as typeof fire;
-  // A resize empties the canvas, so the next frame always draws.
+  // A resize empties the canvas and a move ends somewhere new, so the next frame always draws.
   const drawNext = () => {
     due = true;
   };
@@ -69,7 +69,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
     drew = true;
     map.off("resize", drawNext);
     map.off("idle", drawOwed);
-    map.off("moveend", drawOwed);
+    map.off("moveend", drawNext);
     map.off("remove", release);
     map.off("webglcontextlost", release);
     for (const type of ACTIONS) window.removeEventListener(type, act, true);
@@ -84,7 +84,7 @@ export function paceSoftwareDraws(map: maplibregl.Map): void {
   map.fire = fireDrawn;
   map.on("resize", drawNext);
   map.on("idle", drawOwed);
-  map.on("moveend", drawOwed);
+  map.on("moveend", drawNext);
   map.on("remove", release);
   // A restored context brings a new painter, which nothing here wraps.
   map.on("webglcontextlost", release);

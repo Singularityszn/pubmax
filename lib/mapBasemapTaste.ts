@@ -158,10 +158,10 @@ function guardRefLengthGet(value: unknown): unknown {
   return value.map(guardRefLengthGet);
 }
 
-export function replaceBasemapStyle(map: Pick<MapLibreMap, "setStyle">, style: string, previousStyleLoaded: boolean): void {
+export function replaceBasemapStyle(map: Pick<MapLibreMap, "setStyle">, style: string, previousStyleLoaded: boolean, transformStyle: TransformStyleFunction): void {
   if (!previousStyleLoaded) map.setStyle(null, { diff: false, transformStyle: undefined });
   // A map adopted from the document was built without this transform, so a swap names it.
-  map.setStyle(style, { diff: false, transformStyle: guardBasemapShieldFilters });
+  map.setStyle(style, { diff: false, transformStyle });
 }
 
 // Our cut of OpenFreeMap's icon sheet: 2 KB, not 117 KB. scripts/build_basemap_sprite.mjs prints the version.

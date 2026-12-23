@@ -2983,7 +2983,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const previousStyleLoaded = styleLoaded; armStyleLoadProtection();
       styleStructureReadyRef.current = false;
       try {
-        replaceBasemapStyle(map, style, previousStyleLoaded);
+        replaceBasemapStyle(map, style, previousStyleLoaded, basemapSpriteHold.transformStyle(guardBasemapShieldFilters));
       } catch (error) {
         protectedStyleInFlight = false;
         const detail =
