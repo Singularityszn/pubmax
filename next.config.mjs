@@ -57,7 +57,7 @@ const baseSuccessorRedirects = venueAliases
     { source: `/pubs/${legacyIdPattern(from)}`, destination: `/pubs/${to}`, permanent: true },
     { source: `/bar-tab/${legacyIdPattern(from)}`, destination: `/pubs/${to}#tab`, permanent: true },
     { source: `/:door(venue|pub)/${legacyIdPattern(from)}`, destination: `/map?sel=${to}`, permanent: true },
-    { source: "/map", has: [{ type: "query", key: "sel", value: from }], destination: `/map?sel=${to}`, permanent: true },
+    { source: "/map/:city*", has: [{ type: "query", key: "sel", value: from }], destination: `/map?sel=${to}`, permanent: true },
   ]);
 const palMascotAssetPattern =
   "(?:" + Object.values(PAL_MASCOT_SLUGS).join("|") + ")-" +
