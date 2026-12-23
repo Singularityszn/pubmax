@@ -21,7 +21,7 @@ import {
 } from "@/lib/dataFreshness";
 import type { Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
+import { boroughFromSlug, listBoroughs, LONDON_BOROUGHS, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -74,6 +74,12 @@ export const dynamic = "force-static";
 // `/map` takes: it bounds how long a stale copy can outlive a change nobody
 // redeployed for.
 export const revalidate = 3600;
+
+// Without this list the first reader of each borough after a deploy waits while
+// the server reads every price. An unknown slug still renders on request.
+export function generateStaticParams(): Array<{ slug: string }> {
+  return LONDON_BOROUGHS.map((name) => ({ slug: slugifyBorough(name) }));
+}
 
 // A curated/themed crawl "touches" a borough when at least one of its stops'
 // primary/visible borough slugs matches the page's borough slug. Pure, reads
