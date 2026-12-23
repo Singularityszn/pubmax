@@ -202,7 +202,10 @@ export async function toolCheapestPintNear(
     (areaFromVenueName ? null : matchVenue(venues, venueNameArg));
 
   let anchor: CheapestNearAnchor | null = null;
-  if (anchorVenue) {
+  if (ctx.nearReader) {
+    anchor = { kind: "reader" };
+    anchorVenue = null;
+  } else if (anchorVenue) {
     anchor = {
       kind: "venue",
       venueId: anchorVenue.id,
@@ -246,7 +249,11 @@ export async function toolCheapestPintNear(
   const points = toPricedPoints(args.foodOnly === true ? candidates.filter((venue) => venue.amenities.food) : candidates);
   let rows: NearMeCard[];
   let scope: "walkable" | "widened" | "none";
-  if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {
+  if (ctx.nearReader) {
+    const answer = rankNearMe(ctx.nearReader.lat, ctx.nearReader.lng, points, { maxAnswers: limit });
+    rows = answer.cards.slice(0, limit);
+    scope = answer.scope;
+  } else if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {
     const answer = rankNearMe(anchorVenue.lat, anchorVenue.lng, points, {
       maxAnswers: limit + 1,
     });
@@ -255,7 +262,7 @@ export async function toolCheapestPintNear(
     scope = answer.scope;
   } else {
     rows =
-      anchor.area.toLowerCase() === "london"
+      anchor.kind !== "area" || anchor.area.toLowerCase() === "london"
         ? rankCityCheapest(points, limit)
         : rankBoroughCheapest(points, anchor.area, limit);
     scope = rows.length > 0 ? "walkable" : "none";
