@@ -26,7 +26,7 @@ describe("same time next week", () => {
 
   it("starts a plan with the host alone", () => {
     const body = repeatNightPlanBody({
-      pub: { venueId: "venue-yhodj6", name: "The Alexandra", area: "" }, startIso: "2027-01-12T20:00:00.000Z", hostName: "Jo", samePub: true,
+      pub: { venueId: "venue-yhodj6", name: "The Alexandra", area: "" }, startIso: "2027-01-12T20:00:00.000Z", hostName: "Jo",
     });
     expect(body).toMatchObject({ creatorName: "Jo", startTime: "2027-01-12T20:00:00.000Z", cityId: "london" });
     expect(JSON.stringify(body)).not.toMatch(/crew|note|invite/i);

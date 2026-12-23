@@ -11,7 +11,6 @@ import { discardBody } from "@/lib/responseBody";
 
 const MIN_QUERY = 2;
 const DEBOUNCE_MS = 220;
-const cityOf = (id: string) => cityIdFromVenueId(id) ?? DEFAULT_CITY_ID;
 
 /** Search for a pub in the same city. A failed search says so. It never reads as "no such pub". */
 export default function RepeatPubPicker({ current, busy, onPick }: {
@@ -20,13 +19,14 @@ export default function RepeatPubPicker({ current, busy, onPick }: {
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<{ query: string; pubs: RepeatPub[] | null } | null>(null);
   const wanted = query.trim();
+  const city = cityIdFromVenueId(current.venueId) ?? DEFAULT_CITY_ID;
 
   useEffect(() => {
     if (wanted.length < MIN_QUERY) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(`/api/venue-search?q=${encodeURIComponent(wanted)}`, { signal: controller.signal });
+        const response = await fetch(`/api/venue-search?q=${encodeURIComponent(wanted)}&city=${city}`, { signal: controller.signal });
         if (!response.ok) {
           discardBody(response);
           setFound({ query: wanted, pubs: null });
@@ -36,7 +36,7 @@ export default function RepeatPubPicker({ current, busy, onPick }: {
         setFound({
           query: wanted,
           pubs: venues
-            .filter(({ id }) => isPlannablePubId(id) && cityOf(id) === cityOf(current.venueId))
+            .filter(({ id }) => isPlannablePubId(id))
             .map(({ id, name, area }) => ({ venueId: id, name, area: repeatPubArea(id, area) })),
         });
       } catch {
@@ -44,7 +44,7 @@ export default function RepeatPubPicker({ current, busy, onPick }: {
       }
     }, DEBOUNCE_MS);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [wanted, current.venueId]);
+  }, [wanted, city]);
 
   const settled = wanted.length >= MIN_QUERY && found?.query === wanted ? found : null;
   return (

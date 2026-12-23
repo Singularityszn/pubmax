@@ -4,7 +4,6 @@
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { hostOnDatePlanBody } from "@/lib/openCrawl";
-import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
 import type { PlanStopDTO } from "@/lib/plan";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso, parseLondonInput } from "@/lib/planIntake";
 import { planStartWords } from "@/lib/planPresentation";
@@ -85,9 +84,12 @@ export function repeatNightTitle(pubName: string): string {
   return `Pub night at ${pubName}`.slice(0, 80);
 }
 
-/** The new private Plan. It carries what the last night at this pub was like, and never its people, notes or replies. */
+/**
+ * The new private Plan: the pub and the time, and nothing else from last time. The old context names an
+ * area, and a pub changed after sharing would leave the invite naming the wrong one.
+ */
 export function repeatNightPlanBody(input: {
-  pub: RepeatPub; startIso: string; hostName: string; context?: NightContext | null; samePub: boolean;
+  pub: RepeatPub; startIso: string; hostName: string;
 }): Record<string, unknown> | null {
   const body = hostOnDatePlanBody({
     title: repeatNightTitle(input.pub.name),
@@ -96,12 +98,9 @@ export function repeatNightPlanBody(input: {
     stops: [{ venueId: input.pub.venueId, venueName: input.pub.name }],
   });
   if (!body) return null;
-  // The area and drink belong to the last pub. A context an older build saved may no longer pass.
-  const context = input.samePub ? cleanNightContext(input.context) : null;
   return {
     ...body,
     cityId: cityIdFromVenueId(input.pub.venueId) ?? DEFAULT_CITY_ID,
-    ...(context ? { context: { ...context, stopCount: 1 } } : {}),
   };
 }
 
