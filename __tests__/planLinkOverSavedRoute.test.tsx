@@ -123,6 +123,40 @@ it("opens the saved route when the link carries the same request", async () => {
   expect(sent()).toHaveLength(1);
 });
 
+it.each(["with the words", "before the words reached it"])("opens an onboarding request again when its own form was saved %s", async (saved) => {
+  const search = (query: string) => openLink(`from=onboarding&query=${encodeURIComponent(query)}`);
+  search(NEW_REQUEST);
+  await mountComposer();
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe(NEW_REQUEST);
+  if (saved !== "with the words") {
+    writePlanDraftEnvelope({ ...readPlanDraftEnvelope(sessionStorage)!.draft, conciergeQuery: "" }, "manual", sessionStorage);
+  }
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(describedNight()).toBe(NEW_REQUEST);
+
+  search("Pubs in Camden, maximum £5 per pint");
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Camden");
+  expect(sent()).toHaveLength(0);
+});
+
+it("asks before an onboarding request replaces an answer the reader gave without words", async () => {
+  openLink(`from=onboarding&query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  await editInput(REQUEST_FIELDS, "");
+  const five = () => document.querySelector<HTMLButtonElement>('.planStopCount button:nth-of-type(5)')!;
+  await act(async () => five().click());
+  await settle();
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ conciergeQuery: "", requestIntake: { answers: { stopCount: 5 } } });
+
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Existing plan: the plan you started");
+  await keepExistingPlan();
+  expect(five().getAttribute("aria-pressed")).toBe("true");
+  expect(describedNight()).toBe("");
+});
+
 it("keeps a saved plan open when the link is for another city", async () => {
   pinClock();
   seedStaleRoute();
