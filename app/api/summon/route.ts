@@ -1,7 +1,6 @@
 // Summon your mates to a pub (lib/summonMates.server.ts owns who and how).
 //   GET                                   → { mates: string[] }
-//   POST { venueId, time, mates: [...], clientMessageId? }
-//                                         → { sent: string[], failed: string[] }
+//   POST { venueId, time, mates: [...] }  → { sent: string[], failed: string[] }
 //
 // Both need a verified Social account: signed in, a handle and not
 // suspended. A summon is a direct message with the pub
@@ -18,7 +17,6 @@ import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { parseSummonTime, SUMMON_SEND_FAILED_LINE } from "@/lib/summonMates";
 import { sendSummon, summonableMates } from "@/lib/summonMates.server";
-import { readString } from "@/lib/textClean";
 
 assertServerEnv();
 
@@ -113,9 +111,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let result: Awaited<ReturnType<typeof sendSummon>>;
   try {
-    result = await sendSummon(access.actor, {
-      venueId, time, mates, clientMessageId: readString(body.clientMessageId) ?? undefined,
-    });
+    result = await sendSummon(access.actor, { venueId, time, mates });
   } catch (err) {
     log("error", "summon.send_failed", {
       route: "POST /api/summon",
