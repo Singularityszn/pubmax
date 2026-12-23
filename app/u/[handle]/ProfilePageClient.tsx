@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import ClaimMomentWelcome from "@/components/profile/ClaimMomentWelcome";
 import ContributionLanesCard from "@/components/profile/ContributionLanesCard";
 import FirstActionsRow from "@/components/profile/FirstActionsRow";
@@ -416,7 +417,7 @@ function EmptyProfileTimeline() {
     <EmptyState
       className="profileMomentsEmpty"
       title="A good night deserves a place here."
-      action={<Link href="/map?log=1" prefetch={false}>Log a pint</Link>}
+      action={<MapDoorLink door="/map?log=1">Log a pint</MapDoorLink>}
     >
       Your pints, photos and pub stories will fill this space.
     </EmptyState>
@@ -1342,7 +1343,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           there is no live profile here any more.
         </p>
         <p className="profileEmpty">
-          <Link prefetch={false} href="/map" data-primary-action="">Back to the map</Link>
+          <MapDoorLink data-primary-action="">Back to the map</MapDoorLink>
         </p>
       </section>
     );

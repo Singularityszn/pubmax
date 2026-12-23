@@ -6,10 +6,11 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { closeHeldMapRoute, heldMapRoute, holdMapRoute, leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -199,6 +200,11 @@ it("keeps the route while the map is open, and after it closes until the account
   onTestFinished(() => { holdMapRoute(null); signOut(); });
   window.history.replaceState(null, "", "/map/leeds");
   const own = "/map/leeds?mode=build&pubs=a%2Cb%2Cadded-2";
+  const page = document.createElement("div");
+  const links = createRoot(page);
+  onTestFinished(() => act(() => links.unmount()));
+  act(() => links.render(<><MapDoorLink>Map</MapDoorLink><MapDoorLink door="/map?log=1">Log</MapDoorLink></>));
+  const doors = () => [...page.querySelectorAll("a")].map((link) => link.getAttribute("href"));
   await press(["a", "b"], null, "Add stop");
   signOut();
   signIn("first");
@@ -210,8 +216,13 @@ it("keeps the route while the map is open, and after it closes until the account
 
   await press(["a", "b"], null, "Add stop");
   closeMap();
-  signIn("first");
+  act(() => signIn("first"));
   expect(heldMapRoute()).toBe(own);
-  signIn("second");
+  expect(doors()).toEqual([own, `${own}&log=1`]);
+  const coffee = own.replace("&pubs", "&cocktails=1&drink=coffee&brand=x&sub=y&topshelf=1&drinkMax=4.00&pubs");
+  act(() => { holdMapRoute({ href: coffee, stops: "a,b" }); closeHeldMapRoute(); });
+  expect(doors()).toEqual([coffee, `${own}&log=1`]);
+  act(() => signIn("second"));
   expect(heldMapRoute()).toBeNull();
+  expect(doors()).toEqual(["/map", "/map?log=1"]);
 });

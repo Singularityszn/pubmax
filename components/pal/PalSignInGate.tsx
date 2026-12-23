@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Check, Plus } from "lucide-react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
@@ -71,7 +72,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       primaryShape="pill"
       secondary={onDismiss
         ? <button type="button" onClick={onDismiss}>Not now</button>
-        : <Link prefetch={false} href="/map">Back to the map</Link>}
+        : <MapDoorLink>Back to the map</MapDoorLink>}
     >
       <div className="palSignInGatePortrait">
         {onDismiss
@@ -99,7 +100,7 @@ export function PalCheckingGate({ unavailable, retry }: { unavailable: boolean; 
         ? <button type="button" onClick={retry}>Try again</button>
         : undefined}
       primaryShape="pill"
-      secondary={<Link prefetch={false} href="/map">Back to the map</Link>}
+      secondary={<MapDoorLink>Back to the map</MapDoorLink>}
     />
   );
 }
