@@ -60,7 +60,8 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   const slimRows = ((slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[]).filter((venue) => !isVerifiedClosedVenue(venue.id));
   const venues = new Map(slimRows.filter((venue) => typeof venue.id === "string" && typeof venue.name === "string").map((venue) => [venue.id, venue]));
   const venueByPoint = new Map(slimRows.map((venue) => [`${venue.name?.toLowerCase()}|${venue.lat}|${venue.lng}`, venue]));
-  for (const pub of await londonPubsBeyond(slimRows, (id) => byVenue.has(id))) venues.set(pub.id, pub);
+  // Without the curated list, the pubs beyond it would read as the whole count.
+  if (slimRows.length) for (const pub of await londonPubsBeyond(slimRows, (id) => byVenue.has(id))) venues.set(pub.id, pub);
   const rows: Record<PourLaneId, SnapshotRow[]> = { beer: [], wine: [], cocktail: [], af: [], coffee: [] };
 
   const recent = recentCheapestPintPrice(new Date().toISOString().slice(0, 10));
