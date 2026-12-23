@@ -159,6 +159,8 @@ it("loads the destination city's pubs for a fresh map arrival", async () => {
     root.render(createElement(PlanComposer));
   });
   await act(async () => { await vi.dynamicImportSettled(); });
+  expect(host.querySelector('[data-night-row="start"]')?.textContent).toBe("Start in Manchester city centre");
+  await act(async () => { host!.querySelector<HTMLElement>('[data-night-row="own"]')!.click(); });
   await vi.waitFor(() => {
     expect(fetchIndex).toHaveBeenCalledWith(planComposerVenueIndexPath("manchester"));
     expect(host?.textContent).toContain("The Waterhouse");

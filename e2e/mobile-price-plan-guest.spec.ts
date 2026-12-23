@@ -1,6 +1,7 @@
 import { signInForPlanner } from "./helpers/authDoubles";
 import { expect, test } from "./helpers/ownClientIp";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
+import { pickOwnPubs } from "./helpers/planDescribeFirst";
 import { completeRealPlanHostOnboarding, seedRealPlanHost, signInRealAccount } from "./helpers/realPlanAuth";
 
 // A production build lets the browser reach only hosted account servers, never the local one that /login needs here.
@@ -48,8 +49,10 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
 
   // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
-  await expect(page.getByText("Sign in to save and share.")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Start at ${venueName}`, exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
+  await pickOwnPubs(page);
+  await expect(page.getByText("Sign in to save and share.")).toBeVisible();
   // The header Sign in keeps this tab's guest Plan through the sign-in.
   await page.locator(".authUserNav .authCompactTrigger:visible").click();
   await expect(page).toHaveURL(/\/login\?/);
@@ -59,14 +62,15 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await signInRealAccount(page, handle, account.password);
   await expect(page).toHaveURL(/\/plan(?:\?|$)/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: venueName, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Start at ${venueName}`, exact: true })).toBeVisible();
 
   // The kept pub has no confirmed step-free access, so the request must say so.
-  await page.getByRole("textbox", { name: "What's the plan?" }).fill("Three pubs in Clapham, all step-free, with listed pint prices.");
+  await page.locator("details.planMore > summary").click();
+  const description = page.getByRole("textbox", { name: "Describe your night", exact: true });
+  await description.fill("Three pubs in Clapham, all step-free, with listed pint prices.");
   const incomplete = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Fill it in", exact: true }).click();
+  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
   const incompleteBody = await (await incomplete).json();
   expect(incompleteBody.outcome).toBe("anchor-conflict");
   expect(incompleteBody.reason).toBe("ANCHOR_ROUTE_CONFLICT");
@@ -75,13 +79,11 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   );
   await page.screenshot({ path: testInfo.outputPath("incomplete-plan-explained.png") });
 
-  await expect(page.getByRole("combobox", { name: "Stops", exact: true })).toHaveValue("3");
-  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   await expect(description).toHaveValue("Three pubs in Clapham, all step-free, with listed pint prices.");
   await description.fill("Three pubs in Clapham with listed pint prices.");
   const corrected = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Make a plan", exact: true }).click();
+  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
   const response = await corrected;
   expect(response.request().postDataJSON().context.transportConstraints).toEqual([]);
   expect((await response.json()).outcome).toBe("route");
@@ -148,9 +150,16 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
   await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
     .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
-  await page.getByRole("textbox", { name: "What's the plan?" }).fill("Five pubs in Clapham, all step-free, with listed pint prices.");
-  await page.getByRole("button", { name: "Fill it in", exact: true }).click();
+  await page.locator("details.planMore > summary").click();
+  const night = page.getByRole("textbox", { name: "Describe your night", exact: true });
+  await night.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
+  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
   await expect(page.locator("#plan-route-status")).toHaveText("We can't confirm step-free access at that pub for your plan. Your draft is kept.");
+  await night.fill("Five pubs in Clapham with listed pint prices.");
+  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await expect(page.locator(".planStop__name")).toHaveCount(5);
+
+  await page.getByRole("button", { name: "Tune details", exact: true }).click();
   const stops = page.getByRole("combobox", { name: "Stops", exact: true });
   await expect(stops).toHaveValue("5");
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
@@ -160,7 +169,7 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await expect(description).toHaveValue("");
   const cleared = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Make a plan", exact: true }).click();
+  await page.getByRole("button", { name: "Plan it again", exact: true }).click();
   const response = await cleared;
   const clearedRequest = response.request().postDataJSON();
   const clearedResult = await response.json();
@@ -188,4 +197,20 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await page.getByRole("button", { name: "Tune details", exact: true }).click();
   await expect(stops).toHaveValue("3");
   await page.screenshot({ path: testInfo.outputPath("new-description-three-stops.png") });
+});
+
+test("Find pubs waits for a slow pub list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/near?patch=clapham");
+  await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
+  const pubList = Promise.withResolvers<void>();
+  const held = page.waitForRequest(/venues_slim[^/]*\.json/);
+  await page.route(/venues_slim[^/]*\.json/, async (route) => { await pubList.promise; await route.continue(); });
+  await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
+    .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
+  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+  await held;
+  await expect(page.getByRole("button", { name: "Finding pubs…", exact: true })).toBeDisabled();
+  pubList.resolve();
+  await expect(page.locator(".planStop__name")).toHaveCount(3);
 });

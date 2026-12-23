@@ -1,0 +1,180 @@
+/* The first screen of a plan: a sheet over the streets it starts in. */
+.planCreateOverlay--night:has(> .planNight) { display: block; }
+.planCreateOverlay--night:not(:has(.planComposer__earlyChoice:popover-open)) {
+  padding: 0;
+  background: var(--paper);
+}
+
+/* The composer keeps its hidden form here for other states. It takes no room. */
+.planCreateOverlay--night > .planNight + .planComposer:not(:has(.planComposer__earlyChoice:popover-open)) { padding-block: 0; }
+
+.planNight {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* As large as the screen, so the browser reads it as a background. */
+.planNight__map {
+  position: fixed;
+  inset: 0;
+  background: var(--paper);
+}
+
+.planNight__streets {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.planNight__streets[data-ready] { opacity: 1; }
+
+.planNight__streets .maplibregl-ctrl-bottom-right { inset-block: env(safe-area-inset-top, 0px) auto; }
+
+.planNight__pin {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  border: 2px solid var(--price-band-border, var(--ink));
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.planNight__pin:empty { min-width: 20px; min-height: 20px; padding: 0; }
+
+.planNight__credit {
+  position: absolute;
+  inset-block-start: env(safe-area-inset-top, 0px);
+  inset-inline-end: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+
+.planNight__close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: max(var(--space-4), env(safe-area-inset-top));
+  inset-inline-start: var(--space-4);
+}
+
+.planNight__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: min(528px, 100dvh - 92px);
+  margin-block-start: auto;
+  padding: var(--space-6) var(--space-5) 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--sheet-material-solid);
+  color: var(--ink);
+}
+/* A short screen keeps the way out clear of the sheet. */
+.planNight::before {
+  content: "";
+  flex: none;
+  block-size: calc(max(var(--space-4), env(safe-area-inset-top)) + 60px);
+}
+
+.planNight__heading { display: flex; align-items: center; gap: var(--space-2); }
+.planNight__heading h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.planNight__heading h1:focus { outline: none; }
+
+.planNight__body { flex: 1; }
+.planNight__body[hidden], .planNight__actions[hidden] { display: none; }
+
+.planNight__rows { margin-block-start: var(--space-3); }
+.planNight__rows > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  inline-size: 100%;
+  min-block-size: 58px;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.planNight__rows > button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.planNight__rows svg { flex: none; }
+.planNight__rows svg:first-child { color: var(--color-text-muted); }
+.planNight__rows span { flex: 1; min-inline-size: 0; font-weight: 500; overflow-wrap: anywhere; }
+.planNight__rows span[data-unset] { color: var(--color-text-muted); }
+
+.planNight .planMore { margin: var(--space-2) 0 0; max-width: none; z-index: auto; }
+
+.planNight__actions {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  background: var(--sheet-material-solid);
+}
+.planNight__error, .planNight__actions > #plan-composer-error { margin: 0 0 var(--space-3); font-weight: 500; overflow-wrap: anywhere; }
+
+.planNight__editor { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); padding-block: var(--space-4) max(var(--space-4), env(safe-area-inset-bottom)); min-inline-size: 0; }
+.planNight__done { inline-size: 100%; margin-block-start: auto; }
+.planNight__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.planNight__chips--times { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.planNight__chips--times > * { justify-content: center; padding-inline: var(--space-1); }
+.planNight .planOwnCrawl__search:has(li) + .planNight__chips { display: none; }
+
+.planNight__field { display: grid; gap: var(--space-2); font-weight: 600; }
+.planNight .planOwnCrawl__search { display: grid; gap: var(--space-2); }
+.planNight .planOwnCrawl__search > label { font-weight: 600; }
+.planNight__field input, .planNight .planOwnCrawl__searchField > input {
+  min-inline-size: 0;
+  font: inherit;
+  font-weight: 400;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--ink);
+}
+.planNight .planOwnCrawl__searchField > input { padding-inline-start: 48px; }
+.planNight :is(.planNight__field, .planOwnCrawl__searchField) > input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; box-shadow: none; }
+
+.planNight__stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-6); padding-block: var(--space-6); }
+.planNight__stepper output { min-inline-size: 2ch; font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+
+@media (max-width: 640px) {
+  .planPage--composer:has(.planNight):not(:has(.planComposerRecovery)) > .siteNavBar { display: none; }
+  .planPage--composer .planCreateOverlay--night { inset-block-start: 0; }
+  .planNight__map[data-streets] { background: var(--paper) url("/landing/map-opening/london-light.webp") 50% 18% / cover; }
+  html[data-theme="dark"] .planNight__map[data-streets] { background-image: url("/landing/map-opening/london-dark.webp"); }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  html[data-text-scale="large"] .planNight__actions, .planNight:has(input:focus) .planNight__actions { position: static; }
+}
+@media (min-width: 641px) {
+  .planNight__close, .planNight__credit { display: none; }
+  .planNight__sheet { inline-size: min(480px, calc(100% - 2 * var(--space-6))); margin: auto; border-radius: 28px; box-shadow: var(--sheet-material-shadow); }
+  .planCreateOverlay--night { inset-inline: 0; inline-size: auto; border: 0; border-radius: 0; box-shadow: none; }
+}
+@media (min-width: 1024px) {
+  .planNight__sheet { margin-inline-end: clamp(var(--space-6), 8vw, 140px); }
+}
+/* Under a question about which plan to open, the form sits in the page below it. */
+.planComposerRecovery ~ div .planNight { position: relative; min-height: 720px; }
+.planComposerRecovery ~ div .planNight__map { position: absolute; }
+@media (prefers-reduced-motion: no-preference) {
+  .planNight__streets { transition: opacity var(--duration-base) ease-out; }
+}

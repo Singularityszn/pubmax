@@ -107,7 +107,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [currentInviteToken, setCurrentInviteToken] = useState(inviteToken ?? "");
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
-  const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const coverRef = useRef<PendingCoverState>({ cover: null });
   const saveLifecycleRef = useRef(saveLifecycle);
   const attemptRef = useRef(0);
   const parentRefreshRef = useRef(0);
@@ -126,7 +126,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   useLayoutEffect(() => {
     if (ownerRef.current.planId !== planId || ownerRef.current.memberToken !== memberToken || ownerRef.current.isHost !== isHost) {
       attemptRef.current++;
-      coverRef.current = { cover: null, retryPlanId: null };
+      coverRef.current = { cover: null };
       setOpen(false);
       setDraft(null);
     }
@@ -151,7 +151,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   async function openEditor() {
     if (!memberToken || !isHost || planEditSaveInFlight(saveLifecycleRef.current)) return;
     const attempt = ++attemptRef.current;
-    coverRef.current = { cover: null, retryPlanId: null };
+    coverRef.current = { cover: null };
     setCoverSlotKey((key) => key + 1);
     setOpen(true);
     dispatchSave({ type: "reset" });
@@ -184,7 +184,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   function closeEditor() {
     if (planEditSaveInFlight(saveLifecycleRef.current) && saveLifecycleRef.current.phase !== "slow") return;
     attemptRef.current++;
-    coverRef.current = { cover: null, retryPlanId: null };
+    coverRef.current = { cover: null };
     dialogRef.current?.close();
     setOpen(false);
     triggerRef.current?.focus();

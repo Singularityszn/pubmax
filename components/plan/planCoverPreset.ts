@@ -48,35 +48,17 @@ async function uploadPendingPlanCover(
   return uploadPlanCover(planId, file);
 }
 
-export type PendingCoverState = {
-  cover: PendingPlanCover | null;
-  retryPlanId: string | null;
-};
+export type PendingCoverState = { cover: PendingPlanCover | null };
 
 export async function savePendingPlanCover(
   planId: string,
   stateRef: { current: PendingCoverState },
 ): Promise<void> {
   const { cover } = stateRef.current;
-  if (!cover) {
-    stateRef.current.retryPlanId = null;
-    return;
-  }
+  if (!cover) return;
   const result = await uploadPendingPlanCover(planId, cover);
   if (!result.ok) {
-    stateRef.current.retryPlanId = planId;
     throw new Error(`Your plan was created, but its cover could not be saved: ${result.message}`);
   }
-  stateRef.current = { cover: null, retryPlanId: null };
-}
-
-export async function finishPendingCoverRetry(
-  stateRef: { current: PendingCoverState },
-  onComplete: (planId: string) => void,
-): Promise<boolean> {
-  const retryPlanId = stateRef.current.retryPlanId;
-  if (!retryPlanId) return false;
-  await savePendingPlanCover(retryPlanId, stateRef);
-  onComplete(retryPlanId);
-  return true;
+  stateRef.current = { cover: null };
 }

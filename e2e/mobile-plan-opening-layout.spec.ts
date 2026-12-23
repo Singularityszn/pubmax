@@ -10,14 +10,16 @@ async function prepareBlankPlan(page: Page): Promise<void> {
   await signInForPlanner(page);
 }
 
-test("a new phone plan opens on the crawl builder, with pub-list import behind More", async ({ page }) => {
+test("a new phone plan opens on the form, with pub-list import behind More options", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareBlankPlan(page);
   await page.goto("/plan");
 
   const importDoor = page.getByRole("button", { name: "Import pub list", exact: true });
   await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveCount(0);
-  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeInViewport();
+  for (const row of ["Choose a pub or area", "How many people", "Set a budget", "Find pubs"]) {
+    await expect(page.getByRole("button", { name: row, exact: true })).toBeInViewport();
+  }
   await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
 
   // Import sits behind the More door, a native disclosure that needs no hydration.

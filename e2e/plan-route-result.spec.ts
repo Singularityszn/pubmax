@@ -2,7 +2,7 @@ import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/realPlanHost";
 import { storeThemeChoice } from "./helpers/themeClock";
 
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, pickOwnPubs } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
 // The Plan result reads as a route. After "Plan it" the first thing on the page
 // is a heading, ONE summary line, the stops as cards with the walk between
@@ -309,7 +309,7 @@ test.describe("the stop cards under a thumb", () => {
     });
     const { touch, surface } = await touchPage(page, async () => {
       await page.goto("/plan");
-      const search = page.getByRole("searchbox", { name: "Find a pub" });
+      const search = await pickOwnPubs(page);
       await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
       for (const name of ["The Elephants Head", "The Oxford Arms", "The Black Heart"]) {
         await search.fill(name);

@@ -25,8 +25,8 @@ import "@/components/plan/planAreaStep.css";
 import "@/components/plan/planPubPicker.css";
 import "@/components/plan/planAddMorePubs.css";
 import "@/components/plan/planCreateSheet.css";
-import "@/components/plan/planCoverSlot.css";
 import "@/components/plan/planWhen.css";
+import "@/components/plan/planNightForm.css";
 
 // THIS DOCUMENT IS PRERENDERED (product decision 17 Oct 2026, recorded in
 // proxy.ts beside the other CDN-cached documents): it drops the per-request

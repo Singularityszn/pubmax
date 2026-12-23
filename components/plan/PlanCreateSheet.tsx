@@ -1,13 +1,10 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
 import "./planCreateSheet.css";
-import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
-import type { PendingPlanCover } from "@/components/plan/planCoverPreset";
 import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -16,15 +13,10 @@ import { PLAN_CREATE_NEEDS_PUB_LABEL, PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 /**
- * The one create sheet (issue #3913): the way out, the name of the screen and
- * the save in its bar, then the prototype's order: what the crawl is called
- * and when, then the pubs, then the one action.
+ * Pick your own pubs: what the plan is called and when, then the pubs, then
+ * the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, showAsk, onAsk, onPendingCover }: {
-  askDisabled: boolean;
-  showAsk: boolean;
-  onAsk: (query: string) => void;
-  onPendingCover: (cover: PendingPlanCover | null) => void;
+export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSaving, notice, details, children, foot, perHead, meetName }: {
   /** Only while nothing can be pressed: before hydration, or while a request runs. */
   saveDisabled: boolean;
   needsPub: boolean;
@@ -94,11 +86,7 @@ export default function PlanCreateSheet({ saveDisabled, needsPub, saveNote, isSa
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
           {children}
           {!phone && cost}
-          {showAsk ? <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} /> : null}
           {foot}
-        </div>
-        <div className="planCreateSheet__left">
-          <PlanCoverSlot onPendingCover={onPendingCover} />
         </div>
         <div className="planCreateSheet__save planComposer__lock">
           {phone && cost}
@@ -125,9 +113,9 @@ export function PlanMoreDoor({ ask, live, children }: {
 }) {
   return (
     <details className="planMore">
-      <summary>More</summary>
+      <summary>More options<ChevronDown size={18} aria-hidden="true" /></summary>
       {ask ? <>
-        <button type="button" className={buttonVariants({ variant: "secondary", shape: "pill" })} suppressHydrationWarning popoverTarget={live ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); ask(); }}>Suggest pubs</button>
+        <button type="button" className={buttonVariants({ variant: "secondary", shape: "pill" })} suppressHydrationWarning popoverTarget={live ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); ask(); }}>Describe your night</button>
         {live ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}
       </> : null}
       {children}

@@ -45,6 +45,7 @@ import {
   timeVenueSheet,
 } from "./helpers/webVitals";
 import { CWV_METHOD_CHANGED_ROUTES, CWV_METHOD_CHANGED_TIMINGS, CWV_METHOD_DEBT, cwvMethodChanged, findComparableProductTimingRegressions, findComparableVitalsRegressions } from "./helpers/cwvComparison";
+import { pickOwnPubs } from "./helpers/planDescribeFirst";
 
 /**
  * The product's Core Web Vitals sweep: the recorded baseline, and the fence.
@@ -202,7 +203,7 @@ async function sampleRoute(
 async function timeAcknowledgedSave(page: Page): Promise<number> {
   await signInPerfAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
-  const search = page.getByRole("searchbox", { name: "Find a pub" });
+  const search = await pickOwnPubs(page);
   await expect(search).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
   await search.fill("Masque Haunt");
   await page.getByRole("button", { name: "Add The Masque Haunt", exact: true }).click();

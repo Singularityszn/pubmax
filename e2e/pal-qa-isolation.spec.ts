@@ -46,7 +46,7 @@ async function switchToB(page: Page) {
   // Keep subsequent document navigations on the account selected through the UI.
   await page.evaluate(() => localStorage.setItem('__e2e_signed_in_account', 'B'));
 }
-// A blank Plan opens as the builder (#3913). Its describe field sits behind More, "Suggest pubs".
+// A blank Plan keeps its describe field behind More options, "Describe your night".
 async function openPlanDescribe(page: Page) {
   await openPlanSuggestions(page);
   return describeFirstQuery(page);
