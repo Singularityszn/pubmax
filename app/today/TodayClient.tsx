@@ -28,6 +28,7 @@ import Link from "next/link";
 import { ArrowRight, ExternalLink, MapPin } from "lucide-react";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { formatConditionDate } from "@/lib/tonightConditions";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 
@@ -341,9 +342,9 @@ export default function TodayClient({
           </Link>
         }
         secondary={
-          <Link prefetch={false} href="/map">
+          <MapDoorLink>
             Open the map
-          </Link>
+          </MapDoorLink>
         }
       >
       {oldSnapshot ? (

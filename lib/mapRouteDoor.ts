@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { useSyncExternalStore } from "react";
 
 import { readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
@@ -73,10 +74,9 @@ export function heldMapRoute(): string | null {
 }
 
 /** The map and the price picker need no other route, so they open on the one the reader made, on its own city's map. */
-export function mapDoorWithRoute(door: string): string {
-  const route = heldMapRoute();
-  if (route && door === "/map") return route;
-  return route && door === "/map?log=1" ? `${route}&log=1` : door;
+export function mapDoorWithRoute(door: string, route = heldMapRoute()): Route {
+  if (route && door === "/map") return route as Route;
+  return (route && door === "/map?log=1" ? `${route}&log=1` : door) as Route;
 }
 
 function subscribeHeldMapRoute(listener: () => void): () => void {

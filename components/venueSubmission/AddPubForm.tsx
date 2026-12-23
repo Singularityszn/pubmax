@@ -15,6 +15,7 @@ import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { Button } from "@/components/ui/button";
 import { sameAccountAuth, accountComposerAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { categoryLabel } from "@/lib/drinks";
@@ -183,7 +184,7 @@ export default function AddPubForm({
           <Button type="button" variant="secondary" onClick={() => setSent(null)}>
             Add another pub
           </Button>
-          <Link href="/map" prefetch={false} className="addPubLink">Back to the map</Link>
+          <MapDoorLink className="addPubLink">Back to the map</MapDoorLink>
         </div>
       </section>
     );

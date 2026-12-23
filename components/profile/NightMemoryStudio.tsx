@@ -7,15 +7,14 @@ import { Check, Eye, LockKeyhole, UserPlus } from "lucide-react";
 
 import "./NightMemoryStudio.css";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import type { NightMomentKind } from "@/lib/nightMemory";
 import {
-  readMemoryStudioDraft,
-  subscribeMemoryStudioDraft,
-  writeMemoryStudioDraft,
-  type MemoryStudioDraft,
+  readMemoryStudioDraft, subscribeMemoryStudioDraft,
+  writeMemoryStudioDraft, type MemoryStudioDraft,
 } from "@/lib/socialDrafts";
 import OptionalVenueField from "@/components/messages/OptionalVenueField";
 import { Button } from "@/components/ui/button";
@@ -581,7 +580,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           </p>
           <div className="memoryStudioFirstRunActions">
             <Link href="/moment" className="memoryStudioFirstRunPrimary">Save a Moment now</Link>
-            <Link href="/map?log=1" className="memoryStudioFirstRunSecondary">Log a pint first</Link>
+            <MapDoorLink door="/map?log=1" className="memoryStudioFirstRunSecondary">Log a pint first</MapDoorLink>
           </div>
         </div>
       ) : null}

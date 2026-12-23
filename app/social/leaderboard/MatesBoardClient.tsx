@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { usePassportRead, type OwnerPointsRead } from "@/components/profile/PassportData";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,6 @@ import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { LEAGUES_COPY } from "@/lib/leagues";
-import { LOG_IN_PUBLIC_HREF } from "@/lib/logInPublicDrops";
 import {
   CREW_BOARD_COPY,
   MATES_BOARD_COPY,
@@ -176,7 +176,7 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
         title={<span className="sr-only">{copy.title}</span>}
         titleId="mates-board-page-title"
         actionsAfterContent
-        primary={<Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>{`Log a price · +${BOARD_EARN_RULES[0].points}`}</Link>}
+        primary={<MapDoorLink door="/map?log=1">{`Log a price · +${BOARD_EARN_RULES[0].points}`}</MapDoorLink>}
         secondary={crewId
           ? <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
           : <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>}
