@@ -127,7 +127,7 @@ function rankedNote(
     .join(" · ");
 }
 
-function venueCard(
+export function venueCard(
   venue: ConciergeVenue,
   note: string,
   key?: string,

@@ -3,6 +3,7 @@ import "server-only";
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import { withoutReaderDistance } from "@/lib/ask/nearReader";
 import { needsReaderPlace } from "@/lib/ask/readerPlace";
+import { namesNoPub } from "@/lib/ask/namedPub.server";
 import { composeAnswer, runAsk } from "@/lib/ask/runAsk";
 import { recordedDrinkComparison, refineRoutedAskQuery, resolveAskPriceIntent, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import type { AskCard, AskProposal } from "@/lib/ask/types";
@@ -285,7 +286,9 @@ export async function preparePalChatProviderTurn(
     recordFailure("TIMEOUT", "context");
     return { outcome: { ok: false, code: "TIMEOUT" } };
   }
-  const recordQuery = palChatRecordQuery(query, prior.turns);
+  const routedRecord = palChatRecordQuery(query, prior.turns);
+  const recordQuery = !fenced && routedRecord && needsReaderPlace(routedRecord) && await namesNoPub(query, cityId, input.near)
+    ? null : routedRecord;
   if (fenced) {
     return {
       outcome: {
