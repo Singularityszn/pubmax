@@ -152,6 +152,7 @@ import {
   ukBaseUnnamedFilter,
   type SceneCtx,
 } from "@/components/map/canvas/buildScene";
+import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { preloadMapIconSprite, resolveMissingMapIcon } from "@/components/map/canvas/iconSprite";
 import { createDonutClusterSync, type DonutClusterSync } from "@/components/map/canvas/donutClusters";
 import {
@@ -2487,9 +2488,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // a bare addLayer would throw "Layer with id X already exists" inside
       // MapLibre's event dispatch, aborting the rest of the scene. getLayer
       // checks the CURRENT style state, so both paths are safe.
-      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
-      };
+      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => addSceneLayer(map, ...args);
 
       // Label font for OUR symbol layers, from the active style's glyph server.
       // The CARTO fallback style's glyph server has no Noto Sans Bold;
@@ -3941,9 +3940,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         if (source) map.removeSource("landmarks");
         return;
       }
-      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
-      };
+      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => addSceneLayer(map, ...args);
       buildLandmarks({
         map,
         tokens: readTokens(),

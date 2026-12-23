@@ -471,10 +471,11 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(submit.getByText("Its pin now shows this dot.")).toBeVisible();
   await expect(submit).not.toContainText(/second independent drinker/i);
 
-  // The venue card carries the same price among its drink prices.
-  const drinkPrices = venueSheet.getByRole("region", { name: /^Drink prices at / });
-  await expect(drinkPrices).toContainText("Beer");
-  await expect(drinkPrices).toContainText("£4.20");
+  // Under the wine lens the sheet gives one beer figure, the pin's. The lone
+  // report is not a second one beside it. The beer view below shows it.
+  const heroPrice = venueSheet.locator("[data-venue-hero-price]");
+  await expect(heroPrice).toHaveText(/^No matching wine price\s*Beer £5\.00$/);
+  await expect(venueSheet.getByRole("region", { name: /^Drink prices at / })).toHaveCount(0);
 
   // And the number the map gate actually reads. Every submission in this test
   // came from one stable account, so however many times it tapped, the venue
@@ -544,6 +545,13 @@ test("a drinker logs tonight's price after completing private signup", async ({
       .map(({ name, props }) => ({ name, props })),
   )
     .toEqual([{ name: "price_impact_opened", props: {} }]);
+
+  // The beer view of the same pub keeps its price and says what was logged.
+  await page.goto(`/map?sel=${SEED_VENUE_ID}`);
+  const beerSheet = await openVenueSheet(page);
+  await expect(beerSheet.locator("[data-venue-hero-price]")).toContainText("£5.00");
+  await beerSheet.locator('[data-overview-fold="price"] > summary').click();
+  await expect(beerSheet.getByText("A drinker logged £4.20.", { exact: true })).toBeVisible();
 });
 
 test("a person can log soft-drink, alcohol-free and coffee prices from the pub sheet", async ({

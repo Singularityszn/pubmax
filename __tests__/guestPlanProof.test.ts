@@ -398,7 +398,7 @@ describe("a guest's Plan in this tab", () => {
         expect(inTab(local, session)).toEqual(["A route", "A request", null]);
         expect([session.getItem(ASKED), readPubImportReview(session, "user-a")?.importId]).toEqual(["A asked Pal", "A list"]);
         expect(JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))))).not.toContain("visitor");
-        expect([session.getItem("pubmax:guest-plan-cleared:v1"), session.getItem("pubmax:guest-price-cleared:v1"), readStrangerArrivals() - before]).toEqual(["1", "1", 1]);
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), session.getItem("pubmax:guest-price-cleared:v1"), readStrangerArrivals() - before]).toEqual(["user-a", "1", 1]);
       });
 
     it("stays through a reload while nobody is signed in, and goes at the load that finds the owner's session", () => {
@@ -438,7 +438,7 @@ describe("a guest's Plan in this tab", () => {
         bindDeviceAccountOwner("user-a", local, session);
         const stored = JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))));
         expect(stored).not.toContain("visitor");
-        expect([session.getItem("pubmax:guest-plan-cleared:v1"), ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")]).toEqual(["1", null]);
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")]).toEqual(["user-a", null]);
         // What the owner types here now is theirs, also when the next departure cannot set it aside.
         session.setItem(REQUEST, "A new request");
         setAsideDeviceOwnerPlan(fullStorage(local), session, true);
@@ -455,7 +455,7 @@ describe("a guest's Plan in this tab", () => {
       dropPlanOfDepartedGuest(local, session, false, "user-a");
       bindDeviceAccountOwner("user-a", local, session);
       expect(inTab(local, session)).toEqual(ownPlan ? ["A route", "A request", null] : [null, null, null]);
-      expect(session.getItem("pubmax:guest-plan-cleared:v1")).toBe("1");
+      expect(session.getItem("pubmax:guest-plan-cleared:v1")).toBe("user-a");
     });
 
     it.each([

@@ -5,10 +5,11 @@ import {
 import { cyrb53 } from "@/lib/cyrb53";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
-import { emptyDraft } from "@/lib/planOwnerHold";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { emptyDraft, ownerIsAway } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeStorageGet } from "@/lib/safeStorage";
+import { forgetTabNote, readTabNote, writeTabNote } from "@/lib/tabNotes";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -37,6 +38,11 @@ type GuestPlan = {
 };
 
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
+/**
+ * Session storage: `/plan` says once that a guest's Plan was cleared. It holds the id of the account whose sign-in did
+ * that, and nothing from the Plan. No sweep removes it: only that account is told, so it can wait for them.
+ */
+export const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
 export const PLAN_LINK_SIGN_IN_KEY = "pubmax:plan-link-sign-in:v1";
 export const PLAN_ACTION_RETURN_KEY = "pubmax:plan-action-return:v1";
 export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
@@ -94,6 +100,24 @@ export function noteTabWrote(session: DraftStorage | null, key: string, value: s
     const note = readWroteNote(session);
     if (value === null) delete note[key];
     else note[key] = fingerprint(value);
+    session.setItem(WROTE_PLAN_KEY, JSON.stringify(note));
+  } catch { /* Without the note, a reload counts only the save that the draft names. */ }
+}
+
+/**
+ * "Start a new plan" and "Restore previous plan" moved `to` in front, where `from` was. The Plan set aside can be
+ * another guest's, so the one that returns counts as this tab's own only when it left the front as this tab's own.
+ */
+export function noteTabMoved(session: DraftStorage | null, key: string, from: string | null, to: string | null): void {
+  if (!session || from === to) return;
+  try {
+    const note = readWroteNote(session);
+    const asideKey = `${key}:aside`;
+    const aside = new Set(note[asideKey]?.split(" "));
+    if (from !== null && note[key] === fingerprint(from)) aside.add(note[key]);
+    delete note[key];
+    if (to !== null && aside.has(fingerprint(to))) note[key] = fingerprint(to);
+    if (aside.size > 0) note[asideKey] = [...aside].join(" ");
     session.setItem(WROTE_PLAN_KEY, JSON.stringify(note));
   } catch { /* Without the note, a reload counts only the save that the draft names. */ }
 }
@@ -381,12 +405,70 @@ function leavePlanToItsGuest(local: DraftStorage | null, session: DraftStorage |
   return () => notePlanOf(session, undefined);
 }
 
+/** The tab's own draft has a stop, other than the pub that it was opened with. */
+function tabHasRoute(session: DraftStorage | null): boolean {
+  return [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY].some((key) => {
+    try {
+      const saved = JSON.parse(session?.getItem(key) ?? "null");
+      const { stops, acceptedAnchor } = saved.draft ?? saved;
+      return stops.some((stop: { venueId?: string; venueName?: string }) => (stop.venueId || stop.venueName) && stop.venueId !== acceptedAnchor?.venueId);
+    } catch { return false; }
+  });
+}
+
+/**
+ * What a sign-in here does to the Plan. It clears a Plan on the device that nobody keeps: another guest's, or their own
+ * from a tab that they closed. A request, a kept pub or an imported list that waits in this tab is not that Plan.
+ */
+function planAtSignIn(local: DraftStorage | null, session: DraftStorage | null, userId: string): "cleared" | "kept" | "none" {
+  try {
+    const owner = local?.getItem("pubmax_account_owner") ?? null;
+    // Without a guest here, what is on the device is the owner's own.
+    if (!local || (owner !== null && !ownerIsAway(local, owner))) return "none";
+    const device = copy(local, PLAN_LOCAL_KEYS);
+    const answers = JSON.parse(device[PLAN_INTAKE_STORAGE_KEY] ?? "null")?.draft?.settledSteps?.length;
+    const onDevice = Boolean(answers || device[PLAN_ROUTE_DRAFT_KEY] || device[PLAN_ROUTE_DRAFT_V2_KEY]);
+    // After another owner, an account that arrives keeps nothing of a guest.
+    if (owner !== null && owner !== userId) return onDevice || tabHasRoute(session) ? "cleared" : "none";
+    if (tabHasRoute(session) || hasKeys(readMarker(session)?.plan) || hasKeys(guestPlanFromLink(local, session, userId)?.local)) return "kept";
+    return onDevice ? "cleared" : "none";
+  } catch { return "none"; }
+}
+
+/**
+ * Every sign-in door goes through here before it installs the session. It keeps the guest's Plan for the account,
+ * and leaves a notice for `/plan` when the device's Plan goes instead. An unread notice from an earlier sign-in of
+ * the same account would contradict a Plan that is kept now, so it goes. Returns the way back.
+ */
+export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
+  const takeBackPlan = holdPlanForTabSignIn(local, session, accessToken, address);
+  const userId = tokenUserId(accessToken);
+  try {
+    if (!session || !userId) return takeBackPlan;
+    const plan = planAtSignIn(local, session, userId);
+    const before = readTabNote(session, GUEST_PLAN_CLEARED_KEY);
+    if (plan === "none" || (plan === "kept" && before !== userId)) return takeBackPlan;
+    if (plan === "kept") {
+      forgetTabNote(session, GUEST_PLAN_CLEARED_KEY);
+      session.removeItem(GUEST_PLAN_CLEARED_KEY);
+    } else writeTabNote(session, GUEST_PLAN_CLEARED_KEY, userId);
+    return () => {
+      takeBackPlan();
+      try {
+        if (before !== null) return writeTabNote(session, GUEST_PLAN_CLEARED_KEY, before);
+        forgetTabNote(session, GUEST_PLAN_CLEARED_KEY);
+        session.removeItem(GUEST_PLAN_CLEARED_KEY);
+      } catch { /* A notice that stays is only for this account. */ }
+    };
+  } catch { return takeBackPlan; }
+}
+
 /**
  * Every tab hears of an account at the same moment, and one without a Plan would clear the
  * device's half that this tab keeps. So a guest who signs in here leaves it under an attempt
  * that is already complete, before any tab can hear of them. Returns the way back.
  */
-export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
+function holdPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
   const userId = tokenUserId(accessToken);
   const held = readLinkPlan(local);
   // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
