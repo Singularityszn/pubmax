@@ -7,8 +7,8 @@
  *   node scripts/speed-score.mjs compare <base checkout> <head checkout> [--page name] [--rounds n]
  *
  * `score` reports and never fails on a drop. `compare` serves two built
- * checkouts on this machine, takes turns between them and exits 1 on a drop
- * larger than NOISE. With --rounds above 1 it only measures: point both
+ * checkouts on this machine, takes turns between them and exits 1 on a change
+ * larger than the measured noise. With --rounds above 1 it only measures: point both
  * arguments at the same commit to see the noise. docs/PERFORMANCE_BUDGETS.md,
  * "The speed score", owns the method and the measured noise.
  */
@@ -24,8 +24,12 @@ const CHROME_FLAGS = "--headless=new --use-angle=swiftshader --enable-unsafe-swi
 const PAGES = { home: "/", map: "/map", plan: "/plan", pub: "/pubs/venue-eltcmh" };
 const FORMS = ["mobile", "desktop"];
 const RUNS = 3;
-const NOISE = { mobile: 5, desktop: 5 };
-const LIVE_NOISE = { mobile: 10, desktop: 10 };
+// The largest change between two scores of one commit (docs/PERFORMANCE_BUDGETS.md, "The speed score").
+const NOISE = 3;
+const LIVE_NOISE = { mobile: 8, desktop: 3 };
+// Software WebGL alone blocks the map pages for so long that their score cannot fall further, so
+// blocking time is judged as well. Identical builds stay inside the share; quick pages stay under the floor.
+const TBT_NOISE = { share: 0.15, floorMs: 300 };
 const DIST_DIR = ".next-speed";
 
 const median = (values) => {
@@ -144,10 +148,17 @@ async function serve(checkout, port, env, servers) {
   throw new Error(`the server for ${checkout} did not start`);
 }
 
+/** What got worse by more than the noise, or an empty string. */
+function slower(was, now) {
+  if (was.score - now.score > NOISE) return `the score fell from ${was.score} to ${now.score}`;
+  const added = now.tbtMs - was.tbtMs;
+  return added > TBT_NOISE.floorMs && added > was.tbtMs * TBT_NOISE.share ? `blocking time rose from ${was.tbtMs} to ${now.tbtMs} ms` : "";
+}
+
 async function compare(base, head, paths, rounds) {
   const env = serverEnv();
   const servers = [];
-  const drops = [];
+  const slowdowns = [];
   try {
     const origins = { base: await serve(base, 3611, env, servers), head: await serve(head, 3612, env, servers) };
     await warm(origins.base, paths);
@@ -159,22 +170,21 @@ async function compare(base, head, paths, rounds) {
         for (let run = 0; run < RUNS; run += 1) {
           for (const side of run % 2 ? ["head", "base"] : ["base", "head"]) samples[side].push(lighthouse(origins[side] + page, form));
         }
-        return median(samples.base.map((sample) => sample.score)) - median(samples.head.map((sample) => sample.score));
+        return slower(middle(samples.base), middle(samples.head));
       };
-      let drop = measure();
-      // A drop is measured twice before it fails anyone.
-      if (rounds === 1 && drop > NOISE[form]) drop = measure();
-      if (drop > NOISE[form]) drops.push(`${page} ${form} dropped ${drop} points`);
+      // A slowdown is measured twice before it fails anyone.
+      const slowdown = measure() && (rounds > 1 || measure());
+      if (slowdown) slowdowns.push(`${page} ${form}: ${slowdown}`);
       const [was, now] = [middle(samples.base), middle(samples.head)];
       console.log(`${page} ${form}: base ${spread(samples.base)}, head ${spread(samples.head)}`);
-      rows.push([page, form, was.score, now.score, signed(-drop), NOISE[form], `${spread(samples.base)} / ${spread(samples.head)}`, `${was.lcpMs} / ${now.lcpMs}`, `${was.tbtMs} / ${now.tbtMs}`]);
+      rows.push([page, form, was.score, now.score, signed(now.score - was.score), `${spread(samples.base)} / ${spread(samples.head)}`, `${was.lcpMs} / ${now.lcpMs}`, `${was.tbtMs} / ${now.tbtMs}`]);
     }
-    print("Speed score, base / head on one machine", ["page", "form", "base", "head", "change", "noise", "samples", "LCP ms", "TBT ms"], rows);
+    print("Speed score, base / head on one machine", ["page", "form", "base", "head", "change", "samples", "LCP ms", "TBT ms"], rows);
   } finally {
     for (const server of servers) server.kill("SIGTERM");
   }
-  if (rounds > 1 || drops.length === 0) return;
-  for (const drop of drops) console.log(`::error title=Speed score dropped::${drop}`);
+  if (rounds > 1 || slowdowns.length === 0) return;
+  for (const slowdown of slowdowns) console.log(`::error title=Slower than the base::${slowdown}`);
   process.exitCode = 1;
 }
 
