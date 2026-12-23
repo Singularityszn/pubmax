@@ -360,6 +360,8 @@ export type StoredRouteDraft = {
   routeNight: RouteNight | null;
   routeRevision: RouteRevision | null;
   routeStale: boolean;
+  /** The stored route was current, and only its approval ran out. */
+  approvalRanOut?: boolean;
   groundingProof: string | null;
   createOperationKey: string | null;
   planAnchor: GeneratedPlanAnchor | null;
@@ -829,7 +831,7 @@ function recoverLegacyComposerRoute(
 ): StoredRouteDraft {
   // Raw V1 supplies rollback stops. The route reader supplies approval.
   if (!value || composerRouteValidationFailed(route, value)) {
-    return composerRoutePreview(route);
+    return { ...composerRoutePreview(route), approvalRanOut: !route.routeStale };
   }
   return {
     ...route,
@@ -891,13 +893,14 @@ function readComposerRouteDraft(bytes = readComposerDraftBytes(safeLocalStorage(
   const recovered = canonical && (!conflicting && route
     ? { ...canonical, stops: route.stops, routeNight: route.routeNight, explicitNightContext: route.explicitNightContext }
     : canonical);
+  const newest = parsePlanRouteDraft(v2);
   return {
     conflicting,
     ambiguous,
     otherSavedAt,
     pair,
-    route: recovered && (ambiguous || composerRouteValidationFailed(parsePlanRouteDraft(v2), envelope.value)
-      ? composerRoutePreview(ambiguous ? { ...recovered, routeNight: null } : recovered)
+    route: recovered && (ambiguous || composerRouteValidationFailed(newest, envelope.value)
+      ? { ...composerRoutePreview(ambiguous ? { ...recovered, routeNight: null } : recovered), approvalRanOut: newest?.routeStale === false }
       : recovered),
     envelope,
   };
@@ -2215,6 +2218,7 @@ function PlanComposerForm({
   const recoveredStopsNeedRefresh = !recoveredRouteDraft && Boolean(recoveredDraft?.stops.length)
     && (!provisionalRequest || !heldVenueId || recoveredDraft?.routeReference === null);
   const [routeStale, setRouteStale] = useState(!ownCrawl && (routeDraftFields.routeStale || recoveredStopsNeedRefresh));
+  const approvalRanOut = useRef(Boolean(recoveredRouteDraft?.approvalRanOut));
   // A route that came back stale, or that Lock found unchecked, says so until fresh. Any other stale is an edit.
   const [staleUnchecked, setStaleUnchecked] = useState(routeStale);
   if (staleUnchecked && !routeStale) setStaleUnchecked(false);
@@ -2996,8 +3000,9 @@ function PlanComposerForm({
       clearUnnamedHeldStop(first.key, 0);
       return;
     }
-    const nightEdited = nightEdits.current !== NO_NIGHT_EDITS;
-    if (!nightEdited && canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
+    // A route with only its approval gone is the drinker's own again. Any other stale route still needs a refresh.
+    const freed = approvalRanOut.current && nightEdits.current === NO_NIGHT_EDITS;
+    if (freed && canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
     dropAcceptance();
     setRouteStatus(releasedAcceptanceStatus({ venueName: acceptedVenueName }));
   }
@@ -3247,6 +3252,7 @@ function PlanComposerForm({
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return;
     nightEdits.current = NO_NIGHT_EDITS;
+    approvalRanOut.current = false;
     const { query, intake, submittedContext } = request;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
@@ -3475,6 +3481,7 @@ function PlanComposerForm({
       setCreateOperationKey(null);
       setRouteStale(true);
       setStaleUnchecked(refusal.cause === "unchecked");
+      approvalRanOut.current = refusal.cause === "unchecked";
       setRouteStatus(refusal.routeStatus);
     }
     const mapped = hydratedHandoff || status === 409 ? composerLockErrorFromResponse(status) : null;
