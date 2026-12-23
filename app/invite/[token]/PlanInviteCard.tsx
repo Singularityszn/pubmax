@@ -79,6 +79,23 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
         {alcoholOptionalLine ? (
           <p className="invite__softNote">{alcoholOptionalLine}</p>
         ) : null}
+      </header>
+
+      <section className="invite__reply" aria-labelledby="invite-reply-heading">
+        <h2 id="invite-reply-heading">Can you make it?</h2>
+        <PlanInviteRsvp
+          token={token}
+          planId={plan.id}
+          initialRsvp={summaries.rsvpAvailable ? summaries.rsvp : null}
+          initialReactions={summaries.reactions}
+          venueIds={numbered.map((stop) => stop.venueId)}
+          drink={drink}
+          anchorVenueId={plan.anchorVenueId}
+          onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
+        />
+      </section>
+
+      <div className="invite__extras">
         {plan.canAddToCalendar && calendarStops.length > 0 ? (
           <PlanInviteCalendar
             startTime={plan.startTime}
@@ -100,21 +117,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
         /> : meet?.imageUrl ? <div className="invite__cover invite__cover--photo">
           <VenueImage sources={[{ url: meet.imageUrl, provenance: "chain" }]} alt={`${meet.venueName}`} fill frame="cover" fit="cover" unavailableFallback={<PlanCoverArtwork />} sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} credit="icon" priority />
         </div> : <div className="invite__cover invite__cover--art" role="img" aria-label={`${plan.title} crawl cover`}><PlanCoverArtwork /></div>}
-      </header>
-
-      <section className="invite__reply" aria-labelledby="invite-reply-heading">
-        <h2 id="invite-reply-heading">Can you make it?</h2>
-        <PlanInviteRsvp
-          token={token}
-          planId={plan.id}
-          initialRsvp={summaries.rsvpAvailable ? summaries.rsvp : null}
-          initialReactions={summaries.reactions}
-          venueIds={numbered.map((stop) => stop.venueId)}
-          drink={drink}
-          anchorVenueId={plan.anchorVenueId}
-          onSaved={saved => setEdited(inviteDetails(saved, initial.stops))}
-        />
-      </section>
+      </div>
 
       <div className="invite__route">
         <ol className="invite__stops invite__timeline" aria-label="The stops">
