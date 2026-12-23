@@ -136,9 +136,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   const firstRun = !fairSuppressed &&
     shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent, isNativeShell: isNativeApp() }) &&
     hasPromptBudget;
-  // A phone opens on the map itself: the price key and these tips wait in the
-  // map's Key until the reader asks. The first run still counts as seen, so
-  // the prompts that wait for it behave as if the reader chose Explore map.
+  // The phone welcome offers this guide. Only a reader action counts as seen.
   const interrupt = firstRun && !phone;
   const onMap = isTourEligiblePathname(pathname);
   const active = mounted && onMap && (requested || interrupt);
@@ -152,9 +150,6 @@ export default function FirstRunTour(): React.JSX.Element | null {
   useEffect(() => {
     if (interrupt && !requested) claimTourPromptBudget();
   }, [interrupt, requested]);
-  useEffect(() => {
-    if (firstRun && phone && !requested) markTourSeen();
-  }, [firstRun, phone, requested]);
 
   if (!active) return null;
   return <TourDialog phone={phone} legendRows={legendRows} />;

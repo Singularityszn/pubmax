@@ -43,6 +43,7 @@ export default function FairPintFrame({
   onLocation,
   onDraw,
   onClose,
+  onTips,
 }: {
   prelude?: boolean;
   /** A recovery notice on the map owns the surface, so the card steps aside until it clears. */
@@ -65,6 +66,7 @@ export default function FairPintFrame({
   onLocation?: () => void;
   onDraw?: () => void;
   onClose?: () => void;
+  onTips?: () => void;
 }) {
   const reasonId = useId();
   const card = useRef<HTMLElement>(null);
@@ -85,6 +87,12 @@ export default function FairPintFrame({
           {formatPence(pence)}
         </output>
       </div>
+      {onTips ? (
+        <div className="fairPintAnswer">
+          <p className="fairPintCount">Pick a budget, then tap a price to see the pub.</p>
+          <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={onTips}>How it works</button>
+        </div>
+      ) : null}
       <div className="fairPintScale">
         <span aria-hidden="true">£{MIN_PENCE / 100}</span>
         <input

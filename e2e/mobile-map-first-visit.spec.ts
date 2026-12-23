@@ -88,3 +88,29 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="choose-area"]')).toBeVisible();
   });
 }
+
+test("the Explore welcome offers help once without requesting location", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installDeterministicMapBasemap(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: { getCurrentPosition() { throw new Error("Unexpected location request"); } },
+    });
+  });
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/map#explore");
+  const welcome = page.getByRole("complementary", { name: "First visit" });
+  await expect(welcome.getByRole("button", { name: "Use my location" })).toBeVisible();
+  await expect(welcome.getByRole("button", { name: "Choose an area" })).toBeVisible();
+  await welcome.getByRole("button", { name: "How it works" }).click();
+  await expect(welcome).toHaveCount(0);
+  const tour = page.getByRole("dialog");
+  await expect(tour).toContainText("Pint price colours");
+  await tour.getByRole("button", { name: "Explore map" }).click();
+  await expect(tour).toHaveCount(0);
+  await page.reload();
+  await expectMobileMapShellReady(page);
+  await expect(page.locator(".mapArrivalCard, .tourScrim, .fairPintCard:visible")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -7,6 +7,9 @@ import {
   dismissMapFirstVisitArrival,
   setMapFirstVisitArrivalCardVisible,
 } from "@/lib/mapFirstVisitArrival";
+import { markTourSeen } from "@/lib/firstRunTour";
+import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
+import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { buttonVariants } from "@/components/ui/button";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useMapArrivalBerth } from "./useMapArrivalBerth";
@@ -22,36 +25,19 @@ const DOCKED_BERTH = {
   measure: (node: HTMLElement) => node.getBoundingClientRect().height,
 };
 
-/**
- * The first-visit ask: a compact pill low over the map on a phone, a strip
- * under the toolbar on a desktop.
- *
- * It used to be a 256px panel at the foot of the screen, over the densest part
- * of central London, and the map under it was `inert` while it was up: the
- * painted-pin probe found ZERO tappable marks anywhere on the canvas, 3 runs of
- * 3, and 32 to 41 the instant the card was dismissed (docs/proof/
- * astra-live-walk/report.md B1). A first-time reader had to shut a card before
- * the product worked.
- *
- * So the map stays live under the ask now, and the reader's own first move on
- * the map is an answer: they came to look at pubs, which is a clearer "no
- * thanks" than the close button. PubMap owns that dismissal
- * (`dismissMapFirstVisitArrivalOnMapUse`), because the gesture and the pin tap
- * both arrive there.
- */
+/** A first visit leaves the map live. A gesture or pin tap also dismisses the card. */
 export default function MapArrivalCard({
   onUseLocation,
   onChooseArea,
-  onDismiss,
 }: {
   onUseLocation: () => void;
   onChooseArea: () => void;
-  onDismiss?: () => void;
 }) {
   const cardRef = useRef<HTMLElement | null>(null);
   const leadId = useId();
 
   useEffect(() => {
+    suppressMapFirstVisitPrompts();
     setMapFirstVisitArrivalCardVisible(true);
     return () => setMapFirstVisitArrivalCardVisible(false);
   }, []);
@@ -70,8 +56,8 @@ export default function MapArrivalCard({
   }, []);
 
   const dismiss = () => {
-    dismissMapFirstVisitArrival();
-    onDismiss?.();
+    dismissMapFirstVisitArrival(undefined, Date.now(), true);
+    markTourSeen();
   };
 
   useDismissOnEscape(true, dismiss, cardRef, false, false, true);
@@ -85,7 +71,8 @@ export default function MapArrivalCard({
       tabIndex={-1}
     >
       <div className="mapArrivalCardSay">
-        <h2 className="mapArrivalCardTitle">Cheapest pints near you?</h2>
+        <h2 className="mapArrivalCardTitle">Where are you heading?</h2>
+        <p className="mapArrivalCardTip">Tap a price to see the pub and plan a night.</p>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
         <p id={leadId} className="mapArrivalCardLead">
@@ -98,7 +85,7 @@ export default function MapArrivalCard({
           className={buttonVariants({ variant: "primary" })}
           data-primary-action=""
           onClick={() => {
-            dismissMapFirstVisitArrival();
+            dismiss();
             onUseLocation();
           }}
         >
@@ -108,13 +95,23 @@ export default function MapArrivalCard({
           type="button"
           className={`${buttonVariants({ variant: "secondary" })} mapArrivalCardChooseArea`}
           onClick={() => {
-            dismissMapFirstVisitArrival();
+            dismiss();
             onChooseArea();
           }}
         >
           Choose an area
         </button>
       </div>
+      <button
+        type="button"
+        className={buttonVariants({ variant: "ghost" })}
+        onClick={() => {
+          dismiss();
+          requestFirstRunTour();
+        }}
+      >
+        How it works
+      </button>
       <button
         type="button"
         className="mapArrivalCardClose"

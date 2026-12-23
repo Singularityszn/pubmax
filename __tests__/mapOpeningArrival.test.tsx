@@ -171,7 +171,7 @@ it.each(["venue-list", "filters", "search", "drink", "layers"])("keeps the phone
   }
 });
 
-it("leaves a clean phone map open and shows the tips only when asked", async () => {
+it("keeps the phone welcome eligible until the reader asks for tips or dismisses it", async () => {
   localStorage.clear();
   sessionStorage.clear();
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
@@ -183,7 +183,7 @@ it("leaves a clean phone map open and shows the tips only when asked", async () 
     await act(async () => root.render(createElement(FirstRunTour)));
     expect(host.querySelector(".tourScrim")).toBeNull();
     expect(promptBudgetHolder()).toBeNull();
-    expect(localStorage.getItem("pubmax-tour-v2-done")).toBe("1");
+    expect(localStorage.getItem("pubmax-tour-v2-done")).toBeNull();
 
     await act(async () => requestFirstRunTour());
     expect(host.querySelector(".tourScrim")).not.toBeNull();
@@ -191,6 +191,7 @@ it("leaves a clean phone map open and shows the tips only when asked", async () 
     await act(async () => (host.querySelector<HTMLButtonElement>(".tourClose"))?.click());
     await vi.waitFor(() => expect(host.querySelector(".tourScrim")).toBeNull());
     expect(firstRunTourRequested()).toBe(false);
+    expect(localStorage.getItem("pubmax-tour-v2-done")).toBe("1");
 
     await act(async () => requestFirstRunTour());
     expect(host.querySelector(".tourScrim")).not.toBeNull();

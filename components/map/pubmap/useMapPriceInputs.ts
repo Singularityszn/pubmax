@@ -204,8 +204,8 @@ export function useMapPriceInputs(
   }, []);
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
-  const { readerPosition, visible: showMapArrivalCard } = useMapArrivalCard({
-    mobile: mobileViewport, cityId,
+  const { readerPosition, visible: showMapArrivalCard, welcome: showMapWelcome } = useMapArrivalCard({
+    mobile: mobileViewport, cityId, explicitIntent: session.explicitArrivalIntent,
     onLocationExposure: invalidatePrivateCamera,
     pinsRevealed,
     recoveryToastActive: mapSoftRetryActive,
@@ -388,7 +388,7 @@ export function useMapPriceInputs(
     setVenueKindVisibility, nearbyMapResult, setNearbyMapResult, nearbyRequestToken, setNearbyRequestToken,
     nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint, pinFavoritePint,
     setFavoritePintState, savedOnly, setSavedOnly, savedIds, setSavedIds, nearbyLoading, setNearbyLoading,
-    userLocation, setUserLocation, readerPosition, showMapArrivalCard, logIntentFallbackVisible,
+    userLocation, setUserLocation, readerPosition, showMapArrivalCard, showMapWelcome, logIntentFallbackVisible,
     setLogIntentFallbackVisible, clearLogIntent, restoreLogIntent, hasReactiveLogIntent,
     hasCategoryPriceIntent, setMapListOpen, mapListOpen, mapListSortMode, setMapListSortMode,
     visibleVenueState, setVisibleVenueState, renderedMapState, basemapProvider, setBasemapProvider,
