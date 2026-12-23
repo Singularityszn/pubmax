@@ -2,21 +2,23 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Armchair, ArrowLeft, ChevronRight, X, type LucideIcon } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode, type Ref } from "react";
 
 import { IconButton } from "@/components/ui/icon-button";
 
 import "./nightScreen.css";
 
 /** One night, one picture, one primary action. A phone stacks them; a wide screen sets them side by side. */
-export function NightScreen({ back, status, art, lead, title, children, actions }: {
+export function NightScreen({ back, status, art, lead, title, titleRef, children, actions }: {
   back: { href: string; label: string };
   status?: { icon: LucideIcon; label: string };
   art: ReactNode;
   /** Whose night it is, above the title. */
   lead?: ReactNode;
   title: ReactNode;
+  /** Set when focus returns to the title after a choice. */
+  titleRef?: Ref<HTMLHeadingElement>;
   children?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -31,7 +33,7 @@ export function NightScreen({ back, status, art, lead, title, children, actions 
         <div className="nightScreen__art">{art}</div>
         <div className="nightScreen__content">
           {lead ? <div className="nightScreen__lead">{lead}</div> : null}
-          <h1 className="nightScreen__title">{title}</h1>
+          <h1 className="nightScreen__title" ref={titleRef} tabIndex={titleRef ? -1 : undefined}>{title}</h1>
           {children}
           {actions ? <div className="nightScreen__actions">{actions}</div> : null}
         </div>
@@ -68,6 +70,27 @@ export function NightFaces({ count }: { count: number }) {
         <span className="nightFaces__face" key={face} style={{ backgroundImage: `url(/brand/board/mate-${face % 9}.svg)` }} />
       ))}
     </span>
+  );
+}
+
+/** The pub and the time, when neither can be changed here. */
+export function NightSummary({ pub, when }: { pub: string; when: string }) {
+  return <p className="nightScreen__summary"><strong>{pub}</strong><span>{when}</span></p>;
+}
+
+const SEATS = 6;
+
+/** Who is going beside the empty chairs. The picture stops at six; the words carry the count. */
+export function NightSeats({ going, left }: { going: number; left: number }) {
+  const faces = Math.min(going, left ? 4 : SEATS);
+  return (
+    <div className="nightScreen__seats">
+      <NightFaces count={faces} />
+      <span className="nightScreen__chairs" aria-hidden="true">
+        {Array.from({ length: Math.min(left, SEATS - faces) }, (_, chair) => <span key={chair}><Armchair size={16} /></span>)}
+      </span>
+      <strong>{going} going</strong>
+    </div>
   );
 }
 

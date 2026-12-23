@@ -2676,6 +2676,17 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 /* An ink action left alone on the last row takes the row, not half of it. */
 .planCard__actions .planCard__secondary:last-child:nth-child(even) { grid-column: 1 / -1; }
 
+/* The host's quiet way to offer places. The card's one filled action stays the invite. */
+.planCard__spare {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--tint-ink-positive);
+  font-weight: 650;
+  text-decoration: none;
+}
+
 /* "Who's in" lands on the crew block with its heading clear of the top bar. */
 .planCrew { scroll-margin-top: calc(var(--space-12) * 2); }
 

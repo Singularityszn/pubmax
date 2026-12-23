@@ -174,11 +174,14 @@ export default function PublicCrewRouteClient({
   invitationId,
   share = null,
   planId = null,
+  reviewing = false,
 }: {
   crewId: string;
   invitationId: string | null;
   share?: string | null;
   planId?: string | null;
+  /** The host is looking at who has asked to join. */
+  reviewing?: boolean;
 }) {
   const router = useRouter();
   const { accountRevision, identityResolved, identityUnavailable, handle } = useAuth();
@@ -529,11 +532,11 @@ export default function PublicCrewRouteClient({
   // crew also has an account-free public preview. CrewDetailClient owns the
   // invitation accept/decline seam.
   if (currentPrivateRead && invitationId) {
-    return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
+    return <CrewDetailClient crewId={crewId} invitationId={invitationId} reviewing={reviewing} />;
   }
 
   if (currentPrivateRead?.kind === "member") {
-    return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
+    return <CrewDetailClient crewId={crewId} invitationId={invitationId} reviewing={reviewing} />;
   }
 
   if (currentPrivateState === "setup_required") {
@@ -583,7 +586,7 @@ export default function PublicCrewRouteClient({
   }
 
   if (currentPrivateRead) {
-    return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
+    return <CrewDetailClient crewId={crewId} invitationId={invitationId} reviewing={reviewing} />;
   }
 
   if (canReadPrivate ? currentPrivateState !== "missing" : publicState !== "missing") {

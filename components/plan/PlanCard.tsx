@@ -10,8 +10,8 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import VenueImage from "@/components/media/VenueImage";
-import OpenItUp from "@/components/plan/OpenItUp";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
+import SparePlacesDoor from "@/components/plan/SparePlacesDoor";
 import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
@@ -334,7 +334,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             <span className={pendingAction("planCard__secondary")} inert data-testid="plan-card-action-pending" />
           ) : null}
         </div>
-        <OpenItUp planId={planId} state={state} />
+        <SparePlacesDoor planId={planId} />
         <PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} />
       </div>
     </section>

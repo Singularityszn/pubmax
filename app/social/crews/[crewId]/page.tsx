@@ -67,5 +67,5 @@ export default async function CrewPage({ params, searchParams }: PageProps) {
     ? search.share : null;
   const planId = typeof search.plan === "string" && isPlanId(search.plan) ? search.plan : null;
 
-  return <PublicCrewRouteClient key={`${crewId}:${invitationId ?? ""}:${share ?? ""}`} crewId={crewId} invitationId={invitationId} share={share} planId={planId} />;
+  return <PublicCrewRouteClient key={`${crewId}:${invitationId ?? ""}:${share ?? ""}`} crewId={crewId} invitationId={invitationId} share={share} planId={planId} reviewing={search.requests === "1"} />;
 }

@@ -114,6 +114,74 @@
   quotes: "“" "”";
 }
 
+.nightScreen__title:focus {
+  outline: none;
+}
+
+.nightScreen__summary {
+  display: grid;
+}
+
+.nightScreen__summary strong {
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.nightScreen__summary span {
+  color: var(--color-text-soft);
+}
+
+.nightScreen__seats,
+.nightScreen__chairs,
+.nightScreen__stepper,
+.nightScreen__applicant {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nightScreen__seats > strong {
+  margin-inline-start: auto;
+  font-weight: 650;
+}
+
+.nightScreen__chairs > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px dashed var(--tint-ink-positive);
+  border-radius: 50%;
+  color: var(--tint-ink-positive);
+}
+
+.nightScreen__stepper,
+.nightScreen__applicant {
+  gap: var(--space-3);
+}
+
+.nightScreen__stepper > .nightFact__words {
+  flex: 1;
+}
+
+.nightScreen__stepper > strong {
+  min-width: 2ch;
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+.nightScreen__applicant {
+  padding-block: var(--space-2);
+}
+
+.nightScreen__applicant > a {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+
 .nightScreen__soft {
   color: var(--color-text-soft);
 }
@@ -258,6 +326,10 @@
   margin: 0;
 }
 
+.nightSheet__body p > a {
+  color: var(--tint-ink-positive);
+}
+
 .nightSheet__head {
   display: flex;
   align-items: center;
@@ -284,6 +356,7 @@
 }
 
 .nightSheet__field input,
+.nightSheet__field select,
 .nightSheet__field textarea {
   width: 100%;
   min-width: 0;
@@ -295,6 +368,25 @@
   color: var(--color-text);
   font: inherit;
   font-weight: 400;
+}
+
+.nightSheet__notes,
+.nightSheet__more[open] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.nightSheet__notes > .nightNote {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.nightSheet__more > summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--tint-ink-positive);
+  font-weight: 650;
+  cursor: pointer;
 }
 
 .nightSheet__card {

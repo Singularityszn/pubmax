@@ -2,10 +2,11 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { CalendarDays, LockKeyhole, MapPin, MessageCircle, Share2 } from "lucide-react";
+import { CalendarDays, LockKeyhole, MapPin, Share2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import NightShareSheet from "@/components/plan/NightShareSheet";
 import RepeatNightArt from "@/components/plan/RepeatNightArt";
 import RepeatPubPicker from "@/components/plan/RepeatPubPicker";
 import { NightFaces, NightFact, NightNote, NightScreen, NightSheet } from "@/components/plan/nightScreen";
@@ -16,7 +17,6 @@ import EmptyState from "@/components/ui/empty-state";
 import { trackEvent } from "@/lib/analytics";
 import { nextNightCommittedProps } from "@/lib/lastCrew";
 import { hostOnDateBounds, hostOnDateStartIso, HOST_ON_DATE_RANGE_LINE } from "@/lib/openCrawl";
-import { openExternalTab } from "@/lib/openExternalTab";
 import type { PlanState } from "@/lib/plan";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
@@ -25,8 +25,6 @@ import {
   repeatPubArea, sameTimeNextWeek, type RepeatPub,
 } from "@/lib/repeatNight";
 import { discardBody } from "@/lib/responseBody";
-import { whatsappShareHref } from "@/lib/shareArtifacts";
-import { recordShare } from "@/lib/shareSheet";
 import { closedPubLine, pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 const LAST_NIGHT = "Last night";
@@ -133,29 +131,11 @@ function NextNight({ userId, last, pub: lastPub, startTime, now }: {
     else setProblem(HOST_ON_DATE_RANGE_LINE);
   }
 
-  function left(channel: "whatsapp" | "copy", line: string) {
-    recordShare("plan", channel);
-    if (channel === "whatsapp") trackEvent("plan_invite_sent", { channel });
-    else trackEvent("plan_invite_link_copied");
+  function shared(line: string) {
     if (!draft.shared) trackEvent("next_night_committed", nextNightCommittedProps("completed_plan", null));
     markShared();
     setSheet(null);
     setSaid(line);
-  }
-
-  function whatsapp() {
-    // Opening WhatsApp is all we can see. Who gets the message is up to the host.
-    if (openExternalTab(whatsappShareHref(text, link))) left("whatsapp", "Pick who gets it in WhatsApp.");
-    else setProblem("WhatsApp didn’t open. Copy the link instead.");
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(`${text} ${link}`);
-      left("copy", "Invite link copied.");
-    } catch {
-      setProblem("Couldn’t copy the link. Try again.");
-    }
   }
 
   const [date, time] = (londonDateTimeInputFromIso(draft.startTime) ?? "T").split("T");
@@ -214,20 +194,10 @@ function NextNight({ userId, last, pub: lastPub, startTime, now }: {
         </NightSheet>
       ) : null}
       {sheet === "invite" ? (
-        <NightSheet title="Invite the gang" onClose={() => setSheet(null)}
-          actions={problem && !link ? <Button size="large" shape="pill" disabled={busy} onClick={() => void openInvite()}>Try again</Button> : <>
-            <Button size="large" shape="pill" disabled={!link} onClick={whatsapp}><MessageCircle size={20} aria-hidden="true" />Share on WhatsApp</Button>
-            <button type="button" className="nightAction" disabled={!link} onClick={() => void copy()}>Copy invite link</button>
-          </>}>
-          <div className="nightSheet__card">
-            <strong>{pub.name}</strong>
-            <p>{when}</p>
-            <p className="nightScreen__soft">Who’s in?</p>
-          </div>
-          {problem ? <p role="alert">{problem}</p>
-            : link ? <NightNote icon={LockKeyhole}>Only people with the link can reply.</NightNote>
-              : <p className="nightNote" role="status">Making your invite…</p>}
-        </NightSheet>
+        <NightShareSheet
+          title="Invite the gang" heading={pub.name} when={when} line="Who’s in?" text={text} link={link}
+          problem={problem} busy={busy} onRetry={() => void openInvite()} onShared={shared} onClose={() => setSheet(null)}
+        />
       ) : null}
     </>
   );

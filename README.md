@@ -430,7 +430,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a shared invite, **Open the plan** stays available when this browser restores guest access, including after a page reload.
 
-  After the host chooses **Open it up**, the existing invite link opens the public crew page. Follow the [public joining guide](#one-pub-nights).
+  After the host posts spare places in Vibes, the existing invite link opens the public crew page. Follow the [public joining guide](#one-pub-nights).
 
   The route map's accessible description uses the areas recorded for its stops. It names every distinct area when the route crosses areas. If any stop lacks a specific area, the description omits geography. Search distance does not establish a borough boundary.
 
@@ -652,9 +652,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="one-pub-nights"></a>
 
-  For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Request to join**. Both send a join request. The page shows **Pending** until the host or co-host approves or declines it. Approval gives you access to the crawl page and route.
+  Choose **Ask to join**, then **Send request**. Your place is pending until the host or co-host accepts or declines it, and you can cancel. Once you are in, the page shows directions, the route and the host's private meeting note.
 
-  If you replied **Going** on the host's invite before the host chose **Open it up**, the crawl keeps your place. Open the old invite link in the same browser and sign in to take it without a request. Until you take it, the host sees the name you gave among the members, other members see only your first name, and the host can remove you to free the place.
+  If you replied **Going** on the host's invite before the host posted in Vibes, the crawl keeps your place. Open the old invite link in the same browser and sign in to take it without a request. Until you take it, the host sees the name you gave among the members, other members see only your first name, and the host can remove you to free the place.
 
   Private crawls appear as **Unlisted**. The host can copy the current invite link from **Crawl settings**. This link opens a limited preview and lets eligible people request a place. Friends crawls also accept requests through that link. A shared link does not grant membership.
 

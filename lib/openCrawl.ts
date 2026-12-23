@@ -25,7 +25,6 @@ import { isRecord } from "@/lib/isRecord";
 export const OPEN_CRAWL_CAPACITY_MIN = 4;
 /** The existing crew cap, never a second number for one idea. */
 export const OPEN_CRAWL_CAPACITY_MAX = CREW_MAX_MEMBERS;
-export const OPEN_CRAWL_CAPACITY_DEFAULT = 8;
 export const OPEN_CRAWL_DESCRIPTION_MAX = 140;
 /** "Crawls you can join this week" looks this far ahead. */
 const OPEN_CRAWL_JOIN_WINDOW_DAYS = 7;
@@ -46,9 +45,6 @@ export const OPEN_CRAWL_DESCRIPTION_CONTACT_LINE =
   "Leave out links, numbers and email addresses. People ask to join here.";
 export const OPEN_CRAWL_DESCRIPTION_WORD_LINE =
   "Say what the night is, not how much gets drunk.";
-/** What the host is told before the plan moves. */
-export const OPEN_CRAWL_MOVE_NOTE =
-  "Your plan moves to a crew page anyone can find. The old invite link now opens that page, and people ask to join there. You say yes or no.";
 export const OPEN_CRAWL_EMPTY_LINE =
   "No open crawls this week yet. Host one from a route below and it shows up here.";
 export const OPEN_CRAWL_UNREAD_LINE = "We couldn't check open crawls just now.";
@@ -166,12 +162,6 @@ export function validateOpenCrawlInput(
     ok: true,
     value: { capacity: body.capacity, meetingVenueId, description: description.text, tags, newFacesWelcome: body.newFacesWelcome === true },
   };
-}
-
-/** The meeting pub a host is offered first: Stop 1. */
-export function defaultMeetingVenueId(stops: readonly OpenCrawlStop[]): string | null {
-  const first = [...stops].sort((left, right) => left.position - right.position)[0];
-  return first?.venueId ?? null;
 }
 
 /** What a member reads about an open crawl, beside the plan the crew carries. */
