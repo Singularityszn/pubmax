@@ -90,6 +90,49 @@
           "finding": "The source keys these prices to the pub URL https://www.pint-prices.com/pub/SE11%204DJ/White%20Bear, while the Farringdon pub has its own URL under 57 St John St, London EC1M 4AN with its own Mahou price."
         }
       ]
+    },
+    {
+      "decisionId": "yorkshire-grey-theobalds-road",
+      "appPriceIds": [
+        "app_price_000428"
+      ],
+      "match": {
+        "pubName": "Yorkshire Grey",
+        "postcode": "WC1X 8PN",
+        "latitude": 51.5189,
+        "longitude": -0.141361
+      },
+      "changes": {
+        "pub_name": "The Yorkshire Grey",
+        "address": "2 Theobalds Rd, London WC1X 8PN",
+        "latitude": 51.5216,
+        "longitude": -0.11359,
+        "pub_key": "The Yorkshire Grey51.5216"
+      },
+      "dataQualityNote": "postcode_coordinate_corrected_from_osm",
+      "reason": "The source row states WC1X 8PN and lists the pub in Camden. That is The Yorkshire Grey, 2 Theobalds Road. Its scraped point is the other Yorkshire Grey, 46 Langham Street, Westminster W1W 7AX, 1.9 km away. CAMRA lists the two as separate pubs. The Theobalds Road pub sells other brewers' lagers, and the Langham Street pub belongs to Samuel Smith, which sells its own.",
+      "evidence": [
+        {
+          "source": "data/borough_embedded_pint_prices.csv",
+          "finding": "The source keys this price to https://www.pint-prices.com/pub/WC1X%208PN/Yorkshire%20Grey, in Camden. It has no page for Langham Street or W1W 7AX."
+        },
+        {
+          "source": "https://camra.org.uk/pubs/yorkshire-grey-london-125510",
+          "finding": "CAMRA lists the Yorkshire Grey at 2 Theobalds Road, WC1X 8PN, a Stonegate pub run by First Restaurant Group."
+        },
+        {
+          "source": "https://camra.org.uk/pubs/yorkshire-grey-london-129258",
+          "finding": "CAMRA lists the Yorkshire Grey at 46 Langham Street, W1W 7AX, operator Samuel Smith. The two pubs have two separate CAMRA entries."
+        },
+        {
+          "source": "https://www.yorkshiregrey.com/_files/ugd/c20749_faa41830cf8c417caf983245f906a8a0.pdf",
+          "finding": "The Theobalds Road pub's own drinks menu sells Guinness, Madri, Camden Hells and Peroni, so it is not a Samuel Smith house. OpenStreetMap gives both pubs a Samuel Smith tag, so that tag is not evidence here."
+        },
+        {
+          "source": "data/osm/uk/uk_osm_pubs.json",
+          "finding": "For the points only: node 380568360 is at 2 Theobald's Road, London WC1X 8PN, 3 m from the corrected point, which the source's own full-address row also states (app_price_000398). Way 183024352 is at 46 Langham Street, London W1W 7AX, the point the scraped row carries."
+        }
+      ]
     }
   ]
 }

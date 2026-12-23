@@ -963,7 +963,7 @@ function publishedDecisionErrors({
     const row = publishedRows.find(
       (candidate) =>
         candidate?.app_price_id === correction.appPriceId &&
-        candidate?.pub_name === correction.pubName,
+        candidate?.pub_name === (correction.changes?.pub_name ?? correction.pubName),
     );
     if (!row) {
       errors.push(
@@ -972,6 +972,7 @@ function publishedDecisionErrors({
       continue;
     }
     const productIdentityFields = new Set([
+      "address",
       "latitude",
       "longitude",
       "primary_borough",
