@@ -99,7 +99,7 @@ export default function PlanAreaStep({
   allowPintPrices: boolean;
   renderPicker: (area: NightArea, options: PlanVenueOption[]) => ReactNode;
   onSelect: (slug: string) => void;
-  onToggle: (pub: PlanVenueOption) => void;
+  onToggle: (pub: PlanVenueOption, tapped: HTMLElement) => void;
   onSuggest: (pubs: PlanVenueOption[]) => void;
 }) {
   const cards = useRef<HTMLDivElement>(null);
@@ -184,7 +184,7 @@ export default function PlanAreaStep({
               return (
                 <button key={pub.id} type="button" className="planArea__pin" style={{ left: `${point.x}%`, top: `${point.y}%` }}
                   aria-pressed={stop > -1} disabled={stop === -1 && !canAdd}
-                  aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={() => onToggle(pub)}>
+                  aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={(event) => onToggle(pub, event.currentTarget)}>
                   <span>{stop > -1 ? stop + 1 : ""}</span>
                   <em>{price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : "–"}</em>
                 </button>
@@ -201,7 +201,7 @@ export default function PlanAreaStep({
                     <small>{pub.locality ?? pub.borough ?? area.name}</small>
                   </span>
                   {price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : <span className="planArea__price">No price yet</span>}
-                  <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={() => onToggle(pub)}>
+                  <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={(event) => onToggle(pub, event.currentTarget)}>
                     {stop > -1 ? `${stop + 1} · Added` : "Add"}
                   </Chip>
                 </li>
