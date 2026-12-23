@@ -73,33 +73,31 @@ were read. No name match joins a pair on that list:
 of the rule, and each new matcher must ask it.
 
 After you add a pair, run these steps in order. Each one reads what an earlier
-one wrote, and none of them uses the network.
+one wrote, and none of them uses the network. No stored file needs a hand edit:
+the bundle builder, the index and the pub page read a stored row's curated venue
+through the same rule.
 
 1. `npm run fetch:uk-pubs -- --apply-reviewed` drops the pair's `curatedRef`
    from the committed seed.
-2. Two files have no offline build. If one holds the pair, correct it by hand:
-   set the row's `venueId` to `null` in
-   `data/amenities/london_pub_website_hours_dogs.json`, and delete the entry in
-   `data/uk_prices/curated_listing_owners.json`.
-3. `python3 scripts/build_app_dataset.py` records the new seed in
+2. `python3 scripts/build_app_dataset.py` records the new seed in
    `data/postcode_coordinate_build_report.json`. The price CSV does not change.
-4. `npm run harvest:pub-website-amenities -- --restamp --venue=<notVenueId>`
+3. `npm run harvest:pub-website-amenities -- --restamp --venue=<notVenueId>`
    takes the wrong pub's amenities off the curated pub.
-5. `npm run build:osm-fhrs-links` and `npm run build:osm-wikidata-links` drop
+4. `npm run build:osm-fhrs-links` and `npm run build:osm-wikidata-links` drop
    the curated pub's hygiene and Wikidata links. The hygiene and Wikidata packs
    are keyed by their own ids, so they do not change.
-6. `npm run build:slim`
-7. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
+5. `npm run build:slim`
+6. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
    `npm run build:uk-base` again, because each reads the other.
-8. `npm run build:slim`, `npm run build:uk-price-bundle` and
+7. `npm run build:slim`, `npm run build:uk-price-bundle` and
    `npm run build:uk-base` once more, because the curated index and the bundle
    read each other too. Without this step some estimates stay wrong.
-9. `npm run build:heritage-listings -- --offline` reads the owners that the base
+8. `npm run build:heritage-listings -- --offline` reads the owners that the base
    shards publish, so it comes after them.
-10. `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
-    `npm run build:last-orders`
-11. `npm run harvest:uk-record-publications` records the new bundle hash.
-12. `node scripts/validate-data.mjs`
+9. `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
+   `npm run build:last-orders`
+10. `npm run harvest:uk-record-publications` records the new bundle hash.
+11. `node scripts/validate-data.mjs`
 
 The builders merge a named pub's way or relation into the nearest node with
 the same normalised name. The node must be within 50 m.
