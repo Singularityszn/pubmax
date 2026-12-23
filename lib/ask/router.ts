@@ -1,7 +1,7 @@
 // Deterministic Ask routing and deferred conversation refinement.
 // Client navigation reads the shared rules without loading this deferred module.
 
-import { withoutNearReader } from "@/lib/ask/nearReader";
+import { askAgainNearReader, wantsPubs, withoutNearReader } from "@/lib/ask/nearReader";
 import { semanticAskRequest } from "@/lib/ask/requestPolicy";
 import { defaultKnownAreas, deterministicAreaInText, extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import { extractArea, FOOD_RE, isVenueDiscoveryAsk, requestedVenueCount, resolveAskPriceIntent, routeAskDeterministically, socialTurnKind } from "@/lib/ask/routingPolicy";
@@ -40,7 +40,7 @@ function priorAskLocality(priorLines: readonly string[]): string | undefined {
     const place = palPlaceInQuery(prior);
     if (place) return `near ${place.name}`;
     const rest = withoutNearReader(prior);
-    if (rest !== null && !deterministicAreaInText(rest, knownAreas)) return "pubs near me";
+    if (rest !== null && wantsPubs(prior) && !deterministicAreaInText(rest, knownAreas)) return "pubs near me";
     const area = deterministicAreaInText(prior, knownAreas) ?? extractArea(prior);
     return area ? `in ${area}` : undefined;
   }).findLast(Boolean);
@@ -102,5 +102,7 @@ export function refineRoutedAskQuery(
   priorUserContent: string | null | undefined,
   priorUserContents?: readonly string[],
 ): string {
+  const nearReader = askAgainNearReader(query, priorUserContent);
+  if (nearReader) return nearReader;
   return refineVenueLocalityFollowUp(query, priorUserContent, priorUserContents) ?? `${priorUserContent}; ${query}`;
 }

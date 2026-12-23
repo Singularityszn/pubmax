@@ -4,7 +4,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
-import { WITHIN_READER_WALK, askIntent, moodRanks, nearestPicksLine, withinPlace } from "@/lib/ask/nearestPicks";
+import { WITHIN_READER_WALK, askIntent, nearestPicksLine, withinPlace } from "@/lib/ask/nearestPicks";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
@@ -25,6 +25,7 @@ import {
   QUIET_NOT_CHECKED,
   rankConciergeVenues,
   type ConciergeVenue,
+  moodsMissing,
 } from "@/lib/concierge/rank";
 import {
   outdoorSeatingInstead,
@@ -206,13 +207,12 @@ async function toolSearchVenues(
       areaCircle: place ? undefined : areaCircleForAsk(ctx.cityId, parsed.intent.area),
       now: ctx.now,
     };
-    const rankByMood = place !== null && parsed.intent.mood.some((mood) => mood !== "quiet"); // No record rates quietness.
-    const moodOrder = moodRanks(rankByMood ? rankConciergeVenues(proven.map((row) => row.venue), rankingIntent, rankOptions) : []);
+    const moods = parsed.intent.mood.filter((mood) => mood !== "quiet"); // No record rates quietness.
     const ranked = place
-      ? distanceCandidates.filter((row) => !rankByMood || moodOrder.has(row.venue.id))
-        .sort((a, b) => (moodOrder.get(a.venue.id)?.index ?? 0) - (moodOrder.get(b.venue.id)?.index ?? 0) || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
+      ? distanceCandidates
+        .sort((a, b) => moodsMissing(a.venue, moods) - moodsMissing(b.venue, moods) || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
         .slice(0, limit)
-        .map((row) => ({ venue: row.venue, score: 0, reasons: moodOrder.get(row.venue.id)?.reasons ?? (parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
+        .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
           nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
       : rankConciergeVenues(proven.map((row) => row.venue), parsed.intent, rankOptions)
         .map((row) => ({ ...row, evidence: evidenceById.get(row.venue.id) ?? [] }));
@@ -279,7 +279,7 @@ async function toolSearchVenues(
           : cards.length > 0
             ? [
               cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
-              place && !rankByMood ? nearestPicksLine(ranked.map((row) => row.venue), reader ? null : place.name) : "",
+              place && moods.length === 0 ? nearestPicksLine(ranked.map((row) => row.venue), reader ? null : place.name) : "",
             ].filter(Boolean).join(" ")
             : reader ? `Nothing listed ${WITHIN_READER_WALK} matches that. Name an area or a station to look further.`
             : "Nothing listed matches that. Try a nearby area or a broader mood.",

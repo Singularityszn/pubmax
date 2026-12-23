@@ -1,7 +1,8 @@
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
-import { needsReaderPlace, withoutReaderDistance } from "@/lib/ask/readerPlace";
+import { withoutReaderDistance } from "@/lib/ask/nearReader";
+import { needsReaderPlace } from "@/lib/ask/readerPlace";
 import { composeAnswer, runAsk } from "@/lib/ask/runAsk";
 import { recordedDrinkComparison, refineRoutedAskQuery, resolveAskPriceIntent, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import type { AskCard, AskProposal } from "@/lib/ask/types";

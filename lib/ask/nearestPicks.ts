@@ -37,8 +37,3 @@ export function nearestPicksLine(venues: readonly ConciergeVenue[], placeName: s
     ? `${lead} and the cheapest of these at ${formatGbp(cheapest.price)}.`
     : `${lead}. ${cheapest.venue.name} is the cheapest of these at ${formatGbp(cheapest.price)}.`;
 }
-
-/** Where each pub stands for the asked mood, with the reasons it fits. */
-export function moodRanks(ranked: readonly { venue: ConciergeVenue; reasons: string[] }[]): Map<string, { index: number; reasons: string[] }> {
-  return new Map(ranked.map((row, index) => [row.venue.id, { index, reasons: row.reasons }]));
-}
