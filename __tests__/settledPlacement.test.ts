@@ -69,4 +69,22 @@ it("places labels again only when the camera, the layers or a symbol tile change
   map.style.triggerSymbolPlacement();
   expect(frame()).toBe(1);
   expect(frame()).toBe(0);
+
+  // A held tile. Its last replacement has no symbol, so no symbol tile arrives with it.
+  const pubs = map.style.tileManagers.pubs;
+  vi.spyOn(pubs.getSource(), "loadTile").mockResolvedValue();
+  const [id] = map.coveringTiles({ tileSize: 512 });
+  const tile = pubs._addTile(id);
+  tile.state = "loaded";
+  tile.hasSymbolBuckets = true;
+  expect(frame()).toBe(0);
+  pubs._cleanUpVectorTiles({});
+  expect(tile.holdingForSymbolFade()).toBe(true);
+  expect(frame()).toBe(1);
+
+  // The same tile is needed again before MapLibre drops it.
+  pubs._cleanUpVectorTiles({ [id.key]: id });
+  expect(tile.holdingForSymbolFade()).toBe(false);
+  expect(frame()).toBe(1);
+  expect(frame()).toBe(0);
 });
