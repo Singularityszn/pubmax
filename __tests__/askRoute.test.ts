@@ -780,3 +780,41 @@ describe("Night OS Ask fences", () => {
     expect(PAL_WEB_GROUNDING).toBe(false);
   });
 });
+
+describe("Ask near the reader", () => {
+  const CLAPHAM = { lat: 51.4617, lng: -0.1384 };
+  const places = async (body: unknown, ip: string) => {
+    const response = await (await post(body, ip)).json();
+    return { ...response, near: response.cards.map((card: { place: string }) => card.place) };
+  };
+
+  it.each(["pubs near me", "what pubs are near me right now", "cheapest pint near me", "closest pub", "plan a crawl near me"])(
+    "answers from the shared position and never from a model: %s", async (query) => {
+      process.env.ANTHROPIC_API_KEY = "test-key";
+      const answer = await places({ query, cityId: "london", near: CLAPHAM }, "203.0.113.200");
+      expect(answer.near.length).toBeGreaterThan(1);
+      expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
+      expect(modelLoopMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps the position for a follow-up", async () => {
+    const answer = await places({ query: "with food", cityId: "london", near: CLAPHAM, turns: [{ role: "user", content: "pubs near me" }] }, "203.0.113.201");
+    expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
+  });
+
+  it("lists no pub when the reader shares no position", async () => {
+    for (const near of [undefined, { lat: 200, lng: 0 }, "51,0"]) {
+      const answer = await places({ query: "pubs near me", cityId: "london", near }, "203.0.113.202");
+      expect(answer.cards).toEqual([]);
+      expect(answer.answer).toContain("I can't see where you are");
+    }
+  });
+
+  it.each(["I am outside Clapham Common station, where is good for a date", "closest pub to Clapham Common", "pubs near Clapham Common near me"])(
+    "lets a named place win over the position: %s", async (query) => {
+      const answer = await places({ query, cityId: "london", near: { lat: 51.6, lng: -0.34 } }, "203.0.113.203");
+      expect(answer.answer).toContain("closest to Clapham Common");
+    },
+  );
+});

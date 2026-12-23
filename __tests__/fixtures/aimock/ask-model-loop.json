@@ -54,7 +54,7 @@
     },
 
     {
-      "match": { "userMessage": "Cheapest pint in Islington" },
+      "match": { "userMessage": "Plan a crawl in Islington" },
       "response": {
         "toolCalls": [
           { "id": "pal-runaway-1", "name": "cheapest_pint_near", "arguments": { "area": "Islington" } },

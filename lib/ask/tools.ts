@@ -4,6 +4,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
+import { READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
@@ -16,6 +17,7 @@ import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { haversineKm } from "@/lib/haversine";
+import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import { walkableDraftAround, walkableDraftRoute } from "@/lib/palPlanDraft";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
@@ -160,15 +162,49 @@ function requirementNote(
   return [...proofs.slice(0, 2), ...unchecked, row.nearAreaNote].filter(Boolean).join(" · ");
 }
 
+const PLACE_RADIUS_KM = 1.5;
+
+/** "near me" reads as an area called "me", so a reader's ask keeps no area. */
+async function askIntent(query: string, ctx: AskToolContext): ReturnType<typeof parseConciergeIntent> {
+  const parsed = await parseConciergeIntent(query, { skipModel: true });
+  return ctx.readerPlace ? { ...parsed, intent: { ...parsed.intent, area: undefined } } : parsed;
+}
+
+/** The ask is about where the reader is, and they shared no position. */
+function readerPlaceUnknown(tool: AskToolName): AskToolResult {
+  return { ok: false, tool, data: null, provenance: [], cards: [], proposals: [], answerHint: READER_PLACE_UNKNOWN };
+}
+
+function withinPlace(place: { lat: number; lng: number }, venue: ConciergeVenue): boolean {
+  return haversineKm([place.lng, place.lat], [venue.lng, venue.lat]) <= PLACE_RADIUS_KM;
+}
+
+/** What stands out among pubs ranked by distance, from the records alone. */
+function nearestPicksLine(venues: readonly ConciergeVenue[], from: string): string {
+  const [closest] = venues;
+  if (!closest || venues.length < 2) return "";
+  const priced = venues.flatMap((venue) => {
+    const price = comparablePint(venue);
+    return price === null ? [] : [{ venue, price }];
+  });
+  const lead = `${closest.name} is closest${from}`;
+  if (priced.length < 2) return `${lead}.`;
+  const cheapest = priced.reduce((best, row) => (row.price < best.price ? row : best));
+  return cheapest.venue.id === closest.id
+    ? `${lead} and the cheapest of these at ${formatGbp(cheapest.price)}.`
+    : `${lead}. ${cheapest.venue.name} is the cheapest of these at ${formatGbp(cheapest.price)}.`;
+}
+
 async function toolSearchVenues(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  if (ctx.readerPlace && !ctx.readerPlace.point) return readerPlaceUnknown("search_venues");
   const query = str(args.query) || ctx.query;
   const limitRaw = requestedVenueCount(query) ?? (typeof args.limit === "number" ? args.limit : 4);
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
-    const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const parsed = await askIntent(query, ctx);
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
@@ -179,9 +215,11 @@ async function toolSearchVenues(
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
-    const place = ctx.cityId === "london" ? palPlaceInQuery(query) : null;
-    const scopedVenues = place ? venues.filter((venue) => !venue.promoted
-      && haversineKm([place.lng, place.lat], [venue.lng, venue.lat]) <= 1.5) : venues;
+    const reader = ctx.readerPlace?.point ?? null;
+    // A model often rewrites the ask and drops the place, so the person's own words are read too.
+    const place = reader ? { ...reader, name: "you", station: false }
+      : ctx.cityId === "london" ? palPlaceInQuery(query) ?? (parsed.intent.area ? null : palPlaceInQuery(ctx.query)) : null;
+    const scopedVenues = place ? venues.filter((venue) => !venue.promoted && withinPlace(place, venue)) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
       const price = comparablePint(venue);
       return price !== null && (ceiling === undefined || price <= ceiling);
@@ -207,7 +245,7 @@ async function toolSearchVenues(
       ? distanceCandidates.sort((a, b) => (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
         .slice(0, limit)
         .map((row) => ({ venue: row.venue, score: 0, reasons: parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : [], evidence: row.evidence,
-          nearAreaNote: useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
+          nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
       : rankConciergeVenues(proven.map((row) => row.venue), parsed.intent, rankOptions)
         .map((row) => ({ ...row, evidence: evidenceById.get(row.venue.id) ?? [] }));
     const taggedById = new Map(priceEligible.flatMap((venue) => {
@@ -271,7 +309,11 @@ async function toolSearchVenues(
         requirements.length && (cards.length < limit || coverageGaps.length)
           ? requirementScarcityLine({ requirements, found: cards.length, area: parsed.intent.area, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
-            ? cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : ""
+            ? [
+              cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
+              place ? nearestPicksLine(ranked.map((row) => row.venue), reader ? "" : ` to ${place.name}`) : "",
+            ].filter(Boolean).join(" ")
+            : reader ? "Nothing listed within a 20 minute walk of you matches that. Name an area or a station to look further."
             : "Nothing listed matches that. Try a nearby area or a broader mood.",
     };
   } catch {
@@ -821,9 +863,11 @@ async function toolProposePlan(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  if (ctx.readerPlace && !ctx.readerPlace.point) return readerPlaceUnknown("propose_plan");
+  const reader = ctx.readerPlace?.point ?? null;
   const query = str(args.query) || ctx.query;
   try {
-    const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const parsed = await askIntent(query, ctx);
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
@@ -834,7 +878,7 @@ async function toolProposePlan(
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
     const venues = loadedVenues
-      .filter((venue) => !isNonPublicVenue(venue))
+      .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);

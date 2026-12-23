@@ -1,6 +1,7 @@
 // Deterministic Ask routing and deferred conversation refinement.
 // Client navigation reads the shared rules without loading this deferred module.
 
+import { withoutNearReader } from "@/lib/ask/nearReader";
 import { semanticAskRequest } from "@/lib/ask/requestPolicy";
 import { defaultKnownAreas, deterministicAreaInText, extractExplicitBudget } from "@/lib/concierge/intentPolicy";
 import { extractArea, FOOD_RE, isVenueDiscoveryAsk, requestedVenueCount, resolveAskPriceIntent, routeAskDeterministically, socialTurnKind } from "@/lib/ask/routingPolicy";
@@ -38,6 +39,8 @@ function priorAskLocality(priorLines: readonly string[]): string | undefined {
     const prior = line.replace(SAME_AREA_REFERENCE_RE, "");
     const place = palPlaceInQuery(prior);
     if (place) return `near ${place.name}`;
+    const rest = withoutNearReader(prior);
+    if (rest !== null && !deterministicAreaInText(rest, knownAreas)) return "near me";
     const area = deterministicAreaInText(prior, knownAreas) ?? extractArea(prior);
     return area ? `in ${area}` : undefined;
   }).findLast(Boolean);

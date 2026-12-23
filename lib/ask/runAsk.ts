@@ -2,10 +2,12 @@
 
 import { isVenueHoursQuestion, recordedDrinkComparison, refineRoutedAskQuery, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import { routeAsk } from "@/lib/ask/routerJudged";
+import { needsReaderPlace } from "@/lib/ask/readerPlace";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { askModelConfigured, runAskModelLoop } from "@/lib/ask/modelLoop";
+import type { LatLngPoint } from "@/lib/geo";
 import type { ClaudeClient } from "@/lib/claudeClient.server";
 import {
   resolveAskCityId,
@@ -27,6 +29,7 @@ import {
 } from "@/lib/pubPalLlmFence";
 
 const MAX_TURNS = 6;
+const PUB_PICK_TOOLS: ReadonlySet<string> = new Set(["search_venues", "cheapest_pint_near"]);
 
 function dedupeCards(results: AskToolResult[]): AskCard[] {
   const seenKeys = new Set<string>();
@@ -126,10 +129,9 @@ function composeAnswer(
   toolsUsed: string[],
 ): string {
   if (cards.length > 0) {
-    const pubPickTools = new Set(["search_venues", "cheapest_pint_near"]);
     const isPubPickAnswer =
       toolsUsed.length > 0 &&
-      toolsUsed.every((tool) => pubPickTools.has(tool)) &&
+      toolsUsed.every((tool) => PUB_PICK_TOOLS.has(tool)) &&
       cards.every((card) => Boolean(card.venueId));
     if (!isPubPickAnswer) {
       return hints.length > 0 ? hints.join(" ") : "Nothing sourced for that. Try a nearby area or a broader ask.";
@@ -184,6 +186,8 @@ export type RunAskInput = {
   traceRoute?: string;
   /** Server-owned discovery exclusions. See AskToolContext. */
   excludeVenueIds?: ReadonlySet<string>;
+  /** Where the reader is, coarsened. Read only when the ask is about that. */
+  near?: LatLngPoint | null;
 };
 
 /**
@@ -195,6 +199,8 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   const unsupported = unsupportedPriceComparison(query);
   const cityId = resolveAskCityId(input.cityId);
   const turns = normaliseTurns(input.turns);
+  const routedQuery = routedAskRequest(query, turns);
+  const readerAsk = !unsupported && needsReaderPlace(routedQuery);
   const ctx: AskToolContext = {
     cityId,
     query,
@@ -202,6 +208,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     ...(input.fetchImpl ? { fetchImpl: input.fetchImpl } : {}),
     ...(input.now !== undefined ? { now: input.now } : {}),
     ...(input.excludeVenueIds ? { excludeVenueIds: input.excludeVenueIds } : {}),
+    ...(readerAsk ? { readerPlace: { point: input.near ?? null } } : {}),
   };
 
   const recordedDrinks = recordedDrinkComparison(query);
@@ -211,7 +218,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   // The Pub Pal sobriety and get-home fence applies to every Ask answer path.
   // A fenced turn keeps only sourced transport facts and skips answer routing.
   // Deterministic answers use the regex table to avoid model providers.
-  const fence = input.skipModel || deterministicOnly
+  const fence = input.skipModel || deterministicOnly || readerAsk
     ? regexFenceIntent(query, turns)
     : await resolvePubPalFenceIntent(query, turns);
   if (fence.fenced) {
@@ -238,15 +245,16 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     : [];
 
   const wantsModel =
-    !lateFood && !deterministicOnly && !input.skipModel && askModelConfigured();
+    !lateFood && !deterministicOnly && !readerAsk && !input.skipModel && askModelConfigured();
   const allowModel = wantsModel && (!input.admitModel || await input.admitModel());
-  const skipRoutingModel = input.skipModel || (wantsModel && !allowModel);
+  const skipRoutingModel = input.skipModel || readerAsk || (wantsModel && !allowModel);
 
   if (allowModel) {
     const modelOutcome = await runAskModelLoop({
       query,
       turns,
       ctx,
+      stopAtFirstPicks: routeAskDeterministically(query).every((call) => PUB_PICK_TOOLS.has(call.name)),
       ...(input.traceRoute ? { traceRoute: input.traceRoute } : {}),
       ...(input.claude ? { claude: input.claude } : {}),
       ...(input.modelTimeoutMs !== undefined ? { timeoutMs: input.modelTimeoutMs } : {}),
@@ -259,7 +267,6 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   if (toolResults.length === 0 && !unsupported) {
     // Incorporate last user refinement phrases into the routed query when the
     // current ask is short ("cheaper", "closer to the Tube").
-    const routedQuery = routedAskRequest(query, turns);
     let venues: Array<{ id: string; name: string; area: string }> = [];
     try {
       venues = (await loadConciergeVenues(cityId)).map((venue) => ({

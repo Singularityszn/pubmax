@@ -5,6 +5,7 @@
 // these names, so every existing caller is untouched.
 
 import type { CityId } from "@/lib/cities";
+import type { LatLngPoint } from "@/lib/geo";
 import type { AskCard, AskMenuEvidence, AskProposal, AskSource, AskToolName } from "@/lib/ask/types";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -59,4 +60,9 @@ export type AskToolContext = {
    * requests redirected to cheapest_pint_near. A model cannot supply this set.
    */
   excludeVenueIds?: ReadonlySet<string>;
+  /**
+   * Set when the ask is about where the reader is (lib/ask/readerPlace.ts). A
+   * null point means they shared none, so a tool says so and never guesses.
+   */
+  readerPlace?: { point: LatLngPoint | null };
 };

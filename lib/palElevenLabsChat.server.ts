@@ -1,9 +1,11 @@
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
+import { needsReaderPlace } from "@/lib/ask/readerPlace";
 import { composeAnswer, runAsk } from "@/lib/ask/runAsk";
 import { recordedDrinkComparison, refineRoutedAskQuery, resolveAskPriceIntent, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import type { AskCard, AskProposal } from "@/lib/ask/types";
+import type { LatLngPoint } from "@/lib/geo";
 import { resolveAskCityId } from "@/lib/ask/tools";
 import {
   readConfirmedPalMemories,
@@ -149,6 +151,8 @@ export type PalElevenLabsChatInput = {
   /** Browser-sent user turns. They may only add a get-home fence, never reach the model or the store. */
   fenceTurns?: PubPalFenceTurn[];
   ownerId: string;
+  /** Where the person is, coarsened. Used for this answer only: never stored, never sent to a model. */
+  near?: LatLngPoint | null;
   onTool?: (tool: string) => void;
   /** Ends the turn and closes the agent socket, for a caller that has gone away. */
   signal?: AbortSignal;
@@ -224,7 +228,8 @@ export async function preparePalElevenLabsChatTurn(
 export function palChatRecordQuery(query: string, turns: readonly PubPalFenceTurn[] = []): string | null {
   const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
   const routedQuery = refineRoutedAskQuery(query, priorAsks.at(-1), priorAsks);
-  if (unsupportedPriceComparison(routedQuery) || recordedDrinkComparison(routedQuery)) return routedQuery;
+  if (unsupportedPriceComparison(routedQuery) || recordedDrinkComparison(routedQuery)
+    || needsReaderPlace(routedQuery)) return routedQuery;
   const intent = resolveAskPriceIntent(routedQuery);
   const calls = routeAskDeterministically(routedQuery);
   // Listed pint discovery is local. Keep mixed requests and other tools on
@@ -311,7 +316,7 @@ export async function preparePalChatProviderTurn(
   let result: Awaited<ReturnType<typeof runAsk>>;
   try {
     // "Somewhere new" on the record path leaves out the owner's own visits, as the tool does.
-    result = await beforePalChatDeadline(deadline, () => palRecordAsk(recordQuery, cityId, input.ownerId));
+    result = await beforePalChatDeadline(deadline, () => palRecordAsk(recordQuery, cityId, input.ownerId, input.near));
   } catch (error) {
     const code = error instanceof PalChatDeadlineExceeded ? "TIMEOUT" : "UNAVAILABLE";
     recordFailure(code, "tool_result");
@@ -357,9 +362,9 @@ export async function preparePalChatProviderTurn(
   };
 }
 
-async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string) {
+async function palRecordAsk(query: string, cityId: ReturnType<typeof resolveAskCityId>, ownerId: string, near?: LatLngPoint | null) {
   const scope = asksForSomewhereNew(query) ? await palOnlyNewScope(ownerId) : null;
-  const answer = await runAsk({ query, cityId, skipModel: true, excludeVenueIds: scope?.exclude });
+  const answer = await runAsk({ query, cityId, near, skipModel: true, excludeVenueIds: scope?.exclude });
   return scope?.hint ? { ...answer, answer: `${scope.hint} ${answer.answer}` } : answer;
 }
 
