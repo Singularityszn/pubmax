@@ -22,6 +22,7 @@ import {
   buildVenueGroupList,
   canonicalizeDataset,
   mergeAliasMaps,
+  UK_BASE_SUCCESSORS,
   VERIFIED_FAMOUS_VENUE_ALIASES,
 } from "./lib/venueCanonicalization.mjs";
 
@@ -89,7 +90,7 @@ async function main() {
   // See mergeAliasMaps in lib/venueCanonicalization.mjs for the rebase +
   // cycle-drop logic (unit-tested there).
   const prev = await readJsonOr(ALIASES_PATH, { aliases: {} });
-  const mergedAliases = mergeAliasMaps(prev.aliases, { ...aliases, ...VERIFIED_FAMOUS_VENUE_ALIASES });
+  const mergedAliases = mergeAliasMaps(prev.aliases, { ...aliases, ...VERIFIED_FAMOUS_VENUE_ALIASES, ...UK_BASE_SUCCESSORS });
 
   const aliasDoc = {
     version: 1,

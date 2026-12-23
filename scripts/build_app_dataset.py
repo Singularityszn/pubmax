@@ -33,8 +33,10 @@ DECISION_INPUT_FILES = [
     DATA / "postcode_coordinate_corrections.json",
     DATA / "postcode_coordinate_quarantine.json",
     DATA / "postcode_coordinate_exceptions.json",
+    DATA / "pint_price_rereads.jsonl",
 ]
 DECISION_REPORT = DATA / "postcode_coordinate_build_report.json"
+PRICE_REREADS_FILE = DATA / "pint_price_rereads.jsonl"
 PRICED_INDEX_EXCLUSIONS_FILE = DATA / "priced_index_excluded_venues.json"
 EXPECTED_COLUMNS = [
     "borough",
@@ -154,19 +156,19 @@ _CONTACT_SEGMENT_PATTERN = re.compile(
     + r"]|\s*$)"
 )
 _CONTACT_PHONE_PATTERN = re.compile(r"^\s*([+\d][\d\s().\-]*\d)\s*")
+_CHAIN_HOMEPAGE_PATTERN = re.compile(r"^https?://(www\.)?greeneking\.co\.uk/?$")
 _BARE_DOMAIN_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.\-]*\.[a-zA-Z]{2,}(/.*)?$")
 
 
 def website_value(value: object) -> str:
     """A website column holds a link or nothing. A bare domain is dead to
     `firstHttp`; give it the scheme the link needs to publish. Anything else
-    (`no website`, prose) is not a website."""
+    (`no website`, prose) is not a website, and a chain's homepage is no one
+    pub's own link."""
     text = clean(value)
-    if "://" in text:
-        return text
-    if _BARE_DOMAIN_PATTERN.match(text):
-        return f"https://{text}"
-    return ""
+    if "://" not in text:
+        text = f"https://{text}" if _BARE_DOMAIN_PATTERN.match(text) else ""
+    return "" if _CHAIN_HOMEPAGE_PATTERN.match(text) else text
 
 
 def split_contact_line(value: str) -> dict[str, str]:
@@ -513,6 +515,30 @@ def drop_priced_index_exclusions(
     ]
 
 
+def apply_price_rereads(app: list[dict[str, object]]) -> None:
+    """Apply what scripts/refresh_pint_price_observations.mjs read after the
+    extracts. A read belongs to the listing, drink and extract price it names,
+    never to a row number, so its day and its moved price cannot reach a row
+    nobody read."""
+    rows_by_read: dict[tuple[object, ...], list[dict[str, object]]] = defaultdict(list)
+    for row in app:
+        rows_by_read[(row["pub_url"], row["pint_name"], row["price_gbp"])].append(row)
+    for line in PRICE_REREADS_FILE.read_text(encoding="utf-8").splitlines():
+        read = json.loads(line)
+        rows = rows_by_read.get((read["pubUrl"], read["pint"], read["extractPrice"]))
+        if not rows:
+            raise RuntimeError(
+                f"{PRICE_REREADS_FILE}: the extracts no longer hold {read['pint']} "
+                f"at £{read['extractPrice']:.2f} for {read['pubUrl']}, which was read "
+                f"on {read['readAt']}. Delete that line, then build again."
+            )
+        for row in rows:
+            row["scraped_at_values"] = read["readAt"]
+            if "price" in read:
+                row["price_gbp"] = float(read["price"])
+                row["price_text"] = f"£{read['price']:.2f}"
+
+
 def apply_postcode_coordinate_decisions(
     app: list[dict[str, object]],
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
@@ -591,7 +617,6 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
             handle,
             fieldnames=list(rows[0]),
             extrasaction="ignore",
-            lineterminator="\n",
         )
         writer.writeheader()
         writer.writerows(rows)
@@ -624,6 +649,8 @@ def main() -> None:
     app = sorted(assemble_records(all_rows), key=record_sort_key)
     for index, row in enumerate(app, start=1):
         row["app_price_id"] = f"app_price_{index:06d}"
+
+    apply_price_rereads(app)
 
     # Applied AFTER ids are assigned, mirroring the postcode-coordinate
     # quarantine below: dropping a row here never renumbers any other row, so
