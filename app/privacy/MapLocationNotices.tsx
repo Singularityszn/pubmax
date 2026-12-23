@@ -9,7 +9,8 @@ export function MapLocationNotices() {
         110 metres in London, before sending it with that question to our
         {" "}<code>/api/ask</code> or <code>/api/pub-pal/chat</code> route. We
         answer from our own records, use the point for that answer only and
-        do not keep it. No AI model gets it.
+        do not keep it. A Pub Pal chat does keep the pubs it listed for you,
+        without the walking times. No AI model gets your point.
       </li>
       <li>
         <strong>In the sun:</strong>{" "}to read the weather, the map finds the

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { extractExplicitBudget } from "@/lib/concierge/intentPolicy";
-import { needsReaderPlace } from "@/lib/ask/readerPlace";
+import { needsReaderPlace, withoutReaderDistance } from "@/lib/ask/readerPlace";
 import { composeAnswer, runAsk } from "@/lib/ask/runAsk";
 import { recordedDrinkComparison, refineRoutedAskQuery, resolveAskPriceIntent, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import type { AskCard, AskProposal } from "@/lib/ask/types";
@@ -333,7 +333,7 @@ export async function preparePalChatProviderTurn(
         registerPubPalToolTurn(threadId, {
           deadline,
           query, cityId, ownerId: input.ownerId, turns: prior.turns, summary: prior.summary,
-          cards: result.cards, proposals: result.proposals, hints: [result.answer], toolsUsed: result.toolsUsed,
+          cards: withoutReaderDistance(result.cards), proposals: result.proposals, hints: [result.answer], toolsUsed: result.toolsUsed,
         }).then(() => true, () => false),
         new Promise<false>((resolve) => {
           timer = setTimeout(() => resolve(false), Math.min(LOCAL_TURN_WRITE_BUDGET_MS, Math.max(0, deadline - Date.now())));

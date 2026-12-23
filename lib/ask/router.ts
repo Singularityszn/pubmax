@@ -40,7 +40,7 @@ function priorAskLocality(priorLines: readonly string[]): string | undefined {
     const place = palPlaceInQuery(prior);
     if (place) return `near ${place.name}`;
     const rest = withoutNearReader(prior);
-    if (rest !== null && !deterministicAreaInText(rest, knownAreas)) return "near me";
+    if (rest !== null && !deterministicAreaInText(rest, knownAreas)) return "pubs near me";
     const area = deterministicAreaInText(prior, knownAreas) ?? extractArea(prior);
     return area ? `in ${area}` : undefined;
   }).findLast(Boolean);

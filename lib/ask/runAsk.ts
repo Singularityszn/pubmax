@@ -2,7 +2,7 @@
 
 import { isVenueHoursQuestion, recordedDrinkComparison, refineRoutedAskQuery, routeAskDeterministically, unsupportedPriceComparison } from "@/lib/ask/router";
 import { routeAsk } from "@/lib/ask/routerJudged";
-import { READER_PLACE_UNKNOWN, needsReaderPlace } from "@/lib/ask/readerPlace";
+import { READER_PLACE_UNKNOWN, readerAskCalls } from "@/lib/ask/readerPlace";
 import { resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import { answerLateFoodQuestion } from "@/lib/ask/lateFoodAnswer.server";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
@@ -190,6 +190,12 @@ export type RunAskInput = {
   near?: LatLngPoint | null;
 };
 
+/** One plain request for pubs. A second clause may need a tool the first round did not call. */
+function wantsOnlyPubs(query: string): boolean {
+  return !/\band\b|[,;&]|[.?!]\s+\S/i.test(query)
+    && routeAskDeterministically(query).every((call) => PUB_PICK_TOOLS.has(call.name));
+}
+
 /** A fenced turn's answer: the get-home register beside sourced transport facts only. */
 async function fencedAnswer(query: string, ctx: AskToolContext, sobrietyOnly: boolean): Promise<AskResponseBody> {
   const transportCalls = routeAskDeterministically(query).filter(
@@ -227,7 +233,8 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   const cityId = resolveAskCityId(input.cityId);
   const turns = normaliseTurns(input.turns);
   const routedQuery = routedAskRequest(query, turns);
-  const readerAsk = !unsupported && needsReaderPlace(routedQuery);
+  const readerCalls = unsupported ? null : readerAskCalls(routedQuery);
+  const readerAsk = readerCalls !== null;
   const ctx: AskToolContext = {
     cityId,
     query,
@@ -271,7 +278,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
       query,
       turns,
       ctx,
-      stopAtFirstPicks: routeAskDeterministically(query).every((call) => PUB_PICK_TOOLS.has(call.name)),
+      stopAtFirstPicks: wantsOnlyPubs(query),
       ...(input.traceRoute ? { traceRoute: input.traceRoute } : {}),
       ...(input.claude ? { claude: input.claude } : {}),
       ...(input.modelTimeoutMs !== undefined ? { timeoutMs: input.modelTimeoutMs } : {}),
@@ -286,7 +293,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     // current ask is short ("cheaper", "closer to the Tube").
     const venues = await routerVenues(cityId);
     const routed = skipRoutingModel
-      ? { calls: routeAskDeterministically(routedQuery) }
+      ? { calls: readerCalls ?? routeAskDeterministically(routedQuery) }
       : await routeAsk(routedQuery, { venues });
     for (const call of routed.calls) {
       toolResults.push(
