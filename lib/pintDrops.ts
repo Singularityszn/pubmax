@@ -783,11 +783,12 @@ export function listConfirmedPintDrops(): PintDrop[] {
     );
 }
 
-/** Moderator action: return a drop to visible and stamp the review time. */
+/** Moderator action: return a drop to visible, stamp the review time and settle its reports. */
 export function restorePintDrop(id: string, note?: string): boolean {
   const hit = findDrop(id);
   if (!hit) return false;
   hit.status = "visible";
+  verifiedReportCountsByDrop.set(id, 0);
   hit.moderatedAt = new Date().toISOString();
   if (note) hit.moderatorNote = note;
   return true;

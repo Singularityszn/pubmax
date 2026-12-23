@@ -2043,6 +2043,8 @@ const durablePintDropStore: PintDropStore = {
       .update({
         status,
         moderated_at: new Date().toISOString(),
+        // The reports the moderator read are settled. The ledger keeps who made them.
+        ...(status === "visible" ? { verified_report_count: 0 } : {}),
         ...(note ? { moderator_note: note } : {}),
       })
       .eq("id", id)

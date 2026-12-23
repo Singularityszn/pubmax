@@ -1471,6 +1471,14 @@ describe("moderation loop", () => {
     // Back in the public list, gone from the queue.
     expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
     expect((await (await modGet("hidden")).json()).drops).toHaveLength(0);
+
+    // The settled reports do not count again: one more report asks for a review, two hide it.
+    await signedReport(id, "user-one", undefined, "device-a");
+    await signedReport(id, "user-three", undefined, "device-c");
+    expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
+    expect((await (await modGet("reported")).json()).drops).toHaveLength(1);
+    await signedReport(id, "user-four", undefined, "device-d");
+    expect((await (await get(VENUE)).json()).drops).toHaveLength(0);
   });
 
   it("keeps a drop hidden after keep_hidden", async () => {

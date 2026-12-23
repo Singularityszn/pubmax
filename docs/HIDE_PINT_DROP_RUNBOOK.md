@@ -228,7 +228,8 @@ SQL:
 
 ```sql
 update public.pint_drops
-   set status = 'visible', moderated_at = now(), moderator_note = <previous note or null>
+   set status = 'visible', moderated_at = now(), verified_report_count = 0,
+       moderator_note = <previous note or null>
  where id = '<drop id>' and status = 'hidden'
 returning id, status;
 ```
@@ -240,6 +241,8 @@ returning id, status;
 - A later report on the drop puts it back in the moderator queue and clears
   `moderated_at` and `moderator_note` (migration 0116), but never makes it
   visible again. Only `restore` does.
+- `restore` settles the reports so far. It sets `verified_report_count` to 0,
+  so hiding the drop again takes two new verified accounts.
 - A hidden drop does not count toward the contributor's public stats or
   passport, and cannot be confirmed by a later Second Drinker, because every
   one of those reads asks for `status = 'visible'`.
