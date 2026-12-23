@@ -1,7 +1,7 @@
 "use client";
 import { curatedWalkLine, type CuratedWalk, type MapRouteStop } from "@/lib/curatedWalk";
 import { selectedPlaceIsDrawn } from "@/components/map/canvas/selectedPlaceIsDrawn";
-import { selectUkBasePin } from "@/components/map/canvas/ukBaseSelectedPin";
+import { selectUkBasePin, UNCHECKED } from "@/components/map/canvas/ukBaseSelectedPin";
 import { writeOverlayData, writeSourceData } from "@/components/map/canvas/sourceData";
 import { useBasemapSpriteHold } from "@/components/map/canvas/useBasemapSpriteHold";
 import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelection";
@@ -177,7 +177,7 @@ import { applyMapFocusMute, guardBasemapShieldFilters, replaceBasemapStyle } fro
 import { followRouteStopsCamera, showRouteStopsAtCamera } from "@/components/map/canvas/routeStopsAtCamera";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import {
-  wireClickRouting, wireHoverPrefetch, wirePubHover, wireCursor,
+  wireClickRouting, wirePointer,
 } from "@/components/map/canvas/interactions";
 import { installMapCameraProbe, mapCameraSettling } from "@/components/map/canvas/cameraProbe";
 import {
@@ -3684,9 +3684,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }),
     );
     const removeMapReaderPositionProbe = installMapReaderPositionProbe(map);
-    wireHoverPrefetch(map, { onVenuePrefetchRef });
-    wirePubHover(map, { hoverCapableRef, setHoveredVenue });
-    wireCursor(map);
+    wirePointer(map, { onVenuePrefetchRef, hoverCapableRef, setHoveredVenue });
     // --- M5: donut cluster markers (bounded-count DOM-marker exception —
     // see donutClusters.ts). Syncs off the map's own render/moveend/
     // sourcedata events, so it adds no second RAF loop; click reuses the
@@ -4209,7 +4207,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // is drawn inverted on pubs-price-pill-selected and wears no ring.
       const selectedGlassFilter = selectedPinFilter(selectedIdRef.current);
       if (map.getLayer("pubs-selected-glow")) {
-        map.setFilter("pubs-selected-glow", selectedGlassFilter);
+        map.setFilter("pubs-selected-glow", selectedGlassFilter, UNCHECKED);
         // Reset to the static baseline on every selection change; the RAF
         // loop takes over from here again next frame if a venue is selected,
         // and a deselect leaves the ring at this baseline (not mid-pulse).
@@ -4221,30 +4219,31 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         );
       }
       if (map.getLayer("pubs-selected")) {
-        map.setFilter("pubs-selected", selectedGlassFilter);
+        map.setFilter("pubs-selected", selectedGlassFilter, UNCHECKED);
       }
       if (map.getLayer("pubs-price-pill-selected")) {
-        map.setFilter("pubs-price-pill-selected", selectedPricePillFilter(selectedIdRef.current));
+        map.setFilter("pubs-price-pill-selected", selectedPricePillFilter(selectedIdRef.current), UNCHECKED);
       }
       // The same id drives the UK base layer, so only one of the two matches.
       selectUkBasePin(map, selectedIdRef.current);
       // An unnamed base pub waits for street zoom, except the selected one.
       if (map.getLayer("uk-base-unnamed-point")) {
-        map.setFilter("uk-base-unnamed-point", ukBaseUnnamedFilter(selectedIdRef.current));
+        map.setFilter("uk-base-unnamed-point", ukBaseUnnamedFilter(selectedIdRef.current), UNCHECKED);
       }
       if (map.getLayer("uk-base-unnamed-provisional-badge")) {
         map.setFilter(
           "uk-base-unnamed-provisional-badge",
           ukBaseUnnamedBadgeFilter(selectedIdRef.current),
+          UNCHECKED,
         );
       }
       // So does a Shoreditch pilot cafe: its `venue-osm-` id matches no pub.
       if (map.getLayer("coffee-pilot-selected")) {
-        map.setFilter("coffee-pilot-selected", selectedFilter);
+        map.setFilter("coffee-pilot-selected", selectedFilter, UNCHECKED);
       }
       // And a London restaurant, whose `venue-osm-` id matches no pub either.
       if (map.getLayer("london-restaurant-selected")) {
-        map.setFilter("london-restaurant-selected", selectedFilter);
+        map.setFilter("london-restaurant-selected", selectedFilter, UNCHECKED);
       }
       // M1 selection spotlight — dim every non-selected pub pin; the selected
       // pin stays fully opaque. Deselect restores the plain serves-based dim.
@@ -4286,6 +4285,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         map.setFilter(
           "pubs-price-pill",
           pricePillFilter(selectedIdRef.current, bandMemberIdsRef.current),
+          UNCHECKED,
         );
         setPintPaint(map, "pubs-price-pill", "icon-opacity", pubIconOpacityExpr(selectedIdRef.current));
         setPintPaint(map, "pubs-price-pill", "text-opacity", pubIconOpacityExpr(selectedIdRef.current));
@@ -4296,7 +4296,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // exempt one feature): re-point its filter and keep its size in step
       // with the spotlight scale.
       if (map.getLayer("pubs-point-selected")) {
-        map.setFilter("pubs-point-selected", selectedPinFilter(selectedIdRef.current));
+        map.setFilter("pubs-point-selected", selectedPinFilter(selectedIdRef.current), UNCHECKED);
         map.setLayoutProperty(
           "pubs-point-selected",
           "icon-size",
