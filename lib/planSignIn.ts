@@ -416,34 +416,39 @@ function tabHasRoute(session: DraftStorage | null): boolean {
 }
 
 /**
- * A person signs in here, and that clears a Plan on the device that nobody keeps: another guest's, or their own from
- * a tab that they closed. A request, a kept pub or an imported list that waits in this tab is not that Plan.
+ * What a sign-in here does to the Plan. It clears a Plan on the device that nobody keeps: another guest's, or their own
+ * from a tab that they closed. A request, a kept pub or an imported list that waits in this tab is not that Plan.
  */
-function losesDevicePlan(local: DraftStorage | null, session: DraftStorage | null, userId: string): boolean {
+function planAtSignIn(local: DraftStorage | null, session: DraftStorage | null, userId: string): "cleared" | "kept" | "none" {
   try {
     const owner = local?.getItem("pubmax_account_owner") ?? null;
     // Without a guest here, what is on the device is the owner's own.
-    if (!local || (owner !== null && !ownerIsAway(local, owner))) return false;
+    if (!local || (owner !== null && !ownerIsAway(local, owner))) return "none";
     const device = copy(local, PLAN_LOCAL_KEYS);
     const answers = JSON.parse(device[PLAN_INTAKE_STORAGE_KEY] ?? "null")?.draft?.settledSteps?.length;
     const onDevice = Boolean(answers || device[PLAN_ROUTE_DRAFT_KEY] || device[PLAN_ROUTE_DRAFT_V2_KEY]);
     // After another owner, an account that arrives keeps nothing of a guest.
-    if (owner !== null && owner !== userId) return onDevice || tabHasRoute(session);
-    return onDevice && !tabHasRoute(session) && !hasKeys(readMarker(session)?.plan) && !hasKeys(guestPlanFromLink(local, session, userId)?.local);
-  } catch { return false; }
+    if (owner !== null && owner !== userId) return onDevice || tabHasRoute(session) ? "cleared" : "none";
+    if (tabHasRoute(session) || hasKeys(readMarker(session)?.plan) || hasKeys(guestPlanFromLink(local, session, userId)?.local)) return "kept";
+    return onDevice ? "cleared" : "none";
+  } catch { return "none"; }
 }
 
 /**
  * Every sign-in door goes through here before it installs the session. It keeps the guest's Plan for the account,
- * and leaves a notice for `/plan` when the device's Plan goes instead. Returns the way back.
+ * and leaves a notice for `/plan` when the device's Plan goes instead. An unread notice from an earlier sign-in of
+ * the same account would contradict a Plan that is kept now, so it goes. Returns the way back.
  */
 export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
   const takeBackPlan = holdPlanForTabSignIn(local, session, accessToken, address);
   const userId = tokenUserId(accessToken);
   try {
-    if (!session || !userId || !losesDevicePlan(local, session, userId)) return takeBackPlan;
+    if (!session || !userId) return takeBackPlan;
+    const plan = planAtSignIn(local, session, userId);
     const before = session.getItem(GUEST_PLAN_CLEARED_KEY);
-    session.setItem(GUEST_PLAN_CLEARED_KEY, userId);
+    if (plan === "none" || (plan === "kept" && before !== userId)) return takeBackPlan;
+    if (plan === "kept") session.removeItem(GUEST_PLAN_CLEARED_KEY);
+    else session.setItem(GUEST_PLAN_CLEARED_KEY, userId);
     return () => {
       takeBackPlan();
       try {

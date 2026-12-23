@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import {
-  bindDeviceAccountOwner, clearDepartedTabSession, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan,
+  bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
 import { noteLinkSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
 import { noteResetSignIn } from "@/lib/passwordResetProof";
@@ -83,4 +83,26 @@ it.each(["stays when the page showed it", "stays after a sign-in that failed", "
   if (when.endsWith("failed")) takeBack();
   else if (when.endsWith("showed it")) bindDeviceAccountOwner("user-a", local, session);
   expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual(["guest route", null]);
+});
+
+it.each([
+  ["goes when the next sign-in of that account keeps a new Plan", "user-a", true, true, null],
+  ["comes back when that sign-in fails", "user-a", true, false, "user-a"],
+  ["stays when that account signs in again with no Plan", "user-a", false, true, "user-a"],
+  ["stays for its own account when another one signs in and keeps a Plan", "user-b", true, true, "user-a"],
+] as const)("an unread notice %s", (_, userId, plans, installed, notice) => {
+  const { local, session } = closedTabsPlan();
+  signInHere(local, session);
+  bindDeviceAccountOwner("user-a", local, session);
+  releaseDeviceAccountOwner(local, session);
+  markGuestTab(local, session, true);
+  if (plans) {
+    session.setItem(DRAFT, draft([{ venueId: "v1", venueName: "Pub" }]));
+    local.setItem(ROUTE, "new route");
+    showTabPlan(local, session, { [ROUTE]: "new route" });
+  }
+  const takeBack = signInHere(local, session, userId);
+  if (installed) bindDeviceAccountOwner(userId, local, session);
+  else takeBack();
+  expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual([plans ? "new route" : null, notice]);
 });
