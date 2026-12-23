@@ -102,9 +102,7 @@ function NextNight({ userId, last, pub: lastPub, startTime, now }: {
       setProblem("That time has gone. Pick another one.");
       return;
     }
-    const body = repeatNightPlanBody({
-      pub, startIso: draft.startTime, hostName: host?.name ?? "", context: last.context, samePub: pub.venueId === lastPub.venueId,
-    });
+    const body = repeatNightPlanBody({ pub, startIso: draft.startTime, hostName: host?.name ?? "" });
     if (!body) return;
     setBusy(true);
     const result = await invite(body);
