@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -60,6 +60,7 @@ export default function HostOnDate({
   const [time, setTime] = useState(HOST_ON_DATE_DEFAULT_TIME);
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
+  const request = useRef({ key: "", body: "" });
   const plannable = planStopsFromStory(stops);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -75,14 +76,17 @@ export default function HostOnDate({
       setProblem(plannable.length ? "Couldn't set this night up." : HOST_ON_DATE_NO_STOPS_LINE);
       return;
     }
+    const sent = JSON.stringify(body);
+    // The same night keeps its key, so an answer that never arrived cannot make two plans.
+    if (request.current.body !== sent) request.current = { key: crewIdempotencyKey("host-date"), body: sent };
     setProblem("");
     setWorking(true);
     try {
       const response = await authedActionFetch("/api/plans", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "content-type": "application/json", "idempotency-key": crewIdempotencyKey("host-date") },
-        body: JSON.stringify(body),
+        headers: { "content-type": "application/json", "idempotency-key": request.current.key },
+        body: sent,
       }, { requiresIdentity: true });
       const created = (await response.json().catch(() => null)) as
         | { plan?: { plan?: { id?: unknown } }; memberToken?: unknown }
@@ -90,15 +94,16 @@ export default function HostOnDate({
       const planId = created?.plan?.plan?.id;
       if (!response.ok || typeof planId !== "string") {
         setProblem(errorMessageFrom(created, "Couldn't set this night up."));
+        setWorking(false);
         return;
       }
       if (typeof created?.memberToken === "string") {
         writePlanCapability(planId, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
       }
+      // Still working until the plan page replaces this one, so a second tap makes no second plan.
       router.push<string>(`/plan/${planId}` as Route);
     } catch {
       setProblem(offlineOrMessage("Couldn't set this night up."));
-    } finally {
       setWorking(false);
     }
   }
