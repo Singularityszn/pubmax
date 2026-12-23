@@ -70,7 +70,9 @@ export default function FairPintCard({
         : current.phase === "loading"
           ? [FAIR_PINT_LOADING_LINE]
           : current.count === 0
-            ? [`No pubs ${geography}`, `list a pint at ${amount} or less.`, located ? "Raise it." : "Move the map or raise it."]
+            ? located
+              ? [`No pubs ${geography} list a pint at ${amount} or less. Raise it.`]
+              : [`No pubs ${geography}`, `list a pint at ${amount} or less.`, "Move the map or raise it."]
             : [`${current.count} ${current.count === 1 ? "pub" : "pubs"} ${geography}`, `${current.count === 1 ? "lists" : "list"} a pint at ${amount} or less.`];
   const countLines = describeCount(count, figure);
   const line = countLines.join(" ");
