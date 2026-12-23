@@ -960,6 +960,12 @@ span.socialPostAvatar {
   overflow-wrap: anywhere;
 }
 
+.socialOutboxActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .socialEditButton,
 .socialRemovePhoto {
   min-height: 44px;

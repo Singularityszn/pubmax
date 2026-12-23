@@ -5,9 +5,23 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
-import { OPTIMISTIC_SPILL_EVENT, readOptimisticSpills, type StoredOptimisticSpill } from "@/lib/optimisticSpillPost";
+import {
+  emitOptimisticSpillChange,
+  isSendingSpill,
+  OPTIMISTIC_SPILL_EVENT,
+  OPTIMISTIC_SPILL_SEND_LIMIT_MS,
+  readOptimisticSpills,
+  writeOptimisticSpills,
+  type StoredOptimisticSpill,
+} from "@/lib/optimisticSpillPost";
 import { normalizeHandle } from "@/lib/profiles";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+
+function removeUnsent(clientRequestId: string) {
+  writeOptimisticSpills(window.localStorage, readOptimisticSpills(window.localStorage)
+    .filter((entry) => entry.clientRequestId !== clientRequestId));
+  emitOptimisticSpillChange();
+}
 
 export default function PintDropRecovery({ handle }: { handle: string }) {
   const [entries, setEntries] = useState<StoredOptimisticSpill[]>([]);
@@ -24,6 +38,13 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
     };
   }, []);
 
+  // Read again once a send that is on screen has run out of time.
+  useEffect(() => {
+    if (!entries.some(isSendingSpill)) return;
+    const timer = window.setTimeout(emitOptimisticSpillChange, OPTIMISTIC_SPILL_SEND_LIMIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [entries]);
+
   const unsent = entries.filter((entry) => entry.drop.optimistic
     && normalizeHandle(entry.retry?.handle ?? entry.drop.handle) === normalizeHandle(handle));
   if (!unsent.length) return null;
@@ -38,9 +59,16 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
             <p>{drop.drink}</p>
             <p role="status">{drop.optimistic?.message}</p>
             {drop.optimistic?.state === "failed" ? (
-              <Button type="button" variant="secondary" onClick={() => void retry(clientRequestId)}>
-                Retry
-              </Button>
+              <div className="socialOutboxActions">
+                {drop.optimistic.canRetry ? (
+                  <Button type="button" variant="secondary" onClick={() => void retry(clientRequestId)}>
+                    Retry
+                  </Button>
+                ) : null}
+                <Button type="button" variant="ghost" onClick={() => removeUnsent(clientRequestId)}>
+                  Remove
+                </Button>
+              </div>
             ) : null}
           </li>
         ))}
