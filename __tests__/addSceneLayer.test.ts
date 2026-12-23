@@ -31,6 +31,8 @@ beforeEach(async () => {
     container: document.createElement("div"),
     style: { version: 8, sources: { pubs: tiles, streets: tiles }, layers: [] },
   });
+  // Outlives the restored mock, so a late frame cannot draw with the stub painter.
+  map.triggerRepaint = () => map;
   await map.once("style.load");
   reports = [];
   map.on("error", ({ error }) => {
