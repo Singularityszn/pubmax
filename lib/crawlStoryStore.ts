@@ -27,6 +27,7 @@ import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { storedVenueName } from "@/lib/storedVenueRef";
+import { cleanText } from "@/lib/textClean";
 import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
 
 export { cleanCrawlStopPrice };
@@ -115,16 +116,6 @@ const MAX_VENUE_ID = 80;
 const MAX_STOPS = 12;
 const MAX_TAGS = VIBE_TAGS.length;
 
-function clampText(value: unknown, max: number): string {
-  if (typeof value !== "string") return "";
-  const trimmed = value
-    .replace(/[<>]/g, "") // no inline user HTML
-    .replace(/[\u0000-\u001f\u007f]/g, " ") // strip control chars
-    .replace(/\s+/g, " ")
-    .trim();
-  return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
-}
-
 function cleanVibeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
@@ -149,9 +140,9 @@ function normaliseStops(raw: CreateCrawlStoryInput["stops"]): Array<{
   const stops: Array<{ venueId: string; note?: string; priceGbp: number | null; priceEvidence?: CrawlPriceEvidenceRef }> = [];
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
-    const venueId = clampText(item.venueId, MAX_VENUE_ID);
+    const venueId = cleanText(item.venueId, MAX_VENUE_ID);
     if (!venueId) continue; // a stop with no venue can't be resolved or planned
-    const note = clampText(item.note, MAX_NOTE);
+    const note = cleanText(item.note, MAX_NOTE);
     const priceEvidence = crawlPriceEvidenceRef(item.priceEvidence);
     stops.push({
       venueId,
@@ -322,9 +313,9 @@ const MAX_SLUG_ATTEMPTS = 5;
 export async function createCrawlStory(
   input: CreateCrawlStoryInput,
 ): Promise<{ slug: string; authorHandle: string | null } | null> {
-  const title = clampText(input.title, MAX_TITLE);
+  const title = cleanText(input.title, MAX_TITLE);
   if (!title) return null; // a story with no title has no name to slug or show
-  const summary = clampText(input.summary, MAX_SUMMARY);
+  const summary = cleanText(input.summary, MAX_SUMMARY);
   const visibility = cleanVisibility(input.visibility);
   const vibeTags = cleanVibeTags(input.vibeTags);
   const stopsInput = normaliseStops(input.stops);
@@ -805,11 +796,11 @@ export async function updateCrawlStory(
 
   const next: Record<string, unknown> = {};
   if (patch.title !== undefined) {
-    const title = clampText(patch.title, MAX_TITLE);
+    const title = cleanText(patch.title, MAX_TITLE);
     if (!title) return null; // a title can't be cleared
     next.title = title;
   }
-  if (patch.summary !== undefined) next.summary = clampText(patch.summary, MAX_SUMMARY);
+  if (patch.summary !== undefined) next.summary = cleanText(patch.summary, MAX_SUMMARY);
   if (patch.visibility !== undefined) next.visibility = cleanVisibility(patch.visibility);
   if (Object.keys(next).length === 0) return getCrawlStoryBySlug(key);
 

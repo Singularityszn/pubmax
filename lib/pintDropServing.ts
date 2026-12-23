@@ -4,7 +4,7 @@ import {
   statedDrinkMeasure,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
-import { cleanPintDropText } from "@/lib/pintDropShared";
+import { cleanText } from "@/lib/textClean";
 
 export type PintDropServing = {
   drink: string;
@@ -25,7 +25,7 @@ export function pintDropServingSearch({ drink, measure, measureLabel }: PintDrop
 
 export function pintDropServingFromSearch(params: URLSearchParams, venueId: string): PintDropServing | null {
   if (params.get("log") !== "1" || params.get("sel") !== venueId) return null;
-  const drink = cleanPintDropText(params.get(DRINK), 60);
+  const drink = cleanText(params.get(DRINK), 60);
   const measure = statedDrinkMeasure(params.get(MEASURE));
   if (!drink || !measure) return null;
   return {

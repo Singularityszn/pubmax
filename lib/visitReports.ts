@@ -21,6 +21,7 @@ import { londonDayKey } from "@/lib/pintContributions";
 import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { publicContributorHandle } from "@/lib/retiredContributor";
 import { DAY_MS } from "@/lib/dayMs";
+import { cleanText } from "@/lib/textClean";
 
 // ── Fixed vocabularies ───────────────────────────────────────────────────────
 // Small, closed sets. The client can only ever send one of these; anything else
@@ -132,16 +133,6 @@ export type ValidationResult =
   | { ok: false; error: string };
 
 // ── Normalisers ──────────────────────────────────────────────────────────────
-
-function clean(value: unknown, cap: number): string {
-  if (typeof value !== "string") return "";
-  return value
-    .replace(/[<>]/g, "") // no inline user HTML
-    .replace(/[\u0000-\u001f\u007f]/g, " ") // strip control chars
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, cap);
-}
 
 export { normalizeHandle } from "@/lib/handleNormalize";
 
@@ -262,7 +253,7 @@ export function validateVisitReport(input: unknown, now: Date = new Date()): Val
   }
   const raw = input as Record<string, unknown>;
 
-  const venueId = clean(raw.venueId, MAX_VENUE_ID);
+  const venueId = cleanText(raw.venueId, MAX_VENUE_ID);
   if (!venueId) return { ok: false, error: "Choose a venue." };
 
   const handle = normalizeHandle(raw.handle);
@@ -278,7 +269,7 @@ export function validateVisitReport(input: unknown, now: Date = new Date()): Val
 
   // Slop-filter the note at write time (lib/nightOutPlaceContract.mjs): a note that reads as
   // marketing slop renders/stores nothing, exactly like the venue-story seam.
-  const rawNote = clean(raw.note, MAX_VISIT_NOTE);
+  const rawNote = cleanText(raw.note, MAX_VISIT_NOTE);
   const note = presentableDescription(rawNote) ?? "";
 
   const fields: VisitReportFields = {

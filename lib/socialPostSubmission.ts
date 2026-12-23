@@ -6,6 +6,7 @@ import {
 } from "@/lib/socialPosts";
 import { parseSocialReviewRating } from "@/lib/socialPostReviews";
 import { parseSocialVideoDuration, SOCIAL_VIDEO_LENGTH_ERROR } from "@/lib/socialPostVideos";
+import { cleanText } from "@/lib/textClean";
 
 type SubmissionErrorCode =
   | "INVALID_POST"
@@ -60,17 +61,6 @@ function record(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function cleanAlt(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const text = value
-    .replace(/[<>]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 300);
-  return text || null;
-}
-
 function tags(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return null;
@@ -108,7 +98,7 @@ export function parseSocialCreateSubmission(
   if (!tagHandles) {
     return { ok: false, code: "INVALID_TAGS", error: "Tags are not valid." };
   }
-  const photoAltText = cleanAlt(raw.photoAltText);
+  const photoAltText = cleanText(raw.photoAltText, 300) || null;
   if (hasPhoto && !photoAltText) {
     return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Add photo alt text." };
   }
@@ -177,7 +167,7 @@ export function parseSocialEditSubmission(
   if (!tagHandles) {
     return { ok: false, code: "INVALID_TAGS", error: "Person tags are not valid." };
   }
-  const photoAltText = cleanAlt(raw.photoAltText);
+  const photoAltText = cleanText(raw.photoAltText, 300) || null;
   if (hasPhoto && !photoAltText) {
     return { ok: false, code: "PHOTO_ALT_REQUIRED", error: "Add photo alt text." };
   }

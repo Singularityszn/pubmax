@@ -4,11 +4,11 @@
 // No React, no DOM — these are unit-testable in isolation.
 
 import {
-  cleanPintDropText,
   DEFAULT_VISIBILITY,
   PINT_DROP_MAX_NOTE,
   type Visibility,
 } from "@/lib/pintDropShared";
+import { cleanText } from "@/lib/textClean";
 
 export { VISIBILITIES, DEFAULT_VISIBILITY, cleanVisibility } from "@/lib/pintDropShared";
 export type { Visibility } from "@/lib/pintDropShared";
@@ -118,7 +118,7 @@ export function spillHasSubmissionEvidence(input: {
 }): boolean {
   return (
     input.price.trim() !== "" ||
-    cleanPintDropText(appendWithSuffix(input.note, input.withWho), PINT_DROP_MAX_NOTE) !== ""
+    cleanText(appendWithSuffix(input.note, input.withWho), PINT_DROP_MAX_NOTE) !== ""
   );
 }
 
@@ -139,9 +139,8 @@ export function parseWithEntries(value: string): string[] {
   if (typeof value !== "string") return [];
   const parts = value
     .split(WITH_SEPARATOR_RE)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) => part.slice(0, MAX_WITH_ENTRY_LEN));
+    .map((part) => cleanText(part, MAX_WITH_ENTRY_LEN))
+    .filter(Boolean);
   const out: string[] = [];
   for (const part of parts) {
     if (!out.includes(part)) out.push(part);
