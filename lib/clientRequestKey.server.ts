@@ -26,5 +26,5 @@ export function clientRequestRowId(kind: ClientRequestKind, actor: string, key: 
 export function savedOnceRowId(kind: ClientRequestKind, actor: string, key: unknown, sent: unknown): string {
   if (!validClientRequestKey(key)) return randomUUID();
   const digest = createHash("sha256").update(JSON.stringify(sent)).digest("hex");
-  return clientRequestRowId(kind, actor, `${key}:${digest}`) ?? randomUUID();
+  return signedUuid(`client-request:${kind}:${actor.toLowerCase()}:${key}:${digest}`);
 }

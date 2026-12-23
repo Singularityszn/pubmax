@@ -115,9 +115,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   const moment = await addNightMoment(ownerId, id, body, {
     mediaObjectKey: uploadedKey,
     photoDigest,
-  }).catch(async () => {
+  }).catch(() => {
+    // The row may have landed and name this photo, so the photo stays.
     writeFailed = true;
-    if (uploadedKey) await removeNightMomentPhoto(uploadedKey, ownerId);
     return null;
   });
   // A resent photo answers with the Moment it already made, so this copy goes.

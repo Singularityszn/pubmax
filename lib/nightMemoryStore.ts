@@ -346,9 +346,13 @@ export async function addNightMoment(
     })
     .select("*")
     .single();
-  const { data, error } = !isUniqueViolation(written.error) ? written
-    : await table().select("*").eq("id", moment.id).eq("owner_id", ownerId).maybeSingle();
-  return error || !data ? null : momentFromRow(data as Record<string, unknown>);
+  if (!written.error && written.data) return momentFromRow(written.data as Record<string, unknown>);
+  // A resend finds the first row here, and so does an insert that landed but lost its answer.
+  const saved = await table().select("*").eq("id", moment.id).eq("owner_id", ownerId).maybeSingle();
+  if (saved.data) return momentFromRow(saved.data as Record<string, unknown>);
+  // Without a code the database never answered, so the row may still land.
+  if (saved.error || !written.error?.code) throw new Error("night_moment_write_unconfirmed");
+  return null;
 }
 
 /**
