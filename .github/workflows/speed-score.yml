@@ -1,0 +1,79 @@
+name: Speed score
+
+# Compares the Lighthouse score of a pull request with its base on one runner,
+# and fails on a drop larger than the measured noise. It is not a required
+# check. docs/PERFORMANCE_BUDGETS.md, "The speed score", owns the method.
+
+on:
+  pull_request:
+    # What a browser downloads, and this check itself.
+    paths:
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "public/**"
+      - "!app/api/**"
+      - "!lib/harvest/**"
+      - "!**/*.md"
+      - "instrumentation-client.ts"
+      - "next.config.mjs"
+      - "package-lock.json"
+      - "proxy.ts"
+      - "scripts/speed-score.mjs"
+      - ".github/workflows/speed-score.yml"
+  # A dispatch compares the commit with itself four times: the noise.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compare:
+    name: Speed score (${{ matrix.page }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        page: [home, map, plan, pub]
+    env:
+      # A pull request is checked out as its merge commit, so the first parent is the base.
+      BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'HEAD' }}
+      BASE_DIR: ${{ github.workspace }}/../speed-base
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Setup Node
+        uses: ./.github/actions/pubmax-setup-node
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Install the base
+        run: |
+          git worktree add --detach "$BASE_DIR" "$BASE"
+          cd "$BASE_DIR"
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Build the pull request
+        run: node scripts/speed-score.mjs build .
+
+      - name: Build the base
+        run: node scripts/speed-score.mjs build "$BASE_DIR"
+
+      - name: Compare the scores
+        env:
+          PAGE: ${{ matrix.page }}
+          ROUNDS: ${{ github.event_name == 'pull_request' && '1' || '4' }}
+        run: node scripts/speed-score.mjs compare "$BASE_DIR" . --page "$PAGE" --rounds "$ROUNDS"

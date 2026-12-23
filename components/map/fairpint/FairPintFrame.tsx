@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ComponentProps } from "react";
+import { Fragment, useId, useRef, type ComponentProps } from "react";
 import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { fairPintValueText } from "@/lib/fairPint";
@@ -29,7 +29,7 @@ export default function FairPintFrame({
   area,
   pence,
   priceStatus = "loading prices",
-  countLine = FAIR_PINT_LOADING_LINE,
+  countLines = [FAIR_PINT_LOADING_LINE],
   slider,
   announcement = "",
   reason = "",
@@ -50,7 +50,8 @@ export default function FairPintFrame({
   area: string;
   pence: number;
   priceStatus?: string;
-  countLine?: string;
+  /** One block each. The browser sizes a block at a time for the largest paint, and the whole sentence can outgrow the list title. */
+  countLines?: readonly string[];
   slider?: ComponentProps<"input">;
   announcement?: string;
   reason?: string;
@@ -102,7 +103,7 @@ export default function FairPintFrame({
         <span aria-hidden="true">£{MAX_PENCE / 100}</span>
       </div>
       <div className="fairPintAnswer">
-        <p className="fairPintCount">{countLine}</p>
+        <p className="fairPintCount">{countLines.map((part, index) => <Fragment key={index}>{index > 0 ? " " : null}<span>{part}</span></Fragment>)}</p>
         <span className="sr-only" aria-live="polite">{announcement}</span>
         {failed ? (
           <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={onRetry}>Retry</button>
@@ -130,7 +131,7 @@ export default function FairPintFrame({
       </button>
       {reason ? (
         // While prices load, the count line already says so; this line then only names the button's wait.
-        <p id={reasonId} className={countLine === FAIR_PINT_LOADING_LINE ? "sr-only" : "fairPintReason"}>{reason}</p>
+        <p id={reasonId} className={countLines[0] === FAIR_PINT_LOADING_LINE ? "sr-only" : "fairPintReason"}>{reason}</p>
       ) : null}
       <button
         type="button"

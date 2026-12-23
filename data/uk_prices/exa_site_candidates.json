@@ -6,7 +6,7 @@
   "counts": {
     "enrichedPubs": 3243,
     "overlayRows": 2964,
-    "candidate": 2378,
+    "candidate": 2377,
     "no-site": 4,
     "unparseable-url": 1,
     "policy-refused-host": 103,
@@ -22093,21 +22093,6 @@
       "binding": {
         "postcode": "E3 4QS",
         "streetAddress": "359 Mile End Road"
-      }
-    },
-    {
-      "venueId": "venue-uk-w183024352",
-      "osmId": "way/183024352",
-      "osmRef": "w183024352",
-      "name": "Yorkshire Grey",
-      "lat": 51.5189024,
-      "lng": -0.1413529,
-      "host": "yorkshiregrey.com",
-      "siteUrl": "https://www.yorkshiregrey.com/",
-      "menuUrl": "https://www.yorkshiregrey.com/",
-      "binding": {
-        "postcode": "W1W 7AX",
-        "streetAddress": "46 Langham Street"
       }
     },
     {

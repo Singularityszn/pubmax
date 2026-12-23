@@ -19,7 +19,7 @@ import type { Venue } from "@/lib/venues";
  * never claims the borough is empty.
  */
 export async function loadSeedBoroughCoverage(
-  venues: readonly Venue[],
+  venues: readonly Pick<Venue, "id" | "primaryBorough">[],
   now: number = Date.now(),
 ): Promise<BoroughCoverageInput[]> {
   const venueBorough = new Map<string, string>();

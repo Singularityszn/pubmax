@@ -150,3 +150,16 @@ it("keeps the Borough menu at St Thomas Street and Greene King at Brompton Road"
   expect(pushed[1]).toMatchObject({ venueId: borough.venueId, servingSize: "Pint" });
   expect(pushed[2]).toMatchObject({ venueId: brompton.venueId, sourceUrl: brompton.sourceUrl });
 });
+
+describe("a stored row of a pub that a review has since separated", () => {
+  // The Coach & Horses on Old Compton Street was once read as the one on Greek Street.
+  it("prices the row's own OSM pub, never the curated venue it was stored under", () => {
+    const row = {
+      host: "coachandhorsesoldcompton.co.uk", venueId: "venue-phqazo", osmId: "way/157771389", name: "The Coach & Horses",
+      postcode: "W1D 4TA", lat: 51.513882, lng: -0.1296871, category: "beer", priceGbp: 5.6, servingSize: "Pint",
+      sourceUrl: "https://www.coachandhorsesoldcompton.co.uk/menu", observedAt: "2026-12-05T17:40:00.000Z", drinkLabel: "Lager",
+    };
+    const { pushed } = buildSiteHarvestLane([row, { ...row, osmId: "way/279533213", priceGbp: 6.4 }]);
+    expect(pushed.map(({ venueId, priceGbp }) => [venueId, priceGbp])).toEqual([["venue-uk-w157771389", 5.6], ["venue-phqazo", 6.4]]);
+  });
+});

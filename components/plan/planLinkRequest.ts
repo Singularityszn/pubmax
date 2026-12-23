@@ -3,6 +3,7 @@ import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { waitingDraftWords } from "@/lib/palPlanHandoff";
 import { parsePlanDescribeFromSearch, parsePlanHandoffQueryFromSearch } from "@/lib/planOccasion";
+import type { PlanIntakeDraft } from "@/lib/planIntake";
 import type { OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
 type UrlPrefill = {
@@ -141,6 +142,37 @@ export function planLinkRequest({ ask, city, otherCity, savedRoute, alternative 
   const request = cityRequest(city);
   const open = alternative?.currentRequestId === request && alternative.requestId === request;
   return open || (otherCity && (savedRoute || alternative?.otherRequestId === request)) ? request : null;
+}
+
+type SavedPlan = {
+  intent: { conciergeQuery: string; explicitNightContext?: object };
+  handoff: { heldVenueId?: string | null } | null;
+  recoveredDraft: { stops: readonly unknown[] } | null;
+  route: { route: object | null };
+  requestIntake: Pick<PlanIntakeDraft, "settledSteps" | "skippedSteps" | "answers"> | null;
+};
+
+/** Any answer the reader gave. A stop count read from the words of the address is not theirs. */
+function hasPlanAnswer(intake: SavedPlan["requestIntake"]): boolean {
+  if (!intake) return false;
+  const { stopCount, stopCountSource, ...answers } = intake.answers;
+  return intake.settledSteps.length > 0 || intake.skippedSteps.length > 0
+    || (stopCount !== undefined && stopCountSource !== "text")
+    || Object.values(answers).some((answer) => Array.isArray(answer) ? answer.length > 0 : answer !== null);
+}
+
+/**
+ * The planner saves the form it opened on, so a reload or a sign-in brings the reader back to their own request.
+ * "open" is that plan, with their changes. "fresh" is a form saved before the words reached it, which holds nothing.
+ * Null is a different plan, and the reader has to choose.
+ */
+export function savedPlanOpensRequest(ask: string | null, saved: SavedPlan | null): "open" | "fresh" | null {
+  if (!ask || !saved || saved.handoff?.heldVenueId) return null;
+  const words = saved.intent.conciergeQuery.trim();
+  if (words) return words === ask ? "open" : null;
+  const empty = !saved.route.route && !saved.recoveredDraft?.stops.length && !hasPlanAnswer(saved.requestIntake)
+    && !Object.keys(saved.intent.explicitNightContext ?? {}).length;
+  return empty ? "fresh" : null;
 }
 
 /**

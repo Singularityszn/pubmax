@@ -77,6 +77,8 @@ export default function PlanPubReturn({ children }: { children: ReactNode }) {
           if (account.aborted) throw new Error("Account changed");
           if (!startRepeatNight(intent, () => window.confirm("Replace your saved draft with a new night at this pub? Cancel to keep your draft."))) {
             router.replace("/plan", { scroll: false });
+            // The address change alone does not render this gate again.
+            dispatch({ phase: "ready", key: path, pub: venue });
             return;
           }
         } else {

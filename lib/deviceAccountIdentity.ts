@@ -42,7 +42,7 @@ import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan, settleLateSave, tabKeepsOwnerPlan } from "@/lib/planOwnerHold";
-import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
+import { forgetTabPlan, giveOlderPlan, GUEST_PLAN_CLEARED_KEY, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { forgetTabNote, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
@@ -55,8 +55,6 @@ export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 /** Local storage: a new value each time this device gets another owner or loses its owner. It names nobody. */
 const ACCOUNT_CHANGE_KEY = "pubmax:account-change:v1";
-/** `/plan` says once that a guest's Plan was cleared. The clearing sweep keeps this, and it holds nothing from the Plan. */
-const GUEST_PLAN_CLEARED_KEY = "pubmax:guest-plan-cleared:v1";
 /** The price form says once that a guest's draft was cleared. It names no pub and no price. */
 const GUEST_PRICE_CLEARED_KEY = "pubmax:guest-price-cleared:v1";
 
@@ -316,7 +314,7 @@ export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | 
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const kept = isGuestTabOf(session, userId) ? ownersOwnKeys(userId, local, session) : [];
   const hadPlan = tabStoresPlan(session, kept) || holdsUnstoredWork(session, "plan");
-  if (hadPlan) writeTabNote(session, GUEST_PLAN_CLEARED_KEY, "1");
+  if (hadPlan) writeTabNote(session, GUEST_PLAN_CLEARED_KEY, userId);
   dropGuestPlan(session, openPage, kept);
   return true;
 }
@@ -378,8 +376,9 @@ function noteAccountChange(local: WritableStorage | null): void {
   writeKey(local, ACCOUNT_CHANGE_KEY, `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
 }
 
-export function guestPlanWasCleared(): boolean {
-  return readTabNote(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY) !== null;
+/** The account whose sign-in cleared a guest's Plan in this tab. Nobody else is told. */
+export function guestPlanClearedFor(): string | null {
+  return readTabNote(safeSessionStorage(), GUEST_PLAN_CLEARED_KEY);
 }
 
 export function forgetGuestPlanWasCleared(): void {

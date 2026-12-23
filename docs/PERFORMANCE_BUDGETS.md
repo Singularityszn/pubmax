@@ -874,6 +874,31 @@ The chunk that went is the 147 KB one carrying the timeline and the account hub,
 plus the 44 KB `ukBasePubs` graph the Wanted resolver reaches for and four
 smaller ones behind the crews panel and the password policy.
 
+## The speed score
+
+`scripts/speed-score.mjs` gives four pages (`/`, `/map`, `/plan` and one pub page)
+a Lighthouse performance score, on mobile and desktop, as the median of three runs.
+Chrome draws WebGL in software, as PageSpeed does. The ceilings above stay the law
+for each route. The score answers one question: did this change make the page slower?
+
+- **On a pull request** that changes what a browser downloads, `speed-score.yml` builds
+  the branch and its base with the keyless browser-test environment, serves both on one
+  runner and takes turns between them. It measures a slowdown larger than the noise twice
+  before it fails.
+- **After a production deploy**, `prod-smoke.yml` scores the live site and compares it with
+  the last score this repository recorded (the `speed-score-live-*` artifacts, kept
+  90 days). It writes a warning for a drop larger than `LIVE_NOISE` and never fails the
+  smoke run.
+- **The noise** is measured, never chosen. Dispatch `speed-score.yml` to compare one commit
+  with itself four times. On 23 December 2026, 64 same-commit comparisons on
+  `ubuntu-24.04` moved the score by 3 points at most. Blocking time moved by 20 per cent at
+  most on pages that block for seconds, and by 106 ms at most on the others. One live
+  deployment differed by up to 8 points on mobile (three runners) and 1 on desktop (two).
+- **Blocking time is judged as well.** Software WebGL blocks `/map` and the mobile home page
+  for many seconds, so their score is already at its floor for blocking time. A planted
+  600 ms block turned `/`, `/plan` and the pub page red but passed on `/map`, where a
+  slowdown must exceed about a fifth of the blocking time.
+
 ## Changing a number
 
 A budget is a ratchet. Take one DOWN whenever the measured figure has been

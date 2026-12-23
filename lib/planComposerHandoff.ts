@@ -442,6 +442,8 @@ export type ComposerRequestOwner = {
   session: Record<string, string | null | undefined> | null;
   local: Record<string, string | null | undefined> | null;
   pendingMapIntent?: string;
+  /** The page hides these records, for example a route in another city. They are not the reader's until a save here replaces them. */
+  hidden?: boolean;
 };
 
 export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
@@ -494,7 +496,7 @@ export function composerAcceptanceStorage(
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
     if (scope === "local") noteTabWrote(safeSessionStorage(), key, value);
-    showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed);
+    if (!owner!.hidden) showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local, changed);
   }
   return {
     getItem: (key) => storage.getItem(key),
@@ -522,6 +524,10 @@ export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | 
     if (!keepRoute) {
       local?.removeItem(PLAN_ROUTE_DRAFT_KEY);
       local?.removeItem(PLAN_ROUTE_DRAFT_V2_KEY);
+    }
+    if (owner?.hidden) {
+      owner.hidden = false;
+      showTabPlan(safeLocalStorage(), safeSessionStorage(), owner.local, true);
     }
     return ownsAcceptance(owner);
   } catch { return false; }

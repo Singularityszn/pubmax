@@ -35,6 +35,7 @@ export interface CanonicalizationResult<T> {
 }
 
 export const VERIFIED_FAMOUS_VENUE_ALIASES: Readonly<Record<string, string>>;
+export const UK_BASE_SUCCESSORS: Readonly<Record<string, string>>;
 
 export const VERIFIED_MISPLACED_RECORDS: ReadonlyArray<
   Readonly<{ from: string; to: string }>
