@@ -7,6 +7,7 @@
 // all the honest answer is London-wide, explicitly NOT ranked by distance.
 
 import { isVenueHoursQuestion, routeAskDeterministically } from "@/lib/ask/routingPolicy";
+import { needsReaderPlace } from "@/lib/ask/readerPlace";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { otherCityInAsk } from "@/lib/ask/otherCityAsk";
 import { palPlaceInQuery } from "@/lib/palPlaces";
@@ -21,7 +22,8 @@ import {
 } from "@/lib/nightPatches";
 import type { PlanningIntentArea } from "@/lib/planningIntent";
 
-type PalLocalityScope = "query" | "remembered" | "london-wide";
+/** `reader` is the position the person shared for this one ask. */
+type PalLocalityScope = "reader" | "query" | "remembered" | "london-wide";
 
 export type PalLocality = {
   scope: PalLocalityScope;
@@ -187,6 +189,7 @@ export function resolvePalLocality(
   if (guarded && cardCount === 0 && otherCityInAsk(query, undefined, DEFAULT_CITY_ID)) {
     return { scope: "london-wide", area: null, label: "London", grounded: false };
   }
+  if (cardCount > 0 && needsReaderPlace(query)) return { scope: "reader", area: null, label: "you", grounded: true };
   const named = namedPlacesFromQuery(query);
   const place = palPlaceInQuery(query);
   const areaAlias = nightAreaAliasFromQuery(query);
@@ -220,6 +223,7 @@ export function resolvePalLocality(
 
 /** House-voice locality line. Grounded answers name the area; London-wide is explicit. */
 export function palLocalityLine(locality: PalLocality): string {
+  if (locality.scope === "reader") return "Near you, from the location you shared.";
   if (locality.grounded) {
     return locality.scope === "query"
       ? `${locality.area ? "In" : "Near"} ${locality.label}, the area you named.`

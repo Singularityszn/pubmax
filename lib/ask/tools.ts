@@ -4,6 +4,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
+import { WITHIN_READER_WALK, askIntent, nearestPicksLine, withinPlace } from "@/lib/ask/nearestPicks";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
@@ -16,14 +17,15 @@ import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { haversineKm } from "@/lib/haversine";
+import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
 import { walkableDraftAround, walkableDraftRoute } from "@/lib/palPlanDraft";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
-import { parseConciergeIntent } from "@/lib/concierge/intent";
 import {
   QUIET_NOT_CHECKED,
   rankConciergeVenues,
   type ConciergeVenue,
+  moodsMissing,
 } from "@/lib/concierge/rank";
 import {
   outdoorSeatingInstead,
@@ -164,11 +166,12 @@ async function toolSearchVenues(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   const limitRaw = requestedVenueCount(query) ?? (typeof args.limit === "number" ? args.limit : 4);
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
-    const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const parsed = await askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
@@ -179,9 +182,10 @@ async function toolSearchVenues(
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
-    const place = ctx.cityId === "london" ? palPlaceInQuery(query) : null;
-    const scopedVenues = place ? venues.filter((venue) => !venue.promoted
-      && haversineKm([place.lng, place.lat], [venue.lng, venue.lat]) <= 1.5) : venues;
+    // A model often rewrites the ask and drops the place, so the person's own words are read too.
+    const place = reader ? { ...reader, name: "you", station: false }
+      : ctx.cityId === "london" ? palPlaceInQuery(query) ?? (parsed.intent.area ? null : palPlaceInQuery(ctx.query)) : null;
+    const scopedVenues = place ? venues.filter((venue) => !venue.promoted && !isNonPublicVenue(venue) && withinPlace(place, venue)) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
       const price = comparablePint(venue);
       return price !== null && (ceiling === undefined || price <= ceiling);
@@ -203,11 +207,13 @@ async function toolSearchVenues(
       areaCircle: place ? undefined : areaCircleForAsk(ctx.cityId, parsed.intent.area),
       now: ctx.now,
     };
+    const moods = parsed.intent.mood.filter((mood) => mood !== "quiet"); // No record rates quietness.
     const ranked = place
-      ? distanceCandidates.sort((a, b) => (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
+      ? distanceCandidates
+        .sort((a, b) => moodsMissing(a.venue, moods) - moodsMissing(b.venue, moods) || (useWalk ? a.walk! - b.walk! : a.directKm - b.directKm) || a.venue.id.localeCompare(b.venue.id, "en-GB"))
         .slice(0, limit)
-        .map((row) => ({ venue: row.venue, score: 0, reasons: parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : [], evidence: row.evidence,
-          nearAreaNote: useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
+        .map((row) => ({ venue: row.venue, score: 0, reasons: moods.length ? rankConciergeVenues([row.venue], rankingIntent, rankOptions)[0]?.reasons ?? [] : (parsed.intent.mood.includes("quiet") ? [QUIET_NOT_CHECKED] : []), evidence: row.evidence,
+          nearAreaNote: reader ? `${walkMinutesFromKm(row.directKm)} min walk` : useWalk ? `Walk from ${place.name}: about ${Math.max(10, Math.round((row.walk ?? 0) / 10) * 10)} m` : `From ${place.name}: about ${Math.max(10, Math.round(row.directKm * 100) * 10)} m straight line` }))
       : rankConciergeVenues(proven.map((row) => row.venue), parsed.intent, rankOptions)
         .map((row) => ({ ...row, evidence: evidenceById.get(row.venue.id) ?? [] }));
     const taggedById = new Map(priceEligible.flatMap((venue) => {
@@ -269,9 +275,13 @@ async function toolSearchVenues(
       proposals,
       answerHint:
         requirements.length && (cards.length < limit || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: cards.length, area: parsed.intent.area, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
+          ? requirementScarcityLine({ requirements, found: cards.length, area: parsed.intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps, unverified: unverified.length, outdoorSeatingOnly })
           : cards.length > 0
-            ? cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : ""
+            ? [
+              cards.length < limit ? `Only ${cards.length} listed ${cards.length === 1 ? "pub matches" : "pubs match"} those choices.` : "",
+              place && moods.length === 0 ? nearestPicksLine(ranked.map((row) => row.venue), reader ? null : place.name) : "",
+            ].filter(Boolean).join(" ")
+            : reader ? `Nothing listed ${WITHIN_READER_WALK} matches that. Name an area or a station to look further.`
             : "Nothing listed matches that. Try a nearby area or a broader mood.",
     };
   } catch {
@@ -821,9 +831,10 @@ async function toolProposePlan(
   args: AskToolArgs,
   ctx: AskToolContext,
 ): Promise<AskToolResult> {
+  const reader = ctx.nearReader;
   const query = str(args.query) || ctx.query;
   try {
-    const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const parsed = await askIntent(query, Boolean(reader));
     const loadedVenues = await loadConciergeVenues(ctx.cityId);
     const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
@@ -834,7 +845,7 @@ async function toolProposePlan(
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
     const venues = loadedVenues
-      .filter((venue) => !isNonPublicVenue(venue))
+      .filter((venue) => !isNonPublicVenue(venue) && (!reader || withinPlace(reader, venue)))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
         if (evidence) evidenceById.set(venue.id, evidence);
@@ -876,7 +887,7 @@ async function toolProposePlan(
         ),
         proposals: [],
         answerHint: requirements.length && (pool.length < stopCount || coverageGaps.length)
-          ? requirementScarcityLine({ requirements, found: pool.length, area: parsed.intent.area, coverageGaps })
+          ? requirementScarcityLine({ requirements, found: pool.length, area: parsed.intent.area, within: reader ? WITHIN_READER_WALK : undefined, coverageGaps })
           : pool.length < stopCount
             ? `No ${stopCount}-stop route meets that ask with the information available.`
             : "These pubs are too far apart to walk as one crawl. Pick one to start, or name a smaller area.",
@@ -1233,7 +1244,7 @@ export async function runAskTool(
   } else if (answersPrice && (intent.kind === "pint" || intent.kind === "pub-price")) {
     const priceCall = routeAskDeterministically(ctx.query)
       .find((call) => call.name === "venue_prices" || call.name === "cheapest_pint_near");
-    if (priceCall) {
+    if (priceCall && !(ctx.nearReader && priceCall.name === "venue_prices")) {
       toolName = priceCall.name;
       toolArgs = { ...priceCall.args, ...(intent.venueName ? { venueName: intent.venueName } : {}) };
     }

@@ -7,6 +7,7 @@ import {
   type AskTurn,
   type AskMenuEvidence,
 } from "@/lib/ask/types";
+import { mayNeedReaderPoint, readerPointForAsk } from "@/lib/ask/readerPlaceRequest";
 import { planStorageAccess } from "@/lib/deviceAccountIdentity";
 import { isPubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 
@@ -244,6 +245,9 @@ export function createAskSession(options: AskOptions = {}) {
   ): Promise<AskResult | null> {
     const requestId = ++currentId;
     try {
+      const priorAsks = turns.filter((turn) => turn.role === "user").map((turn) => turn.content);
+      const near = mayNeedReaderPoint(query, priorAsks) ? await readerPointForAsk(query, priorAsks) : null;
+      if (requestId !== currentId) return null;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       let response: Response;
@@ -256,6 +260,7 @@ export function createAskSession(options: AskOptions = {}) {
             query,
             cityId,
             turns: turns.slice(-6),
+            ...(near ? { near } : {}),
           }),
           signal: controller.signal,
         });

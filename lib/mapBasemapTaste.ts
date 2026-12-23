@@ -4,7 +4,7 @@
 // Dark-mode contract: land must stay night-dark (`inkDeep` / `paper`), never the
 // cream `--ink` text token. Roads stay readable without outranking pub marks.
 
-import type { Map as MapLibreMap, TransformStyleFunction } from "maplibre-gl";
+import type { Map as MapLibreMap, StyleSpecification, TransformStyleFunction } from "maplibre-gl";
 
 export type BasemapTasteTokens = {
   paper: string;
@@ -158,13 +158,24 @@ function guardRefLengthGet(value: unknown): unknown {
   return value.map(guardRefLengthGet);
 }
 
-export function replaceBasemapStyle(map: Pick<MapLibreMap, "setStyle">, style: string, previousStyleLoaded: boolean): void {
+export function replaceBasemapStyle(map: Pick<MapLibreMap, "setStyle">, style: string, previousStyleLoaded: boolean, transformStyle: TransformStyleFunction): void {
   if (!previousStyleLoaded) map.setStyle(null, { diff: false, transformStyle: undefined });
-  map.setStyle(style, { diff: false });
+  // A map adopted from the document was built without this transform, so a swap names it.
+  map.setStyle(style, { diff: false, transformStyle });
+}
+
+// Our cut of OpenFreeMap's icon sheet: 2 KB, not 117 KB. scripts/build_basemap_sprite.mjs prints the version.
+const BASEMAP_SPRITE = "/map-icons/basemap?v=5356768dff1d";
+
+function ownBasemapSprite(sprite: StyleSpecification["sprite"]): StyleSpecification["sprite"] {
+  return typeof sprite === "string" && sprite.startsWith("https://tiles.openfreemap.org/sprites/")
+    ? new URL(BASEMAP_SPRITE, window.location.origin).href
+    : sprite;
 }
 
 export const guardBasemapShieldFilters: TransformStyleFunction = (_previous, style) => ({
   ...style,
+  ...(style.sprite ? { sprite: ownBasemapSprite(style.sprite) } : {}),
   layers: style.layers.map((layer) => {
     if (!NUMERIC_SHIELD_FILTER_LAYERS.some((id) => id === layer.id) || !("filter" in layer) || !layer.filter) return layer;
     return { ...layer, filter: guardRefLengthGet(layer.filter) as typeof layer.filter };

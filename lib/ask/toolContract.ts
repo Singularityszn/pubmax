@@ -5,6 +5,7 @@
 // these names, so every existing caller is untouched.
 
 import type { CityId } from "@/lib/cities";
+import type { LatLngPoint } from "@/lib/geo";
 import type { AskCard, AskMenuEvidence, AskProposal, AskSource, AskToolName } from "@/lib/ask/types";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -59,4 +60,6 @@ export type AskToolContext = {
    * requests redirected to cheapest_pint_near. A model cannot supply this set.
    */
   excludeVenueIds?: ReadonlySet<string>;
+  /** Set only when the ask is about where the reader is (lib/ask/readerPlace.ts). */
+  nearReader?: LatLngPoint;
 };
