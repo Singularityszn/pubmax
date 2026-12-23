@@ -213,7 +213,7 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
   );
 
   it(
-    "refuses a re-read whose extract price has changed, so a moved price never reaches another figure",
+    "refuses a re-read whose extract price has changed, and never lets an older read replace a newer row",
     () => {
       const scratchRoot = setupScratch();
       const rereadsPath = join(scratchRoot, "data", "pint_price_rereads.jsonl");
@@ -226,6 +226,19 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
       expect(result.status).not.toBe(0);
       expect(result.stderr).toContain("the extracts no longer hold");
       expect(existsSync(join(scratchRoot, "data", "pint_prices_app_dataset.csv"))).toBe(false);
+
+      // The extract row, read in July, is newer than this read.
+      const read = JSON.parse(first ?? "");
+      const older = { ...read, readAt: "2026-06-01T09:00:00+00:00", price: read.extractPrice + 90 };
+      writeFileSync(rereadsPath, [JSON.stringify(older), ...rest].join("\n"), "utf8");
+      const rebuilt = runBuilder(scratchRoot);
+
+      expect(rebuilt.status, rebuilt.stderr).toBe(0);
+      const row = parseCsv(
+        readFileSync(join(scratchRoot, "data", "pint_prices_app_dataset.csv"), "utf8").replaceAll("\r\n", "\n"),
+      ).find((candidate) => candidate.pub_url === read.pubUrl && candidate.pint_name === read.pint);
+      expect(Number(row?.price_gbp)).toBe(read.extractPrice);
+      expect(row?.scraped_at_values).toBe("2026-07-03T23:10:47+00:00");
     },
     120_000,
   );
