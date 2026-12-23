@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { drinkFromPriceUpdate, parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
-import { menuOwnerVerdict, readMenuPageOwners, venueKeyPoint } from "@/scripts/lib/menuPageOwners.mjs";
+import { menuOwnerVerdict, readMenuPageOwners } from "@/scripts/lib/menuPageOwners.mjs";
 import receipt from "@/data/enrichment/firecrawl/london/eagle-drinks-reviewed-20261013.json";
 import greeneKing from "@/data/uk_prices/greene_king_reviewed_20261201.json";
 import { stableVenueIdFromKey } from "@/lib/venues";
@@ -38,7 +38,7 @@ describe("reviewed Eagle source snapshot", () => {
 
     const owners = readMenuPageOwners(process.cwd());
     const ownMenu = (row: UpdateRow) =>
-      menuOwnerVerdict(row.source?.url, venueKeyPoint(row.venueKey), owners).verdict !== "other-pub";
+      menuOwnerVerdict(row.source?.url, row.venueKey, owners).verdict !== "other-pub";
     const ownEdition: UpdateRow[] = edition.updates.filter(ownMenu);
     const refreshed = new Set<UpdateRow>();
     for (const page of greeneKing.pages) {
