@@ -8,7 +8,7 @@
  * The owner of a page is the pub that states it as its own website (OSM or
  * Google Places, see scripts/lib/menuPageOwners.mjs). A row is dropped only when
  * that owner is known and stands more than MENU_OWNER_MAX_METRES from the pub the
- * row was matched to. It fetches nothing and keeps `generatedAt`, because
+ * row was matched to, or a review found the two to be separate pubs. It fetches nothing and keeps `generatedAt`, because
  * removing a row observes nothing new. Rebuild the bundle after a rewrite:
  * `npm run build:uk-price-bundle`.
  */
@@ -21,7 +21,6 @@ import {
   MENU_OWNER_MAX_METRES,
   menuOwnerVerdict,
   readMenuPageOwners,
-  venueKeyPoint,
 } from "./lib/menuPageOwners.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,7 +33,7 @@ const owners = readMenuPageOwners(ROOT);
 const kept = [];
 const dropped = new Map();
 for (const row of payload.updates ?? []) {
-  const verdict = menuOwnerVerdict(row.source?.url, venueKeyPoint(row.venueKey), owners);
+  const verdict = menuOwnerVerdict(row.source?.url, row.venueKey, owners);
   if (verdict.verdict !== "other-pub") {
     kept.push(row);
     continue;
@@ -46,7 +45,7 @@ for (const row of payload.updates ?? []) {
 const droppedRows = [...dropped.values()].reduce((sum, n) => sum + n, 0);
 for (const [line, n] of dropped) console.log(`${String(n).padStart(4)} ${line}`);
 console.log(
-  `${droppedRows} rows on ${dropped.size} pubs carry a menu whose own pub is over ${MENU_OWNER_MAX_METRES} m away.`,
+  `${droppedRows} rows on ${dropped.size} pubs carry another pub's menu (over ${MENU_OWNER_MAX_METRES} m away, or reviewed as separate).`,
 );
 
 if (check) {

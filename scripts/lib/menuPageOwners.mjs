@@ -6,13 +6,16 @@
  * point of that pub. A menu page whose owner sits more than
  * MENU_OWNER_MAX_METRES from the matched pub is another pub's menu, however well
  * the names agree: the Golden Lion in Dean Street once wore the St James's Golden
- * Lion's whole menu because the two share a name.
+ * Lion's whole menu because the two share a name. A nearer owner that
+ * lib/reviewedSeparatePubs.mjs separates from the pub is another pub too.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
 import { haversineMeters } from "./geo.mjs";
+import { stableVenueIdFromKey } from "./venueCanonicalization.mjs";
 
 export const MENU_OWNER_MAX_METRES = 150;
 
@@ -91,22 +94,22 @@ export function readMenuPageOwners(root) {
 }
 
 /**
- * `same-pub` when an owner of the page is within the limit of the point,
- * `other-pub` when every owner is further, `owner-unknown` when no pub states
- * the page (or the point is missing).
+ * `same-pub` when an owner of the page is within the limit of the venue,
+ * `other-pub` when every owner is further or a review found it to be a separate
+ * pub, `owner-unknown` when no pub states the page (or the key carries no point).
  */
-export function menuOwnerVerdict(pageUrl, point, owners) {
+export function menuOwnerVerdict(pageUrl, venueKey, owners) {
   const key = pageUrl ? menuPageKey(pageUrl) : null;
   const list = key ? owners.get(key) : undefined;
+  const point = venueKeyPoint(venueKey);
   if (!list?.length || !point) return { verdict: "owner-unknown" };
-  let nearest = null;
-  for (const owner of list) {
-    const metres = haversineMeters(point.lat, point.lng, owner.lat, owner.lng);
-    if (!nearest || metres < nearest.metres) nearest = { owner, metres };
-  }
-  return {
-    verdict: nearest.metres <= MENU_OWNER_MAX_METRES ? "same-pub" : "other-pub",
-    owner: nearest.owner,
-    metres: Math.round(nearest.metres),
-  };
+  const venueId = stableVenueIdFromKey(venueKey);
+  const ranked = list
+    .map((owner) => {
+      const metres = haversineMeters(point.lat, point.lng, owner.lat, owner.lng);
+      return { owner, metres, same: metres <= MENU_OWNER_MAX_METRES && !areReviewedSeparatePubs(owner, venueId) };
+    })
+    .sort((a, b) => Number(b.same) - Number(a.same) || a.metres - b.metres);
+  const { owner, metres, same } = ranked[0];
+  return { verdict: same ? "same-pub" : "other-pub", owner, metres: Math.round(metres) };
 }

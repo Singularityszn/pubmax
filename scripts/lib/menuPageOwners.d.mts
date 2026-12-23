@@ -27,6 +27,6 @@ export function readMenuPageOwners(root: string): MenuPageOwners;
 
 export function menuOwnerVerdict(
   pageUrl: string | null | undefined,
-  point: { lat: number; lng: number } | null,
+  venueKey: string | null | undefined,
   owners: MenuPageOwners,
 ): MenuOwnerVerdict;
