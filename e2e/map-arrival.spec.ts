@@ -3,7 +3,7 @@ import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobi
 
 const MAP_FIRST_VISIT_KEY = "pubmax:map-first-visit-arrival:v1";
 const MAP_CHOSEN_AREA_KEY = "pubmax:map-chosen-area:v1";
-// London opens on the Fair Pint card. The First visit card runs in every other city.
+// A direct London desktop visit has its own pint budget prompt.
 const FIRST_VISIT_CARD_MAP = "/map/manchester";
 
 async function armPinReveal(page: Page): Promise<void> {
@@ -99,12 +99,12 @@ async function paintedPinCount(page: Page): Promise<number> {
   );
 }
 
-async function prepareFirstVisitMap(page: Page): Promise<void> {
+async function prepareFirstVisitMap(page: Page, seenTour = true): Promise<void> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await armPinReveal(page);
   await page.addInitScript((keys) => {
-    window.localStorage.setItem("pubmax-tour-v1-done", "1");
+    if (keys.seenTour) window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
@@ -113,13 +113,13 @@ async function prepareFirstVisitMap(page: Page): Promise<void> {
       window.localStorage.removeItem(keys.chosen);
       window.sessionStorage.setItem("pubmax-map-arrival-e2e-prepared", "1");
     }
-  }, { arrival: MAP_FIRST_VISIT_KEY, chosen: MAP_CHOSEN_AREA_KEY });
+  }, { arrival: MAP_FIRST_VISIT_KEY, chosen: MAP_CHOSEN_AREA_KEY, seenTour });
 }
 
 test.describe("map first-visit arrival", () => {
   for (const permissionsApi of ["absent", "rejected"] as const) {
-    test(`a successful opening read outside London hides the mobile location ask with the Permissions API ${permissionsApi}`, async ({ page }) => {
-      await prepareFirstVisitMap(page);
+    test(`a first visit waits for a location tap with the Permissions API ${permissionsApi}`, async ({ page }) => {
+      await prepareFirstVisitMap(page, false);
       await page.addInitScript((mode) => {
         const observed = window as typeof window & { __openingLocationReads: number };
         observed.__openingLocationReads = 0;
@@ -148,9 +148,14 @@ test.describe("map first-visit arrival", () => {
       expect(response?.status()).toBe(200);
       await expectMobileMapShellReady(page, 45_000);
       await waitForPins(page);
-      await expect.poll(() => page.evaluate(() =>
+      const reads = () => page.evaluate(() =>
         (window as typeof window & { __openingLocationReads?: number }).__openingLocationReads ?? 0,
-      )).toBeGreaterThan(0);
+      );
+      const ask = page.locator(".mapArrivalCard");
+      await expect(ask).toBeVisible();
+      expect(await reads()).toBe(0);
+      await ask.getByRole("button", { name: "Use my location" }).click();
+      await expect.poll(reads).toBe(1);
       await expect(page.locator(".mapArrivalCard")).toBeHidden();
     });
   }
@@ -231,7 +236,7 @@ test.describe("map first-visit arrival", () => {
   });
 
   test("desktop arrival card offers location and choose area", async ({ page }) => {
-    await prepareFirstVisitMap(page);
+    await prepareFirstVisitMap(page, false);
     await page.setViewportSize({ width: 1280, height: 800 });
     const response = await page.goto(FIRST_VISIT_CARD_MAP);
     expect(response?.status()).toBe(200);
@@ -242,6 +247,7 @@ test.describe("map first-visit arrival", () => {
     await expect(arrival).toBeVisible({ timeout: 15_000 });
     await expect(arrival.getByRole("button", { name: "Use my location" })).toBeVisible();
     await expect(arrival.getByRole("button", { name: "Choose an area" })).toBeVisible();
+    await expect(arrival.getByRole("button", { name: "How it works" })).toBeVisible();
     await arrival.getByRole("button", { name: "Close" }).click();
     await expect(arrival).toBeHidden();
   });

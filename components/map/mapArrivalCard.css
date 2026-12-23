@@ -84,6 +84,10 @@
     overscroll-behavior: contain;
   }
 
+  body .appShell .mapStage:has(.exploreMapDock):has(.mapArrivalCard) {
+    --mobile-map-credit-bottom: calc(var(--explore-dock-bottom) + var(--map-arrival-occupied-height, 0px) + 12px);
+  }
+
   .mapStage:has(.mapArrivalCard) :is(.exploreMapEdge, .exploreFindPubsDoor) {
     visibility: hidden;
   }
@@ -113,7 +117,7 @@
     right: auto;
     bottom: auto;
     left: 50%;
-    width: min(740px, calc(100% - 40px));
+    width: min(680px, calc(100% - 40px));
     min-height: 0;
     display: flex;
     flex-wrap: wrap;
@@ -124,8 +128,8 @@
   }
 
   .mapArrivalCardSay {
-    flex: 1 1 12rem;
-    min-width: min(100%, 12rem);
+    flex: 1 1 10rem;
+    min-width: min(100%, 10rem);
   }
 
   .mapArrivalCardActions {

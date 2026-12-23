@@ -16,11 +16,10 @@ import { useMapArrivalBerth } from "./useMapArrivalBerth";
 
 import "./mapArrivalCard.css";
 
-// Docked under the toolbar from 641px, the strip pushes the camera stack down
-// by its own height (mapToolbar.css).
+// The phone credit and desktop zoom controls sit clear of the measured card.
 const DOCKED_BERTH = {
   property: "--map-arrival-occupied-height",
-  media: "(min-width: 641px)",
+  media: "all",
   host: (node: HTMLElement) => node.closest<HTMLElement>(".appShell"),
   measure: (node: HTMLElement) => node.getBoundingClientRect().height,
 };
@@ -71,7 +70,7 @@ export default function MapArrivalCard({
       tabIndex={-1}
     >
       <div className="mapArrivalCardSay">
-        <h2 className="mapArrivalCardTitle">Where are you heading?</h2>
+        <h2 className="mapArrivalCardTitle">Where to?</h2>
         <p className="mapArrivalCardTip">Tap a price to see the pub and plan a night.</p>
         {/* The visible half of a pair with the iOS purpose string. See
             docs/proof/mobile-app-design/STORE_READINESS.md. */}
