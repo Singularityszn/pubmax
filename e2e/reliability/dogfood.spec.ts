@@ -175,7 +175,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await expect(hostGuest.getByText("In", { exact: true })).toBeVisible();
       await guest.goto(`/invite/${invite}`);
       await expect(guest).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
-      await expect(guest.locator(".crews__status")).toHaveText("Going");
+      await expect(guest.getByRole("heading", { level: 1, name: "You’re in", exact: true })).toBeVisible();
       const guestRoster = guest.getByRole("region", { name: "Who is in" });
       const guestEntry = guestRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
       await expect(guestEntry).toBeVisible();
