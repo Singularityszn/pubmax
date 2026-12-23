@@ -72,6 +72,7 @@ const HEAVY_HREF_HELPERS: ReadonlySet<string> = new Set([
   "curatedCrawlMapHref",
   "exploreHref",
   "hungryCuisineHref",
+  "mapDoorWithRoute",
   "mapHrefForCity",
   "nightAreaMapHref",
   "pintDropDoorHref",
