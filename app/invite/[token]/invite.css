@@ -176,6 +176,11 @@
   font-weight: 700;
 }
 
+/* On a phone the reply comes before these, so it stays on the first screen. */
+.invite__extras {
+  margin-top: var(--space-4);
+}
+
 /* Stop list. */
 .invite__stops {
   list-style: none;
@@ -661,22 +666,27 @@ html[data-theme="dark"] .inviteRsvp__mapPrompt .invite__mapLink {
   .invite__mat--plan {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     column-gap: var(--space-8);
     align-items: start;
     max-width: 920px;
   }
 
   .invite__reply {
-    grid-area: 1 / 2 / 3 / 3;
+    grid-area: 1 / 2 / 4 / 3;
     margin: 0;
     padding: 0 0 0 var(--space-6);
     border-top: 0;
     border-inline-start: 1px solid var(--line);
   }
 
+  .invite__extras,
   .invite__route {
     grid-column: 1;
+  }
+
+  .invite__extras {
+    margin-top: 0;
   }
 }
 

@@ -169,7 +169,6 @@
   }
 
   .planCreateOverlay .planStop__surface {
-    container: plan-stop / inline-size;
     gap: var(--space-2);
     padding: var(--space-3);
   }
@@ -183,21 +182,16 @@
   .planCreateOverlay .planStop__main,
   .planCreateOverlay .planStop__aside { column-gap: var(--space-2); }
 
-  @container plan-stop (min-width: 18rem) {
-    .planCreateOverlay .planStop__main {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .planCreateOverlay .planStop__aside {
-      display: grid;
-      grid-template-columns: repeat(2, 44px);
-    }
-    .planCreateOverlay :is(.planStop__price, .planStop__unpriced) {
-      grid-column: 1 / -1;
-      margin: 0;
-      text-align: end;
-      overflow-wrap: anywhere;
-    }
+  /* Two buttons wide, so the price takes the line above them. Wrapping does
+     this, not a size container: Chrome 158 can leave a container's contents
+     without layout when a card mounts beside the list. */
+  .planCreateOverlay .planStop__aside { flex-basis: calc(88px + var(--space-2)); }
+  .planCreateOverlay :is(.planStop__price, .planStop__unpriced) {
+    flex: 1 1 4rem;
+    min-inline-size: 4rem;
+    margin: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
   }
 
   .planCreateOverlay .planStop__meet {

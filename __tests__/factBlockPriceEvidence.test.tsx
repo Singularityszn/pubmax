@@ -53,7 +53,7 @@ describe("fact prices keep their own evidence and population", () => {
     // Only closures in the London source can reduce its population.
     const rows = JSON.parse(await readFile("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[];
     const source = groupVenuePrices(rows);
-    expect(source).toHaveLength(2157);
+    expect(source).toHaveLength(2156);
     expect(source.filter((venue) => venue.id === "venue-44kfjo" || venue.id === "venue-17r9lzv").map((venue) => venue.id))
       .toEqual(["venue-44kfjo"]);
     const expected = source.filter((venue) => !closed.has(venue.id)).map((venue) => venue.id);
@@ -71,7 +71,7 @@ describe("fact prices keep their own evidence and population", () => {
     expect(bbar).toMatchObject({ cheapestPrice: 9, cheapestPint: "Lager", measure: "pint" });
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
     const stats = pintFactStats(pubs, "London", "london");
-    expect(stats.pubCount).toBe(1326);
+    expect(stats.pubCount).toBe(1325);
     expect(stats.totalPubCount).toBe(expectedCount);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);

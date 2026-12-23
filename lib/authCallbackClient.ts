@@ -118,6 +118,14 @@ function expiredCallbackSubject(error: unknown, accessToken: string): string | n
 // A first sign-up confirmation link is an emailed link too.
 const EMAIL_LINK_AMR_METHODS = new Set(["magiclink", "email/signup"]);
 
+function signInMethods(accessToken: string): string[] {
+  const amr = accessTokenClaims(accessToken)?.amr;
+  return Array.isArray(amr) ? amr.flatMap((entry: unknown) => {
+    const method = entry && typeof entry === "object" ? (entry as { method?: unknown }).method : null;
+    return typeof method === "string" ? [method] : [];
+  }) : [];
+}
+
 /**
  * GoTrue records `otp` for an emailed link and for an SMS code alike. An SMS
  * code never arrives through a callback (components/auth/PhoneSignIn.tsx checks
@@ -129,13 +137,8 @@ const EMAIL_LINK_AMR_METHODS = new Set(["magiclink", "email/signup"]);
  * session would look like.
  */
 function isEmailLinkSession(accessToken: string, user: AuthCallbackUser): boolean {
-  const amr = accessTokenClaims(accessToken)?.amr;
   const emailOtp = isTimestamp(user.emailConfirmedAt) && !isTimestamp(user.phoneConfirmedAt);
-  return Array.isArray(amr) && amr.some((entry: unknown) => {
-    const method = entry && typeof entry === "object" ? (entry as { method?: unknown }).method : null;
-    return typeof method === "string" &&
-      (EMAIL_LINK_AMR_METHODS.has(method) || (method === "otp" && emailOtp));
-  });
+  return signInMethods(accessToken).some((method) => EMAIL_LINK_AMR_METHODS.has(method) || (method === "otp" && emailOtp));
 }
 
 export type PreparedAuthCallbackSession<SessionValue> =
@@ -201,13 +204,18 @@ export async function prepareAuthCallbackSession<SessionValue>(
   }
 }
 
-/** The tab that asked for this link may be waiting for its proof. A link that signed nobody in leaves none. */
+/**
+ * The tab that asked for this link may be waiting for its proof. A link that signed nobody in leaves none.
+ * Google, Apple and Microsoft return through this callback too, and nobody opened an email for those. An SMS code never does.
+ */
 async function completeLink<SessionValue>(
   auth: AuthSessionEstablishClient<SessionValue>,
   tokens: AuthCallbackTokens,
   attemptId: string | null,
 ): Promise<AuthCallbackSessionResult<SessionValue>> {
-  const takeBack = noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken, await tokenAddress(tokens.accessToken));
+  const emailed = signInMethods(tokens.accessToken).some((method) => method === "otp" || EMAIL_LINK_AMR_METHODS.has(method));
+  const address = await tokenAddress(tokens.accessToken);
+  const takeBack = noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken, address, emailed ? Date.now() : null);
   const result = await establishAuthCallbackSession(auth, tokens);
   if (!result.session) takeBack();
   return result;

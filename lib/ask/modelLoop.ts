@@ -142,6 +142,11 @@ export async function runAskModelLoop(input: {
   timeoutMs?: number;
   /** Static route tag for the trace (e.g. "api/ask"). */
   traceRoute?: string;
+  /**
+   * The ask only wants pubs, so the first round that finds some ends the loop.
+   * A later round would only write prose, and Ask never shows model prose.
+   */
+  stopAtFirstPicks?: boolean;
 }): Promise<ModelAskOutcome | null> {
   const key = claudeApiKey();
   if (!input.claude && !key) return null;
@@ -240,6 +245,9 @@ export async function runAskModelLoop(input: {
               tool_use_id: use.id,
               content: await askToolReply(use.name, args, { toolCall, ctx: input.ctx, toolResults }),
             });
+          }
+          if (input.stopAtFirstPicks && toolResults.some((result) => result.cards.length > 0)) {
+            return { toolResults };
           }
           // Every result goes back in one user message.
           messages.push({ role: "user", content: results });

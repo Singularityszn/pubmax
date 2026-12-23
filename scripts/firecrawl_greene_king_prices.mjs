@@ -48,7 +48,6 @@ import { mapGreeneKingSectionToCategory } from "./lib/menuSectionCategory.mjs";
 import {
   menuOwnerVerdict,
   readMenuPageOwners,
-  venueKeyPoint,
 } from "./lib/menuPageOwners.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -224,7 +223,7 @@ function resolveVenueKey(url, indexes, menuUrlToId, owners) {
   if (keys?.length === 1) return keys[0];
   if (keys && keys.length > 1) {
     const beside = keys.filter(
-      (key) => menuOwnerVerdict(url, venueKeyPoint(key), owners).verdict === "same-pub",
+      (key) => menuOwnerVerdict(url, key, owners).verdict === "same-pub",
     );
     return beside.length === 1 ? beside[0] : null;
   }
@@ -289,7 +288,7 @@ async function retainPermittedExistingUpdates(existing, harvester, owners) {
     }
     const url = update?.source?.url;
     if (!url) continue;
-    if (menuOwnerVerdict(url, venueKeyPoint(update.venueKey), owners).verdict === "other-pub") {
+    if (menuOwnerVerdict(url, update.venueKey, owners).verdict === "other-pub") {
       continue;
     }
     if (!decisions.has(url)) {
@@ -383,7 +382,7 @@ async function main() {
     // to another pub's menu on the same host.
     const isWrongPub = (pageUrl) => {
       const owner = venueKey
-        ? menuOwnerVerdict(pageUrl, venueKeyPoint(venueKey), owners)
+        ? menuOwnerVerdict(pageUrl, venueKey, owners)
         : { verdict: "owner-unknown" };
       if (owner.verdict !== "other-pub") return false;
       wrongPub += 1;

@@ -21,7 +21,7 @@ import {
 } from "@/lib/dataFreshness";
 import type { Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
+import { boroughFromSlug, listBoroughs, LONDON_BOROUGHS, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
 import { loadBoroughHeritage, NOTABLE_CAP } from "@/lib/boroughHeritage";
 import { boroughNamedRouteLinks, boroughNightAreaLinks } from "@/lib/boroughNeighbourhoodLinks";
 import { curatedCrawlMapHref, curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
@@ -42,6 +42,7 @@ import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/
 import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
+import { londonNightHref } from "@/lib/planNightStart.server";
 import { searchPubPages } from "@/lib/searchPubPages.server";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 
@@ -74,6 +75,12 @@ export const dynamic = "force-static";
 // `/map` takes: it bounds how long a stale copy can outlive a change nobody
 // redeployed for.
 export const revalidate = 3600;
+
+// Without this list the first reader of each borough after a deploy waits while
+// the server reads every price. An unknown slug still renders on request.
+export function generateStaticParams(): Array<{ slug: string }> {
+  return LONDON_BOROUGHS.map((name) => ({ slug: slugifyBorough(name) }));
+}
 
 // A curated/themed crawl "touches" a borough when at least one of its stops'
 // primary/visible borough slugs matches the page's borough slug. Pure, reads
@@ -217,9 +224,10 @@ export default async function BoroughPage({ params }: PageProps) {
   const observedAt = PINT_DATASET_OBSERVED_AT;
   const boroughSlug = slugifyBorough(name);
   const beers = listDrinkBrandPlaceLandings("borough", venues, boroughSlug);
-  const [comparison, badge, menus] = await Promise.all([
+  const [comparison, badge, nightHref, menus] = await Promise.all([
     publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),
+    londonNightHref(pubs.map((pub) => pub.id)),
     searchPubPages().then((pages) => [...pages.values()].filter(({ borough }) => borough === name), () => []),
   ]);
 
@@ -275,6 +283,7 @@ export default async function BoroughPage({ params }: PageProps) {
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
+        nightHref={nightHref}
       >
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">

@@ -26,10 +26,10 @@ function accepted(rows: (typeof packaged)[]) {
   return directoryPriceRows({ source, sourceId, readAt, rows }, sourceId);
 }
 
-function listed(rows: (typeof packaged)[], pinnedKeys = new Set<string>()) {
+function listed(rows: (typeof packaged)[], pinnedKeys = new Set<string>(), servedRefs = new Set(["n247957492"])) {
   const output: UkPriceBundleRow[] = [];
   addListingSiteRows(accepted(rows), {
-    listing: { sourceId, publisher: source }, owners: new Map(), servedRefs: new Set(["n247957492"]), pinnedKeys,
+    listing: { sourceId, publisher: source }, owners: new Map(), servedRefs, pinnedKeys,
     report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
     push: (row) => output.push(row),
   });
@@ -110,4 +110,11 @@ it("requires a published observation date after the operator changes", () => {
   });
   expect(output).toMatchObject([{ drinkLabel: "Bulmers Original", servingSize: "500ml" }]);
   expect(report).toMatchObject({ droppedBeforeOperatorChange: 1 });
+});
+
+it("lists a pub that a review separated under its own id, never the curated venue it was stored under", () => {
+  const separated = { ...pint, venueId: "venue-phqazo", osmId: "way/157771389",
+    sourceUrl: "https://londonpintfinder.com/pub/the-coach-horses-way157771389/", priceGbp: 6.25 };
+  expect(accepted([separated])).toHaveLength(1);
+  expect(listed([separated], undefined, new Set(["w157771389"]))).toMatchObject([{ venueId: "venue-uk-w157771389", priceGbp: 6.25 }]);
 });

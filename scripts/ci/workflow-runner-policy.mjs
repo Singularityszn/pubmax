@@ -30,6 +30,10 @@ const PINNED_LINUX = {
     runner: "ubuntu-24.04",
     reason: "uses the runner's own Chrome, so no self-hosted pool has to be online after a deploy",
   },
+  ...Object.fromEntries(["speed-score.yml / compare", "prod-smoke.yml / speed"].map((where) => [where, {
+    runner: "ubuntu-24.04",
+    reason: "a fixed image and its own Chrome keep the speed scores comparable",
+  }])),
   "predeploy-gate.yml / commit": {
     runner: "ubuntu-24.04",
     reason: "keeps production release checks fixed when ubuntu-latest moves to another image",

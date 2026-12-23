@@ -276,6 +276,16 @@ export const VERIFIED_FAMOUS_VENUE_ALIASES = Object.freeze({
   "food-duck-waffle": "restaurant-duck-and-waffle",
 });
 
+// A curated id whose only listing belonged to another pub. A review moved the
+// listing, and the pub on the ground stands as its own UK base pub, so the old id
+// leads there. `canonicalize:venues` publishes these aliases, and
+// `fetch:uk-pubs -- --apply-reviewed` drops the seed's `curatedRef` to the old id.
+export const UK_BASE_SUCCESSORS = Object.freeze({
+  // Yorkshire Grey, 46 Langham Street W1W 7AX. Its one price was The Yorkshire
+  // Grey's, 2 Theobalds Road WC1X 8PN: data/postcode_coordinate_corrections.json.
+  "venue-1mfpfl2": "venue-uk-w183024352",
+});
+
 // Geocoding errors can place a record too far from its pub for a normal merge.
 // A misspelt name can also prevent a match. Each entry is a verified id pair.
 // An id hashes the record's name, address and point. An edit to either record

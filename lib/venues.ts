@@ -1456,6 +1456,9 @@ export function scoreVenue(
   return cheapness * 1.5 + amenityScore + hasVenueContext + hasHeritage + nearWater + sourceTrust;
 }
 
+/** A little under the true 111.2, so rounding never drops a place that is in reach. */
+const KM_PER_DEGREE_LATITUDE = 111;
+
 export function buildCrawlRoute(
   venues: Venue[],
   filters: Filters,
@@ -1481,25 +1484,30 @@ export function buildCrawlRoute(
   // setting build a 1.9km leg, which the planner itself prints as 24 minutes.
   const maxLegKm = (filters.routeWindow / 60) * WALK_KMH;
 
+  // The places in one leg of a stop, best first. Most of the sixty walks below pass
+  // through the same few stops, so each stop is measured against the others once.
+  const legs = new Map<Venue, Venue[]>();
+  const legsFrom = (last: Venue): Venue[] => {
+    let next = legs.get(last);
+    if (!next) {
+      next = sorted
+        .filter((venue) => Math.abs(venue.latitude - last.latitude) * KM_PER_DEGREE_LATITUDE <= maxLegKm)
+        .map((venue) => ({ venue, distance: distanceKm(last, venue) }))
+        .filter(({ distance }) => distance <= maxLegKm)
+        .map(({ venue, distance }) => ({ venue, score: score(venue) - distance * 2.4 }))
+        .sort((left, right) => right.score - left.score)
+        .map(({ venue }) => venue);
+      legs.set(last, next);
+    }
+    return next;
+  };
+
   const candidates = sorted.slice(0, 60).map((seed) => {
     const route: Venue[] = [seed];
 
     while (route.length < filters.stopCount) {
       const last = route.at(-1) ?? seed;
-      const localCandidates = sorted
-        .filter((venue) => !route.some((selected) => selected.id === venue.id))
-        .map((venue) => {
-          const distance = distanceKm(last, venue);
-          return {
-            venue,
-            distance,
-            score: score(venue) - distance * 2.4,
-          };
-        })
-        .filter((candidate) => candidate.distance <= maxLegKm)
-        .sort((a, b) => b.score - a.score);
-
-      const next = localCandidates[0]?.venue;
+      const next = legsFrom(last).find((venue) => !route.some((selected) => selected.id === venue.id));
       if (!next) break;
       route.push(next);
     }

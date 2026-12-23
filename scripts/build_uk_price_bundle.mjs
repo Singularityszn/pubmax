@@ -4,6 +4,7 @@
 // estimate as an estimate, which is exactly the exception that list exists for.
 import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
 import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
+import { reviewedVenueId } from "@/lib/reviewedSeparatePubs.mjs";
 import { listedMapDrinkCoverageRows } from "@/lib/listedMapDrinkCoverage";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -348,6 +349,16 @@ function rowNamesAnotherBranch(row, pubIdentities) {
 }
 
 /**
+ * A stored row keeps the curated venue it was read for. When a review has since
+ * found that venue and the row's OSM pub to be two pubs, the price is the OSM pub's.
+ */
+function withReviewedVenue(row, venueAliases) {
+  const { osmId, venueId } = row;
+  if (!osmId || typeof venueId !== "string" || venueId.startsWith("venue-uk-")) return row;
+  return reviewedVenueId(osmId, venueAliases[venueId] ?? venueId) ? row : { ...row, venueId: ukBaseVenueId(osmId) };
+}
+
+/**
  * Lane one: the prices a pub's or a chain's own site stated.
  *
  * `pubIdentities` maps an OSM id to what that pub states about itself
@@ -362,7 +373,7 @@ export function addSiteHarvestRows(
   // A menu may have hundreds of prices. Only the URL decision is shared.
   const checkedUrls = new Map();
   for (const ledgerRow of harvestRows) {
-    const row = normalizeSiteHarvestLedgerRow(ledgerRow);
+    const row = withReviewedVenue(normalizeSiteHarvestLedgerRow(ledgerRow), venueAliases);
     const url = row.sourceUrl ?? "";
     if (!checkedUrls.has(url)) checkedUrls.set(url, isHarvestableDrinkUpdateUrl(url));
     if (!checkedUrls.get(url)) {
@@ -504,7 +515,8 @@ export function addListingSiteRows(
   for (const { listing, rows } of packs) {
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
     const readUrl = listingUrlReader(source, isHarvestableDrinkUpdateUrl);
-    for (const row of rows) {
+    for (const listedRow of rows) {
+      const row = withReviewedVenue(listedRow, venueAliases);
       if (listing === PINT_PRICE_ARCHIVE && !isArchivedPint(row)) continue;
       const url = readUrl(row);
       if (!url) {

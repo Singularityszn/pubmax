@@ -1,3 +1,4 @@
+import { withReviewedOwners } from "../../lib/reviewedSeparatePubs.mjs";
 import { addRedrawnPubKeys } from "../../lib/osmPubFactsFile.mjs";
 import { canonicalOsmId } from "../../lib/harvestFold.ts";
 import { outerLondonOwnerForPub } from "../../lib/outerLondonOwnership.mjs";
@@ -60,7 +61,7 @@ export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = 
 }
 
 function addSiteDogHints(result, ids, siteFacts) {
-  for (const row of siteFacts) {
+  for (const row of withReviewedOwners(siteFacts)) {
     if (!ids.has(row.venueId) || !validDate(row.readOn) || !/^https?:\/\//.test(row.sourceUrl ?? "")
       || !row.dogs?.evidence?.trim() || !["welcome", "not-allowed"].includes(row.dogs?.policy)) continue;
     const feature = result.get(row.venueId) ?? {};
