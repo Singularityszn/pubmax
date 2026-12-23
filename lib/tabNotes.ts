@@ -1,39 +1,52 @@
 // A browser can refuse a tab's storage while the device's storage works: full, blocked, or a getter that throws.
-// The tab must still know that a guest is here, or an account that arrives reads what the guest typed.
-// So a note about the guest that the tab cannot store stays in the memory of the page. A reload ends both.
+// It can also start to refuse while the page is open. The tab must still know that a guest is here, or an account
+// that arrives reads what the guest typed. So the page keeps a copy of each note. A reload ends it.
 
 type TabStorage = Pick<Storage, "getItem"> & Partial<Pick<Storage, "setItem">>;
+/** `refused`: the tab's storage did not take this value, so what it holds is older. */
+type PageCopy = { value: string; refused: boolean };
 
-const NO_STORAGE = {};
-const refused = new WeakMap<object, Map<string, string>>();
+const copies = new WeakMap<object, Map<string, PageCopy>>();
+// A getter that starts to throw leaves no storage to name, so the last one stands for this tab.
+let tab: object = {};
+const copiesOf = (session: object | null) => copies.get(session ?? tab);
 
+/** Unlike `safeStorageGet`, this tells a note that is not there from one that the browser refuses to read. */
 export function readTabNote(session: TabStorage | null, key: string): string | null {
-  const kept = refused.get(session ?? NO_STORAGE)?.get(key);
-  if (kept !== undefined) return kept;
-  try { return session?.getItem(key) ?? null; } catch { return null; }
+  const copy = copiesOf(session)?.get(key);
+  if (!session || copy?.refused) return copy?.value ?? null;
+  try { return session.getItem(key) ?? null; } catch { return copy?.value ?? null; }
 }
 
 export function writeTabNote(session: TabStorage | null, key: string, value: string): void {
-  forgetTabNote(session, key);
+  tab = session ?? tab;
+  let refused = true;
   try {
-    if (session?.setItem) return session.setItem(key, value);
-  } catch { /* Kept below. */ }
-  const page = session ?? NO_STORAGE;
-  refused.set(page, (refused.get(page) ?? new Map<string, string>()).set(key, value));
+    if (session?.setItem) {
+      session.setItem(key, value);
+      refused = false;
+    }
+  } catch { /* The page's copy is the note. */ }
+  copies.set(tab, (copiesOf(tab) ?? new Map<string, PageCopy>()).set(key, { value, refused }));
 }
 
-/** Removes only what the page kept. The caller removes the stored note. */
+/** Removes only the page's copy. The caller removes the stored note. */
 export function forgetTabNote(session: object | null, key: string): void {
-  refused.get(session ?? NO_STORAGE)?.delete(key);
+  copiesOf(session)?.delete(key);
 }
 
 type TypedWork = "plan" | "price";
-const unstored = new Set<TypedWork>();
+const typed = new Map<TypedWork, { stored: boolean }>();
 
-/** An open form holds something typed that the tab could not store. Only the fact is kept, never the words. */
-export function noteUnstoredWork(kind: TypedWork, holds: boolean): void {
-  if (holds) unstored.add(kind);
-  else unstored.delete(kind);
+/** Whether an open form holds something typed, and whether the tab could store it. The words are never kept here. */
+export function noteTypedWork(kind: TypedWork, holds: boolean, stored = false): void {
+  if (holds) typed.set(kind, { stored });
+  else typed.delete(kind);
 }
 
-export const holdsUnstoredWork = (kind: TypedWork): boolean => unstored.has(kind);
+/** An open form holds something typed that the tab's storage cannot show. */
+export function holdsUnstoredWork(session: TabStorage | null, kind: TypedWork): boolean {
+  const work = typed.get(kind);
+  if (!work?.stored || !session) return work !== undefined;
+  try { session.getItem(""); return false; } catch { return true; }
+}

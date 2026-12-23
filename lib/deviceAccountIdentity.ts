@@ -45,7 +45,7 @@ import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PRE
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
-import { forgetTabNote, holdsUnstoredWork, noteUnstoredWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
+import { forgetTabNote, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
 /** Which account the device-cached identity artifacts below belong to. */
@@ -183,12 +183,12 @@ function restorePriceNotice(session: WritableStorage | null, value: string | nul
 
 /** This tab holds a price draft, stored or only on the screen. */
 export function tabHoldsPriceDraft(session: SweepableStorage | null): boolean {
-  return holdsUnstoredWork("price") || prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
+  return holdsUnstoredWork(session, "price") || prefixedKeys(session, [PINT_DROP_DRAFT_PREFIX]).length > 0;
 }
 
 /** The open Plan of this tab, after each save. */
-export function noteUnstoredPlan(draft: object, stored: boolean): void {
-  noteUnstoredWork("plan", !stored && !emptyDraft(PLAN_SESSION_KEYS[0], JSON.stringify(draft)));
+export function noteTypedPlan(draft: object, stored: boolean): void {
+  noteTypedWork("plan", !emptyDraft(PLAN_SESSION_KEYS[0], JSON.stringify(draft)), stored);
 }
 
 function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
@@ -255,13 +255,13 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   }
   removePrefixed(session, preservePlan ? DEVICE_IDENTITY_SESSION_PREFIXES : [...DEVICE_IDENTITY_SESSION_PREFIXES, PLAN_OWNER_HOLD_PREFIX]);
   if (!preservePlan) forgetTabPlan(session);
-  forgetUnstoredWork();
+  forgetTypedWork();
   announceSessionChange();
 }
 
-function forgetUnstoredWork(): void {
-  noteUnstoredWork("plan", false);
-  noteUnstoredWork("price", false);
+function forgetTypedWork(): void {
+  noteTypedWork("plan", false);
+  noteTypedWork("price", false);
 }
 
 function announceSessionChange(): void {
@@ -302,7 +302,7 @@ const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-f
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const kept = isGuestTabOf(session, userId) ? ownersOwnKeys(userId, local, session) : [];
-  const hadPlan = holdsUnstoredWork("plan") || PLAN_HANDOFF_SESSION_KEYS.some((key) => {
+  const hadPlan = holdsUnstoredWork(session, "plan") || PLAN_HANDOFF_SESSION_KEYS.some((key) => {
     const value = kept.includes(key) ? null : readKey(session, key);
     return value !== null && !emptyDraft(key, value);
   });
@@ -331,7 +331,7 @@ function dropGuestPlan(session: SweepableStorage | null, openPage: boolean, kept
   for (const key of GUEST_WORK_SESSION_KEYS) removeKey(session, key);
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
   forgetTabPlan(session);
-  forgetUnstoredWork();
+  forgetTypedWork();
   announceSessionChange();
 }
 

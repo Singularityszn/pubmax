@@ -32,7 +32,7 @@ import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationP
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
-import { deviceAccountOwner, noteUnstoredPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, noteTypedPlan, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
@@ -2674,7 +2674,7 @@ function PlanComposerForm({
     const writtenSession = writePlanDraftEnvelope(sessionDraft,
       persistedAcceptedAnchor ? "planning-intent" : "manual", session, sessionSavedAt,
       { requireV1: retainedPreview !== null });
-    noteUnstoredPlan(sessionDraft, writtenSession.v1 || writtenSession.v2);
+    noteTypedPlan(sessionDraft, writtenSession.v1 || writtenSession.v2);
     if (!ownsAcceptance(owner)) return showSaveFailure("request");
     if (replacingStoredDrafts.current) {
       if (!writtenSession.v1 || !writtenSession.v2 || !replaceConflictingComposerRecords(owner, routeSaved)) return showSaveFailure("request");
