@@ -29,6 +29,21 @@ export async function syncPendingPlanRecapToAccount(
   }
 }
 
+/** Drop the account copy of a recap this device has already discarded or saved. */
+export async function discardPendingPlanRecapFromAccount(completionId: string): Promise<boolean> {
+  try {
+    const response = await authedActionFetch("/api/me/pending-plan-recaps", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "discard", completionId }),
+      keepalive: true,
+    }, { requiresIdentity: true });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Prefer the draft with the later savedAt; ties keep the local copy. */
 export function preferFresherPendingPlanRecap(
   local: PendingPlanRecap | null,

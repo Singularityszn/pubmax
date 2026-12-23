@@ -99,6 +99,7 @@ import {
 } from "@/lib/morningReentry";
 import {
   ensurePendingPlanRecap,
+  isPendingPlanRecapResolved,
   readPendingPlanRecap,
   resolvePendingPlanRecap,
   subscribePendingPlanRecap,
@@ -106,6 +107,7 @@ import {
   type PendingPlanRecap,
 } from "@/lib/planRecap";
 import {
+  discardPendingPlanRecapFromAccount,
   PENDING_PLAN_RECAP_SYNC_DEBOUNCE_MS,
   preferFresherPendingPlanRecap,
   syncPendingPlanRecapToAccount,
@@ -611,7 +613,6 @@ function NightModeSheet({
     void (async () => {
       setRecapSeeding(true);
       try {
-        const local = readPendingPlanRecap(id);
         let owned: PendingPlanRecap | null = null;
         try {
           const ownedResponse = await authedActionFetch("/api/me/pending-plan-recaps", {
@@ -626,6 +627,14 @@ function NightModeSheet({
         } catch {
           // Signed out or store unavailable: fall through with local only.
         }
+        if (controller.signal.aborted) return;
+        // A recap this device discarded or saved never comes back from the account.
+        if (owned && isPendingPlanRecapResolved(id, owned.completionId)) {
+          void discardPendingPlanRecapFromAccount(owned.completionId);
+          owned = null;
+        }
+        // Read after the wait, so words typed during it are the local draft.
+        const local = readPendingPlanRecap(id);
         const chosen = preferFresherPendingPlanRecap(local, owned);
         if (chosen) {
           if (chosen !== local) writePendingPlanRecap(chosen);
@@ -1059,14 +1068,15 @@ function NightModeSheet({
               <button
                 type="button"
                 className="nightCard__quietButton"
+                disabled={recapSaving}
                 onClick={() => {
                   resolvePendingPlanRecap(recap, "discarded");
+                  void discardPendingPlanRecapFromAccount(recap.completionId);
                   setRecap(null);
                   setRecapOpen(false);
                 }}
               >
-                <Trash2 size={16} aria-hidden="true" /> Discard local
-                recap
+                <Trash2 size={16} aria-hidden="true" /> Discard recap
               </button>
               {/* The crafted morning-after recap page — the full memory, laid out. */}
               <Link
@@ -1586,6 +1596,7 @@ function PlanRecapEditor({
           value={recap.title}
           maxLength={120}
           required
+          readOnly={saving}
           onChange={(event) =>
             onChange({ ...recap, title: event.target.value })
           }
@@ -1599,6 +1610,7 @@ function PlanRecapEditor({
               value={stop.caption}
               maxLength={500}
               rows={2}
+              readOnly={saving}
               placeholder="Add an optional private caption"
               aria-label={`Private caption for ${stop.venueName}`}
               onChange={(event) =>
