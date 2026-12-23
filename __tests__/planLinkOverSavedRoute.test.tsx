@@ -48,7 +48,7 @@ import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
@@ -403,6 +403,8 @@ async function guestOpensQuestion(): Promise<void> {
   authSeedFixture.handle = null;
   pinClock();
   seedStaleRoute();
+  forgetTabPlan(sessionStorage); // A page load starts with nothing shown.
+  for (const key of PLAN_LOCAL_KEYS) noteTabWrote(sessionStorage, key, localStorage.getItem(key));
   fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
     String(input).includes("/api/plans/generate") ? { ...generatedProofFixture(), stops: [{ venueId: "venue-b", venueName: "Pub B" }] } : [],
   ), { status: 200, headers: { "content-type": "application/json" } }));
@@ -453,13 +455,14 @@ it.each(["the question", "the new route"])("clears both plans when somebody else
   expect(sent()).toHaveLength(before);
 });
 
-it.each([["city=manchester", false], ["", true]])("gives the device's route to a guest who signs in at /plan?%s only when that page shows it (%s)", async (search, shown) => {
+it.each([["city=manchester", false], [`query=${encodeURIComponent(NEW_REQUEST)}`, false], ["", true]])("gives the device's route to a guest who signs in at /plan?%s only when that page shows it (%s)", async (search, shown) => {
   authSeedFixture.user = null;
   authSeedFixture.handle = null;
   pinClock();
   seedStaleRoute();
   // Another guest made that route in another tab, so this tab has no record of it.
   sessionStorage.clear();
+  forgetTabPlan(sessionStorage);
   openLink(search);
   await mountComposer();
   await accountArrives(true);

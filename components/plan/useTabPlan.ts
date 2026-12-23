@@ -39,7 +39,7 @@ export function usePlanRecords(ready: boolean, revision: string) {
 
 /**
  * What the page shows of the saved Plan is the only thing a sign-in here may take. A Plan for another city, or one
- * that still waits for its owner, was only read. The question about a new request names the saved Plan, so it shows it.
+ * that still waits for its owner, was only read. The question about a new request names one pub, which is not the Plan.
  */
 export function useShownPlan(records: ReturnType<typeof usePlanRecords>, shown: boolean) {
   useLayoutEffect(() => {

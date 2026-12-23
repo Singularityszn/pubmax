@@ -4375,7 +4375,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, area
         fromUrl.handoffAsk,
     );
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
-  useShownPlan(records, addressLanded && !waitsForOwner && !discarded && !conflict && !ownerHold.withheld && alternative?.phase !== "pending" && (identityResolved || !waitsForAccount));
+  useShownPlan(records, addressLanded && !waitsForOwner && !discarded && !conflict && !ownerHold.withheld && alternative?.phase !== "pending" && (choosing ? askBesideForm : identityResolved || !waitsForAccount));
   // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
   if ((hydrated && !addressLanded) || holdsLinkCity) return null;
