@@ -293,6 +293,32 @@ it("opens the normal composer when a normal log action follows a timed deal", as
   expect(drops.dealComposerOpen).toBe(false);
 });
 
+const type = (part: Partial<PintDropsState["dropForm"]>) => act(async () => { drops.setDropForm((form) => ({ ...form, ...part })); });
+const leaves = () => act(async () => { drops.seedComposerPrice(null); });
+it.each<[string, () => Promise<unknown>, object, object | null]>([
+  ["nothing", async () => {}, { price: "4.50" }, null],
+  ["nothing, and the link's price leaves the address", leaves, { price: "4.50" }, null],
+  ["the measure", () => type({ measure: "half" }), { price: "4.50", measure: "half" }, { price: "4.50", measure: "half" }],
+  ["the price, and then back", async () => { await type({ price: "5" }); await type({ price: "4.50" }); }, { price: "4.50" }, { price: "4.50" }],
+  ["the price, and the link's price leaves the address", async () => { await type({ price: "5" }); await leaves(); }, { price: "5" }, { price: "5" }],
+  ["a tag only", () => act(async () => { drops.toggleVibeTag("cheap"); }), { price: "4.50" }, { price: "4.50" }],
+])("saves a price that a link filled in only once the person changed something: %s", async (_, change, shown, stored) => {
+  drops.seedComposerPrice("4.50");
+  await act(async () => { root.render(createElement(Probe, { composer: true })); });
+  await change();
+  expect(drops.dropForm).toMatchObject(shown);
+  const draft = readPintDropDraft(sessionStorage, "venue-1");
+  if (stored) expect(draft?.form).toMatchObject(stored);
+  else expect(draft).toBeNull();
+});
+
+it("keeps a saved note as it was when a link fills in a price beside it", async () => {
+  sessionStorage.setItem("pubmax_pint_drop_draft:venue-1", JSON.stringify({ version: 2, form: { note: "Mine" } }));
+  await act(async () => { drops.seedComposerPrice("4.50"); root.render(createElement(Probe, { composer: true })); });
+  expect(drops.dropForm).toMatchObject({ price: "4.50", note: "Mine" });
+  expect(readPintDropDraft(sessionStorage, "venue-1")?.form).toMatchObject({ price: "", note: "Mine" });
+});
+
 it("sends nothing when the account changes while a heavy bill is made smaller", async () => {
   let fitted: (result: unknown) => void = () => {};
   fitMomentPhoto.mockReturnValue(new Promise((resolve) => { fitted = resolve; }));

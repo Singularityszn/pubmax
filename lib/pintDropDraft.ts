@@ -71,6 +71,13 @@ function cleanUpdatedAt(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? new Date(0).toISOString() : parsed.toISOString();
 }
 
+/** Nothing outside the form differs from `stored`, or from a composer that was only opened. */
+export function hasStoredPintDropExtras(draft: PintDropDraft, stored: PintDropDraft | null): boolean {
+  return draft.rating === stored?.rating
+    && draft.visibility === (stored?.visibility ?? "public")
+    && draft.vibeTags.join() === (stored?.vibeTags.join() ?? "");
+}
+
 function emptyPintDropDraftForm(): PintDropDraftForm {
   return { ...EMPTY_FORM };
 }
