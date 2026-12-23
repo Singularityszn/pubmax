@@ -2,9 +2,9 @@
 /*
  * Lighthouse performance scores for four pages, on mobile and desktop.
  *
- *   node scripts/speed-score.mjs score <origin> [--form mobile|desktop] [--out file] [--against file]
+ *   node scripts/speed-score.mjs score <origin> [--page home|map|plan|pub] [--out file] [--against file]
  *   node scripts/speed-score.mjs build <checkout>
- *   node scripts/speed-score.mjs compare <base checkout> <head checkout> [--form mobile|desktop] [--rounds n]
+ *   node scripts/speed-score.mjs compare <base checkout> <head checkout> [--page name] [--rounds n]
  *
  * `score` reports and never fails on a drop. `compare` serves two built
  * checkouts on this machine, takes turns between them and exits 1 on a drop
@@ -21,7 +21,7 @@ import { parseArgs } from "node:util";
 const LIGHTHOUSE = "lighthouse@13.9.1";
 // PageSpeed has no GPU either: software WebGL gives /map the score it reports.
 const CHROME_FLAGS = "--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu";
-const PAGES = ["/", "/map", "/plan", "/pubs/venue-eltcmh"];
+const PAGES = { home: "/", map: "/map", plan: "/plan", pub: "/pubs/venue-eltcmh" };
 const FORMS = ["mobile", "desktop"];
 const RUNS = 3;
 const NOISE = { mobile: 5, desktop: 5 };
@@ -75,8 +75,8 @@ function print(title, head, rows) {
 const get = (url) => fetch(url).catch(() => fetch(url));
 
 /** The first load of a page renders it. No sample should pay for that. */
-async function warm(origin) {
-  for (const page of PAGES) {
+async function warm(origin, pages) {
+  for (const page of pages) {
     const response = await get(origin + page);
     await response.text();
     if (!response.ok) throw new Error(`${origin}${page} answered ${response.status}`);
@@ -88,13 +88,13 @@ async function liveVersion(origin) {
   return response.ok ? (await response.json()).gitCommitSha ?? null : null;
 }
 
-async function score(origin, forms, { out, against }) {
+async function score(origin, paths, { out, against }) {
   const commit = await liveVersion(origin);
-  await warm(origin);
+  await warm(origin, paths);
   const last = against && existsSync(against) ? JSON.parse(readFileSync(against, "utf8")) : null;
   const pages = {};
   const rows = [];
-  for (const form of forms) for (const page of PAGES) {
+  for (const page of paths) for (const form of FORMS) {
     const samples = Array.from({ length: RUNS }, () => lighthouse(origin + page, form));
     const now = middle(samples);
     const before = last?.pages[`${page} ${form}`]?.score;
@@ -131,16 +131,16 @@ async function serve(checkout, port, env, servers) {
   throw new Error(`the server for ${checkout} did not start`);
 }
 
-async function compare(base, head, forms, rounds) {
+async function compare(base, head, paths, rounds) {
   const env = serverEnv();
   const servers = [];
   const drops = [];
   try {
     const origins = { base: await serve(base, 3611, env, servers), head: await serve(head, 3612, env, servers) };
-    await warm(origins.base);
-    await warm(origins.head);
+    await warm(origins.base, paths);
+    await warm(origins.head, paths);
     const rows = [];
-    for (let round = 1; round <= rounds; round += 1) for (const form of forms) for (const page of PAGES) {
+    for (let round = 1; round <= rounds; round += 1) for (const page of paths) for (const form of FORMS) {
       const samples = { base: [], head: [] };
       const measure = () => {
         for (let run = 0; run < RUNS; run += 1) {
@@ -166,11 +166,11 @@ async function compare(base, head, forms, rounds) {
 
 const { values, positionals: [command, ...targets] } = parseArgs({
   allowPositionals: true,
-  options: { form: { type: "string" }, out: { type: "string" }, against: { type: "string" }, rounds: { type: "string", default: "1" } },
+  options: { page: { type: "string" }, out: { type: "string" }, against: { type: "string" }, rounds: { type: "string", default: "1" } },
 });
-const forms = FORMS.filter((form) => values.form === undefined || values.form === form);
-if (forms.length === 0) throw new Error(`--form is one of ${FORMS.join(", ")}`);
-if (command === "score" && targets.length === 1) await score(new URL(targets[0]).origin, forms, values);
+const paths = values.page === undefined ? Object.values(PAGES) : [PAGES[values.page]];
+if (paths[0] === undefined) throw new Error(`--page is one of ${Object.keys(PAGES).join(", ")}`);
+if (command === "score" && targets.length === 1) await score(new URL(targets[0]).origin, paths, values);
 else if (command === "build" && targets.length === 1) execFileSync("npm", ["run", "build"], { cwd: targets[0], env: serverEnv(), stdio: "inherit" });
-else if (command === "compare" && targets.length === 2) await compare(targets[0], targets[1], forms, Number(values.rounds));
+else if (command === "compare" && targets.length === 2) await compare(targets[0], targets[1], paths, Number(values.rounds));
 else throw new Error("Usage: speed-score.mjs score <origin> | build <checkout> | compare <base> <head>");

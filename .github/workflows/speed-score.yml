@@ -33,13 +33,13 @@ concurrency:
 
 jobs:
   compare:
-    name: Speed score (${{ matrix.form }})
+    name: Speed score (${{ matrix.page }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        form: [mobile, desktop]
+        page: [home, map, plan, pub]
     env:
       # A pull request is checked out as its merge commit, so the first parent is the base.
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'HEAD' }}
@@ -74,6 +74,6 @@ jobs:
 
       - name: Compare the scores
         env:
-          FORM: ${{ matrix.form }}
+          PAGE: ${{ matrix.page }}
           ROUNDS: ${{ github.event_name == 'pull_request' && '1' || '4' }}
-        run: node scripts/speed-score.mjs compare "$BASE_DIR" . --form "$FORM" --rounds "$ROUNDS"
+        run: node scripts/speed-score.mjs compare "$BASE_DIR" . --page "$PAGE" --rounds "$ROUNDS"

@@ -160,7 +160,7 @@ jobs:
   # Reports only. continue-on-error keeps a slow or failed score out of the
   # smoke verdict that a release waits on.
   speed:
-    name: Live speed score (${{ matrix.form }})
+    name: Live speed score (${{ matrix.page }})
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' &&
@@ -174,10 +174,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        form: [mobile, desktop]
+        page: [home, map, plan, pub]
     env:
-      FORM: ${{ matrix.form }}
-      ARTIFACT: speed-score-live-${{ matrix.form }}
+      PAGE: ${{ matrix.page }}
+      ARTIFACT: speed-score-live-${{ matrix.page }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -203,7 +203,7 @@ jobs:
 
       - name: Score the live site
         run: >-
-          node scripts/speed-score.mjs score https://pubmaxxing.com --form "$FORM"
+          node scripts/speed-score.mjs score https://pubmaxxing.com --page "$PAGE"
           --against "$RUNNER_TEMP/last/speed-score.json" --out speed-score.json
 
       - name: Record the score
