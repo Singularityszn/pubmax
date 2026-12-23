@@ -75,6 +75,9 @@ describe("menu page owners", () => {
       verdict: "same-pub",
       owner: { osmId: "way/279533213" },
     });
+    const oldComptonStreet = "the coach & horses|2 old compton street, london, w1d 4ta|51.51388|-0.12969";
+    expect(menuOwnerVerdict("https://www.coachandhorsessoho.pub/menu", oldComptonStreet, committed).verdict).toBe("other-pub");
+    expect(menuOwnerVerdict("https://www.coachandhorsesoldcompton.co.uk/menu", oldComptonStreet, committed).verdict).toBe("same-pub");
   });
 
   it("says nothing about a page no pub states as its own", () => {

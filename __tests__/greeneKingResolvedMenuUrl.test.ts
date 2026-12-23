@@ -58,6 +58,7 @@ function makeFixture({ cached = false, ownerLat = 51.5 } = {}) {
     "lib/greatCircle.mjs",
     "lib/reviewedSeparatePubs.json",
     "lib/reviewedSeparatePubs.mjs",
+    "lib/venueAliasesFile.mjs",
     "lib/venueOperatorSuffix.mjs",
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

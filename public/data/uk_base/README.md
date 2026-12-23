@@ -81,19 +81,21 @@ one wrote, and none of them uses the network.
    set the row's `venueId` to `null` in
    `data/amenities/london_pub_website_hours_dogs.json`, and delete the entry in
    `data/uk_prices/curated_listing_owners.json`.
-3. Write the seed's new `shasum -a 256` into the `data/osm/uk/uk_osm_pubs.json`
-   input of `data/postcode_coordinate_build_report.json`.
+3. `python3 scripts/build_app_dataset.py` records the new seed in
+   `data/postcode_coordinate_build_report.json`. The price CSV does not change.
 4. `npm run harvest:pub-website-amenities -- --restamp --venue=<notVenueId>`
    takes the wrong pub's amenities off the curated pub.
 5. `npm run build:osm-fhrs-links` and `npm run build:osm-wikidata-links` drop
    the curated pub's hygiene and Wikidata links. The hygiene and Wikidata packs
    are keyed by their own ids, so they do not change.
-6. `npm run build:heritage-listings -- --offline`
-7. `npm run build:slim`
-8. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
+6. `npm run build:slim`
+7. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
    `npm run build:uk-base` again, because each reads the other.
+8. `npm run build:heritage-listings -- --offline` reads the owners that the base
+   shards publish, so it comes after them.
 9. `npm run build:slim` again, because it reads the bundle, then
-   `npm run build:nonbeer-listed-index` and `npm run build:last-orders`.
+   `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
+   `npm run build:last-orders`.
 10. `npm run harvest:uk-record-publications` records the new bundle hash.
 11. `node scripts/validate-data.mjs`
 

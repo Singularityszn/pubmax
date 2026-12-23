@@ -14,6 +14,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
+import { UK_BASE_JOINED_IDS_FILE } from "../../lib/venueAliasesFile.mjs";
 import { haversineMeters } from "./geo.mjs";
 import { stableVenueIdFromKey } from "./venueCanonicalization.mjs";
 
@@ -54,9 +55,10 @@ function osmIdFromPlacesVenueId(venueId) {
 /**
  * Page key → the pubs that state that page as their own website.
  * `osmPubs` rows carry `osmId`, `name`, `lat`, `lng`, `website`; `placesVenues`
- * rows carry a `venue-osm-…` `venueId` and `websiteUri.value`.
+ * rows carry a `venue-osm-…` `venueId` and `websiteUri.value`. `joinedIds` names
+ * the curated venue that owns an OSM pub, by short ref (`w279533213`).
  */
-export function buildMenuPageOwners({ osmPubs, placesVenues = [] }) {
+export function buildMenuPageOwners({ osmPubs, placesVenues = [], joinedIds = {} }) {
   const owners = new Map();
   const byOsmId = new Map();
   const add = (url, pub, source) => {
@@ -64,7 +66,7 @@ export function buildMenuPageOwners({ osmPubs, placesVenues = [] }) {
     if (!key || !Number.isFinite(pub.lat) || !Number.isFinite(pub.lng)) return;
     const list = owners.get(key) ?? [];
     if (!list.some((o) => o.osmId === pub.osmId)) {
-      list.push({ osmId: pub.osmId, name: pub.name, lat: pub.lat, lng: pub.lng, source });
+      list.push({ osmId: pub.osmId, name: pub.name, lat: pub.lat, lng: pub.lng, venueId: joinedIds[`${pub.osmId[0]}${pub.osmId.split("/")[1]}`], source });
     }
     owners.set(key, list);
   };
@@ -90,7 +92,9 @@ export function readMenuPageOwners(root) {
   const placesVenues = existsSync(placesPath)
     ? (JSON.parse(readFileSync(placesPath, "utf8")).venues ?? [])
     : [];
-  return buildMenuPageOwners({ osmPubs, placesVenues });
+  const joinedPath = join(root, UK_BASE_JOINED_IDS_FILE);
+  const joinedIds = existsSync(joinedPath) ? JSON.parse(readFileSync(joinedPath, "utf8")).joined : {};
+  return buildMenuPageOwners({ osmPubs, placesVenues, joinedIds });
 }
 
 /**
@@ -104,10 +108,14 @@ export function menuOwnerVerdict(pageUrl, venueKey, owners) {
   const point = venueKeyPoint(venueKey);
   if (!list?.length || !point) return { verdict: "owner-unknown" };
   const venueId = stableVenueIdFromKey(venueKey);
+  const place = { ...point, address: venueKey.split("|").at(-3) };
+  // A pair names one OSM pub and one curated venue, so it is asked both ways round.
+  const separate = (owner) =>
+    areReviewedSeparatePubs(owner, venueId) || areReviewedSeparatePubs(place, owner.venueId);
   const ranked = list
     .map((owner) => {
       const metres = haversineMeters(point.lat, point.lng, owner.lat, owner.lng);
-      return { owner, metres, same: metres <= MENU_OWNER_MAX_METRES && !areReviewedSeparatePubs(owner, venueId) };
+      return { owner, metres, same: metres <= MENU_OWNER_MAX_METRES && !separate(owner) };
     })
     .sort((a, b) => Number(b.same) - Number(a.same) || a.metres - b.metres);
   const { owner, metres, same } = ranked[0];
