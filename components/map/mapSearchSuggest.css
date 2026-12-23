@@ -150,6 +150,14 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.mapSearchSuggestTotals {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--color-text);
+}
+
 .mapSearchSuggestGroup {
   padding: 4px 0 6px;
 }

@@ -16,6 +16,7 @@ import {
 import { warmMapRoute } from "@/lib/mapWarmup";
 import { HELLO_MAILTO } from "@/lib/siteContact";
 import { trackEvent } from "@/lib/analytics";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 
 import LandingFaq from "./LandingFaq";
@@ -25,10 +26,12 @@ import "./landingMapArt.css";
 
 export default function LandingPage({
   pourLanes,
+  priceTotals,
   mapArt,
   socialFriendsLaunchEnabled = true,
 }: {
   pourLanes?: readonly PourLane[];
+  priceTotals?: UkPriceTotals | null;
   mapArt?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
 }) {
@@ -65,7 +68,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero pourLanes={pourLanes} mapArt={mapArt} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+        <LandingHero pourLanes={pourLanes} priceTotals={priceTotals} mapArt={mapArt} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         <LandingFaq />
       </main>
 

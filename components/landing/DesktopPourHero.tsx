@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { Button } from "@/components/ui/button";
 import SignInButton from "@/components/auth/SignInButton";
@@ -28,6 +29,7 @@ import { formatPence } from "@/lib/formatGbp";
 import { fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
 import { clamp } from "@/lib/mathClamp";
 import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { buildPourMapHref, buildPourPlanHref, pourPlanStopsForLaneChange } from "@/lib/landingPourLinks";
 import PourRightFlipCard from "./PourRightFlipCard";
@@ -44,9 +46,11 @@ const SSR_LIQ = "M595,556 L905,556 L905,820 L595,820 Z";
 const SSR_HEAD = "M595,556 L905,556 L905,582 L595,582 Z";
 export default function DesktopPourHero({
   lanes = POUR_LANES,
+  priceTotals,
   socialFriendsLaunchEnabled,
 }: {
   lanes?: readonly PourLane[];
+  priceTotals?: UkPriceTotals | null;
   socialFriendsLaunchEnabled: boolean;
 }) {
   const pathname = usePathname() || "/";
@@ -313,6 +317,7 @@ export default function DesktopPourHero({
             </Link>
           </div>
           <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />
+          <UkPriceTotalsLine totals={priceTotals} className="dpPriceTotals" />
         </div>
         <div className="dpCenter">
           <svg

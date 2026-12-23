@@ -59,6 +59,7 @@ data/generated/street_rounds.json
 data/generated/about_figures.json
 data/generated/guide_links.json
 data/generated/pint_index_figures.json
+data/generated/uk_price_totals.json
 data/generated/cheapest_hunt.json
 data/generated/uk_town_pints.json
 public/data/nearby_london_prices.json
