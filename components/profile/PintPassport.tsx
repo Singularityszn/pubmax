@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { MapPinned, Signpost, Ticket } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import ShareBar from "@/components/share/ShareBar";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import type { PassportData } from "@/lib/passport";
@@ -125,12 +125,12 @@ export default function PintPassport({
           ) : null}
           {isOwn ? (
             <div className="passportFirstRunActions">
-              <Link className="passportCta passportCtaPrimary" href="/map">
+              <MapDoorLink className="passportCta passportCtaPrimary">
                 Open the map
-              </Link>
-              <Link className="passportCta" href="/map?log=1">
+              </MapDoorLink>
+              <MapDoorLink className="passportCta" door="/map?log=1">
                 Log a pint
-              </Link>
+              </MapDoorLink>
             </div>
           ) : null}
         </div>

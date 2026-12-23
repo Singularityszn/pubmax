@@ -18,6 +18,7 @@ import "./map/mapCameraControls.css";
 import * as maplibregl from "maplibre-gl";
 
 import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
+import { paceSoftwareDraws } from "@/components/map/canvas/softwareDraws";
 import { followMapPixelRatio, mapPixelRatio, noteMapRenderer, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
@@ -1724,6 +1725,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           settledMap.cancelPendingTileRequestsWhileZooming = true;
         });
       }
+      paceSoftwareDraws(map);
       markPubmaxTiming("pubmax:map-constructed");
       stopFollowingPixelRatio = followMapPixelRatio(map);
       holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
@@ -2981,7 +2983,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const previousStyleLoaded = styleLoaded; armStyleLoadProtection();
       styleStructureReadyRef.current = false;
       try {
-        replaceBasemapStyle(map, style, previousStyleLoaded);
+        replaceBasemapStyle(map, style, previousStyleLoaded, basemapSpriteHold.transformStyle(guardBasemapShieldFilters));
       } catch (error) {
         protectedStyleInFlight = false;
         const detail =

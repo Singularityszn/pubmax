@@ -26,13 +26,6 @@
   white-space: nowrap;
 }
 
-.matesBoardHeading {
-  margin: var(--space-4) 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
-}
-
 .matesBoard {
   display: flex;
   flex-direction: column;

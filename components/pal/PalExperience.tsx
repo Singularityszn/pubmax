@@ -1,5 +1,6 @@
 "use client";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { useClientReady } from "@/lib/useClientReady";
 
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -188,7 +189,7 @@ export function PalMeetingScreen({
           <>
             {meet}
             <p>You choose your Pal’s look, voice and what it can remember.</p>
-            <Link href="/map">Back to the map</Link>
+            <MapDoorLink>Back to the map</MapDoorLink>
           </>
         }
       >

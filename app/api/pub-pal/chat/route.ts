@@ -9,6 +9,7 @@ import { askCardSources } from "@/lib/ask/types";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { isVenueHoursQuestion, refineRoutedAskQuery, socialTurnKind } from "@/lib/ask/router";
+import { needsReaderPlace, readerPointFrom } from "@/lib/ask/readerPlace";
 import { routedAskRequest, runAsk } from "@/lib/ask/runAsk";
 import { parseLateFoodQuestion, resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
 import type { AskResponseBody, AskTurn } from "@/lib/ask/types";
@@ -256,6 +257,7 @@ async function keylessTurn(
       query,
       cityId: record.cityId,
       turns,
+      near: readerPointFrom(record.near),
       skipModel: true,
       traceRoute: "api/pub-pal/chat",
       excludeVenueIds: novelty.excludeVenueIds,
@@ -264,7 +266,7 @@ async function keylessTurn(
     // it lists arbitrary pubs, so ask for a constraint. Preserve named-hours
     // and accepted late-food results before this fallback, including
     // clarification, refusals and read failures.
-    if (answer.cards.length > 0 && isVenueDiscoveryAnswer(query, turns, answer)) {
+    if (answer.cards.length > 0 && !needsReaderPlace(routedAskRequest(query, turns)) && isVenueDiscoveryAnswer(query, turns, answer)) {
       const priorUser = [...turns].reverse().find((turn) => turn.role === "user");
       const { intent } = await parseConciergeIntent(
         refineRoutedAskQuery(query, priorUser?.content, turns.filter((turn) => turn.role === "user").map((turn) => turn.content)),
@@ -351,12 +353,14 @@ async function handlePost(request: Request): Promise<Response> {
   if (caller instanceof Response) return caller;
   const ownerId = caller;
   const turns = normaliseTurns(record.turns);
+  const near = readerPointFrom(record.near);
   const turn: PalElevenLabsChatInput = {
     query,
     cityId: record.cityId,
     threadId: record.threadId,
     fenceTurns: turns.filter((item) => item.role === "user"),
     ownerId: ownerId!,
+    ...(near ? { near } : {}),
   };
   // Current and browser safety requests must still answer when stored history is unavailable.
   let fence = configured ? regexFenceIntent(query, turns) : await resolvePubPalFenceIntent(query, turns);

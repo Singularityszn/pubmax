@@ -9,6 +9,8 @@
 // same person. Only a hash of the address is kept, never the address. A link that was
 // opened before a tab asked says nothing about who uses that tab since.
 
+import { readTabNote, writeTabNote } from "@/lib/tabNotes";
+
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "getItem" | "setItem">;
 type RemovableStorage = Pick<Storage, "getItem" | "removeItem">;
@@ -54,12 +56,12 @@ function read<T>(storage: ReadableStorage | null, key: string): Partial<T> {
   }
 }
 
+/** This tab's own record. A browser that refuses the tab's storage leaves it in the page. */
+const readTab = (session: ReadableStorage | null): Partial<TabRecord> =>
+  read<TabRecord>({ getItem: (key) => readTabNote(session, key) }, TAB_SIGN_IN_KEY);
+
 function note(session: WritableStorage | null, part: Partial<TabRecord>): void {
-  try {
-    session?.setItem(TAB_SIGN_IN_KEY, JSON.stringify({ ...read<TabRecord>(session, TAB_SIGN_IN_KEY), ...part }));
-  } catch {
-    // Without a record the arrival counts as somebody else's.
-  }
+  writeTabNote(session, TAB_SIGN_IN_KEY, JSON.stringify({ ...readTab(session), ...part }));
 }
 
 function claim(accessToken: string, name: "sub" | "email"): string | null {
@@ -108,20 +110,20 @@ function linkAnswers(link: NonNullable<ReturnType<typeof linkNote>>, asked: Wait
 
 /** Nobody is signed in here, so from now on what this tab holds is a guest's. */
 export function noteGuestTab(session: WritableStorage | null, deviceOwner: string | null, lastChange: string | null, ended = false): void {
-  const tab = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const tab = readTab(session);
   if (tab.guestOf === undefined) note(session, { guestOf: deviceOwner ?? "", since: lastChange ?? "", ended });
   else if (ended && !tab.ended) note(session, { ended });
 }
 
 /** This tab was noted as a guest's, and no account has taken it since. */
-export const isGuestTab = (session: ReadableStorage | null): boolean => read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf !== undefined;
+export const isGuestTab = (session: ReadableStorage | null): boolean => readTab(session).guestOf !== undefined;
 
 /** `userId` owned the device when this tab last had no account. */
-export const isGuestTabOf = (session: ReadableStorage | null, userId: string): boolean => read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === userId;
+export const isGuestTabOf = (session: ReadableStorage | null, userId: string): boolean => readTab(session).guestOf === userId;
 
 /** An account came and went on this device after this tab's guest was here. */
 export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange: string | null): boolean {
-  const { guestOf, since } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { guestOf, since } = readTab(session);
   return guestOf !== undefined && since !== (lastChange ?? "");
 }
 
@@ -141,7 +143,7 @@ export function noteTabAttempt(session: WritableStorage | null, id: string, expi
 
 /** This tab last asked for that link, or for another one to the same address. */
 export function tabAskedFor(session: ReadableStorage | null, asked: AskedLink): boolean {
-  const { attempt } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { attempt } = readTab(session);
   return attempt !== undefined && sameLink(attempt, asked);
 }
 
@@ -151,7 +153,7 @@ export function linkSignedIn(local: ReadableStorage | null, session: ReadableSto
   if (link && linkAnswers(link, asked)) return true;
   // A note from before the request does not say how the account came this time.
   if (link && link.at >= askedAt(asked)) return false;
-  return read<TabRecord>(session, TAB_SIGN_IN_KEY).signedIn?.userId === userId ? false : null;
+  return readTab(session).signedIn?.userId === userId ? false : null;
 }
 
 /** The attempt of the link that `userId` came through last. */
@@ -171,23 +173,23 @@ function madeBy(signedIn: TabRecord["signedIn"], userId: string, now: number): b
 
 /** `userId` signed in from this tab itself. A link that opened in another tab does not count. */
 export function tabMadeSignIn(session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
-  return madeBy(read<TabRecord>(session, TAB_SIGN_IN_KEY).signedIn, userId, now);
+  return madeBy(readTab(session).signedIn, userId, now);
 }
 
 /** A sign-in that did not finish proves nothing. */
 export function forgetTabSignIn(session: WritableStorage | null, accessToken: string): void {
-  const { signedIn } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { signedIn } = readTab(session);
   if (signedIn && signedIn.userId === tokenUserId(accessToken)) note(session, { signedIn: undefined });
 }
 
 /** True in the tab that a link opened, which holds none of the Plan it was asked for from. */
 export function tabOpenedLink(session: ReadableStorage | null, attemptId: string | null): boolean {
-  return attemptId !== null && read<TabRecord>(session, TAB_SIGN_IN_KEY).opened?.id === attemptId;
+  return attemptId !== null && readTab(session).opened?.id === attemptId;
 }
 
 /** Returns the way back. */
 export function noteOpenedLink(session: WritableStorage | null, link: AskedLink): () => void {
-  const { opened } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { opened } = readTab(session);
   const visitor = opened?.visitor && opened.address === link.address || !tabAskedFor(session, link);
   note(session, { opened: { ...link, visitor } });
   return () => note(session, { opened });
@@ -195,7 +197,7 @@ export function noteOpenedLink(session: WritableStorage | null, link: AskedLink)
 
 /** This tab came here through a link of the guest with that address, and did not make their Plan. */
 export function tabVisits(session: ReadableStorage | null, address: string | undefined): boolean {
-  const { opened } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { opened } = readTab(session);
   return address !== undefined && opened?.visitor === true && opened.address === address;
 }
 
@@ -208,7 +210,7 @@ export function noteShownPlanOf(session: WritableStorage | null, address: string
   if (shownPlanOf(session) !== address) note(session, { shows: address });
 }
 
-export const shownPlanOf = (session: ReadableStorage | null): string | undefined => read<TabRecord>(session, TAB_SIGN_IN_KEY).shows;
+export const shownPlanOf = (session: ReadableStorage | null): string | undefined => readTab(session).shows;
 
 /** Written before the session is installed, so the tab that asked can read it when the account arrives. Returns the way back. */
 export function noteLinkSignIn(
@@ -250,7 +252,7 @@ export function guestPlanIsSomebodyElses(
   userId: string,
   now = Date.now(),
 ): boolean {
-  const { guestOf, ended, attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { guestOf, ended, attempt, signedIn, shows, planOf = shows } = readTab(session);
   if (guestOf === undefined || (guestOf === userId && !ended)) return false;
   const link = linkNote(local, userId, now);
   if (planOf !== undefined) return !(madeBy(signedIn, userId, now) && signedIn?.address === planOf) && link?.address !== planOf;
@@ -261,6 +263,6 @@ export function guestPlanIsSomebodyElses(
 
 /** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */
 export function guestPlanAwaitsProof(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
-  const { attempt } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { attempt } = readTab(session);
   return Boolean(attempt && attempt.expiresAt > now) && guestPlanIsSomebodyElses(local, session, userId, now);
 }

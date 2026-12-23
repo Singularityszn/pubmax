@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import EmptyState from "@/components/ui/empty-state";
 import { Chip } from "@/components/ui/chip";
 import Screen from "@/components/ui/screen";
@@ -479,7 +480,7 @@ export default function ActivityClient(): React.JSX.Element {
         className="activity"
         title="Activity"
         titleId="activity-title"
-        primary={visibleHandle.trim() ? <Link href="/map">Open the map</Link> : undefined}
+        primary={visibleHandle.trim() ? <MapDoorLink>Open the map</MapDoorLink> : undefined}
         secondary={<Link href="/social">Find your lot</Link>}
       >
         {/* Quest chips (IDEAS B2-lite): "next badge" progress for the claimed
