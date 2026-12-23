@@ -2,9 +2,9 @@
   "rule": "terciles",
   "minSample": 30,
   "all": {
-    "cheapMaxGbp": 5.35,
+    "cheapMaxGbp": 5.3,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1891
+    "sampleSize": 1890
   },
   "cities": {
     "birmingham": {
@@ -40,7 +40,7 @@
     "london": {
       "cheapMaxGbp": 5.6,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1308
+      "sampleSize": 1307
     },
     "manchester": {
       "cheapMaxGbp": 4.9,
@@ -63,7 +63,7 @@
     "leeds": 70,
     "liverpool": 69,
     "llandudno": 14,
-    "london": 1308,
+    "london": 1307,
     "manchester": 109,
     "oxford": 33
   }

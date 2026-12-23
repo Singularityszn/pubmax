@@ -137,8 +137,8 @@ describe("useUkBaseStreaming source updates", () => {
   const overviewRef = { current: { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection };
 
   let state: ReturnType<typeof useUkBaseStreaming>;
-  function Harness({ drawableVenueIds, kindFilter }: { drawableVenueIds: ReadonlySet<string>; kindFilter?: UkBaseKindFilter | null }) {
-    const next = useUkBaseStreaming({ kindFilter, mapRef, mapReady: true, applyToMap, ukBaseDataRef: dataRef, ukBaseOverviewDataRef: overviewRef, drawableVenueIds, scopeKey: "london" });
+  function Harness({ drawableVenueIds, kindFilter, showEstimates }: { drawableVenueIds: ReadonlySet<string>; kindFilter?: UkBaseKindFilter | null; showEstimates?: boolean }) {
+    const next = useUkBaseStreaming({ kindFilter, showEstimates, mapRef, mapReady: true, applyToMap, ukBaseDataRef: dataRef, ukBaseOverviewDataRef: overviewRef, drawableVenueIds, scopeKey: "london" });
     useEffect(() => { state = next; });
     return null;
   }
@@ -175,6 +175,28 @@ describe("useUkBaseStreaming source updates", () => {
     await render(["venue-a", "venue-b", "venue-c", "venue-priced"]);
     expect(setData.mock.calls.length).toBe(settled + 1);
     expect(drawn()).toEqual(["venue-uk-n1"]);
+    act(() => root.unmount());
+  });
+
+  it("keeps the area estimates on the pins while a curated shard changes the base pubs", async () => {
+    const estimate = { priceGbp: 6, basis: "borough", sampleSize: 9, detail: "Camden", computedAt: "2026-12-01" } as unknown as UkBasePub["estimate"];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const ids = new URL(String(input), "http://localhost").searchParams.getAll("venueId");
+      return Response.json({ presence: Object.fromEntries(ids.map((id) => [id, "absent"])) });
+    }));
+    viewportPubs.current = [{ ...basePub("venue-uk-n11"), estimate }, basePub("venue-uk-n12", "venue-priced")];
+    const root = createRoot(document.createElement("div"));
+    const render = async (ids: string[]) => {
+      await act(async () => root.render(createElement(Harness, { showEstimates: true, drawableVenueIds: new Set(ids) })));
+      await act(async () => vi.advanceTimersByTimeAsync(400));
+    };
+    const labels = () => setData.mock.calls.map(([data]) => Boolean(data.features[0]?.properties?.estimateLabel));
+
+    await render([]);
+    expect(labels().at(-1)).toBe(true);
+    setData.mockClear();
+    await render(["venue-priced"]);
+    expect(labels()).toEqual([true]);
     act(() => root.unmount());
   });
 

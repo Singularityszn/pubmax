@@ -72,6 +72,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   flex: 1 1 9rem;
   min-width: 0;
 }
+.fairPintCount span { display: block; }
 .fairPintReason {
   color: var(--muted);
 }

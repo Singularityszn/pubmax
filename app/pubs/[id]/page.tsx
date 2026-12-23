@@ -19,6 +19,7 @@ import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import VenueImage from "@/components/media/VenueImage";
 import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
+import WarmMapWhenIdle from "@/components/nav/WarmMapWhenIdle";
 import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
@@ -263,6 +264,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
       <SiteNav active="pubs" />
       {page ? <JsonLd data={venueJsonLd(basePubVenue(pub, page), null, listedPintShown(page.pint ? { ...page.pint, publisher: null } : null, finished))} /> : null}
       <PubMapClickScript />
+      <WarmMapWhenIdle href={mapHref} />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
         <Screen
@@ -577,6 +579,7 @@ async function renderPub(venue: Venue) {
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
       <PubMapClickScript />
+      <WarmMapWhenIdle href={mapHref} />
       <BookingClickAnalytics />
       <div className="pubPage__inner pubPage__inner--venue">
         <Screen
