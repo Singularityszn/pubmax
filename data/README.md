@@ -37,6 +37,9 @@ never removes a row, so the layered artifact below keeps every row it holds.
 It does not edit `pint_prices_app_dataset.csv`. It records the read days and the
 moved prices in `pint_price_rereads.json`, and runs `scripts/build_app_dataset.py`,
 which builds the CSV from the extracts and that file.
+Each read day is tied to the listing, drink and extract price that were read. If
+an edit to an extract changes one of those, the build stops. Delete that row's
+entry, and the row keeps the extract's own date until the next refresh.
 Each row and CSV record is read against the listing page in its own `pub_url`
 (or `constructed_pub_url`), never by its display name or the bundle's
 `app_price_id`. The venue canonicalizer rewrites a merged row's name and address
