@@ -34,6 +34,8 @@ export type MapOpeningLocationEnvironment = {
 };
 
 export type MapOpeningLocationReadOptions = {
+  /** Automatic map entry must never turn an unknown permission into a prompt. */
+  onlyIfGranted?: boolean;
   onPermissionPrompt?: () => void;
 };
 
@@ -113,7 +115,7 @@ export async function readOpeningMapLocation(
 
   if (!environment.permissions || typeof environment.permissions.query !== "function") {
     options.onPermissionPrompt?.();
-    return readCurrentLocation();
+    return options.onlyIfGranted ? null : readCurrentLocation();
   }
   try {
     const permission = await environment.permissions.query({ name: "geolocation" });
@@ -132,5 +134,5 @@ export async function readOpeningMapLocation(
   } catch {
     options.onPermissionPrompt?.();
   }
-  return readCurrentLocation();
+  return options.onlyIfGranted ? null : readCurrentLocation();
 }

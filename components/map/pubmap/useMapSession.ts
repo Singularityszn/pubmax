@@ -200,6 +200,7 @@ export function useMapSession(
     window.addEventListener("pointerdown", noteReaderActed, true);
     window.addEventListener("keydown", noteReaderActed, true);
     void readOpeningMapLocation(undefined, {
+      onlyIfGranted: true,
       onPermissionPrompt: () => {
         if (!cancelled) setOpeningLocationPromptActive(true);
       },

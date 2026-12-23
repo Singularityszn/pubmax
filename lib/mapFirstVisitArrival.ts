@@ -9,9 +9,11 @@ import {
   PLAN_OCCASION_PARAM,
   PLAN_QUERY_PARAM,
 } from "@/lib/mapArrivalParams";
+import { markTourSeen } from "@/lib/firstRunTour";
 import { searchHasExplicitMapIntent } from "@/lib/explicitMapIntent";
 import {
   MAP_FIRST_VISIT_ARRIVAL_KEY,
+  mapWelcomeVisible,
   noteMapFirstVisitArrivalAnswered,
   notifyMapFirstVisitArrivalChange,
 } from "@/lib/mapFirstVisitArrivalGate";
@@ -26,12 +28,7 @@ export {
 } from "@/lib/mapFirstVisitArrivalGate";
 
 export { MAP_FIRST_VISIT_ARRIVAL_KEY } from "@/lib/mapFirstVisitArrivalGate";
-/**
- * How long an answer to the ask holds. Any answer counts: a tap on either
- * button, the close, or the reader's own first move on the map. After this the
- * ask may be made once more, because a location question a reader waved away in
- * their first minute is worth putting to them again when they come back.
- */
+/** Earlier location asks and map gestures before a welcome keep their timed dismissal. */
 const MAP_FIRST_VISIT_ARRIVAL_QUIET_MS = 30 * 24 * 60 * 60 * 1000;
 const DISMISSED_PREFIX = "dismissed:";
 let dismissedThisSession = false;
@@ -117,7 +114,14 @@ export function dismissMapFirstVisitArrival(
   now: number = Date.now(),
   permanently = false,
 ): void {
-  if (storage === undefined && !hasDismissedMapFirstVisitArrival(undefined, now)) noteMapFirstVisitArrivalAnswered();
+  if (storage === undefined && !hasDismissedMapFirstVisitArrival(undefined, now)) {
+    noteMapFirstVisitArrivalAnswered();
+    // A pin tap or pan answers the same welcome as its buttons. Deep links never showed it.
+    if (mapWelcomeVisible()) {
+      permanently = true;
+      markTourSeen();
+    }
+  }
   if (permanently && storage === undefined) {
     dismissedThisSession = true;
     notifyMapFirstVisitArrivalChange();

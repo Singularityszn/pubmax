@@ -1,26 +1,18 @@
-/* The first-visit ask. On a phone it is a compact pill docked low over the
-   map-edge column: the question, "Use my location" and the close on one row,
-   and the location sentence as a small line under them. As a strip
-   under the top bar it still covered the upper map on first open (y 120 to
-   228 at 390x844), and as a panel at the foot it sat on the pins
-   (docs/proof/astra-live-walk/report.md B1). It reads the floating stack's
-   published top edge (components/nav/mobileNav.css), so it parks one gap
-   above Near me, whichever berth that column is on, and nothing steps around
-   it. "Choose an area" is the city switcher's own path on a phone. */
+/* A first visit leaves map pins and the navigation reachable. */
 .mapArrivalCard {
   position: fixed;
   z-index: calc(var(--z-tabbar) + 2);
-  bottom: calc(var(--float-stack-top-map-corner) + var(--float-stack-gap));
+  bottom: calc(var(--explore-dock-bottom, 84px) + 8px);
   right: max(12px, env(safe-area-inset-right));
   left: max(12px, env(safe-area-inset-left));
   display: grid;
   min-height: 52px;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 0 6px;
-  padding: 5px 3px 7px 14px;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-1);
   border: 1px solid var(--hairline);
-  border-radius: 26px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--panel-raised) 96%, transparent);
   color: var(--ink);
   box-shadow: var(--shadow-sm);
@@ -43,124 +35,65 @@
 
 .mapArrivalCardTitle {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-lg);
   line-height: 1.2;
+  margin: 0 32px var(--space-1) 0;
+}
+
+.mapArrivalCardTip,
+.mapArrivalCardLead {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.35;
 }
 
 .mapArrivalCardLead {
-  margin: 0;
   font-size: var(--text-xs);
-  line-height: 1.3;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .mapArrivalCardActions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
-/* The pair is the Button primitive's primary and secondary
-   (components/ui/button.css), so this sheet only lays them out. They wore
-   --radius-sm at weight 600 beside every other control's 14px at 700 (site
-   audit 13 Sep 2026, D7), and before that an --ink primary, the only black
-   one on the site (report.md B1). Each label stays on one line. */
 .mapArrivalCardActions button {
-  flex: 0 0 auto;
-  white-space: nowrap;
+  flex: 1 1 auto;
 }
 
-/* The close keeps the 44px target, as the pill's last column. */
 .mapArrivalCardClose {
-  display: inline-flex;
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  align-items: center;
-  justify-content: center;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--color-text-muted);
+  cursor: pointer;
 }
 
 @media (max-width: 640px) {
-  /* ONE ROW OF TWO ANSWERS, then the location sentence. The phone ask is the
-     two ways in side by side, "Use my location" as the one filled button and
-     "Choose an area" beside it as the quiet one, so a reader who would rather
-     not share a fix has an equal, visible way on without opening a menu first.
-     The question the strip used to print ("Cheapest pints near you?") is the
-     strip's heading for a screen reader and no longer a second line of copy:
-     the two buttons already say what is being asked.
-     The location sentence is the visible half of a pair with the iOS purpose
-     string (docs/proof/mobile-app-design/STORE_READINESS.md), so it stays on
-     screen as the second line. */
-  /* The location sentence is the strip's last line, so the strip pays it a
-     bottom inset that clears the 26px corner: at 8px the sentence sat on the
-     card's curved bottom edge (design review, 6 Nov 2026). */
   .mapArrivalCard {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 5px 3px 11px 8px;
+    max-height: calc(100dvh - var(--mobile-map-chrome-full-h, 110px) - var(--explore-dock-bottom, 84px) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  /* An open sheet owns the foot of the map. The ask is withheld behind it
-     rather than painted through its scrim, and is back when the sheet closes. */
-  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .mapArrivalCard {
+  body .appShell .mapStage:has(.exploreMapDock):has(.mapArrivalCard) {
+    --mobile-map-credit-bottom: calc(var(--explore-dock-bottom) + var(--map-arrival-occupied-height, 0px) + 12px);
+  }
+
+  .mapStage:has(.mapArrivalCard) :is(.exploreMapEdge, .exploreFindPubsDoor) {
     visibility: hidden;
   }
 
-  .mapArrivalCardSay {
-    display: contents;
-  }
-
-  .mapArrivalCardActions,
-  .mapArrivalCardClose {
-    grid-row: 1;
-  }
-
-  .mapArrivalCardActions {
-    grid-column: 1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .mapArrivalCardActions button {
-    width: 100%;
-    justify-content: center;
-    padding-inline: var(--space-3);
-  }
-
-  .mapArrivalCardActions button svg {
-    display: none;
-  }
-
-  /* A heading a screen reader lands on and a sighted reader does not need. */
-  .mapArrivalCardTitle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .mapArrivalCardLead {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    padding-left: 6px;
-    font-size: var(--text-xs);
-    line-height: 1.25;
-  }
-}
-
-/* The narrowest phones keep both answers on one row by tightening the label
-   padding, never by dropping one. */
-@media (max-width: 360px) {
-  .mapArrivalCardActions {
-    gap: 6px;
-  }
-
-  .mapArrivalCardActions button {
-    padding-inline: 8px;
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .mapArrivalCard {
+    visibility: hidden;
   }
 }
 
@@ -184,7 +117,7 @@
     right: auto;
     bottom: auto;
     left: 50%;
-    width: min(680px, calc(100vw - 40px));
+    width: min(680px, calc(100% - 40px));
     min-height: 0;
     display: flex;
     flex-wrap: wrap;
@@ -195,8 +128,8 @@
   }
 
   .mapArrivalCardSay {
-    flex: 1 1 12rem;
-    min-width: min(100%, 12rem);
+    flex: 1 1 10rem;
+    min-width: min(100%, 10rem);
   }
 
   .mapArrivalCardActions {
@@ -207,14 +140,6 @@
 
   .mapArrivalCardTitle {
     font-size: var(--text-base);
-  }
-
-  /* The close sits in the strip's own top-right padding lane, so it never
-     takes a column from the copy. */
-  .mapArrivalCardClose {
-    position: absolute;
-    top: 2px;
-    right: 2px;
   }
 }
 

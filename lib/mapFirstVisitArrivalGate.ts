@@ -25,7 +25,13 @@ export function notifyMapFirstVisitArrivalChange(): void {
   }
 }
 
-let arrivalCardVisible = false;
+type ArrivalCard = "welcome" | "budget";
+let visibleCard: ArrivalCard | null = null;
+
+export function mapWelcomeVisible(): boolean {
+  return visibleCard === "welcome";
+}
+
 let firstVisitPromptsSuppressed = false;
 export const mapFirstVisitPromptsSuppressed = () => firstVisitPromptsSuppressed || (typeof window !== "undefined" && !!window.__pubmaxEarlyFairPint);
 export function suppressMapFirstVisitPrompts(): void {
@@ -45,14 +51,15 @@ export function holdMapAreaPickerPrompts(): () => void {
 }
 
 /** The mounted card reports visibility so consent can wait behind it. */
-export function setMapFirstVisitArrivalCardVisible(visible: boolean): void {
-  if (arrivalCardVisible === visible) return;
-  arrivalCardVisible = visible;
+export function setMapFirstVisitArrivalCardVisible(visible: boolean, kind: ArrivalCard = "budget"): void {
+  const next = visible ? kind : null;
+  if (visibleCard === next) return;
+  visibleCard = next;
   notifyMapFirstVisitArrivalChange();
 }
 
 export function mapFirstVisitArrivalBlocksConsent(): boolean {
-  return arrivalCardVisible || areaPickers.size > 0;
+  return visibleCard !== null || areaPickers.size > 0;
 }
 
 let answeredThisDocument = false;

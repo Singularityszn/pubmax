@@ -13,7 +13,8 @@ import type { fairPence } from "@/lib/fairPintPricing";
 import { readFairPint, setFairPintSession, writeFairPint, takeEarlyFairPint, fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
 import { latchMapReaderLocationWatch, mapReaderPositionFromGeolocation, mapReaderPositionInView, mapReaderPositionMeasures, type MapReaderPosition } from "@/lib/mapReaderPosition";
 import { mapReaderOnCanvas, subscribeMapReaderOnCanvas } from "@/lib/mapReaderOnCanvas";
-import { dismissMapFirstVisitArrival, setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrival";
+import { hasSeenTour } from "@/lib/firstRunTour";
+import { dismissMapFirstVisitArrival, hasDismissedMapFirstVisitArrival, setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrival";
 import { retryablePlannerImport } from "./retryablePlannerImport";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 
@@ -109,6 +110,7 @@ export default function FairPintFlow({
   onCommit: (pounds: number) => void;
   onRoute: (area: import("@/lib/nightAreas").NightAreaSlug | null, ids: string[], rows: SlimVenue[]) => void;
 }) {
+  const [welcome] = useState(() => !mobile && !hasSeenTour() && !hasDismissedMapFirstVisitArrival());
   const [early] = useState(takeEarlyFairPint);
   const [arrivalPence] = useState(() => fairPintArrivalPence(location.search, validFairPint));
   const [start] = useState(() => early?.pence ?? arrivalPence ?? readFairPint());
@@ -179,7 +181,7 @@ export default function FairPintFlow({
       if (position) latchMapReaderLocationWatch();
     });
     setFairPintSession(true, start, arrivalPence !== null || !!early?.dragging || (early?.releases ?? 0) > 0);
-    setMapFirstVisitArrivalCardVisible(true);
+    setMapFirstVisitArrivalCardVisible(true, welcome ? "welcome" : "budget");
     const sync = () => setOffline(!navigator.onLine);
     sync();
     window.addEventListener("online", sync);
@@ -193,7 +195,7 @@ export default function FairPintFlow({
     };
     // The bootstrap handoff is consumed once for this mounted flow.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, early]);
+  }, [start, early, welcome]);
   usePriceRead(loader, "count", countKey, attempt, setData);
   usePriceRead(loader, "margin", marginKey, attempt, setData);
   usePriceRead(loader, "circle", circleKey, attempt, setData);
@@ -263,6 +265,7 @@ export default function FairPintFlow({
   return (
     <>
       <FairPintCard
+        welcome={welcome}
         focusOnMount={returnToCard}
         standDown={standDown}
         start={committed}

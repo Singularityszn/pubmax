@@ -675,7 +675,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     venueKindVisibility, setVenueKindVisibility, setNearbyMapResult, setNearbyRequestToken,
     nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint, pinFavoritePint,
     setFavoritePintState, savedOnly, setSavedOnly, savedIds, setSavedIds, nearbyLoading, setNearbyLoading,
-    userLocation, setUserLocation, readerPosition, showMapArrivalCard, logIntentFallbackVisible,
+    userLocation, setUserLocation, readerPosition, showMapArrivalCard, showMapWelcome, logIntentFallbackVisible,
     setLogIntentFallbackVisible, clearLogIntent, restoreLogIntent, hasReactiveLogIntent,
     hasCategoryPriceIntent, setMapListOpen, mapListOpen, mapListSortMode, setMapListSortMode,
     visibleVenueState, renderedMapState, basemapProvider, baseVenues, pintDrops, dropSignals,
@@ -2427,11 +2427,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     openChooseAreaRef, openPlanning, replaceRoute,
   });
 
-  const useLocationFromArrivalCard = useCallback(
-    () => runNearMe("arrival"),
-    [runNearMe],
-  );
-
   const mapCurrentRoute = useCallback(() => {
     if (route.length < 2 && !curatedWalk) return;
     trackEvent("route_opened", { surface: "map" });
@@ -3864,7 +3859,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); loadPlan(ids, () => { activateGeneratedPlan(area, ids); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); loadPlan(ids, () => { activateGeneratedPlan(area, ids); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : null}
+      {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
+        <MapArrivalCard onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
+      ) : null}
       <ChooseAreaDesktopDialog
         open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
         area={mapOverlay === "area"}
@@ -3878,7 +3876,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           offers curated crawls on a clean first paint. It's the mobile
           onboarding (control rail is hidden on small screens) and never blocks
           the map — the backdrop and the link both close it. */}
-      {!mobileViewport && showOnboarding ? (
+      {!mobileViewport && !showMapArrivalCard && showOnboarding ? (
         <MapOnboardingOverlay
           crawls={cityCuratedCrawls}
           onLoadCrawl={loadCuratedCrawl}

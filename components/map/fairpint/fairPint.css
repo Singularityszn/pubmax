@@ -30,6 +30,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
    the next. The head row is as tall as the close control beside it. */
 .fairPintHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { formatPence } from "@/lib/formatGbp";
 import FairPintFrame, { FAIR_PINT_LOADING_LINE } from "./FairPintFrame";
 
@@ -18,6 +19,7 @@ export default function FairPintCard({
   onRetry,
   onDraw,
   onClose,
+  welcome = false,
   drawUnavailable = false,
   loadFailed = false,
   error = "",
@@ -44,6 +46,7 @@ export default function FairPintCard({
   onRetry: () => void;
   onDraw: (pence: number) => void;
   onClose: () => void;
+  welcome?: boolean;
 }) {
   const [pence, setPence] = useState(start);
   const [announcement, setAnnouncement] = useState("");
@@ -137,6 +140,10 @@ export default function FairPintCard({
       onRetry={onRetry}
       onLocation={onLocation}
       onDraw={() => onDraw(pence)}
+      onTips={welcome ? () => {
+        onClose();
+        requestFirstRunTour();
+      } : undefined}
       onClose={onClose}
       slider={{
         ref: slider,
