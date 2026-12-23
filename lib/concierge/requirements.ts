@@ -494,6 +494,8 @@ export function requirementScarcityLine(input: {
   requirements: readonly VenueRequirement[];
   found: number;
   area?: string;
+  /** The bounds the search kept to, when they are not a named area. */
+  within?: string;
   coverageGaps?: readonly string[];
   unverified?: number;
   /** More pubs would qualify with outdoor seating in place of a garden. */
@@ -507,7 +509,7 @@ export function requirementScarcityLine(input: {
   if (gaps.length) return `${gaps.map(coverageGapReason).join(". ")}, so I won't name a pub as confirmed.${tagged}`;
   const named = listed(input.requirements.map(requirementLabel));
   const area = input.area?.trim();
-  const where = area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
+  const where = input.within ? ` ${input.within}` : area && area.toLocaleLowerCase("en-GB") !== "london" ? ` in ${area}` : "";
   const record = unverified ? `a dated record of ${named}` : `${named} on record`;
   const line = input.found === 0
     ? `No listed pub${where} has ${record}, so I won't guess.`

@@ -22,6 +22,7 @@ import { hasPositivePrice } from "@/lib/pintDropReceipt";
 import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { noteTypedWork } from "@/lib/tabNotes";
 import { pintDropBeerFromSearch, pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
 import type { PintDropRating } from "@/lib/pintDropRating";
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -175,6 +176,9 @@ export function useVenueDraft({
       uneditedSeed && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
 
   }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags, rating]);
+
+  // What was typed and not stored goes with the form.
+  useEffect(() => () => noteTypedWork("price", false), []);
 
   useEffect(() => {
     if (draftReady) markPubmaxTiming("pubmax:composer-interactive");

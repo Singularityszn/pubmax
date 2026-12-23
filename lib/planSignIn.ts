@@ -9,6 +9,7 @@ import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_
 import { emptyDraft, ownerIsAway } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeStorageGet } from "@/lib/safeStorage";
+import { forgetTabNote, readTabNote, writeTabNote } from "@/lib/tabNotes";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -445,15 +446,18 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   try {
     if (!session || !userId) return takeBackPlan;
     const plan = planAtSignIn(local, session, userId);
-    const before = session.getItem(GUEST_PLAN_CLEARED_KEY);
+    const before = readTabNote(session, GUEST_PLAN_CLEARED_KEY);
     if (plan === "none" || (plan === "kept" && before !== userId)) return takeBackPlan;
-    if (plan === "kept") session.removeItem(GUEST_PLAN_CLEARED_KEY);
-    else session.setItem(GUEST_PLAN_CLEARED_KEY, userId);
+    if (plan === "kept") {
+      forgetTabNote(session, GUEST_PLAN_CLEARED_KEY);
+      session.removeItem(GUEST_PLAN_CLEARED_KEY);
+    } else writeTabNote(session, GUEST_PLAN_CLEARED_KEY, userId);
     return () => {
       takeBackPlan();
       try {
-        if (before === null) session.removeItem(GUEST_PLAN_CLEARED_KEY);
-        else session.setItem(GUEST_PLAN_CLEARED_KEY, before);
+        if (before !== null) return writeTabNote(session, GUEST_PLAN_CLEARED_KEY, before);
+        forgetTabNote(session, GUEST_PLAN_CLEARED_KEY);
+        session.removeItem(GUEST_PLAN_CLEARED_KEY);
       } catch { /* A notice that stays is only for this account. */ }
     };
   } catch { return takeBackPlan; }

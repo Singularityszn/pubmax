@@ -9,6 +9,7 @@ import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { ownerIsAway } from "@/lib/planOwnerHold";
 import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
+import { holdsUnstoredWork } from "@/lib/tabNotes";
 
 /** A proof took up to one second to arrive in a busy browser. A proof that comes later than this is ignored. */
 export const GUEST_PLAN_CHECK_MS = 3_000;
@@ -29,10 +30,10 @@ function publish(next: Check | null): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** This tab holds the Plan, the older one that it can restore, or a price draft, and asked for the link. */
+/** This tab holds the Plan, stored or only on the screen, the older one that it can restore, or a price draft, and asked for the link. */
 function tabAwaitsProof(userId: string): boolean {
   const session = safeSessionStorage();
-  return ([...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => safeStorageGet(session, key) !== null) || tabHoldsPriceDraft(session))
+  return ([...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => safeStorageGet(session, key) !== null) || tabHoldsPriceDraft(session) || holdsUnstoredWork(session, "plan"))
     && guestPlanAwaitsProof(safeLocalStorage(), session, userId);
 }
 

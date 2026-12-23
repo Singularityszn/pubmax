@@ -1,6 +1,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { readerPointFrom } from "@/lib/ask/readerPlace";
 import { runAsk } from "@/lib/ask/runAsk";
 import { admitPaidSpend, withPaidSpendRequest } from "@/lib/paidSpendBudget.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -56,6 +57,7 @@ async function handlePost(request: Request): Promise<Response> {
       query,
       cityId: record.cityId,
       turns: record.turns,
+      near: readerPointFrom(record.near),
       skipModel: !llmAssistAllowed,
       admitModel: () => admitPaidSpend("ask", request),
       traceRoute: "api/ask",

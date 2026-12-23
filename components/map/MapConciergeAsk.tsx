@@ -29,7 +29,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
 
 const EXAMPLE_PROMPTS = [
-  "Quiet-ish near Bank, 4 of us",
+  "Pubs near me",
   "Quiz tonight in Soho",
   "Tube delays right now",
   "Plan a crawl in Soho for 4",

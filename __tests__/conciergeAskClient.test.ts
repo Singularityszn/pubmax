@@ -1,7 +1,7 @@
 // F3 concierge-as-map-home client logic (lib/conciergeAskClient.ts): latest-ask
 // wins ordering, honest timeout, curated error copy (no raw JS error text ever
 // reaches the UI), and both response-shape normalisations.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ASK_FALLBACK_MESSAGE,
@@ -187,6 +187,39 @@ describe("createAskSession", () => {
     expect(seen.url).toContain("/api/ask");
     expect(Array.isArray(seen.body.turns)).toBe(true);
     expect((seen.body.turns as unknown[]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the reader's position", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function sent(asks: string[], locate: (ok: PositionCallback, no?: PositionErrorCallback | null) => void) {
+    const getCurrentPosition = vi.fn(locate);
+    vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+    const bodies: Array<Record<string, unknown>> = [];
+    const ask = createAskSession({ fetchImpl: async (_input, init) => {
+      bodies.push(JSON.parse(init?.body as string));
+      return jsonResponse(VENUE_BODY);
+    } });
+    for (const query of asks) await ask(query, "london");
+    return { bodies, getCurrentPosition };
+  }
+  const found = (ok: PositionCallback) => ok({ coords: { latitude: 51.461789, longitude: -0.138412 }, timestamp: 1 } as GeolocationPosition);
+
+  it("travels coarsened, with a near-me ask and its follow-up only", async () => {
+    const { bodies } = await sent(["quiet pub in Soho", "pubs near me", "with food"], found);
+    expect(bodies.map((body) => body.near)).toEqual([undefined, { lat: 51.462, lng: -0.138 }, { lat: 51.462, lng: -0.138 }]);
+  });
+
+  it("is not asked for when the ask names a place", async () => {
+    const { getCurrentPosition } = await sent(["pubs in Soho", "closest pub to Bank", "nearby pubs in Camden"], found);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it("still sends the ask when the reader refuses", async () => {
+    const { bodies } = await sent(["pubs near me"], (_ok, no) => no?.({ code: 1 } as GeolocationPositionError));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).not.toHaveProperty("near");
   });
 });
 
