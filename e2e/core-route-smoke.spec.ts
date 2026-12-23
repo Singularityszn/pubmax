@@ -163,6 +163,20 @@ test("screen rules keep the visible position and detect a clipped centre", async
     window.scrollTo(0, document.body.scrollHeight);
   });
   expect(await coveredControls(page.locator("#under"))).not.toEqual([]);
+  await page.setContent(`
+    <style>body { margin: 0 } button { display: block; height: 44px }
+      .planCreateOverlay { position: fixed; inset: 0; overflow-y: auto }
+      .planCreateSheet__save { position: sticky; bottom: 0; height: 90px; background: white }
+      #field { margin-top: 600px } #rest { height: 400px }
+    </style><div class="planCreateOverlay"><button id="field">Field</button><div id="rest"></div><div class="planCreateSheet__save"></div></div>
+  `);
+  expect(await coveredControls(page.locator("#field"))).toEqual([]);
+  // The sheet has no more to scroll, so the bar covers the field for good.
+  await page.evaluate(() => {
+    document.querySelector("#rest")!.remove();
+    document.querySelector<HTMLElement>(".planCreateSheet__save")!.style.marginTop = "-60px";
+  });
+  expect(await coveredControls(page.locator("#field"))).toEqual([expect.stringContaining("planCreateSheet__save")]);
 });
 
 type RuledScreen = {

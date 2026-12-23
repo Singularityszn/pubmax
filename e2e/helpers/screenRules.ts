@@ -181,6 +181,18 @@ export async function coveredControls(
         if (x >= 0 && x < innerWidth && y >= 0 && y < innerHeight && afterScroll?.length === 0) hits = [];
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
+      // The Create bar stays at the foot of its own sheet while the fields scroll
+      // under it, so a field it covers is judged again in the middle of that
+      // sheet. A field that cannot scroll clear of the bar still counts.
+      const bar = atRest || !hits?.length ? null : hits[0].closest(".planCreateSheet__save");
+      const sheet = bar?.closest(".planCreateOverlay");
+      if (bar && sheet?.contains(element) && getComputedStyle(bar).position === "sticky" && hits?.every((hit) => bar.contains(hit))) {
+        const { top, bottom } = sheet.getBoundingClientRect();
+        const { scrollTop } = sheet;
+        sheet.scrollBy({ top: rect.top + rect.height / 2 - (top + bottom) / 2, behavior: "instant" });
+        if (covers(element)?.length === 0) hits = [];
+        sheet.scrollTo({ top: scrollTop, behavior: "instant" });
+      }
       const behindOverlay = overlay !== null && !overlay.contains(element);
       const cover = hits?.find((hit) => !(behindOverlay && overlay.contains(hit)));
       if (cover) found.push(`${name(element)} <- ${name(cover)}`);
