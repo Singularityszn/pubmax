@@ -5,7 +5,7 @@ import { projectOnMap } from "./helpers/mapCameraProbe";
 import { expect, test } from "./helpers/ownClientIp";
 import { formatGbp } from "../lib/formatGbp";
 import { answerTool, eventId, hear, nextEventId, requestTool, say, sayAligned, toneChunk } from "./helpers/palVoiceSocket";
-import { observePalScripts, openPalForVoiceTest, openPalVoice, startCallFromMapChip } from "./helpers/palVoice";
+import { askForFourPubs, observePalScripts, openPalForVoiceTest, openPalVoice, startCallFromMapChip } from "./helpers/palVoice";
 import { PAL_VOICE_MAP_DELAY_MS } from "../lib/palVoiceTranscript";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
@@ -30,18 +30,6 @@ test.use({
     args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
   },
 });
-
-/** The app's own answer with four pubs, which the stand-in provider then delivers. */
-async function askForFourPubs(page: Page, query: string) {
-  // Asked from the page, so it spends this test's own rate budget (helpers/ownClientIp.ts).
-  const { status, answer } = await page.evaluate(async (query) => {
-    const response = await fetch("/api/pub-pal/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
-    return { status: response.status, answer: await response.json() };
-  }, query);
-  expect(status).toBe(200);
-  expect(answer.cards).toHaveLength(4);
-  return answer;
-}
 
 /** Every event the real SDK sent on a socket, from its first message. */
 const clientEvents = new WeakMap<WebSocketRoute, { type?: string; text?: string }[]>();
@@ -694,8 +682,8 @@ for (const width of [390, 1440]) {
 const venueIds = (nodes: Element[]) => nodes.map(node => node.getAttribute("data-venue-id"));
 const idsOf = (cards: { venueId: string }[]) => cards.map((card) => card.venueId);
 for (const spoken of [true, false]) {
-  test(`one call with repeated voice searches spans /pal and /map from a ${spoken ? "spoken" : "typed"} ask`, async ({ page }) => {
-    const { socket, bank, list, map, pins } = await openRepeatedSearch(page, spoken);
+  test(`one call with repeated voice searches spans /pal and /map from a ${spoken ? "spoken" : "typed"} ask, and a later search still replaces the choices`, async ({ page }) => {
+    const { socket, soho, bank, request, complete, list, map, pins } = await openRepeatedSearch(page, spoken);
     // A map ask opens /map on the same socket, and the way back to /pal keeps the answer.
     let socketClosed = false;
     socket.onClose(() => { socketClosed = true; });
@@ -714,6 +702,11 @@ for (const spoken of [true, false]) {
     expect(socketClosed).toBe(false);
     await expect(map.locator('[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
     expect(await pins.evaluateAll(venueIds)).toEqual(idsOf(bank));
+    complete(request("search_venues", "after-return"), soho);
+    await expect.poll(() => pins.evaluateAll(venueIds)).toEqual(idsOf(soho));
+    for (const card of soho) await expect(list.getByRole("link", { name: card.title, exact: true })).toHaveCount(1);
+    for (const card of bank) await expect(list.getByRole("link", { name: card.title, exact: true })).toHaveCount(0);
+    await expect(list.locator("li")).toHaveCount(answerRows);
   });
 }
 for (const detailFirst of [true, false]) {

@@ -81,6 +81,18 @@ export async function openPalForVoiceTest(
   await openPalVoice(page, "keyboard");
 }
 
+/** The app's own answer with four pubs, which the stand-in provider then delivers. */
+export async function askForFourPubs(page: Page, query: string) {
+  // Asked from the page, so it spends this test's own rate budget (helpers/ownClientIp.ts).
+  const { status, answer } = await page.evaluate(async (query) => {
+    const response = await fetch("/api/pub-pal/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }) });
+    return { status: response.status, answer: await response.json() };
+  }, query);
+  expect(status).toBe(200);
+  expect(answer.cards).toHaveLength(4);
+  return answer;
+}
+
 export async function observePalScripts(page: Page) {
   const scripts: Promise<{ url: string; sdk: boolean }>[] = [];
   await page.route("**/*", async route => {
