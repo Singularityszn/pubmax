@@ -1,5 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 
 import PubStreetArt from "./PubStreetArt";
@@ -22,7 +23,7 @@ export default function SocialSignInGate({ signInHref, inbox = false }: { signIn
         answer={inbox ? undefined : <SocialDoorPreview />}
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
         primaryShape="pill"
-        secondary={<Link prefetch={false} href="/map">Explore</Link>}
+        secondary={<MapDoorLink>Explore</MapDoorLink>}
       />
       {inbox ? null : <SocialDoorPoints />}
     </main>

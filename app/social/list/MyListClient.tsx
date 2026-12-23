@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import { PubRobin } from "@/components/social/PubStreetArt";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
@@ -114,7 +115,7 @@ function WantToTry({ items, handle }: { items: SavedPubDTO[]; handle: string }) 
       <RobinEmpty
         title="Nothing to try yet"
         line="Save a pub to Want to Visit and it lands here."
-        action={<Link prefetch={false} href="/map">Find a pub on the map</Link>}
+        action={<MapDoorLink>Find a pub on the map</MapDoorLink>}
       />
     );
   }

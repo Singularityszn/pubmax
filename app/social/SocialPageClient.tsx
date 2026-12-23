@@ -10,6 +10,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import FoundersWallLink from "@/components/founding/FoundersWallLink";
 import IntentLink from "@/components/nav/IntentLink";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import ReelsPending from "@/components/social/ReelsPending";
@@ -906,7 +907,7 @@ function SocialPageAccountState({
     />
   ) : pendingComposer;
   const primary: ReactElement | undefined = showPostsControls || (friendsLaunchEnabled && viewerPhase === "signed-out") ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
-    <Link prefetch={false} href="/map">Open the map</Link>
+    <MapDoorLink>Open the map</MapDoorLink>
   ) : !isPosts && viewerPhase === "resolved" ? (
     <Link prefetch={false} href="/social">Post</Link>
   ) : (
