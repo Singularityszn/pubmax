@@ -51,7 +51,7 @@ export function needsReaderPlace(text: string): boolean {
 
 const REFINES_LIST_RE = /\b(?:(?:cheap|clos|near|quiet|cosi|nic|liveli|bigg|small|bett)(?:er|est)|others?|(?:another|different|next)(?: (?:one|pub|bar|place))?$|(?:what|where|anything|anywhere|somewhere) else|(?:any|some|show me|few|\d) more|open (?:now|late|tonight)|instead)\b|^more$/i;
 /** A question about one thing, not a change to the list: "is it busy?", "who is playing", "is The Harp dog friendly?". */
-const ONE_THING_RE = /^(?:(?:who|why|when|tell me)\b|(?:is|was|does|did|has) (?!there|any|some|another|one)|how (?:is|are|do|does|did)\b|what(?:'s| is| are) (?!(?:the )?(?:cheap|clos|near)))/i;
+const ONE_THING_RE = /^(?:(?:who|why|when|tell me)\b|(?:is|was|does|did|has) (?!there|any|some|another|one)|how (?:is|are|do|does|did)\b|what(?:'s| is| are) (?:(?:it|its|their|they|that|this)\b|the (?!cheap|clos|near|quiet|cosi|nic|liveli|bigg|small|bett|best)))/i;
 
 /** The follow-up changes which nearby pubs are listed: "cheaper", "with a garden", "another one". */
 function refinesNearbyList(text: string): boolean {

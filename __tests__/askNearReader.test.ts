@@ -55,14 +55,21 @@ describe("Ask near the reader", () => {
     turns: [{ role: "user", content: "pubs near me" }, { role: "assistant", content: "4 picks from the listed pubs." }],
   }, ip);
 
-  it.each(["cheaper", "any closer?", "another one", "open now", "under £6"])("keeps the list near the reader when a follow-up refines it: %s", async (query) => {
+  it.each(["cheaper", "any closer?", "another one", "open now", "under £6", "What is quieter?", "What's the quietest?"])("keeps the list near the reader when a follow-up refines it: %s", async (query) => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     const answer = await afterNearby(query, "203.0.113.210");
     expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
     expect(modelLoopMock).not.toHaveBeenCalled();
   });
 
-  it.each(["Who is Arsenal playing", "is it busy?", "tell me a joke", "Is The Alexandra dog friendly?", "is the alexandra dog friendly?", "avoid The Alexandra", "anything but The Alexandra"])(
+  it("keeps a requirement asked with what's near the reader", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    const answer = await afterNearby("What's dog friendly?", "203.0.113.212");
+    expect([[], ["Lambeth"]]).toContainEqual([...new Set(answer.near)]);
+    expect(modelLoopMock).not.toHaveBeenCalled();
+  });
+
+  it.each(["Who is Arsenal playing", "is it busy?", "tell me a joke", "What's the beer garden like at The Alexandra?", "Is The Alexandra dog friendly?", "is the alexandra dog friendly?", "avoid The Alexandra", "anything but The Alexandra"])(
     "sends another kind of question down the usual path, without the position: %s", async (query) => {
       vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
       await afterNearby(query, "203.0.113.211");
