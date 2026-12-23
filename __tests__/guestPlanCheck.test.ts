@@ -3,13 +3,14 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useShownPlanRecords } from "@/components/plan/useTabPlan";
+import { usePlanRecords, useShownPlan } from "@/components/plan/useTabPlan";
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
 import { beginAuthAttempt } from "@/lib/authRedirect";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
@@ -87,7 +88,7 @@ it.each(["this tab", "their own link"])("keeps an older plan that only 'Restore 
 it.each([false, true])("takes a route from the device only when the page shows it (%s), not while it still waits for the proof", (shown) => {
   localStorage.setItem(ROUTE, "a route on the device");
   const root = createRoot(document.createElement("div"));
-  act(() => root.render(createElement(function Page() { useShownPlanRecords(true, shown, "1"); return null; })));
+  act(() => root.render(createElement(function Page() { useShownPlan(usePlanRecords(true, "1"), shown); return null; })));
   act(() => root.unmount());
   keepGuestPlanForSignIn(localStorage, sessionStorage);
   expect(sessionStorage.getItem("pubmax:plan-sign-in:v1")?.includes("a route on the device")).toBe(shown);
@@ -302,6 +303,27 @@ describe("the device's half of the Plan, with no open form to save it again", ()
       expect(localStorage.getItem(ROUTE)).toBe(saved === "guest route" ? "guest route" : null);
     },
   );
+
+  it.each([["this guest's changed", true], ["another guest's", false]])("after 'Restore previous plan' brings back %s route, stays with the guest who signs in from a fresh page: %s", (_, own) => {
+    sessionStorage.clear();
+    markGuestTab(localStorage, sessionStorage);
+    const changed = JSON.stringify({ draft: { stops: [{ venueId: "a pub" }] } });
+    sessionStorage.setItem(PLAN, changed);
+    save(own ? sessionStorage : otherTab(), "restored route");
+    if (own) noteTabWrote(sessionStorage, ROUTE, "restored route");
+    expect(switchOnboardingPlan(sessionStorage, localStorage, null)).toBe(true);
+    expect(localStorage.getItem(ROUTE)).toBeNull();
+    sessionStorage.setItem(PLAN, changed);
+    save(sessionStorage, "newer route");
+    noteTabWrote(sessionStorage, ROUTE, "newer route");
+    expect(switchOnboardingPlan(sessionStorage, localStorage, null)).toBe(true);
+    expect(localStorage.getItem(ROUTE)).toBe("restored route");
+    const freshPage = otherTab({ ...sessionStorage });
+    keepTabPlanForSignIn(localStorage, freshPage);
+    noteTabSignIn(freshPage, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, freshPage);
+    expect(localStorage.getItem(ROUTE)).toBe(own ? "restored route" : null);
+  });
 
   it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
     const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });

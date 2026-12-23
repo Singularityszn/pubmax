@@ -98,6 +98,24 @@ export function noteTabWrote(session: DraftStorage | null, key: string, value: s
   } catch { /* Without the note, a reload counts only the save that the draft names. */ }
 }
 
+/**
+ * "Start a new plan" and "Restore previous plan" moved `to` in front, where `from` was. The Plan set aside can be
+ * another guest's, so the one that returns counts as this tab's own only when it left the front as this tab's own.
+ */
+export function noteTabMoved(session: DraftStorage | null, key: string, from: string | null, to: string | null): void {
+  if (!session || from === to) return;
+  try {
+    const note = readWroteNote(session);
+    const asideKey = `${key}:aside`;
+    const aside = new Set(note[asideKey]?.split(" "));
+    if (from !== null && note[key] === fingerprint(from)) aside.add(note[key]);
+    delete note[key];
+    if (to !== null && aside.has(fingerprint(to))) note[key] = fingerprint(to);
+    if (aside.size > 0) note[asideKey] = [...aside].join(" ");
+    session.setItem(WROTE_PLAN_KEY, JSON.stringify(note));
+  } catch { /* Without the note, a reload counts only the save that the draft names. */ }
+}
+
 export function showTabPlan(
   local: DraftStorage | null, session: DraftStorage | null, saved: Readonly<Record<string, string | null | undefined>> | null,
   /** The person changed the route or the answers here. */

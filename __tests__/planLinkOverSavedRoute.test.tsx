@@ -452,3 +452,16 @@ it.each(["the question", "the new route"])("clears both plans when somebody else
   }
   expect(sent()).toHaveLength(before);
 });
+
+it.each([["city=manchester", false], ["", true]])("gives the device's route to a guest who signs in at /plan?%s only when that page shows it (%s)", async (search, shown) => {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  // Another guest made that route in another tab, so this tab has no record of it.
+  sessionStorage.clear();
+  openLink(search);
+  await mountComposer();
+  await accountArrives(true);
+  expect(JSON.stringify({ ...localStorage }).includes("Pub A")).toBe(shown);
+});

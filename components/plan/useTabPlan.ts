@@ -31,13 +31,18 @@ export function useTabPlanAccount() {
   return { accountGeneration, planChecking, planCleared };
 }
 
-/** The saved Plan, read again at each `revision`. What the page shows of it is the only thing a sign-in here may take. */
-export function useShownPlanRecords(ready: boolean, shown: boolean, revision: string) {
-  // The revision stands for changes that only storage knows.
+/** The saved Plan, read again at each `revision`, which stands for changes that only storage knows. */
+export function usePlanRecords(ready: boolean, revision: string) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const records = useMemo(() => ready ? readComposerAcceptanceRecords() : null, [ready, shown, revision]);
+  return useMemo(() => ready ? readComposerAcceptanceRecords() : null, [ready, revision]);
+}
+
+/**
+ * What the page shows of the saved Plan is the only thing a sign-in here may take. A Plan for another city, or one
+ * that still waits for its owner, was only read. The question about a new request names the saved Plan, so it shows it.
+ */
+export function useShownPlan(records: ReturnType<typeof usePlanRecords>, shown: boolean) {
   useLayoutEffect(() => {
     if (records && shown) showTabPlan(safeLocalStorage(), safeSessionStorage(), records.local);
   }, [records, shown]);
-  return records;
 }
