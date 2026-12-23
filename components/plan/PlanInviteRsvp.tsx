@@ -264,6 +264,16 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
+function replyErrorLine(status: number, code: unknown, hostReply: boolean, isGuest: boolean): string {
+  if (isGuest && status === 400) return "Add your first name.";
+  if (status === 401) return "Sign in to RSVP.";
+  if (code === "HANDLE_REQUIRED") return "Choose a handle to RSVP.";
+  if (status === 429) return "That's a lot of RSVPs. Give it a moment.";
+  if (status === 404) return "This invite link isn't valid.";
+  if (status === 409) return hostReply ? "Host is already in this Plan." : "This guest list is full.";
+  return "Couldn't save that RSVP.";
+}
+
 function hapticForReply(chosen: RsvpStatus): void {
   if (chosen === "going") haptic("selection-kept");
 }
@@ -504,25 +514,8 @@ export default function PlanInviteRsvp({
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
-          setRsvpError(
-            recoverOnPlan
-              ? "Change your crew status on the plan."
-              : isGuest && res.status === 400
-              ? "Add your first name."
-              : res.status === 401
-              ? "Sign in to RSVP."
-              : failure?.code === "HANDLE_REQUIRED"
-              ? "Choose a handle to RSVP."
-              : res.status === 429
-              ? "That's a lot of RSVPs. Give it a moment."
-              : res.status === 404
-                ? "This invite link isn't valid."
-                : res.status === 409 && (submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP")
-                  ? "Host is already in this Plan."
-                  : res.status === 409
-                  ? "This guest list is full."
-                  : "Couldn't save that RSVP.",
-          );
+          const hostReply = submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP";
+          setRsvpError(recoverOnPlan ? "Change your crew status on the plan." : replyErrorLine(res.status, failure?.code, hostReply, isGuest));
           return;
         }
         const data = (await res.json()) as {

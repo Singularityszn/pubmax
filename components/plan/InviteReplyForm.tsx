@@ -1,6 +1,5 @@
 import type { FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
 import { displayHandle } from "@/lib/handleDisplay";
 import type { RsvpStatus } from "@/lib/planInvite";
 
@@ -59,9 +58,9 @@ export default function InviteReplyForm({ handle, guest, status, onStatus, choic
       {guest && (status || guest.replied) ? (
         <p className="inviteRsvp__door">
           {guest.replied ? "Want to vote or message people?" : "Have an account?"}{" "}
-          <Button type="button" variant="ghost" onClick={guest.onSignIn}>
+          <button type="button" className="inviteRsvp__doorLink" onClick={guest.onSignIn}>
             {guest.replied ? "Create an account" : "Sign in"}
-          </Button>
+          </button>
         </p>
       ) : null}
     </form>

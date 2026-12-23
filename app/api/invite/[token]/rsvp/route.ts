@@ -44,6 +44,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
 }
 
+function rsvpFailure(err: unknown): Response {
+  if (err instanceof UnknownPlanError) {
+    return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
+  }
+  if (err instanceof RsvpCapExceededError) {
+    return publicApiError("This guest list is full.", "CONFLICT", 409);
+  }
+  if (err instanceof PlanCrewFullError) {
+    return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+  }
+  if (err instanceof PlanInviteMembershipMismatchError) {
+    return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
+  }
+  if (err instanceof PlanHostCannotRsvpError) {
+    return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
+  }
+  console.error("[invite-rsvp] POST failed:", err instanceof Error ? err.stack || err.message : err);
+  return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+}
+
 type Replier = { account: InviteRsvpAccount } | { guestName: string } | { response: Response };
 
 /** A signed-out caller who sends a name replies as a guest. Everyone else replies as their account. */
@@ -134,22 +154,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       ? attachPlanMemberSession(response, request, resolved.planId, membership.memberToken)
       : response;
   } catch (err) {
-    if (err instanceof UnknownPlanError) {
-      return publicApiError("This invite link isn't valid.", "NOT_FOUND", 404);
-    }
-    if (err instanceof RsvpCapExceededError) {
-      return publicApiError("This guest list is full.", "CONFLICT", 409);
-    }
-    if (err instanceof PlanCrewFullError) {
-      return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
-    }
-    if (err instanceof PlanInviteMembershipMismatchError) {
-      return publicApiError("That RSVP belongs to another Plan member.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
-    }
-    if (err instanceof PlanHostCannotRsvpError) {
-      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
-    }
-    console.error("[invite-rsvp] POST failed:", err instanceof Error ? err.stack || err.message : err);
-    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+    return rsvpFailure(err);
   }
 }

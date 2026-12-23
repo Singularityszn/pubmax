@@ -738,16 +738,14 @@ describe("invite loop events", () => {
   });
 
   it("keeps only the closed Going/Maybe vocabulary for invite_rsvp_submitted, with isUpdate", () => {
-    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false })).toEqual({
+    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "guest" })).toEqual({
       name: "invite_rsvp_submitted",
-      props: { status: "going", isUpdate: false },
+      props: { status: "going", isUpdate: false, replyAs: "guest" },
     });
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "maybe", isUpdate: true })).toEqual({
       name: "invite_rsvp_submitted",
       props: { status: "maybe", isUpdate: true },
     });
-    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "guest" })?.props).toEqual({ status: "going", isUpdate: false, replyAs: "guest" });
-    expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: false, replyAs: "Jamie" })?.props ?? {}).not.toHaveProperty("replyAs");
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "not_going", isUpdate: false })).toBeNull();
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "going", isUpdate: "false" })).toBeNull();
     expect(sanitizeEvent("invite_rsvp_submitted", { status: "going" })).toBeNull();
@@ -772,7 +770,7 @@ describe("invite loop events", () => {
       status: "going",
       isUpdate: false,
       displayName: "Jamie",
-      submitterHash: "abc123",
+      submitterHash: "abc123", replyAs: "Jamie",
       inviteToken: "one-use-token",
     });
     expect(ev).toEqual({ name: "invite_rsvp_submitted", props: { status: "going", isUpdate: false } });

@@ -415,6 +415,18 @@
   font-size: var(--text-sm);
 }
 
+.inviteRsvp__doorLink {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .inviteRsvp__submit {
   align-self: flex-start;
   min-height: 44px;
