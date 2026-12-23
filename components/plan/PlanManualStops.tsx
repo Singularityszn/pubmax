@@ -153,5 +153,5 @@ export default function PlanManualStops({
     <PlanNightAround key="night" first={onlyPub!} pubs={nightPubs} allowPintPrices={allowPintPrices} zoneIndex={prices.zoneIndex} onAdd={addNight} />
   ) : null;
 
-  return phone || (areas && arrivedWithPub) ? <>{route}{nightAround}{pubPicker}{areaPicker}</> : <>{areaPicker}{pubPicker}{route}{nightAround}</>;
+  return phone || (areas && arrivedWithPub) ? <>{route}{nightAround}{pubPicker}{areaPicker}</> : <>{pubPicker}{areaPicker}{route}{nightAround}</>;
 }

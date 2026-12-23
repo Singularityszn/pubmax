@@ -106,6 +106,7 @@ export default function PlanAreaStep({
   const initialCard = useRef<HTMLButtonElement>(null);
   const initialScrolled = useRef(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   useEffect(() => {
     const container = cards.current;
     if (!container) return;
@@ -152,12 +153,19 @@ export default function PlanAreaStep({
       <div className="planArea__heading">
         <h2 id="plan-area-title" className="planArea__label">Area</h2>
         {canScrollNext ? <span className="planArea__more">Swipe for all {areas.length}</span> : null}
+        {area && !browsing ? (
+          <Button type="button" variant="ghost" className="planArea__change" onClick={() => {
+            setBrowsing(true);
+            // This button goes away, so focus moves to the area it changes.
+            cards.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+          }}>Change area</Button>
+        ) : null}
       </div>
-      <div ref={cards} className="planArea__cards" data-more={canScrollNext || undefined}>
+      <div ref={cards} className="planArea__cards" data-more={canScrollNext || undefined} data-chosen={(area && !browsing) || undefined}>
         {areas.map((candidate) => {
           const count = indexStatus === "read" ? byArea.get(candidate.slug)?.pricedCount ?? 0 : pricedCounts?.[candidate.slug] ?? null;
           return (
-            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
+            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => { setBrowsing(false); onSelect(candidate.slug); }}>
               <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
               <strong>{candidate.name}</strong>
               <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>
