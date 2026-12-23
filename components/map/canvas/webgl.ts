@@ -23,9 +23,9 @@ export function probeWebGl2(): { hasContext: boolean; status: string } {
   }
 }
 
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+export const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
-type CanvasMap = { getCanvas(): HTMLCanvasElement };
+type CanvasMap = { getCanvas(): HTMLCanvasElement } & Partial<PixelRatioMap>;
 
 const softwareMaps = new WeakSet<CanvasMap>();
 
@@ -35,7 +35,11 @@ const softwareMaps = new WeakSet<CanvasMap>();
  * the map's first draw. public/map-engine-boot.js asks for the map it built.
  */
 export function noteMapRenderer<T extends CanvasMap>(map: T, known?: string): T {
-  if (SOFTWARE_RENDERER.test(known ?? readRenderer(map))) softwareMaps.add(map);
+  if (SOFTWARE_RENDERER.test(known ?? readRenderer(map))) {
+    softwareMaps.add(map);
+    // The processor shades every pixel itself, so it draws one for each CSS pixel.
+    if ((map.getPixelRatio?.() ?? 1) > 1) map.setPixelRatio?.(1);
+  }
   return map;
 }
 

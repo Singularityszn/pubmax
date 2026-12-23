@@ -4,7 +4,7 @@
 // Dark-mode contract: land must stay night-dark (`inkDeep` / `paper`), never the
 // cream `--ink` text token. Roads stay readable without outranking pub marks.
 
-import type { Map as MapLibreMap, TransformStyleFunction } from "maplibre-gl";
+import type { Map as MapLibreMap, StyleSpecification, TransformStyleFunction } from "maplibre-gl";
 
 export type BasemapTasteTokens = {
   paper: string;
@@ -163,8 +163,18 @@ export function replaceBasemapStyle(map: Pick<MapLibreMap, "setStyle">, style: s
   map.setStyle(style, { diff: false });
 }
 
+// Our cut of OpenFreeMap's icon sheet (scripts/build_basemap_sprite.mjs): 2 KB, not 117 KB.
+const BASEMAP_SPRITE = "/map-icons/basemap?v=5356768dff1d";
+
+function ownBasemapSprite(sprite: StyleSpecification["sprite"]): StyleSpecification["sprite"] {
+  return typeof sprite === "string" && sprite.startsWith("https://tiles.openfreemap.org/sprites/")
+    ? new URL(BASEMAP_SPRITE, window.location.origin).href
+    : sprite;
+}
+
 export const guardBasemapShieldFilters: TransformStyleFunction = (_previous, style) => ({
   ...style,
+  ...(style.sprite ? { sprite: ownBasemapSprite(style.sprite) } : {}),
   layers: style.layers.map((layer) => {
     if (!NUMERIC_SHIELD_FILTER_LAYERS.some((id) => id === layer.id) || !("filter" in layer) || !layer.filter) return layer;
     return { ...layer, filter: guardRefLengthGet(layer.filter) as typeof layer.filter };
