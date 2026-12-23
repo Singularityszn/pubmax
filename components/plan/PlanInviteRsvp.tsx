@@ -293,11 +293,11 @@ function replyHeading({ status, name }: Reply): string {
   return name ? `${line}, ${name}` : line;
 }
 
-/** The reply the guest list holds for this person, or the decline this device kept. */
+/** The reply the guest list holds for this person. A decline is not on that list, so this device keeps it. */
 function standingReply(rsvp: PlanInviteRsvpSummary | null, kept: string | null, accountName: string | null): Reply | null {
-  if (kept === "declined") return { status: "declined", name: null };
   const row = rsvp?.guests.find((guest) => accountName ? guest.displayName === accountName : guest.id === kept);
-  return row ? { status: row.status, name: row.displayName.startsWith("@") ? null : row.displayName } : null;
+  if (row) return { status: row.status, name: row.displayName.startsWith("@") ? null : row.displayName };
+  return kept === "declined" ? { status: "declined", name: null } : null;
 }
 
 /** Null when the read fails or is dropped: the list already on the page stays. */

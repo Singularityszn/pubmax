@@ -12,6 +12,7 @@ vi.mock("@/lib/safeStorage", () => ({ safeLocalStorage: () => ({ getItem: () => 
 vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
 
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import { keepDeviceRsvp } from "@/lib/planInvite";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const token = "0123456789abcdef0123456789abcdef";
@@ -66,4 +67,19 @@ it("retries unavailable replies and displays the refreshed counts", async () => 
   expect(container.querySelector(".inviteRsvp__summary")?.textContent).toBe("2 going, 1 maybe");
   await act(async () => root.unmount());
   container.remove();
+});
+
+it("shows an account's saved reply over a decline this device kept earlier", async () => {
+  state.signedIn = true;
+  keepDeviceRsvp("plan", window.localStorage, "declined");
+  const summary = { counts: { going: 1, maybe: 0 }, guests: [{ id: "row", displayName: "@guest", status: "going" as const }] };
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ summary })));
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: summary })));
+  expect(container.querySelector("h1")?.textContent).toBe("You\u2019re going");
+  await act(async () => root.unmount());
+  container.remove();
+  window.localStorage.clear();
 });

@@ -30,8 +30,7 @@ export default function InviteReplySummary({ rsvp, isHost, removingId, removeGue
       <Button type="button" variant="ghost" onClick={retry} disabled={retrying} aria-busy={retrying}>{retrying ? "Trying again…" : "Try again"}</Button>
     </div>
   );
-  const total = rsvp.counts.going + rsvp.counts.maybe;
-  if (total === 0) return null;
+  if (rsvp.counts.going + rsvp.counts.maybe === 0) return null;
   // Newest first, so counting from the end keeps a face with its guest as others reply.
   const people = rsvp.guests.map((guest, index) => ({ ...guest, order: rsvp.guests.length - 1 - index }));
 
@@ -62,7 +61,6 @@ export default function InviteReplySummary({ rsvp, isHost, removingId, removeGue
           </li>
         ))}
       </ul>
-      {total > people.length ? <p className="inviteRsvp__more">{total - people.length} more</p> : null}
     </details>
   );
 }

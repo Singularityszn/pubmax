@@ -221,11 +221,6 @@
 
 .inviteRsvp__as,
 .inviteRsvp__door,
-.inviteRsvp__more {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
 .inviteRsvp__error {
   color: var(--brick);
   font-size: var(--text-sm);
