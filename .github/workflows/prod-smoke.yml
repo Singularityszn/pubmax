@@ -156,3 +156,60 @@ jobs:
             playwright-report/prod-smoke
             test-results/prod-smoke
           retention-days: 14
+
+  # Reports only. continue-on-error keeps a slow or failed score out of the
+  # smoke verdict that a release waits on.
+  speed:
+    name: Live speed score (${{ matrix.form }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       startsWith(github.event.deployment.environment, 'Production'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        form: [mobile, desktop]
+    env:
+      FORM: ${{ matrix.form }}
+      ARTIFACT: speed-score-live-${{ matrix.form }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - name: Setup Node
+        uses: ./.github/actions/pubmax-setup-node
+
+      # A fork pull request can upload an artifact under any name, so only
+      # this repository's own runs count.
+      - name: Fetch the last recorded score
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT&per_page=100" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$id" ]; then echo "No score is recorded yet."; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/last.zip"
+          unzip -q "$RUNNER_TEMP/last.zip" -d "$RUNNER_TEMP/last"
+
+      - name: Score the live site
+        run: >-
+          node scripts/speed-score.mjs score https://pubmaxxing.com --form "$FORM"
+          --against "$RUNNER_TEMP/last/speed-score.json" --out speed-score.json
+
+      - name: Record the score
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: speed-score.json
+          if-no-files-found: error
+          overwrite: true

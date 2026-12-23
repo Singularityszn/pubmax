@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/*
+ * Lighthouse performance scores for four pages, on mobile and desktop.
+ *
+ *   node scripts/speed-score.mjs score <origin> [--form mobile|desktop] [--out file] [--against file]
+ *   node scripts/speed-score.mjs build <checkout>
+ *   node scripts/speed-score.mjs compare <base checkout> <head checkout> [--form mobile|desktop] [--rounds n]
+ *
+ * `score` reports and never fails on a drop. `compare` serves two built
+ * checkouts on this machine, takes turns between them and exits 1 on a drop
+ * larger than NOISE. With --rounds above 1 it only measures: point both
+ * arguments at the same commit to see the noise. docs/PERFORMANCE_BUDGETS.md,
+ * "The speed score", owns the method and the measured noise.
+ */
+import { execFileSync, spawn } from "node:child_process";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { parseArgs } from "node:util";
+
+const LIGHTHOUSE = "lighthouse@13.9.1";
+// PageSpeed has no GPU either: software WebGL gives /map the score it reports.
+const CHROME_FLAGS = "--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --disable-gpu";
+const PAGES = ["/", "/map", "/plan", "/pubs/venue-eltcmh"];
+const FORMS = ["mobile", "desktop"];
+const RUNS = 3;
+const NOISE = { mobile: 5, desktop: 5 };
+const LIVE_NOISE = { mobile: 10, desktop: 10 };
+const DIST_DIR = ".next-speed";
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const signed = (value) => (value > 0 ? `+${value}` : String(value));
+
+let lighthouseBin;
+function lighthouse(url, form) {
+  lighthouseBin ??= execFileSync("npx", ["--yes", `--package=${LIGHTHOUSE}`, "-c", "command -v lighthouse"], {
+    encoding: "utf8", env: { ...process.env, npm_config_ignore_scripts: "true" },
+  }).trim();
+  const dir = mkdtempSync(path.join(tmpdir(), "speed-score-"));
+  const file = path.join(dir, "report.json");
+  try {
+    execFileSync(lighthouseBin, [
+      url, "--quiet", "--output=json", `--output-path=${file}`,
+      "--only-categories=performance", "--no-enable-error-reporting", `--chrome-flags=${CHROME_FLAGS}`,
+      ...(form === "desktop" ? ["--preset=desktop"] : []),
+    ], { cwd: dir, stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
+    const { categories, audits, runtimeError } = JSON.parse(readFileSync(file, "utf8"));
+    const score = categories.performance.score;
+    if (runtimeError || score === null) throw new Error(`${url} (${form}) has no score: ${runtimeError?.message ?? "an audit failed"}`);
+    return {
+      score: Math.round(score * 100),
+      lcpMs: Math.round(audits["largest-contentful-paint"].numericValue),
+      tbtMs: Math.round(audits["total-blocking-time"].numericValue),
+      cls: Number(audits["cumulative-layout-shift"].numericValue.toFixed(3)),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const middle = (samples) => Object.fromEntries(Object.keys(samples[0]).map((key) => [key, median(samples.map((sample) => sample[key]))]));
+const spread = (samples) => samples.map((sample) => sample.score).join(" ");
+
+function print(title, head, rows) {
+  const table = [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
+  console.log(`\n${title}\n\n${table}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${title}\n\n${table}\n\n`);
+}
+
+/** A pooled connection can be closed by the time the next request uses it. */
+const get = (url) => fetch(url).catch(() => fetch(url));
+
+/** The first load of a page renders it. No sample should pay for that. */
+async function warm(origin) {
+  for (const page of PAGES) {
+    const response = await get(origin + page);
+    await response.text();
+    if (!response.ok) throw new Error(`${origin}${page} answered ${response.status}`);
+  }
+}
+
+async function liveVersion(origin) {
+  const response = await get(`${origin}/api/version`);
+  return response.ok ? (await response.json()).gitCommitSha ?? null : null;
+}
+
+async function score(origin, forms, { out, against }) {
+  const commit = await liveVersion(origin);
+  await warm(origin);
+  const last = against && existsSync(against) ? JSON.parse(readFileSync(against, "utf8")) : null;
+  const pages = {};
+  const rows = [];
+  for (const form of forms) for (const page of PAGES) {
+    const samples = Array.from({ length: RUNS }, () => lighthouse(origin + page, form));
+    const now = middle(samples);
+    const before = last?.pages[`${page} ${form}`]?.score;
+    pages[`${page} ${form}`] = now;
+    rows.push([page, form, now.score, spread(samples), before ?? "none", before === undefined ? "" : signed(now.score - before), now.lcpMs, now.tbtMs, now.cls]);
+    if (before - now.score > LIVE_NOISE[form]) {
+      console.log(`::warning title=Speed score dropped::${page} ${form} scores ${now.score}. It scored ${before} at ${last.commit}.`);
+    }
+  }
+  print(`Speed score of ${origin} at ${commit ?? "an unnamed commit"}${last ? `, against ${last.commit}` : ""}`,
+    ["page", "form", "score", "samples", "last", "change", "LCP ms", "TBT ms", "CLS"], rows);
+  if (await liveVersion(origin) !== commit) throw new Error(`${origin} changed deployment during the run, so nothing is recorded`);
+  if (out) writeFileSync(out, `${JSON.stringify({ commit, at: new Date().toISOString(), pages }, null, 2)}\n`);
+}
+
+/** The keyless browser-test environment: in-memory stores answer, so no "could not load" banner becomes the LCP. */
+function serverEnv() {
+  const printed = JSON.parse(execFileSync("npx", ["tsx", "scripts/print-e2e-server-env.ts"], {
+    encoding: "utf8", env: { ...process.env, PUBMAX_E2E_KEYLESS: "1" },
+  }));
+  return { ...process.env, ...printed, NODE_OPTIONS: "--max-old-space-size=6144", NEXT_DIST_DIR: DIST_DIR, PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1" };
+}
+
+async function serve(checkout, port, env, servers) {
+  const origin = `http://localhost:${port}`;
+  if (await fetch(origin).then(() => true, () => false)) throw new Error(`port ${port} is already in use`);
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", String(port)], { cwd: checkout, env, stdio: ["ignore", "ignore", "inherit"] });
+  servers.push(child);
+  for (let tries = 0; tries < 120; tries += 1) {
+    if (child.exitCode !== null) break;
+    if (await fetch(origin).then(() => true, () => false)) return origin;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`the server for ${checkout} did not start`);
+}
+
+async function compare(base, head, forms, rounds) {
+  const env = serverEnv();
+  const servers = [];
+  const drops = [];
+  try {
+    const origins = { base: await serve(base, 3611, env, servers), head: await serve(head, 3612, env, servers) };
+    await warm(origins.base);
+    await warm(origins.head);
+    const rows = [];
+    for (let round = 1; round <= rounds; round += 1) for (const form of forms) for (const page of PAGES) {
+      const samples = { base: [], head: [] };
+      const measure = () => {
+        for (let run = 0; run < RUNS; run += 1) {
+          for (const side of run % 2 ? ["head", "base"] : ["base", "head"]) samples[side].push(lighthouse(origins[side] + page, form));
+        }
+        return median(samples.base.map((sample) => sample.score)) - median(samples.head.map((sample) => sample.score));
+      };
+      let drop = measure();
+      // A drop is measured twice before it fails anyone.
+      if (rounds === 1 && drop > NOISE[form]) drop = measure();
+      if (drop > NOISE[form]) drops.push(`${page} ${form} dropped ${drop} points`);
+      const [was, now] = [middle(samples.base), middle(samples.head)];
+      rows.push([page, form, was.score, now.score, signed(-drop), NOISE[form], `${spread(samples.base)} / ${spread(samples.head)}`, `${was.lcpMs} / ${now.lcpMs}`, `${was.tbtMs} / ${now.tbtMs}`]);
+    }
+    print("Speed score, base / head on one machine", ["page", "form", "base", "head", "change", "noise", "samples", "LCP ms", "TBT ms"], rows);
+  } finally {
+    for (const server of servers) server.kill("SIGTERM");
+  }
+  if (rounds > 1 || drops.length === 0) return;
+  for (const drop of drops) console.log(`::error title=Speed score dropped::${drop}`);
+  process.exitCode = 1;
+}
+
+const { values, positionals: [command, ...targets] } = parseArgs({
+  allowPositionals: true,
+  options: { form: { type: "string" }, out: { type: "string" }, against: { type: "string" }, rounds: { type: "string", default: "1" } },
+});
+const forms = FORMS.filter((form) => values.form === undefined || values.form === form);
+if (forms.length === 0) throw new Error(`--form is one of ${FORMS.join(", ")}`);
+if (command === "score" && targets.length === 1) await score(new URL(targets[0]).origin, forms, values);
+else if (command === "build" && targets.length === 1) execFileSync("npm", ["run", "build"], { cwd: targets[0], env: serverEnv(), stdio: "inherit" });
+else if (command === "compare" && targets.length === 2) await compare(targets[0], targets[1], forms, Number(values.rounds));
+else throw new Error("Usage: speed-score.mjs score <origin> | build <checkout> | compare <base> <head>");

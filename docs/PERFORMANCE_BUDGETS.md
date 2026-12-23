@@ -874,6 +874,24 @@ The chunk that went is the 147 KB one carrying the timeline and the account hub,
 plus the 44 KB `ukBasePubs` graph the Wanted resolver reaches for and four
 smaller ones behind the crews panel and the password policy.
 
+## The speed score
+
+`scripts/speed-score.mjs` gives four pages (`/`, `/map`, `/plan` and one pub page)
+a Lighthouse performance score, on mobile and desktop, as the median of three runs.
+Chrome draws WebGL in software, as PageSpeed does. The ceilings above stay the law
+for each route. The score answers one question: did this change make the page slower?
+
+- **On a pull request** that changes what a browser downloads, `speed-score.yml` builds
+  the branch and its base with the keyless browser-test environment, serves both on one
+  runner and takes turns between them. It measures a drop larger than `NOISE` twice before
+  it fails.
+- **After a production deploy**, `prod-smoke.yml` scores the live site and compares it with
+  the last score this repository recorded (the `speed-score-live-*` artifacts, kept
+  90 days). It writes a warning for a drop larger than `LIVE_NOISE` and never fails the
+  smoke run.
+- **The noise** is measured, never chosen. Dispatch `speed-score.yml` to compare one commit
+  with itself four times. NOISE_FIGURES
+
 ## Changing a number
 
 A budget is a ratchet. Take one DOWN whenever the measured figure has been

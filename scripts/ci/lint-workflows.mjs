@@ -14,6 +14,8 @@ import { opsPolicy } from "./workflow-ops-policy.mjs";
 const OWN_RUN_GROUP = "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}";
 const PULL_REQUEST_WORKFLOWS = Object.keys(AGGREGATE_CHECKS);
 const LABEL_ONLY_PULL_REQUEST = ["pr-labels.yml"];
+// Path-filtered, so it cannot be required: a pull request it skips would wait forever.
+const OPTIONAL_PULL_REQUEST = ["speed-score.yml"];
 const BROWSER_JOBS = [
   "ci.yml / law-pins", "e2e.yml / full-suite", "e2e.yml / full-suite-gl",
   "e2e.yml / layout-pins-1", "e2e.yml / layout-pins-2", "e2e.yml / layout-pins-3",
@@ -113,7 +115,7 @@ export function lintWorkflows(workflows, actions = []) {
   check(".github/workflows", "pull request workflow inventory", () => {
     const actual = workflows.filter(({ parsed }) =>
       (typeof parsed?.on === "string" ? [parsed.on] : Object.keys(parsed?.on ?? {})).includes("pull_request"));
-    assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS, ...LABEL_ONLY_PULL_REQUEST].sort());
+    assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS, ...LABEL_ONLY_PULL_REQUEST, ...OPTIONAL_PULL_REQUEST].sort());
   });
   releasePolicy(workflows, check);
   runnerPolicy(workflows, actions, check);
