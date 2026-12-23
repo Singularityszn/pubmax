@@ -177,6 +177,7 @@ import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinReve
 import {
   wireClickRouting, wireHoverPrefetch, wirePubHover, wireCursor,
 } from "@/components/map/canvas/interactions";
+import { keepSettledPlacement } from "@/components/map/canvas/settledPlacement";
 import { installMapCameraProbe, mapCameraSettling } from "@/components/map/canvas/cameraProbe";
 import {
   installMapReaderPositionProbe,
@@ -1708,6 +1709,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       };
       const adopted = adoptBootMap(options);
       map = noteMapRenderer(adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), }), adopted?.renderer);
+      keepSettledPlacement(map);
       if (style.release) {
         map.once("style.load", style.release);
         map.once("remove", style.release);
@@ -1739,10 +1741,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const stage = container.closest<HTMLElement>(".mapStage");
       if (creditLane && stage) {
         const publishCreditHeight = () => {
-          stage.style.setProperty(
-            "--mobile-map-credit-stack-h",
-            `${creditLane.getBoundingClientRect().height}px`,
-          );
+          stage.style.setProperty("--mobile-map-credit-stack-h", `${creditLane.getBoundingClientRect().height}px`);
         };
         publishCreditHeight();
         creditObserver = new ResizeObserver(publishCreditHeight);

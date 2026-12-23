@@ -42,7 +42,7 @@ import {
 describe("areBasemapTilesLoaded", () => {
   it("treats the transient style-less theme-swap frame as not ready", () => {
     const map = {
-      getStyle: () => undefined,
+      style: undefined, getSource: () => undefined,
       areTilesLoaded: () => {
         throw new Error("must not inspect tiles without a style");
       },
@@ -55,14 +55,12 @@ describe("areBasemapTilesLoaded", () => {
   });
 
   it("requires every vector or raster source and ignores GeoJSON overlays", () => {
+    const sources: Record<string, { type: string }> = {
+      openfreemap: { type: "vector" }, terrain: { type: "raster-dem" }, landmarks: { type: "geojson" },
+    };
     const map = {
-      getStyle: () => ({
-        sources: {
-          openfreemap: { type: "vector" },
-          terrain: { type: "raster-dem" },
-          landmarks: { type: "geojson" },
-        },
-      }),
+      style: { tileManagers: sources },
+      getSource: (id: string) => sources[id],
       areTilesLoaded: () => true,
       isSourceLoaded: (id: string) => id !== "terrain",
     };
