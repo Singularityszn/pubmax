@@ -66,6 +66,16 @@ afterEach(async () => {
 });
 
 describe("a reopened pub's pending price read", () => {
+  it("asks for the city's drops again before it reports a failed first read", async () => {
+    let cityReads = 0;
+    vi.mocked(fetch).mockImplementation(async (input) => String(input).includes("city=") && ++cityReads === 1
+      ? { ok: false } as Response
+      : { ok: true, json: async () => ({ drops: [] }) } as Response);
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    expect(cityReads).toBe(2);
+    expect(drops.cityDropStatus).toBe("ready");
+  });
+
   it("reports a failed city read and retries without losing a verified pub read", async () => {
     const held = pricedDrop("held");
     let cityAvailable = false;
