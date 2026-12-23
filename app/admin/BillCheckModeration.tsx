@@ -16,6 +16,7 @@ import { useState } from "react";
 import { adminAlert, adminStatus, type AdminNotice } from "@/lib/adminNotice";
 import { BILL_MISMATCH_QUEUE_TITLE, type ModeratorBillCheck } from "@/lib/billCheck";
 import { formatGbp } from "@/lib/formatGbp";
+import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import type { AdminRequest } from "./VenueSubmissionModeration";
 
 type Decision = "kept" | "hidden";
@@ -25,7 +26,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AdminNotice | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
 
   async function load() {
     setLoading(true);
@@ -51,7 +52,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
   }
 
   async function decide(row: ModeratorBillCheck, decision: Decision) {
-    setPendingId(row.id);
+    setPendingIds(withRow(row.id));
     setNotice(null);
     try {
       const res = await request("/api/admin/bill-checks", {
@@ -77,7 +78,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
     } catch {
       setNotice(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(row.id));
     }
   }
 
@@ -151,7 +152,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
               <button
                 type="button"
                 className="admin-btn"
-                disabled={pendingId === row.id}
+                disabled={pendingIds.has(row.id)}
                 onClick={() => void decide(row, "kept")}
               >
                 Keep price
@@ -159,7 +160,7 @@ export default function BillCheckModeration({ request }: { request: AdminRequest
               <button
                 type="button"
                 className="admin-btn admin-keep"
-                disabled={pendingId === row.id}
+                disabled={pendingIds.has(row.id)}
                 onClick={() => void decide(row, "hidden")}
               >
                 Hide price
