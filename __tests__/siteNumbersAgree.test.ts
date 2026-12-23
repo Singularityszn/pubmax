@@ -11,7 +11,7 @@ import { loadGroupedVenues } from "@/lib/venueDataset";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
 import { loadLondonHuntPints, loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { loadCheapestPintPack } from "@/lib/cheapestPintPack.server";
-import { arrivalAreas } from "@/lib/pintIndexArrival";
+import { arrivalAreas, arrivalPubs } from "@/lib/pintIndexArrival";
 
 // The About page and current price reads use their own active datasets.
 describe("the /about average uses the priced-pub cohort", () => {
@@ -59,7 +59,7 @@ describe("headline cheapest prices", () => {
     expect(stats.cheapestPint).toBe(recent?.[0]?.priceGbp);
     expect(stats.cheapestPint).toBe(pack?.rows[0]?.priceGbp);
     expect(hunt.length).toBeGreaterThan(0);
-    const areas = arrivalAreas(venues, hunt);
+    const areas = arrivalAreas(arrivalPubs(venues, hunt));
     expect(areas.length).toBeGreaterThan(0);
     for (const area of areas) {
       expect(hunt.some((pint) => pint.venueId === area.cheapestVenueId && pint.priceGbp === area.cheapestGbp)).toBe(true);
