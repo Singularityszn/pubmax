@@ -57,6 +57,21 @@
   overflow-wrap: anywhere;
 }
 
+.rowList--compact .rowListItem {
+  padding-inline: 0;
+  border-radius: 0;
+}
+
+/* Every row keeps one height, so a changed list never moves what follows it.
+   Large text wraps. */
+@media (min-width: 20em) {
+  .rowList--compact .rowListTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* The row owns the stretched target and its keyboard focus outline. */
 .rowListTitleLink {
   position: static;

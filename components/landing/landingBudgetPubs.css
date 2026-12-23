@@ -6,13 +6,6 @@
 
 .lpBudgetArea { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 
-.lpBudget .rowListItem { padding-inline: 0; border-radius: 0; }
-
-/* One line per name, so a new budget never moves the button below. Large text wraps. */
-@media (min-width: 20em) {
-  .lpBudget .rowListTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
 /* A short phone keeps the main action above the tab bar. */
 @media (max-height: 720px) {
   .lpBudget .rowListItem:nth-child(n + 3) { display: none; }

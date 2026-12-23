@@ -26,7 +26,7 @@ export default function LandingBudgetPubs({ budgets, maxPrice, onBudget }: {
         ))}
       </div>
       <p className="lpBudgetArea" role="status">{formatGbp(maxPrice)} or less in central London</p>
-      <RowList label="Pubs in your budget">
+      <RowList label="Pubs in your budget" variant="compact">
         {pubs.map((pub) => (
           <RowListItem
             key={pub.id}
