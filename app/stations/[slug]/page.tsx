@@ -19,6 +19,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 
 import BoroughScreen from "@/app/borough/BoroughScreen";
+import { londonNightHref } from "@/lib/planNightStart.server";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { nearbyPricedStation, nearbyStationPlaces, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
@@ -115,6 +116,7 @@ function stationDistance(metres: number) {
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
   const { station, pubs, places, beers, title, answer, cheapest, stale, faq, mapHref, alternative } = await stationGuide(slug);
+  const nightHref = await londonNightHref(pubs.map(({ venue }) => venue.id));
   const placeHeading = pubs.length ? "Nearby bars" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
     {pubs.length > 0 && <JsonLd data={pricedLandingJsonLd({
@@ -143,6 +145,7 @@ export default async function StationPage({ params }: Props) {
       lede={cheapest ? <><CheapestAnswerText answer={cheapest} />{stale ? " Check this older price at the bar." : null}</> : answer}
       mapHref={mapHref ?? "/map"}
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
+      nightHref={nightHref}
     >
       {pubs.length > 0 && places.length > 0 && <a href="#nearby-bars" className="listingLink">Nearby bars</a>}
       {pubs.length > 0 && <>

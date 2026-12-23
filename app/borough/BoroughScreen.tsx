@@ -19,6 +19,7 @@ export default function BoroughScreen({
   mapHref,
   mapLabel,
   stationLink = false,
+  nightHref = null,
   children,
 }: {
   kicker: ReactNode;
@@ -28,6 +29,8 @@ export default function BoroughScreen({
   mapHref: Route;
   mapLabel: string;
   stationLink?: boolean;
+  /** The planner with a first pub from this page. Not together with `stationLink`: the quiet row holds two doors. */
+  nightHref?: Route | null;
   children?: ReactNode;
 }) {
   return (
@@ -40,6 +43,7 @@ export default function BoroughScreen({
       titleId={titleId}
       primary={<Link<string> prefetch={false} href={mapHref}>{mapLabel}</Link>}
       secondary={<>
+        {nightHref ? <Link<string> prefetch={false} href={nightHref} data-guide-plan>Plan a night here</Link> : null}
         <Link prefetch={false} href="/near">Find my pint</Link>
         {stationLink ? <Link prefetch={false} href="/stations">Browse pubs by station</Link> : null}
       </>}

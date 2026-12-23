@@ -42,6 +42,7 @@ import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/
 import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
+import { londonNightHref } from "@/lib/planNightStart.server";
 import { searchPubPages } from "@/lib/searchPubPages.server";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 
@@ -223,9 +224,10 @@ export default async function BoroughPage({ params }: PageProps) {
   const observedAt = PINT_DATASET_OBSERVED_AT;
   const boroughSlug = slugifyBorough(name);
   const beers = listDrinkBrandPlaceLandings("borough", venues, boroughSlug);
-  const [comparison, badge, menus] = await Promise.all([
+  const [comparison, badge, nightHref, menus] = await Promise.all([
     publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),
+    londonNightHref(pubs.map((pub) => pub.id)),
     searchPubPages().then((pages) => [...pages.values()].filter(({ borough }) => borough === name), () => []),
   ]);
 
@@ -281,6 +283,7 @@ export default async function BoroughPage({ params }: PageProps) {
         }
         mapHref={pubs.length > 0 ? boroughBrowseMapUrl(name) : "/map"}
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
+        nightHref={nightHref}
       >
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
           <p className="boroughThinBanner" role="status">
