@@ -87,6 +87,7 @@ function setupScratch(): string {
     "borough_embedded_pint_prices.csv",
     "pub_page_pint_prices.csv",
     "summary.json",
+    "pint_price_rereads.jsonl",
     "postcode_coordinate_exceptions.json",
     "postcode_coordinate_quarantine.json",
     // The priced-index exclusion guard (#1463): a hand-curated, name+address
@@ -212,7 +213,38 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
   );
 
   it(
-    "keeps identities stable across harmless source serialization changes",
+    "refuses a re-read whose extract price has changed, and never lets an older read replace a newer row",
+    () => {
+      const scratchRoot = setupScratch();
+      const rereadsPath = join(scratchRoot, "data", "pint_price_rereads.jsonl");
+      const [first, ...rest] = readFileSync(rereadsPath, "utf8").split("\n");
+      const stale = { ...JSON.parse(first ?? ""), extractPrice: 99, price: 7.5 };
+      writeFileSync(rereadsPath, [JSON.stringify(stale), ...rest].join("\n"), "utf8");
+
+      const result = runBuilder(scratchRoot);
+
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain("the extracts no longer hold");
+      expect(existsSync(join(scratchRoot, "data", "pint_prices_app_dataset.csv"))).toBe(false);
+
+      // The extract row, read in July, is newer than this read.
+      const read = JSON.parse(first ?? "");
+      const older = { ...read, readAt: "2026-06-01T09:00:00+00:00", price: read.extractPrice + 90 };
+      writeFileSync(rereadsPath, [JSON.stringify(older), ...rest].join("\n"), "utf8");
+      const rebuilt = runBuilder(scratchRoot);
+
+      expect(rebuilt.status, rebuilt.stderr).toBe(0);
+      const row = parseCsv(
+        readFileSync(join(scratchRoot, "data", "pint_prices_app_dataset.csv"), "utf8").replaceAll("\r\n", "\n"),
+      ).find((candidate) => candidate.pub_url === read.pubUrl && candidate.pint_name === read.pint);
+      expect(Number(row?.price_gbp)).toBe(read.extractPrice);
+      expect(row?.scraped_at_values).toBe("2026-07-03T23:10:47+00:00");
+    },
+    120_000,
+  );
+
+  it(
+    "reproduces the committed CSV, and harmless source serialization changes keep it stable",
     () => {
       const scratchRoot = setupScratch();
       const embeddedPath = join(
@@ -236,16 +268,14 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
         );
       expect(mutated).not.toBe(original);
 
-      // Compare two BUILDS of the same evidence, one mutated, rather than a
-      // build against the committed CSV. The committed file is the builder's
-      // output plus the price refresh that re-reads the source in place
-      // (scripts/refresh_pint_price_observations.mjs), so holding a fresh build
-      // to it byte for byte would fail on every honest re-collection while
-      // proving nothing about identity stability. Building twice keeps the
-      // whole assertion, price serialization included.
       const cleanRoot = setupScratch();
       const cleanResult = runBuilder(cleanRoot);
       expect(cleanResult.status, cleanResult.stderr).toBe(0);
+      const clean = readFileSync(join(cleanRoot, "data", "pint_prices_app_dataset.csv"), "utf8");
+      expect(
+        clean === readFileSync(join(ROOT, "data", "pint_prices_app_dataset.csv"), "utf8"),
+        "the committed CSV is not what scripts/build_app_dataset.py builds",
+      ).toBe(true);
 
       writeFileSync(embeddedPath, mutated, "utf8");
       const result = runBuilder(scratchRoot);
@@ -256,12 +286,7 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
           join(scratchRoot, "data", "pint_prices_app_dataset.csv"),
           "utf8",
         ),
-      ).toBe(
-        readFileSync(
-          join(cleanRoot, "data", "pint_prices_app_dataset.csv"),
-          "utf8",
-        ),
-      );
+      ).toBe(clean);
     },
     120_000,
   );

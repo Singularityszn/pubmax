@@ -56,6 +56,8 @@ const config: KnipConfig = {
     "public/map-opening-search.js",
     // The offline navigation document loads this without the Next.js runtime.
     "public/offline-area.js",
+    // Run by hand when the basemap style changes (lib/mapBasemapTaste.ts).
+    "scripts/build_basemap_sprite.mjs",
     // Refreshes __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json
     // and needs TYPESAFE_API_KEY. An entry rather than an ignore, so knip keeps
     // tracing what it imports: the judgment leaf it calls is reached from here

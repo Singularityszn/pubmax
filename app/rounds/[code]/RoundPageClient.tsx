@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import EmptyState from "@/components/ui/empty-state";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
@@ -1488,9 +1489,9 @@ function AddStop({
           {error}
         </p>
       ) : null}
-      <Link href="/map?log=1" className="roundSecondaryBtn">
+      <MapDoorLink door="/map?log=1" className="roundSecondaryBtn">
         <MapPin size={16} aria-hidden="true" /> Log a pint on the map
-      </Link>
+      </MapDoorLink>
     </section>
   );
 }

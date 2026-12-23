@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { useSyncExternalStore } from "react";
 
 import { readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
@@ -72,11 +73,18 @@ export function heldMapRoute(): string | null {
   return held && (held.mapOpen || !held.account.aborted) ? held.href : null;
 }
 
-/** The map and the price picker need no other route, so they open on the one the reader made, on its own city's map. */
-export function mapDoorWithRoute(door: string): string {
-  const route = heldMapRoute();
-  if (route && door === "/map") return route;
-  return route && door === "/map?log=1" ? `${route}&log=1` : door;
+/** The map's drink choice. "Log a pint" leaves it behind, or the map opens that drink's price form. */
+const DRINK_LENS_PARAMS = ["drink", "drinkMax", "brand", "sub", "topshelf", "cocktails"];
+
+/** The map and the pint picker need no other route, so they open on the one the reader made, on its own city's map. */
+export function mapDoorWithRoute(door: string, route = heldMapRoute()): Route {
+  if (route && door === "/map") return route as Route;
+  if (!route || door !== "/map?log=1") return door as Route;
+  const [path, search] = route.split("?");
+  const params = new URLSearchParams(search);
+  for (const key of DRINK_LENS_PARAMS) params.delete(key);
+  params.set("log", "1");
+  return `${path}?${params}` as Route;
 }
 
 function subscribeHeldMapRoute(listener: () => void): () => void {

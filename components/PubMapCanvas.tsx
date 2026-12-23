@@ -18,6 +18,7 @@ import "./map/mapCameraControls.css";
 import * as maplibregl from "maplibre-gl";
 
 import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
+import { paceSoftwareDraws } from "@/components/map/canvas/softwareDraws";
 import { followMapPixelRatio, mapPixelRatio, noteMapRenderer, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
@@ -151,6 +152,7 @@ import {
   ukBaseUnnamedFilter,
   type SceneCtx,
 } from "@/components/map/canvas/buildScene";
+import { addSceneLayer } from "@/components/map/canvas/addSceneLayer";
 import { preloadMapIconSprite, resolveMissingMapIcon } from "@/components/map/canvas/iconSprite";
 import { createDonutClusterSync, type DonutClusterSync } from "@/components/map/canvas/donutClusters";
 import {
@@ -1724,6 +1726,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           settledMap.cancelPendingTileRequestsWhileZooming = true;
         });
       }
+      paceSoftwareDraws(map);
       markPubmaxTiming("pubmax:map-constructed");
       stopFollowingPixelRatio = followMapPixelRatio(map);
       holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
@@ -2485,9 +2488,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // a bare addLayer would throw "Layer with id X already exists" inside
       // MapLibre's event dispatch, aborting the rest of the scene. getLayer
       // checks the CURRENT style state, so both paths are safe.
-      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
-      };
+      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => addSceneLayer(map, ...args);
 
       // Label font for OUR symbol layers, from the active style's glyph server.
       // The CARTO fallback style's glyph server has no Noto Sans Bold;
@@ -2981,7 +2982,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const previousStyleLoaded = styleLoaded; armStyleLoadProtection();
       styleStructureReadyRef.current = false;
       try {
-        replaceBasemapStyle(map, style, previousStyleLoaded);
+        replaceBasemapStyle(map, style, previousStyleLoaded, basemapSpriteHold.transformStyle(guardBasemapShieldFilters));
       } catch (error) {
         protectedStyleInFlight = false;
         const detail =
@@ -3939,9 +3940,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         if (source) map.removeSource("landmarks");
         return;
       }
-      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => {
-        if (!map.getLayer(args[0].id)) map.addLayer(...args);
-      };
+      const addLayerOnce = (...args: Parameters<typeof map.addLayer>) => addSceneLayer(map, ...args);
       buildLandmarks({
         map,
         tokens: readTokens(),

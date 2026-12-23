@@ -12,6 +12,7 @@ import { defaultVenueKindVisibility, filterVenuesByKind } from "@/lib/venueKindF
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
+import { addSceneLayer } from "./addSceneLayer";
 import { buildPubs } from "./buildScene";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
 import { resolveMissingMapIcon } from "./iconSprite";
@@ -239,7 +240,7 @@ export function drawOpeningPubs(
     if (!map.hasImage(id)) resolveMissingMapIcon(map, id, dark ? "dark" : "light");
   });
   buildPubs({
-    map, tokens, dark, pubsData, addLayerOnce: (layer) => map.addLayer(layer),
+    map, tokens, dark, pubsData, addLayerOnce: (...args) => addSceneLayer(map, ...args),
     textFont: [MAP_LABEL_FONT], bandMemberIds: [], bandColor: tokens.ink, selectedId: "",
   });
   map.on("render", onDraw);
