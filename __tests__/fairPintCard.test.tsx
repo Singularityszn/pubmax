@@ -25,7 +25,7 @@ it("updates the slider's spoken price after a keyboard change", () => {
       slider.dispatchEvent(new KeyboardEvent("keyup", { key: "PageDown", bubbles: true }));
     });
     expect(onCommit).toHaveBeenCalledWith(550);
-    expect(slider.getAttribute("aria-valuetext")).toBe("5 pounds and 50 pence, 4 pubs here");
+    expect(slider.getAttribute("aria-valuetext")).toBe("5 pounds and 50 pence, 4 pubs in this map area");
   } finally {
     act(() => root.unmount());
   }
@@ -70,7 +70,7 @@ it("publishes the view count while draw-area cells are still pending", async () 
   const mark = vi.spyOn(performance, "mark").mockImplementation(() => ({} as PerformanceMark));
   act(() => mounted.render(createElement(Flow, { priceReader: fairPence, mobile: true, cityId: "london", bounds: { west: -0.13, east: -0.12, south: 51.53, north: 51.54 }, center: [-0.125, 51.535], onCommit: () => {}, onRoute: () => {} })));
   await act(async () => { viewReady = true; finishView([{ id: "priced", name: "Listed pub", cheapestPrice: 5, borough: "Camden", lat: 51.535, lng: -0.125, fairPint: [500, "https://www.pint-prices.com/pub/listed", new Date(Date.now() - 86400000).toISOString()] }]); });
-  expect(host.textContent).toContain("1 pub here lists a pint");
+  expect(host.textContent).toContain("1 pub in this map area lists a pint");
   expect(host.textContent).toContain("Loading…");
   await vi.dynamicImportSettled();
   act(() => { mounted.unmount(); }); mark.mockRestore(); shards.mockRestore();
@@ -151,7 +151,7 @@ it("counts around a reader position the map already shows, from the same price f
 
   // With no position, only the view and the draw area are read.
   await render(null);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
   expect(requested).toHaveLength(2);
 
@@ -175,7 +175,7 @@ it("counts around a reader position the map already shows, from the same price f
 
   // The reader can go back to the view, and forward again without a new ask.
   await act(async () => choice().click());
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
   await act(async () => choice().click());
   expect(host.textContent).toContain("1 pub within 800 m lists a pint");
@@ -184,7 +184,7 @@ it("counts around a reader position the map already shows, from the same price f
 
   // A dot off the map leaves the view's own answer and the ask.
   await render({ ...reader, lat: 53.8 });
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
   expect(requested).toEqual(before);
   await done();
@@ -194,7 +194,7 @@ it("keeps the view's count for a coarse fix on screen until the reader asks", as
   const { asked, host, reader, requested, render, choice, done } = await locatedFlow();
   const coarse = { ...reader, accuracyMeters: 2000 };
   await render(coarse);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
   expect(requested).toHaveLength(2);
 
@@ -202,7 +202,7 @@ it("keeps the view's count for a coarse fix on screen until the reader asks", as
   asked.mockImplementation((resolve: PositionCallback) => resolve({ coords: { latitude: reader.lat, longitude: reader.lng, accuracy: 2500 } } as GeolocationPosition));
   await act(async () => choice().click());
   expect(asked).toHaveBeenCalledTimes(1);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
 
   // A fine answer counts.
@@ -233,7 +233,7 @@ it("keeps the view's count for a dot inside the view's bounds that the pitched c
   const { host, reader, render, choice, done } = await locatedFlow();
   await act(async () => publishMapReaderOnCanvas(() => false));
   await render(reader);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   expect(choice().textContent).toBe("Use my location");
 
   await act(async () => publishMapReaderOnCanvas(() => true));
@@ -276,7 +276,7 @@ it("counts round the dot from the real shard loader only once every file round i
     createElement(Flow, { priceReader: fairPence, mobile: true, cityId: "london", bounds, center: [-0.0875, 51.5257], readerPosition, onCommit: () => {}, onRoute: () => {} });
 
   await act(async () => mounted.render(flow(null)));
-  expect(host.textContent).toContain("1 pub here lists a pint");
+  expect(host.textContent).toContain("1 pub in this map area lists a pint");
 
   await act(async () => mounted.render(flow({ lat: 51.5257, lng: -0.0805, accuracyMeters: 20 })));
   expect(fetched).toContain("/data/venues_slim.cell.east.json");
@@ -326,7 +326,7 @@ it.each([
       onLine.mockReturnValue(true);
       await act(async () => { window.dispatchEvent(new Event("online")); });
     }
-    expect(host.textContent).toContain("1 pub here lists a pint");
+    expect(host.textContent).toContain("1 pub in this map area lists a pint");
     await vi.dynamicImportSettled();
   } finally {
     act(() => { mounted.unmount(); }); mark.mockRestore(); onLine.mockRestore(); fetchStub.mockRestore(); localStorage.clear();
@@ -357,7 +357,7 @@ it("judges a fix that jumps into the pitched corner by the canvas in the same re
   const view = { west: -0.101, east: -0.079, south: 51.52, north: 51.545 };
   await pan(view, { ...reader, lat: 51.5445, lng: -0.0805 });
   expect(requested.slice(before.length)).toEqual([JSON.stringify(view)]);
-  expect(host.textContent).toContain("here list a pint");
+  expect(host.textContent).toContain("in this map area list a pint");
   await done();
 });
 
@@ -384,10 +384,10 @@ it("keeps the in-view count beside a draw-area failure, names it on the button's
   await render(null);
   // The view's own count is a complete answer and stays on the card; the
   // draw read's failure is named where it lands, on the Draw button.
-  expect(host.querySelector(".fairPintCount")?.textContent).toBe("2 pubs here list a pint at £5.50 or less.");
+  expect(host.querySelector(".fairPintCount")?.textContent).toBe("2 pubs in this map area list a pint at £5.50 or less.");
   expect(host.querySelector(".fairPintReason")?.textContent).toContain("Could not load prices in");
   // A card with no position still speaks its first answer once it lands.
-  expect(spoken()).toContain("2 pubs here list a pint");
+  expect(spoken()).toContain("2 pubs in this map area list a pint");
   control.drawFails = false;
   await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Retry")!.click());
   expect(host.querySelector(".fairPintReason")?.textContent ?? "").not.toContain("Could not load prices");
@@ -418,7 +418,7 @@ it("offers a fix the map holds off screen on a tap, and no later fix moves its r
   const { asked, host, reader, requested, render, choice, done } = await locatedFlow();
   const away = { ...reader, lat: 51.56 };
   await render(away);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
 
   await act(async () => choice().click());
   expect(asked).not.toHaveBeenCalled();
@@ -463,9 +463,9 @@ it("publishes the in-view count when a file outside the view fails, and speaks a
   control.uncovered = "near";
 
   await render(null);
-  expect(host.textContent).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
   const firstAnswer = spoken();
-  expect(firstAnswer).toContain("2 pubs here list a pint");
+  expect(firstAnswer).toContain("2 pubs in this map area list a pint");
 
   // A near count still loading says nothing new.
   await render(edge);
@@ -477,8 +477,8 @@ it("publishes the in-view count when a file outside the view fails, and speaks a
   expect(spoken()).toContain("Could not load prices");
 
   await act(async () => choice().click());
-  expect(host.textContent).toContain("2 pubs here list a pint");
-  expect(spoken()).toContain("2 pubs here list a pint");
+  expect(host.textContent).toContain("2 pubs in this map area list a pint");
+  expect(spoken()).toContain("2 pubs in this map area list a pint");
 
   // Back to the near count, which still failed. A retry that works is spoken.
   await act(async () => choice().click());
@@ -606,9 +606,9 @@ it.each(["pan", "retry"])("keeps loaded prices and draw readiness after %s", asy
       expect(host.textContent).toContain("Loading prices");
       const north = { ...props, bounds: { west: -0.135, east: -0.125, south: 51.65, north: 51.66 }, center: [-0.13, 51.655] as [number, number] };
       await act(async () => root.render(createElement(Flow, north)));
-      expect(host.textContent).toContain("No pubs here");
+      expect(host.textContent).toContain("No pubs in this map area");
       await act(async () => finishCell(Response.json(rows)));
-      expect(host.textContent).toContain("No pubs here");
+      expect(host.textContent).toContain("No pubs in this map area");
       expect(draw().disabled).toBe(true);
       await act(async () => root.render(createElement(Flow, props)));
     } else {
@@ -622,7 +622,7 @@ it.each(["pan", "retry"])("keeps loaded prices and draw readiness after %s", asy
       expect(host.querySelector("output")?.textContent).toBe("£5.30");
       expect(readFairPint()).toBe(530);
     }
-    expect(host.textContent).toContain("3 pubs here list a pint");
+    expect(host.textContent).toContain("3 pubs in this map area list a pint");
     expect(draw().disabled).toBe(false);
     expect(cellReads).toBe(1);
     expect(manifestReads).toBe(scenario === "pan" ? 1 : 2);

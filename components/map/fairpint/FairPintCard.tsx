@@ -61,19 +61,19 @@ export default function FairPintCard({
   const count = counts(pence),
     draw = drawCounts(pence);
   const figure = formatPence(pence);
-  // Short on purpose: a longer line outgrows the list title as the largest paint, on the loads where it is painted with its answer already in.
-  const geography = located ? "within 800 m" : "here";
-  const describeCount = (current: FairPintCounts, amount: string) =>
+  const geography = located ? "within 800 m" : "in this map area";
+  const describeCount = (current: FairPintCounts, amount: string): string[] =>
     offline
-      ? "You're offline."
+      ? ["You're offline."]
       : current.phase === "failed"
-        ? "Could not load prices. Try again."
+        ? ["Could not load prices. Try again."]
         : current.phase === "loading"
-          ? FAIR_PINT_LOADING_LINE
+          ? [FAIR_PINT_LOADING_LINE]
           : current.count === 0
-            ? `No pubs ${geography} list a pint at ${amount} or less.${located ? " Raise it." : " Move the map or raise it."}`
-            : `${current.count} ${current.count === 1 ? "pub" : "pubs"} ${geography} ${current.count === 1 ? "lists" : "list"} a pint at ${amount} or less.`;
-  const line = describeCount(count, figure);
+            ? [`No pubs ${geography}`, `list a pint at ${amount} or less.`, located ? "Raise it." : "Move the map or raise it."]
+            : [`${current.count} ${current.count === 1 ? "pub" : "pubs"} ${geography}`, `${current.count === 1 ? "lists" : "list"} a pint at ${amount} or less.`];
+  const countLines = describeCount(count, figure);
+  const line = countLines.join(" ");
   const reason =
     draw.phase === "loading"
       ? "Loading…"
@@ -94,7 +94,7 @@ export default function FairPintCard({
     dirty.current = false;
     held.current = value;
     onCommit(value);
-    setAnnouncement(describeCount(counts(value), formatPence(value)));
+    setAnnouncement(describeCount(counts(value), formatPence(value)).join(" "));
   };
   useLayoutEffect(() => {
     nativeRelease.current = release;
@@ -123,7 +123,7 @@ export default function FairPintCard({
       area={area}
       pence={pence}
       priceStatus={offline ? "you are offline" : count.phase === "failed" ? "could not load prices" : count.phase === "ready" ? `${count.count} ${count.count === 1 ? "pub" : "pubs"} ${located ? "within 800 metres" : geography}` : "loading prices"}
-      countLine={line}
+      countLines={countLines}
       announcement={announcement}
       reason={reason}
       failed={loadFailed || count.phase === "failed" || draw.phase === "failed"}

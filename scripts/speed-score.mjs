@@ -118,7 +118,7 @@ async function score(origin, paths, { out, against }) {
     const now = middle(samples);
     const before = last?.pages[`${page} ${form}`]?.score;
     pages[`${page} ${form}`] = now;
-    console.log(`${page} ${form}: ${spread(samples)}`);
+    console.log(`${page} ${form}: ${spread(samples)}, largest paint, ms: ${largest(samples)}`);
     rows.push([page, form, now.score, spread(samples), before ?? "none", before === undefined ? "" : signed(now.score - before), now.lcpMs, now.tbtMs, now.cls]);
     if (before - now.score > LIVE_NOISE[form]) {
       console.log(`::warning title=Speed score dropped::${page} ${form} scores ${now.score}. It scored ${before} at ${last.commit}.`);
