@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { SignOutScope } from "@/components/auth/AuthProvider";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import type { DeviceAccountRecord } from "@/lib/deviceAccountSessions";
@@ -77,9 +78,9 @@ export default function AccountMenu({
           </button>
           <p className="barHatchTitle">How can we help?</p>
           <nav className="authAccountLinks" aria-label="Help options">
-            <Link href="/map" prefetch={false} onClick={onNavigate}>
+            <MapDoorLink onClick={onNavigate}>
               Wrong pint price? Pick a pub on the map
-            </Link>
+            </MapDoorLink>
             <Link href="/feedback" prefetch={false} onClick={onNavigate}>
               Send product feedback
             </Link>

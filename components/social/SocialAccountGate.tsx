@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import SocialSignInGate from "@/components/social/SocialSignInGate";
@@ -162,7 +163,7 @@ export default function SocialAccountGate({
       </>
     );
   }
-  const explore = <Link prefetch={false} href="/map">Explore</Link>;
+  const explore = <MapDoorLink>Explore</MapDoorLink>;
   let title = "Checking your account…";
   let lede: string | undefined;
   let primary;

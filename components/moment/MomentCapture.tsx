@@ -21,6 +21,7 @@ import {
 
 import OptionalVenueField from "@/components/messages/OptionalVenueField";
 import SignInButton from "@/components/auth/SignInButton";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -615,11 +616,11 @@ export default function MomentCapture(): React.JSX.Element {
               </span>
             </div>
           </div>
-          <Link href="/map?log=1" className="momentIntentLink">
+          <MapDoorLink door="/map?log=1" className="momentIntentLink">
             <MapPin size={20} aria-hidden="true" />
             <div><strong>Log a Pint Drop</strong><span>Pub, drink and price</span></div>
             <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          </MapDoorLink>
         </section>
 
         <form

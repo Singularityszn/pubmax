@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import { showPlanCrew } from "@/components/plan/InvitePrivacyPreview";
 import { planInviteIsMalformed, usePlanInviteToken } from "@/components/plan/usePlanInviteToken";
 import Screen from "@/components/ui/screen";
@@ -67,7 +68,7 @@ export default function UpcomingPlanHead({ planId, title, stopCount, hostName, c
         : reader === "invited" ? <a href="#plan-crew-title" onClick={showPlanCrew}>Join the crew</a>
           : <Link prefetch={false} href="/plan">Plan your own night</Link>}
       secondary={own
-        ? <Link prefetch={false} href="/map">Open the map</Link>
+        ? <MapDoorLink>Open the map</MapDoorLink>
         : <Link prefetch={false} href="/plan">Make another plan</Link>}
     />
   );
