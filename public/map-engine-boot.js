@@ -185,6 +185,8 @@
     var gl = map.getCanvas().getContext("webgl2");
     var gpu = gl?.getExtension("WEBGL_debug_renderer_info");
     boot.renderer = gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : "";
+    // The processor shades every pixel itself, so it draws one for each CSS pixel.
+    if (new RegExp(config.softwareRenderer, "i").test(boot.renderer)) map.setPixelRatio(1);
     map.setPadding(config.padding);
     map.once("remove", function () {
       boot.map = null;
