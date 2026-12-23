@@ -65,7 +65,7 @@ export async function savePendingPlanCover(
   const result = await uploadPendingPlanCover(planId, cover);
   if (!result.ok) {
     stateRef.current.retryPlanId = planId;
-    throw new Error(`Your crawl was created, but its cover could not be saved: ${result.message}`);
+    throw new Error(`Your plan was created, but its cover could not be saved: ${result.message}`);
   }
   stateRef.current = { cover: null, retryPlanId: null };
 }

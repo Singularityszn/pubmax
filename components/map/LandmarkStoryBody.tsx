@@ -110,7 +110,7 @@ export default function LandmarkStoryBody({
               data-primary-action
               onClick={() => onStartCrawl(nearbyIds.slice(0, 3))}
             >
-              Start a crawl here
+              Plan a night
             </Button>
           ) : null}
           {onAskPubmaxxer && firstNearbyId ? (

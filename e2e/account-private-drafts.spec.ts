@@ -243,7 +243,7 @@ async function settledPlan(page: Page, path: string, account: 'A' | 'B' | null) 
   if (account) await expectTabOwner(page, account);
   else await expect(page.getByRole('link', { name: 'Sign in', exact: true })
     .or(page.getByRole('button', { name: 'Sign in', exact: true })).first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Plan a pub crawl' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plan a night' })).toBeVisible();
   await page.waitForLoadState('load');
   await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
   return page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first();

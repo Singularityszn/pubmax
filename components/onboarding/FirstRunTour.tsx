@@ -78,7 +78,7 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "Plan",
     title: "One link for your mates",
-    body: "Plan a crawl on listed prices and send one link to the group chat. Nobody needs an account to open it.",
+    body: "Plan a night on listed prices and send one link to the group chat. Nobody needs an account to open it.",
     phoneBody: "Tap “Add to plan” on your first pub. Add the next stop and share one link in the group chat.",
   },
 ];

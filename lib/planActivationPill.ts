@@ -39,7 +39,7 @@ export function planActivationPill(input: {
       active: true,
       strong: `${picked} picked`,
       small: "Add stops",
-      label: `Edit your crawl, ${picked} picked`,
+      label: `Edit your plan, ${picked} picked`,
     };
   }
   if (input.planActive) {

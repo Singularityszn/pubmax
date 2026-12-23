@@ -1,8 +1,8 @@
-import type { Browser, BrowserContext, Page, Request as PageRequest } from "@playwright/test";
+import type { Browser, BrowserContext } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { closeAfterApiSettles, closeSettledPages, completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { slimListedPrice } from "./helpers/slimListedPrice";
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
@@ -14,44 +14,8 @@ const SPEND_LABEL = `£${(SHAKESPEARES_HEAD.priceGbp + GOLDEN_LION.priceGbp).toF
 // each plan in its own context on the disposable Plan auth runner.
 const hostContexts: BrowserContext[] = [];
 const hosts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
-// An open Plan page keeps calling Plan RPCs that lock the plan row, and an account
-// deletion that meets one can fail. So each page stops calling the API, the server
-// answers every call already sent, and only then does the page close and the
-// accounts go. The app aborts some calls the server is still running, so its abort
-// rejects at once in the page while the request stays out until the server answers,
-// and the page then reads the answer so the request can finish.
-const closePages: Array<() => Promise<void>> = [];
-async function closeAfterApiSettles(page: Page) {
-  await page.addInitScript(() => {
-    const send = window.fetch.bind(window);
-    window.fetch = (input, init) => {
-      const signal = init?.signal;
-      if (!signal || signal.aborted || init.keepalive || input instanceof Request) return send(input, init);
-      const { origin, pathname } = new URL(input, location.href);
-      if (origin !== location.origin || !pathname.startsWith("/api/")) return send(input, init);
-      const answer = send(input, { ...init, signal: undefined });
-      return new Promise((resolve, reject) => {
-        const stop = () => {
-          reject(signal.reason);
-          void answer.then((response) => response.arrayBuffer()).catch(() => undefined);
-        };
-        signal.addEventListener("abort", stop, { once: true });
-        answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
-      });
-    };
-  });
-  const open = new Set<PageRequest>();
-  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) open.add(request); });
-  page.on("requestfinished", (request) => open.delete(request));
-  page.on("requestfailed", (request) => open.delete(request));
-  closePages.push(async () => {
-    await page.route("**/api/**", (route) => route.abort());
-    await expect.poll(() => open.size).toBe(0);
-    await page.close();
-  });
-}
 test.afterEach(async () => {
-  for (const close of closePages.splice(0)) await close();
+  await closeSettledPages();
   for (const context of hostContexts.splice(0)) await context.close();
   for (const host of hosts.splice(0).reverse()) await host.cleanup();
 });

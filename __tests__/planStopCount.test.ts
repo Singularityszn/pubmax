@@ -12,7 +12,6 @@ import {
   inferPlanStopCount,
   isPlanStopCount,
   normalizePlanStopCount,
-  planOutingNoun,
 } from "@/lib/planStopCount";
 import {
   selectAnchoredGroundedPlanRoute,
@@ -91,13 +90,6 @@ describe("the stop-count table", () => {
 
   it("derives the range sentence, so a refusal cannot rot apart from the table", () => {
     expect(PLAN_STOP_COUNT_RANGE_SENTENCE).toBe("one to ten");
-  });
-
-  it("names one pub a meetup and everything else a crawl", () => {
-    expect(planOutingNoun(1)).toBe("meetup");
-    expect(planOutingNoun(2)).toBe("crawl");
-    expect(planOutingNoun(10)).toBe("crawl");
-    expect(planOutingNoun(undefined)).toBe("crawl");
   });
 });
 

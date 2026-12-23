@@ -19,7 +19,7 @@ test("a newer destination preserves the old wizard until the first edit", async 
   await expect(page.getByText("Find pubs in Durham by name. Areas are not available here yet.")).toBeVisible();
   expect(await savedWizard()).toBe(original);
 
-  const title = page.getByRole("textbox", { name: "Name the crawl" });
+  const title = page.getByRole("textbox", { name: "Name the plan" });
   await title.fill("Durham night");
   const savedTitle = () => page.evaluate(() => {
     const raw = sessionStorage.getItem("pubmax:plan-draft:v2");
@@ -29,7 +29,7 @@ test("a newer destination preserves the old wizard until the first edit", async 
   await title.fill("Durham evening");
   await expect.poll(savedTitle).toBe("Durham evening");
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Name the crawl" })).toHaveValue("Durham evening");
+  await expect(page.getByRole("textbox", { name: "Name the plan" })).toHaveValue("Durham evening");
   expect(await savedWizard()).not.toBe(original);
 });
 
@@ -61,7 +61,7 @@ const addFirstListedPub = (page: Page) =>
 test("the first edit keeps the new area's intake and route details", async ({ page }) => {
   await signInForPlanner(page);
   await page.goto("/plan?to=manchester-city-centre");
-  await page.getByRole("textbox", { name: "Name the crawl" }).fill("Manchester night");
+  await page.getByRole("textbox", { name: "Name the plan" }).fill("Manchester night");
   await expect.poll(() => page.evaluate(() => {
     const raw = sessionStorage.getItem("pubmax:plan-draft:v2");
     return raw ? JSON.parse(raw).draft.cityId : null;

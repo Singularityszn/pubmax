@@ -31,7 +31,7 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1', signedIn: true },
   { name: "Vibes", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
-  { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a pub crawl")', signedIn: true },
+  { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a night")', signedIn: true },
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
   { name: "Social", path: "/social", ready: "h1.screenTitle" },
   { name: "You", path: "/u/you", ready: "#you-title" },
@@ -312,7 +312,7 @@ for (const width of [1024, 1280, 1440, 1920]) {
       const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
       const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
       if (planner) {
-        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" }).click();
         await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
         await expect(page.locator(".cityStatusBanner")).toBeVisible();
       }

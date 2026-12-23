@@ -135,7 +135,7 @@ test.describe("axe: the core journeys carry no serious or critical violation", (
       testInfo,
       path: "/plan",
       prepare: async (target) => {
-        await expect(target.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+        await expect(target.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
       },
     });
   });

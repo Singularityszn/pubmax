@@ -49,7 +49,7 @@ test.describe("Wanted Wave A phone chrome", () => {
     await page.goto("/plan", { waitUntil: "domcontentloaded" });
     // The planner opens for a guest, and a guest has no list of pubs to try.
     await expect(
-      page.getByRole("heading", { level: 1, name: "Plan a pub crawl" }),
+      page.getByRole("heading", { level: 1, name: "Plan a night" }),
     ).toBeVisible({
       timeout: 20_000,
     });

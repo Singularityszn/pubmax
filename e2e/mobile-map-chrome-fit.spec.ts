@@ -286,7 +286,7 @@ for (const viewport of VIEWPORTS) {
     await expect(page.getByRole("heading", { name: "Pubs in this view" })).toBeVisible();
     await page.getByRole("button", { name: "Close pub list", exact: true }).click();
     const layers = await openMobileMapLayers(page);
-    await expect(layers.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    await expect(layers.getByRole("button", { name: "Plan a night", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dock).toBeVisible();
     const topBar = page.locator(".mapTopBar");

@@ -2,7 +2,7 @@ import { isNightAreaRouteReady, type NightArea } from "@/lib/nightAreas";
 
 export function nightAreaCoverageDetail(area: NightArea, now: Date): string {
   if (isNightAreaRouteReady(area, now)) {
-    return "Enough checked information to plan a crawl.";
+    return "Enough checked information to plan a night.";
   }
   return "Area review is unavailable. Check opening times and travel before you go.";
 }
@@ -57,7 +57,7 @@ export function nightAreaCoverageSummary(
   if (isNightAreaRouteReady(area, now)) {
     return {
       label: "Route-ready",
-      detail: "You can plan a crawl here now.",
+      detail: "You can plan a night here now.",
       tone: "ready",
     };
   }

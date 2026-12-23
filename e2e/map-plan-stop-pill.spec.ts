@@ -76,7 +76,7 @@ test("phone 390: in a crawl in progress, Add to plan adds the pub and In plan ta
   const pill = layers.locator(".mobilePlannerLaunch");
   await expect(pill).toBeVisible();
   await expect(pill).toContainText("1 stop picked");
-  await expect(pill).toHaveAttribute("aria-label", "Edit your crawl, 1 stop picked");
+  await expect(pill).toHaveAttribute("aria-label", "Edit your plan, 1 stop picked");
 
   // The planner sheet opens on the crawl being built: the picked pub is
   // named inside the sheet body's own visible box, before any form.

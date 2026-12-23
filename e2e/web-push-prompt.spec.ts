@@ -156,7 +156,7 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
 
   await page.goto("/map?plan=1");
   const webPrompt = page.getByRole("dialog", { name: "Get the London brief" });
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible({ timeout: 30_000 });
   await expect(webPrompt).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Stay in the loop" })).toHaveCount(0);
 
@@ -238,7 +238,7 @@ test("installed PWA recovers when service-worker readiness never settles", async
 
   await page.goto("/map?plan=1");
   const webPrompt = page.getByRole("dialog", { name: "Get the London brief" });
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible({ timeout: 30_000 });
   // The planner needs an area before it can plan. The stubbed plan is in Clapham.
   await page.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
   await page.getByRole("button", { name: "Make a plan" }).click();

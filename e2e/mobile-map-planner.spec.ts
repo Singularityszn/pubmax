@@ -25,7 +25,7 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
   const planner = page.locator(".mapDrawer.left");
   await expect(planner).toHaveClass(/open/);
   await expect(planner).toHaveClass(/sheet-half/);
-  await expect(planner.getByRole("heading", { name: "Plan a pub crawl", level: 2 })).toBeVisible();
+  await expect(planner.getByRole("heading", { name: "Plan a night", level: 2 })).toBeVisible();
   await expect(planner.locator(".controlRail")).toHaveCount(0);
   await expect(planner.getByRole("group", { name: "Crawl mode" })).toHaveCount(0);
 

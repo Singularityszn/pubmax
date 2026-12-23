@@ -110,7 +110,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await setFirstPintIn(page, 120);
       await page.getByRole("button", { name: "Regenerate route" }).click();
       await expect(page.getByText("Route refreshed.")).toBeVisible();
-      const title = page.getByLabel("Name the night");
+      const title = page.getByLabel("Name the plan");
       await title.focus();
       await expect(title).toBeFocused();
       await expect(page.locator(".planComposer__lock")).toHaveCSS("position", "static");

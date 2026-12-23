@@ -78,7 +78,7 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
     await expect(news).toBeVisible();
     for (const plannerOpen of [false, true]) {
       if (plannerOpen) {
-        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" }).click();
+        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" }).click();
         await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
         await expect(page.locator(".mapDrawer.left.open")).toHaveCSS("will-change", "auto");
       }
@@ -253,7 +253,7 @@ test("1440px planner hands ownership to venue and Back restores composed state",
   await expect(retargetVenue).toHaveCount(1, { timeout: 20_000 });
   const retargetVenueName = (await retargetVenue.locator(".mapSplitListRowName").innerText()).trim();
   await toolbar
-    .getByRole("button", { name: "Plan a pub crawl" })
+    .getByRole("button", { name: "Plan a night" })
     .evaluate((button) => (button as HTMLElement).click());
 
   const planner = page.locator(".mapDrawer.left.springDrawer");
@@ -350,7 +350,7 @@ test("1440px planner hands ownership to venue and Back restores composed state",
   await expect(planner).toHaveAttribute("aria-hidden", "true");
   await expect(venue).toHaveAttribute("aria-hidden", "false");
 
-  await venue.getByRole("button", { name: "Back to Plan a pub crawl" }).click();
+  await venue.getByRole("button", { name: "Back to Plan a night" }).click();
   await expect(planner).toHaveAttribute("aria-hidden", "false");
   await expect(planner.locator("#railSearchInput")).toHaveValue("Soho");
   await (await indexedToolbarPubOption(page, "Soho", 0)).click();
@@ -407,14 +407,14 @@ test("1440px planner hands ownership to venue and Back restores composed state",
   expect(mapAfter).toEqual(mapBefore);
   await captureDrawerExchange(page, "venue-open");
   await expect(
-    venue.getByRole("button", { name: "Back to Plan a pub crawl" }),
+    venue.getByRole("button", { name: "Back to Plan a night" }),
   ).toBeVisible();
   await expect(
     venue.getByRole("button", { name: "Close and return to the London map" }),
   ).toBeVisible();
 
   await venue
-    .getByRole("button", { name: "Back to Plan a pub crawl" })
+    .getByRole("button", { name: "Back to Plan a night" })
     .click();
   await expect(planner).toHaveAttribute("aria-hidden", "false");
   await expect(planner.locator("#railSearchInput")).toHaveValue(
@@ -456,7 +456,7 @@ test("1440px Plan a pub crawl takes ownership from an open venue", async ({
   // first React commit so this regression cannot accidentally wait for, or
   // claim to reconcile, that deferred history work.
   const ownership = await firstDrawerOwnershipCommit(
-    toolbar.getByRole("button", { name: "Plan a pub crawl" }),
+    toolbar.getByRole("button", { name: "Plan a night" }),
   );
   expect(ownership).toEqual({
     plannerHidden: "false",

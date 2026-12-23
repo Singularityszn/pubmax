@@ -55,7 +55,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     source: "map-search",
     acceptedVenueId: VENUE_ID,
   });
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible();
   const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
   await expect(stopNames).toHaveText([VENUE_NAME]);
   await page.evaluate(() => {
@@ -71,7 +71,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   await page.getByRole("searchbox", { name: "Find a pub" }).fill("Ten Bells");
   await page.getByRole("button", { name: "Add Ten Bells", exact: true }).click();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
-  await page.getByLabel("Name the crawl").fill("Crawl from Arnos Arms");
+  await page.getByLabel("Name the plan").fill("Crawl from Arnos Arms");
   await page.reload();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
   const planUrl = new URL(page.url());

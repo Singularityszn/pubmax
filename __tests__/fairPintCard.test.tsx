@@ -535,7 +535,7 @@ it("starts the deferred planner on Draw and permits retry after refusal", async 
   );
   const { default: Flow } = await import("@/components/map/fairpint/FairPintFlow");
   const host = document.createElement("div"), root = createRoot(host);
-  const draw = () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!;
+  const draw = () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Plan a night in"))!;
   try {
     await act(async () => root.render(<Flow priceReader={fairPence} mobile cityId="london" bounds={{ west: -0.14, east: -0.12, south: 51.50, north: 51.52 }} center={[-0.13, 51.513]} onCommit={() => {}} onRoute={() => {}} />));
     expect(draw().disabled).toBe(false);
@@ -598,7 +598,7 @@ it.each(["pan", "retry"])("keeps loaded prices and draw readiness after %s", asy
     bounds: { west: -0.135, east: -0.125, south: 51.51, north: 51.518 },
     onCommit: () => {}, onRoute: () => {},
   };
-  const draw = () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!;
+  const draw = () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Plan a night in"))!;
   localStorage.clear(); writeFairPint(550);
   try {
     await act(async () => root.render(createElement(Flow, props)));

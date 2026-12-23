@@ -5,7 +5,7 @@ import { describeFirstQuery, openPlanSuggestions, openDescribeFirstOptions } fro
 
 // #1402 seated /plan's opening question on the Screen primitive, which
 // renders the head this asserts. The old "What’s the plan?" h2 went with it.
-const DESCRIBE_FIRST_HEADING = "Plan a pub crawl";
+const DESCRIBE_FIRST_HEADING = "Plan a night";
 
 async function continueIntake(page: Page): Promise<void> {
   const continueButton = page.getByRole("button", { name: "Continue" });

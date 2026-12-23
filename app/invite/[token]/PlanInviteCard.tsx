@@ -112,11 +112,11 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
         {hasCover ? <div
           className="invite__cover"
           role="img"
-          aria-label={`${plan.title} crawl cover`}
+          aria-label={`${plan.title} plan cover`}
           style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(plan.id)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
         /> : meet?.imageUrl ? <div className="invite__cover invite__cover--photo">
           <VenueImage sources={[{ url: meet.imageUrl, provenance: "chain" }]} alt={`${meet.venueName}`} fill frame="cover" fit="cover" unavailableFallback={<PlanCoverArtwork />} sizes="(max-width: 640px) 100vw, 560px" maxWidth={1080} credit="icon" priority />
-        </div> : <div className="invite__cover invite__cover--art" role="img" aria-label={`${plan.title} crawl cover`}><PlanCoverArtwork /></div>}
+        </div> : <div className="invite__cover invite__cover--art" role="img" aria-label={`${plan.title} plan cover`}><PlanCoverArtwork /></div>}
       </div>
 
       <div className="invite__route">

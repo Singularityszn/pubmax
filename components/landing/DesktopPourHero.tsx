@@ -309,7 +309,7 @@ export default function DesktopPourHero({
               className="dpCtaSecondary pressable"
               onClick={() => trackEvent("landing_cta_clicked", { target: "plan" })}
             >
-              {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a crawl"}
+              {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a night"}
             </Link>
           </div>
           <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />

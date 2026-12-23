@@ -145,8 +145,8 @@ It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
-The `pub_plan_clicked` event counts a tap on **Start a crawl** on a pub page and
-on **Plan a night here** on a borough or station guide. The page path tells them apart.
+The `pub_plan_clicked` event counts a tap on **Plan a night** on a pub page and
+on **Plan a night** on a borough or station guide. The page path tells them apart.
 
 Pub pages count three link actions separately. Each event has no custom properties.
 

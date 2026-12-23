@@ -526,7 +526,7 @@ export async function preparePlanGeneration(
 	if (claimsForEntity(reviewedSignalClaims, "night_area", area.slug)
 		.some((claim) => canAffectRoute(claim) && claim.routeEffect === "avoid")) {
 		return { response: publicApiError(
-			"Something's up in this area tonight, so we can't plan a crawl through it. Pick another area.",
+			"Something's up in this area tonight, so we can't plan a night there. Pick another area.",
 			"NIGHT_AREA_CONSTRAINT_BLOCKED",
 			422,
 			{ details: { nightArea: area.slug } },

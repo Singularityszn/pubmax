@@ -77,7 +77,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
     await expect(nav).toBeHidden();
 
-    await page.getByRole("dialog", { name: "Plan a pub crawl" }).getByRole("button", { name: "Close and return to the map" }).click();
+    await page.getByRole("dialog", { name: "Plan a night" }).getByRole("button", { name: "Close and return to the map" }).click();
     await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);
     await expect(nav).toHaveCSS("opacity", "1");
   });
@@ -174,7 +174,7 @@ test.describe("mobile bottom-tab navigation", () => {
       }
       await dock.getByRole("link", { name: "Vibes" }).click();
       await expect(page).toHaveURL(/\/tonight$/);
-      const entry = page.getByRole("link", { name: "Plan a pub crawl" }).first();
+      const entry = page.getByRole("link", { name: "Plan a night" }).first();
       await expect(entry).toBeInViewport();
       await entry.click();
       await expect(page).toHaveURL(/\/plan(?:\?city=london)?$/);

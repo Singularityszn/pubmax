@@ -245,7 +245,7 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
     );
-    expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/crawls"[^>]*>Start a crawl<\/a>/);
+    expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/crawls"[^>]*>See crawl routes<\/a>/);
   });
 
   it("/historic/[slug] carries one primary action (prospect-of-whitby)", async () => {
@@ -257,7 +257,7 @@ describe("launch routes (group c) carry one primary action", () => {
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map\?sel=venue-[^"]+"[^>]*>Open on the map<\/a>/,
     );
     expect(rendered).toMatch(
-      /class="screenSecondary"><a[^>]*href="\/map\?mode=build&amp;pubs=venue-[^"]+"[^>]*>Plan a night here<\/a>/,
+      /class="screenSecondary"><a[^>]*href="\/map\?mode=build&amp;pubs=venue-[^"]+"[^>]*>Plan a night<\/a>/,
     );
     expect(rendered).toMatch(/<h1[^>]*>Prospect of Whitby<\/h1>/);
     expect(rendered).not.toContain("hdActionPrimary");

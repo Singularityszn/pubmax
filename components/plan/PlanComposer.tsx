@@ -134,7 +134,6 @@ import {
   MAX_PLAN_STOP_COUNT,
   normalizePlanStopCount,
   resolvePlanStopCountIntent,
-  planOutingNoun,
   planStopCountPhrase,
   PLAN_STOP_COUNTS,
   type PlanStopCount,
@@ -1575,7 +1574,7 @@ export function errorMessageFromBody(body: unknown, fallback: string): string {
       const areaId = payload.nightArea?.id ?? payload.district?.id;
       const area = NIGHT_AREAS.find((candidate) => candidate.slug === areaId);
       const areaName = area?.name ?? "This area";
-      return `${areaName} is not ready for route planning yet. We're still checking this area before planning a crawl. Choose another area to continue.`;
+      return `${areaName} is not ready for route planning yet. We're still checking this area before planning a night. Choose another area to continue.`;
     }
     if (
       structuredError.code === "PLAN_INTAKE_MALFORMED"
@@ -1805,7 +1804,7 @@ export function planStopCountLockError(
   completeStopCount: number,
 ): string | null {
   if (completeStopCount === normalizePlanStopCount(requiredStopCount)) return null;
-  return `This ${planOutingNoun(requiredStopCount)} needs exactly ${planStopCountPhrase(requiredStopCount)}.`;
+  return `This plan needs exactly ${planStopCountPhrase(requiredStopCount)}.`;
 }
 
 export function planLockValidationError({
@@ -3791,7 +3790,7 @@ function PlanComposerForm({
         </summary>
         <div className="planComposer__coverageGroups">
           <section aria-labelledby="plan-coverage-ready">
-            <h3 id="plan-coverage-ready">Crawl-ready</h3>
+            <h3 id="plan-coverage-ready">Ready to plan</h3>
             <ul>
               {readyAreas.map((area) => {
                 const summary = nightAreaCoverageSummary(area);
@@ -3811,7 +3810,7 @@ function PlanComposerForm({
             </ul>
           </section>
           <section aria-labelledby="plan-coverage-progress">
-            <h3 id="plan-coverage-progress">Not crawl-ready yet</h3>
+            <h3 id="plan-coverage-progress">Not ready yet</h3>
             <ul>
               {areasInProgress.map((area) => {
                 const summary = nightAreaCoverageSummary(area);
@@ -3864,9 +3863,9 @@ function PlanComposerForm({
   const fieldsBlock = (
     <>
       <div className="planComposer__field planComposer__field--wide">
-        <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
-        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
-        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Draft on this device. Sign in to save and share.</p> : null}
+        <label htmlFor="plan-title">Name the plan</label>
+        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the plan" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
     </>
@@ -3891,7 +3890,7 @@ function PlanComposerForm({
   });
   const stopsBlock = (
     <fieldset className="planComposer__stops" disabled={submitting}>
-      <legend className={resultMode ? "planComposer__srOnly" : undefined}>The {planOutingNoun(stops.length)} <span className="planComposer__previewLabel">{routeRevision === null ? "Preview" : `Preview · revision ${routeRevision}`}</span></legend>
+      <legend className={resultMode ? "planComposer__srOnly" : undefined}>The plan <span className="planComposer__previewLabel">{routeRevision === null ? "Preview" : `Preview · revision ${routeRevision}`}</span></legend>
       {resultMode ? null : routeStatusLine}
       <PlanCultureOpener opener={cultureOpener} />
       {venueIndexStatus === "failed" ? (

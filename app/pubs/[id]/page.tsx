@@ -127,7 +127,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
   }) as Route;
   return (
     <PendingLink className="pubPage__action" data-pub-action="plan" href={href}>
-      Start a crawl
+      Plan a night
     </PendingLink>
   );
 }

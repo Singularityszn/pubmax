@@ -104,7 +104,7 @@ function heroPrimary(page: Page): Locator {
 // header and comes back to the same address with their choices. The real door
 // matters: an account that arrives without it clears a guest's plan on purpose.
 async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof installAuthDoubles>>): Promise<void> {
-  await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).not.toHaveValue("");
   await page.locator(".authUserNav .authCompactTrigger:visible").click();
   await page.getByRole("link", { name: /^(More ways to sign in|Open full sign-in page)$/ }).click();

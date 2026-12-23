@@ -84,8 +84,8 @@ async function seedDraftStorage(page: Page, accounts: BoundaryAccounts, recovery
   });
 }
 
-const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plan a pub crawl' });
-const GUEST_LINE = 'Draft on this device. Sign in to save and share.';
+const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plan a night' });
+const GUEST_LINE = 'Sign in to save and share.';
 async function shot(page: Page, name: string) {
   if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true });
 }
@@ -751,7 +751,7 @@ test('a new account with no handle that signs in at Save is sent to choose a han
 test('an account with a handle gets the planner', async ({ page }) => {
   await signInForPlanner(page);
   await page.goto('/plan');
-  await expect(page.getByRole('heading', { level: 1, name: 'Plan a pub crawl' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plan a night' })).toBeVisible();
   await expect(page.locator('form.planComposer')).toHaveCount(1);
   await expect(page.locator('.planAccountGate')).toHaveCount(0);
 });

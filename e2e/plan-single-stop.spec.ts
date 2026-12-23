@@ -46,7 +46,7 @@ for (const stopCount of [1, 2] as const) {
     // One pub is a meetup; two is still a crawl, because there is a walk.
     // The legend carries the preview label too, so match its opening words.
     await expect(page.locator(".planComposer__stops > legend"))
-      .toHaveText(stopCount === 1 ? /^The meetup\b/ : /^The crawl\b/);
+      .toHaveText(/^The plan\b/);
 
     await page.screenshot({
       path: testInfo.outputPath(`plan-${stopCount}-stop-390.png`),

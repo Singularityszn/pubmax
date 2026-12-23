@@ -290,8 +290,8 @@ for (const start of ["/today", "/map"]) {
     await expect(async () => {
       await expect(page.getByRole("combobox", { name: "Search commands" })).toBeVisible({ timeout: 1_000 });
     }).toPass();
-    await page.getByRole("combobox", { name: "Search commands" }).fill("Build a crawl on the map");
-    await page.getByRole("option", { name: /Build a crawl on the map/ }).click();
+    await page.getByRole("combobox", { name: "Search commands" }).fill("Plan a night on the map");
+    await page.getByRole("option", { name: /Plan a night on the map/ }).click();
     await expect(page).toHaveURL(/\/map\?.*plan=1/);
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
     await expect(page.getByRole("button", { name: "Build your own", exact: true })).toHaveAttribute("aria-pressed", "true");

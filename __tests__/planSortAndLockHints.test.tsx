@@ -101,11 +101,11 @@ describe("Lock it in hint", () => {
       validation: null, busy: false, distinctStops: false, stopCountError: null, routeStale: false, startTimeIsValid: true,
     })).toBe(PLAN_DISTINCT_STOPS_ERROR);
     const stopCountError = planStopCountLockError(3, 2);
-    expect(stopCountError).toBe("This crawl needs exactly 3 stops.");
+    expect(stopCountError).toBe("This plan needs exactly 3 stops.");
     expect(planLockHint({
       validation: null, busy: false, distinctStops: true, stopCountError, routeStale: false, startTimeIsValid: true,
     })).toBe(stopCountError);
-    expect(planStopCountLockError(1, 2)).toBe("This meetup needs exactly 1 stop.");
+    expect(planStopCountLockError(1, 2)).toBe("This plan needs exactly 1 stop.");
     expect(planStopCountLockError(3, 3)).toBeNull();
   });
 

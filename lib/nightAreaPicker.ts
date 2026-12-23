@@ -2,7 +2,7 @@ import { isNightAreaRouteReady, NIGHT_AREAS, type NightArea } from "@/lib/nightA
 import { CITIES, DEFAULT_CITY_ID } from "@/lib/cities";
 
 export type NightAreaSelectorGroup = {
-  label: "Crawl-ready" | "Not crawl-ready yet";
+  label: "Ready to plan" | "Not ready yet";
   disabled: boolean;
   areas: NightArea[];
 };
@@ -10,12 +10,12 @@ export type NightAreaSelectorGroup = {
 export function nightAreaSelectorGroups(now = new Date()): NightAreaSelectorGroup[] {
   return [
     {
-      label: "Crawl-ready",
+      label: "Ready to plan",
       disabled: false,
       areas: NIGHT_AREAS.filter((area) => isNightAreaRouteReady(area, now)),
     },
     {
-      label: "Not crawl-ready yet",
+      label: "Not ready yet",
       disabled: false,
       areas: NIGHT_AREAS.filter((area) => !isNightAreaRouteReady(area, now)),
     },
@@ -50,5 +50,5 @@ export function nightAreaOptionLabel(area: NightArea, disabled: boolean, split: 
   const name = area.cityId !== DEFAULT_CITY_ID && !area.name.toLocaleLowerCase().startsWith(city.toLocaleLowerCase())
     ? `${city}: ${area.name}`
     : area.name;
-  return split && (disabled || !isNightAreaRouteReady(area, now)) ? `${name}, not crawl-ready yet` : name;
+  return split && (disabled || !isNightAreaRouteReady(area, now)) ? `${name}, not ready yet` : name;
 }

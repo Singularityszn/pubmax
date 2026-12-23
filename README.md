@@ -370,7 +370,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
-  3. Enter a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl**.
+  3. Enter a future London date and time. If you leave **Name the plan** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl**.
 
   Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 
@@ -604,7 +604,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Social** - `/social` is the canonical mobile and desktop Social shell, live by default with chronological Following, Nearby, and Across town lanes plus public pub discovery. Social posts require sign-in and a claimed handle. After setup, the app returns you to the requested page. Pub discovery remains open without an account, including during an emergency preview rollback. Full posts and private activity stay closed unless the server confirms Social access; set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for an emergency preview rollback. `/feed` and `/stories` now lead to this shell; `/discover` and `/drinks` open its Discover view. Joining a Plan crew does not follow anyone. A follow comes only from the explicit Follow action.
 
-  In Discover, choose **Plan a pub crawl** on **Tonight's crawl, sorted** to open `/plan`. Describe where you want to go and what you want to spend before generating a route.
+  In Discover, choose **Plan a night** on **Tonight's crawl, sorted** to open `/plan`. Describe where you want to go and what you want to spend before generating a route.
 
   Discover's **Cheap pint leaderboard** uses the same London ranking as Tonight's **Cheapest listed pints**, with up to ten rows. Each row shows the pub's area, drink and price. The area uses the recorded neighbourhood when available, then the borough. See the [London ranking contract](docs/rules/lib-prices-trust-and-drinks.md#an-estimate-is-never-called-cheapest-and-the-hunt-has-one-owner) for eligibility and chain limits.
 
@@ -824,7 +824,7 @@ The fair-pint card turns your price into a three-stop plan on the London map. Th
 2. Read the count of qualifying pubs in view. If your current dot is on the map, the count automatically follows it within 800 m. This automatic count requires accuracy of 800 m or better. Choose **Count pubs in view** to return to the view's count. Choose **Use my location** to count around a fix outside the map view.
 
    A refused location leaves the count in view. Counts wait for all required price cells. If a load fails, choose **Retry**. The slider keeps your value.
-3. Choose **Draw my night in {area}** when it becomes available. The draw area can extend beyond the count geography. The result shows three stops, listed pint evidence, planning confidence, and warnings. Change **First pint** to check the route for another time. Saving waits for that check. **Back** returns to the dial.
+3. Choose **Plan a night in {area}** when it becomes available. The draw area can extend beyond the count geography. The result shows three stops, listed pint evidence, planning confidence, and warnings. Change **First pint** to check the route for another time. Saving waits for that check. **Back** returns to the dial.
 4. Enter **Your name**, then choose **Lock it in**. You do not need an account. Once the invite link is ready, choose **Share with the group chat** or **Copy link**. A cancelled or failed share keeps your saved plan. A link failure offers a retry.
 
 The card explains loading and unavailable prices. Drawing stays disabled offline or until the draw area has enough qualifying pubs.

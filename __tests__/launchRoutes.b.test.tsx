@@ -102,7 +102,7 @@ describe("launch routes (group b) carry one primary action", () => {
     );
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(/data-primary-action=""><button[^>]*>Plan it<\/button>/);
-    expect(rendered).toMatch(/<h1[^>]*>Plan a pub crawl<\/h1>/);
+    expect(rendered).toMatch(/<h1[^>]*>Plan a night<\/h1>/);
   });
 
   it("/pal carries one primary action", () => {
