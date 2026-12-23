@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap";
+import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { MAP_OPENING_PREVIEW_CAMERA as opening } from "@/lib/mapOpeningPreview";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -40,25 +40,4 @@ it.each([
   const { map, options } = start(phone);
   expect(adoptBootMap({ ...options, ...overrides })).toBeNull();
   expect(map.remove).toHaveBeenCalledOnce();
-});
-
-it("leaves the document's map alone until its pubs are on screen", async () => {
-  start();
-  const frames: FrameRequestCallback[] = [];
-  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
-  const boot = (window as unknown as { __pubmaxMapBoot: { pubsDrawn?: Promise<void> } }).__pubmaxMapBoot;
-  const construct = vi.fn();
-  afterOpeningPubs(construct);
-  expect(construct).toHaveBeenCalledOnce();
-
-  let drawn = () => {};
-  boot.pubsDrawn = new Promise((resolve) => { drawn = resolve; });
-  construct.mockClear();
-  afterOpeningPubs(construct);
-  afterOpeningPubs(() => { throw new Error("a cancelled wait ran"); })();
-  drawn();
-  await boot.pubsDrawn;
-  expect(construct).not.toHaveBeenCalled();
-  while (frames.length) frames.shift()?.(0);
-  expect(construct).toHaveBeenCalledOnce();
 });

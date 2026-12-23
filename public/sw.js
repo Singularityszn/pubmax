@@ -116,7 +116,7 @@ const MAP_DOCUMENT_QUERY_KEYS = ["place", "uk", "band", "crawl", "pubs", "card"]
 const MAX_MAP_DOCUMENT_ENTRIES = 20;
 
 const shelf = self.shelf?.create({
-  caches, fetch: (url) => fetch(url), build: VERSION, shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
+  caches, fetch: (url) => fetch(url), shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
   assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
   matchAsset: (url) => matchCacheFamily(SWR_CACHE, url),
   matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),

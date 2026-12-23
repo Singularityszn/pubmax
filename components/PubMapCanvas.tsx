@@ -283,7 +283,7 @@ import {
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
-import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap";
+import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { currentMapView, holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
@@ -1641,7 +1641,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     let autoRetryTimer: ReturnType<typeof setTimeout> | undefined;
     let contextLostTimer: ReturnType<typeof setTimeout> | undefined;
     let didConstruct = false;
-    let cancelOpeningWait: (() => void) | undefined;
     let stopFollowingPixelRatio: (() => void) | undefined;
     let constructCleanup: (() => void) | undefined;
     let deferredSceneIdleId: number | null = null;
@@ -1680,7 +1679,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         }
       }, 2000);
     } else {
-      cancelOpeningWait = afterOpeningPubs(construct);
+      construct();
     }
 
     function construct() {
@@ -3890,7 +3889,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       creditObserver?.disconnect();
       container.closest<HTMLElement>(".mapStage")?.style.removeProperty("--mobile-map-credit-stack-h");
       if (sizeProceedTimer) clearTimeout(sizeProceedTimer);
-      cancelOpeningWait?.();
       if (autoRetryTimer) clearTimeout(autoRetryTimer);
       if (contextLostTimer) clearTimeout(contextLostTimer);
       constructCleanup?.();
