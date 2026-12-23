@@ -718,8 +718,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             If you reply to a Plan invite with a first name, a cookie keeps a
-            random id for 30 days so you can change that reply. It
-            doesn&rsquo;t hold your name.
+            random id, not your name, for 30 days so you can change that reply.
           </li>
           <li>
             If you save an area, this browser keeps the public pub list and
