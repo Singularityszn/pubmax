@@ -25,7 +25,6 @@ import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 import { compactFairPintPayload } from "../lib/slimListingPrices.mjs";
 import { cleanVenueName, reviewedVenueAddress } from "../lib/curatedVenueName.mjs";
-import { withReviewedOwners } from "../lib/reviewedSeparatePubs.mjs";
 import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 
 import {
@@ -1077,9 +1076,7 @@ async function main() {
     ukOsmPubs,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
-    withReviewedOwners(
-      JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
-    ),
+    JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
     venueAliases,
   );
   for (const venue of slim) {
