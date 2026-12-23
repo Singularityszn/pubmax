@@ -37,16 +37,28 @@ if (process.env.NODE_ENV === "development") {
   writeMapLibreWorkerModules(mapLibreRoot);
 }
 
-const ledgerAliasRedirects = [...flattenVenueAliasChains(
+const venueAliases = [...flattenVenueAliasChains(
   VENUE_ALIAS_FILES.flatMap((file) => Object.entries(
     JSON.parse(readFileSync(path.join(projectRoot, file), "utf8")).aliases,
   )),
-)].map(([from, to]) => ({
-  // Exact parameter patterns avoid adding redundant typedRoutes literals.
-  source: `/ledger/:legacyId(${encodeURIComponent(from).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`,
+)];
+// Exact parameter patterns avoid adding redundant typedRoutes literals.
+const legacyIdPattern = (id) => `:legacyId(${encodeURIComponent(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`;
+const ledgerAliasRedirects = venueAliases.map(([from, to]) => ({
+  source: `/ledger/${legacyIdPattern(from)}`,
   destination: `/pubs/${encodeURIComponent(to)}#ledger`,
   permanent: true,
 }));
+// A curated id that now names a UK base pub (UK_BASE_SUCCESSORS). The lookups
+// behind these addresses follow an alias to another curated pub alone.
+const baseSuccessorRedirects = venueAliases
+  .filter(([from, to]) => to.startsWith("venue-uk-") && !from.startsWith("venue-uk-"))
+  .flatMap(([from, to]) => [
+    { source: `/pubs/${legacyIdPattern(from)}`, destination: `/pubs/${to}`, permanent: true },
+    { source: `/bar-tab/${legacyIdPattern(from)}`, destination: `/pubs/${to}#tab`, permanent: true },
+    { source: `/:door(venue|pub)/${legacyIdPattern(from)}`, destination: `/map?sel=${to}`, permanent: true },
+    { source: "/map", has: [{ type: "query", key: "sel", value: from }], destination: `/map?sel=${to}`, permanent: true },
+  ]);
 const palMascotAssetPattern =
   "(?:" + Object.values(PAL_MASCOT_SLUGS).join("|") + ")-" +
   "(?:" + PAL_MASCOT_TALK + "-)?" +
@@ -386,6 +398,7 @@ const nextConfig = {
       // Cold ISR redirects can emit Location twice. Resolve bundled aliases
       // before rendering so service-worker navigation receives one destination.
       ...ledgerAliasRedirects,
+      ...baseSuccessorRedirects,
       { source: "/index", destination: "/", permanent: true },
       { source: "/contact", destination: "/help", permanent: true },
       { source: "/faq", destination: "/help", permanent: true },
