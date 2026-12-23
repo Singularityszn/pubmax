@@ -88,8 +88,8 @@ export default function FairPintFrame({
         </output>
       </div>
       {onTips ? (
-        <div className="fairPintAnswer">
-          <p className="fairPintCount">Pick a budget, then tap a price to see the pub.</p>
+        <div className="fairPintGuide">
+          <p>Pick a budget, then tap a price to see the pub.</p>
           <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={onTips}>How it works</button>
         </div>
       ) : null}

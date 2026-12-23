@@ -54,6 +54,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.fairPintGuide,
 .fairPintAnswer {
   display: flex;
   flex-wrap: wrap;
@@ -62,12 +63,14 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   gap: 0 8px;
   min-height: var(--control-height);
 }
+.fairPintGuide p,
 .fairPintCount,
 .fairPintReason {
   margin: 0;
   font-size: var(--text-xs);
   line-height: 1.4;
 }
+.fairPintGuide p,
 .fairPintCount {
   flex: 1 1 9rem;
   min-width: 0;
@@ -138,6 +141,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
   .fairPintAsk .fairPintFigure {
     color: var(--state-active-ink);
   }
+  .fairPintGuide p,
   .fairPintAsk .fairPintCount,
   .fairPintAsk .fairPintReason {
     font-size: var(--text-sm);
