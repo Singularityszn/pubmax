@@ -53,7 +53,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path, { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -427,92 +427,69 @@ export function freshPriceFor(observations, row) {
   return Math.min(...observed);
 }
 
-function splitCsvLine(line) {
-  const cells = [];
-  let cell = "";
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const char = line[i];
-    if (quoted) {
-      if (char === '"') {
-        if (line[i + 1] === '"') {
-          cell += '"';
-          i += 1;
-        } else quoted = false;
-      } else cell += char;
-    } else if (char === '"') quoted = true;
-    else if (char === ",") {
-      cells.push(cell);
-      cell = "";
-    } else cell += char;
-  }
-  cells.push(cell);
-  return cells;
-}
-
-/** Split a CSV body into records, keeping embedded newlines inside quotes. */
-function splitCsvRecords(text) {
-  const records = [];
-  let record = "";
-  let quoted = false;
-  for (const char of text) {
-    if (char === '"') quoted = !quoted;
-    if (char === "\n" && !quoted) {
-      records.push(record);
-      record = "";
-      continue;
-    }
-    record += char;
-  }
-  if (record !== "") records.push(record);
-  return records;
+/** The newest instant a `scraped_at_values` cell names, or -Infinity. */
+function latestRead(value) {
+  return Math.max(...String(value ?? "").split("|").map((part) => Date.parse(part)).filter(Number.isFinite));
 }
 
 /**
  * The re-reads after this run. Each names the listing, drink and extract price
- * it belongs to, and holds a `price` only when the source has moved from it. A
- * CSV row with no re-read yet still holds its extract price.
+ * it belongs to, and holds a `price` only when the source has moved from it.
+ * `extractRows` are the rows as the extracts state them, so a new extract row is
+ * never taken for one that was read before. A newer extract row or read stands.
  */
-export function mergeRereads(previous, csvRows, observations, readAt) {
-  const keyOf = (pubUrl, pint, price) => JSON.stringify([pubUrl, pint, Number(price)]);
-  const held = new Set(previous.map((read) => keyOf(read.pubUrl, read.pint, read.price ?? read.extractPrice)));
-  const unread = new Map();
-  for (const row of csvRows) {
-    const key = keyOf(row.pub_url, row.pint_name, row.price_gbp);
-    if (!held.has(key)) unread.set(key, { pubUrl: row.pub_url, pint: row.pint_name, extractPrice: Number(row.price_gbp) });
+export function mergeRereads(previous, extractRows, observations, readAt) {
+  const keyOf = (row) => JSON.stringify([row.pubUrl, row.pint, row.extractPrice]);
+  const reads = new Map(previous.map((read) => [keyOf(read), read]));
+  for (const row of extractRows) {
+    const key = keyOf(row);
+    const read = reads.get(key);
+    const current = read && latestRead(read.readAt) >= latestRead(row.readAt) ? read : row;
+    if (latestRead(current.readAt) > latestRead(readAt)) continue;
+    const { pubUrl, pint, extractPrice } = row;
+    const fresh = freshPriceFor(observations, {
+      pub_url: pubUrl,
+      pint_name: pint,
+      price_gbp: current.price ?? extractPrice,
+    });
+    if (fresh === null) continue;
+    const price = Math.round(fresh * 100) / 100;
+    reads.set(key, { pubUrl, pint, extractPrice, readAt, ...(price === extractPrice ? {} : { price }) });
   }
-  return [...previous, ...unread.values()]
-    .flatMap((read) => {
-      const { price: moved, ...entry } = read;
-      const fresh = freshPriceFor(observations, {
-        pub_url: read.pubUrl,
-        pint_name: read.pint,
-        price_gbp: moved ?? read.extractPrice,
-      });
-      if (fresh === null) return read.readAt ? [read] : [];
-      const price = Math.round(fresh * 100) / 100;
-      return [{ ...entry, readAt, ...(price === read.extractPrice ? {} : { price }) }];
-    })
-    .sort((a, b) => compare(a.pubUrl, b.pubUrl) || compare(a.pint, b.pint) || a.extractPrice - b.extractPrice);
+  return [...reads.values()].sort(
+    (a, b) => compare(a.pubUrl, b.pubUrl) || compare(a.pint, b.pint) || a.extractPrice - b.extractPrice,
+  );
 }
 
 const compare = (a, b) => (a < b ? -1 : Number(a > b));
 
-/** Write the re-reads and build the CSV from them, or change nothing. */
-async function buildCsvFrom(rereads) {
-  const written = [PRICE_REREADS, DATASET_CSV, BUILD_REPORT, SUMMARY];
-  const before = await Promise.all(written.map((file) => readFile(file)));
-  await writeFile(PRICE_REREADS, rereads.map((read) => `${JSON.stringify(read)}\n`).join(""), "utf8");
-  const build = spawnSync("python3", ["scripts/build_app_dataset.py"], { cwd: ROOT, stdio: "inherit" });
-  if (build.status === 0) return;
-  await Promise.all(written.map((file, index) => writeFile(file, before[index])));
-  throw new Error("scripts/build_app_dataset.py did not build the CSV from this read, so nothing was changed");
+/** Run the one script that owns the extracts and the CSV. */
+function runBuilder(args, stdio) {
+  const build = spawnSync("python3", ["scripts/build_app_dataset.py", ...args], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio,
+  });
+  if (build.status !== 0) throw new Error("scripts/build_app_dataset.py failed, so nothing was changed");
+  return build.stdout;
 }
 
-/** The CSV's rows, with each cell under its column name. */
-function csvRowsOf(text) {
-  const [header, ...records] = splitCsvRecords(text.replaceAll("\r\n", "\n")).filter(Boolean).map(splitCsvLine);
-  return records.map((cells) => Object.fromEntries(header.map((column, index) => [column, cells[index] ?? ""])));
+/** Write the re-reads, build the CSV from them and publish `rows`, or change nothing. */
+async function publish(rereads, rows) {
+  const written = [PRICE_REREADS, DATASET_CSV, BUILD_REPORT, SUMMARY];
+  const before = await Promise.all(written.map((file) => readFile(file)));
+  const nextJson = `${DATASET_JSON}.${process.pid}.tmp`;
+  try {
+    await writeFile(nextJson, JSON.stringify(rows), "utf8");
+    await writeFile(PRICE_REREADS, rereads.map((read) => `${JSON.stringify(read)}\n`).join(""), "utf8");
+    runBuilder([], "inherit");
+    await rename(nextJson, DATASET_JSON);
+  } catch (error) {
+    await Promise.all(written.map((file, index) => writeFile(file, before[index])));
+    await rm(nextJson, { force: true });
+    throw error;
+  }
 }
 
 function argValue(name) {
@@ -600,22 +577,19 @@ async function main() {
     return;
   }
 
-  // Each CSV row is read by its OWN listing and pint, never by the bundle's app
-  // price id: the two files number their rows independently. The bundle is
-  // written last, so a failed build leaves both files as they were.
-  const csvRows = csvRowsOf(await readFile(DATASET_CSV, "utf8")).filter((row) => row.price_gbp !== "");
-  const previous = (await readFile(PRICE_REREADS, "utf8")).split("\n").filter(Boolean).map((line) => JSON.parse(line));
-  const rereads = mergeRereads(previous, csvRows, observations, collectedAt);
-  await buildCsvFrom(rereads);
-
   for (const row of rows) {
     const fresh = observed.get(String(row.app_price_id));
-    if (fresh === undefined) continue;
+    if (fresh === undefined || latestRead(row.scraped_at_values) > latestRead(collectedAt)) continue;
     row.price_gbp = Math.round(fresh * 100) / 100;
     row.price_text = priceText(row.price_gbp);
     row.scraped_at_values = collectedAt;
   }
-  await writeFile(DATASET_JSON, JSON.stringify([...rows, ...added]), "utf8");
+  // The bundle and the CSV number their rows independently, so the CSV's re-reads
+  // come from the extract rows, never from the bundle's ids.
+  const previous = (await readFile(PRICE_REREADS, "utf8")).split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const extractRows = JSON.parse(runBuilder(["--print-extract-reads"], ["ignore", "pipe", "inherit"]));
+  const rereads = mergeRereads(previous, extractRows, observations, collectedAt);
+  await publish(rereads, [...rows, ...added]);
 
   console.log(`Dated ${observed.size} re-observed row(s) in ${DATASET_JSON}, ${changed} with a moved price`);
   const csvRead = rereads.filter((read) => read.readAt === collectedAt).length;

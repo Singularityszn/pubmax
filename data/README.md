@@ -46,6 +46,8 @@ you edit an extract:
 - **A price, drink or listing changes, or a row goes.** The build stops and names
   the line that no longer matches. Delete that line and build again. A changed row
   then takes the extract's own price and date until the next refresh.
+- **A row is read again at the same price.** The newer day wins. An older re-read
+  never replaces it, so no line needs a change.
 - **A row is added.** The re-reads need no change. The new row keeps the extract's
   own date until the next refresh.
 - **Either way, later `app_price_id` values can shift.** The re-reads do not use

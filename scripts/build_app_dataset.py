@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 from urllib.parse import quote
@@ -515,11 +516,24 @@ def drop_priced_index_exclusions(
     ]
 
 
+def latest_read(value: object) -> datetime | None:
+    """The newest instant in a row's `scraped_at_values`, or None."""
+    instants = []
+    for part in clean(value).split("|"):
+        try:
+            instant = datetime.fromisoformat(part.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        instants.append(instant if instant.tzinfo else instant.replace(tzinfo=timezone.utc))
+    return max(instants, default=None)
+
+
 def apply_price_rereads(app: list[dict[str, object]]) -> None:
     """Apply what scripts/refresh_pint_price_observations.mjs read after the
     extracts. A read belongs to the listing, drink and extract price it names,
     never to a row number, so its day and its moved price cannot reach a row
-    nobody read."""
+    nobody read. An extract row that is newer than the read keeps its own figure
+    and day."""
     rows_by_read: dict[tuple[object, ...], list[dict[str, object]]] = defaultdict(list)
     for row in app:
         rows_by_read[(row["pub_url"], row["pint_name"], row["price_gbp"])].append(row)
@@ -532,7 +546,13 @@ def apply_price_rereads(app: list[dict[str, object]]) -> None:
                 f"at £{read['extractPrice']:.2f} for {read['pubUrl']}, which was read "
                 f"on {read['readAt']}. Delete that line, then build again."
             )
+        read_at = latest_read(read["readAt"])
+        if read_at is None:
+            raise RuntimeError(f"{PRICE_REREADS_FILE}: {read['readAt']} is not a date")
         for row in rows:
+            extracted_at = latest_read(row["scraped_at_values"])
+            if extracted_at and extracted_at > read_at:
+                continue
             row["scraped_at_values"] = read["readAt"]
             if "price" in read:
                 row["price_gbp"] = float(read["price"])
@@ -622,7 +642,8 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
         writer.writerows(rows)
 
 
-def main() -> None:
+def extract_rows() -> list[dict[str, object]]:
+    """The app rows as the three extracts state them, before any later read."""
     all_rows = [
         *prep(
             read_csv(
@@ -649,6 +670,28 @@ def main() -> None:
     app = sorted(assemble_records(all_rows), key=record_sort_key)
     for index, row in enumerate(app, start=1):
         row["app_price_id"] = f"app_price_{index:06d}"
+    return app
+
+
+def main() -> None:
+    app = extract_rows()
+    if "--print-extract-reads" in sys.argv[1:]:
+        # What the refresh script reads each listing against.
+        json.dump(
+            [
+                {
+                    "pubUrl": row["pub_url"],
+                    "pint": row["pint_name"],
+                    "extractPrice": row["price_gbp"],
+                    "readAt": row["scraped_at_values"],
+                }
+                for row in app
+                if isinstance(row["price_gbp"], float)
+            ],
+            sys.stdout,
+            ensure_ascii=False,
+        )
+        return
 
     apply_price_rereads(app)
 
