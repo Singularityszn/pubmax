@@ -70,10 +70,34 @@ Two pubs can share a name on neighbouring streets.
 each such pair, with the two websites that state two addresses and the day they
 were read. No name match joins a pair on that list:
 [`areReviewedSeparatePubs`](../../../lib/reviewedSeparatePubs.mjs) is the one owner
-of the rule, and each new matcher must ask it. After you add one, run
-`npm run fetch:uk-pubs -- --apply-reviewed` to drop its `curatedRef` from the
-committed seed without a refetch. Then rebuild the base, the price bundle and the
-base again, because each reads the other.
+of the rule, and each new matcher must ask it.
+
+After you add a pair, run these steps in order. Each one reads what an earlier
+one wrote, and none of them uses the network. No stored file needs a hand edit:
+the bundle builder, the index and the pub page read a stored row's curated venue
+through the same rule.
+
+1. `npm run fetch:uk-pubs -- --apply-reviewed` drops the pair's `curatedRef`
+   from the committed seed.
+2. `python3 scripts/build_app_dataset.py` records the new seed in
+   `data/postcode_coordinate_build_report.json`. The price CSV does not change.
+3. `npm run harvest:pub-website-amenities -- --restamp --venue=<notVenueId>`
+   takes the wrong pub's amenities off the curated pub.
+4. `npm run build:osm-fhrs-links` and `npm run build:osm-wikidata-links` drop
+   the curated pub's hygiene and Wikidata links. The hygiene and Wikidata packs
+   are keyed by their own ids, so they do not change.
+5. `npm run build:slim`
+6. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
+   `npm run build:uk-base` again, because each reads the other.
+7. `npm run build:slim`, `npm run build:uk-price-bundle` and
+   `npm run build:uk-base` once more, because the curated index and the bundle
+   read each other too. Without this step some estimates stay wrong.
+8. `npm run build:heritage-listings -- --offline` reads the owners that the base
+   shards publish, so it comes after them.
+9. `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
+   `npm run build:last-orders`
+10. `npm run harvest:uk-record-publications` records the new bundle hash.
+11. `node scripts/validate-data.mjs`
 
 The builders merge a named pub's way or relation into the nearest node with
 the same normalised name. The node must be within 50 m.

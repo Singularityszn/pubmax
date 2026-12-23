@@ -8,6 +8,7 @@ export default function GuidePubClicks() {
   useEffect(() => {
     function record(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
+      if (event.target.closest(".boroughPage a[data-guide-plan]")) return trackEvent("pub_plan_clicked");
       const link = event.target.closest<HTMLAnchorElement>('a[href^="/map?"], a[href^="/pubs/"]');
       if (!link?.closest(".boroughPage, .guidesNights, [data-pub-guide]")) return;
       const url = new URL(link.href);
