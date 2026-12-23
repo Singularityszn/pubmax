@@ -91,13 +91,15 @@ one wrote, and none of them uses the network.
 6. `npm run build:slim`
 7. `npm run build:uk-base`, `npm run build:uk-price-bundle` and
    `npm run build:uk-base` again, because each reads the other.
-8. `npm run build:heritage-listings -- --offline` reads the owners that the base
+8. `npm run build:slim`, `npm run build:uk-price-bundle` and
+   `npm run build:uk-base` once more, because the curated index and the bundle
+   read each other too. Without this step some estimates stay wrong.
+9. `npm run build:heritage-listings -- --offline` reads the owners that the base
    shards publish, so it comes after them.
-9. `npm run build:slim` again, because it reads the bundle, then
-   `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
-   `npm run build:last-orders`.
-10. `npm run harvest:uk-record-publications` records the new bundle hash.
-11. `node scripts/validate-data.mjs`
+10. `npm run build:map-search`, `npm run build:nonbeer-listed-index` and
+    `npm run build:last-orders`
+11. `npm run harvest:uk-record-publications` records the new bundle hash.
+12. `node scripts/validate-data.mjs`
 
 The builders merge a named pub's way or relation into the nearest node with
 the same normalised name. The node must be within 50 m.
