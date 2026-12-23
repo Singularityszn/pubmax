@@ -86,13 +86,10 @@ export default function FairPintFrame({
         <output className="fairPintFigure" aria-live="off" suppressHydrationWarning={prelude}>
           {formatPence(pence)}
         </output>
-      </div>
-      {onTips ? (
-        <div className="fairPintGuide">
-          <p>Pick a budget, then tap a price to see the pub.</p>
+        {onTips ? (
           <button type="button" className={buttonVariants({ variant: "ghost" })} onClick={onTips}>How it works</button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <div className="fairPintScale">
         <span aria-hidden="true">£{MIN_PENCE / 100}</span>
         <input
