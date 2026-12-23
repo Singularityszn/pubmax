@@ -467,32 +467,38 @@ function splitCsvRecords(text) {
 }
 
 /**
+ * The listing, drink and extract price a re-read belongs to. The builder
+ * computes the same value (`reread_evidence`) and refuses a row that differs.
+ */
+function rereadEvidence(row) {
+  const pence = Math.round(Number(row.price_gbp) * 100);
+  return createHash("sha256").update(`${row.pub_url}|${row.pint_name}|${pence}`).digest("hex").slice(0, 12);
+}
+
+/**
  * The re-read file after this run. A CSV row the source still states takes
- * `readAt`. A price that moved keeps the figure the extracts state as `from`,
- * so the builder can refuse a row that is no longer the one that was read.
+ * `readAt`. A row already in the file keeps its evidence, because the CSV may
+ * hold a moved price and the evidence names the extract's.
  */
 export function mergeRereads(previous, csvRows, observations, readAt) {
-  const readAtById = new Map(
-    previous.reads.flatMap((read) => read.appPriceIds.map((id) => [id, read.readAt])),
+  const held = new Map(
+    previous.reads.flatMap((read) =>
+      Object.entries(read.rows).map(([id, evidence]) => [id, { readAt: read.readAt, evidence }]),
+    ),
   );
   const movedPrices = { ...previous.movedPrices };
   for (const row of csvRows) {
     const fresh = freshPriceFor(observations, row);
     if (fresh === null) continue;
     const id = row.app_price_id;
-    readAtById.set(id, readAt);
-    const held = Number(row.price_gbp);
-    if (Math.abs(fresh - held) < 0.005) continue;
-    const from = movedPrices[id]?.from ?? held;
-    const to = Math.round(fresh * 100) / 100;
-    if (from === to) delete movedPrices[id];
-    else movedPrices[id] = { from, to };
+    held.set(id, { readAt, evidence: held.get(id)?.evidence ?? rereadEvidence(row) });
+    if (Math.abs(fresh - Number(row.price_gbp)) >= 0.005) movedPrices[id] = Math.round(fresh * 100) / 100;
   }
-  const byReadAt = Map.groupBy(readAtById, ([, at]) => at);
+  const byReadAt = Map.groupBy([...held].sort(([a], [b]) => a.localeCompare(b)), ([, entry]) => entry.readAt);
   return {
     reads: [...byReadAt].sort(([a], [b]) => a.localeCompare(b)).map(([at, entries]) => ({
       readAt: at,
-      appPriceIds: entries.map(([id]) => id).sort(),
+      rows: Object.fromEntries(entries.map(([id, entry]) => [id, entry.evidence])),
     })),
     movedPrices,
   };
@@ -607,7 +613,7 @@ async function main() {
   if (build.status !== 0) throw new Error("scripts/build_app_dataset.py did not build the CSV from this read");
 
   console.log(`Dated ${observed.size} re-observed row(s) in ${DATASET_JSON}, ${changed} with a moved price`);
-  const csvRead = rereads.reads.find((read) => read.readAt === collectedAt)?.appPriceIds.length ?? 0;
+  const csvRead = Object.keys(rereads.reads.find((read) => read.readAt === collectedAt)?.rows ?? {}).length;
   console.log(`Dated ${csvRead} re-observed record(s) in ${PRICE_REREADS} and rebuilt ${DATASET_CSV}`);
   console.log(
     "Now stamp the collection date (the registry is the single source of truth):\n" +

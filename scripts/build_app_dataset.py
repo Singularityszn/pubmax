@@ -515,23 +515,31 @@ def drop_priced_index_exclusions(
     ]
 
 
+def reread_evidence(row: dict[str, object]) -> str:
+    """The listing, drink and extract price a re-read belongs to. The refresh
+    script writes the same value (`rereadEvidence`)."""
+    pence = round(float(row["price_gbp"]) * 100)
+    text = f"{row['pub_url']}|{row['pint_name']}|{pence}"
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
 def apply_price_rereads(app: list[dict[str, object]]) -> None:
     """Apply what scripts/refresh_pint_price_observations.mjs read after the
     extracts: the day each row was last read, and each price that has moved."""
     rereads = json.loads(PRICE_REREADS_FILE.read_text(encoding="utf-8"))
     rows_by_id = {str(row["app_price_id"]): row for row in app}
     for read in rereads["reads"]:
-        for app_price_id in read["appPriceIds"]:
-            rows_by_id[app_price_id]["scraped_at_values"] = read["readAt"]
-    for app_price_id, moved in rereads["movedPrices"].items():
-        row = rows_by_id[app_price_id]
-        if row["price_gbp"] != moved["from"]:
-            raise RuntimeError(
-                f"{app_price_id} was re-read from {moved['from']}, "
-                f"but the extracts state {row['price_gbp']}"
-            )
-        row["price_gbp"] = float(moved["to"])
-        row["price_text"] = f"£{moved['to']:.2f}"
+        for app_price_id, evidence in read["rows"].items():
+            row = rows_by_id.get(app_price_id)
+            if row is None or reread_evidence(row) != evidence:
+                raise RuntimeError(
+                    f"{PRICE_REREADS_FILE}: {app_price_id} is no longer the "
+                    f"listing, drink and price that was read on {read['readAt']}"
+                )
+            row["scraped_at_values"] = read["readAt"]
+    for app_price_id, price in rereads["movedPrices"].items():
+        rows_by_id[app_price_id]["price_gbp"] = float(price)
+        rows_by_id[app_price_id]["price_text"] = f"£{price:.2f}"
 
 
 def apply_postcode_coordinate_decisions(
