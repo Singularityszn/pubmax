@@ -190,6 +190,33 @@ export type RunAskInput = {
   near?: LatLngPoint | null;
 };
 
+/** A fenced turn's answer: the get-home register beside sourced transport facts only. */
+async function fencedAnswer(query: string, ctx: AskToolContext, sobrietyOnly: boolean): Promise<AskResponseBody> {
+  const transportCalls = routeAskDeterministically(query).filter(
+    (call) => call.name === "journey" || call.name === "city_status",
+  );
+  const merged = mergeToolResults(await Promise.all(transportCalls.map((call) =>
+    runAskTool(call.name, { ...call.args, query }, ctx),
+  )));
+  return {
+    answer: pubPalGetHomeRegisterAnswer(merged.hints.join(" "), sobrietyOnly),
+    cards: merged.cards,
+    proposals: merged.proposals,
+    sources: merged.sources,
+    status: merged.degraded ? "degraded" : "ready",
+    toolsUsed: merged.toolsUsed,
+  };
+}
+
+/** The listed pubs the router may name. A failed read names none. */
+async function routerVenues(cityId: AskToolContext["cityId"]): Promise<Array<{ id: string; name: string; area: string }>> {
+  try {
+    return (await loadConciergeVenues(cityId)).map(({ id, name, area }) => ({ id, name, area }));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Run one Ask turn. Always returns a grounded body; never throws for soft
  * tool failures (those become degraded status + honest copy).
@@ -214,30 +241,16 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   const recordedDrinks = recordedDrinkComparison(query);
   const hoursQuestion = isVenueHoursQuestion(query);
   const deterministicOnly = Boolean(recordedDrinks || unsupported || hoursQuestion);
+  // The records answer these alone, so the reader's position never reaches a model.
+  const withoutModel = input.skipModel || readerAsk;
 
   // The Pub Pal sobriety and get-home fence applies to every Ask answer path.
   // A fenced turn keeps only sourced transport facts and skips answer routing.
   // Deterministic answers use the regex table to avoid model providers.
-  const fence = input.skipModel || deterministicOnly || readerAsk
+  const fence = withoutModel || deterministicOnly
     ? regexFenceIntent(query, turns)
     : await resolvePubPalFenceIntent(query, turns);
-  if (fence.fenced) {
-    const transportCalls = routeAskDeterministically(query).filter(
-      (call) => call.name === "journey" || call.name === "city_status",
-    );
-    const transportResults = await Promise.all(transportCalls.map((call) =>
-      runAskTool(call.name, { ...call.args, query }, ctx),
-    ));
-    const merged = mergeToolResults(transportResults);
-    return {
-      answer: pubPalGetHomeRegisterAnswer(merged.hints.join(" "), fence.sobrietyOnly),
-      cards: merged.cards,
-      proposals: merged.proposals,
-      sources: merged.sources,
-      status: merged.degraded ? "degraded" : "ready",
-      toolsUsed: merged.toolsUsed,
-    };
-  }
+  if (fence.fenced) return fencedAnswer(query, ctx, fence.sobrietyOnly);
 
   if (readerAsk && !input.near) {
     return { answer: READER_PLACE_UNKNOWN, cards: [], proposals: [], sources: [], status: "ready", toolsUsed: [] };
@@ -249,9 +262,9 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
     : [];
 
   const wantsModel =
-    !lateFood && !deterministicOnly && !readerAsk && !input.skipModel && askModelConfigured();
+    !lateFood && !deterministicOnly && !withoutModel && askModelConfigured();
   const allowModel = wantsModel && (!input.admitModel || await input.admitModel());
-  const skipRoutingModel = input.skipModel || readerAsk || (wantsModel && !allowModel);
+  const skipRoutingModel = withoutModel || (wantsModel && !allowModel);
 
   if (allowModel) {
     const modelOutcome = await runAskModelLoop({
@@ -271,16 +284,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   if (toolResults.length === 0 && !unsupported) {
     // Incorporate last user refinement phrases into the routed query when the
     // current ask is short ("cheaper", "closer to the Tube").
-    let venues: Array<{ id: string; name: string; area: string }> = [];
-    try {
-      venues = (await loadConciergeVenues(cityId)).map((venue) => ({
-        id: venue.id,
-        name: venue.name,
-        area: venue.area,
-      }));
-    } catch {
-      venues = [];
-    }
+    const venues = await routerVenues(cityId);
     const routed = skipRoutingModel
       ? { calls: routeAskDeterministically(routedQuery) }
       : await routeAsk(routedQuery, { venues });
