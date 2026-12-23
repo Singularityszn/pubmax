@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listBoroughs, pubsInBorough } from "@/lib/boroughs";
 import { rankCompassTargets } from "@/lib/pintCompass";
 import { factBlockSentences, faqItems, pintFactStats } from "@/lib/pintFacts";
-import { arrivalAreas } from "@/lib/pintIndexArrival";
+import { arrivalAreas, arrivalPubs } from "@/lib/pintIndexArrival";
 import { selectMapFallbackPubs } from "@/lib/mapFallbackVenues";
 import { pintRoulettePool } from "@/lib/pintRoulette";
 import { slimRowPintPrice, stopsInView } from "@/components/wild/palHopPlan";
@@ -66,7 +66,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(pubsInBorough(pubs, "havering").map((pub) => pub.id)).toEqual(["pint", "rejected"]);
     expect(listBoroughs(pubs)).toMatchObject([{ pubCount: 2, cheapestGbp: 5 }]);
     const arrivals = [...pubs, ...Array.from({ length: 7 }, (_, i) => full(slim(`other-${i}`, { cheapestPrice: 6 })))];
-    expect(arrivalAreas(arrivals, arrivals.map((pub) => ({ venueId: pub.id, priceGbp: pub.cheapestPrice! })))[0])
+    expect(arrivalAreas(arrivalPubs(arrivals, arrivals.map((pub) => ({ venueId: pub.id, priceGbp: pub.cheapestPrice! }))))[0])
       .toMatchObject({ cheapestGbp: 5, cheapestVenueId: "pint", pricedCount: 8 });
     expect(selectMapFallbackPubs(pubs, 2).map((pub) => pub.id)).toEqual(["pint", "rejected"]);
     expect(pintRoulettePool(origin.lat, origin.lng, rows, { priceCapGbp: 5 }).map((row) => row.point.id)).toEqual(["pint"]);
