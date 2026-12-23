@@ -14,16 +14,19 @@ export default function PlanCoverRetry({ unsaved, onOpenPlan }: { unsaved: Unsav
   const left = useRef(false);
 
   function openPlan() {
-    if (left.current) return;
     left.current = true;
     onOpenPlan();
   }
 
   async function sendCover() {
+    if (sending) return;
     setSending(true);
     setMessage("");
     const still = await savePendingPlanCover(unsaved.planId, unsaved.cover);
-    if (!still) return openPlan();
+    if (!still) {
+      if (!left.current) openPlan();
+      return;
+    }
     setMessage(still.message);
     setSending(false);
   }
@@ -34,7 +37,8 @@ export default function PlanCoverRetry({ unsaved, onOpenPlan }: { unsaved: Unsav
       {message ? <p role="alert">{message}</p> : null}
       <p>To pick another cover or change the night, open the plan and tap Edit plan.</p>
       <div className="planComposerRecovery__actions">
-        <Button type="button" disabled={sending} onClick={() => void sendCover()}>{sending ? "Saving the cover…" : "Try the cover again"}</Button>
+        {/* A disabled button drops focus, so it holds still another way. */}
+        <Button type="button" aria-disabled={sending || undefined} onClick={() => void sendCover()}>{sending ? "Saving the cover…" : "Try the cover again"}</Button>
         <Button type="button" variant="secondary" onClick={openPlan}>Open the plan</Button>
       </div>
     </section>
