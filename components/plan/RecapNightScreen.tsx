@@ -54,7 +54,7 @@ export default function RecapNightScreen({ title, night, blank, kept, onRetry }:
       title={<>One for the books<span className="recapNight__dot">.</span></>}
       actions={
         <>
-          <RecapKeep blank={blank} kept={kept} onRetry={onRetry} />
+          <RecapKeep blank={blank} kept={kept} places={been.map((stop) => ({ id: stop.venueId, name: stop.venueName }))} onRetry={onRetry} />
           <Link className="nightAction" href="/map" prefetch={false}><MapIcon size={18} aria-hidden="true" />Back to the map</Link>
         </>
       }

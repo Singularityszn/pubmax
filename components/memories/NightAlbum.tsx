@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
-import { albumPeople, albumPlaces, type AlbumPhoto, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
+import { albumPeople, albumPlaces, type AlbumPhoto, type AlbumPlace, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 
 import { type AlbumUpload, OwnPhotos, PeoplePhotos, PhotoViewer } from "./AlbumViews";
@@ -23,12 +23,14 @@ const LOAD_FAILED = "These photos could not be loaded.";
 export type NightAlbumProps = {
   storyId: string;
   title: string;
+  /** The pubs the crew went to, when the opener knows them. Without it, a share offers every pub on the plan. */
+  places?: AlbumPlace[];
   /** Opens on the share form when the viewer has a photo of their own. */
   startSharing?: boolean;
   onClose: () => void;
 };
 
-export default function NightAlbum({ storyId, title, startSharing = false, onClose }: NightAlbumProps) {
+export default function NightAlbum({ storyId, title, places, startSharing = false, onClose }: NightAlbumProps) {
   const [workspace, setWorkspace] = useState<StoryWorkspace | null>(null);
   const [view, setView] = useState<View>({ name: "gather" });
   const [gathered, setGathered] = useState(false);
@@ -189,7 +191,7 @@ export default function NightAlbum({ storyId, title, startSharing = false, onClo
         </div>
       ) : view.name === "share" && draft ? (
         <ShareNight
-          photos={mine} places={albumPlaces(workspace.moments)} mates={people.filter((person) => !person.mine).map((person) => person.name)}
+          photos={mine} places={albumPlaces(workspace.moments, places)} mates={people.filter((person) => !person.mine).map((person) => person.name)}
           draft={draft} onDraft={setDraft} onBusy={setSharing} onDone={() => { setDraft(null); setView({ name: "gather" }); }}
         />
       ) : photo ? (

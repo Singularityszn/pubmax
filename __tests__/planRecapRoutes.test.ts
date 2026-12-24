@@ -25,7 +25,8 @@ import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/reca
 import { __resetNightMemoryStore, createNightStory, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
-import { __resetPendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
+import { __resetPendingPlanRecapStore, pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
+import { wordsKey, wordsOf } from "@/lib/recapNightWords";
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -188,13 +189,44 @@ describe("completed Plan recap promotion", () => {
     const album = await createNightStory("user-1", { memoryId: memory.id, title: "Night 1" });
     const latest = await (await call(newer!.night, "user-1", newer!.recap)).json();
 
-    expect((await (await call(older!.night, "user-1")).json()).kept).toEqual({ memoryId: memory.id, storyId: album!.id });
-    expect((await (await call(newer!.night, "user-1")).json()).kept).toEqual({ memoryId: latest.memory.id, storyId: null });
-    expect((await (await call(older!.night, "user-2")).json()).kept).toEqual({ memoryId: null, storyId: null });
+    expect((await (await call(older!.night, "user-1")).json()).kept).toEqual({ memoryId: memory.id, storyId: album!.id, words: { title: "Night 1", captions: ["", "", ""] }, draft: null });
+    expect((await (await call(newer!.night, "user-1")).json()).kept).toMatchObject({ memoryId: latest.memory.id, storyId: null });
+    expect((await (await call(older!.night, "user-2")).json()).kept).toEqual({ memoryId: null, storyId: null, words: null, draft: null });
 
     const again = await call(older!.night, "user-1", { ...older!.recap, title: "Blank from another phone" });
     expect(await again.json()).toMatchObject({ existing: true, memory: { id: memory.id } });
     expect((await listNightMemories("user-1")).map((item) => item.title).sort()).toEqual(["Night 1", "Night 2"]);
+  });
+
+  it("lets the first of two tabs keep the night, and replaces its words only when the tab saw them", async () => {
+    const { plan, memberToken, completion } = await completedPlan();
+    const id = plan.plan.id;
+    const typed = pendingPlanRecapFromCompletion(completion, "Saturday");
+    typed.stops[0]!.caption = "table at the back";
+    const other = pendingPlanRecapFromCompletion(completion, "Saturday");
+    other.stops[1]!.caption = "lost the scarf here";
+    const post = async (recap: object, how: object) => {
+      const response = await SAVE_RECAP(new Request(`http://localhost/api/plans/${id}/recap`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-test-user": "user-1" },
+        body: JSON.stringify({ memberToken, recap, ...how }),
+      }), ctx(id));
+      return { status: response.status, body: await response.json() };
+    };
+    await pendingPlanRecapStore().upsert("user-1", other);
+
+    const [first, second] = await Promise.all([post(typed, { onlyIfAbsent: true }), post(other, { onlyIfAbsent: true })]);
+    expect([first.status, second.status]).toEqual([201, 200]);
+    expect(second.body.kept).toMatchObject({
+      memoryId: first.body.memory.id,
+      words: wordsOf(typed),
+      draft: wordsOf(other),
+    });
+
+    expect(await post(other, { replaces: wordsKey(wordsOf(other)) })).toMatchObject({ status: 409, body: { code: "MEMORY_CHANGED" } });
+    const replaced = await post(other, { replaces: wordsKey(wordsOf(typed)) });
+    expect(replaced.body.kept).toMatchObject({ memoryId: first.body.memory.id, words: wordsOf(other), draft: null });
+    expect(await listNightMemories("user-1")).toHaveLength(1);
   });
 
   it.each(["route snapshot", "completion time"])("rejects a client-tampered %s", async (field) => {

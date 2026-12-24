@@ -2,20 +2,17 @@ import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import type { KeptNight } from "@/lib/planKeptNight.server";
-import {
-  readPendingPlanRecap,
-  recapWords,
-  resolvePendingPlanRecap,
-  type PendingPlanRecap,
-} from "@/lib/planRecap";
+import { readPendingPlanRecap, resolvePendingPlanRecap, type PendingPlanRecap } from "@/lib/planRecap";
 import {
   fetchPlanSeat,
   parsePlanCapabilitySnapshot,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
+import { withWords, wordsKey, wordsOf, type NightWords } from "@/lib/recapNightWords";
 
 const CHECK_FAILED = "We could not check your Memories, so nothing was saved.";
+const ALBUM_FAILED = "The photos could not be opened. Try again.";
 
 async function memberToken(planId: string): Promise<string> {
   const read = () => parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
@@ -25,64 +22,65 @@ async function memberToken(planId: string): Promise<string> {
   return token;
 }
 
-/**
- * The words this account already typed for the night, from its own account copy.
- * The device copy can hold another account's words, so it is never sent.
- */
-async function typedRecap(blank: PendingPlanRecap, signal: AbortSignal): Promise<PendingPlanRecap | undefined> {
-  const { response, body } = await authedActionJson<{ drafts?: PendingPlanRecap[] }>(
-    "/api/me/pending-plan-recaps", { cache: "no-store", signal }, { requiresIdentity: true },
-  );
-  if (!response.ok || !body.drafts) throw new Error(CHECK_FAILED);
-  return body.drafts.find((draft) => draft.planId === blank.planId && draft.completionId === blank.completionId);
+/** The words this device holds for the night. Nothing says who typed them. */
+export function deviceWords(blank: PendingPlanRecap): NightWords | null {
+  const local = readPendingPlanRecap(blank.planId);
+  return local?.completionId === blank.completionId ? wordsOf(local) : null;
 }
 
-/** Clears the device copy only when it holds nothing that the Memory does not. */
-function clearSameWords(recap: PendingPlanRecap): void {
-  const local = readPendingPlanRecap(recap.planId);
-  if (local?.completionId === recap.completionId && recapWords(local) === recapWords(recap)) {
-    resolvePendingPlanRecap(local, "saved");
-  }
+/** What this account holds of the night now. Another tab can have changed it since the page opened. */
+export async function readKept(planId: string, signal: AbortSignal): Promise<KeptNight> {
+  const read = await fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal });
+  const kept = read.ok ? (await read.json() as { kept?: KeptNight | null }).kept : null;
+  if (!kept) throw new Error(CHECK_FAILED);
+  return kept;
 }
 
-/**
- * Saves the night as one private Memory and answers its id. Nothing is posted.
- * A Memory that is already there stays as it is. Throws the sentence to show.
- */
-export async function keepNight(blank: PendingPlanRecap, signal: AbortSignal): Promise<string> {
-  const token = await memberToken(blank.planId);
-  const recap = await typedRecap(blank, signal) ?? blank;
-  const { response, body } = await authedActionJson<{ memory?: { id: string }; existing?: boolean }>(
+async function save(blank: PendingPlanRecap, words: NightWords, how: object, signal: AbortSignal) {
+  const { response, body } = await authedActionJson<{ kept?: KeptNight | null; existing?: boolean }>(
     `/api/plans/${blank.planId}/recap`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ memberToken: token, recap, onlyIfAbsent: true }),
+      body: JSON.stringify({ memberToken: await memberToken(blank.planId), recap: withWords(blank, words), ...how }),
       signal,
     },
     { requiresIdentity: true },
   );
-  if (!response.ok || !body.memory) throw new Error(errorMessageFrom(body, "Could not save this private Memory."));
-  // Words that did not go into the Memory stay where they are.
-  if (!body.existing) {
-    clearSameWords(recap);
-    trackEvent("night_memory_created", { source: "completed_plan" });
+  if (!response.ok) throw new Error(errorMessageFrom(body, "Could not save this private Memory."));
+  if (!body.kept) throw new Error("The night was saved, but we could not read it back. Try again.");
+  // The device copy goes only when the Memory holds the same words.
+  const local = readPendingPlanRecap(blank.planId);
+  if (local?.completionId === blank.completionId && wordsKey(wordsOf(local)) === wordsKey(body.kept.words)) {
+    resolvePendingPlanRecap(local, "saved");
   }
-  return body.memory.id;
+  return { kept: body.kept, existing: body.existing === true };
 }
 
-/** The photo album of this night. Makes a private one when there is none. */
-export async function albumOf(planId: string, title: string, signal: AbortSignal): Promise<string> {
-  const read = await fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal });
-  const kept = read.ok ? (await read.json() as { kept?: KeptNight | null }).kept : null;
-  if (kept?.storyId) return kept.storyId;
-  if (!kept?.memoryId) throw new Error("The photos could not be opened. Try again.");
+/**
+ * Saves the night as one private Memory and answers what the account now holds.
+ * Nothing is posted. A Memory that is already there keeps its own words, so read
+ * `words` in the answer. Throws the sentence to show.
+ */
+export async function keepNight(blank: PendingPlanRecap, words: NightWords, signal: AbortSignal): Promise<KeptNight> {
+  const { kept, existing } = await save(blank, words, { onlyIfAbsent: true }, signal);
+  if (!existing) trackEvent("night_memory_created", { source: "completed_plan" });
+  return kept;
+}
+
+/** Puts these words in the Memory in place of `shown`, the words the person just read there. */
+export async function replaceNightWords(blank: PendingPlanRecap, words: NightWords, shown: NightWords | null, signal: AbortSignal): Promise<KeptNight> {
+  return (await save(blank, words, { replaces: wordsKey(shown) }, signal)).kept;
+}
+
+/** Makes the private photo album of a kept night. */
+export async function makeAlbum(memoryId: string, title: string, signal: AbortSignal): Promise<string> {
   const { response, body } = await authedActionJson<{ story?: { id: string } }>("/api/night-stories", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ memoryId: kept.memoryId, title }),
+    body: JSON.stringify({ memoryId, title }),
     signal,
   }, { requiresIdentity: true });
-  if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "The photos could not be opened. Try again."));
+  if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, ALBUM_FAILED));
   return body.story.id;
 }

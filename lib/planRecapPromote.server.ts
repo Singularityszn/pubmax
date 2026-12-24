@@ -20,7 +20,7 @@ type PromotePlanRecapError =
   | "save_failed";
 
 export type PromotePlanRecapResult =
-  | { ok: true; memory: NightMemory; moments: NightMoment[] }
+  | { ok: true; memory: NightMemory; moments: NightMoment[]; existing?: boolean }
   | { ok: false; error: PromotePlanRecapError };
 
 /**
@@ -33,6 +33,7 @@ export async function promotePendingPlanRecapToMemory(
   rawRecap: PendingPlanRecap,
   memberToken: string,
   known?: string[],
+  onlyIfAbsent = false,
 ): Promise<PromotePlanRecapResult> {
   const recap = validatePendingPlanRecap(rawRecap);
   if (!ownerId || !recap || !memberToken) return { ok: false, error: "invalid" };
@@ -73,8 +74,10 @@ export async function promotePendingPlanRecapToMemory(
       position: index,
       caption: recap.stops[index]?.caption ?? "",
     })),
-  });
+  }, onlyIfAbsent);
   if (!saved) return { ok: false, error: "save_failed" };
+  // These words are not in the Memory, so the account keeps its draft.
+  if (saved.existing || !saved.moments.length) return { ok: true, ...saved };
 
   // The saved words are spent. Newer words from another device stay on the account.
   await pendingPlanRecapStore().remove(ownerId, recap.completionId, known ?? [recapWords(recap)]);

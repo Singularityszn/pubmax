@@ -455,3 +455,53 @@
 .recapPage--night .nightAction {
   gap: var(--space-2);
 }
+
+/* Notes that need a choice before or after the save. */
+.recapWords {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: start;
+}
+.recapWords[hidden] {
+  display: none;
+}
+.recapWords h2,
+.recapWords h3,
+.recapWords p {
+  margin: 0;
+}
+.recapWords h2 {
+  font-size: var(--text-lg);
+}
+.recapWords h2:focus {
+  outline: none;
+}
+.recapWords h3 {
+  font-size: var(--text-md);
+}
+.recapWords > p:not(.nightNote) {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+.recapWords__choice {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-panel);
+}
+.recapWords__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.recapWords__list dt {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+.recapWords__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -9,6 +9,7 @@ import { readKeptNight } from "@/lib/planKeptNight.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
+import { wordsKey } from "@/lib/recapNightWords";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { assembleMemberRecap } from "@/lib/planRecapView.server";
 import { cleanKnownRecapWords, recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
@@ -53,7 +54,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (!assembly.completed) return jsonNoStore({ visibility: "member", ...assembly }, { status: 200 });
   // Only the signed-in account's own answer. Null says that nobody could be asked, never "not kept".
   const account = await callerUserId(request);
-  const kept = account ? await readKeptNight(account, assembly.blank.completionId) : null;
+  const kept = account ? await readKeptNight(account, assembly.blank.completionId, assembly.blank.stops.length) : null;
   return jsonNoStore({ visibility: "member", ...assembly, kept }, { status: 200 });
 }
 
@@ -83,14 +84,19 @@ export async function POST(request: Request, context: Context): Promise<Response
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
-  if (raw.onlyIfAbsent === true) {
-    const kept = await readKeptNight(ownerId, recap.completionId);
+  // The recap page saves once, or replaces the words it showed. The night card always saves.
+  const onlyIfAbsent = raw.onlyIfAbsent === true;
+  const readKept = () => readKeptNight(ownerId, recap.completionId, recap.stops.length);
+  if (typeof raw.replaces === "string") {
+    const kept = await readKept();
     if (!kept) return error("We could not check your Memories, so nothing was saved.", "MEMORY_LOOKUP_UNAVAILABLE", 503, true);
-    if (kept.memoryId) return jsonNoStore({ memory: { id: kept.memoryId }, existing: true, private: true }, { status: 200 });
+    if (!kept.memoryId || wordsKey(kept.words) !== raw.replaces) {
+      return error("Your Memory changed since you read it, so nothing was saved. Read it again.", "MEMORY_CHANGED", 409);
+    }
   }
 
   const known = [...(cleanKnownRecapWords(raw.known) ?? []), recapWords(recap)];
-  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known);
+  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known, onlyIfAbsent);
   if (!result.ok) {
     // Park only retryable failures so a conflict/forbidden draft cannot overwrite
     // a good account copy. Device localStorage remains the other hold.
@@ -134,5 +140,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     );
   }
 
-  return jsonNoStore({ memory: result.memory, moments: result.moments, private: true }, { status: 201 });
+  const kept = onlyIfAbsent || typeof raw.replaces === "string" ? { kept: await readKept() } : {};
+  if (result.existing) return jsonNoStore({ memory: result.memory, existing: true, ...kept, private: true }, { status: 200 });
+  return jsonNoStore({ memory: result.memory, moments: result.moments, ...kept, private: true }, { status: 201 });
 }

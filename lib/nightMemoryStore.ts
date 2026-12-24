@@ -21,6 +21,7 @@ import {
   type StoryContributorRole,
 } from "@/lib/nightMemory";
 import { savedOnceRowId } from "@/lib/clientRequestKey.server";
+import { insertFirstRecapMemory, recapMomentId } from "@/lib/nightMemoryFirstKeep.server";
 import { isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { profileStore } from "@/lib/profileStore";
@@ -178,21 +179,18 @@ export async function createNightMemory(
   return error || !data ? null : memoryFromRow(data as Record<string, unknown>);
 }
 
-function deterministicRecapMomentId(memoryId: string, position: number): string {
-  const hex = createHash("sha256").update(`${memoryId}:plan-stop:${position}`).digest("hex").slice(0, 32);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
 /**
  * Trusted server-only promotion of a validated, capability-bound Plan recap.
  * Generic Memory creation deliberately cannot set planCompletionId; callers
  * must pass through the Plan recap route which verifies both auth and member
- * capability against the canonical completion first.
+ * capability against the canonical completion first. With `onlyIfAbsent`, a
+ * Memory that is already there keeps its own words.
  */
 export async function createNightMemoryFromPlanRecap(
   ownerId: string,
   recap: PendingPlanRecap,
-): Promise<{ memory: NightMemory; moments: NightMoment[] } | null> {
+  onlyIfAbsent = false,
+): Promise<{ memory: NightMemory; moments: NightMoment[]; existing?: boolean } | null> {
   const title = cleanText(recap.title, 120);
   if (!ownerId || !title || !recap.completionId || recap.stops.length < 1) return null;
   const timestamp = now();
@@ -202,6 +200,7 @@ export async function createNightMemoryFromPlanRecap(
     memory = [...memories.values()].find(
       (item) => item.ownerId === ownerId && item.planCompletionId === recap.completionId,
     ) ?? null;
+    if (memory && onlyIfAbsent) return { memory, moments: [], existing: true };
     if (memory) {
       memory = { ...memory, title, updatedAt: timestamp };
     } else {
@@ -217,7 +216,7 @@ export async function createNightMemoryFromPlanRecap(
     }
     memories.set(memory.id, memory);
     const seeded = recap.stops.map((stop) => {
-      const id = deterministicRecapMomentId(memory!.id, stop.position);
+      const id = recapMomentId(memory!.id, stop.position);
       const moment: NightMoment = {
         id,
         memoryId: memory!.id,
@@ -241,7 +240,9 @@ export async function createNightMemoryFromPlanRecap(
   }
 
   const admin = requireSupabaseAdmin();
-  const promoted = await admin.rpc("create_plan_recap_atomic", {
+  const first = onlyIfAbsent ? await insertFirstRecapMemory(ownerId, recap) : null;
+  if (onlyIfAbsent && !first) return null;
+  const promoted = first ? { data: first.memoryId, error: null } : await admin.rpc("create_plan_recap_atomic", {
     p_owner_id: ownerId,
     p_completion_id: recap.completionId,
     p_title: title,
@@ -267,6 +268,7 @@ export async function createNightMemoryFromPlanRecap(
   return {
     memory,
     moments: momentsRead.data.map((row) => momentFromRow(row as Record<string, unknown>)),
+    existing: first?.existing,
   };
 }
 
