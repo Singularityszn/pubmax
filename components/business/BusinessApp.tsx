@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -15,10 +16,21 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { BUSINESS_PATH } from "@/lib/businessRoute";
+import { readPubCode } from "@/lib/pubRewards";
 
 import "./business.css";
 
 const CLAIM_CHECK_MS = 60_000;
+
+/** The code a guest's QR carried here. Read only once the session has answered, so never on the server. */
+function scannedCode(): string {
+  return readPubCode(new URLSearchParams(window.location.search).get("code")) ?? "";
+}
+
+function signInHref(): Route {
+  const code = scannedCode();
+  return `/login?mode=signin&from=${encodeURIComponent(code ? `${BUSINESS_PATH}?code=${code}` : BUSINESS_PATH)}` as Route;
+}
 
 export default function BusinessApp() {
   const { session, accountRevision } = useAuth();
@@ -41,7 +53,7 @@ export default function BusinessApp() {
             >
               <div className="businessWelcomeAction">
                 <Button asChild size="large" shape="pill" data-primary-action="">
-                  <Link href={`/login?mode=signin&from=${encodeURIComponent(BUSINESS_PATH)}`}>Sign in</Link>
+                  <Link<string> href={signInHref()}>Sign in</Link>
                 </Button>
               </div>
             </Screen>
@@ -57,6 +69,7 @@ function MyPubs() {
   const { data, failed, refresh } = useBusinessRead<{ pubs: BusinessPub[] }>("/api/business/pubs", CLAIM_CHECK_MS);
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [scanned] = useState(scannedCode);
 
   if (!data) {
     return failed ? (
@@ -96,7 +109,7 @@ function MyPubs() {
   }
   return (
     <>
-      <BusinessToday key={pub.venueId} pub={pub} pubs={running} onChoose={setChosen} />
+      <BusinessToday key={pub.venueId} pub={pub} pubs={running} scanned={scanned} onChoose={setChosen} />
       <footer className="businessFoot">
         {waiting.length > 0 ? <p>We’re still checking {waitingLine}.</p> : null}
         <Link className="businessLink" href={`/pubs/${pub.venueId}`} target="_blank">See your page</Link>

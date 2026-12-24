@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { nightCrawlHandoffTarget, stopDisposition } from "@/lib/nightCrawl";
+import { announceNightModeEnding, NIGHT_MODE_ENDING_HANDOFF_EVENT } from "@/lib/nightModeEndingRequest";
 import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import type { PlanMutationFlushResult } from "@/lib/planMutationOutbox";
 
-const NIGHT_MODE_ENDING_HANDOFF_EVENT = "pubmaxx:night-mode-ending-handoff";
 const HANDOFF_KEY_PREFIX = "pubmaxx:night-mode-ending-ready:";
 
 function handoffKey(planId: string): string {
@@ -21,11 +21,7 @@ export function requestNightModeEndingHandoff(planId: string): void {
     // The live event still hands off when storage is restricted.
   }
   try {
-    window.dispatchEvent(
-      new CustomEvent<{ planId: string }>(NIGHT_MODE_ENDING_HANDOFF_EVENT, {
-        detail: { planId },
-      }),
-    );
+    announceNightModeEnding(planId);
   } catch {
     // A stored handoff remains for the next mount.
   }

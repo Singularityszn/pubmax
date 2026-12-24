@@ -8,16 +8,22 @@ import { discardBody } from "@/lib/responseBody";
 export type BusinessRead<T> = {
   /** The last answer, kept on screen while a later read fails. */
   data: T | null;
+  /** When the last read ended. Zero before the first. */
+  at: number;
   failed: boolean;
   /** Read again now. */
   refresh: () => void;
+  /** Show a saved change at once. The next read replaces it. */
+  change: (next: (data: T) => T) => void;
 };
 
-/** Read a business figure, then read it again on a timer while the window is on screen. */
-export function useBusinessRead<T>(path: string, everyMs: number | null): BusinessRead<T> {
-  const [state, setState] = useState<{ path: string; data: T | null; failed: boolean }>({ path, data: null, failed: false });
+/** Read a business figure, then read it again on a timer while the window is on screen, or also behind others. */
+export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false): BusinessRead<T> {
+  const [state, setState] = useState<{ path: string; data: T | null; at: number; failed: boolean }>({ path, data: null, at: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
+  const change = useCallback((next: (data: T) => T) =>
+    setState((held) => (held.data === null ? held : { ...held, data: next(held.data) })), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,19 +37,19 @@ export function useBusinessRead<T>(path: string, everyMs: number | null): Busine
         // The state below says so. The next turn tries again.
       }
       if (controller.signal.aborted) return;
-      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), failed: data === null }));
+      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), at: Date.now(), failed: data === null }));
     };
     void read();
     const onShow = () => { if (!document.hidden) void read(); };
-    const timer = everyMs === null ? null : window.setInterval(onShow, everyMs);
+    const timer = everyMs === null ? null : window.setInterval(behindOthers ? () => void read() : onShow, everyMs);
     if (everyMs !== null) document.addEventListener("visibilitychange", onShow);
     return () => {
       controller.abort();
       if (timer !== null) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [path, everyMs, turn]);
+  }, [path, everyMs, behindOthers, turn]);
 
   const current = state.path === path;
-  return { data: current ? state.data : null, failed: current && state.failed, refresh };
+  return { data: current ? state.data : null, at: state.at, failed: current && state.failed, refresh, change };
 }

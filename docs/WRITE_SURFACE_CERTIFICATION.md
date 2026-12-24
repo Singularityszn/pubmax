@@ -31,6 +31,9 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/account`
 - `DELETE app/api/admin/session`
 - `DELETE app/api/auth/session`
+- `POST app/api/business/code`
+- `DELETE app/api/business/rewards`
+- `POST app/api/business/rewards`
 - `DELETE app/api/check-ins`
 - `DELETE app/api/crawls/[slug]`
 - `DELETE app/api/leagues/[id]`
@@ -51,6 +54,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/profiles/[handle]/covers/[coverId]`
 - `DELETE app/api/pub-pal`
 - `DELETE app/api/pub-pal/memories/[memoryId]`
+- `POST app/api/pub-rewards`
 - `DELETE app/api/social-connections/[provider]`
 - `DELETE app/api/social/crews/[crewId]/invitations/[invitationId]`
 - `DELETE app/api/night-memories/[id]`
@@ -204,6 +208,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/social/videos/uploads`
 - `POST app/api/starter-packs/[slug]/follow`
 - `POST app/api/summon`
+- `PATCH app/api/table-requests`
 - `POST app/api/table-requests`
 - `POST app/api/venue-corrections`
 - `POST app/api/regular-nights`
@@ -979,6 +984,25 @@ Successful sends return `201` with `sent` and `failed` handles.
 If every attempted delivery fails, the route returns `503 UNAVAILABLE`.
 Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
+### `app/api/pub-rewards`, `app/api/business/code` and `app/api/business/rewards` - visits a pub confirms
+
+- **Routes / methods:** `POST app/api/pub-rewards` makes the caller a code for
+  one pub, good for 15 minutes. `POST app/api/business/code` lets that pub's
+  verified operator use it once. `POST` and `DELETE app/api/business/rewards`
+  change what the pub gives.
+- **What they write:** one visit a London day for each guest and pub, points
+  spent at that pub alone, and a reward chosen from a closed list. Nothing
+  records what a guest drank. Nothing here ranks, colours or orders a venue.
+- **Validation:** `lib/pubRewards.ts` owns the list, the limits and the code's
+  shape. `use_pub_visit_code` (0327) uses a code once and spends points under
+  one lock. The same check sent again reads its first answer. An unknown code, an expired one and another pub's code get the same
+  404. An operator's own visits do not count at their pub.
+- **Rate limit (boundary):** `isLimited` per account: 10 codes a minute and 30
+  checks a minute, both failing CLOSED, and 20 reward changes a minute.
+- **Auth stance:** the account comes from the session and never from the body.
+  The operator check is `isVerifiedOperator`. The operator's answer carries a
+  total and never says who the guest is.
+
 ### `app/api/table-requests` - a crew asks a pub for a table
 
 - **Route / method:** `POST app/api/table-requests/route.ts` accepts a group
@@ -987,6 +1011,11 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   The `GET ?venueId=` read lists that pub's emailed requests to a verified
   operator of that pub alone (401 signed out, 403 anybody else), without the
   requester's account id.
+- **Route / method:** `PATCH app/api/table-requests/route.ts` records that
+  operator's answer: accepted, declined, came or missed. `answer_table_request`
+  (0326) refuses another pub, a stale screen and a visit before the day. The
+  pub tells the guest itself, so an answer sends nothing. Metered at 30 a
+  minute per account.
 - **What it never writes:** a booking, a hold, a fee, a payment, a venue, a pin,
   a price or an order. A fee per seated group is a later decision under
   ADR 0011 and the 0219 table has no column for one. The answer never echoes a

@@ -8,6 +8,7 @@ import SignInStorageNote from "@/components/legal/SignInStorageNote";
 import { MapLocationNotices } from "./MapLocationNotices";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
+import PubVisitNotes from "./PubVisitNotes";
 
 import "../legal.css";
 
@@ -397,16 +398,7 @@ export default function PrivacyPage() {
           Other location features work like this:
         </p>
         <ul className="legalList">
-          <li>
-            <strong>Nearby check-ins:</strong>{" "}tapping Check in nearby asks
-            your browser for a fresh location fix. We send its precise
-            coordinates, accuracy and time to our <code>/api/saved-pubs</code>
-            route to check that you are near the pub. We discard the precise
-            coordinates after the check. We keep your account ID, pub and
-            first check-in time as visit proof until you delete your account.
-            Your data download includes the pub and time. Nearby check-ins
-            don&rsquo;t count towards points, districts or challenges.
-          </li>
+          <PubVisitNotes />
           <li>
             <strong>What&rsquo;s on:</strong>{" "}sharing location on the map
             rounds your point to three decimal places, roughly 70 to

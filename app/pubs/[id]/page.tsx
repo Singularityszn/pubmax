@@ -24,6 +24,7 @@ import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import PubPageActions from "@/components/pubs/PubPageActions";
+import PubRewards from "@/components/pubs/PubRewards";
 import PubVisitProvider from "@/components/pubs/PubVisitProvider";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
@@ -641,6 +642,7 @@ async function renderPub(venue: Venue) {
         <div className="pubPage__lead">
           <NearbyPubs nearest={nearest} priced={priced} finished={finishedNearby} guides={pubGuides(venue)} />
           <PubDeals venueId={venue.id} />
+          {isPub ? <PubRewards venueId={venue.id} heading="h2" /> : null}
           <VenueImage
             className="pubPage__hero venueImage--cover"
             sources={[{ url: venue.imageUrl, provenance: "chain" }]}

@@ -299,6 +299,7 @@ planAreaSelect,
 type AreaDistanceFrom,
 type AreaElsewhereOption,
 } from "@/lib/areaButton";
+import { saveMapSession } from "@/lib/mapReturnOpening";
 import type { AreaSheetPlaceFocus } from "@/components/map/AreaSheet";
 import { parseLocalityGazetteer, type Locality } from "@/lib/localities";
 import type { MapSearchAreaOption } from "@/lib/mapSearchSuggest";
@@ -313,7 +314,7 @@ type VenueKindVisibility
 } from "@/lib/venueKindFilters";
 import { venueSheetLabels } from "@/lib/venueSheetLabels";
 import {
-MAP_SHEET_TITLES, writeMobileMapSession,
+MAP_SHEET_TITLES,
 type MobileShellState,
 type MapOverlay
 } from "@/lib/mobileShell";
@@ -1539,8 +1540,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const acceptStop1 = useCallback((acceptedVenueId = selectedVenue?.id, targetCity = cityId) => {
     if (!acceptedVenueId) return false;
     const result = acceptMapVenue({
-      cityId: targetCity,
-      acceptedVenueId,
+      cityId: targetCity, acceptedVenueId,
+      drinkCategory: activeMapDrinkLane,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
@@ -1552,7 +1553,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
     if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
     return true;
-  }, [selectedVenue, cityId]);
+  }, [selectedVenue, cityId, activeMapDrinkLane]);
 
   const buildingCrawl = crawlInProgress({ mode, builtCount: builtIds.length });
   const linkedPlan = (id?: string) => id && !buildingCrawl ? () => acceptStop1(id, cityIdFromVenueId(id) ?? "london") : undefined;
@@ -3153,7 +3154,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // chrome, with no arrival banner, on the next clean /map visit.
     if (ukPlaceArrival) return;
     const camera = cameraOwnership.capture(mapViewport);
-    writeMobileMapSession({
+    saveMapSession({
       viewport: camera ? mapViewport : null,
       cameraProvenance: camera?.provenance ?? null,
       filters: storedFilters,

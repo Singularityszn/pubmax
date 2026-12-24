@@ -172,8 +172,9 @@ body:has(.businessApp) {
 }
 
 .businessField input,
+.businessField select,
 .businessHead select {
-  min-height: 48px;
+  min-height: 52px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border-input);
   border-radius: var(--radius);
@@ -188,7 +189,7 @@ body:has(.businessApp) {
   width: 100%;
 }
 
-.businessClaim [role="alert"] {
+.businessMain :is(.businessClaim, .businessCode, .businessOffers, .businessPrices) [role="alert"] {
   color: var(--color-negative);
 }
 
@@ -219,7 +220,120 @@ body:has(.businessApp) {
   max-width: 100%;
 }
 
-.businessRequests,
+.businessGuests,
+.businessRequests {
+  display: grid;
+  align-content: start;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+/* The code box is the one thing used with a guest waiting, so it comes first. */
+
+.businessCode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.businessCode label {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
+.businessCode input {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.businessCode p {
+  flex-basis: 100%;
+}
+
+.businessCode p:empty {
+  display: none;
+}
+
+.businessMain .businessCode [data-ok] {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+:is(.businessOffers, .businessPrices) ul {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+:is(.businessOffers, .businessPrices) li {
+  min-height: 58px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.businessOffers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+:is(.businessOffers, .businessPrices) > .businessLink {
+  justify-self: start;
+}
+
+:is(.businessOffers, .businessPrices) form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+/* Drink, price, Change. A new price and what became of it take the full line below. */
+.businessPrices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.75rem;
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.businessPrices li > :is(p, form) {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-3);
+}
+
+.businessPrices li > button {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+.businessPrices li > form {
+  padding-block: var(--space-2) var(--space-6);
+}
+
+.businessPrices li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.businessPrices strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.businessPrices form > p {
+  flex-basis: 100%;
+}
+
+.businessField .businessPriceInput {
+  width: 7rem;
+}
+
+.businessRequests section,
+.businessOffers,
+.businessPrices,
 .businessWeek {
   display: grid;
   align-content: start;
@@ -239,13 +353,28 @@ body:has(.businessApp) {
   padding-block: var(--space-4);
 }
 
+.businessRequests li:first-child {
+  padding-top: 0;
+}
+
 .businessRequests li + li {
   border-top: 1px solid var(--color-border-soft);
 }
 
-.businessRequests li > a {
+.businessAnswer {
+  display: flex;
+  flex-wrap: wrap;
   grid-column: 2;
-  justify-self: start;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.businessAnswer p {
+  flex-basis: 100%;
+}
+
+.businessMain .businessAnswer [role="alert"] {
+  color: var(--color-negative);
 }
 
 .businessWhen {
@@ -386,7 +515,7 @@ button.businessLink {
 }
 
 @media (max-width: 640px) {
-  .businessActions {
+  :is(.businessCode, .businessActions) {
     display: grid;
     align-items: stretch;
   }
@@ -413,7 +542,7 @@ button.businessLink {
     column-gap: var(--space-12);
   }
 
-  .businessHead {
+  :is(.businessHead, .businessCode) {
     grid-column: 1 / -1;
   }
 }

@@ -1,0 +1,16 @@
+# osv-scanner reads this file for desktop/Cargo.lock only.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-03-31
+reason = "Unmaintained, not vulnerable: the crate moved into zbus 6. Only the Linux code of Tauri's plugins uses it, and we build for macOS and Windows. The newest Tauri plugins still need zbus 5. Remove this when they move to zbus 6."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-03-31
+reason = "Unmaintained, not vulnerable: the crate moved into zbus 6. Only the Linux code of Tauri's plugins uses it, and we build for macOS and Windows. The newest Tauri plugins still need zbus 5. Remove this when they move to zbus 6."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-03-31
+reason = "Unmaintained, not vulnerable: the crate moved into zbus 6. Only the Linux code of Tauri's plugins uses it, and we build for macOS and Windows. The newest Tauri plugins still need zbus 5. Remove this when they move to zbus 6."

@@ -39,6 +39,20 @@ export type TableRequestContactKind = (typeof TABLE_REQUEST_CONTACT_KINDS)[numbe
 export const TABLE_REQUEST_DELIVERIES = ["resolving", "pending", "emailed", "not_sent"] as const;
 export type TableRequestDelivery = (typeof TABLE_REQUEST_DELIVERIES)[number];
 
+/** What the pub did with the request, then whether the group came. Null means no answer yet. */
+export const TABLE_REQUEST_OUTCOMES = ["accepted", "declined", "came", "missed"] as const;
+export type TableRequestOutcome = (typeof TABLE_REQUEST_OUTCOMES)[number];
+
+/** The same rule as `answer_table_request` (0326): nobody has come before the day, or after a no. */
+export function canAnswerTableRequest(
+  from: TableRequestOutcome | null,
+  to: TableRequestOutcome,
+  requestedDay: string,
+  today: string,
+): boolean {
+  return to === "accepted" || to === "declined" || (from !== "declined" && requestedDay <= today);
+}
+
 export type TableRequestDeliveryState = { revision: number } & (
   | { delivery: "resolving"; deliveredAt: null }
   | { delivery: "pending"; deliveredAt: null }
@@ -88,6 +102,7 @@ export type TableRequestFields = {
 
 export type TableRequest = TableRequestFields & {
   id: string;
+  outcome: TableRequestOutcome | null;
   createdAt: string;
 } & TableRequestDeliveryState;
 
@@ -105,6 +120,7 @@ export type OperatorTableRequest = {
   note: string | null;
   contactKind: TableRequestContactKind;
   contactValue: string;
+  outcome: TableRequestOutcome | null;
   createdAt: string;
 };
 
@@ -124,6 +140,7 @@ export type TableRequestOwnerFields = {
   contactKind: TableRequestContactKind;
   contactValue: string;
   status: TableRequestDelivery;
+  outcome: TableRequestOutcome | null;
   createdAt: string;
 };
 
@@ -139,6 +156,7 @@ export function tableRequestOwnerFields(request: TableRequest): TableRequestOwne
     contactKind: request.contactKind,
     contactValue: request.contactValue,
     status: request.delivery,
+    outcome: request.outcome,
     createdAt: request.createdAt,
   };
 }
@@ -153,6 +171,7 @@ export function toOperatorTableRequest(request: TableRequest): OperatorTableRequ
     note: request.note,
     contactKind: request.contactKind,
     contactValue: request.contactValue,
+    outcome: request.outcome,
     createdAt: request.createdAt,
   };
 }
@@ -378,6 +397,23 @@ export function tableRequestOperatorEmail(
     html: lines
       .map((line) => `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:15px;line-height:1.4">${escapeHtml(line)}</p>`)
       .join(""),
+  };
+}
+
+/** The pub's own answer, ready to send. The pub sends it. PUBMAXX does not. */
+export function tableRequestReply(
+  venueName: string,
+  request: Pick<TableRequestFields, "name" | "partySize" | "date" | "time">,
+  outcome: "accepted" | "declined",
+): { subject: string; body: string } {
+  const table = `table for ${request.partySize} on ${tableRequestDayLabel(request.date)} at ${request.time}`;
+  return {
+    subject: `Your table at ${venueName}`,
+    body: [
+      `Hello ${request.name},`,
+      outcome === "accepted" ? `Yes, we have your ${table}.` : `Sorry, we cannot do a ${table}.`,
+      venueName,
+    ].join("\n\n"),
   };
 }
 

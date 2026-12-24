@@ -232,7 +232,7 @@ describe("the operator's view of a request", () => {
       note: null,
       contactKind: "phone",
       contactValue: "+447700900123",
-      delivery: "emailed",
+      outcome: null, delivery: "emailed",
       createdAt: "2026-11-02T18:00:00.000Z",
       deliveredAt: "2026-11-02T18:00:01.000Z",
     };

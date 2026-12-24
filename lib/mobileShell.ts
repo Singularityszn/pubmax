@@ -269,8 +269,9 @@ export function readMobileMapSession(): MobileMapSessionV1 | null {
   }
 }
 
-export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" | "savedAt">): void {
-  if (typeof window === "undefined") return;
+/** Returns whether the browser kept the session. */
+export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" | "savedAt">): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(MOBILE_MAP_SESSION_KEY, JSON.stringify({
       ...value,
@@ -279,8 +280,10 @@ export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" 
       version: 1,
       savedAt: new Date().toISOString(),
     } satisfies MobileMapSessionV1));
+    return true;
   } catch {
     // Cross-tab recovery is best-effort in private/quota-constrained browsers.
+    return false;
   }
 }
 

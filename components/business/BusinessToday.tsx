@@ -1,14 +1,20 @@
 "use client";
 
+import GuestCode from "@/components/business/GuestCode";
+import PubOffers from "@/components/business/PubOffers";
+import PubPrices from "@/components/business/PubPrices";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import TableRequests from "@/components/business/TableRequests";
 import { Button } from "@/components/ui/button";
 import type { BusinessPub } from "@/lib/businessPubs";
 import type { BusinessFigureKey, BusinessSummary } from "@/lib/businessSummary";
+import type { PubGuestRewards } from "@/lib/pubRewards";
 
 const REFRESH_MS = 60_000;
 
 const FIGURE_LABELS: Record<BusinessFigureKey, string> = {
+  came: "Guests who came",
+  visits: "Visits you confirmed",
   opened: "Looked at your pub",
   directions: "Asked for directions",
   wanted: "Want to visit",
@@ -17,6 +23,8 @@ const FIGURE_LABELS: Record<BusinessFigureKey, string> = {
   booking: "Went to book",
   shared: "Shared your pub",
 };
+/** What the pub itself confirmed leads, once there is any. */
+const CONFIRMED: readonly BusinessFigureKey[] = ["came", "visits"];
 const ALWAYS_SHOWN: readonly BusinessFigureKey[] = ["opened", "directions", "wanted", "planned"];
 
 const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -28,13 +36,16 @@ function change(total: number, previous: number | null): string | null {
   return `${Math.abs(total - previous).toLocaleString("en-GB")} ${total > previous ? "more" : "fewer"} than last week`;
 }
 
-export default function BusinessToday({ pub, pubs, onChoose }: {
+export default function BusinessToday({ pub, pubs, scanned, onChoose }: {
   pub: BusinessPub;
+  /** A code a phone camera opened this page with, or nothing. */
+  scanned: string;
   pubs: readonly BusinessPub[];
   onChoose: (venueId: string) => void;
 }) {
   const { data, failed, refresh } = useBusinessRead<{ summary: BusinessSummary }>(
     `/api/business/summary?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS);
+  const offers = useBusinessRead<PubGuestRewards>(`/api/pub-rewards?venueId=${encodeURIComponent(pub.venueId)}`, null);
   return (
     <div className="businessToday">
       <header className="businessHead">
@@ -48,7 +59,12 @@ export default function BusinessToday({ pub, pubs, onChoose }: {
           </label>
         ) : null}
       </header>
-      <TableRequests venueId={pub.venueId} />
+      {scanned || offers.data?.rewards.length ? <GuestCode scanned={scanned} /> : null}
+      <div className="businessGuests">
+        <TableRequests pub={pub} />
+        {offers.data ? <PubOffers venueId={pub.venueId} rewards={offers.data.rewards} onChange={offers.refresh} /> : null}
+        <PubPrices venueId={pub.venueId} />
+      </div>
       <section className="businessWeek" aria-labelledby="business-week">
         <h2 id="business-week">Last 7 days</h2>
         {data ? <Week summary={data.summary} /> : failed ? null : <p role="status">Loading your figures…</p>}
@@ -64,8 +80,9 @@ export default function BusinessToday({ pub, pubs, onChoose }: {
 }
 
 function Week({ summary }: { summary: BusinessSummary }) {
-  const figures = ALWAYS_SHOWN.map((key) => summary.figures.find((figure) => figure.key === key)!)
-    .concat(summary.figures.filter((figure) => !ALWAYS_SHOWN.includes(figure.key) && figure.total > 0));
+  const figures = summary.figures.filter((figure) => CONFIRMED.includes(figure.key) && figure.total > 0)
+    .concat(ALWAYS_SHOWN.map((key) => summary.figures.find((figure) => figure.key === key)!))
+    .concat(summary.figures.filter((figure) => !CONFIRMED.includes(figure.key) && !ALWAYS_SHOWN.includes(figure.key) && figure.total > 0));
   return (
     <>
       <dl className="businessFigures">

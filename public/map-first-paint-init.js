@@ -95,6 +95,7 @@
         function settle(value) { resolve(value); }
         try {
           try { window.sessionStorage.removeItem("pubmax:tab-view:v1"); window.sessionStorage.setItem("pubmax:tab-location-asked:v1", "1"); } catch { /* Storage may be blocked. */ }
+          try { window.localStorage.setItem("pubmax:map-opens-on-london:v1", "0"); } catch { /* Storage may be blocked. */ }
           try {
             window.__pubmaxMapLocationExposed = true;
             window.dispatchEvent(new Event("pubmax:map-location-exposure"));
