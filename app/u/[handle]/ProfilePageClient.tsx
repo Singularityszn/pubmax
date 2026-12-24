@@ -1230,9 +1230,9 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       {socialFriendsLaunchEnabled ? (
         <ProfileMuteBlock targetHandle={routeHandle} viewerHandle={viewerHandle} />
       ) : null}
-      {/* Report this person, folded shut. Reports stay open while Social is
-          paused, as the report route does. */}
-      <ReportPerson handles={[routeHandle]} viewerHandle={viewerHandle} />
+      {/* Report this person or their photos, folded shut. Reports stay open
+          while Social is paused, as the report routes do. */}
+      <ReportPerson handles={[routeHandle]} viewerHandle={viewerHandle} photos={stored} />
     </>
     );
   }
