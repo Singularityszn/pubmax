@@ -1,8 +1,7 @@
 // KNIP IS THE DEAD-CODE GATE: UNREAD FILES, UNREAD EXPORTS, UNREAD DEPENDENCIES.
 //
-// `npm run deadcode` runs scripts/deadcode-gate.mjs: same knip, then on a
-// branch subtracts findings origin/main already has. `npm run deadcode:all`
-// is the unfiltered run. `verify` runs deadcode after `typecheck`.
+// `npm run deadcode` is plain knip over the whole tree. CI runs it in the
+// `Lint` step of ci.yml, so main stays at zero findings.
 //
 // This is `.ts` rather than `.json` so the agent-tooling ignore list is READ
 // from lib/agentToolingPaths.mjs rather than being a second hand-written copy
