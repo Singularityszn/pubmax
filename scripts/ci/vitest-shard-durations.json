@@ -1824,7 +1824,6 @@
   "__tests__/todayBrief.test.ts": 25,
   "__tests__/todayDaytime.test.tsx": 168,
   "__tests__/todayListings.test.ts": 13,
-  "__tests__/todayPersonalization.test.ts": 34,
   "__tests__/todayPints.test.ts": 25,
   "__tests__/todayPriceEvidence.test.tsx": 219,
   "__tests__/todayStaticDerivations.test.ts": 1066,

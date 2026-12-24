@@ -496,15 +496,6 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toContain("A pint here was");
   });
 
-  it("does not treat the oldest memory era as a price observation", () => {
-    const venue = v({ id: "v2", name: "Old Bell", cheapestPrice: 5 });
-    const drops = [
-      drop({ venueId: "v2", priceGbp: 2, era: "1990s", provenance: "anecdote" }),
-      drop({ venueId: "v2", priceGbp: 0.5, era: "1960s", provenance: "anecdote" }),
-    ];
-    const story = computeVenuePriceStory(venue, drops);
-  });
-
   it("carries a demo drop's provenance through without flattening it", () => {
     const venue = v({ id: "v3", name: "Demo Arms", cheapestPrice: 3 });
     const drops = [

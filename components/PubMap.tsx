@@ -304,7 +304,6 @@ import type { AreaSheetPlaceFocus } from "@/components/map/AreaSheet";
 import { parseLocalityGazetteer, type Locality } from "@/lib/localities";
 import type { MapSearchAreaOption } from "@/lib/mapSearchSuggest";
 import { getNightArea, getNightAreasForCity, nearestNightAreaForViewport, nearestRouteReadyNightArea, nightAreaForMapQuery, type NightArea } from "@/lib/nightAreas";
-import { clearPlannerHandoff, desktopHandoffMoves, readPlannerHandoff } from "@/lib/onboardingFlow";
 import { ONBOARDING_DISMISSED_KEY } from "@/lib/onboardingDismissal";
 import {
 defaultVenueKindVisibility, hasSavedPubVenue,
@@ -2540,23 +2539,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       moveMapCameraTo({ center: option.center, zoom: option.zoom ?? 14 }, persist),
     [moveMapCameraTo],
   );
-
-  // The first-run journey's handoff. The phone planner reads it itself
-  // (MobilePlanActivation). The desktop map has no area picker or Max each, so
-  // the budget becomes the pint price cap and the patch becomes the camera.
-  const desktopHandoffAppliedRef = useRef(false);
-  useEffect(() => {
-    if (desktopHandoffAppliedRef.current || mobileViewport || !loaded || !isLondon) return;
-    const held = readPlannerHandoff();
-    if (!held) return;
-    desktopHandoffAppliedRef.current = true;
-    clearPlannerHandoff();
-    const { maxPrice, center } = desktopHandoffMoves(held);
-    queueMicrotask(() => {
-      if (maxPrice !== null) setFilters((current) => ({ ...current, maxPrice }));
-      if (center) moveMapCameraTo({ center, zoom: 14 }, false);
-    });
-  }, [isLondon, loaded, mobileViewport, moveMapCameraTo, setFilters]);
 
   // The Area sheet target set by a map-search select: a modelled area (shown
   // as-is) or an ad-hoc locality/borough ring. null = the Area button, which

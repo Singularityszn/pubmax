@@ -171,11 +171,9 @@ describe("every cap control prints the cap the map applies", () => {
   async function owners(): Promise<Array<[string, number]>> {
     const { seedCrawlState } = await import("@/lib/crawlSeed");
     const { validateMobileMapFilters } = await import("@/lib/mobileShell");
-    const { desktopHandoffMoves } = await import("@/lib/onboardingFlow");
     return [
       ["an old link", seedCrawlState("?max=6.25").filters.maxPrice],
       ["a saved phone session", validateMobileMapFilters({ ...initialFilters, maxPrice: 6.25 })!.maxPrice],
-      ["the onboarding budget", desktopHandoffMoves({ patch: null, budget: "five" }).maxPrice!],
     ];
   }
 
@@ -253,11 +251,7 @@ describe("a £5 onboarding budget", () => {
   });
 
   it("applies exactly £5, and the slider, the chips and the phone row light the £5 cap", async () => {
-    const { desktopHandoffMoves } = await import("@/lib/onboardingFlow");
     const { default: ControlRail } = await import("@/components/map/ControlRail");
-    const applied = desktopHandoffMoves({ patch: null, budget: "five" }).maxPrice;
-    expect(applied).toBe(5);
-
     const filters = { ...initialFilters, maxPrice: 5 };
     const noop = () => undefined;
     act(() =>

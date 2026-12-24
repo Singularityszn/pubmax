@@ -612,7 +612,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/tflDisruption.ts`
 - `lib/thenVsNow.ts`
 - `lib/thingsToDoMap.ts`
-- `lib/todayPersonalization.ts`
 - `lib/tonight.ts`
 - `lib/tonightAcceptance.ts`
 - `lib/tonightConditions.ts`
