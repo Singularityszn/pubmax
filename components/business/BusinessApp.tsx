@@ -45,7 +45,7 @@ export default function BusinessApp() {
             as="div"
             title="See who wants to come to your pub"
             lede="Get table requests as they arrive. See how many people look you up, ask the way and plan a night with you."
-            primary={<Link href={signInHref()}>Sign in</Link>}
+            primary={<Link<string> href={signInHref()}>Sign in</Link>}
           />
         ) : session ? <MyPubs key={`${session.user.id}:${accountRevision}`} />
           : <p className="businessWait" role="status">Opening your pub…</p>}
