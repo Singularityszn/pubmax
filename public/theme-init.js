@@ -139,8 +139,9 @@
 
 (function () {
   // The picture this browser kept of the map it is about to open (lib/lastMapPicture.ts).
+  // It only loads here. public/map-engine-boot.js shows it, and ends it if the app never starts.
   // An upright phone has something better: prices that answer a tap from the first paint.
-  function showLastMap() {
+  function openLastMap() {
     var root = document.documentElement;
     var last = null;
     try { last = JSON.parse(localStorage.getItem("pubmax:last-map-picture:v1")); } catch {}
@@ -152,7 +153,6 @@
     picture.src = last.src;
     picture.style.cssText = "left:" + last.box[0] + "px;top:" + last.box[1] + "px;width:" + last.box[2] + "px;height:" + last.box[3] + "px";
     window.__pubmaxLastMap = { picture: picture, bearing: last.bearing };
-    root.dataset.mapPreview = "last";
   }
   try {
     var path = window.location.pathname;
@@ -164,7 +164,7 @@
       if (window.location.search || localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
       if (sessionStorage.getItem("pubmax:tab-view:v1") || localStorage.getItem("map-resume:v2:london:view")) return;
       if (!phone || !window.matchMedia("(orientation: portrait)").matches) {
-        if (path === "/map") showLastMap();
+        if (path === "/map") openLastMap();
         return;
       }
     }

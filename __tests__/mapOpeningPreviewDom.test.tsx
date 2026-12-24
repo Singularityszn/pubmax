@@ -31,7 +31,7 @@ import {
 const themeInit = readFileSync(join(process.cwd(), "public/theme-init.js"), "utf8");
 
 function runThemeInit(pathname: string, search = "", native = false) {
-  new Function("window", themeInit)({
+  const page = {
     ...(native ? { Capacitor: { isNativePlatform: () => true } } : {}),
     location: { pathname, search, hash: "", replace: () => {} },
     localStorage,
@@ -42,7 +42,9 @@ function runThemeInit(pathname: string, search = "", native = false) {
       matches: query.includes("portrait") && window.innerHeight >= window.innerWidth,
     }),
     navigator: { webdriver: false },
-  });
+  };
+  new Function("window", themeInit)(page);
+  return page;
 }
 
 const DISC: OpeningPreviewDisc = {
@@ -62,7 +64,6 @@ beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.mapPreview;
   delete document.documentElement.dataset.mapPreviewDiscs;
-  delete (window as { __pubmaxLastMap?: unknown }).__pubmaxLastMap;
   delete document.documentElement.dataset.faceHold;
   delete document.documentElement.dataset.mapSearch;
   performance.clearMarks();
@@ -202,11 +203,11 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         localStorage.setItem("pubmax-theme", "light");
       });
 
-      it("shows it on a desktop that opens on London again", () => {
+      it("loads it on a desktop that opens on London again", () => {
         leave();
         keep();
-        runThemeInit("/map");
-        expect(document.documentElement.dataset.mapPreview).toBe("last");
+        expect(runThemeInit("/map")).toHaveProperty("__pubmaxLastMap.bearing", 0);
+        expect(document.documentElement.dataset.mapPreview).toBeUndefined();
       });
 
       it("keeps the prices a tap can open on an upright phone", () => {
@@ -227,7 +228,7 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       ])("leaves it off for %s", (_label, arrange) => {
         leave();
         arrange();
-        runThemeInit("/map");
+        expect(runThemeInit("/map")).not.toHaveProperty("__pubmaxLastMap");
         expect(document.documentElement.dataset.mapPreview).toBeUndefined();
       });
     });
