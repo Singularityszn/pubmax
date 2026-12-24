@@ -57,7 +57,7 @@ export function scopePolicy(workflows, check) {
   });
   for (const { where, job } of gated) check(where, "pull request step conditions preserve the docs, data and code scopes", () => {
     for (const [scope, heavy, types, named] of [["code", true, true, false], ["data", false, true, true], ["docs", false, false, true]]) {
-      for (const shard of [1, 2, 3]) {
+      for (const shard of [1, 2, 3, 4, 5]) {
         assert.equal(where.startsWith("e2e.yml") ? browserJobCondition(job.if, { labels: ["layout-pins"] }) : scopeCondition(job.if, scope, shard), true);
         const classifier = job.steps.findIndex((entry) => entry.name === "Classify the change");
         for (const [index, entry] of job.steps.entries()) {

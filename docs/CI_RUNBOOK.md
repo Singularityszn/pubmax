@@ -97,7 +97,7 @@ proof-gated jobs run. The freshness gate does not run on a main push.
 `npm run lint:workflows` holds which jobs run for each event.
 
 `Coverage` merges coverage after successful unit shards. A focused PR has no
-shards. Every merge group runs all three and enforces the combined thresholds.
+shards. Every merge group runs all five and enforces the combined thresholds.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
 See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
@@ -466,13 +466,13 @@ quarantine exclusions.
 Each workflow has its own concurrency group. A newer pull request head supersedes that pull request's older runs of the same workflow, so rerun the latest workflow run for the current head. The nightly browser suite, manual dispatches and merge queue runs each get a separate concurrency group (`run-<run_id>`). Main pushes and scheduled runs of `ci.yml` also get a group of their own. GitHub keeps only one waiting run per group, so the old per-ref group dropped waiting main pushes. There is no repo-wide group and no shared browser queue.
 
 `ci.yml` starts lint, `production-build` (with the TypeScript 6 check) and the
-three unit shards at once (captain, 2 Nov 2026). None of them reads what another makes: the build and
+five unit shards at once (captain, 2 Nov 2026; three shards until 24 Dec 2026). None of them reads what another makes: the build and
 the unit shards build their own data. Before that day the build waited for
 lint, which put the two end to end on the slowest chain, and the suite ran in
 two shards that finished up to 3 minutes apart. Each shard runs
-`npm run coverage -- --without-postgres` on its third of the suite with
+`npm run coverage -- --without-postgres` on its share of the suite with
 coverage thresholds off and writes a Vitest blob report. `Coverage` runs
-after all three shards: it merges the blobs with
+after all five shards: it merges the blobs with
 `npx vitest --merge-reports=blob-reports --coverage` and enforces the
 thresholds in `vitest.config.mts` over the whole suite. So CI runs the unit
 suite once, not once in the shards and again for coverage.
@@ -695,9 +695,8 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Production build: review scope | runs | runs | runs |
 | CI / Production build: Typecheck (TypeScript 6) | skipped | runs (a JSON pack can be imported by TypeScript) | runs |
 | CI / Production build: build | skipped | skipped | runs |
-| CI / Unit tests (1/3) | unit tests whose source names a changed file, PostgreSQL suites aside | same | whole third, with coverage |
-| CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
-| CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
+| CI / Unit tests (1/5) | unit tests whose source names a changed file, PostgreSQL suites aside | same | one fifth of the measured time, with coverage |
+| CI / Unit tests (2/5 to 5/5) | green, steps skipped | green, steps skipped | one fifth of the measured time, with coverage |
 | CI / Local Supabase dogfood smoke, and Local Supabase Plan journeys (1/2, 2/2) | green, steps skipped | runs | runs |
 | CI / Coverage | green, steps skipped | green, steps skipped | merges coverage and enforces the thresholds |
 | CI / CI check (required) | reports | reports | reports |
