@@ -1140,6 +1140,7 @@ export async function getNightStoryWorkspaceResult(actorId: string, storyId: str
       story: safeNightStory(story),
       moments: await projectWorkspaceMoments({
         actorId, story, moments: storyMoments, consents: storyConsents,
+        completionId: (await getMemory(story.memoryId))?.planCompletionId,
         members: memberProfiles.map(({ member, profile }) => ({ member, handle: profile?.handle ?? null })),
       }),
       contributors: memberProfiles.map(({ member, profile }) => ({

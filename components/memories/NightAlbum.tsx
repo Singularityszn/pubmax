@@ -23,7 +23,7 @@ const LOAD_FAILED = "These photos could not be loaded.";
 export type NightAlbumProps = {
   storyId: string;
   title: string;
-  /** The pubs the crew went to, when the opener knows them. Without it, a share offers every pub on the plan. */
+  /** Pubs the crew checked in to, when the opener knows them. A mate's album can hide them from you. */
   places?: AlbumPlace[];
   /** Opens on the share form when the viewer has a photo of their own. */
   startSharing?: boolean;

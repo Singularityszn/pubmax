@@ -22,9 +22,11 @@ vi.mock("@/lib/authServer", () => ({
 }));
 
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
-import { __resetNightMemoryStore, createNightStory, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
+import { __resetNightMemoryStore, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
+import { memoryPlans } from "@/lib/planMemory.server";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
+import { promotePendingPlanRecapToMemory } from "@/lib/planRecapPromote.server";
 import { __resetPendingPlanRecapStore, pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 import { wordsKey, wordsOf } from "@/lib/recapNightWords";
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
@@ -196,6 +198,42 @@ describe("completed Plan recap promotion", () => {
     const again = await call(older!.night, "user-1", { ...older!.recap, title: "Blank from another phone" });
     expect(await again.json()).toMatchObject({ existing: true, memory: { id: memory.id } });
     expect((await listNightMemories("user-1")).map((item) => item.title).sort()).toEqual(["Night 1", "Night 2"]);
+  });
+
+  it("shows and offers no visit to a pub that replaced the one the crew was in", async () => {
+    const created = await planStore().create({
+      title: "Swapped", creatorName: "Host", startTime: "2026-07-16T19:00:00.000Z",
+      stops: ["original", "moved", "other"].map((venueId) => ({ venueId, venueName: venueId })),
+    });
+    if (!created.ok) throw new Error("fixture failed");
+    const { plan, memberToken } = created;
+    const id = plan.plan.id;
+    for (const [stopPosition, venueId] of [[0, "original"], [1, "moved"]] as const) {
+      const arrival = await planStore().addAction(id, memberToken, {
+        type: "arrived", stopPosition, venueId, expectedRouteRevision: 1, idempotencyKey: `swapped-arrival-${venueId}`,
+      });
+      expect(arrival.ok).toBe(true);
+    }
+    // The store now refuses to replace a pub with a check-in. Older plans can hold this.
+    const stored = memoryPlans.get(id)!;
+    stored.stops = ["replacement", "other", "moved"].map((venueId, position) => ({ venueId, venueName: venueId, position }));
+    stored.plan.routeRevision = 2;
+    const done = await planStore().complete(id, memberToken, {
+      expectedRouteRevision: 2, ending: "get_home",
+      endingSelection: { kind: "get_home", optionId: "transport:nearest-station", evidenceSnapshot: { label: "Nearest station", confidence: "unknown" } },
+    });
+    if (!done.ok) throw new Error("completion fixture failed");
+    expect(done.completion.qualifyingArrival?.stopPosition).toBe(0);
+
+    const read = await READ_RECAP(new Request(`http://localhost/api/plans/${id}/recap`, { headers: { authorization: `Bearer ${memberToken}` } }), ctx(id));
+    const { night } = await read.json();
+    expect(night.stops.filter((stop: { visited: boolean }) => stop.visited).map((stop: { venueId: string }) => stop.venueId)).toEqual(["moved"]);
+
+    const saved = await promotePendingPlanRecapToMemory("user-1", pendingPlanRecapFromCompletion(done.completion, "Swapped"), memberToken);
+    if (!saved.ok) throw new Error("save fixture failed");
+    const album = await createNightStory("user-1", { memoryId: saved.memory.id, title: "Swapped" });
+    const workspace = await getNightStoryWorkspace("user-1", album!.id);
+    expect(workspace!.moments.filter((moment) => !moment.unvisited).map((moment) => moment.venueId)).toEqual(["moved"]);
   });
 
   it("lets the first of two tabs keep the night, and replaces its words only when the tab saw them", async () => {

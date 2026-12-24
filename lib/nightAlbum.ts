@@ -65,12 +65,12 @@ export type AlbumPlace = { id: string; name: string };
 
 /**
  * The pubs this night recorded, once each. A pub with no known name is left out.
- * A Memory lists every pub on the plan, so with `visited` only photos add to it.
+ * So is a pub that was only on the plan. `visited` adds pubs the opener knows of.
  */
 export function albumPlaces(moments: StoryWorkspace["moments"], visited?: AlbumPlace[]): AlbumPlace[] {
   const places = new Map<string, AlbumPlace>(visited?.map((place) => [place.id, place]));
-  for (const { kind, venueId, venueName } of moments) {
-    if (visited && kind === "venue") continue;
+  for (const { unvisited, venueId, venueName } of moments) {
+    if (unvisited) continue;
     if (venueId && venueName) places.set(venueId, { id: venueId, name: venueName });
   }
   return [...places.values()];

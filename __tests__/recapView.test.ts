@@ -261,9 +261,9 @@ describe("recapNight", () => {
   const arrived = (stopPosition: number, venueId: string) => ({
     id: venueId, type: "arrived" as const, stopPosition, venueId, routeRevision: 2, ending: null, createdAt: "2026-12-19T20:00:00Z",
   });
-  const night = (actions: PlanState["actions"], pence: (number | null)[]) => recapNight(
+  const night = (actions: PlanState["actions"], pence: (number | null)[], qualifyingArrival: PlanCompletionDTO["qualifyingArrival"] = null) => recapNight(
     { plan: { id: "p", title: "T", startTime: "2026-12-19T19:00:00Z", createdAt: "" }, stops: [], crew: [], actions } as PlanState,
-    { routeRevision: 2, routeSnapshot: [stop(0, "a"), stop(1, "b"), stop(2, "c")], qualifyingArrival: null } as unknown as PlanCompletionDTO,
+    { routeRevision: 2, routeSnapshot: [stop(0, "a"), stop(1, "b"), stop(2, "c")], qualifyingArrival } as unknown as PlanCompletionDTO,
     [venue(0, "a", pence[0]!, [-0.12, 51.51]), venue(1, "b", pence[1]!, [-0.121, 51.511]), venue(2, "c", pence[2]!, null)],
   );
 
@@ -272,6 +272,18 @@ describe("recapNight", () => {
     expect(read.stops.map((item) => item.visited)).toEqual([true, true, false]);
     expect(read.picksPence).toBe(1210);
     expect(read.distance).toMatch(/^About \d+ m$/);
+  });
+
+  it.each([
+    ["a pub swapped in at the place of the check-in", { stopPosition: 0, venueId: "swapped-out", routeRevision: 1 }, []],
+    ["a pub that moved on the route after the check-in", { stopPosition: 0, venueId: "c", routeRevision: 1 }, ["c"]],
+    ["an old check-in with no pub, from an earlier route", { stopPosition: 0, venueId: undefined, routeRevision: 1 }, []],
+    ["an old check-in with no pub, on the final route", { stopPosition: 1, venueId: undefined, routeRevision: 2 }, ["b"]],
+  ])("counts %s only with proof, whatever the completion points at", (_name, at, expected) => {
+    const action = { ...arrived(0, "x"), ...at };
+    const read = night([action], [680, 680, 680], { actionId: action.id, stopPosition: at.stopPosition, arrivedAt: action.createdAt });
+    expect(read.stops.filter((item) => item.visited).map((item) => item.venueId)).toEqual(expected);
+    expect(read.picksPence).toBe(expected.length ? 680 : null);
   });
 
   it("gives no sum and no distance when one visited pub has no price or no place", () => {

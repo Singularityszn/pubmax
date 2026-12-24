@@ -1,6 +1,7 @@
 // What a finished Plan can honestly say about its night. Pure.
 // A check-in proves a stop. A listed price is what the plan picked, never what anyone paid.
 
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { crewPresence } from "@/lib/crew";
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
@@ -30,24 +31,30 @@ export type RecapNight = {
   distance: string | null;
 };
 
-function visitedPositions(state: PlanState, completion: PlanCompletionDTO): Set<number> {
-  const visited = new Set<number>();
-  if (completion.qualifyingArrival) visited.add(completion.qualifyingArrival.stopPosition);
+/**
+ * The pubs on the final route that somebody checked in to, by venue id.
+ * A check-in names its pub, so it follows the pub when the route moves it. An
+ * older check-in has only a position, which means a pub only on the route it was
+ * made on. `completion.qualifyingArrival` proves nothing here: the store picks
+ * it by position, so it can point at a pub that replaced the one people were in.
+ */
+export function visitedPubs(state: Pick<PlanState, "actions">, completion: Pick<PlanCompletionDTO, "routeRevision" | "routeSnapshot">): Set<string> {
+  const visited = new Set<string>();
   for (const action of state.actions ?? []) {
-    if (action.type !== "arrived" || action.stopPosition === null) continue;
-    const stop = completion.routeSnapshot.find((item) => item.position === action.stopPosition);
-    // The route can change during a night, so a check-in counts only for the pub it was made at.
-    const samePub = action.venueId
-      ? action.venueId === stop?.venueId
-      : (action.routeRevision ?? 1) === completion.routeRevision;
-    if (stop && samePub) visited.add(stop.position);
+    if (action.type !== "arrived") continue;
+    const { venueId } = action;
+    const sameRoute = (action.routeRevision ?? 1) === completion.routeRevision;
+    const stop = completion.routeSnapshot.find((item) => venueId
+      ? canonicalBundledVenueId(item.venueId) === canonicalBundledVenueId(venueId)
+      : sameRoute && item.position === action.stopPosition);
+    if (stop) visited.add(stop.venueId);
   }
   return visited;
 }
 
 export function recapNight(state: PlanState, completion: PlanCompletionDTO, venues: readonly InviteStop[]): RecapNight {
   const drink = savedPlanDrink(state);
-  const visited = visitedPositions(state, completion);
+  const visited = visitedPubs(state, completion);
   const known = new Map(venues.map((venue) => [venue.venueId, venue]));
   const stops = completion.routeSnapshot
     .slice()
@@ -58,7 +65,7 @@ export function recapNight(state: PlanState, completion: PlanCompletionDTO, venu
         venueId: stop.venueId,
         venueName: stop.venueName,
         position: stop.position,
-        visited: visited.has(stop.position),
+        visited: visited.has(stop.venueId),
         imageUrl: venue?.imageUrl ?? null,
         pickPence: planStopDrinkPence({ ...stop, listedPint: venue?.listedPint }, drink),
       };
