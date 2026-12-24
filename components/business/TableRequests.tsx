@@ -3,6 +3,7 @@
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
 import type { OperatorBrief } from "@/lib/operatorBrief";
+import { formatSummonTime } from "@/lib/summonMates";
 import type { OperatorTableRequest } from "@/lib/tableRequests";
 
 const REFRESH_MS = 20_000;
@@ -31,7 +32,7 @@ export default function TableRequests({ venueId }: { venueId: string }) {
       {failed || (data && !ready) ? (
         <div className="businessRetry" role="status">
           <p>We could not check for new table requests just now.</p>
-          <Button type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
         </div>
       ) : null}
     </section>
@@ -43,13 +44,13 @@ function RequestRow({ request }: { request: OperatorTableRequest }) {
   return (
     <li>
       <p className="businessWhen">
-        <strong>{requestDay.format(new Date(request.date))}</strong> <span>{request.time}</span>
+        <strong>{requestDay.format(new Date(request.date))}</strong> <span>{formatSummonTime(request.time)}</span>
       </p>
       <div>
         <p className="businessWho">{request.name}, {request.partySize} people</p>
         {request.note ? <p>{request.note}</p> : null}
       </div>
-      <Button asChild variant="secondary">
+      <Button shape="pill" asChild variant="secondary">
         <a href={`${email ? "mailto" : "tel"}:${request.contactValue}`}>{email ? "Email" : "Ring"} {request.name}</a>
       </Button>
     </li>

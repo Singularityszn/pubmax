@@ -55,7 +55,7 @@ export default function BusinessToday({ pub, pubs, onChoose }: {
         {failed ? (
           <div className="businessRetry" role="status">
             <p>{data ? "These figures may be out of date." : "We could not load your figures just now."}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+            <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
           </div>
         ) : null}
       </section>

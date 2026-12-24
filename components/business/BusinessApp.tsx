@@ -5,10 +5,12 @@ import { useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import SignInScene from "@/components/auth/SignInScene";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import BusinessToday from "@/components/business/BusinessToday";
 import ClaimPub from "@/components/business/ClaimPub";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
+import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import type { BusinessPub } from "@/lib/businessPubs";
@@ -26,16 +28,24 @@ export default function BusinessApp() {
       <header className="businessBar">
         <PubmaxxWordmark />
         <span>for Business</span>
-        <Link className="businessLink" href="/profile">Account</Link>
+        {signedOut ? null : <YouAvatarLink />}
       </header>
       <main id="main" className="businessMain">
         {signedOut ? (
-          <Screen
-            as="div"
-            title="See who wants to come to your pub"
-            lede="Get table requests as they arrive. See how many people look you up, ask the way and plan a night with you."
-            primary={<Link href={`/login?mode=signin&from=${encodeURIComponent(BUSINESS_PATH)}`}>Sign in</Link>}
-          />
+          <div className="businessWelcome">
+            <SignInScene />
+            <Screen
+              as="div"
+              title="See who wants to come to your pub"
+              lede="Get table requests as they arrive. See how many people look you up, ask the way and plan a night with you."
+            >
+              <div className="businessWelcomeAction">
+                <Button asChild size="large" shape="pill" data-primary-action="">
+                  <Link href={`/login?mode=signin&from=${encodeURIComponent(BUSINESS_PATH)}`}>Sign in</Link>
+                </Button>
+              </div>
+            </Screen>
+          </div>
         ) : session ? <MyPubs key={`${session.user.id}:${accountRevision}`} />
           : <p className="businessWait" role="status">Opening your pub…</p>}
       </main>
@@ -52,7 +62,7 @@ function MyPubs() {
     return failed ? (
       <div className="businessWait" role="status">
         <p>We could not load your pubs just now.</p>
-        <Button type="button" variant="secondary" onClick={refresh}>Try again</Button>
+        <Button shape="pill" type="button" variant="secondary" onClick={refresh}>Try again</Button>
       </div>
     ) : <p className="businessWait" role="status">Opening your pub…</p>;
   }
@@ -73,12 +83,15 @@ function MyPubs() {
   const addPub = <button type="button" className="businessLink" onClick={() => setAdding(true)}>Add another pub</button>;
   if (!pub) {
     return (
-      <Screen
-        as="div"
-        title={`We’re checking you run ${waitingLine}`}
-        lede="This page opens on its own as soon as we say yes."
-        secondary={addPub}
-      />
+      <div className="businessWelcome">
+        <SignInScene />
+        <Screen
+          as="div"
+          title={`We’re checking you run ${waitingLine}`}
+          lede="This page opens on its own as soon as we say yes."
+          secondary={addPub}
+        />
+      </div>
     );
   }
   return (
