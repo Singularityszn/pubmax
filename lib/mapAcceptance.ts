@@ -75,6 +75,7 @@ export function buildMapAcceptanceIntentInput(input: {
 
 export type MapAcceptanceInput = {
   cityId: CityId;
+  drinkCategory?: PlanningIntentInput["drinkCategory"];
   acceptedVenueId: string;
   /** The frozen Map arrival search, used to recognise an accepted handoff. */
   search?: string;
@@ -295,6 +296,9 @@ export function acceptMapVenue(
 
   if (arrivalIntent) {
     intentInput = planningIntentInput(arrivalIntent);
+  }
+  if (intentInput.source === "map-search" && input.drinkCategory && input.drinkCategory !== "beer") {
+    intentInput.drinkCategory = input.drinkCategory;
   }
 
   const intent = writePlanningIntent(intentInput, options);

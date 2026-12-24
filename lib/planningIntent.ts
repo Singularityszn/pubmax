@@ -1,5 +1,6 @@
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { CITIES, type CityId } from "@/lib/cities";
+import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { NIGHT_PATCHES, type NightPatchId } from "@/lib/nightPatches";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { isPlainRecord } from "@/lib/isRecord";
@@ -47,6 +48,7 @@ export type PlanningIntentV1 = {
   source: PlanningIntentSource;
   cityId: CityId;
   acceptedVenueId: string;
+  drinkCategory?: DrinkCategory;
   acceptedArea: PlanningIntentArea;
   startsAt: string | null;
   displayEvidence: {
@@ -213,7 +215,10 @@ export function parsePlanningIntent(
     return null;
   }
 
-  if (!isPlainRecord(value) || !hasExactKeys(value, INTENT_KEYS)) return null;
+  if (!isPlainRecord(value)) return null;
+  const { drinkCategory, ...required } = value;
+  if (!hasExactKeys(required, INTENT_KEYS)) return null;
+  if (drinkCategory !== undefined && (value.source !== "map-search" || !isMapLensDrinkCategory(drinkCategory))) return null;
   if (value.version !== 1) return null;
   if (!isOneOf(value.source, PLANNING_INTENT_SOURCES)) return null;
   if (!isCityId(value.cityId)) return null;
@@ -252,6 +257,7 @@ export function parsePlanningIntent(
     source: value.source,
     cityId: value.cityId,
     acceptedVenueId: value.acceptedVenueId,
+    ...(drinkCategory ? { drinkCategory } : {}),
     acceptedArea,
     startsAt,
     displayEvidence: {
