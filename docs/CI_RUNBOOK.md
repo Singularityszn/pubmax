@@ -698,7 +698,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (1/3) | unit tests whose source names a changed file, PostgreSQL suites aside | same | whole third, with coverage |
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
-| CI / Local Supabase dogfood smoke and Plan journeys (1/2, 2/2) | green, steps skipped | runs | runs |
+| CI / Local Supabase dogfood smoke, and Local Supabase Plan journeys (1/2, 2/2) | green, steps skipped | runs | runs |
 | CI / Coverage | green, steps skipped | green, steps skipped | merges coverage and enforces the thresholds |
 | CI / CI check (required) | reports | reports | reports |
 | CI / Browser law pins (1/2, 2/2) | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
