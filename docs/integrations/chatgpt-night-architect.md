@@ -97,11 +97,10 @@ Follow the [connection guide](https://developers.openai.com/plugins/deploy/conne
 ## Local checks
 
 1. Install root dependencies with `npm ci`.
-2. Run `npx vitest run __tests__/chatgptMcp.test.ts __tests__/chatgptMcpHttp.test.ts __tests__/chatgptMcpData.test.ts __tests__/chatgptGeneration.test.ts`.
-3. Run `npm run test:chatgpt-map` for the local protocol tests.
-4. Run `npm run verify:no-mistakes:changed` for the repository checks.
-5. Build and serve a private production server with the commands below.
-6. Run the browser proof in another terminal.
+2. Run `npx vitest run __tests__/chatgptMcp.test.ts __tests__/chatgptMcpHttp.test.ts __tests__/chatgptMcpData.test.ts __tests__/chatgptGeneration.test.ts __tests__/chatgptWidget.test.ts`.
+3. Run `npm run verify:no-mistakes:changed` for the repository checks.
+4. Build and serve a private production server with the commands below.
+5. Run the browser proof in another terminal.
 
 For a keyless local check, use the same build directory and keyless flag for both commands.
 The keyless flag permits loopback requests to the production build without enabling them on Vercel.
@@ -114,8 +113,12 @@ PUBMAX_E2E_KEYLESS=1 NEXT_DIST_DIR=.next-night-architect npm run start -- --host
 The browser proofs also accept `PUBMAX_BROWSER_CHANNEL=chrome` when the installed Chrome browser is needed. This does not download or replace the shared Playwright cache.
 
 ```sh
-PUBMAX_MCP_BASE_URL=http://127.0.0.1:38761 PUBMAX_BROWSER_CHANNEL=chrome npm --prefix scripts/chatgpt-map run proof:night
+PUBMAX_MCP_BASE_URL=http://127.0.0.1:38761 PUBMAX_BROWSER_CHANNEL=chrome npm run proof:night
 ```
+
+`PUBMAX_BROWSER_CHANNEL=chrome npm run proof:night-widget` needs no server. It runs the widget against a controlled host whose CSP allows no remote origin.
+
+The widget is one readable page, `scripts/chatgpt-map/widget.html`. App directory review must be able to read every line of it. Do not inline a minified SDK or load a script, font or tile from another origin.
 
 The browser proof uses the real HTTP tools and real public data. Its iframe host is controlled locally. It does not prove authenticated ChatGPT compatibility or public hosting.
 Record source checks, protocol checks, real-data checks, browser behavior and the production build separately.

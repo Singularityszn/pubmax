@@ -38,7 +38,6 @@ const E2E_WAITS_INPUTS = [
   /^playwright.*\.config\.[cm]?[jt]s$/,
   /^scripts\/assert-e2e-waits\.mjs$/,
 ];
-const CHATGPT_MAP_INPUTS = [/^scripts\/chatgpt-map\//];
 
 const matchesAny = (patterns, path) => patterns.some((pattern) => pattern.test(path));
 
@@ -157,7 +156,6 @@ export function planChecks({ changed, importers, testFiles, readText }) {
     dbTypes: touches(DB_TYPES_INPUTS),
     e2eSkips: touches(E2E_SKIP_INPUTS),
     e2eWaits: touches(E2E_WAITS_INPUTS),
-    chatgptMap: touches(CHATGPT_MAP_INPUTS),
   };
 }
 
@@ -212,7 +210,6 @@ export function checkSteps(plan) {
     steps.push({ label: "typecheck:e2e", command: "npm", args: ["run", "typecheck:e2e"] });
   }
   if (plan.e2eWaits) steps.push({ label: "gate:e2e-waits", command: "npm", args: ["run", "gate:e2e-waits"] });
-  if (plan.chatgptMap) steps.push({ label: "test:chatgpt-map", command: "npm", args: ["run", "test:chatgpt-map"] });
   steps.push({ label: "gate:unique-migrations", command: "npm", args: ["run", "gate:unique-migrations"] });
   steps.push({ label: "gate:css-hygiene", command: "npm", args: ["run", "gate:css-hygiene"] });
   steps.push({ label: "deadcode", command: "npm", args: ["run", "deadcode"] });

@@ -1628,7 +1628,6 @@
   "__tests__/savedPubsRoute.test.ts": 198,
   "__tests__/savedPubsStore.test.ts": 321,
   "__tests__/savedVenueDetails.test.ts": 10,
-  "__tests__/schemaLevelReport.test.ts": 163,
   "__tests__/scrapedPubs.test.ts": 1480,
   "__tests__/searchProvider.test.ts": 107,
   "__tests__/securityAuditFixes.test.ts": 580,
