@@ -1,0 +1,47 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import { authedActionFetch } from "@/lib/authedFetch";
+
+export type BusinessRead<T> = {
+  /** The last answer, kept on screen while a later read fails. */
+  data: T | null;
+  failed: boolean;
+  /** Read again now. */
+  refresh: () => void;
+};
+
+/** Read a business figure, then read it again on a timer while the window is on screen. */
+export function useBusinessRead<T>(path: string, everyMs: number | null): BusinessRead<T> {
+  const [state, setState] = useState<{ path: string; data: T | null; failed: boolean }>({ path, data: null, failed: false });
+  const [turn, setTurn] = useState(0);
+  const refresh = useCallback(() => setTurn((current) => current + 1), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const read = async () => {
+      let data: T | null = null;
+      try {
+        const response = await authedActionFetch(path, { signal: controller.signal }, { requiresIdentity: true });
+        if (response.ok) data = await response.json() as T;
+      } catch {
+        // The state below says so. The next turn tries again.
+      }
+      if (controller.signal.aborted) return;
+      setState((held) => ({ path, data: data ?? (held.path === path ? held.data : null), failed: data === null }));
+    };
+    void read();
+    const onShow = () => { if (!document.hidden) void read(); };
+    const timer = everyMs === null ? null : window.setInterval(onShow, everyMs);
+    if (everyMs !== null) document.addEventListener("visibilitychange", onShow);
+    return () => {
+      controller.abort();
+      if (timer !== null) window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [path, everyMs, turn]);
+
+  const current = state.path === path;
+  return { data: current ? state.data : null, failed: current && state.failed, refresh };
+}

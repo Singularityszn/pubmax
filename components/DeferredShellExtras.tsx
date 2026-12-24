@@ -21,6 +21,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
@@ -122,6 +123,8 @@ export default function DeferredShellExtras() {
       {user && (onlineReady || pathname === "/messages" || pathname?.startsWith("/messages/")) ? <MessageOnlineHeartbeat /> : null}
     </>
   );
+
+  if (isBusinessPath(pathname)) return outbox;
 
   // One stable slot per extra, so the tour a reader asked for keeps its step
   // when the deferred extras release around it.
