@@ -762,7 +762,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   This recovery works within the same tab and account session. Reloading or closing the tab loses unsent photos. Signing out or changing accounts clears them. The [message retry rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#message-retries) explain duplicate protection and its limits.
 
-  Open a sent photo to view its full frame in a full-screen viewer. Pinch or use the zoom controls to zoom. Drag a zoomed photo to move it. **Reset zoom** restores the full frame. **Close** or Escape returns to the thread and restores focus to the photo button. If a photo cannot load, choose **Retry photo**.
+  Open a sent photo to view its full frame in a full-screen viewer. Pinch or double tap to zoom. Drag a zoomed photo to move it. Double tap again to restore the full frame. On a keyboard, use plus, minus, 0 and the arrow keys. The close button or Escape returns to the thread and restores focus to the photo button. If a photo cannot load, choose **Retry photo**.
 
   If a text send fails, check the restored draft before choosing **Send** again.
 

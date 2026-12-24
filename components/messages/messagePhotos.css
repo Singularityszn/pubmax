@@ -30,22 +30,14 @@
   margin: 0;
   padding: 0;
   border: 0;
+  outline: none;
   background: #111;
   color: #fff;
   overflow: hidden;
   touch-action: none;
-  padding-bottom: env(safe-area-inset-bottom);
 }
-.messagePhotoZoomLevel { align-self: center; font-variant-numeric: tabular-nums; }
-.messagePhotoViewer[open] { display: flex; flex-direction: column; }
 .messagePhotoViewer::backdrop { background: #111; }
-.messagePhotoViewerToolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) 0.5rem max(0.5rem, env(safe-area-inset-left));
-}
-.messagePhotoViewerToolbar button, .messagePhotoPending button, .messagePhotoRetry button {
+.messagePhotoPending button, .messagePhotoRetry button {
   min-height: 44px;
   min-width: 44px;
   padding: 0.4rem 0.65rem;
@@ -63,14 +55,40 @@
   height: 44px;
   padding: 0;
 }
-.messagePhotoViewerClose { margin-inline-start: auto; }
 .messagePhotoViewerStage {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   touch-action: none;
-  overscroll-behavior: contain;
 }
+.messagePhotoViewerStage[data-zoomed] { cursor: grab; }
+.messagePhotoViewerStage[data-zoomed]:active { cursor: grabbing; }
+.messagePhotoViewerActions {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 6px);
+  right: calc(env(safe-area-inset-right) + 6px);
+  display: flex;
+}
+/* The transparent border keeps a 48px target around a 38px disc. */
+.messagePhotoViewerActions button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background: rgb(17 17 17 / 62%) padding-box;
+  color: #fff;
+  cursor: pointer;
+}
+.messagePhotoViewerActions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+  border-radius: 50%;
+  background-color: #111;
+}
+.messagePhotoViewerZoom:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .messagePhotoViewerImage {
   display: block;
   width: 100%;
@@ -79,6 +97,14 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .messagePhotoViewerActions button:hover { background-color: #111; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .messagePhotoViewer[open] { animation: messagePhotoViewerIn 160ms ease-out; }
+}
+@keyframes messagePhotoViewerIn { from { opacity: 0; } }
 
 .messageReadState progress {
   width: 3rem;
