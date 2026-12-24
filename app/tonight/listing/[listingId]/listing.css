@@ -41,3 +41,5 @@
 .listingMuted, .listingSource { color: var(--ink-soft); font-size: var(--text-sm); }
 .listingSource a { color: var(--ink); text-decoration: underline; }
 .listingSource p + p { margin-top: var(--space-2); }
+.listingBlock h3 a { color: inherit; }
+.listingPlan { margin-top: var(--space-3); }

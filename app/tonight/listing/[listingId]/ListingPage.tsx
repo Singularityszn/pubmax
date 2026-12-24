@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { Route } from "next";
+import StartPlanLink from "@/components/plan/StartPlanLink";
+import { Button } from "@/components/ui/button";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import LandingPhoto from "@/components/landing/LandingPhoto";
@@ -30,12 +33,13 @@ export default function ListingPage({ listing }: { listing: Listing }) {
     <ListingActions title={row.title} occurrence={occurrence} sourceHref={source.href} pubHref={venue ? `/pubs/${encodeURIComponent(venue.id)}` as Route : null} />
     <section className="listingBlock" aria-labelledby="listing-where">
       <h2 id="listing-where">Where</h2>
-      <h3>{venue?.name ?? row.placeName}</h3>
+      <h3>{venue ? <Link<string> href={`/pubs/${encodeURIComponent(venue.id)}` as Route} prefetch={false}>{venue.name}</Link> : row.placeName}</h3>
       <div className="listingAddress">{venue?.address ? <span>{venue.address}</span> : null}
         {venue?.price != null ? <span className="listingPint">Pint from <PintPriceBadge priceGbp={venue.price} venueId={venue.id} place={venue} /></span> : <span>No pint price listed</span>}
       </div>
       {mapHref && venue ? <ListingMap href={mapHref} lat={venue.lat} lng={venue.lng} price={venue.price} venueId={venue.id} />
         : <p className="listingMuted">This place is not matched to a pub on our map.</p>}
+      {venue ? <Button asChild variant="secondary" className="listingPlan"><StartPlanLink stops={[{ id: venue.id, name: venue.name }]}>Plan a night here</StartPlanLink></Button> : null}
     </section>
     {row.detail ? <section className="listingBlock" aria-labelledby="listing-about"><h2 id="listing-about">About this night</h2><p>{row.detail}</p></section> : null}
     {pintBefore ? <ListingPintBefore pintBefore={pintBefore} startsAt={row.startsAt} renderedAt={listing.renderedAt} /> : null}
