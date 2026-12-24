@@ -22,6 +22,7 @@ type MomentPhotoIntakeOptions = {
   makeMedia: (file: File) => MomentMediaDraft;
   onMedia: (media: MomentMediaDraft[]) => void;
   setMessage: (line: string) => void;
+  onRefusal: (line: string) => void;
 };
 
 export function useMomentPhotoIntake({
@@ -31,6 +32,7 @@ export function useMomentPhotoIntake({
   makeMedia,
   onMedia,
   setMessage,
+  onRefusal,
 }: MomentPhotoIntakeOptions): {
   readingPhotos: boolean;
   addFiles: (files: File[]) => void;
@@ -41,7 +43,7 @@ export function useMomentPhotoIntake({
   function refusePhotos(line: string) {
     if (!isCurrent()) return;
     intake.current.refusal = line;
-    setMessage(line);
+    onRefusal(line);
   }
 
   async function sniffFile(file: File): Promise<ReturnType<typeof sniffPhotoKind>> {

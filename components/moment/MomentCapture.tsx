@@ -25,11 +25,11 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
+import { Button } from "@/components/ui/button";
 import { safeMomentReturnTo } from "@/components/nav/navigationModel";
-import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
-import { recordMomentNudgeTrigger } from "@/lib/identityNudge";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { pickNativePhoto } from "@/lib/nativeCamera";
@@ -42,19 +42,16 @@ import {
 } from "@/lib/momentPhotoIntake";
 import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import { photoFitsUploadBody } from "@/lib/uploadBodyLimit";
-import {
-  claimGuestMomentDraft,
-  createMomentDraft,
-  deleteMomentDraft,
-  loadMomentDraft,
-  MOMENT_DRAFT_CHANNEL,
-  MOMENT_GUEST_OWNER,
-  saveMomentDraft,
-  type MomentDraftV1,
-  type MomentMediaDraft,
-} from "@/lib/momentDraft";
+import { createMomentDraft, type MomentDraftV1, type MomentMediaDraft } from "@/lib/momentDraft";
 
 import MomentImageEditorBoundary from "./MomentImageEditorBoundary";
+import {
+  MOMENT_DRAFT_KEPT_LINE,
+  momentSessionCurrent,
+  useMomentDraftSession,
+  useMomentOwnerSession,
+  type MomentOwnerSession,
+} from "./useMomentDraftSession";
 import { useMomentPhotoIntake } from "./useMomentPhotoIntake";
 import "./moment.css";
 
@@ -82,10 +79,6 @@ function getMobileViewportSnapshot(): boolean {
 type SaveState = "idle" | "saving" | "saved";
 type EditorSession = { mediaId: string; file: File };
 
-function newDraft(ownerKey: string): MomentDraftV1 {
-  return createMomentDraft(ownerKey);
-}
-
 function makeMedia(file: File): MomentMediaDraft {
   return {
     id: crypto.randomUUID(),
@@ -103,19 +96,10 @@ function makeMedia(file: File): MomentMediaDraft {
   };
 }
 
-function withPreviewUrls(draft: MomentDraftV1): MomentDraftV1 {
-  return {
-    ...draft,
-    media: draft.media.map((item) => ({
-      ...item,
-      objectUrl: item.blob ? URL.createObjectURL(item.blob) : null,
-    })),
-  };
-}
-
 type MomentCaptureSessionProps = {
-  ownerKey: string;
-  accountRevision: number;
+  session: MomentOwnerSession;
+  handingOver: boolean;
+  onHandedOver: (notice: string) => void;
   signedIn: boolean;
   authLoading: boolean;
   viewerUnresolved: boolean;
@@ -124,17 +108,13 @@ type MomentCaptureSessionProps = {
 export default function MomentCapture(): React.JSX.Element {
   const { user, loading } = useAuth();
   const viewerSession = useViewerSession();
-  const accountRevision = useSyncExternalStore(
-    subscribeProviderIdentityRevision,
-    readProviderAccountRevision,
-    () => 0,
-  );
-  const ownerKey = user?.id ?? MOMENT_GUEST_OWNER;
+  const { session, handingOver, onHandedOver } = useMomentOwnerSession(user?.id ?? null);
   return (
     <MomentCaptureSession
-      key={`${ownerKey}:${accountRevision}`}
-      ownerKey={ownerKey}
-      accountRevision={accountRevision}
+      key={`${session.ownerKey}:${session.accountRevision}`}
+      session={session}
+      handingOver={handingOver}
+      onHandedOver={onHandedOver}
       signedIn={Boolean(user)}
       authLoading={loading}
       viewerUnresolved={viewerSession.unresolved}
@@ -143,12 +123,14 @@ export default function MomentCapture(): React.JSX.Element {
 }
 
 function MomentCaptureSession({
-  ownerKey,
-  accountRevision,
+  session,
+  handingOver,
+  onHandedOver,
   signedIn,
   authLoading,
   viewerUnresolved,
 }: MomentCaptureSessionProps): React.JSX.Element {
+  const { ownerKey, accountRevision } = session;
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = safeMomentReturnTo(searchParams?.get("returnTo"));
@@ -159,11 +141,10 @@ function MomentCaptureSession({
     getMobileViewportSnapshot,
     () => false,
   );
-  const [draft, setDraftState] = useState<MomentDraftV1>(() => newDraft(ownerKey));
+  const [draft, setDraftState] = useState<MomentDraftV1>(() => createMomentDraft(ownerKey));
   // The newest draft, for work that finishes after the render that started it.
   const latestDraft = useRef(draft);
-  const [hydrated, setHydrated] = useState(false);
-  const [message, setMessage] = useState("Your draft stays on this device until you save it.");
+  const [message, setMessage] = useState(MOMENT_DRAFT_KEPT_LINE);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedMemoryId, setSavedMemoryId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -175,11 +156,9 @@ function MomentCaptureSession({
   const activeRef = useRef(true);
   const saveAbortRef = useRef<AbortController | null>(null);
   const receiptTimerRef = useRef<number | null>(null);
-  // Arm the identity nudge once per composer visit, the first time a signed-out
-  // guest has a Moment draft worth keeping. The server save path requires auth,
-  // so a signed-out capture is always a local draft — exactly when "own your
-  // memories" is honest. The gate (lib/identityNudge.ts) still self-guards.
-  const momentNudgeArmed = useRef(false);
+  // Native sheets still open. Their photo is accepted, so a sign-in waits for it.
+  const [nativePicks, setNativePicks] = useState(0);
+  const handoverNotice = useRef("");
 
   const setDraft = useCallback((next: MomentDraftV1) => {
     latestDraft.current = next;
@@ -187,9 +166,15 @@ function MomentCaptureSession({
   }, []);
 
   const sessionCurrent = useCallback(
-    () => activeRef.current && readProviderAccountRevision() === accountRevision,
-    [accountRevision],
+    () => activeRef.current && momentSessionCurrent({ ownerKey, accountRevision }),
+    [accountRevision, ownerKey],
   );
+
+  // A photo refused while the guest is signing in is told by the next session.
+  function refusePhoto(line: string) {
+    setMessage(line);
+    if (readProviderAccountRevision() !== accountRevision) handoverNotice.current = line;
+  }
 
   useEffect(() => {
     activeRef.current = true;
@@ -205,63 +190,6 @@ function MomentCaptureSession({
       held.clear();
     };
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function restore() {
-      let restored = await loadMomentDraft(ownerKey);
-      if (cancelled || !sessionCurrent()) return;
-      if (!restored && ownerKey !== MOMENT_GUEST_OWNER) {
-        const guest = await loadMomentDraft(MOMENT_GUEST_OWNER);
-        if (cancelled || !sessionCurrent()) return;
-        if (guest) {
-          const claim = await claimGuestMomentDraft(ownerKey, guest);
-          if (cancelled || !sessionCurrent()) return;
-          if (claim.status === "claimed" || claim.status === "occupied") restored = claim.draft;
-        }
-      }
-      if (restored) {
-        const next = withPreviewUrls({ ...restored, ownerKey });
-        next.media.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
-        setDraft(next);
-        setMessage("Your unfinished Moment is back.");
-      } else {
-        setDraft(newDraft(ownerKey));
-      }
-      setHydrated(true);
-    }
-    void restore();
-    return () => { cancelled = true; };
-  }, [accountRevision, ownerKey, sessionCurrent, setDraft]);
-
-  useEffect(() => {
-    if (!hydrated || !sessionCurrent()) return;
-    const timer = window.setTimeout(() => {
-      if (!sessionCurrent()) return;
-      void saveMomentDraft(draft);
-      if (!signedIn && !momentNudgeArmed.current && (draft.caption.trim() || draft.media.length)) {
-        momentNudgeArmed.current = true;
-        recordMomentNudgeTrigger();
-      }
-      if (typeof BroadcastChannel !== "undefined") {
-        const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
-        channel.postMessage({ ownerKey: draft.ownerKey, revision: draft.revision });
-        channel.close();
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [accountRevision, draft, hydrated, sessionCurrent, signedIn]);
-
-  useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
-    channel.onmessage = (event: MessageEvent<{ ownerKey?: string; revision?: number }>) => {
-      if (event.data.ownerKey === draft.ownerKey && Number(event.data.revision) > draft.revision) {
-        setMessage("This Moment changed in another tab. Refresh to load the latest draft.");
-      }
-    };
-    return () => channel.close();
-  }, [draft.ownerKey, draft.revision]);
 
   // A patch may be a function of the CURRENT draft. Two removals in one tick
   // each read `draft.media` off their own closure and the second overwrote
@@ -286,18 +214,38 @@ function MomentCaptureSession({
     makeMedia,
     onMedia: (media) => update({ media, kind: "photo" }),
     setMessage,
+    onRefusal: refusePhoto,
+  });
+
+  const { locked, retry, discardDraft } = useMomentDraftSession({
+    session,
+    ownerKnown: signedIn || !authLoading,
+    signedIn,
+    handingOver,
+    onHandedOver,
+    busy: readingPhotos || nativePicks > 0 || editorSession !== null,
+    handoverNotice,
+    sessionCurrent,
+    draft,
+    latestDraft,
+    setDraft,
+    previewUrls,
+    setMessage,
   });
 
   const canSave = useMemo(
-    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !readingPhotos && saveState !== "saving",
-    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, readingPhotos, saveState],
+    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !locked && !readingPhotos && saveState !== "saving",
+    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, locked, readingPhotos, saveState],
   );
-  const heldStill = saveState === "saving" || undefined;
+  const heldStill = saveState === "saving" || locked || undefined;
+  const statusLine = !locked
+    ? message
+    : handingOver ? "Moving this Moment into your account..." : "Getting your Moment ready...";
 
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    addFiles(files);
+    if (!locked) addFiles(files);
   }
 
   // Inside the Capacitor shell the picker label routes through the native
@@ -306,10 +254,16 @@ function MomentCaptureSession({
   async function chooseNativeMedia(event: ReactMouseEvent<HTMLLabelElement>) {
     if (!isNativeApp()) return;
     event.preventDefault();
-    const pick = await pickNativePhoto("moment");
-    if (!sessionCurrent()) return;
-    if (pick.outcome === "chosen") addFiles([pick.file]);
-    else if (pick.outcome !== "cancelled") setMessage(pick.message);
+    if (locked) return;
+    setNativePicks((open) => open + 1);
+    try {
+      const pick = await pickNativePhoto("moment");
+      if (!sessionCurrent()) return;
+      if (pick.outcome === "chosen") addFiles([pick.file]);
+      else if (pick.outcome !== "cancelled") refusePhoto(pick.message);
+    } finally {
+      setNativePicks((open) => open - 1);
+    }
   }
 
   function onPickerDragEnter(event: ReactDragEvent<HTMLLabelElement>) {
@@ -341,10 +295,12 @@ function MomentCaptureSession({
     event.stopPropagation();
     setDragOver(false);
     const files = Array.from(event.dataTransfer.files ?? []);
-    addFiles(files);
+    if (!locked) addFiles(files);
   }
 
-  const pickerPrimary = draft.media.length
+  const pickerPrimary = locked
+    ? "Getting ready..."
+    : draft.media.length
     ? "Add another"
     : isPhone
       ? "Add a photo"
@@ -539,14 +495,13 @@ function MomentCaptureSession({
       }
     }
 
-    await deleteMomentDraft(ownerKey);
+    await discardDraft();
     if (!stillCurrent()) return;
     draft.media.forEach((item) => {
       if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
     });
     previewUrls.current.clear();
     setSavedMemoryId(memoryId);
-    setDraft(newDraft(ownerKey));
     setSaveState("saved");
     setMessage("Moment saved privately. You decide if it becomes a Story.");
     trackEvent("night_moment_saved", { kind: draft.media.length ? "photo" : draft.kind, visibility: "private" });
@@ -582,7 +537,7 @@ function MomentCaptureSession({
         primary={
           <button
             type="button"
-            disabled={saveState === "saving"}
+            disabled={saveState === "saving" || locked}
             onClick={() => {
               if (canSave) composerForm.current?.requestSubmit();
               else captionField.current?.focus();
@@ -621,6 +576,7 @@ function MomentCaptureSession({
           className="momentComposer"
           onSubmit={saveMoment}
           aria-label="Private Moment composer"
+          aria-busy={locked}
         >
           <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`} inert={heldStill}>
             {draft.media.map((item) => (
@@ -678,6 +634,7 @@ function MomentCaptureSession({
                   type="file"
                   accept={PROFILE_IMAGE_PICKER_ACCEPT}
                   multiple
+                  disabled={locked}
                   onChange={chooseMedia}
                 />
               </label>
@@ -715,6 +672,7 @@ function MomentCaptureSession({
               <span>What happened?</span>
               <textarea
                 ref={captionField}
+                disabled={locked}
                 value={draft.caption}
                 onChange={(event) => update({ caption: event.target.value })}
                 maxLength={500}
@@ -725,7 +683,7 @@ function MomentCaptureSession({
             <div className="momentFieldPair">
               <label>
                 <span>Name this night</span>
-                <input value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" />
+                <input disabled={locked} value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" />
               </label>
               <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
             </div>
@@ -733,8 +691,13 @@ function MomentCaptureSession({
 
           <div className="momentStatus" aria-live="polite">
             <Sparkles size={16} aria-hidden="true" />
-            <span>{message}</span>
+            <span>{statusLine}</span>
           </div>
+          {retry ? (
+            <Button type="button" variant="secondary" className="momentRetry" disabled={saveState === "saving" || readingPhotos || nativePicks > 0} onClick={retry.run}>
+              {retry.label}
+            </Button>
+          ) : null}
 
           {/* The head owns the one filled control. This is the same save, a
               bordered secondary beside the fields it saves, because a phone
@@ -746,7 +709,8 @@ function MomentCaptureSession({
           ) : viewerUnresolved ? null : (
             <div className="momentSignIn">
               <p>Sign in when you&apos;re ready to keep this Moment across devices.</p>
-              <SignInButton />
+              {/* On a phone Sign in leaves this page, and an unread photo with it. */}
+              <div className="momentSignInDoor" inert={readingPhotos}><SignInButton /></div>
             </div>
           )}
         </form>

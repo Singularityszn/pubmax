@@ -287,6 +287,7 @@
 
 .momentStatus { min-height: 44px; margin-top: 18px; display: flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: var(--text-sm); }
 .momentStatus svg { flex: 0 0 auto; color: var(--color-text-muted); }
+.momentRetry { width: 100%; margin: 6px 0; }
 /* The head's Save is the one filled control on this page; this one, beside
    the fields it saves, is a bordered secondary. */
 .momentSave {
@@ -308,6 +309,7 @@
 .momentSave:disabled { cursor: not-allowed; opacity: .48; }
 .momentSave:not(:disabled):active { transform: scale(.985); --shared-press-scale: 1; }
 .momentSignIn { margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.momentSignInDoor[inert] { opacity: .48; }
 .momentSignIn p { margin: 0 0 12px; color: var(--ink-soft); font-size: var(--text-sm); }
 
 /* The saved note is the page answering, not a coral card: a hairline above

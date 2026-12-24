@@ -95,6 +95,7 @@ vi.mock("@/lib/momentDraft", async () => {
       if (drafts.useRealStorage) return actual.saveMomentDraft(draft);
       drafts.saves.push(draft);
       drafts.stored.set(draft.ownerKey, draft);
+      return true;
     },
     deleteMomentDraft: async (ownerKey: string) => {
       if (drafts.useRealStorage) return actual.deleteMomentDraft(ownerKey);

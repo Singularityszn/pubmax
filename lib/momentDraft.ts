@@ -67,6 +67,20 @@ export function createMomentDraft(
   };
 }
 
+/** Nothing in it that a person wrote, picked or already sent. */
+export function isEmptyMomentDraft(draft: MomentDraftV1): boolean {
+  return !draft.media.length
+    && !draft.caption.trim()
+    && !draft.memoryTitle.trim()
+    && !draft.venueId
+    && !draft.serverMemoryId;
+}
+
+/** A blank the composer made and nobody edited. Older versions stored these. */
+export function isUntouchedMomentDraft(draft: MomentDraftV1): boolean {
+  return draft.revision === 0 && isEmptyMomentDraft(draft);
+}
+
 export function selectMomentMedia(
   current: MomentMediaDraft[],
   incoming: MomentMediaDraft[],
@@ -201,14 +215,20 @@ export async function loadMomentDraft(ownerKey: string): Promise<MomentDraftV1 |
   }
 }
 
-export async function saveMomentDraft(draft: MomentDraftV1): Promise<void> {
-  if (typeof window === "undefined") return;
+/** Resolves true only when the whole draft, photos included, will load again. */
+export async function saveMomentDraft(draft: MomentDraftV1): Promise<boolean> {
+  if (typeof window === "undefined") return false;
   const next = { ...draft, updatedAt: new Date().toISOString() };
   try {
     await withStore<IDBValidKey>("readwrite", (store) => store.put(next));
+    return true;
   } catch {
     const metadataOnly = { ...next, media: [] };
-    try { window.localStorage.setItem(fallbackKey(draft.ownerKey), JSON.stringify(metadataOnly)); } catch { /* unavailable storage */ }
+    try { window.localStorage.setItem(fallbackKey(draft.ownerKey), JSON.stringify(metadataOnly)); } catch { return false; }
+    if (draft.media.length) return false;
+    // The fallback is only read back while the draft database will not open.
+    const back = await loadMomentDraft(draft.ownerKey);
+    return back?.id === next.id && back.updatedAt === next.updatedAt;
   }
 }
 
@@ -259,7 +279,8 @@ function claimGuestInDraftDb(
     const bothRead = () => {
       reads -= 1;
       if (reads > 0) return;
-      if (ownerRecord !== undefined) {
+      const ownerBlank = isStoredMomentDraft(ownerRecord) && isUntouchedMomentDraft(ownerRecord);
+      if (ownerRecord !== undefined && !ownerBlank) {
         outcome = { status: "occupied", draft: isStoredMomentDraft(ownerRecord) ? ownerRecord : null };
         return;
       }
@@ -308,8 +329,9 @@ function claimGuestInFallback(ownerKey: string, expectedGuest: MomentDraftV1): M
     const ownerKeyName = fallbackKey(ownerKey);
     const guestKeyName = fallbackKey(MOMENT_GUEST_OWNER);
     const ownerRaw = storage.getItem(ownerKeyName);
-    if (ownerRaw !== null) {
-      return { status: "occupied", draft: parseFallbackDraft(ownerRaw) };
+    const owned = parseFallbackDraft(ownerRaw);
+    if (ownerRaw !== null && !(owned && isUntouchedMomentDraft(owned))) {
+      return { status: "occupied", draft: owned };
     }
     const guestRaw = storage.getItem(guestKeyName);
     const guest = parseFallbackDraft(guestRaw);
