@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import MapVenueArtwork from "@/components/mobile/MapVenueArtwork";
 import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
@@ -76,6 +76,7 @@ function PairCard({ entry, disabled, onPick }: { entry: SocialPubRankingEntry; d
 /** Two pubs you ranked next to each other. The one you pick goes above the other. */
 export default function RankTwoPubs({ entries, onSaved, onLost }: {
   entries: SocialPubRankingEntry[];
+  /** Also called after this view has closed, because the list behind it still shows the old order. */
   onSaved: (entries: SocialPubRankingEntry[]) => void;
   /** The list could not be read after a save with no answer, so nothing here can be trusted. */
   onLost: () => void;
@@ -84,11 +85,6 @@ export default function RankTwoPubs({ entries, onSaved, onLost }: {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const working = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
 
   const pairs = socialPubPairs(entries);
   const pair = pairs[turn % Math.max(pairs.length, 1)];
@@ -114,7 +110,6 @@ export default function RankTwoPubs({ entries, onSaved, onLost }: {
     const saved = await savePick(entries, pair);
     const list = saved === "check" ? await readList() : "entries" in saved ? saved.entries : null;
     working.current = false;
-    if (!mounted.current) return;
     setBusy(false);
     if (saved !== "check" && "rejected" in saved) return setNotice(saved.rejected);
     if (!list) return onLost();
