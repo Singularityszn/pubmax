@@ -11,6 +11,19 @@ export function clampPhotoView(view: PhotoView, frame: Box, photo: Box): PhotoVi
   return { scale, x: Math.max(-maxX, Math.min(maxX, view.x)), y: Math.max(-maxY, Math.min(maxY, view.y)) };
 }
 
+/** Zoom about a point measured from the frame's centre, which stays under the finger or cursor. */
+export function zoomPhotoView(view: PhotoView, scale: number, point: { x: number; y: number }): PhotoView {
+  const next = Math.max(1, Math.min(4, scale));
+  const ratio = next / view.scale;
+  return { scale: next, x: point.x - (point.x - view.x) * ratio, y: point.y - (point.y - view.y) * ratio };
+}
+
+/** Whether a point measured from the frame's centre lands on the whole, unzoomed photo. */
+export function photoCovers(point: { x: number; y: number }, frame: Box, photo: Box): boolean {
+  const fit = Math.min(frame.width / photo.width, frame.height / photo.height);
+  return Math.abs(point.x) <= (photo.width * fit) / 2 && Math.abs(point.y) <= (photo.height * fit) / 2;
+}
+
 export function rubberbandPhotoView(view: PhotoView, frame: Box, photo: Box): PhotoView {
   const bounded = clampPhotoView(view, frame, photo);
   return {

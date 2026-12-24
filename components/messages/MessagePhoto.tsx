@@ -62,6 +62,7 @@ export default function MessagePhoto({
   const [requested, setRequested] = useState(false);
   const frame = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const closedByPointer = useRef(false);
 
   useEffect(() => {
     if (requested) return;
@@ -80,7 +81,10 @@ export default function MessagePhoto({
   useEffect(() => {
     if (!open) return;
     const button = opener.current;
-    return () => { button?.focus({ preventScroll: true }); };
+    return () => {
+      // Safari rings any scripted focus after a tap, so a pointer close asks for none.
+      button?.focus({ preventScroll: true, ...(closedByPointer.current ? { focusVisible: false } : {}) });
+    };
   }, [open]);
 
   useEffect(() => {
@@ -120,7 +124,10 @@ export default function MessagePhoto({
     if (loaded) onStoredLoad?.();
   }, [loaded, onStoredLoad]);
 
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback((byPointer = false) => {
+    closedByPointer.current = byPointer;
+    setOpen(false);
+  }, []);
   const viewerError = useCallback(() => { setOpen(false); setDialogError("Could not open photo. Try again."); }, []);
 
   // The stylesheet can enlarge the tap target without cropping the photo.
