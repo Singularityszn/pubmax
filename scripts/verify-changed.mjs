@@ -231,7 +231,7 @@ export function checkSteps(plan) {
 /** The tsconfig the scoped typecheck reads: the root one, narrowed to these files and the ambient types. */
 function writeScopedTsconfig(files) {
   const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" });
-  const ambient = ["next-env.d.ts", ...git("ls-files", "types/*.d.ts").split("\n").filter(Boolean)];
+  const ambient = ["next-env.d.ts", ...git("ls-files", "*.d.ts").split("\n").filter(Boolean)];
   // next typegen writes these; validator.ts is left out because it imports every route.
   const routeTypes = [".next/types/routes.d.ts", ".next/types/link.d.ts", ".next/types/cache-life.d.ts", ".next/types/root-params.d.ts"];
   const dir = join(REPO_ROOT, TSCONFIG_DIR);
