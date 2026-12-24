@@ -183,7 +183,7 @@ function relatedTests(tests, prTests = false) {
 }
 
 /**
- * The commands a plan runs, in order.
+ * The quick checks a plan runs, in order. slowSteps run after them.
  * @param {ReturnType<typeof planChecks>} plan
  * @returns {{ label: string, command: string, args: string[], env?: Record<string, string> }[]}
  */
@@ -205,8 +205,6 @@ export function checkSteps(plan) {
       args: ["node_modules/@typescript/native/lib/tsc.js", "--noEmit", "-p", `${TSCONFIG_DIR}/tsconfig.json`],
     });
   }
-  if (plan.tests.length > 0) steps.push(relatedTests(plan.tests));
-  if (plan.validateData) steps.push({ label: "validate-data", command: "npm", args: ["run", "validate-data"] });
   if (plan.dbTypes) steps.push({ label: "db:types:check", command: "npm", args: ["run", "db:types:check"] });
   if (plan.e2eSkips) {
     steps.push({ label: "gate:e2e-skips", command: "npm", args: ["run", "gate:e2e-skips"] });
@@ -225,6 +223,17 @@ export function checkSteps(plan) {
     command: "node",
     args: ["scripts/ci/install-script-allowlist.mjs", "--check"],
   });
+  return steps;
+}
+
+/**
+ * validate-data stays after the tests: their global setup rebuilds the gitignored
+ * venue detail pair that its parity check reads.
+ */
+function slowSteps(plan) {
+  const steps = [];
+  if (plan.tests.length > 0) steps.push(relatedTests(plan.tests));
+  if (plan.validateData) steps.push({ label: "validate-data", command: "npm", args: ["run", "validate-data"] });
   return steps;
 }
 
@@ -333,7 +342,14 @@ function main() {
   );
   if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
 
-  const failed = checkSteps(plan).filter((step) => !run(step)).map((step) => step.label);
+  // Every quick check reports before the slow tests start, so one run shows all of their failures.
+  const runAll = (steps) => steps.filter((step) => !run(step)).map((step) => step.label);
+  const slow = slowSteps(plan);
+  const failed = runAll(checkSteps(plan));
+  if (failed.length === 0) failed.push(...runAll(slow));
+  else if (slow.length > 0) {
+    console.error(`\n[verify:changed] Not run: ${slow.map((step) => step.label).join(", ")}. Fix the failed checks first.`);
+  }
   if (failed.length > 0) {
     console.error(`\n[verify:changed] FAILED: ${failed.join(", ")}`);
     process.exit(1);
