@@ -57,9 +57,10 @@ for (const { width, tonightState, tonightBody } of desktopCases) {
     );
 
     await page.setViewportSize({ width, height: 800 });
+    await installDeterministicMapBasemap(page);
     const coreVenuesReady = page.waitForResponse(
       (candidate) =>
-        candidate.url().endsWith("/data/venues_slim.core.json") &&
+        new URL(candidate.url()).pathname === "/data/venues_slim.core.json" &&
         candidate.ok(),
     );
     const response = await page.goto(`/map?near-me-regression=${width}`, {
@@ -68,13 +69,11 @@ for (const { width, tonightState, tonightBody } of desktopCases) {
     expect(response?.status()).toBe(200);
 
     await coreVenuesReady;
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-    );
-    await page.waitForTimeout(1_000);
+    const nearMe = page.locator("button.citySuggestBannerSwitch", {
+      hasText: "Near me?",
+    });
+    await expect(nearMe).toHaveCount(1);
+    await expect(nearMe).toBeVisible();
     // The status rail is ELIGIBLE (the stub answers a Central line with severe
     // delays) and it WAITS: the location ask is first in the map's one ambient
     // cascade, because that ask is what the arrival strip is (UI review 17 Sep
@@ -88,11 +87,6 @@ for (const { width, tonightState, tonightBody } of desktopCases) {
     await expect(page.locator(".mapOnboarding")).toHaveCount(0);
     await expect(page.locator(".tourScrim")).toHaveCount(0);
 
-    const nearMe = page.locator("button.citySuggestBannerSwitch", {
-      hasText: "Near me?",
-    });
-    await expect(nearMe).toHaveCount(1);
-    await expect(nearMe).toBeVisible();
     await expect(nearMe).toHaveAccessibleName("Near me?");
     await nearMe.click({ trial: true });
     await expect

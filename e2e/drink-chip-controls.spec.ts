@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { priceBandLegendLabel } from "@/lib/priceBand";
-import { openMobileFilterRefinements } from "@/e2e/helpers/mobileMapShell";
+import { installDeterministicMapBasemap } from "@/e2e/helpers/mapNetworkFixtures";
+import { mobileMapShellControl, openMobileFilterRefinements } from "@/e2e/helpers/mobileMapShell";
 
 const VIEWPORT = { width: 390, height: 844 };
 // `/map` opens London, and the map key prints the open city's own band (#3072).
@@ -15,6 +16,7 @@ test.use({
 });
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
   await page.setViewportSize(VIEWPORT);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
@@ -28,8 +30,7 @@ async function openFilters(page: Page): Promise<Locator> {
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
 
-  const filtersButton = page.getByRole("button", { name: /^Filters/ });
-  await expect(filtersButton).toBeVisible({ timeout: 45_000 });
+  const filtersButton = await mobileMapShellControl(page, "filters");
   await filtersButton.click();
 
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
