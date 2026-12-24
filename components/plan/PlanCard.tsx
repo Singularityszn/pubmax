@@ -20,6 +20,7 @@ import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } fr
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/lib/nightCrawlEngage";
+import { askToInviteMates } from "@/lib/inviteMates";
 import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
@@ -313,7 +314,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             {sentChatId ? (
               <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
             ) : (
-              <a href="#share">Send to the crew</a>
+              <a href="#share" onClick={(event) => { if (askToInviteMates(planId)) event.preventDefault(); }}>Send to the crew</a>
             )}
           </Button>
           <Button asChild variant="secondary" size="large" className="planCard__secondary">

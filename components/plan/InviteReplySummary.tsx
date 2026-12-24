@@ -12,7 +12,7 @@ export function InviteFace({ order }: { order: number | "host" }) {
   return <span className="invite__face" aria-hidden="true" style={{ backgroundImage: `url(/brand/board/mate-${face}.svg)` }} />;
 }
 
-function repliesLine({ going, maybe }: PlanInviteRsvpSummary["counts"]): string {
+export function repliesLine({ going, maybe }: PlanInviteRsvpSummary["counts"]): string {
   return [going ? `${going} going` : "", maybe ? `${maybe} maybe` : ""].filter(Boolean).join(", ");
 }
 
