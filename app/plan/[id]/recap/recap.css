@@ -292,11 +292,6 @@
   align-items: center;
   gap: 10px;
 }
-.recapShare--gated {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
 .recapShare__cta {
   display: inline-flex;
   align-items: center;
@@ -323,10 +318,6 @@
   color: var(--ink);
   font-size: var(--text-sm);
   cursor: pointer;
-}
-.recapShare__note {
-  margin: 0;
-  max-width: 44ch;
 }
 .recapShare__confirm {
   font-size: var(--text-xs);
@@ -358,4 +349,103 @@
   color: var(--color-text-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ── The crew's own recap: one night screen, then its private detail ─────── */
+.recapPage--night {
+  max-width: 1160px;
+}
+.recapPage--night > .recapSection,
+.recapPage--night > .recapFooter,
+.recapPage--night > .recapEmpty {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.recapPage--night .nightScreen__panel {
+  padding-bottom: var(--space-6);
+}
+.recapArt {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: 100%;
+  background: var(--ink-deep);
+}
+.recapArt__seal {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: var(--ink-deep);
+}
+.recapArt[data-pictures="0"] .recapArt__seal {
+  inset: 0;
+  margin: auto;
+}
+.recapNight__dot {
+  color: var(--accent-action);
+}
+.recapNight__mates,
+.recapNight__faces,
+.recapNight__doors,
+.recapNight__bill,
+.recapNight__stops > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.recapNight__faces {
+  flex: none;
+  gap: 0;
+}
+.recapNight__faces > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pint) 30%, var(--paper));
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.recapNight__faces > span + span {
+  margin-inline-start: calc(var(--space-2) * -1);
+}
+.recapNight__stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recapNight__stops > li {
+  min-height: 60px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.recapNight__words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.recapNight__words > span {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+.recapNight__sum {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+.recapNight__doors {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-5);
+}
+.recapPage--night .nightAction {
+  gap: var(--space-2);
 }

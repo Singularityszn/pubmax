@@ -1096,7 +1096,11 @@ function NightModeSheet({
           <p className="nightCard__endingStatus" role="status">
             Pulling your private recap together…
           </p>
-        ) : null}
+        ) : (
+          <Link className="nightCard__endingLink" href={`/plan/${id}/recap`}>
+            <BookOpen size={16} aria-hidden="true" /> See the full recap
+          </Link>
+        )}
         {recapOpen && recap ? (
           <PlanRecapEditor
             recap={recap}
@@ -1110,10 +1114,7 @@ function NightModeSheet({
         ) : null}
         {recapMessage ? (
           <p className="nightCard__endingStatus" role="status">
-            {recapMessage}{" "}
-            {recapMessage.startsWith("Private Memory saved") ? (
-              <Link href="/u/you#night-memories">Open Memories</Link>
-            ) : null}
+            {recapMessage}
           </p>
         ) : null}
       </>

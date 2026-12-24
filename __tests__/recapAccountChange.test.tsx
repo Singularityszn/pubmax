@@ -18,14 +18,21 @@ vi.mock("@/components/auth/authContext", () => ({
   }),
 }));
 
+vi.mock("@/components/plan/RecapKeep", () => ({ default: () => null }));
+
 const planId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const member = () => Response.json({
-  visibility: "member", completed: true, stopCount: 1, shareText: "Our Saturday",
+  visibility: "member", completed: true, stopCount: 1,
   view: {
     title: "Our Saturday", completedAt: "2026-12-19T21:00:00Z",
     route: [{ position: 0, venueId: "venue-one", venueName: "The Ship", caption: null }],
     pints: [], photos: [], ending: null, guardian: null, closingLine: "Home.",
     stats: { stopCount: 1, pintCount: 0, totalGbp: null, cheapestPintGbp: null },
+  },
+  kept: null, blank: { planId, completionId: "completion-one", title: "Our Saturday", stops: [] },
+  night: {
+    startTime: "2026-12-19T19:00:00Z", mates: [{ name: "Maya", here: true }], drink: "Pints", picksPence: null, distance: null,
+    stops: [{ position: 0, venueId: "venue-one", venueName: "The Ship", visited: true, imageUrl: null, pickPence: null }],
   },
 });
 
@@ -52,7 +59,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
         await act(async () => first.resolve(member()));
         expect(host.textContent).toContain("Our Saturday");
         expect(host.textContent).toContain("The Ship");
-        expect(host.querySelector(".recapShare")).not.toBeNull();
+        expect(host.querySelector(".recapNight__stops")).not.toBeNull();
       }
       if (change === "unresolved identity") {
         viewer.pending = true;
@@ -81,7 +88,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
       expect(read.mock.calls[0]?.[1].signal.aborted).toBe(true);
       expect(host.textContent).not.toContain("Our Saturday");
       expect(host.textContent).not.toContain("The Ship");
-      expect(host.querySelector(".recapShare")).toBeNull();
+      expect(host.querySelector(".recapNight__stops")).toBeNull();
       expect(read.mock.calls[1]?.[0]).toBe(`/api/plans/${currentPlan}/recap`);
       if (change === "Clerk pending") {
         await act(async () => second.resolve(member()));
@@ -91,7 +98,7 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
       await act(async () => second.resolve(Response.json({ visibility: "preview" })));
       if (change === "late response") await act(async () => first.resolve(member()));
       expect(host.querySelector("h1")?.textContent).toBe("Private recap");
-      expect(host.querySelector(".recapRoute")).toBeNull();
+      expect(host.querySelector(".nightScreen")).toBeNull();
       expect(read).toHaveBeenCalledTimes(2);
       if (change === "switch") {
         viewer.id = "first";

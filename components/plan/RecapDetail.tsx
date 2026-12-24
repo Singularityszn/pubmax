@@ -11,18 +11,20 @@ import Link from "next/link";
 
 import PriceBadge from "@/components/PriceBadge";
 import { useAuth } from "@/components/auth/authContext";
-import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
 import PalPostcard from "@/components/pal/PalPostcard";
-import RecapShareButton from "@/components/plan/RecapShareButton";
+import RecapNightScreen from "@/components/plan/RecapNightScreen";
 import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { providerHasAnswered } from "@/lib/authProviderRevision";
+import type { KeptNight } from "@/lib/planKeptNight.server";
+import type { PendingPlanRecap } from "@/lib/planRecap";
+import type { RecapNight } from "@/lib/recapNight";
 import type { RecapView } from "@/lib/recapView";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type MemberRecap =
   | { visibility: "member"; completed: false; stopCount: number }
-  | { visibility: "member"; completed: true; stopCount: number; view: RecapView; shareText: string; pintUnread?: true };
+  | { visibility: "member"; completed: true; stopCount: number; view: RecapView; night: RecapNight; blank: PendingPlanRecap; kept: KeptNight | null; pintUnread?: true };
 
 type RecapResponse = { visibility: "preview" } | MemberRecap;
 
@@ -126,57 +128,19 @@ function ViewerRecap({ planId }: { planId: string }) {
     );
   }
 
-  const { view, shareText } = recap;
+  const { view, night } = recap;
+  const visited = night.stops.filter((stop) => stop.visited).map((stop) => stop.venueName);
   const ending = endingLine(view);
   let section = 0;
   const step = () => ({ ["--recap-step" as string]: String(section++) });
 
   return (
     <>
-      <header className="recapHero" style={step()}>
-        <PubmaxxNightSeal className="recapHero__seal" size={64} title="Night sealed" />
-        <p className="type-meta recapHero__eyebrow">The morning after</p>
-        <h1 className="recapHero__title type-section-title">{view.title}</h1>
-        <div className="recapHero__stats" aria-label="Night at a glance">
-          <span className="recapStat">
-            <b>{view.stats.stopCount}</b> {view.stats.stopCount === 1 ? "stop" : "stops"}
-          </span>
-          {view.stats.pintCount > 0 ? (
-            <span className="recapStat">
-              <b>{view.stats.pintCount}</b> {view.stats.pintCount === 1 ? "pint logged" : "pints logged"}
-            </span>
-          ) : null}
-          {view.stats.totalGbp !== null ? (
-            <PriceBadge variant="current" className="recapStat--price">
-              £{view.stats.totalGbp.toFixed(2)}
-            </PriceBadge>
-          ) : null}
-        </div>
-      </header>
+      <RecapNightScreen title={view.title} night={night} blank={recap.blank} kept={recap.kept} onRetry={retry} />
 
-      {view.route.length > 0 ? (
-        <section className="recapSection" style={step()} aria-labelledby="recap-route-title">
-          <h2 id="recap-route-title" className="type-card-title recapSection__title">
-            The route you walked
-          </h2>
-          <ol className="recapRoute">
-            {view.route.map((stop) => (
-              <li key={`${stop.venueId}-${stop.position}`} className="recapRoute__stop">
-                <span className="recapRoute__number" aria-hidden="true">
-                  {stop.position + 1}
-                </span>
-                <div className="recapRoute__body">
-                  <span className="recapRoute__name">{stop.venueName}</span>
-                  {stop.caption ? <p className="recapRoute__caption">{stop.caption}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ol>
-          <PalPostcard
-            stops={view.route.map((stop) => stop.venueName)}
-            title={view.title}
-            completedAt={view.completedAt}
-          />
+      {visited.length > 1 ? (
+        <section className="recapSection" style={step()} aria-label="Your Pal's postcard">
+          <PalPostcard stops={visited} title={view.title} completedAt={view.completedAt} />
         </section>
       ) : null}
 
@@ -189,7 +153,7 @@ function ViewerRecap({ planId }: { planId: string }) {
       {view.pints.length > 0 ? (
         <section className="recapSection" style={step()} aria-labelledby="recap-pints-title">
           <h2 id="recap-pints-title" className="type-card-title recapSection__title">
-            Pints logged
+            {view.pints.length === 1 ? "The last pint logged" : "Pints logged"}
           </h2>
           <ul className="recapPints">
             {view.pints.map((pint, index) => (
@@ -229,12 +193,6 @@ function ViewerRecap({ planId }: { planId: string }) {
 
       <footer className="recapFooter" style={step()}>
         <p className="recapClosing">{view.closingLine}</p>
-        <div className="recapFooter__actions">
-          <RecapShareButton planId={planId} shareText={shareText} />
-          <Link className="recapFooter__plan" href={`/plan/${planId}`}>
-            Back to the plan
-          </Link>
-        </div>
       </footer>
     </>
   );

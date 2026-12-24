@@ -2,7 +2,6 @@
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-import Link from "next/link";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
 import {
@@ -15,17 +14,9 @@ import { trackEvent } from "@/lib/analytics";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 
-// The recap share affordance — deliberately two-state and approval-gated.
-//
-//   • No `shareUrl` (the PRIVATE crew recap): there is nothing public to share
-//     yet. A night can only leave the crew through the existing Night Story
-//     consent flow — where every person approves their own photos and identity
-//     first. So this renders a route INTO that flow, never a public link. We
-//     never leak an unapproved recap.
-//
-//   • `shareUrl` present (the PUBLIC recap, which exists only AFTER approval and
-//     publication): the WhatsApp-native share is unlocked, pointing at that
-//     already-approved URL.
+// The share of a PUBLISHED recap. A public recap exists only after every person
+// approved their own photos and identity, so this never sees a private night.
+// The private recap opens the Night Story consent flow instead.
 //
 // React 19 hygiene: the "Copied" flash is set in the click handler and cleared
 // from a setTimeout in a ref — never from an effect body.
@@ -34,9 +25,8 @@ type RecapShareButtonProps = {
   planId: string;
   // WhatsApp-first one-liner (from lib/recapView buildRecapShareText).
   shareText: string;
-  // Absolute or relative URL of the APPROVED public recap. Absent until the
-  // crew has published a Night Story — which is what gates the share.
-  shareUrl?: string;
+  // Absolute or relative URL of the APPROVED public recap.
+  shareUrl: string;
 };
 
 function toAbsoluteUrl(url: string): string {
@@ -68,7 +58,6 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
   }, []);
 
   const handleNativeShare = useCallback(async () => {
-    if (!shareUrl) return;
     const absolute = toAbsoluteUrl(shareUrl);
     setShareError("");
     try {
@@ -83,7 +72,6 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
   }, [shareUrl, shareText, planId]);
 
   const handleCopy = useCallback(async () => {
-    if (!shareUrl) return;
     const absolute = toAbsoluteUrl(shareUrl);
     setShareError("");
     try {
@@ -97,25 +85,6 @@ export default function RecapShareButton({ planId, shareText, shareUrl }: RecapS
     }
   }, [shareUrl, planId, flashCopied]);
 
-  // ── Pre-approval: the gateway into the consent flow, never a public link. ───
-  if (!shareUrl) {
-    return (
-      <div className="recapShare recapShare--gated">
-        <Link
-          className="recapShare__cta"
-          href="/u/you#night-memories"
-          onClick={() => trackEvent("recap_share_gate_opened", { planId })}
-        >
-          Turn this into a shareable night
-        </Link>
-        <p className="recapShare__note type-meta">
-          Private to your crew for now. Everyone approves their own photos before a recap can be shared.
-        </p>
-      </div>
-    );
-  }
-
-  // ── Post-approval: the WhatsApp-native share of the approved public recap. ──
   return (
     <div className="recapShare" role="group" aria-label="Share this recap">
       <a

@@ -22,7 +22,7 @@ vi.mock("@/lib/authServer", () => ({
 }));
 
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
-import { __resetNightMemoryStore, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
+import { __resetNightMemoryStore, createNightStory, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
 import { __resetPendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
@@ -168,6 +168,33 @@ describe("completed Plan recap promotion", () => {
     expect(memories).toHaveLength(1);
     expect(memories[0]).toMatchObject({ planCompletionId: fixture.completion.id, visibility: "private" });
     expect(await listNightMoments("user-1", memories[0]!.id)).toHaveLength(3);
+  });
+
+  it("answers each finished night with its own Memory and album, to its own account only", async () => {
+    const nights = [await completedPlan(), await completedPlan()];
+    const call = (night: typeof nights[number], user: string, recap?: object) => {
+      const id = night.plan.plan.id;
+      const request = new Request(`http://localhost/api/plans/${id}/recap`, {
+        method: recap ? "POST" : "GET",
+        headers: { "content-type": "application/json", "x-test-user": user, cookie: `pubmax_plan_member_${id}=${encodeURIComponent(night.memberToken)}` },
+        body: recap && JSON.stringify({ recap, onlyIfAbsent: true }),
+      });
+      return (recap ? SAVE_RECAP : READ_RECAP)(request, ctx(id));
+    };
+    const [older, newer] = nights.map((night, index) => ({
+      night, recap: pendingPlanRecapFromCompletion(night.completion, `Night ${index + 1}`),
+    }));
+    const { memory } = await (await call(older!.night, "user-1", older!.recap)).json();
+    const album = await createNightStory("user-1", { memoryId: memory.id, title: "Night 1" });
+    const latest = await (await call(newer!.night, "user-1", newer!.recap)).json();
+
+    expect((await (await call(older!.night, "user-1")).json()).kept).toEqual({ memoryId: memory.id, storyId: album!.id });
+    expect((await (await call(newer!.night, "user-1")).json()).kept).toEqual({ memoryId: latest.memory.id, storyId: null });
+    expect((await (await call(older!.night, "user-2")).json()).kept).toEqual({ memoryId: null, storyId: null });
+
+    const again = await call(older!.night, "user-1", { ...older!.recap, title: "Blank from another phone" });
+    expect(await again.json()).toMatchObject({ existing: true, memory: { id: memory.id } });
+    expect((await listNightMemories("user-1")).map((item) => item.title).sort()).toEqual(["Night 1", "Night 2"]);
   });
 
   it.each(["route snapshot", "completion time"])("rejects a client-tampered %s", async (field) => {

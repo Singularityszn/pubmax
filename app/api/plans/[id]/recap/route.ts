@@ -5,6 +5,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
 import { isPlanId } from "@/lib/plan";
+import { readKeptNight } from "@/lib/planKeptNight.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
@@ -48,7 +49,12 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const assembled = await assembleMemberRecap(id);
   if (assembled.status === "unavailable") return planStoreUnavailable();
   if (assembled.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-  return jsonNoStore({ visibility: "member", ...assembled.assembly }, { status: 200 });
+  const { assembly } = assembled;
+  if (!assembly.completed) return jsonNoStore({ visibility: "member", ...assembly }, { status: 200 });
+  // Only the signed-in account's own answer. Null says that nobody could be asked, never "not kept".
+  const account = await callerUserId(request);
+  const kept = account ? await readKeptNight(account, assembly.blank.completionId) : null;
+  return jsonNoStore({ visibility: "member", ...assembly, kept }, { status: 200 });
 }
 
 export async function POST(request: Request, context: Context): Promise<Response> {
@@ -77,6 +83,12 @@ export async function POST(request: Request, context: Context): Promise<Response
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
+
+  if (raw.onlyIfAbsent === true) {
+    const kept = await readKeptNight(ownerId, recap.completionId);
+    if (!kept) return error("We could not check your Memories, so nothing was saved.", "MEMORY_LOOKUP_UNAVAILABLE", 503, true);
+    if (kept.memoryId) return jsonNoStore({ memory: { id: kept.memoryId }, existing: true, private: true }, { status: 200 });
+  }
 
   const known = [...(cleanKnownRecapWords(raw.known) ?? []), recapWords(recap)];
   const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known);

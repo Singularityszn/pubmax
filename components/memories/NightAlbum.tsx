@@ -20,7 +20,15 @@ type View = { name: "gather" | "people" | "share" } | { name: "photo"; id: strin
 
 const LOAD_FAILED = "These photos could not be loaded.";
 
-export default function NightAlbum({ storyId, title, onClose }: { storyId: string; title: string; onClose: () => void }) {
+export type NightAlbumProps = {
+  storyId: string;
+  title: string;
+  /** Opens on the share form when the viewer has a photo of their own. */
+  startSharing?: boolean;
+  onClose: () => void;
+};
+
+export default function NightAlbum({ storyId, title, startSharing = false, onClose }: NightAlbumProps) {
   const [workspace, setWorkspace] = useState<StoryWorkspace | null>(null);
   const [view, setView] = useState<View>({ name: "gather" });
   const [gathered, setGathered] = useState(false);
@@ -54,12 +62,18 @@ export default function NightAlbum({ storyId, title, onClose }: { storyId: strin
     const controller = new AbortController();
     closed.current = controller;
     read(controller.signal).then((next) => {
-      if (!controller.signal.aborted) setWorkspace(next);
+      if (controller.signal.aborted) return;
+      setWorkspace(next);
+      if (!startSharing) return;
+      const own = albumPeople(next)[0]?.photos.find((item) => item.url);
+      if (!own) return setMessage("Add a photo of yours first. Then you can share the night.");
+      setDraft(newShareDraft(title, own));
+      setView({ name: "share" });
     }, (cause) => {
       if (!controller.signal.aborted) setMessage(failureLine(cause, LOAD_FAILED));
     });
     return () => controller.abort();
-  }, [read]);
+  }, [read, startSharing, title]);
 
   const people = useMemo(() => workspace ? albumPeople(workspace) : [], [workspace]);
   const photos = people.flatMap((person) => person.photos);

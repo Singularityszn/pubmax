@@ -26,12 +26,11 @@ export default function CompletedPlanHead({ title, stopCount }: { title: string;
       lede={member ? (
         <>
           {pubs}
-          {ending ? `, and you ${ending}` : ""}. Your private recap is in your Memories. We share nothing until you
-          approve it.
+          {ending ? `, and you ${ending}` : ""}. Your private recap is ready. We share nothing until you approve it.
         </>
       ) : `${pubs}. The recap is private to the crew.`}
       primary={member
-        ? <Link href="/u/you#night-memories">Open your Memories</Link>
+        ? <Link prefetch={false} href={`/plan/${member.state.plan.id}/recap`}>Open your recap</Link>
         : <Link prefetch={false} href="/plan">Plan your own night</Link>}
       secondary={member ? <CompletedPlanNextLink /> : undefined}
     />

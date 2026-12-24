@@ -284,6 +284,13 @@ export async function listNightMemories(ownerId: string): Promise<NightMemory[]>
   return error ? [] : (data ?? []).map((row) => memoryFromRow(row as Record<string, unknown>));
 }
 
+/** Every Memory of one completed Plan, whoever kept it. Null when the read failed. */
+export async function memoriesOfCompletion(completionId: string): Promise<NightMemory[] | null> {
+  if (!isSupabaseConfigured()) return [...memories.values()].filter((memory) => memory.planCompletionId === completionId);
+  const { data, error } = await requireSupabaseAdmin().from("night_memories").select("*").eq("plan_completion_id", completionId);
+  return error ? null : (data ?? []).map((row) => memoryFromRow(row as Record<string, unknown>));
+}
+
 async function getMemory(memoryId: string): Promise<NightMemory | null> {
   if (!isSupabaseConfigured()) return memories.get(memoryId) ?? null;
   const { data, error } = await requireSupabaseAdmin()
@@ -632,7 +639,8 @@ export type NightStoryInboxItem = NightStoryWorkspace["story"] & {
   membership: Pick<StoryContributor, "role" | "status" | "joinedAt">;
 };
 
-export async function listNightStoryInbox(actorId: string): Promise<NightStoryStoreResult<NightStoryInboxItem[]>> {
+/** With `memoryIds`, only the Stories made from those Memories. */
+export async function listNightStoryInbox(actorId: string, memoryIds?: readonly string[]): Promise<NightStoryStoreResult<NightStoryInboxItem[]>> {
   try {
     let rows: Array<{ story: NightStory; membership: StoryContributor }> = [];
     if (!isSupabaseConfigured()) {
@@ -664,6 +672,7 @@ export async function listNightStoryInbox(actorId: string): Promise<NightStorySt
       }
     }
     return { ok: true, value: rows
+      .filter(({ story }) => !memoryIds || memoryIds.includes(story.memoryId))
       .sort((left, right) => {
         if (left.membership.status === "invited" && right.membership.status !== "invited") return -1;
         if (right.membership.status === "invited" && left.membership.status !== "invited") return 1;
