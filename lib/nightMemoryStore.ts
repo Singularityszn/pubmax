@@ -26,6 +26,7 @@ import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { profileStore } from "@/lib/profileStore";
 import type { PendingPlanRecap } from "@/lib/planRecap";
 import { redactPublicStoryFields, redactStoryView, type DepartedContributor } from "@/lib/storyRedaction";
+import { projectWorkspaceMoments, type WorkspaceMoment } from "@/lib/nightStoryWorkspace.server";
 import { cleanText } from "@/lib/textClean";
 
 type PublishVisibility = "public" | "unlisted";
@@ -1062,18 +1063,8 @@ export async function getPublishedRecapSource(storyId: string): Promise<Publishe
 
 export type NightStoryWorkspace = {
   story: Omit<NightStory, "memoryId" | "hostEditorId">;
-  moments: Array<Pick<NightMoment, "id" | "kind" | "caption" | "venueId" | "occurredAt"> & {
-    ownedByCaller: boolean;
-    consent: MomentConsentStatus | "pending";
-    // Alt-text authoring at review time. `hasPhoto` gates the field's presence;
-    // `altText` is disclosed only to the photo's OWNER (their own words to edit);
-    // `altTextConfirmed` is a plain boolean anyone in the workspace can see so a
-    // host knows whether a contributor's photo is publication-ready.
-    hasPhoto: boolean;
-    altText: string | null;
-    altTextConfirmed: boolean;
-  }>;
-  contributors: Array<Pick<StoryContributor, "role" | "status" | "joinedAt"> & { handle: string | null }>;
+  moments: WorkspaceMoment[];
+  contributors: Array<Pick<StoryContributor, "role" | "status" | "joinedAt"> & { handle: string | null; isCaller: boolean }>;
   caller: { role: StoryContributorRole; canEdit: boolean };
 };
 
@@ -1134,34 +1125,18 @@ export async function getNightStoryWorkspaceResult(actorId: string, storyId: str
       member,
       profile: await profileStore().getByUserId(member.profileId),
     })));
-    const visibleMoments = storyMoments.flatMap((moment) => {
-      const ownedByCaller = moment.ownerId === actorId;
-      const consent = storyConsents.find((item) => item.momentId === moment.id)?.status ?? "pending";
-      const disclosed = ownedByCaller || (
-        consent === "approved"
-        && (story.status === "draft" || story.publishedMomentIds.includes(moment.id))
-      );
-      return disclosed ? [{
-        id: moment.id,
-        kind: moment.kind,
-        caption: moment.caption,
-        venueId: moment.venueId,
-        occurredAt: moment.occurredAt,
-        ownedByCaller,
-        consent,
-        hasPhoto: Boolean(moment.mediaObjectKey),
-        altText: ownedByCaller ? moment.altText : null,
-        altTextConfirmed: hasConfirmedAltText(moment),
-      }] : [];
-    });
     return { ok: true, value: {
       story: safeNightStory(story),
-      moments: visibleMoments,
+      moments: await projectWorkspaceMoments({
+        actorId, story, moments: storyMoments, consents: storyConsents,
+        members: memberProfiles.map(({ member, profile }) => ({ member, handle: profile?.handle ?? null })),
+      }),
       contributors: memberProfiles.map(({ member, profile }) => ({
         role: member.role,
         status: member.status,
         joinedAt: member.joinedAt,
         handle: profile?.handle ?? null,
+        isCaller: member.profileId === actorId,
       })),
       caller: { role: caller.role, canEdit: caller.role === "host" || caller.role === "editor" },
     } };
@@ -1322,18 +1297,24 @@ export async function declineStoryContributionResult(actorId: string, storyId: s
   }
 }
 
+/** The Memory behind a Story, for a member who accepted. Null for anyone else. */
+export async function acceptedStoryMemoryId(actorId: string, storyId: string): Promise<string | null> {
+  const [story, members] = await Promise.all([getStoryRaw(storyId), getContributors(storyId)]);
+  const accepted = members.some(
+    (member) => member.profileId === actorId && member.status === "accepted",
+  );
+  return story && accepted ? story.memoryId : null;
+}
+
 /** Add a private Moment through an accepted Story collaboration. */
 export async function addStoryMoment(
   actorId: string,
   storyId: string,
   raw: unknown,
+  photo: { mediaObjectKey?: string | null; photoDigest?: string | null } = {},
 ): Promise<NightMoment | null> {
-  const [story, members] = await Promise.all([getStoryRaw(storyId), getContributors(storyId)]);
-  const accepted = members.some(
-    (member) => member.profileId === actorId && member.status === "accepted",
-  );
-  if (!story || !accepted) return null;
-  return addNightMoment(actorId, story.memoryId, raw, { allowContributor: true });
+  const memoryId = await acceptedStoryMemoryId(actorId, storyId);
+  return memoryId ? addNightMoment(actorId, memoryId, raw, { ...photo, allowContributor: true }) : null;
 }
 
 export async function setMomentPublicationConsent(
