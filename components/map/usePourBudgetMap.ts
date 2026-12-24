@@ -7,7 +7,7 @@ import { trustedDrinkLensPrices, type CategoryPriceIndexStatus } from "@/lib/map
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { matchesDrinkBrand, type Filters, type Venue } from "@/lib/venues";
+import { filterVenues as venuesMatching, initialFilters, type Filters, type Venue } from "@/lib/venues";
 import { nonBeerPourLane, type ListedPourObservation } from "@/lib/landingNonBeerEligibility";
 import type { PourLaneId } from "@/lib/landingPourData";
 import type { NamedBeerLens } from "@/components/map/pubmap/useNamedBeerLens";
@@ -75,7 +75,8 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const filterMaxPence = hasBudgetLane ? maxPence : namedBeer ? activeBudgetPence : null;
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) => {
     // A listed price proves the pub pours the beer, whatever its short map row names.
-    const pouring = namedBeer ? venues.filter((venue) => namedBeer.prices.has(venue.id) || matchesDrinkBrand(venue as unknown as Venue, namedBeer.id)) : venues;
+    const named = namedBeer && new Set(venuesMatching(venues as unknown as Venue[], { ...initialFilters, drinkBrand: namedBeer.id }).map((venue) => venue.id));
+    const pouring = namedBeer && named ? venues.filter((venue) => namedBeer.prices.has(venue.id) || named.has(venue.id)) : venues;
     return filterVenuesByDrinkMax(pouring, pricePence, filterMaxPence);
   }, [filterMaxPence, namedBeer, pricePence]);
   const capActive = isDrinkBudgetCapActive(activeBudgetPence);
