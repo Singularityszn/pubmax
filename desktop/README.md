@@ -24,4 +24,5 @@ npx @tauri-apps/cli@2.13.1 build --bundles nsis                                 
   give that copy permission to show alerts. Check the alert and the Dock count on a signed copy.
 - **Windows:** build and run it on Windows. Only the type check has been run, from a Mac. An unsigned installer
   shows a SmartScreen warning.
-- **Sign-in:** email only. Google refuses sign-in inside an app window, so the page hides those buttons here.
+- **Sign-in:** handle and password, or a text code where that is on. An emailed link opens in the browser and signs in
+  there, and Google refuses an app window, so the page offers neither here. A new account is made in the browser.

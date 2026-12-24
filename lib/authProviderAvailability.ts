@@ -155,7 +155,7 @@ export async function loadSocialAuthProviders(
   const availability = availabilityFromApiPayload(
     await readProviderFlags(fetchImpl, options.fresh === true),
   );
-  // Google refuses to sign anybody in inside an app's own window, so the desktop app signs in by email.
+  // Google refuses to sign anybody in inside an app's own window, so the desktop app offers none (components/auth/DesktopSignIn.tsx).
   if (availability && isDesktopApp()) return NO_SOCIAL_AUTH_PROVIDERS;
   return availability && withAppleBesideOtherProviders(availability);
 }

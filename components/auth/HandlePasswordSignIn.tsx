@@ -38,6 +38,8 @@ type HandlePasswordSignInProps = {
    * looking at the sign-in page they just used. Null keeps the old behaviour.
    */
   redirectTo?: string | null;
+  /** The only form on the page: open from the start, with no way back to an email link. */
+  alone?: boolean;
 };
 
 /**
@@ -72,10 +74,11 @@ export function navigateAfterHandlePasswordSignIn(
 export default function HandlePasswordSignIn({
   disabled = false,
   redirectTo = null,
+  alone = false,
 }: HandlePasswordSignInProps): React.JSX.Element {
   const { configured } = useAuth();
   const passwordId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(alone);
   const [handle, setHandle] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -223,33 +226,36 @@ export default function HandlePasswordSignIn({
       <div className="loginPageHandlePasswordActions">
         <Button
           type="submit"
-          variant="secondary"
+          variant={alone ? "primary" : "secondary"}
           data-testid="e2e-login-submit"
           disabled={busy || disabled}
         >
           {busy ? "Signing in…" : "Sign in"}
         </Button>
-        <button
-          type="button"
-          className="loginPageQuietLink"
-          disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            setError(null);
-            setBanned(false);
-            setPassword("");
-          }}
-        >
-          Back to email link
-        </button>
+        {alone ? null : (
+          <button
+            type="button"
+            className="loginPageQuietLink"
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              setError(null);
+              setBanned(false);
+              setPassword("");
+            }}
+          >
+            Back to email link
+          </button>
+        )}
       </div>
+      {alone ? <p className="loginPageHandlePasswordGuidance">No password yet? Choose “Forgot password?” to set one.</p> : null}
       {banned ? <AuthAccountBannedNotice className="authError loginPageError" /> : null}
       {error ? (
         <>
           <p className="authError loginPageError" role="alert">
             {error}
           </p>
-          <p className="loginPageHandlePasswordGuidance">{NO_PASSWORD_GUIDANCE}</p>
+          {alone ? null : <p className="loginPageHandlePasswordGuidance">{NO_PASSWORD_GUIDANCE}</p>}
         </>
       ) : null}
     </form>
