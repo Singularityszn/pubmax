@@ -22,6 +22,7 @@ import {
   type VenueSubmissionPrice,
   type VenueSubmissionStatus,
 } from "@/lib/venueSubmissions";
+import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 
 export type ModeratorVenueSubmission = {
   id: string;
@@ -65,7 +66,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
   const [rows, setRows] = useState<ModeratorVenueSubmission[]>([]);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AdminNotice | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [duplicates, setDuplicates] = useState<Record<string, string>>({});
 
@@ -93,7 +94,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
   }
 
   async function decide(row: ModeratorVenueSubmission, verdict: Verdict) {
-    setPendingId(row.id);
+    setPendingIds(withRow(row.id));
     setNotice(null);
     try {
       const res = await request("/api/admin/venue-submissions", {
@@ -120,7 +121,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
     } catch {
       setNotice(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(row.id));
     }
   }
 
@@ -225,16 +226,16 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
                     placeholder="venue-uk-n123"
                   />
                 </label>
-                <button type="button" className="admin-btn" disabled={pendingId === row.id} onClick={() => void decide(row, "accept")}>
+                <button type="button" className="admin-btn" disabled={pendingIds.has(row.id)} onClick={() => void decide(row, "accept")}>
                   Accept
                 </button>
-                <button type="button" className="admin-btn" disabled={pendingId === row.id} onClick={() => void decide(row, "decline")}>
+                <button type="button" className="admin-btn" disabled={pendingIds.has(row.id)} onClick={() => void decide(row, "decline")}>
                   Decline
                 </button>
                 <button
                   type="button"
                   className="admin-btn"
-                  disabled={pendingId === row.id || !(duplicates[row.id] ?? "").trim()}
+                  disabled={pendingIds.has(row.id) || !(duplicates[row.id] ?? "").trim()}
                   onClick={() => void decide(row, "duplicate")}
                 >
                   Mark duplicate

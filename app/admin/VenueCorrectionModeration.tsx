@@ -17,6 +17,7 @@ import {
   type ModeratorVenueCorrection,
   type VenueCorrectionDecision,
 } from "@/lib/venueCorrections";
+import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import type { AdminRequest } from "./VenueSubmissionModeration";
 
 export default function VenueCorrectionModeration({ request }: { request: AdminRequest }) {
@@ -24,7 +25,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AdminNotice | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
 
   async function load() {
     setLoading(true);
@@ -50,7 +51,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
   }
 
   async function decide(row: ModeratorVenueCorrection, status: VenueCorrectionDecision) {
-    setPendingId(row.id);
+    setPendingIds(withRow(row.id));
     setNotice(null);
     try {
       const res = await request("/api/admin/venue-corrections", {
@@ -72,7 +73,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
     } catch {
       setNotice(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(row.id));
     }
   }
 
@@ -109,7 +110,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
               <button
                 type="button"
                 className="admin-btn"
-                disabled={pendingId === row.id}
+                disabled={pendingIds.has(row.id)}
                 onClick={() => void decide(row, "resolved")}
               >
                 Resolve
@@ -117,7 +118,7 @@ export default function VenueCorrectionModeration({ request }: { request: AdminR
               <button
                 type="button"
                 className="admin-btn"
-                disabled={pendingId === row.id}
+                disabled={pendingIds.has(row.id)}
                 onClick={() => void decide(row, "dismissed")}
               >
                 Dismiss

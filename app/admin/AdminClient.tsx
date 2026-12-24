@@ -42,6 +42,7 @@ import AdminSessionEntry from "./AdminSessionEntry";
 import RegularNightModeration from "./RegularNightModeration";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
+import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import VenueSubmissionModeration, { type AdminRequest } from "./VenueSubmissionModeration";
 
 import "./admin.css";
@@ -330,13 +331,13 @@ function PintDropModerationSection({
   status,
   drops,
   venueNames,
-  pendingId,
+  pendingIds,
   onDecide,
 }: {
   status: "reported" | "hidden";
   drops: ModeratorDrop[];
   venueNames: Map<string, string>;
-  pendingId: string | null;
+  pendingIds: BusyRows;
   onDecide: (id: string, action: "restore" | "keep_hidden") => void;
 }) {
   if (drops.length === 0) return null;
@@ -401,16 +402,16 @@ function PintDropModerationSection({
                 <button
                   className="admin-btn admin-restore"
                   onClick={() => onDecide(drop.id, "restore")}
-                  disabled={pendingId === drop.id}
+                  disabled={pendingIds.has(drop.id)}
                 >
-                  {pendingId === drop.id ? "Working…" : status === "reported" ? "Keep visible" : "Restore"}
+                  {pendingIds.has(drop.id) ? "Working…" : status === "reported" ? "Keep visible" : "Restore"}
                 </button>
                 <button
                   className="admin-btn admin-keep"
                   onClick={() => onDecide(drop.id, "keep_hidden")}
-                  disabled={pendingId === drop.id}
+                  disabled={pendingIds.has(drop.id)}
                 >
-                  {pendingId === drop.id ? "Working…" : status === "reported" ? "Hide" : "Keep hidden"}
+                  {pendingIds.has(drop.id) ? "Working…" : status === "reported" ? "Hide" : "Keep hidden"}
                 </button>
               </div>
             </article>
@@ -448,7 +449,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [message, setMessage] = useState<AdminNotice | null>(null);
   const [communityPriceMessage, setCommunityPriceMessage] = useState<AdminNotice | null>(null);
   const [loading, setLoading] = useState(false);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
   const [communityPriceLoading, setCommunityPriceLoading] = useState(false);
   const [communityPricePendingId, setCommunityPricePendingId] = useState<string | null>(null);
 
@@ -464,14 +465,14 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [importNotes, setImportNotes] = useState<ImportNoteRow[]>([]);
   const [importLoading, setImportLoading] = useState(false);
   const [importShowDismissed, setImportShowDismissed] = useState(false);
-  const [importActionId, setImportActionId] = useState<string | null>(null);
+  const [importActionIds, setImportActionIds] = useState<BusyRows>(NO_BUSY_ROWS);
 
   // Operator rail (Wayfinder 3.5) — pending claims + proposals review.
   const [operatorClaims, setOperatorClaims] = useState<OperatorClaimRow[]>([]);
   const [operatorProposals, setOperatorProposals] = useState<OperatorProposalRow[]>([]);
   const [operatorLoading, setOperatorLoading] = useState(false);
   const [operatorMsg, setOperatorMsg] = useState<AdminNotice | null>(null);
-  const [operatorActionId, setOperatorActionId] = useState<string | null>(null);
+  const [operatorActionIds, setOperatorActionIds] = useState<BusyRows>(NO_BUSY_ROWS);
 
   useEffect(() => {
     clearLegacyAdminTokenStorage();
@@ -766,7 +767,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   }, [loadImportNotes]);
 
   const decideComment = useCallback(async (id: string, action: "restore" | "keep_hidden") => {
-    setPendingId(id);
+    setPendingIds(withRow(id));
     setMessage(null);
     try {
       const res = await fetch("/api/admin/comments", {
@@ -791,7 +792,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     } catch {
       setMessage(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(id));
     }
   }, []);
 
@@ -800,7 +801,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   // and a restore returns it to public reads and leaves both lanes.
   const decideVisitReport = useCallback(
     async (report: ModeratorVisitReport, action: "restore" | "hide", lane: "reported" | "hidden") => {
-      setPendingId(report.id);
+      setPendingIds(withRow(report.id));
       setMessage(null);
       try {
         const res = await fetch("/api/visit-reports", {
@@ -836,7 +837,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setMessage(adminAlert("Could not reach the server."));
       } finally {
-        setPendingId(null);
+        setPendingIds(withoutRow(report.id));
       }
     },
     [],
@@ -847,7 +848,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   // its bytes or its report trail - so restore is a real way back.
   const decideVenuePhoto = useCallback(
     async (photo: ModeratorVenuePhoto, action: "restore" | "hide", lane: "reported" | "hidden", category?: string) => {
-      setPendingId(photo.id);
+      setPendingIds(withRow(photo.id));
       setMessage(null);
       try {
         const res = await fetch("/api/venue-photos", {
@@ -883,7 +884,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setMessage(adminAlert("Could not reach the server."));
       } finally {
-        setPendingId(null);
+        setPendingIds(withoutRow(photo.id));
       }
     },
     [],
@@ -897,7 +898,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       action: "restore" | "hide",
       lane: "reported" | "hidden",
     ) => {
-      setPendingId(avatar.profileId);
+      setPendingIds(withRow(avatar.profileId));
       setMessage(null);
       try {
         const res = await fetch("/api/admin/profile-avatars", {
@@ -935,7 +936,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setMessage(adminAlert("Could not reach the server."));
       } finally {
-        setPendingId(null);
+        setPendingIds(withoutRow(avatar.profileId));
       }
     },
     [illegalCategories],
@@ -947,7 +948,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       action: "restore" | "hide",
       lane: "reported" | "hidden",
     ) => {
-      setPendingId(cover.id);
+      setPendingIds(withRow(cover.id));
       setMessage(null);
       try {
         const res = await fetch("/api/admin/profile-avatars", {
@@ -991,14 +992,14 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setMessage(adminAlert("Could not reach the server."));
       } finally {
-        setPendingId(null);
+        setPendingIds(withoutRow(cover.id));
       }
     },
     [illegalCategories],
   );
 
   const decide = useCallback(async (id: string, action: "restore" | "keep_hidden") => {
-    setPendingId(id);
+    setPendingIds(withRow(id));
     setMessage(null);
     try {
       const res = await fetch("/api/pint-drops", {
@@ -1025,7 +1026,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     } catch {
       setMessage(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(id));
     }
   }, []);
 
@@ -1159,7 +1160,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   }
 
   async function decideImportNote(id: string, action: "dismiss" | "restore") {
-    setImportActionId(id);
+    setImportActionIds(withRow(id));
     setImportMsg(null);
     try {
       const session = await ensureAdminSession();
@@ -1197,7 +1198,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     } catch {
       setImportMsg(adminAlert("Could not reach the server."));
     } finally {
-      setImportActionId(null);
+      setImportActionIds(withoutRow(id));
     }
   }
 
@@ -1254,7 +1255,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
   const decideOperatorClaim = useCallback(
     async (id: string, action: "verify" | "reject" | "revoke") => {
-      setOperatorActionId(id);
+      setOperatorActionIds(withRow(id));
       setOperatorMsg(null);
       const createdAt = operatorClaims.find((claim) => claim.id === id)?.createdAt;
       try {
@@ -1292,7 +1293,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setOperatorMsg(adminAlert("Could not reach the server."));
       } finally {
-        setOperatorActionId(null);
+        setOperatorActionIds(withoutRow(id));
       }
     },
     [loadOperators, operatorClaims, retryWithFreshSession],
@@ -1300,7 +1301,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
 
   const decideOperatorProposal = useCallback(
     async (id: string, action: "accept" | "decline") => {
-      setOperatorActionId(id);
+      setOperatorActionIds(withRow(id));
       setOperatorMsg(null);
       try {
         const retryResult = await retryWithFreshSession(() =>
@@ -1331,7 +1332,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       } catch {
         setOperatorMsg(adminAlert("Could not reach the server."));
       } finally {
-        setOperatorActionId(null);
+        setOperatorActionIds(withoutRow(id));
       }
     },
     [retryWithFreshSession],
@@ -1395,14 +1396,14 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             status="reported"
             drops={reportedDrops}
             venueNames={venueNames}
-            pendingId={pendingId}
+            pendingIds={pendingIds}
             onDecide={decide}
           />
           <PintDropModerationSection
             status="hidden"
             drops={drops}
             venueNames={venueNames}
-            pendingId={pendingId}
+            pendingIds={pendingIds}
             onDecide={decide}
           />
 
@@ -1581,16 +1582,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideComment(c.id, "restore")}
-                      disabled={pendingId === c.id}
+                      disabled={pendingIds.has(c.id)}
                     >
-                      {pendingId === c.id ? "Working…" : "Restore"}
+                      {pendingIds.has(c.id) ? "Working…" : "Restore"}
                     </button>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideComment(c.id, "keep_hidden")}
-                      disabled={pendingId === c.id}
+                      disabled={pendingIds.has(c.id)}
                     >
-                      {pendingId === c.id ? "Working…" : "Keep hidden"}
+                      {pendingIds.has(c.id) ? "Working…" : "Keep hidden"}
                     </button>
                   </div>
                 </article>
@@ -1636,16 +1637,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideVisitReport(v, "restore", "reported")}
-                      disabled={pendingId === v.id}
+                      disabled={pendingIds.has(v.id)}
                     >
-                      {pendingId === v.id ? "Working…" : "Keep visible"}
+                      {pendingIds.has(v.id) ? "Working…" : "Keep visible"}
                     </button>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideVisitReport(v, "hide", "reported")}
-                      disabled={pendingId === v.id}
+                      disabled={pendingIds.has(v.id)}
                     >
-                      {pendingId === v.id ? "Working…" : "Hide"}
+                      {pendingIds.has(v.id) ? "Working…" : "Hide"}
                     </button>
                   </div>
                 </article>
@@ -1695,9 +1696,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideVisitReport(v, "restore", "hidden")}
-                      disabled={pendingId === v.id}
+                      disabled={pendingIds.has(v.id)}
                     >
-                      {pendingId === v.id ? "Working…" : "Restore"}
+                      {pendingIds.has(v.id) ? "Working…" : "Restore"}
                     </button>
                   </div>
                 </article>
@@ -1716,7 +1717,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             reported={reportedPhotos}
             hidden={hiddenPhotos}
             venueNames={venueNames}
-            pendingId={pendingId}
+            pendingIds={pendingIds}
             onDecide={decideVenuePhoto}
           />
 
@@ -1765,9 +1766,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideProfileAvatar(a, "restore", "reported")}
-                      disabled={pendingId === a.profileId}
+                      disabled={pendingIds.has(a.profileId)}
                     >
-                      {pendingId === a.profileId ? "Working…" : "Keep visible"}
+                      {pendingIds.has(a.profileId) ? "Working…" : "Keep visible"}
                     </button>
                     <label>Illegal content category
                       <select value={illegalCategories[a.profileId] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [a.profileId]: event.target.value }))}>
@@ -1779,9 +1780,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideProfileAvatar(a, "hide", "reported")}
-                      disabled={pendingId === a.profileId || !illegalCategories[a.profileId]}
+                      disabled={pendingIds.has(a.profileId) || !illegalCategories[a.profileId]}
                     >
-                      {pendingId === a.profileId ? "Working…" : "Hide"}
+                      {pendingIds.has(a.profileId) ? "Working…" : "Hide"}
                     </button>
                   </div>
                 </article>
@@ -1824,9 +1825,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideProfileAvatar(a, "restore", "hidden")}
-                      disabled={pendingId === a.profileId}
+                      disabled={pendingIds.has(a.profileId)}
                     >
-                      {pendingId === a.profileId ? "Working…" : "Restore"}
+                      {pendingIds.has(a.profileId) ? "Working…" : "Restore"}
                     </button>
                   </div>
                 </article>
@@ -1876,9 +1877,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideProfileCover(cover, "restore", "reported")}
-                      disabled={pendingId === cover.id}
+                      disabled={pendingIds.has(cover.id)}
                     >
-                      {pendingId === cover.id ? "Working…" : "Keep visible"}
+                      {pendingIds.has(cover.id) ? "Working…" : "Keep visible"}
                     </button>
                     <label>Illegal content category
                       <select value={illegalCategories[cover.id] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [cover.id]: event.target.value }))}>
@@ -1890,9 +1891,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideProfileCover(cover, "hide", "reported")}
-                      disabled={pendingId === cover.id || !illegalCategories[cover.id]}
+                      disabled={pendingIds.has(cover.id) || !illegalCategories[cover.id]}
                     >
-                      {pendingId === cover.id ? "Working…" : "Hide"}
+                      {pendingIds.has(cover.id) ? "Working…" : "Hide"}
                     </button>
                   </div>
                 </article>
@@ -1933,9 +1934,9 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => decideProfileCover(cover, "restore", "hidden")}
-                      disabled={pendingId === cover.id}
+                      disabled={pendingIds.has(cover.id)}
                     >
-                      {pendingId === cover.id ? "Working…" : "Restore"}
+                      {pendingIds.has(cover.id) ? "Working…" : "Restore"}
                     </button>
                   </div>
                 </article>
@@ -2080,18 +2081,18 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                           type="button"
                           className="admin-btn admin-keep"
                           onClick={() => void decideImportNote(note.id, "dismiss")}
-                          disabled={importActionId === note.id}
+                          disabled={importActionIds.has(note.id)}
                         >
-                          {importActionId === note.id ? "Working…" : "Dismiss"}
+                          {importActionIds.has(note.id) ? "Working…" : "Dismiss"}
                         </button>
                       ) : (
                         <button
                           type="button"
                           className="admin-btn admin-restore"
                           onClick={() => void decideImportNote(note.id, "restore")}
-                          disabled={importActionId === note.id}
+                          disabled={importActionIds.has(note.id)}
                         >
-                          {importActionId === note.id ? "Working…" : "Restore"}
+                          {importActionIds.has(note.id) ? "Working…" : "Restore"}
                         </button>
                       )}
                     </div>
@@ -2161,16 +2162,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => void decideOperatorClaim(c.id, "verify")}
-                      disabled={operatorActionId === c.id}
+                      disabled={operatorActionIds.has(c.id)}
                     >
-                      {operatorActionId === c.id ? "Working…" : "Approve"}
+                      {operatorActionIds.has(c.id) ? "Working…" : "Approve"}
                     </button>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => void decideOperatorClaim(c.id, "reject")}
-                      disabled={operatorActionId === c.id}
+                      disabled={operatorActionIds.has(c.id)}
                     >
-                      {operatorActionId === c.id ? "Working…" : "Reject"}
+                      {operatorActionIds.has(c.id) ? "Working…" : "Reject"}
                     </button>
                   </div>
                 </article>
@@ -2208,16 +2209,16 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
                     <button
                       className="admin-btn admin-restore"
                       onClick={() => void decideOperatorProposal(p.id, "accept")}
-                      disabled={operatorActionId === p.id}
+                      disabled={operatorActionIds.has(p.id)}
                     >
-                      {operatorActionId === p.id ? "Working…" : "Accept"}
+                      {operatorActionIds.has(p.id) ? "Working…" : "Accept"}
                     </button>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => void decideOperatorProposal(p.id, "decline")}
-                      disabled={operatorActionId === p.id}
+                      disabled={operatorActionIds.has(p.id)}
                     >
-                      {operatorActionId === p.id ? "Working…" : "Decline"}
+                      {operatorActionIds.has(p.id) ? "Working…" : "Decline"}
                     </button>
                   </div>
                 </article>

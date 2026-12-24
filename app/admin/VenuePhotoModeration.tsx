@@ -5,13 +5,14 @@
 // It is its own component because a report queue and a hidden lane are the same
 // card twice, and because the console it came from is one function that every
 // new lane makes harder to read. Nothing here decides anything: the parent owns
-// the fetches, the pending id and the decision call, so this file is the two
+// the fetches, the pending ids and the decision call, so this file is the two
 // lists and their copy.
 
 import Image from "next/image";
 import { useState } from "react";
 
 import { DRINK_WALL_CATEGORY_LABEL, photoServePath, type DrinkWallCategory } from "@/lib/venuePhotos";
+import type { BusyRows } from "./busyRows";
 
 export type ModeratorVenuePhoto = {
   id: string;
@@ -32,7 +33,7 @@ export type VenuePhotoModerationProps = {
   reported: ModeratorVenuePhoto[];
   hidden: ModeratorVenuePhoto[];
   venueNames: Map<string, string>;
-  pendingId: string | null;
+  pendingIds: BusyRows;
   onDecide: (
     photo: ModeratorVenuePhoto,
     action: "restore" | "hide",
@@ -55,7 +56,7 @@ export default function VenuePhotoModeration({
   reported,
   hidden,
   venueNames,
-  pendingId,
+  pendingIds,
   onDecide,
 }: VenuePhotoModerationProps) {
   const [categories, setCategories] = useState<Record<string, string>>({});
@@ -108,9 +109,9 @@ export default function VenuePhotoModeration({
                 <button
                   className="admin-btn admin-restore"
                   onClick={() => onDecide(photo, "restore", "reported")}
-                  disabled={pendingId === photo.id}
+                  disabled={pendingIds.has(photo.id)}
                 >
-                  {pendingId === photo.id ? "Working…" : "Keep visible"}
+                  {pendingIds.has(photo.id) ? "Working…" : "Keep visible"}
                 </button>
                 <label>Illegal content category
                   <select value={categories[photo.id] ?? ""} onChange={(event) => setCategories((current) => ({ ...current, [photo.id]: event.target.value }))}>
@@ -122,9 +123,9 @@ export default function VenuePhotoModeration({
                 <button
                   className="admin-btn admin-keep"
                   onClick={() => onDecide(photo, "hide", "reported", categories[photo.id])}
-                  disabled={pendingId === photo.id || !categories[photo.id]}
+                  disabled={pendingIds.has(photo.id) || !categories[photo.id]}
                 >
-                  {pendingId === photo.id ? "Working…" : "Hide"}
+                  {pendingIds.has(photo.id) ? "Working…" : "Hide"}
                 </button>
               </div>
             </article>
@@ -168,9 +169,9 @@ export default function VenuePhotoModeration({
                 <button
                   className="admin-btn admin-restore"
                   onClick={() => onDecide(photo, "restore", "hidden")}
-                  disabled={pendingId === photo.id}
+                  disabled={pendingIds.has(photo.id)}
                 >
-                  {pendingId === photo.id ? "Working…" : "Restore"}
+                  {pendingIds.has(photo.id) ? "Working…" : "Restore"}
                 </button>
               </div>
             </article>
