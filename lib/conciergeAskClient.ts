@@ -9,6 +9,7 @@ import {
 } from "@/lib/ask/types";
 import { mayNeedReaderPoint, readerPointForAsk } from "@/lib/ask/readerPlaceRequest";
 import { planStorageAccess } from "@/lib/deviceAccountIdentity";
+import { palDraftFieldsFrom } from "@/lib/palDraft";
 import { isPubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 
 export type AskCard = {
@@ -94,10 +95,7 @@ function asProposals(raw: unknown): AskProposal[] {
         kind: "draft_plan",
         label,
         query: str(record.query),
-        stopIds: record.stopIds.filter((v): v is string => typeof v === "string"),
-        stopNames: Array.isArray(record.stopNames)
-          ? record.stopNames.filter((v): v is string => typeof v === "string")
-          : [],
+        ...palDraftFieldsFrom(record),
       });
       continue;
     }

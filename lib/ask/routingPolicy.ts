@@ -48,6 +48,8 @@ const PRICE_RE =
   /\b(prices?|pint|how much|£|gbp|costs?)\b/i;
 const PLAN_RE =
   /\b(plan|crawl|three[- ]stop|3[- ]stop|sort (me )?a night|route for)\b/i;
+/** Company for the night: "3 pubs with my mates" is a crawl to draft, not a list to browse. */
+const WITH_COMPANY_RE = /\bwith\s+(?:(?:my|some|the|our|a few|\d+|two|three|four|five|six)\s+)*(?:mates?|friends?|crew|lads|girls|gang)\b/i;
 const AREA_BUZZ_RE =
   /\b(buzz|what'?s (it )?like in|things to do in|average pint in)\b/i;
 const OPEN_MAP_RE =
@@ -510,6 +512,11 @@ export function requestedVenueCount(query: string): number | null {
   return null;
 }
 
+/** Several pubs and people to take to them: an ordered draft answers it. */
+function isGroupCrawlAsk(text: string): boolean {
+  return WITH_COMPANY_RE.test(text) && (requestedVenueCount(text) ?? 0) >= 2;
+}
+
 function quizRequirementCall(text: string, rawQuery: string): RoutedToolCall | null {
   if (PLAN_RE.test(text) && /\b(?:crawl|pubs|stops?)\b/i.test(text)) return { name: "propose_plan", args: { query: rawQuery } };
   const count = requestedVenueCount(text);
@@ -633,13 +640,14 @@ export function routeAskDeterministically(query: string): RoutedToolCall[] {
     return calls;
   }
 
-  if (PRICE_RE.test(text) && !PLAN_RE.test(text) && !isVenueDiscoveryAsk(text)) {
+  const crawl = PLAN_RE.test(text) || isGroupCrawlAsk(text);
+  if (PRICE_RE.test(text) && !crawl && !isVenueDiscoveryAsk(text)) {
     const venueName = priceIntent.kind === "pint" || priceIntent.kind === "pub-price"
       ? priceIntent.venueName ?? stripIntentWords(text) : stripIntentWords(text);
     push("venue_prices", venueName ? { venueName, query: rawQuery } : { query: rawQuery });
   }
 
-  if (PLAN_RE.test(text)) {
+  if (crawl) {
     push("propose_plan", { query: rawQuery });
   }
 

@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const priceReads = vi.hoisted(() => ({ degraded: false }));
+vi.mock("@/lib/communityPriceStore", async (load) => {
+  const actual = await load<typeof import("@/lib/communityPriceStore")>();
+  return {
+    ...actual,
+    readCommunityPricesWithStatus: async (id: string) =>
+      priceReads.degraded ? { prices: [], degraded: true } : actual.readCommunityPricesWithStatus(id),
+  };
+});
+
+import { POST } from "@/app/api/pub-pal/chat/route";
+import type { AskDraftProposal } from "@/lib/ask/types";
+import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
+import { loadConciergeVenues } from "@/lib/concierge/venues.server";
+import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
+import { withinPlace } from "@/lib/ask/nearestPicks";
+import { undoPalDraft, swapPalDraft } from "@/lib/palDraft";
+
+const ASK = "3 pubs with my mates in Covent Garden";
+
+async function post(body: Record<string, unknown>) {
+  const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ query: ASK, cityId: "london", ...body }),
+  }));
+  const json = await response.json() as { answer: string; proposals: AskDraftProposal[] };
+  return { status: response.status, answer: json.answer, draft: json.proposals?.[0] };
+}
+
+describe("one stop of a Pal draft", () => {
+  beforeEach(() => {
+    for (const key of ["ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"]) vi.stubEnv(key, "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    priceReads.degraded = false;
+  });
+
+  it("swaps for a new walkable pub, keeps the others in order, and undoes", async () => {
+    const { draft } = await post({});
+    expect(draft).toMatchObject({ kind: "draft_plan", stops: [{}, {}, {}] });
+    const { stopIds } = draft!;
+    // Plan does not know Covent Garden, so the draft names the Plan area that holds its pubs.
+    const kept = palPlanDraftFor(JSON.stringify({ ...draft, origin: "pal" }), ASK);
+    expect(palDraftAttempts(kept, null)[0]).toMatchObject({ keeps: "all", anchor: { venueIds: stopIds }, context: { nightArea: "piccadilly-soho" } });
+    const first = (await post({ swap: { stopIds, stopIndex: 1 } })).draft!;
+    const second = (await post({ swap: { stopIds, stopIndex: 1, avoidIds: [first.stopIds[1]] } })).draft!;
+    for (const next of [first, second]) {
+      expect([next.stopIds[0], next.stopIds[2]]).toEqual([stopIds[0], stopIds[2]]);
+      expect(next.stops!.map((stop) => stop.venueId)).toEqual(next.stopIds);
+      const venues = await loadConciergeVenues("london");
+      expect(straightLineWalkableKm(next.stopIds.map((id) => venues.find((venue) => venue.id === id)!))).not.toBeNull();
+    }
+    expect(new Set([stopIds[1], first.stopIds[1], second.stopIds[1]]).size).toBe(3);
+    expect(undoPalDraft(swapPalDraft(draft!, first, 1)!)).toMatchObject({ stopIds, stops: draft!.stops });
+    // A route that moved any other stop is never taken as a swap.
+    expect(swapPalDraft(draft!, first, 0)).toBeNull();
+  });
+
+  it("refuses a pub that is no longer listed and a stop that does not exist", async () => {
+    const { stopIds } = (await post({})).draft!;
+    const gone = await post({ swap: { stopIds: ["venue-gone", ...stopIds.slice(1)], stopIndex: 1 } });
+    expect(gone).toMatchObject({ status: 200, draft: undefined, answer: expect.stringContaining("no longer listed") });
+    expect((await post({ swap: { stopIds, stopIndex: 3 } })).status).toBe(400);
+  });
+
+  it("keeps every swap of a near-me draft near the reader, and keeps the draft when it cannot see them", async () => {
+    const query = "3 pubs with my mates near me";
+    const near = { lat: 51.507, lng: -0.13 };
+    const { draft } = await post({ query, near });
+    expect(draft).toMatchObject({ kind: "draft_plan", query });
+    const { stopIds } = draft!;
+    const venues = await loadConciergeVenues("london");
+    const avoidIds: string[] = [];
+    for (let swaps = 0; swaps < 8; swaps += 1) {
+      const next = (await post({ query: draft!.query, near, swap: { stopIds, stopIndex: 2, avoidIds } })).draft;
+      if (!next) break;
+      expect(withinPlace(near, venues.find((venue) => venue.id === next.stopIds[2])!)).toBe(true);
+      avoidIds.push(next.stopIds[2]!);
+    }
+    expect(avoidIds.length).toBeGreaterThan(0);
+    expect(await post({ query: draft!.query, swap: { stopIds, stopIndex: 2 } }))
+      .toMatchObject({ status: 200, draft: undefined, answer: expect.stringContaining("can't see where you are") });
+  });
+
+  it("gives a stop no price when a price source could not be read", async () => {
+    const query = "3 pubs with my mates in Holborn";
+    const estimated = (await post({ query })).draft!.stops!.findIndex((stop) => stop.priceKind === "estimate");
+    expect(estimated).toBeGreaterThanOrEqual(0);
+    priceReads.degraded = true;
+    expect((await post({ query })).draft!.stops![estimated]).toMatchObject({ priceGbp: null, priceKind: null });
+  });
+});

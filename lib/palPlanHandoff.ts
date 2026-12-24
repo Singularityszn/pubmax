@@ -5,6 +5,7 @@
 //
 // Pure: no storage, no fetch, no clock.
 
+import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import type { PlanGenerationAnchorInput } from "@/lib/planIntake";
 import type { PlanningIntentSource } from "@/lib/planningIntent";
 import { MAX_PLAN_STOP_COUNT, MIN_PLAN_STOP_COUNT, normalizePlanStopCount, type PlanStopCount } from "@/lib/planStopCount";
@@ -16,6 +17,8 @@ export type PalPlanDraft = {
   stopNames: string[];
   /** Who drafted it: the Pub Pal's chat, or Ask the map. */
   origin: "pal" | "map";
+  /** The area that holds every drafted pub, when the ask names none Plan knows. */
+  nightArea?: NightAreaSlug;
 };
 
 /** How much of a draft a generation attempt is trying to keep. */
@@ -25,11 +28,11 @@ export type PalDraftAttempt = {
   keeps: PalDraftKeep;
   anchor: PlanGenerationAnchorInput | null;
   /** Night-context fields the attempt must send (the kept route's length). */
-  context: { stopCount?: PlanStopCount };
+  context: { stopCount?: PlanStopCount; nightArea?: NightAreaSlug };
 };
 
-/** Pub Pal proposes crawls with at least three stops. Plan can request fewer. */
-const MIN_DRAFT_STOPS = 3;
+/** The fewest stops Pub Pal drafts ("two pubs with my mates"). */
+const MIN_DRAFT_STOPS = 2;
 /** The fewest stops a generation request can keep as a fixed list (lib/planGenerationRequest.ts). */
 const MIN_KEPT_STOPS = 2;
 const VENUE_ID = /^[A-Za-z0-9:_-]{1,128}$/;
@@ -58,7 +61,7 @@ export function palPlanDraftFor(raw: string | null, ask: string | null): PalPlan
     return null;
   }
   if (!parsed || typeof parsed !== "object") return null;
-  const { query, stopIds, stopNames, origin } = parsed as Record<string, unknown>;
+  const { query, stopIds, stopNames, origin, planArea } = parsed as Record<string, unknown>;
   if (typeof query !== "string" || !sameAsk(query, ask)) return null;
   if (!Array.isArray(stopIds) || !Array.isArray(stopNames)) return null;
   if (stopIds.length < MIN_DRAFT_STOPS || stopIds.length > MAX_PLAN_STOP_COUNT) return null;
@@ -66,11 +69,13 @@ export function palPlanDraftFor(raw: string | null, ask: string | null): PalPlan
   if (!stopIds.every((id): id is string => typeof id === "string" && VENUE_ID.test(id))) return null;
   if (new Set(stopIds).size !== stopIds.length) return null;
   if (!stopNames.every((name): name is string => typeof name === "string" && name.trim().length > 0)) return null;
+  const nightArea = typeof planArea === "string" ? tryGetNightArea(planArea)?.slug : undefined;
   return {
     query: query.trim(),
     stopIds: [...stopIds],
     stopNames: stopNames.map((name) => name.trim()),
     origin: origin === "map" ? "map" : "pal",
+    ...(nightArea ? { nightArea } : {}),
   };
 }
 
@@ -110,7 +115,8 @@ export function palDraftAttempts(
   }
   // An accepted first pub that the draft also starts at keeps its area and time.
   const anchor: PlanGenerationAnchorInput = fallbackAnchor ?? { venueId: first, source, acceptedArea: null, startsAt: null };
-  const keepFirst: PalDraftAttempt = { keeps: "first", anchor, context: {} };
+  const area = draft.nightArea ? { nightArea: draft.nightArea } : {};
+  const keepFirst: PalDraftAttempt = { keeps: "first", anchor, context: area };
   // A request for another number of stops than the draft holds cannot keep
   // every drafted pub: the request's count wins, and the generator refuses
   // a route of the drafted pubs at that count.
@@ -119,7 +125,7 @@ export function palDraftAttempts(
     {
       keeps: "all",
       anchor: { ...anchor, venueIds: [...draft.stopIds] },
-      context: { stopCount: normalizePlanStopCount(draft.stopIds.length) },
+      context: { stopCount: normalizePlanStopCount(draft.stopIds.length), ...area },
     },
     keepFirst,
     plain,

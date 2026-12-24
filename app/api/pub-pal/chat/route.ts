@@ -15,7 +15,10 @@ import { parseLateFoodQuestion, resolveLateFoodQuery } from "@/lib/ask/lateFoodQ
 import type { AskResponseBody, AskTurn } from "@/lib/ask/types";
 import { parseConciergeIntent } from "@/lib/concierge/intent";
 import { DEFAULT_GROUP_SIZE, defaultKnownAreas } from "@/lib/concierge/intentPolicy";
+import { swapDraftStop } from "@/lib/ask/palDraftSwap.server";
+import { resolveAskCityId } from "@/lib/ask/tools";
 import { PAL_ERROR_FALLBACK } from "@/lib/palChat";
+import { palDraftSwapFrom, type PalDraftSwapRequest } from "@/lib/palDraft";
 import { PAL_ASK_FOR_CONSTRAINT, palSocialReply, palToolProgressLine } from "@/lib/palRecordReply";
 import {
   acceptsPalChatStream,
@@ -313,6 +316,17 @@ async function keylessTurn(
   }
 }
 
+/** One stop of a draft swapped from the listed pubs, after the safety fence. No model picks it and nothing is written. */
+async function swapTurn(swap: PalDraftSwapRequest, { query, cityId, near }: Pick<PalElevenLabsChatInput, "query" | "cityId" | "near">): Promise<Response> {
+  try {
+    const swapped = await swapDraftStop(swap, { cityId: resolveAskCityId(cityId), query, skipModel: true, ...(near ? { nearReader: near } : {}) });
+    return jsonNoStore({ ...swapped, cards: [], sources: [], status: "ready", toolsUsed: ["propose_plan"] });
+  } catch (error) {
+    console.error("pub-pal-chat.swap_error", error);
+    return publicApiError(PAL_ERROR_FALLBACK, "UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
 export function POST(request: Request): Promise<Response> {
   return withPaidSpendRequest(request, () => handlePost(request));
 }
@@ -348,6 +362,9 @@ async function handlePost(request: Request): Promise<Response> {
     return publicApiError("Ask a question.", "QUERY_REQUIRED", 400);
   }
 
+  const swap = palDraftSwapFrom(record.swap);
+  if (swap === null) return publicApiError("That draft can't be changed. Ask me for a new one.", "MALFORMED_REQUEST", 400);
+
   const configured = typedChatConfigured();
   const caller = configured ? await palCaller(request, "Sign in to ask Pub Pal.") : null;
   if (caller instanceof Response) return caller;
@@ -379,6 +396,7 @@ async function handlePost(request: Request): Promise<Response> {
       cards: [], proposals: [], sources: [], toolsUsed: [], status: "ready", conversationId: "",
     });
   }
+  if (swap) return swapTurn(swap, turn);
 
   let committingOpening: Response | undefined;
   try {

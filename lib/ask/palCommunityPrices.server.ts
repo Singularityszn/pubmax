@@ -20,7 +20,9 @@ export async function palRecordedPint(venue: ConciergeVenue) {
   const recordedVenue: ConciergeVenue = listing
     ? { ...venue, cheapestPrice: recordedPrice, priceSource: listing.publisher ?? "Published menu", priceObservedAt: listing.observedAt }
     : venue;
-  return { bundle, recordedPrice, recordedVenue, unavailable: read.status === "unavailable" };
+  // The drink the price was listed for. A listing's own label never borrows the venue record's.
+  const drink = (listing ? listing.drinkLabel : venue.cheapestPint)?.trim() || null;
+  return { bundle, recordedPrice, recordedVenue, drink, unavailable: read.status === "unavailable" };
 }
 
 /** The Pint Drop the map paints for this pub, or undefined when the drop lane could not be read. */
