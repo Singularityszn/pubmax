@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
 import Kicker from "@/components/ui/kicker";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 
 import "../legal.css";
@@ -16,18 +15,7 @@ const releaseDate = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export const metadata: Metadata = {
-  title: "Updates",
-  description: DESCRIPTION,
-  alternates: { canonical: "/updates" },
-  openGraph: {
-    title: appPageTitle("Updates"),
-    description: DESCRIPTION,
-    url: "https://pubmaxxing.com/updates",
-    siteName: metadataSiteName(),
-    type: "website",
-  },
-};
+export const metadata = infoPageMetadata("/updates", "Updates", DESCRIPTION);
 
 export default function UpdatesPage() {
   const updates = PUBLIC_UPDATES.toSorted((left, right) => right.date.localeCompare(left.date));

@@ -376,11 +376,12 @@ describe("governed drink brand by Night Area landing page", () => {
       (response as unknown as { element: ReactElement }).element,
     );
 
-    expect(html).toContain("Cheapest listed Guinness pints in Clapham");
+    // The card draws each letter in its own box.
+    expect(html.replace(/<[^>]+>/g, "")).toContain("CheapestGuinnesspintsinClapham");
     expect(html).not.toContain(
       formatPricedLandingPublisherStatus(landing.rows[0]!.publisher),
     );
-    expect(html).toContain("pubmaxxing.com/area/clapham/drink/guinness");
+    expect(html).toContain(`£${landing.rows[0]!.priceGbp.toFixed(2)}`);
   });
 
   it("publishes one BreadcrumbList and one rendered ItemList in JSON-LD", async () => {

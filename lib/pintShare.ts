@@ -113,7 +113,7 @@ function legacyPintMapUrl(venueId: string): Route {
  * keep a picture by its address. Raise `v` when the pictures they hold are wrong.
  */
 export function pintShareCardImageUrl(venueId: string): string {
-  return `/api/pint-card?v=2&venue=${encodeURIComponent(venueId)}`;
+  return `/api/pint-card?v=3&venue=${encodeURIComponent(venueId)}`;
 }
 
 /** Whether a query asks for a pint card, and for which venue. */
