@@ -10,6 +10,7 @@ import type { MatesBoardRow } from "@/lib/matesBoard";
 import { hasPassportAreas } from "@/lib/passport";
 import { discoveryBadgeCollection } from "@/lib/points";
 import { computeBadges, nextBadgeProgress, normalizeHandle, profileStats, type Badge } from "@/lib/profiles";
+import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import ShareBadge from "./ShareBadge";
 import "./boardBadges.css";
@@ -31,7 +32,11 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
     const { signal } = controller;
     void authedActionFetch(`/api/pint-drops?author=${encodeURIComponent(handle)}`,
       { signal, cache: "no-store" }, { requiresIdentity: true })
-      .then(async response => response.ok ? response.json() : null)
+      .then(response => {
+        if (response.ok) return response.json();
+        discardBody(response);
+        return null;
+      })
       .then((body: unknown) => {
         if (signal.aborted) return;
         if (!hasPassportAreas(body)) { setSource(null); return; }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { CREW_BOARD_COPY, MATES_BOARD_COPY, rankMatesBoard, type MatesBoardAnswer, type MatesBoardRow } from "@/lib/matesBoard";
+import { discardBody } from "@/lib/responseBody";
 import { crewBoardPath, parseCrewListPage } from "@/lib/socialCrewsUi";
 import { BadgeShelf, Patch, useBoardBadges, wornBadgeIndex } from "./BoardBadges";
 import BoardInfo from "./BoardInfo";
@@ -17,7 +18,7 @@ import "./boardChart.css";
 type Standing = MatesBoardRow & { place: number };
 const periods = { week: "Week", month: "Month", lifetime: "All time" };
 type Period = keyof typeof periods;
-const spans = { week: "since Monday", month: "this month", lifetime: "all time" };
+const spans = { week: " since Monday", month: " this month", lifetime: "" };
 
 function points(total: number) {
   return `${total.toLocaleString("en-GB")} ${total === 1 ? "point" : "points"}`;
@@ -33,7 +34,7 @@ function lead(rows: Standing[], period: Period) {
   const me = rows.find(row => row.self);
   if (rows.length === 1 && me) return "Your points";
   if (!me) return "You and your mates";
-  if (period !== "lifetime" && rows.every(row => row.total === 0)) return `No points ${spans[period]} yet`;
+  if (rows.every(row => row.total === 0)) return `No points${spans[period]} yet`;
   const ahead = rows[me.place - 2];
   const shared = rows.filter(row => row.place === me.place).length > 1;
   const place = `You’re ${shared ? "joint " : ""}${ordinal(me.place)}`;
@@ -52,7 +53,7 @@ function Compare({ row, me, period, onClose, onBadges }: {
   row: Standing; me?: Standing; period: Period; onClose: () => void; onBadges?: () => void;
 }) {
   const gap = me ? row.total - me.total : 0;
-  const detail = row.self ? (period === "lifetime" ? `All time · Level ${row.level}` : `From public prices ${spans[period]}`)
+  const detail = row.self ? (period === "lifetime" ? `All time · Level ${row.level}` : `From public prices${spans[period]}`)
     : !me ? `Level ${row.level}`
     : gap === 0 ? "Neck and neck with you"
     : `${points(Math.abs(gap))} ${gap > 0 ? "ahead of" : "behind"} you`;
@@ -76,7 +77,7 @@ function Invitation({ alone, crew, span }: { alone: boolean; crew: boolean; span
     <div className="podiumCard podiumInvitation">
       <div>
         <strong>{alone ? copy.noMatesTitle : "It’s all to play for."}</strong>
-        <p>{alone ? copy.noMatesBody : `Nobody has points ${span}. Log a public pint price to get on the board.`}</p>
+        <p>{alone ? copy.noMatesBody : `Nobody has points${span || " yet"}. Log a public pint price to get on the board.`}</p>
       </div>
       {!alone ? <MapDoorLink className="podiumCardGo" door="/map?log=1">Log a price</MapDoorLink>
         : !crew && <Link className="podiumCardGo" prefetch={false} href="/social">Find your lot</Link>}
@@ -234,7 +235,11 @@ function CrewPicker({ current }: { current?: string }) {
     }
     document.addEventListener("pointerdown", outside, { signal });
     void authedActionFetch("/api/social/crews", { signal, cache: "no-store" }, { requiresIdentity: true })
-      .then(async response => response.ok ? parseCrewListPage(await response.json()) : null)
+      .then(async response => {
+        if (response.ok) return parseCrewListPage(await response.json());
+        discardBody(response);
+        return null;
+      })
       .catch(() => null)
       .then(body => { if (!signal.aborted) setChoices(body); });
     return () => controller.abort();
@@ -275,7 +280,7 @@ export default function BoardChart({ board, list, read }: { board: MatesBoardAns
   const me = standings.find(row => row.self);
   const chosen = standings.find(row => row.handle === selected);
   const alone = standings.length === 1 && Boolean(me);
-  const scoreless = active !== "lifetime" && standings.length > 0 && standings.every(row => row.total === 0);
+  const scoreless = standings.length > 0 && standings.every(row => row.total === 0);
   const invitation = (alone || scoreless) &&
     <Invitation alone={alone} crew={Boolean(board.crewTitle)} span={spans[active]} />;
   function closeCompare() {

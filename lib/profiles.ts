@@ -24,6 +24,8 @@ export type ProfileDrop = {
   measure?: DrinkMeasure | null;
   drink?: string;
   venueId?: string;
+  /** Every stored drop has one: the badge count needs its London day. */
+  createdAt?: string;
   // A period label ("Victorian", "1980s"…) when the memory is pinned to an era.
   // Used by computeBadges to award the Heritage Walker badge.
   era?: string | null;
@@ -374,23 +376,76 @@ export function profileStats(
 }
 
 // The "regular → local legend" ladder counts prices shared, never pints drunk.
-// One pub on one London day counts once, however many rounds were logged there.
-export const REGULAR_THRESHOLD = 25;
-export const LOCAL_LEGEND_THRESHOLD = 100;
+const REGULAR_THRESHOLD = 25;
+const LOCAL_LEGEND_THRESHOLD = 100;
+
+/**
+ * Midnight in London on 25 December 2026. Before it these two badges counted
+ * pints, and one earned that way is kept. A fixed date, so it never moves.
+ */
+const VISITS_COUNT_FROM = Date.parse("2026-12-25T00:00:00Z");
+const VISITS_COUNT_FROM_LABEL = "25 December 2026";
 
 // Under this price a pint is a genuine bargain worth a badge. Strictly under —
 // £4.00 exactly is not "under £4", so it does NOT earn Cheap Legend.
 const CHEAP_LEGEND_MAX_GBP = 4;
 
-function pricedVisits(drops: readonly ProfileDrop[]): number {
-  return new Set(
-    drops
-      .filter((drop) => isPositivePrice(drop.priceGbp))
-      .map((drop) => {
-        const at = typeof drop.createdAt === "string" ? Date.parse(drop.createdAt) : Number.NaN;
-        return `${drop.venueId ?? ""}|${Number.isFinite(at) ? londonDayKey(at) : ""}`;
-      }),
-  ).size;
+function hasPrice(drop: ProfileDrop): boolean {
+  // A checked menu keeps its prices in a list, with no single price of its own.
+  return isPositivePrice(drop.priceGbp) || (Array.isArray(drop.menuPrices) && drop.menuPrices.length > 0);
+}
+
+type VisitCount = {
+  /** Pub and London day pairs with a price. */
+  visits: number;
+  /** Pints logged before the change, the count the old badges read. */
+  oldPints: number;
+  /** The badge threshold those pints had reached: 0, 25 or 100. */
+  kept: number;
+  /** Where the ladder stands: a kept badge is a floor under old visits, never added to them. */
+  total: number;
+};
+
+function countVisits(drops: readonly ProfileDrop[]): VisitCount {
+  const before = new Set<string>();
+  const since = new Set<string>();
+  let oldPints = 0;
+  for (const drop of drops) {
+    const at = typeof drop.createdAt === "string" ? Date.parse(drop.createdAt) : Number.NaN;
+    if (!Number.isFinite(at)) continue;
+    const old = at < VISITS_COUNT_FROM;
+    if (old && measureIsPint(drop.measure)) oldPints += 1;
+    const venueId = typeof drop.venueId === "string" ? drop.venueId.trim() : "";
+    if (venueId && hasPrice(drop)) (old ? before : since).add(`${venueId}|${londonDayKey(at)}`);
+  }
+  const kept = [LOCAL_LEGEND_THRESHOLD, REGULAR_THRESHOLD].find((threshold) => oldPints >= threshold) ?? 0;
+  return {
+    visits: before.size + since.size,
+    oldPints,
+    kept,
+    total: Math.max(kept, before.size) + since.size,
+  };
+}
+
+function visitBadgeDescription(count: VisitCount, threshold: number): string {
+  if (count.oldPints >= threshold && count.visits < threshold) {
+    return `Logged ${threshold}+ pints before ${VISITS_COUNT_FROM_LABEL}.`;
+  }
+  if (count.total >= threshold && count.visits < threshold) {
+    return `Reached ${threshold}: ${count.kept} from Regular, the rest from priced pub visits.`;
+  }
+  return `Logged prices on ${threshold} pub visits.`;
+}
+
+function visitBadgeProgress(count: VisitCount, threshold: number, badge: string) {
+  const current = Math.min(count.total, threshold);
+  return {
+    current,
+    target: threshold,
+    label: count.total > count.visits
+      ? `${current} of ${threshold} to ${badge}, with ${count.kept} from Regular`
+      : `${current} of ${threshold} priced pub visits to ${badge}`,
+  };
 }
 
 // Pure, deterministic badge catalogue for a handle. Turns activity into
@@ -403,15 +458,15 @@ function pricedVisits(drops: readonly ProfileDrop[]): number {
 //  • Cheap Legend    — any pint priced strictly under £4.
 //  • Heritage Walker — any drop carrying an era, or an anecdote/heritage
 //                      provenance (a passed-down memory).
-//  • Regular         — prices logged on ≥25 pub visits.
-//  • Local Legend    — prices logged on ≥100 pub visits.
+//  • Regular         — prices logged on ≥25 pub visits, or 25 old pints.
+//  • Local Legend    — prices logged on ≥100 pub visits, or 100 old pints.
 export function computeBadges(
   drops: readonly ProfileDrop[] | null | undefined,
   stats: ProfileStats,
 ): Badge[] {
   const list = Array.isArray(drops) ? drops : [];
   const pints = stats.pintsLogged;
-  const visits = pricedVisits(list);
+  const count = countVisits(list);
 
   const cheapLegend = list.some((d) => {
     const price = pintPriceOf(d);
@@ -446,14 +501,14 @@ export function computeBadges(
     {
       id: "regular",
       label: "Regular",
-      description: `Logged prices on ${REGULAR_THRESHOLD} pub visits.`,
-      earned: visits >= REGULAR_THRESHOLD,
+      description: visitBadgeDescription(count, REGULAR_THRESHOLD),
+      earned: count.total >= REGULAR_THRESHOLD,
     },
     {
       id: "local-legend",
       label: "Local Legend",
-      description: `Logged prices on ${LOCAL_LEGEND_THRESHOLD} pub visits.`,
-      earned: visits >= LOCAL_LEGEND_THRESHOLD,
+      description: visitBadgeDescription(count, LOCAL_LEGEND_THRESHOLD),
+      earned: count.total >= LOCAL_LEGEND_THRESHOLD,
     },
   ];
 }
@@ -472,7 +527,7 @@ export type BadgeProgress = {
 // UNEARNED badges, nearest-first, each with progress toward its threshold.
 // Same inputs as computeBadges, pure and deterministic:
 //  • "nearest" = highest current/target completion; ties keep catalogue order.
-//  • Regular and Local Legend report real priced pub visits.
+//  • Regular and Local Legend report priced pub visits, from any kept badge.
 //  • Binary badges (Cheap Legend, Heritage Walker) are 0-of-1 with an action
 //    label — no invented percentages.
 //  • Zero stats → the full catalogue, all at zero (First Pint leads).
@@ -485,7 +540,7 @@ export function nextBadgeProgress(
     typeof stats.pintsLogged === "number" && Number.isFinite(stats.pintsLogged) && stats.pintsLogged > 0
       ? Math.floor(stats.pintsLogged)
       : 0;
-  const visits = pricedVisits(Array.isArray(drops) ? drops : []);
+  const count = countVisits(Array.isArray(drops) ? drops : []);
 
   // Per-badge quest shape: the threshold plus honest copy for the chip.
   const quests: Record<string, { current: number; target: number; label: string }> = {
@@ -504,16 +559,8 @@ export function nextBadgeProgress(
       target: 1,
       label: "Log an era or passed-down memory for Heritage Walker",
     },
-    regular: {
-      current: Math.min(visits, REGULAR_THRESHOLD),
-      target: REGULAR_THRESHOLD,
-      label: `${Math.min(visits, REGULAR_THRESHOLD)} of ${REGULAR_THRESHOLD} priced pub visits to Regular`,
-    },
-    "local-legend": {
-      current: Math.min(visits, LOCAL_LEGEND_THRESHOLD),
-      target: LOCAL_LEGEND_THRESHOLD,
-      label: `${Math.min(visits, LOCAL_LEGEND_THRESHOLD)} of ${LOCAL_LEGEND_THRESHOLD} priced pub visits to Local Legend`,
-    },
+    regular: visitBadgeProgress(count, REGULAR_THRESHOLD, "Regular"),
+    "local-legend": visitBadgeProgress(count, LOCAL_LEGEND_THRESHOLD, "Local Legend"),
   };
 
   const progress = computeBadges(drops, stats)

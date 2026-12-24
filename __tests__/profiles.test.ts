@@ -8,11 +8,10 @@ import {
   deriveProfileFromDrops,
   formatCheapestPint,
   HANDLE_MAX,
-  LOCAL_LEGEND_THRESHOLD,
+  nextBadgeProgress,
   NO_CHEAPEST_PINT,
   normalizeHandle,
   profileStats,
-  REGULAR_THRESHOLD,
   type ProfileDrop,
 } from "@/lib/profiles";
 import { handlePrefixLikePattern } from "@/lib/profileStore";
@@ -236,27 +235,69 @@ describe("computeBadges", () => {
     expect(earnedIds([drop({ provenance: "demo" })])).not.toContain("heritage-walker");
   });
 
-  it("awards Regular at the threshold but not Local Legend below 100", () => {
-    const many = Array.from({ length: REGULAR_THRESHOLD }, (_, i) => drop({ venueId: `v${i}` }));
-    const ids = earnedIds(many);
-    expect(ids).toContain("regular");
-    expect(ids).not.toContain("local-legend");
-    // one short of Regular → not yet
-    const nearlyThere = Array.from({ length: REGULAR_THRESHOLD - 1 }, (_, i) => drop({ venueId: `v${i}` }));
-    expect(earnedIds(nearlyThere)).not.toContain("regular");
+  // Regular and Local Legend count priced pub visits from midnight in London on
+  // 25 December 2026. A badge earned on the old pint count is kept.
+  const OLD = "2026-12-24T23:59:59.999Z";
+  const NEW = "2026-12-25T00:00:00.000Z";
+  const visits = (count: number, createdAt: string, overrides: Partial<ProfileDrop> = {}) =>
+    Array.from({ length: count }, (_, i) => drop({ venueId: `v${i}`, createdAt, ...overrides }));
+  const rounds = (count: number, createdAt: string, overrides: Partial<ProfileDrop> = {}) =>
+    Array.from({ length: count }, () => drop({ createdAt, ...overrides }));
+  const ladder = (drops: ProfileDrop[]) => {
+    const stats = profileStats(drops);
+    const badge = (id: string) => defined(computeBadges(drops, stats).find((entry) => entry.id === id));
+    const quest = (id: string) => nextBadgeProgress(drops, stats).find((entry) => entry.badge.id === id);
+    return { regular: badge("regular"), legend: badge("local-legend"), quest };
+  };
+
+  it.each([[24, false, false], [25, true, false], [99, true, false], [100, true, true]])(
+    "gives a new account its badges on %i priced pub visits", (count, regular, legend) => {
+      const result = ladder(visits(count, NEW));
+      expect([result.regular.earned, result.legend.earned]).toEqual([regular, legend]);
+      expect(result.regular.description).toBe("Logged prices on 25 pub visits.");
+    });
+
+  it("counts one priced visit per pub per London day, for any drink, and never the rounds", () => {
+    const drops = [
+      ...rounds(100, NEW),
+      drop({ createdAt: NEW, drink: "Lime and soda", measure: "other", venueId: "soda" }),
+      drop({ createdAt: NEW, priceGbp: null, menuPrices: [{ name: "Cola", pricePence: 250 }], venueId: "menu" }),
+      ...visits(40, NEW, { priceGbp: null }),
+      // 23:30 and 00:30 in British Summer Time are two London days, one UTC day.
+      drop({ createdAt: "2027-07-01T22:30:00Z" }),
+      drop({ createdAt: "2027-07-01T23:30:00Z" }),
+    ];
+    expect(ladder(drops).quest("regular")).toMatchObject({ current: 5, label: "5 of 25 priced pub visits to Regular" });
   });
 
-  it("awards Local Legend (and Regular) at 100 priced pub visits", () => {
-    const legend = Array.from({ length: LOCAL_LEGEND_THRESHOLD }, (_, i) => drop({ venueId: `v${i}` }));
-    const ids = earnedIds(legend);
-    expect(ids).toContain("regular");
-    expect(ids).toContain("local-legend");
+  it("gives nothing for a missing or invalid pub or date", () => {
+    const broken = [{ venueId: undefined }, { venueId: " " }, { createdAt: undefined }, { createdAt: "soon" }];
+    const drops = broken.flatMap((fields) => rounds(30, NEW, fields));
+    expect(ladder(drops).quest("regular")?.current).toBe(0);
   });
 
-  it("never rewards how much somebody drinks: rounds at one pub count once a day and unpriced pints not at all", () => {
-    const rounds = Array.from({ length: 100 }, (_, i) => drop({ createdAt: `2026-12-12T20:${String(i % 60).padStart(2, "0")}:00Z` }));
-    const unpriced = Array.from({ length: 100 }, (_, i) => drop({ venueId: `v${i}`, priceGbp: null }));
-    expect(earnedIds([...rounds, ...unpriced])).toEqual(["first-pint"]);
+  it("keeps a badge earned on the old pint count, on both sides of the change", () => {
+    const pints = { priceGbp: null, venueId: undefined };
+    expect(ladder(rounds(24, OLD, pints)).regular.earned).toBe(false);
+    expect(ladder([...rounds(24, OLD, pints), ...rounds(1, NEW, pints)]).regular.earned).toBe(false);
+
+    const kept = ladder(rounds(25, OLD, pints));
+    expect(kept.regular).toMatchObject({ earned: true, description: "Logged 25+ pints before 25 December 2026." });
+    expect(kept.quest("local-legend")).toMatchObject({ current: 25, label: "25 of 100 to Local Legend, with 25 from Regular" });
+
+    const legend = ladder(rounds(100, OLD, pints)).legend;
+    expect(legend).toMatchObject({ earned: true, description: "Logged 100+ pints before 25 December 2026." });
+  });
+
+  it("takes the higher of the kept badge and the old visits, never both", () => {
+    expect(ladder([...rounds(25, OLD), ...visits(10, OLD)]).quest("local-legend")?.current).toBe(25);
+    expect(ladder([...visits(40, OLD), ...visits(10, NEW)]).quest("local-legend"))
+      .toMatchObject({ current: 50, label: "50 of 100 priced pub visits to Local Legend" });
+
+    const mixed = [...rounds(25, OLD), ...visits(74, NEW)];
+    expect(ladder(mixed).legend.earned).toBe(false);
+    expect(ladder([...mixed, drop({ createdAt: NEW, venueId: "last" })]).legend)
+      .toMatchObject({ earned: true, description: "Reached 100: 25 from Regular, the rest from priced pub visits." });
   });
 
   it("is deterministic and does not mutate its inputs", () => {
