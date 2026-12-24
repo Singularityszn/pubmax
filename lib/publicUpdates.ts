@@ -8,6 +8,113 @@
  */
 export const PUBLIC_UPDATES = [
   {
+    id: "2026-12-24-pictures-short-planner-year",
+    date: "2026-12-24",
+    title: "Shared links with pictures, and a shorter planner",
+    changes: [
+      "Links to pubs, areas and towns show a picture when you share them.",
+      "Plan a night is one short form: where to start, the time, how many of you and your budget.",
+      "Year in Pints takes you through the pubs you visited and the drinks you logged.",
+    ],
+  },
+  {
+    id: "2026-12-23-first-name-replies-near-me",
+    date: "2026-12-23",
+    title: "Quicker replies, and pubs near you",
+    changes: [
+      "Reply to an invite with just your first name. No account needed.",
+      "Ask Pub Pal for pubs near you and it uses where you are, once you allow it.",
+      "Short of people? Offer the spare places to friends or post them in Vibes.",
+      "Set up the same pub, same time next week when a night at one pub is over.",
+    ],
+  },
+  {
+    id: "2026-12-22-town-pages-nearby-prices-tea",
+    date: "2026-12-22",
+    title: "Pages for 40 more towns",
+    changes: [
+      "Another 40 UK towns have a page for their cheapest pints.",
+      "In London and our other map cities, pub pages show pint prices at pubs nearby. If one is cheaper, it comes first.",
+      "Pick Tea on the London map to see what a cuppa costs.",
+    ],
+  },
+  {
+    id: "2026-12-21-half-a-million-drink-prices",
+    date: "2026-12-21",
+    title: "Half a million drink prices",
+    changes: [
+      "Pub menus across the UK now list more than 500,000 drink prices.",
+      "Long menus are grouped by drink, so you can find yours faster.",
+    ],
+  },
+  {
+    id: "2026-12-20-areas-without-signal",
+    date: "2026-12-20",
+    title: "Pubs for when you have no signal",
+    changes: [
+      "Save up to three areas on your phone. Each one keeps up to ten pubs with their listed pint prices.",
+    ],
+  },
+  {
+    id: "2026-12-18-offers-and-chat-apps",
+    date: "2026-12-18",
+    title: "Happy hours, and PUBMAXX in your chat app",
+    changes: [
+      "Vibes lists pub offers by area, day and time.",
+      "Use PUBMAXX in Claude and ChatGPT to find a pint or plan a crawl.",
+    ],
+  },
+  {
+    id: "2026-12-16-plan-without-an-account",
+    date: "2026-12-16",
+    title: "Plan first, sign in later",
+    changes: [
+      "Make a plan without an account. Sign in when you want to save it and send it to your mates.",
+    ],
+  },
+  {
+    id: "2026-12-13-ten-stops-cheaper-now",
+    date: "2026-12-13",
+    title: "Ten stops, and pubs that got cheaper",
+    changes: [
+      "A plan holds up to ten stops.",
+      "The map's pub list says Cheaper now when someone has just logged a lower price.",
+    ],
+  },
+  {
+    id: "2026-12-09-say-you-are-going",
+    date: "2026-12-09",
+    title: "Say you're going",
+    changes: [
+      "Open a pub quiz, gig or match in Vibes and say you're going.",
+    ],
+  },
+  {
+    id: "2026-12-06-pint-roulette-twenty-buys",
+    date: "2026-12-06",
+    title: "Pint Roulette, and what £20 buys",
+    changes: [
+      "Can't choose? Pint Roulette on the map picks a pub nearby with a listed pint.",
+      "Turn on £20 buys to see how many pints that gets you at each pub.",
+    ],
+  },
+  {
+    id: "2026-12-01-log-a-menu-from-a-photo",
+    date: "2026-12-01",
+    title: "A drinks menu from one photo",
+    changes: [
+      "Sign in and scan a menu on a pub's page. Check the prices and log them in one go.",
+    ],
+  },
+  {
+    id: "2026-11-20-price-alerts",
+    date: "2026-11-20",
+    title: "Alerts for pints under £5",
+    changes: [
+      "Pick a London area and your browser tells you when a pint under £5 turns up nearby.",
+    ],
+  },
+  {
     id: "2026-11-19-price-sources-signed-out",
     date: "2026-11-19",
     title: "Prices for everyone",
