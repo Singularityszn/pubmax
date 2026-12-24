@@ -89,7 +89,7 @@ describe("the share link and its card", () => {
   });
 
   it("points the card at the venue id only", () => {
-    expect(pintShareCardImageUrl("venue-a b")).toBe("/api/pint-card?v=2&venue=venue-a%20b");
+    expect(pintShareCardImageUrl("venue-a b")).toBe("/api/pint-card?v=3&venue=venue-a%20b");
   });
 
   it("reads a card request only for the pint value and a named venue", () => {

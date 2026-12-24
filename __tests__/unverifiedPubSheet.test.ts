@@ -325,7 +325,7 @@ describe("UnverifiedPubSheet", () => {
 
   it("prints https website, menu, and cited lore only", () => {
     const html = renderToStaticMarkup(
-      createElement(HarvestOverlayFields, {
+      createElement(HarvestOverlayFields, { venueId: "venue-uk-n1",
         overlay: {
           website: "https://redlion.example/",
           menuUrl: "https://redlion.example/menu",

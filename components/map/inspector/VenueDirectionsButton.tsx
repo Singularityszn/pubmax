@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { Navigation } from "lucide-react";
 import { nativePlatform } from "@/lib/nativePlatform";
+import { countVenueSignal } from "@/lib/venueCounts";
 import { venueAddressLine } from "@/lib/routeStops";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import type { Venue } from "@/lib/venues";
@@ -14,7 +15,7 @@ export default function VenueDirectionsButton({
   compact = false,
   address = compact ? null : venueAddressLine(venue.address ?? ""),
 }: {
-  venue: Pick<Venue, "name" | "latitude" | "longitude"> & { address?: string };
+  venue: Pick<Venue, "name" | "latitude" | "longitude"> & { id: string | undefined; address?: string };
   compact?: boolean;
   address?: string | null;
 }) {
@@ -28,6 +29,7 @@ export default function VenueDirectionsButton({
       aria-label={`${address ? address + ", " : ""}Walking directions to ${venue.name} in Maps`}
       onClick={(event) => {
         trackEvent("pub_directions_clicked");
+        countVenueSignal(venue.id, "directions");
         const platform = nativePlatform();
         if (!platform || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();

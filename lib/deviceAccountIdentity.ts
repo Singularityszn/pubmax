@@ -46,6 +46,7 @@ import { emptyDraft, giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PRE
 import { forgetTabPlan, giveOlderPlan, GUEST_PLAN_CLEARED_KEY, guestPlanFromLink, olderPlanIsOf, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn, shownDeviceHalf } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { SAVED_CRAWLS_TAB_KEY } from "@/lib/savedCrawlsPlace";
 import { forgetTabNote, holdsUnstoredWork, noteTypedWork, readTabNote, writeTabNote } from "@/lib/tabNotes";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
@@ -129,6 +130,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   // Somebody else's draft went at this account's arrival. The next person was not there.
   GUEST_PRICE_CLEARED_KEY,
   "pubmaxx:price-mission-dismiss:v1",
+  // Which of this tab's history entries belong to this account's saved crawls.
+  SAVED_CRAWLS_TAB_KEY,
 ] as const;
 
 const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";

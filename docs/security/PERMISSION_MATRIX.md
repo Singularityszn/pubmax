@@ -25,6 +25,16 @@ Change a policy and change this file in the same commit.
 The server verifies the account before recording a signal. The activity table and RPCs deny browser roles. `pubmax_private.account_activity_start` holds only the first counted day and denies direct access, including to the service role. The PostgreSQL migration proof checks the grants, deletion and rollback.
 Only `posthog_reader` reads `analytics_export` (migration 0323). It holds no other grant, membership or default privilege, and the migration refuses to commit if it can read any other table.
 
+## Pub daily counts
+
+| Operation | Any signed-in account | Anonymous | Service role |
+| --- | --- | --- | --- |
+| Read the counts directly | Denied | Denied | Allowed |
+| Add one through `/api/events` | Allowed | Allowed | Allowed |
+| Write a row or call the RPC directly | Denied | Denied | RPC only |
+
+A row holds a pub, a London day, a signal and a total (migration 0325). It holds no account, visitor, address or device. `venueDailyCountsMigrationEffective.test.ts` checks the route, the grants, the retention and the rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.
@@ -132,7 +142,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Listing database RPCs (`listing_going_counts`, `read_listing_rsvps`) | denied | denied | denied | denied |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |
 | A's claimed seat cookie or token on a shared device (every `/api/plans/[id]` route that takes a seat) | member writes 401 `PLAN_SIGN_IN_REQUIRED`, reads the preview | answered exactly as a wrong seat token: the preview, or the route's own 403 or 404. Open it up is 404 and the Crew write refuses the seat at the table. A recap save is 403 | the seat's powers, signed in by the read credential or the route's own bearer | an unclaimed seat from before Plans needed an account acts for whoever holds it |
-| List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only | A's hosted and joined non-terminal Plans only | n/a: a member token lists nothing |
+| List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only, with their stops | A's hosted and joined non-terminal Plans only, with their stops | n/a: a member token lists nothing |
 | Read A's Plan at the table (`plans`, `plan_stops`, `plan_crew_members`) | denied | no rows | own rows | seat bound to an account: rows while the seat is live |
 | The seat token column (`plan_crew_members.token_hash`) | denied | denied | denied | denied |
 | Edit A's Plan (`PATCH` stops, invite rotate, presence) | denied | denied | denied with a bare bearer | saving the route, deciding a proposal, rotating the link, removing an RSVP and completing the night: host token only (403 for a guest); vote, propose, add a need and check in: host or guest member token |

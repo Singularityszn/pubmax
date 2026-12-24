@@ -104,6 +104,16 @@
   font-weight: 600;
 }
 
+.invite__meetMap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
 .invite__meetAddress,
 .invite__softNote {
   color: var(--ink-soft);

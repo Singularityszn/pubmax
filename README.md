@@ -422,7 +422,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   When you reopen an invite in the same browser, a notice reports a change to the meeting pub, start time, or both. The notice requires a previous visit and available browser storage. Check the current meeting details even if no notice appears.
 
-  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
+  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Each crawl shows its date, its stop count and the pubs it runs between. A title that is not one of the four known defaults, such as "Tonight, sorted", stays as it is. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Choose **Going**, **Maybe** or **Can't go**, add your first name and choose **RSVP**. You do not need an account to reply. Voting, changing the plan and messaging need one. If you sign in later in the same browser and reply, that reply replaces the one under your first name.
 
@@ -762,7 +762,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   This recovery works within the same tab and account session. Reloading or closing the tab loses unsent photos. Signing out or changing accounts clears them. The [message retry rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#message-retries) explain duplicate protection and its limits.
 
-  Open a sent photo to view its full frame in a full-screen viewer. Pinch or use the zoom controls to zoom. Drag a zoomed photo to move it. **Reset zoom** restores the full frame. **Close** or Escape returns to the thread and restores focus to the photo button. If a photo cannot load, choose **Retry photo**.
+  Open a sent photo to view its full frame in a full-screen viewer. Pinch or double tap to zoom. Drag a zoomed photo to move it. Double tap again to restore the full frame. On a keyboard, use plus, minus, 0 and the arrow keys. The close button or Escape returns to the thread and restores focus to the photo button. If a photo cannot load, choose **Retry photo**.
 
   If a text send fails, check the restored draft before choosing **Send** again.
 

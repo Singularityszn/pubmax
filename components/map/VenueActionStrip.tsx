@@ -1,6 +1,7 @@
 import { CalendarDays, ExternalLink, UtensilsCrossed } from "lucide-react";
 
 import { trackEvent } from "@/lib/analytics";
+import { countVenueSignal } from "@/lib/venueCounts";
 import {
   venueExternalActions,
   type VenueExternalAction,
@@ -56,6 +57,8 @@ export default function VenueActionStrip({ venue, className, omitKinds }: VenueA
           rel="noopener noreferrer"
           data-tier={action.tier}
           onClick={() => {
+            if (action.kind === "menu") countVenueSignal(venue.id, "menu");
+            if (action.kind === "book") countVenueSignal(venue.id, "booking");
             if (action.kind === "menu") trackEvent("pub_menu_clicked");
             if (action.kind === "book") trackEvent("booking_click", {
               venueId: venue.id, tier: action.tier ?? "search",

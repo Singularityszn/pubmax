@@ -459,7 +459,8 @@ describe("pint receipts on venue pages", () => {
     });
     try {
       const metadata = await pubMetadata({ params: Promise.resolve({ id: "merged-small-beer" }) });
-      const images = imageUrl ? [{ url: imageUrl, alt: "Small Beer" }] : [];
+      const images = imageUrl ? [{ url: imageUrl, alt: "Small Beer" }]
+        : [{ url: "/api/pint-card?v=3&venue=venue-19mn6ss", width: 1200, height: 630, alt: "Small Beer" }];
       expect(metadata.alternates?.canonical).toBe("/pubs/venue-19mn6ss");
       expect(metadata.openGraph).toMatchObject({
         title: "Small Beer · PUBMAXX",
@@ -684,7 +685,7 @@ describe("where to meet on the invite", () => {
     expect(meet?.textContent).toContain("Prospect of Whitby");
     expect(read.venue.address).not.toBe("");
     expect(meet?.textContent).toContain(read.venue.address);
-    const directions = meet?.querySelector<HTMLAnchorElement>("a");
+    const directions = meet?.querySelector<HTMLAnchorElement>("a.invite__meetDirections");
     const href = new URL(directions!.href);
     expect(href.origin + href.pathname).toBe("https://www.google.com/maps/dir/");
     const [lat, lng] = href.searchParams.get("destination")!.split(",").map(Number);
@@ -692,6 +693,8 @@ describe("where to meet on the invite", () => {
     expect(Math.abs(lng! - read.venue.longitude)).toBeLessThan(0.001);
     // The link sends the guest's position nowhere.
     expect(href.searchParams.has("origin")).toBe(false);
+    const mapLink = meet?.querySelector<HTMLAnchorElement>("a.invite__meetMap");
+    expect(mapLink?.getAttribute("href")).toContain("sel=venue-16pnwmm");
   });
 
   it("prints no address and no directions for a first stop it cannot place", async () => {

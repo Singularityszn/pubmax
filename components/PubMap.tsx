@@ -1562,7 +1562,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ linkedId: linkedPlanPubId(pub), name: pub.name, latitude: pub.lat, longitude: pub.lng, area: pub.address || undefined, price: pinPrice ?? undefined, open });
+      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ baseId: pub.id, linkedId: linkedPlanPubId(pub), name: pub.name, latitude: pub.lat, longitude: pub.lng, area: pub.address || undefined, price: pinPrice ?? undefined, open });
       else open();
     },
     [setExplorePin, mobileViewport, selectVenue],

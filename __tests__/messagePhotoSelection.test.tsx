@@ -349,8 +349,7 @@ describe("photo viewer pan release", () => {
     photo = container.querySelector<HTMLImageElement>(".messagePhotoViewerImage")!;
     stage.setPointerCapture = vi.fn();
     await act(async () => {
-      container.querySelector<HTMLButtonElement>("[aria-label='Zoom in']")!.click();
-      container.querySelector<HTMLButtonElement>("[aria-label='Zoom in']")!.click();
+      for (let step = 0; step < 2; step += 1) stage.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
     });
   });
 
@@ -386,11 +385,34 @@ describe("photo viewer pan release", () => {
     return { x: values[0]!, y: values[1] ?? 0 };
   }
 
+  function tap(x: number, y: number, time: number) {
+    pointer("pointerdown", x, y, time);
+    pointer("pointerup", x, y, time + 40);
+  }
+
   function frame(time: number) {
     const callbacks = [...frames.values()];
     frames.clear();
     act(() => { callbacks.forEach(callback => callback(time)); });
   }
+
+  it("zooms at a double tap, ignores a third tap, and resets on the next double tap", async () => {
+    act(() => { stage.dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true })); });
+    tap(100, 200, 1_000);
+    frame(5_000);
+    expect(stage.dataset.scale).toBe("1");
+    tap(100, 200, 1_150);
+    frame(16);
+    tap(100, 200, 1_300);
+    frame(10_000);
+    expect(stage.dataset.scale).toBe("2.5");
+    expect(position()).toEqual({ x: 150, y: 0 });
+    tap(100, 200, 3_000);
+    tap(100, 200, 3_150);
+    frame(20_000);
+    expect(stage.dataset.scale).toBe("1");
+    expect(position()).toEqual({ x: 0, y: 0 });
+  });
 
   it.each([[1, 1.5], [-1, 1.5], [1, 1.1], [-1, 1.1]])("anchors a pinch after %s-direction resisted dragging at ratio %s on both axes", (direction, ratio) => {
     pointer("pointerdown", 100, 100, 0);
@@ -534,7 +556,7 @@ describe("photo viewer pan release", () => {
   });
 
   it("continues a pinch as a single-pointer pan and ignores duplicate capture-loss events", () => {
-    act(() => container.querySelector<HTMLButtonElement>("button:nth-child(2)")!.click());
+    act(() => { stage.dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true })); });
     pointer("pointerdown", 100, 200, 0, 1);
     pointer("pointerdown", 300, 200, 0, 2);
     pointer("pointermove", 0, 200, 10, 1);
@@ -549,13 +571,13 @@ describe("photo viewer pan release", () => {
     expect(position()).toEqual({ x: 200, y: 200 });
   });
 
-  it.each(["button", "keyboard", "wheel", "resize", "unmount"])("cancels release motion when interrupted by %s", async action => {
+  it.each(["reset", "keyboard", "wheel", "resize", "unmount"])("cancels release motion when interrupted by %s", async action => {
     pointer("pointerdown", 200, 200, 0);
     pointer("pointermove", 220, 220, 10);
     pointer("pointerup", 220, 220, 10);
     expect(frames.size).toBeGreaterThan(0);
     await act(async () => {
-      if (action === "button") container.querySelector<HTMLButtonElement>("button:nth-child(2)")!.click();
+      if (action === "reset") stage.dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true }));
       if (action === "keyboard") stage.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
       if (action === "wheel") stage.dispatchEvent(new WheelEvent("wheel", { ctrlKey: true, deltaY: 20, bubbles: true }));
       if (action === "resize") window.dispatchEvent(new Event("resize"));
@@ -565,7 +587,7 @@ describe("photo viewer pan release", () => {
     const stopped = position();
     frame(5_000);
     expect(position()).toEqual(stopped);
-    if (action === "button") expect(position()).toEqual({ x: 0, y: 0 });
+    if (action === "reset") expect(position()).toEqual({ x: 0, y: 0 });
     if (action === "keyboard") expect(position()).toEqual({ x: 60, y: 20 });
   });
 

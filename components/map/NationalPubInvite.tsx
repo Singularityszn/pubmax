@@ -13,6 +13,7 @@ export default function NationalPubInvite({ pub }: { pub: UkBasePub }) {
   return (
     <MeetingInvite
       place={pub}
+      venueId={pub.id}
       path={venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng))}
       picture={<VenueImage sources={[]} alt="" venueName={pub.name} />}
       value={value}

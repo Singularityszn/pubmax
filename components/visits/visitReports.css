@@ -247,10 +247,6 @@
   padding: 0.55rem 0.65rem;
 }
 
-.visitReportDate input {
-  color-scheme: light dark;
-}
-
 .visitReportChoiceGroup {
   min-width: 0;
   margin: 0;

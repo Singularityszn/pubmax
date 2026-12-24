@@ -42,6 +42,7 @@ import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
 import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
 import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { badgeVisitTally, type BadgeVisits } from "@/lib/visitBadges";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
 import { forgetSignedUrls, resolveStorageUrl, resolveStorageUrlsBatch } from "@/lib/pintDropPhotoUrls.server";
 import {
@@ -253,6 +254,17 @@ export type PintDropStore = {
     authorHandle?: string,
     cityId?: CityId | null,
   ): Promise<VisibleDropHistory>;
+  /**
+   * The same complete read, with the counts behind Regular and Local Legend.
+   * `badgeVisits` covers exactly the drops `listVisible` may show this viewer,
+   * so an author's own read counts their anonymous drops and no other read does.
+   */
+  listVisibleAuthorHistory(
+    authorHandle: string,
+    viewer?: ViewerContext,
+    cityId?: CityId | null,
+    venueId?: string,
+  ): Promise<AuthorHistory>;
   /** Complete venue identities for an attributed author's visible passport geography.
    * The timeline remains capped. This read applies the same viewer and withdrawal rules.
    */
@@ -828,21 +840,28 @@ function matchesAuthorFilter(
   return matchesAttributedAuthor(drop, author);
 }
 
-async function attributedAuthorVenueIds(
-  rows: PersistableDrop[],
-  authorIdentity: AuthorIdentity,
-  viewer?: ViewerContext,
-  ownRead = false,
-): Promise<string[]> {
-  const author = authorIdentity.current;
-  const permitted = asAuthorDrops(rows, authorIdentity).filter(
-    (drop) =>
-      (ownRead ? matchesAuthorFilter(drop, author, viewer) : matchesAttributedAuthor(drop, author)) &&
-      visibilityOf(drop) !== "legacy" &&
-      canViewOnPublicSurface(drop, viewer),
-  );
-  const published = await dropWithdrawnFromViewer(permitted, viewer);
-  return [...new Set(published.map((drop) => drop.venueId))].sort();
+type AuthorHistory = { venueIds: string[]; badgeVisits: BadgeVisits };
+
+/** Gathers an author's history a page at a time, keeping venue ids and counts, never the rows. */
+function authorHistory(author: AuthorIdentity, viewer?: ViewerContext, ownRead = false) {
+  const visited = new Set<string>();
+  const tally = badgeVisitTally();
+  return {
+    async add(rows: readonly PersistableDrop[]) {
+      const permitted = asAuthorDrops(rows, author).filter(
+        (drop) =>
+          matchesAuthorFilter(drop, author.current, viewer) &&
+          visibilityOf(drop) !== "legacy" &&
+          canViewOnPublicSurface(drop, viewer),
+      );
+      const published = await dropWithdrawnFromViewer(permitted, viewer);
+      tally.add(published);
+      for (const drop of published) {
+        if (ownRead || matchesAttributedAuthor(drop, author.current)) visited.add(drop.venueId);
+      }
+    },
+    result: (): AuthorHistory => ({ venueIds: [...visited].sort(), badgeVisits: tally.result() }),
+  };
 }
 
 async function cheapestPublicAuthorPint(
@@ -981,12 +1000,17 @@ export const memoryPintDropStore: PintDropStore = {
     };
   },
   async listVisibleAuthorVenueIds(authorHandle, viewer, cityId, venueId) {
+    return (await memoryPintDropStore.listVisibleAuthorHistory(authorHandle, viewer, cityId, venueId)).venueIds;
+  },
+  async listVisibleAuthorHistory(authorHandle, viewer, cityId, venueId) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
-    if (!author) return [];
+    if (!author) return { venueIds: [], badgeVisits: badgeVisitTally().result() };
     const rows = venueId
       ? (await storedVenueIds(venueId)).flatMap((id) => listVisiblePintDrops(id))
       : listAllVisiblePintDrops(cityId);
-    return attributedAuthorVenueIds(rows, author, viewer);
+    const history = authorHistory(author, viewer);
+    await history.add(rows);
+    return history.result();
   },
   async latestOwnDrink(authorHandle) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
@@ -1006,7 +1030,9 @@ export const memoryPintDropStore: PintDropStore = {
   async listOwnVenueIds(authorHandle, cityId) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
     if (!author) return [];
-    return attributedAuthorVenueIds(listAllVisiblePintDrops(cityId ?? null), author, { handle: author.current }, true);
+    const history = authorHistory(author, { handle: author.current }, true);
+    await history.add(listAllVisiblePintDrops(cityId ?? null));
+    return history.result().venueIds;
   },
   async cheapestOwnPublicPint(authorHandle) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
@@ -1399,22 +1425,22 @@ function logDropCreateFailure(err: unknown, drop: PintDrop, uploadedCount: numbe
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-/** Every venue an author has a visible durable drop at, paged so no cap applies. */
-async function durableAuthorVenueIds(
+/** An author's whole visible durable history, paged so no cap applies. */
+async function durableAuthorHistory(
   authorHandle: string,
   viewer: ViewerContext | undefined,
   cityId: CityId | null | undefined,
   venueId: string | undefined,
   ownRead: boolean,
-): Promise<string[]> {
+): Promise<AuthorHistory> {
   const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
-  if (!author) return [];
+  if (!author) return { venueIds: [], badgeVisits: badgeVisitTally().result() };
   const authorHandles = wornHandleList(author);
   const venueIds = venueId ? await storedVenueIds(venueId) : [];
-  const visited = new Set<string>();
+  const history = authorHistory(author, ownRead ? { handle: author.current } : viewer, ownRead);
   let afterId: string | undefined;
   // Unique IDs give every page a stable boundary, including equal timestamps.
-  // Only venue identities survive each page. Photos and the timeline stay bounded.
+  // Only venue identities and badge counts survive each page. Photos and the timeline stay bounded.
   for (;;) {
     const base = () => {
       let query = admin()
@@ -1437,7 +1463,7 @@ async function durableAuthorVenueIds(
     const page = data ?? [];
     const rows = page.map(pintDropFromRow)
       .filter((drop) => venueId || dropMatchesCityScope(drop.venueId, cityId));
-    for (const id of await attributedAuthorVenueIds(rows, author, ownRead ? { handle: author.current } : viewer, ownRead)) visited.add(id);
+    await history.add(rows);
     if (page.length < MAX_PUBLIC_DROPS) break;
     const nextId = page[page.length - 1]?.id;
     if (typeof nextId !== "string" || (afterId && nextId <= afterId)) {
@@ -1448,8 +1474,8 @@ async function durableAuthorVenueIds(
   const seeds = venueId
     ? venueIds.flatMap((id) => demoDropsFor(id))
     : demoPintDropsForCity(cityId);
-  for (const id of await attributedAuthorVenueIds(seeds, author, ownRead ? { handle: author.current } : viewer, ownRead)) visited.add(id);
-  return [...visited].sort();
+  await history.add(seeds);
+  return history.result();
 }
 
 const durablePintDropStore: PintDropStore = {
@@ -1777,7 +1803,10 @@ const durablePintDropStore: PintDropStore = {
   },
 
   async listVisibleAuthorVenueIds(authorHandle, viewer, cityId, venueId) {
-    return durableAuthorVenueIds(authorHandle, viewer, cityId, venueId, false);
+    return (await durableAuthorHistory(authorHandle, viewer, cityId, venueId, false)).venueIds;
+  },
+  async listVisibleAuthorHistory(authorHandle, viewer, cityId, venueId) {
+    return durableAuthorHistory(authorHandle, viewer, cityId, venueId, false);
   },
   async latestOwnDrink(authorHandle) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
@@ -1818,7 +1847,7 @@ const durablePintDropStore: PintDropStore = {
     return records;
   },
   async listOwnVenueIds(authorHandle, cityId) {
-    return durableAuthorVenueIds(authorHandle, undefined, cityId ?? null, undefined, true);
+    return (await durableAuthorHistory(authorHandle, undefined, cityId ?? null, undefined, true)).venueIds;
   },
 
   async cheapestOwnPublicPint(authorHandle) {

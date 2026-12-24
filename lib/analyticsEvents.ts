@@ -279,7 +279,8 @@ export const ANALYTICS_EVENTS = {
   // from AGENTS.md's "Two pub layers": the curated venue index, or the UK base
   // OpenStreetMap layer. It is the whole payload on purpose - a venue id, a
   // name, a kind or a coordinate would name the PLACE a stranger opened, and
-  // the funnel only ever asks whether a sheet was reached at all.
+  // the funnel only ever asks whether a sheet was reached at all. A pub's own
+  // daily total goes through lib/venueCounts.ts, never through an event.
   venue_sheet_opened: ["layer"],
   // Wanted Wave A — paste → save → fulfil. Closed enums only; never venue
   // names, raw paste text, or source URLs.

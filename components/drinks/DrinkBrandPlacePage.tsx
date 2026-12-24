@@ -39,7 +39,7 @@ export async function drinkBrandPlaceMetadata(kind: DrinkBrandPlaceKind, { param
     description,
     alternates: { canonical },
     openGraph: { ...preview, type: "website", url: canonical },
-    twitter: { ...preview, card: kind === "borough" ? "summary_large_image" : "summary" },
+    twitter: { ...preview, card: "summary_large_image" },
   };
 }
 

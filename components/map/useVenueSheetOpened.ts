@@ -8,6 +8,7 @@ import { pintPinBucket } from "@/lib/mapPinPrice";
 import { priceBandFromBucket } from "@/lib/priceBand";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { trackEvent } from "@/lib/analytics";
+import { countVenueSignal } from "@/lib/venueCounts";
 import type { VenueSheetLayer } from "@/lib/analyticsEvents";
 
 /**
@@ -31,6 +32,7 @@ export function useVenueSheetOpened(venueId: string, layer: VenueSheetLayer, ven
     if (!venueId || reportedVenueId.current === venueId) return;
     reportedVenueId.current = venueId;
     trackEvent("venue_sheet_opened", { layer });
+    countVenueSignal(venueId, "opened");
     const pub = venue && hasPintPriceSemantics(venue) ? venue : null;
     const offerType = offerLinkType(window.location.search, venueId);
     trackEvent("pub_viewed", {

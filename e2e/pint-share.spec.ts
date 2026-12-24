@@ -66,7 +66,7 @@ test("a pint share link previews that pub's own card", async ({ page, request })
   expect(documentResponse.status()).toBe(200);
   const html = await documentResponse.text();
   const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
-  expect(ogImage.replaceAll("&amp;", "&")).toContain(`/api/pint-card?v=2&venue=${encodeURIComponent(venueId!)}`);
+  expect(ogImage.replaceAll("&amp;", "&")).toContain(`/api/pint-card?v=3&venue=${encodeURIComponent(venueId!)}`);
 
   const image = new URL(ogImage.replaceAll("&amp;", "&"));
   const card = await request.get(image.pathname + image.search);

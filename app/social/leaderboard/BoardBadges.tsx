@@ -10,11 +10,13 @@ import type { MatesBoardRow } from "@/lib/matesBoard";
 import { hasPassportAreas } from "@/lib/passport";
 import { discoveryBadgeCollection } from "@/lib/points";
 import { computeBadges, nextBadgeProgress, normalizeHandle, profileStats, type Badge } from "@/lib/profiles";
+import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
 import ShareBadge from "./ShareBadge";
 import "./boardBadges.css";
 
-type Collection = { drops: Parameters<typeof profileStats>[0]; areas: string[] };
+type Collection = { drops: Parameters<typeof profileStats>[0]; areas: string[]; badgeVisits?: BadgeVisits };
 const artwork = ["first-pint", "price-scout", "pub-explorer", "cheap-legend", "across-town", "regular", "heritage-walker", "local-legend"];
 
 export function useBoardBadges(handle: string | undefined, points: OwnerPointsRead) {
@@ -31,12 +33,16 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
     const { signal } = controller;
     void authedActionFetch(`/api/pint-drops?author=${encodeURIComponent(handle)}`,
       { signal, cache: "no-store" }, { requiresIdentity: true })
-      .then(async response => response.ok ? response.json() : null)
+      .then(response => {
+        if (response.ok) return response.json();
+        discardBody(response);
+        return null;
+      })
       .then((body: unknown) => {
         if (signal.aborted) return;
         if (!hasPassportAreas(body)) { setSource(null); return; }
         const drops = body.drops.filter(drop => normalizeHandle(drop.handle) === handle);
-        setSource({ drops, areas: body.passportAreas });
+        setSource({ drops, areas: body.passportAreas, badgeVisits: badgeVisitsFrom(body) });
         try { setPin(safeLocalStorage()?.getItem(key) ?? undefined); } catch { /* Storage is optional. */ }
       })
       .catch(() => { if (!signal.aborted) setSource(null); });
@@ -52,7 +58,7 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
     } catch { /* Keep the pin for this visit. */ }
   }
 
-  const stats = source && profileStats(source.drops);
+  const stats = source && profileStats(source.drops, 0, source.badgeVisits);
   const items = source && stats && points.body && key ? [
     ...computeBadges(source.drops, stats),
     ...discoveryBadgeCollection(points.body.lines, source.areas),
@@ -68,6 +74,7 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
 
 type Badges = ReturnType<typeof useBoardBadges>;
 type Props = { badges: Badges; mates: MatesBoardRow[] };
+type ShelfProps = Props & { selection: number | null; onSelect: (index: number | null) => void };
 
 export function Patch({ id, locked = false }: { id: string; locked?: boolean }) {
   return <span className="boardPatch" aria-hidden="true" data-locked={locked || undefined}
@@ -78,14 +85,17 @@ function label(item: Badge) {
   return item.earned ? item.label : `${item.label}, locked`;
 }
 
-export function BadgeShelf({ badges, mates }: Props) {
-  const [selection, setSelection] = useState<number | null>(null);
+export function wornBadgeIndex(badges: Badges) {
+  return Math.max(0, badges.items.findIndex(item => item.id === badges.worn));
+}
+
+export function BadgeShelf({ badges, mates, selection, onSelect }: ShelfProps) {
   const start = useRef(0);
   if (!badges.owner) return null;
   if (badges.unavailable) return <ReadUnavailable subject="your badges" onRetry={badges.retry} />;
   if (!badges.items.length) return null;
   const count = `${badges.items.filter(item => item.earned).length} of ${badges.items.length}`;
-  const open = () => setSelection(Math.max(0, badges.items.findIndex(item => item.id === badges.worn)));
+  const open = () => onSelect(wornBadgeIndex(badges));
   return (
     <section className="badgeShelf" aria-label="Your badges">
       <button type="button" className="badgeShelfHeading" onClick={open}
@@ -95,14 +105,14 @@ export function BadgeShelf({ badges, mates }: Props) {
       </button>
       <div className="badgeStrip">
         {badges.items.map((item, i) => (
-          <button type="button" key={item.id} onClick={() => setSelection(i)} aria-label={label(item)}
+          <button type="button" key={item.id} onClick={() => onSelect(i)} aria-label={label(item)}
             aria-pressed={badges.worn === item.id}>
             <Patch id={item.id} locked={!item.earned} />
           </button>
         ))}
       </div>
       {selection !== null && <BadgeDialog badges={badges} mates={mates} count={count}
-        initial={selection} onClose={() => setSelection(null)} />}
+        initial={selection} onClose={() => onSelect(null)} />}
     </section>
   );
 }
@@ -157,9 +167,9 @@ function BadgeDialog({ badges, mates, count, initial, onClose }: Props & {
       copy.classList.add("badgeFlight");
       Object.assign(copy.style, { width: from.width + "px", left: from.left + "px", top: from.top + "px" });
       node.append(copy);
-      const x = to.left + to.width * 0.73 - from.left - from.width / 2;
-      const y = to.top + to.height * 0.21 - from.top - from.height / 2;
-      const flight = copy.animate([{ transform: "none" }, { transform: `translate(${x}px,${y}px) scale(${to.width * 0.35 / from.width})` }], {
+      const x = to.left + to.width * 0.76 - from.left - from.width / 2;
+      const y = to.bottom - to.width * 0.24 - from.top - from.height / 2;
+      const flight = copy.animate([{ transform: "none" }, { transform: `translate(${x}px,${y}px) scale(${to.width * 0.4 / from.width})` }], {
         duration: 460, direction: wearing ? "reverse" : "normal", easing: "cubic-bezier(.22,.68,.21,1)",
       });
       flight.onfinish = () => copy.remove();

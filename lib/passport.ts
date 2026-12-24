@@ -20,6 +20,7 @@ import {
   type BadgeEventProgress,
   type BadgeEventProgressOptions,
 } from "@/lib/badgeEvents";
+import type { BadgeVisits } from "@/lib/visitBadges";
 
 // The distinct-drink signal. Drops carry an optional free-text `drink`
 // ("Guinness", "Neck Oil"…); we count DISTINCT non-empty drinks, case- and
@@ -78,6 +79,8 @@ export type PassportCounts = {
   badgeEvents?: BadgeEventProgressOptions;
   /** Complete server-derived geography, independent of a capped timeline. */
   areas?: readonly string[];
+  /** Regular and Local Legend counted over that same complete history. */
+  badgeVisits?: BadgeVisits;
 };
 
 /** Reject old cached timelines that cannot answer lifetime geography. */
@@ -157,7 +160,7 @@ export function buildPassport(
   const crawls = countOrUnknown(counts.crawls);
   // Badges are EARNED, so an unmeasured count contributes nothing towards one
   // rather than a guess: a crawl badge must not appear because a read failed.
-  const stats = profileStats(list, crawls ?? 0);
+  const stats = profileStats(list, crawls ?? 0, counts.badgeVisits);
   const earnedBadges = computeBadges(list, stats).filter((b) => b.earned);
   const badgeEvents = counts.badgeEvents
     ? computeBadgeEventProgress(list, counts.badgeEvents)

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -20,7 +22,7 @@ import {
 } from "@/app/api/me/pending-plan-recaps/route";
 import { POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { __resetNightMemoryStore, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
-import { pendingPlanRecapFromCompletion, recapWords } from "@/lib/planRecap";
+import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
 import {
   __resetPendingPlanRecapStore,
   pendingPlanRecapStore,
@@ -259,20 +261,30 @@ describe("Plan recap durability: complete → refresh → claim → Memory", () 
       }),
     );
     const titles = async () => (await pendingPlanRecapStore().list("user-1")).map((draft) => draft.title);
-    const known = [recapWords(phoneA)];
-    expect((await send("PUT", { recap: phoneA, known })).status).toBe(200);
-    expect((await send("PUT", { recap: phoneB, known: [...known, recapWords(phoneB)] })).status).toBe(200);
+    const [writeA, writeB, sameWords] = [randomUUID(), randomUUID(), randomUUID()];
+    expect((await send("PUT", { recap: phoneA, writeId: writeA, known: [writeA] })).status).toBe(200);
+    expect((await send("PUT", { recap: phoneB, writeId: writeB, known: [writeA, writeB] })).status).toBe(200);
 
-    expect((await send("PUT", { recap: phoneA, known })).status).toBe(409);
-    await send("POST", { action: "discard", completionId: phoneA.completionId, known });
-    expect((await SAVE_RECAP(new Request(`http://localhost/api/plans/${fixture.plan.plan.id}/recap`, {
+    // A late write, a tab from before revisions, a discard and a save all leave phone B's words.
+    expect((await send("PUT", { recap: phoneA, writeId: writeA, known: [writeA] })).status).toBe(409);
+    expect((await send("PUT", { recap: phoneA })).status).toBe(409);
+    await send("POST", { action: "discard", completionId: phoneA.completionId, known: [writeA] });
+    const save = (body: object) => SAVE_RECAP(new Request(`http://localhost/api/plans/${fixture.plan.plan.id}/recap`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-test-user": "user-1" },
-      body: JSON.stringify({ memberToken: fixture.memberToken, recap: phoneA, known }),
-    }), ctx(fixture.plan.plan.id))).status).toBe(201);
+      body: JSON.stringify({ memberToken: fixture.memberToken, recap: phoneA, ...body }),
+    }), ctx(fixture.plan.plan.id));
+    expect((await save({ known: [writeA] })).status).toBe(201);
+    expect((await save({})).status).toBe(201);
     expect(await titles()).toEqual(["Newer words on phone B"]);
 
-    await send("POST", { action: "discard", completionId: phoneA.completionId, known: [recapWords(phoneB)] });
+    // Phone B goes back to the first words. They are the same words in a newer revision.
+    expect((await send("PUT", { recap: phoneA, writeId: sameWords, known: [writeB, sameWords] })).status).toBe(200);
+    await send("POST", { action: "discard", completionId: phoneA.completionId, known: [writeA] });
+    expect((await save({ known: [writeA] })).status).toBe(201);
+    expect(await titles()).toEqual(["Words on phone A"]);
+
+    await send("POST", { action: "discard", completionId: phoneA.completionId, known: [sameWords] });
     expect(await titles()).toEqual([]);
   });
 });

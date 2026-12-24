@@ -5,7 +5,8 @@ import { pickOwnPubs } from "./helpers/planDescribeFirst";
 import { completeRealPlanHostOnboarding, seedRealPlanHost, signInRealAccount } from "./helpers/realPlanAuth";
 
 // A production build lets the browser reach only hosted account servers, never the local one that /login needs here.
-test.use({ bypassCSP: true });
+// The map only opens the pub here, and software WebGL blocks the page for seconds while it paints.
+test.use({ bypassCSP: true, launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } });
 
 // Locking the Plan needs an account the server verifies, so the journey signs
 // in a genuine disposable account at the Sign in step.
@@ -199,18 +200,41 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await page.screenshot({ path: testInfo.outputPath("new-description-three-stops.png") });
 });
 
-test("Find pubs waits for a slow pub list", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/near?patch=clapham");
-  await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
-  const pubList = Promise.withResolvers<void>();
-  const held = page.waitForRequest(/venues_slim[^/]*\.json/);
-  await page.route(/venues_slim[^/]*\.json/, async (route) => { await pubList.promise; await route.continue(); });
-  await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
-    .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
-  await held;
-  await expect(page.getByRole("button", { name: "Finding pubs…", exact: true })).toBeDisabled();
-  pubList.resolve();
-  await expect(page.locator(".planStop__name")).toHaveCount(3);
+test.describe("slow pub list", () => {
+  // The service worker fetches the list past page.route().
+  test.use({ serviceWorkers: "block" });
+
+  test("Find pubs waits for a slow pub list", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const pubList = Promise.withResolvers<void>();
+    let generated = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/plans/generate") generated += 1;
+    });
+    await page.goto("/near?patch=clapham");
+    await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
+    const addToPlan = page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
+      .getByRole("button", { name: "Add to plan: The Coach & Horses" });
+    await expect(addToPlan).toBeVisible();
+    // The map reads the same list, so the hold starts when the pub is open.
+    await page.route((url) => url.pathname === "/data/venues_slim.json", async (route) => {
+      await pubList.promise;
+      await route.continue();
+    });
+    try {
+      const held = page.waitForRequest((request) =>
+        new URL(request.url()).pathname === "/data/venues_slim.json" && new URL(request.frame().url()).pathname === "/plan");
+      await addToPlan.click();
+      await page.getByRole("button", { name: "Find pubs", exact: true }).click();
+      await held;
+      await expect(page.getByRole("button", { name: "Finding pubs…", exact: true })).toBeDisabled();
+      expect(generated).toBe(0);
+      pubList.resolve();
+      await expect(page.locator(".planStop__name")).toHaveCount(3);
+      expect(generated).toBe(1);
+    } finally {
+      pubList.resolve();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  });
 });

@@ -642,6 +642,14 @@ html[data-theme="dark"] .messageBubblePhoto {
   text-underline-offset: 0.18em;
 }
 
+/* On its own line, because it is what the message asks for. */
+.messagePlanInvite {
+  display: flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+}
+
 .messageBubbleMine .messageMention {
   color: inherit;
   text-decoration: underline;
