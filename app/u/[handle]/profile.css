@@ -231,7 +231,6 @@
 .profilePage .profileJournal .profileTimeline { max-width: none; }
 .profilePage .profileSidebar .pintPassport { padding: 22px; box-shadow: none; }
 .profilePage .profileSidebar .passportHolder { font-size: var(--text-lg); }
-.profilePage .profileSidebar .passportFirstRunCopy { font-size: var(--text-sm); }
 .profilePage .profileJournal .firstActionsRow { margin: 0; }
 
 
@@ -1724,12 +1723,11 @@
   color: var(--ink);
 }
 
-.profilePage .passportFirstRunCopy {
-  margin: 0 0 14px;
-  font-size: var(--text-base);
-  line-height: 1.5;
+.profilePage .passportFirstRunLine {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
   color: var(--ink-soft);
-  max-width: 46ch;
 }
 
 .profilePage .passportFirstRunActions {
