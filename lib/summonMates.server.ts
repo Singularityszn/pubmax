@@ -89,21 +89,28 @@ function summonBody(pubName: string, time: string, price: SummonPriceEvidence | 
   return price && cleanBody(priced) === priced ? priced : summonText(pubName, time);
 }
 
+/** How often one summon can be replaced in a day before it counts as failed. */
+const SUMMON_REPLACEMENTS = 10;
+
 async function deliver(sender: string, mate: string, body: string, venueId: string, clientMessageId: string): Promise<boolean> {
   const store = messagesStore();
   const conversationId = await store.openConversation(sender, mate);
   if (!conversationId) return false;
-  const attachment = { kind: "venue", venueId } as const;
-  let sent = await store.send(conversationId, sender, body, attachment, { clientMessageId });
-  if (!sent) return false;
-  // An earlier one was unsent, or the mate deleted the chat since, so this summon is a new message.
-  const seen = await store.listMessages(conversationId, mate, { messageId: sent.message.id }).catch(() => null);
-  if (seen && !seen.some((message) => !message.unsent)) sent = await store.send(conversationId, sender, body, attachment);
-  if (!sent) return false;
-  deferMessagesSignal(async () => {
-    await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
-  });
-  return true;
+  let key = clientMessageId;
+  for (let tries = 0; tries < SUMMON_REPLACEMENTS; tries += 1) {
+    const sent = await store.send(conversationId, sender, body, { kind: "venue", venueId }, { clientMessageId: key });
+    if (!sent) return false;
+    const seen = await store.listMessages(conversationId, mate, { messageId: sent.message.id }).catch(() => null);
+    if (!seen || seen.some((message) => !message.unsent)) {
+      deferMessagesSignal(async () => {
+        await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
+      });
+      return true;
+    }
+    // It was unsent, or the mate deleted the chat since. The next key makes a new message, and the same one on a retry.
+    key = signedUuid(`summon-again:${sent.message.id}`);
+  }
+  return false;
 }
 
 const defaultDependencies = (): SummonDependencies => ({
