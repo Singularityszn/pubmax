@@ -4,6 +4,7 @@ import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
+import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import { attachPintBefore } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -13,7 +14,6 @@ import { listingOccurrence } from "@/lib/listingRsvp";
 import { canAnswerListing } from "@/lib/listingRsvpStore";
 import { loadTodayOutAnswer } from "@/lib/todayListings.server";
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
-import { vibesDay } from "@/lib/vibes";
 
 export async function loadVibesListing(
   listingId: string,
@@ -56,8 +56,11 @@ export async function loadVibesListing(
 }
 
 async function loadVibesOutRows(occurrence: string, now: number): Promise<WhatsOnRow[]> {
-  const { label } = vibesDay(occurrence, now);
-  const out = await loadTodayOutAnswer(now, label === "Tonight" ? "today" : label === "Tomorrow" ? "tomorrow" : "weekend");
+  const at = Date.parse(occurrence);
+  if (!Number.isFinite(at)) return [];
+  const daysAhead = (londonNightServiceDate(at).getTime() - londonNightServiceDate(now).getTime()) / 86_400_000;
+  // A run that began on an earlier day and is still on is in tonight's feed.
+  const out = await loadTodayOutAnswer(now, daysAhead <= 0 ? "today" : daysAhead === 1 ? "tomorrow" : "weekend");
   return mergeTonightListingRows([], out.body?.events ?? [], now, "empty");
 }
 

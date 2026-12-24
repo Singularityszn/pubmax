@@ -40,12 +40,22 @@ beforeEach(() => {
 });
 
 it.each([
-  ["tomorrow", "2026-12-11T20:30:00.000Z"],
-  ["weekend", "2026-12-12T20:30:00.000Z"],
-])("opens a %s listing that Vibes shows ahead of the day", async (day, at) => {
+  ["tomorrow", "tomorrow", "2026-12-11T20:30:00.000Z", undefined, NOW],
+  ["weekend", "weekend", "2026-12-12T20:30:00.000Z", undefined, NOW],
+  ["ongoing", "today", "2026-12-08T18:00:00.000Z", "2026-12-09T23:00:00.000Z", Date.parse("2026-12-09T19:00:00.000Z")],
+  ["ongoing after midnight", "today", "2026-12-08T18:00:00.000Z", "2026-12-10T03:30:00.000Z", Date.parse("2026-12-10T03:00:00.000Z")],
+  ["next evening before the 4am rollover", "tomorrow", AT, undefined, Date.parse("2026-12-10T03:59:00.000Z")],
+  ["same evening after the 4am rollover", "today", AT, undefined, Date.parse("2026-12-10T04:00:00.000Z")],
+])("opens a listing that is %s", async (_case, day, at, endsAt, now) => {
   feeds.outDay = day;
-  feeds.out = [outRow({ venueId: "venue-the-dove", startsAt: at })];
-  expect((await loadVibesListing("out-tm-1", { at }, NOW))?.row.id).toBe("out-tm-1");
+  feeds.out = [outRow({ venueId: "venue-the-dove", startsAt: at, endsAt })];
+  expect((await loadVibesListing("out-tm-1", { at }, now))?.row.id).toBe("out-tm-1");
+});
+
+it("does not open an earlier listing that has ended", async () => {
+  const at = "2026-12-08T18:00:00.000Z";
+  feeds.out = [outRow({ venueId: "venue-the-dove", startsAt: at, endsAt: "2026-12-09T23:00:00.000Z" })];
+  expect(await loadVibesListing("out-tm-1", { at }, NOW)).toBeNull();
 });
 
 it("opens a pub-matched Out-only listing that Vibes shows", async () => {
