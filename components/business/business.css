@@ -1,0 +1,419 @@
+/* PubMaxx for Business. Launch tokens only. One column on a phone and beside a till. */
+
+.businessApp {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: var(--color-text);
+}
+
+body:has(.businessApp) {
+  --chrome-bottom-clearance: 0px;
+}
+
+.businessBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding-inline: max(var(--page-gutter), (100% - 64rem) / 2 + var(--page-gutter));
+  border-bottom: 1px solid var(--color-border-soft);
+  color: var(--color-text-soft);
+}
+
+.businessBar .pubmaxxWordmark {
+  color: var(--color-text);
+  font-size: min(var(--text-lg), 6vw);
+}
+
+.businessBar > span:last-of-type {
+  white-space: nowrap;
+}
+
+.businessBar .youAvatarLink {
+  margin-inline: auto calc(-1 * var(--space-2));
+}
+
+.businessMain {
+  width: min(64rem, 100%);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* Before the pub is on the page: the street of pubs, then one thing to do. */
+
+.businessWelcome {
+  display: grid;
+  padding-top: var(--space-4);
+}
+
+.businessMain .screenTitle {
+  font-size: var(--text-2xl);
+}
+
+.businessWelcomeAction {
+  display: grid;
+}
+
+.businessMain {
+  padding-bottom: var(--space-12);
+}
+
+.businessMain .screen {
+  padding-inline: 0;
+}
+
+.businessMain :is(h1, h2, p, dl, dd, ol, ul, figure, fieldset) {
+  margin: 0;
+}
+
+.businessMain :is(h1, h2) {
+  font-family: var(--font-display);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.businessMain h1 {
+  font-size: var(--text-2xl);
+}
+
+.businessMain h2 {
+  font-size: var(--text-xl);
+}
+
+.businessMain p {
+  color: var(--color-text-soft);
+  line-height: var(--leading-normal);
+}
+
+.businessWait,
+.businessRetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.businessWait {
+  padding-block: var(--space-8);
+}
+
+/* Which pub, then proof */
+
+.businessClaim {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 32rem;
+  padding-top: var(--space-6);
+}
+
+.businessClaim .rowListItem {
+  position: relative;
+}
+
+.businessPick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.businessPick::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.businessChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.businessChoices label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-panel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.businessChoices label:has(:checked) {
+  background: var(--state-selected-surface);
+  color: var(--state-selected-ink);
+}
+
+.businessChoices input {
+  accent-color: currentcolor;
+}
+
+.businessChoices label:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.businessChoices input:focus-visible {
+  outline: none;
+}
+
+.businessField {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.businessField input,
+.businessHead select {
+  min-height: 48px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 400;
+}
+
+.businessField input {
+  width: 100%;
+}
+
+.businessClaim [role="alert"] {
+  color: var(--color-negative);
+}
+
+.businessActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The working page */
+
+.businessToday {
+  display: grid;
+  gap: var(--space-8);
+  padding-top: var(--space-6);
+}
+
+.businessHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.businessHead select {
+  max-width: 100%;
+}
+
+.businessRequests,
+.businessWeek {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.businessRequests ul {
+  padding: 0;
+  list-style: none;
+}
+
+.businessRequests li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-4);
+}
+
+.businessRequests li + li {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.businessRequests li > a {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.businessWhen {
+  display: grid;
+  grid-row: 1 / span 2;
+  align-content: start;
+}
+
+.businessMain :is(.businessWhen strong, .businessWho) {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.businessRequests li p {
+  overflow-wrap: anywhere;
+}
+
+.businessFigures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.businessFigures > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.businessFigures dt {
+  color: var(--color-text-soft);
+}
+
+.businessFigure {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: var(--leading-tight);
+}
+
+.businessChange,
+.businessChart figcaption,
+.businessAxis {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.businessChart {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.businessChart ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  height: 7rem;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  list-style: none;
+}
+
+.businessChart li {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.businessChart li > span {
+  width: min(24px, 100%);
+  border-radius: 4px 4px 0 0;
+  background: var(--color-info);
+}
+
+.businessChart li:is(:hover, :focus)::after {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-inverse);
+  color: var(--color-on-inverse);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  content: attr(data-words);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.businessChart li:first-child::after,
+.businessChart li:nth-child(2)::after {
+  left: 0;
+  transform: none;
+}
+
+.businessChart li:last-child::after,
+.businessChart li:nth-last-child(2)::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.businessAxis {
+  display: flex;
+  justify-content: space-between;
+}
+
+.businessFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-8);
+}
+
+.businessFoot p {
+  flex-basis: 100%;
+}
+
+.businessLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button.businessLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .businessActions {
+    display: grid;
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 901px) {
+  .businessWelcome {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-10);
+    padding-top: var(--space-10);
+  }
+
+  .businessWelcome .signInScene {
+    order: 1;
+  }
+
+  .businessWelcomeAction {
+    max-width: 20rem;
+  }
+
+  .businessToday {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: var(--space-12);
+  }
+
+  .businessHead {
+    grid-column: 1 / -1;
+  }
+}

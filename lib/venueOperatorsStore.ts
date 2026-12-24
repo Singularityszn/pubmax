@@ -51,6 +51,9 @@ export type VenueOperatorStore = {
   /** The accounts that `isVerifiedOperator` accepts for this venue (the table-request delivery's audience). Storage errors
    *  throw because an unavailable audience must not appear empty. */
   verifiedOperatorAccountIds(venueId: string): Promise<string[]>;
+  /** Every claim this account holds, newest-first. THROWS on a storage failure, so a
+   *  fault never reads as an account with no pub. */
+  listForAccount(accountId: string): Promise<OperatorClaim[]>;
   /** Moderator review queue: claims in a state, newest-first. Fail-soft ([]). */
   listForReview(state: OperatorVerificationState): Promise<OperatorClaim[]>;
   /** Moderator decision on the evidence filed at `createdAt`: set the verification
@@ -133,6 +136,12 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
     const accounts = new Set([...byId.values()].map((claim) => claim.accountId));
     const verified = await Promise.all([...accounts].map((account) => this.isVerifiedOperator(account, venueId)));
     return [...accounts].filter((_, index) => verified[index]);
+  },
+
+  async listForAccount(accountId) {
+    return Array.from(byId.values())
+      .filter((claim) => claim.accountId === accountId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listForReview(state) {
@@ -313,6 +322,22 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
     const byAccount = Map.groupBy((claims ?? []) as Record<string, unknown>[], (row) => row.account_id);
     return accounts.filter((account) =>
       rowUnderCurrentVenueId(byAccount.get(account) ?? [], venueIds)?.verification_state === "verified");
+  },
+
+  async listForAccount(accountId) {
+    return guard<OperatorClaim[]>({
+      context: "listForAccount",
+      onSchemaMiss: () => memoryVenueOperatorStore.listForAccount(accountId),
+      run: async () => {
+        const { data, error } = await admin()
+          .from(TABLE)
+          .select("*")
+          .eq("account_id", accountId)
+          .order("created_at", { ascending: false });
+        if (error) throw new Error(error.message);
+        return (data ?? []).map((row) => fromRow(row as Record<string, unknown>));
+      },
+    });
   },
 
   async listForReview(state) {

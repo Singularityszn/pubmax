@@ -9,6 +9,7 @@ import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import { mapPanelWarmup, warmNavRoute } from "@/lib/mapWarmup";
 import { afterBasemapDrawn } from "@/lib/performanceMarks";
+import { isBusinessPath } from "@/lib/businessRoute";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { readPreferredCity, subscribePreferredCity } from "@/lib/cityPreference";
 import {
@@ -109,9 +110,9 @@ function TabPendingReport({
   return null;
 }
 
+/** PubMaxx for Business is its own app, so the drinkers' tabs stay out of it. */
 function shouldShowMobileTabBar(pathname: string): boolean {
-  void pathname;
-  return true;
+  return !isBusinessPath(pathname);
 }
 
 export function MobileTabBarClearanceFallback() {

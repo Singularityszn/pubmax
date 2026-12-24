@@ -1,0 +1,73 @@
+import { DAY_MS } from "@/lib/dayMs";
+import { londonDayKey } from "@/lib/londonHour";
+import type { VenueSignal } from "@/lib/venueSignals";
+
+/** The two windows a pub compares: these seven London days and the seven before them. */
+const BUSINESS_WINDOW_DAYS = 7;
+
+export type VenueCountRow = { day: string; signal: VenueSignal; total: number };
+type Pair = { current: number; previous: number };
+
+export type BusinessFigureKey = VenueSignal | "wanted" | "planned";
+type BusinessFigure = {
+  key: BusinessFigureKey;
+  total: number;
+  /** Null when we were not counting for the whole earlier week. */
+  previous: number | null;
+};
+export type BusinessSummary = {
+  /** The first London day we counted anything, or null before the first count. */
+  since: string | null;
+  figures: BusinessFigure[];
+  /** Page opens for each day of both weeks. Null for a day before we counted. */
+  opens: { day: string; total: number | null }[];
+};
+
+/** Move a calendar label in UTC, so British clock changes cannot skip or repeat a date. */
+function shiftDay(day: string, offset: number): string {
+  return new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The first day of this week and of the week before it. */
+export function businessWindow(now: number): { today: string; current: string; previous: string } {
+  const today = londonDayKey(now);
+  return {
+    today,
+    current: shiftDay(today, 1 - BUSINESS_WINDOW_DAYS),
+    previous: shiftDay(today, 1 - 2 * BUSINESS_WINDOW_DAYS),
+  };
+}
+
+const SIGNAL_ORDER = ["opened", "directions", "menu", "booking", "shared"] as const satisfies readonly VenueSignal[];
+
+export function summariseBusiness(input: {
+  rows: readonly VenueCountRow[];
+  since: string | null;
+  wanted: Pair;
+  planned: Pair;
+  now: number;
+}): BusinessSummary {
+  const { rows, since, wanted, planned, now } = input;
+  const window = businessWindow(now);
+  const compared = since !== null && since <= window.previous;
+  const sum = (signal: VenueSignal, from: string, until: string) => rows
+    .filter((row) => row.signal === signal && row.day >= from && row.day <= until)
+    .reduce((total, row) => total + row.total, 0);
+  const signals = SIGNAL_ORDER.map((key): BusinessFigure => ({
+    key,
+    total: sum(key, window.current, window.today),
+    previous: compared ? sum(key, window.previous, shiftDay(window.current, -1)) : null,
+  }));
+  return {
+    since,
+    figures: [
+      ...signals,
+      { key: "wanted", total: wanted.current, previous: wanted.previous },
+      { key: "planned", total: planned.current, previous: planned.previous },
+    ],
+    opens: Array.from({ length: 2 * BUSINESS_WINDOW_DAYS }, (_, index) => {
+      const day = shiftDay(window.previous, index);
+      return { day, total: since === null || day < since ? null : sum("opened", day, day) };
+    }),
+  };
+}
