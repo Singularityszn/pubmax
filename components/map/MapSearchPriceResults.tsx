@@ -97,7 +97,11 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
       )}
     </div>
     {onCompare && rows.length > 0 ? (
-      <Button type="button" variant="secondary" className="w-full" onMouseDown={(event) => event.preventDefault()} onClick={onCompare}>
+      <Button type="button" variant="secondary" className="w-full" onMouseDown={(event) => event.preventDefault()} onClick={() => {
+        // The desktop results stay open while the search field has the focus, and they cover the compared pins.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        onCompare();
+      }}>
         Compare {drink} on the map
       </Button>
     ) : null}
