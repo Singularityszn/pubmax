@@ -33,6 +33,7 @@ function fullYear(): PalYearFacts {
     nightsKeptDays: ["2026-02-20", "2026-10-03", "2026-10-17"],
     crawls: [crawl("2026-02-20", ["venue-lamb", "venue-crown"]), crawl("2026-10-17", ["venue-crown", "venue-z"])],
     contributions: { pricesMapped: 12, boroughs: 3 },
+    pubsVisited: 3,
   });
 }
 
@@ -59,7 +60,7 @@ describe("what the year can offer for the card", () => {
   });
 
   it("ticks the counts and leaves a line naming a pub or a day for the person to tick", () => {
-    expect(DEFAULT_YEAR_SHARE_PARTS).toEqual(["nights", "month", "stops", "prices"]);
+    expect(DEFAULT_YEAR_SHARE_PARTS).toEqual(["pubs", "nights", "month", "stops", "prices"]);
   });
 });
 
@@ -147,6 +148,7 @@ describe("the words on the shared card", () => {
   it("speaks one fact a line, and leaves out a pub with no known name", () => {
     const share = yearShareFrom(fullYear(), new Set(YEAR_SHARE_PARTS), TODAY, NAMES)!;
     expect(yearShareLines(share, NAMES)).toEqual([
+      "3 pubs visited.",
       "3 nights out.",
       "October was the busiest month.",
       "4 stops walked.",
@@ -155,6 +157,7 @@ describe("the words on the shared card", () => {
       "12 prices mapped across 3 boroughs. Every one helps the next person.",
     ]);
     expect(yearShareLines(share, {})).toEqual([
+      "3 pubs visited.",
       "3 nights out.",
       "October was the busiest month.",
       "4 stops walked.",

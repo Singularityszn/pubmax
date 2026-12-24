@@ -1,0 +1,482 @@
+/* The Year in Pints: the intro on /pal (YearIntro.tsx) and the full-screen
+   story (YearStory.tsx, YearMonths.tsx). It is one night-time stage in both
+   themes, so its few colours live here and not in the theme tokens. */
+.yearStage {
+  --year-green: #0b322a;
+  --year-cream: #fff0dc;
+  --year-soft: rgb(255 240 220 / 0.72);
+  --year-fill: rgb(255 240 220 / 0.09);
+  --year-line: rgb(255 240 220 / 0.14);
+  --year-line-strong: rgb(255 240 220 / 0.35);
+  background: radial-gradient(70% 38% at 50% 24%, var(--year-green), transparent) #000;
+  color: var(--year-cream);
+}
+.yearStage :where(h2, h3, h4, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: inherit;
+}
+.yearStage :where(h2, h3, h4) {
+  font-family: var(--font-display);
+  letter-spacing: -0.05em;
+}
+.yearStage :is(h2, h3):focus {
+  outline: none;
+}
+.yearStage :where(button) {
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.yearStage :is(button, a):focus-visible {
+  outline: 3px solid var(--year-cream);
+  outline-offset: 2px;
+}
+.yearStage .yearGo {
+  flex: 1;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 20px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--year-cream);
+  color: var(--year-green);
+  font-size: var(--text-base);
+  line-height: 1.15;
+  font-weight: 700;
+  text-decoration: none;
+}
+.yearStage .yearGo svg {
+  flex: none;
+}
+.yearStage .yearGo:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.yearStage .yearRound {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--year-fill);
+}
+
+/* The intro. */
+.yearIntro {
+  position: relative;
+  min-height: 700px;
+  padding: 32px 20px 24px;
+  border-radius: calc(var(--radius-lg) - 4px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.yearMark {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--brass);
+  color: #1c1114;
+}
+.yearStage .yearIntroHero h2 {
+  margin-top: 18px;
+  font-size: clamp(2.5rem, 1.9rem + 3vw, 4rem);
+  line-height: 1;
+}
+.yearIntroHero h2 span {
+  display: block;
+}
+.yearIntroHero h2 i {
+  color: var(--brass);
+  font-style: normal;
+}
+.yearStage .yearIntroHero p {
+  max-width: 34rem;
+  margin-top: 12px;
+  color: var(--year-soft);
+}
+.yearIntroRing {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 300px;
+  margin-inline: -20px;
+}
+.yearStage .yearHint {
+  color: var(--year-soft);
+  font-size: var(--text-sm);
+}
+.yearIntroFoot {
+  width: min(24rem, 100%);
+  margin-top: 20px;
+  display: grid;
+  gap: 12px;
+}
+.yearIntroFoot small {
+  color: var(--year-soft);
+  font-size: var(--text-xs);
+}
+
+/* The story. */
+.yearStory {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.yearStory::backdrop {
+  background: #000;
+}
+.yearStoryStage {
+  position: relative;
+  height: 100%;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The words and controls read as one column over a ring that fills the screen.
+   The empty space between them stays with the ring, so it can be spun. */
+.yearStoryStage > :is(header, footer, .yearChapter) {
+  position: relative;
+  width: min(30rem, 100%);
+}
+.yearShade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent min(19dvh, 170px), #000 min(30dvh, 270px));
+}
+[data-chapter="opening"] > .yearShade {
+  background: radial-gradient(60% 17% at 50% 52%, rgb(0 0 0 / 0.85), transparent);
+}
+.yearStoryTop nav {
+  display: flex;
+  gap: 5px;
+}
+.yearStoryTop nav button {
+  flex: 1;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  align-items: center;
+  background: none;
+}
+.yearStoryTop nav i {
+  height: 3.5px;
+  border-radius: 3px;
+  background: rgb(255 240 220 / 0.3);
+}
+.yearStoryTop nav [data-past] i {
+  background: var(--year-cream);
+}
+.yearStoryTop nav [aria-current] i {
+  background: var(--brass);
+}
+.yearStoryTop > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.yearTag {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.55);
+  color: var(--year-cream);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+.yearStage .yearClose {
+  width: 44px;
+  height: 44px;
+  background: rgb(0 0 0 / 0.55);
+}
+.yearChapter {
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(clamp(150px, 30dvh, 270px) - 84px);
+  padding: 0 2px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+.yearStage .yearEyebrow,
+.yearChapter > h3,
+.yearLede {
+  text-align: center;
+}
+.yearStage .yearEyebrow {
+  color: var(--brass);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.yearChapter > h3 {
+  margin-top: 6px;
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+}
+.yearChapter > .yearFigure {
+  font-size: clamp(4rem, 13dvh, 7rem);
+  line-height: 0.98;
+  font-variant-numeric: tabular-nums;
+}
+.yearStage .yearLede {
+  margin-top: 8px;
+  color: var(--year-soft);
+}
+.yearLede b {
+  color: var(--year-cream);
+}
+/* The opening stands in the middle of the ring, and the ring takes the drag. */
+[data-chapter="opening"] > .yearChapter {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  pointer-events: none;
+  text-shadow: 0 1px 14px #000;
+}
+/* Past the opening the ring is a band behind the figures, too small to read. */
+.yearStoryStage:not([data-chapter="opening"]) .yearRingLabel {
+  opacity: 0;
+}
+.yearStage .yearRows,
+.yearStage .yearBars {
+  margin-top: 28px;
+  display: grid;
+  gap: 10px;
+}
+.yearRow {
+  position: relative;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 1px solid var(--year-line);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #171310;
+}
+.yearRow span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.yearRow small {
+  display: block;
+  color: var(--year-soft);
+  font-size: var(--text-sm);
+}
+.yearRow em {
+  flex: none;
+  color: var(--year-soft);
+  font-size: var(--text-sm);
+  font-style: normal;
+  font-weight: 700;
+}
+.yearRow > i {
+  position: absolute;
+  bottom: calc(100% - 9px);
+  right: 14px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  background: var(--brass);
+  color: #1c1114;
+  font-size: var(--text-2xs);
+  font-style: normal;
+  font-weight: 700;
+}
+.yearBars li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2rem;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.yearBars span {
+  overflow-wrap: anywhere;
+}
+.yearBars li > i {
+  height: 12px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--year-fill);
+}
+.yearBars u {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brass);
+  transform-origin: left;
+}
+.yearBars em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.yearStage .yearNote {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--year-green);
+  font-size: var(--text-sm);
+}
+.yearNote svg {
+  flex: none;
+}
+.yearNote b {
+  display: block;
+}
+.yearMonths {
+  height: clamp(110px, 18dvh, 160px);
+  margin-top: 20px;
+  display: flex;
+  gap: 4px;
+  touch-action: pan-y;
+  cursor: ew-resize;
+}
+.yearMonths button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 6px;
+  background: none;
+  color: var(--year-soft);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.yearMonths i {
+  border-radius: var(--radius);
+  background: rgb(255 240 220 / 0.2);
+}
+.yearMonths [aria-pressed="true"] {
+  color: var(--year-cream);
+}
+.yearMonths [aria-pressed="true"] i {
+  background: var(--brass);
+}
+.yearMonth {
+  min-height: 8.5rem;
+  margin-top: 20px;
+  text-align: center;
+}
+.yearMonth h4 {
+  font-size: var(--text-lg);
+}
+.yearStage .yearMonth p {
+  margin-top: 4px;
+  color: var(--year-soft);
+}
+.yearMonth ul {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.yearMonth li {
+  padding: 6px 12px;
+  border-radius: var(--radius-lg);
+  background: var(--year-fill);
+  font-size: var(--text-sm);
+}
+.yearDays {
+  margin-top: 24px;
+  padding-left: 22px;
+}
+.yearDay {
+  position: relative;
+  padding-bottom: 20px;
+}
+.yearDay::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+.yearDay:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: -2px;
+  left: -18.5px;
+  width: 2px;
+  background: var(--year-line);
+}
+.yearDay h4 {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+}
+.yearDay ul {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.yearStoryNav {
+  padding-top: 8px;
+  display: flex;
+  gap: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yearChapter {
+    animation: yearRise 320ms var(--ease-out-strong) both;
+  }
+  .yearFigure [data-landed] {
+    display: inline-block;
+    animation: yearLand 600ms var(--ease-spring) both;
+  }
+  .yearBars u {
+    animation: yearGrow 800ms var(--ease-out-strong) both;
+  }
+  .yearMonths i {
+    transition: background-color 150ms;
+  }
+  /* The picked bar lights at once, so a quick drag never outruns it. */
+  .yearMonths [aria-pressed="true"] i {
+    transition: none;
+  }
+}
+@keyframes yearRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes yearLand {
+  from {
+    transform: scale(1.25);
+  }
+}
+@keyframes yearGrow {
+  from {
+    transform: scaleX(0);
+  }
+}

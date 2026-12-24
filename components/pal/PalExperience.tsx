@@ -281,7 +281,7 @@ function PalHomeScreen({
         </div>
       </section>
       <PalNightQuestion muted={pal.muted} palName={pal.name} />
-      <PalYear palName={pal.name} print={genome.print} />
+      <PalYear palName={pal.name} print={genome.print} readsAccount={palTasteAllowed(proposalPreferences)} />
       <PalQuestStamps pal={pal} print={genome.print} />
       <section className="palControls" aria-labelledby="pal-controls-title">
         <div>

@@ -8,7 +8,7 @@
 // counts no pints drunk, no streak and no rank, and nothing in the product
 // branches on it.
 
-import { londonDayKey } from "@/lib/pintContributions";
+import { londonNightServiceDate } from "@/lib/nightServiceDay";
 
 export type PalYearCrawl = {
   stopIds: readonly string[];
@@ -23,6 +23,8 @@ export type PalYearInput = {
   /** London days (YYYY-MM-DD) a finished night was kept on this device. */
   nightsKeptDays: readonly string[];
   crawls: readonly PalYearCrawl[];
+  /** Different pubs with a recorded visit this year (lib/yearJourney.ts). */
+  pubsVisited?: number;
   /** The caller supplies prices and boroughs for `year` in London time. Null means unknown. */
   contributions: { pricesMapped: number; boroughs: number } | null;
 };
@@ -32,6 +34,7 @@ export type PalYearFacts = {
   nightsKept: number;
   /** The month with the most nights kept, as its English name; null for none or a tie. */
   busiestMonth: string | null;
+  pubsVisited: number;
   stopsWalked: number;
   /** The pub the person came back to in two or more crawls; null otherwise. */
   favourite: { venueId: string; visits: number } | null;
@@ -50,11 +53,13 @@ function inYear(day: string, year: number): boolean {
   return day.startsWith(`${year}-`);
 }
 
-/** A crawl's London day: the day it finished, or the day it started. */
-function crawlDay(crawl: PalYearCrawl): string | null {
-  const when = crawl.completedAt ?? crawl.startedAt;
-  if (!when || Number.isNaN(new Date(when).getTime())) return null;
-  return londonDayKey(when);
+/**
+ * The night a crawl belongs to: when it finished, or when it started. A crawl
+ * that ends after midnight stays on the evening it began.
+ */
+export function crawlDay(crawl: PalYearCrawl): string | null {
+  const when = Date.parse(crawl.completedAt ?? crawl.startedAt);
+  return Number.isNaN(when) ? null : londonNightServiceDate(when).toISOString().slice(0, 10);
 }
 
 export function palYearFacts(input: PalYearInput): PalYearFacts {
@@ -98,6 +103,7 @@ export function palYearFacts(input: PalYearInput): PalYearFacts {
     year,
     nightsKept: nights.length,
     busiestMonth,
+    pubsVisited: input.pubsVisited ?? 0,
     stopsWalked,
     favourite,
     firstNight,

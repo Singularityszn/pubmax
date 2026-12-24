@@ -5,8 +5,9 @@ import { londonDayKey } from "../lib/pintContributions";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
-// "Your year so far" (components/pal/PalYear.tsx) on /pal, reached by typing
-// /year-in-pints, read from this device: the nights kept and the crawls walked. Then "Share my year"
+// The Year in Pints (components/pal/PalYear.tsx) on /pal, reached by typing
+// /year-in-pints: the story of the pubs visited and the drinks logged, then the
+// nights kept and the crawls walked on this device. Then "Share my year"
 // (components/pal/PalYearShare.tsx): the person ticks the lines, the link
 // carries only those, and the shared page and its card read the link. Shots
 // land in artifacts/pal-year/ (gitignored).
@@ -31,6 +32,13 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 6, total: 6, streak: { current: 0, best: 0 }, byBorough: [{ borough: "Camden", count: 4 }, { borough: "Islington", count: 2 }] } },
   }));
+  await page.route("**/api/diary", (route) => route.fulfill({ json: { status: "ready", entries: [
+    { id: "diary-1", venueId: "venue-xjf3n0", venueName: "The Fixture Arms", visitedOn: `${year}-01-02`, rating: null, review: "", usualDrink: "Stout", withNames: "", visibility: "private", createdAt: now },
+  ] } }));
+  // One priced log. It names a pub nobody recorded a visit to, so it adds a drink and never a pub.
+  await page.route("**/api/pint-drops?author=**", (route) => route.fulfill({ json: { drops: [
+    { id: "drop-1", handle: ACCOUNTS.A.handle, venueId: "venue-1yd70c7", venueName: "The Unvisited", createdAt: `${year}-01-02T20:00:00.000Z`, drink: "Guinness", priceGbp: 5.6, pintPhotoUrl: null, venuePhotoUrl: null },
+  ] } }));
   await page.addInitScript(({ year: thisYear, ownerId, appearance, personality, voice }) => {
     const now = `${thisYear}-01-01T12:00:00.000Z`;
     // The share sheet, answered here so the test reads what was sent.
@@ -70,7 +78,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(card).toBeInViewport();
   const londonMonth = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", month: "numeric" }).format(new Date());
   const december = londonMonth === "12";
-  await expect(card.getByRole("heading", { name: december ? "Your Year in Pints" : "Your year so far" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: december ? "Your year, in pints." : "Your year, so far." })).toBeVisible();
   const lines = card.locator(".palYearLines li");
   await expect(lines.first()).toHaveText("We kept 3 nights together this year.");
   await expect(card).toContainText("January was our busiest month.");
@@ -80,8 +88,24 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(card).toContainText("You have mapped 6 prices across 2 boroughs so far. Every one helps the next person.");
   await expect(card).not.toContainText(/streak|rank|points/i);
 
+  // The story, by keyboard: what was recorded, chapter by chapter, and focus returns to its door.
+  const relive = card.getByRole("button", { name: "Relive my year" });
+  await expect(relive).toBeEnabled();
+  await relive.click();
+  const story = page.getByRole("dialog");
+  await expect(story).toContainText("Only you see this");
+  await page.keyboard.press("ArrowRight");
+  await expect(story.getByRole("heading", { name: "Pubs visited" })).toBeFocused();
+  await expect(story).not.toContainText("The Unvisited");
+  await page.keyboard.press("ArrowRight");
+  await expect(story.getByRole("heading", { name: "Drinks logged" })).toBeFocused();
+  await expect(story).toContainText("Guinness");
+  await expect(story).not.toContainText("Stout");
+  await page.keyboard.press("Escape");
+  await expect(story).toBeHidden();
+  await expect(relive).toBeFocused();
+
   await card.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(900);
   await mkdir(SHOTS, { recursive: true });
   await card.screenshot({ path: `${SHOTS}/pal-year-390.png` });
 
@@ -104,10 +128,10 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await card.getByRole("button", { name: "Share the card" }).click();
   await expect(card.getByRole("status")).toHaveText("Sent. Only the lines you ticked went with it.");
   const shared = await page.evaluate(() => (window as unknown as { __yearShared?: { title: string; text: string; url: string } }).__yearShared);
-  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);
+  expect(shared?.text).toBe(`My ${year} ${december ? "in pints" : "so far"}: 4 pubs visited, 3 nights out, 5 stops walked. Read yours on PUBMAXX.`);
   const link = new URL(shared!.url);
   expect(link.pathname).toBe(`/year-in-pints/${year}`);
-  expect([...link.searchParams.keys()]).toEqual(["to", "n", "m", "s", "fd", "fs"]);
+  expect([...link.searchParams.keys()]).toEqual(["to", "v", "n", "m", "s", "fd", "fs"]);
   expect(link.search).not.toMatch(/handle|ripley|p=|fv=/i);
 
   // A stranger opens the link: only the ticked lines, the pub named from the
@@ -116,6 +140,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: `My ${year} ${december ? "in pints" : "so far"}` })).toBeVisible();
   const sharedLines = page.getByTestId("year-share-lines").locator("li");
   await expect(sharedLines).toHaveText([
+    "4 pubs visited.",
     "3 nights out.",
     "January was the busiest month.",
     "5 stops walked.",

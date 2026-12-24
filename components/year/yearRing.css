@@ -1,0 +1,78 @@
+/* YearRing.tsx: the turning ring of London behind the Year in Pints. The
+   script owns every transform. A vertical drag still scrolls the page. */
+.yearRingStage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 760px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.yearRingStage:active {
+  cursor: grabbing;
+}
+.yearRing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-style: preserve-3d;
+}
+.yearRingCard {
+  position: absolute;
+  top: -64px;
+  left: -48px;
+  width: 96px;
+  height: 128px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--year-green);
+  color: var(--year-cream);
+  pointer-events: none;
+}
+.yearRingCard img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A pub with no photo of the person's own: its name, the way a sign hangs. */
+.yearRingSign {
+  position: absolute;
+  inset: 7px 7px 26px;
+  padding: 4px;
+  border: 1px solid var(--year-line-strong);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font: 700 13px/1.1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.yearRingLabel {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22px 8px 7px;
+  overflow: hidden;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.8));
+  font-size: 9.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 250ms;
+}
+.yearRingCard[data-front="true"] .yearRingLabel {
+  opacity: 1;
+}
+.yearRingLabel b {
+  display: block;
+  font-size: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yearRingLabel {
+    transition: none;
+  }
+}

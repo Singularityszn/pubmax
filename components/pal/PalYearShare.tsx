@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import { useId, useState } from "react";
+import { useId, useState, type Ref } from "react";
 import Link from "next/link";
 import { Share2 } from "lucide-react";
 
@@ -33,14 +33,20 @@ export default function PalYearShare({
   facts,
   names,
   today,
+  open,
+  onOpenChange,
+  openerRef,
 }: {
   facts: PalYearFacts;
   names: Readonly<Record<string, string>>;
   /** The London day the year was read on. */
   today: string;
+  /** The story's last chapter opens this panel, so the section holds the state. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  openerRef: Ref<HTMLButtonElement>;
 }) {
   const panelId = useId();
-  const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<YearSharePart>>(() => new Set(DEFAULT_YEAR_SHARE_PARTS));
   const [sent, setSent] = useState<Sent>("idle");
 
@@ -67,6 +73,7 @@ export default function PalYearShare({
       title: heading,
       text: buildYearInPintsShareText({
         heading,
+        pubs: chosen.pubs,
         nights: chosen.nights,
         stops: chosen.stops,
         prices: chosen.prices?.count,
@@ -81,12 +88,13 @@ export default function PalYearShare({
   return (
     <div className="palYearShare">
       <Button
+        ref={openerRef}
         type="button"
         variant="ghost"
         className="palYearShareOpen"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => onOpenChange(!open)}
       >
         <Share2 size={16} aria-hidden="true" />
         Share my year

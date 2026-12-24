@@ -32,6 +32,7 @@ type Count = { value: number; label: string };
 
 function counts(share: YearShare): Count[] {
   const out: Count[] = [];
+  if (share.pubs !== undefined) out.push({ value: share.pubs, label: share.pubs === 1 ? "pub visited" : "pubs visited" });
   if (share.nights !== undefined) out.push({ value: share.nights, label: share.nights === 1 ? "night out" : "nights out" });
   if (share.stops !== undefined) out.push({ value: share.stops, label: share.stops === 1 ? "stop walked" : "stops walked" });
   if (share.prices) {
@@ -69,7 +70,9 @@ export async function GET(request: Request) {
   const shareCounts = share ? counts(share) : [];
   const shareLines = share ? lines(share, names) : [];
   const glassNights = share?.nights;
-  const countWidth = glassNights !== undefined ? 236 : 320;
+  // Four counts stand beside the glass only when each is narrower.
+  const crowded = shareCounts.length > 3;
+  const countWidth = crowded ? 178 : glassNights !== undefined ? 236 : 320;
 
   return new ImageResponse(
     (
@@ -105,7 +108,7 @@ export async function GET(request: Request) {
             ) : null}
 
             {shareCounts.length > 0 ? (
-              <div style={{ display: "flex", gap: 40, marginTop: 28 }}>
+              <div style={{ display: "flex", gap: crowded ? 24 : 40, marginTop: 28 }}>
                 {shareCounts.map((count) => (
                   <div key={count.label} style={{ display: "flex", flexDirection: "column", width: countWidth }}>
                     <div style={{ display: "flex", fontSize: 72, fontWeight: 700, lineHeight: 1, letterSpacing: -2, color: OG.ink }}>
