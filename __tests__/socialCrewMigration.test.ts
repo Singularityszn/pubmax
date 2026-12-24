@@ -133,6 +133,75 @@ beforeAll(async () => {
 afterAll(async () => database?.stop());
 
 describe.skipIf(skipReason !== null)("Social Crew migration foundation", () => {
+  it("creates service-only RLS tables, bindings, constraints, and revoked RPCs", () => {
+    const db = database!;
+    expect(db.sql(`select string_agg(relname,',' order by relname) from pg_class
+      where relnamespace='public'::regnamespace and relname in (
+        'social_crews','social_crew_members','social_crew_invitations',
+        'social_crew_join_requests','private_social_crew_write_receipts')`))
+      .toBe("private_social_crew_write_receipts,social_crew_invitations,social_crew_join_requests,social_crew_members,social_crews");
+    expect(db.sql("select social_owner_account_id is null from public.plans where id='" + PLAN + "'"))
+      .toBe("t");
+    expect(db.sql("select bool_and(relrowsecurity) from pg_class where relname like '%social_crew%' and relkind='r'"))
+      .toBe("t");
+    expect(db.sql("select has_table_privilege('authenticated','public.social_crews','select')"))
+      .toBe("f");
+    expect(db.sql("select has_table_privilege('service_role','public.social_crews','select')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.create_social_crew_atomic(uuid,uuid,text,text,text,text)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('authenticated','public.update_legacy_plan_status_context_atomic(uuid,text,text,jsonb)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.update_legacy_plan_status_context_atomic(uuid,text,text,jsonb)','execute')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.accept_social_crew_invitation_atomic(uuid,uuid,uuid,text,text,text)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.accept_social_crew_invitation_atomic(uuid,uuid,uuid,text,text,text)','execute')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.revoke_social_crew_invitation_atomic(uuid,uuid,uuid,text,text)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.revoke_social_crew_invitation_atomic(uuid,uuid,uuid,text,text)','execute')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.decide_social_crew_join_request_atomic(uuid,uuid,uuid,text,text,text)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.decide_social_crew_join_request_atomic(uuid,uuid,uuid,text,text,text)','execute')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.read_social_crew_snapshot(uuid,uuid,uuid)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.read_social_crew_snapshot(uuid,uuid,uuid)','execute')"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('authenticated','public.read_social_crew_member_page(uuid,uuid,timestamptz,uuid,integer)','execute')"))
+      .toBe("f");
+    expect(db.sql("select has_function_privilege('service_role','public.read_social_crew_member_page(uuid,uuid,timestamptz,uuid,integer)','execute')"))
+      .toBe("t");
+    expect(db.sql("select to_regprocedure('public.accept_social_crew_invitation_atomic(uuid,uuid,text,text,text)') is null"))
+      .toBe("t");
+    expect(db.sql("select has_function_privilege('service_role','public._0075_join_plan_idempotent_atomic(uuid,uuid,text,text,timestamptz,boolean,text,text)','execute')"))
+      .toBe("f");
+    expect(db.sql("select proconfig::text from pg_proc where oid='public.create_social_crew_atomic(uuid,uuid,text,text,text,text)'::regprocedure"))
+      .toContain("search_path=");
+    expect(db.sql(`select string_agg(l.lanname || '|' || p.provolatile::text || '|' || p.prosecdef::text || '|' ||
+        (p.proconfig @> array['search_path=""'])::text, E'\\n' order by p.proname)
+      from pg_proc p join pg_language l on l.oid=p.prolang
+      where p.oid in (
+        'public.read_social_crew_snapshot(uuid,uuid,uuid)'::regprocedure,
+        'public.read_social_crew_member_page(uuid,uuid,timestamptz,uuid,integer)'::regprocedure
+      )`)).toBe("sql|s|true|true\nsql|s|true|true");
+    expect(db.sql(`select bool_and(
+        prosrc ~ '^\\s*with\\s'
+        and regexp_count(prosrc,';')=1
+        and prosrc !~* '(to_jsonb|row_to_json)'
+      ) from pg_proc where oid in (
+        'public.read_social_crew_snapshot(uuid,uuid,uuid)'::regprocedure,
+        'public.read_social_crew_member_page(uuid,uuid,timestamptz,uuid,integer)'::regprocedure
+      )`)).toBe("t");
+    expect(db.sql(`select position(
+        'read_social_crew_snapshot' in pg_get_functiondef(
+          'public.read_social_crew_member_page(uuid,uuid,timestamptz,uuid,integer)'::regprocedure
+        )
+      )`)).toBe("0");
+  });
+
   it("preserves PostgREST argument names on every fenced legacy RPC", () => {
     const db = database!;
     expect(db.sql(`with pairs(wrapper_name,backup_name) as (values
