@@ -47,12 +47,15 @@ const matchesAny = (patterns, path) => patterns.some((pattern) => pattern.test(p
  */
 
 const SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bvi\.mock\s*\(\s*)["']([^"'\n]+)["']/g;
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*(?:<[^;]*?>\s*)?\(\s*)["']([^"'\n]+)["']/g;
+// Erased before a test runs, so a type-only import never makes a test depend on a module.
+const TYPE_ONLY_IMPORT =
+  /\b(?:import|export)\s+type\s+(?:\{[^{}"';]*\}|\*(?:\s+as\s+[\w$]+)?|[\w$]+)\s*from\s*["'][^"']+["']/g;
 const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".mjs", ".js", ".cjs", "/index.ts", "/index.tsx", "/index.mjs", "/index.js"];
 
 /**
  * Direct importers of every tracked module: `@/` and relative specifiers,
- * static and dynamic imports, require and vi.mock. A bare package name is
+ * static and dynamic imports, require and the vi.mock family. A bare package name is
  * not a tracked file and is dropped.
  * @param {string[]} files repo-relative tracked source files
  * @param {(path: string) => string} readText
@@ -61,16 +64,19 @@ const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".mjs", ".js", ".cjs", "/index.ts
  */
 export function importGraph(files, readText, resolverCandidates = []) {
   const tracked = new Set([...files, ...resolverCandidates]);
-  const resolveSpecifier = (from, specifier) => {
+  // Every match counts: a module can exist as both .ts and .mjs, and TypeScript and Vite pick different ones.
+  const resolveSpecifier = (from, request) => {
+    const specifier = request.replace(/\?.*$/, "");
     let base;
     if (specifier.startsWith("@/")) base = specifier.slice(2);
     else if (specifier.startsWith(".")) base = posix.normalize(posix.join(posix.dirname(from), specifier));
-    else return null;
-    for (const extension of EXTENSIONS) if (tracked.has(base + extension)) return base + extension;
+    else return [];
     // `./x.js` written for a TypeScript source.
     const stem = base.replace(/\.m?js$/, "");
-    for (const extension of [".ts", ".tsx", ".mts"]) if (tracked.has(stem + extension)) return stem + extension;
-    return null;
+    return [
+      ...EXTENSIONS.map((extension) => base + extension),
+      ...(stem === base ? [] : [".ts", ".tsx", ".mts"].map((extension) => stem + extension)),
+    ].filter((path) => tracked.has(path));
   };
 
   const importers = new Map();
@@ -82,13 +88,43 @@ export function importGraph(files, readText, resolverCandidates = []) {
       continue;
     }
     for (const [, specifier] of text.matchAll(SPECIFIER)) {
-      const target = resolveSpecifier(file, specifier);
-      if (!target || target === file) continue;
-      if (!importers.has(target)) importers.set(target, new Set());
-      importers.get(target).add(file);
+      for (const target of resolveSpecifier(file, specifier)) {
+        if (target === file) continue;
+        if (!importers.has(target)) importers.set(target, new Set());
+        importers.get(target).add(file);
+      }
     }
   }
   return importers;
+}
+
+/** importGraph without type-only imports. */
+export function runtimeImportGraph(files, readText, resolverCandidates) {
+  return importGraph(files, (path) => readText(path).replace(TYPE_ONLY_IMPORT, ""), resolverCandidates);
+}
+
+// A change that reaches one of these can alter every test: the config, and the setup files that it names.
+const EVERY_TEST_INPUTS = [
+  "vitest.config.mts",
+  "vitest.setup.ts",
+  "__tests__/helpers/preparePlacesEnrichment.ts",
+  "__tests__/helpers/prepareVenueDetailIndex.ts",
+];
+
+/**
+ * Every test file that could reach these sources, or null when any test could.
+ * Vitest makes the final choice from this list. It then reads the modules of these
+ * tests only, not of every test. The list may hold too many tests, never too few.
+ * @param {string[]} sources
+ * @param {Map<string, Set<string>>} importers an importGraph without type-only imports
+ * @returns {string[] | null}
+ */
+export function testCandidates(sources, importers) {
+  // Vitest reruns a test when its snapshot changes.
+  const reached = new Set(sources.map((path) => path.replace(/__snapshots__\/(.+)\.snap$/, "$1")));
+  for (const path of reached) for (const importer of importers.get(path) ?? []) reached.add(importer);
+  if (EVERY_TEST_INPUTS.some((path) => reached.has(path))) return null;
+  return [...reached].filter((path) => TEST_FILE.test(path) && !POSTGRES_BACKED_SUITES.includes(path)).sort();
 }
 
 /**
@@ -163,11 +199,14 @@ export function planChecks({ changed, importers, testFiles, readText }) {
 
 const TSCONFIG_DIR = "node_modules/.cache/verify-changed";
 
-function relatedTests(tests, prTests = false) {
+function relatedTests(tests, { prTests = false, candidates = null } = {}) {
   return {
     label: "unit tests (related)",
-    command: "node_modules/.bin/vitest",
+    ...(candidates
+      ? { command: "node", env: { PUBMAX_TEST_CANDIDATES: JSON.stringify(candidates) } }
+      : { command: "node_modules/.bin/vitest" }),
     args: [
+      ...(candidates ? ["scripts/vitest-related.mjs"] : []),
       "related",
       "--run",
       "--maxWorkers=2",
@@ -230,9 +269,9 @@ export function checkSteps(plan) {
  * validate-data stays after the tests: their global setup rebuilds the gitignored
  * venue detail pair that its parity check reads.
  */
-function slowSteps(plan) {
+function slowSteps(plan, candidates) {
   const steps = [];
-  if (plan.tests.length > 0) steps.push(relatedTests(plan.tests));
+  if (plan.tests.length > 0 && candidates?.length !== 0) steps.push(relatedTests(plan.tests, { candidates }));
   if (plan.validateData) steps.push({ label: "validate-data", command: "npm", args: ["run", "validate-data"] });
   return steps;
 }
@@ -334,17 +373,20 @@ function main() {
   if (prTests) {
     // Exercise the committed map even for a diff with no related unit tests.
     const tests = [...new Set([...plan.tests, "__tests__/fairPint.test.ts"])];
-    if (!run(relatedTests(tests, true))) process.exit(1);
+    if (!run(relatedTests(tests, { prTests: true }))) process.exit(1);
     return;
   }
   console.log(
     `[verify:changed] Scoped: lint ${plan.lint.length}, typecheck ${plan.typecheck.length}, related sources ${plan.tests.length}.`,
   );
   if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
+  // Only the local run takes this shorter search. The pull request job lets Vitest search every test.
+  const candidates = testCandidates(plan.tests, runtimeImportGraph(sources, readText, plan.tests));
+  console.log(`[verify:changed] Unit tests that could reach the change: ${candidates ? candidates.length : "all"}.`);
 
   // Every quick check reports before the slow tests start, so one run shows all of their failures.
   const runAll = (steps) => steps.filter((step) => !run(step)).map((step) => step.label);
-  const slow = slowSteps(plan);
+  const slow = slowSteps(plan, candidates);
   const failed = runAll(checkSteps(plan));
   if (failed.length === 0) failed.push(...runAll(slow));
   else if (slow.length > 0) {
