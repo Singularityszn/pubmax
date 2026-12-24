@@ -219,7 +219,7 @@ it("requires a fresh accepted proposal before clearing a restored schedule", asy
   const claim = await memoryVenueOperatorStore.claim({
     accountId: "fake-match-operator", venueId: "venue-a", evidenceKind: "phone", evidenceNote: "Test only",
   });
-  await memoryVenueOperatorStore.setState(claim.id, "verified");
+  await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
   const response = await propose(new Request("http://localhost/api/operator-proposals", {
     method: "POST", body: JSON.stringify({ venueId: "venue-a", screening: fixture.key }),
   }));
@@ -426,7 +426,7 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   const claim = await memoryVenueOperatorStore.claim({
     accountId: "fake-match-operator", venueId: "venue-a", evidenceKind: "phone", evidenceNote: "Test only",
   });
-  await memoryVenueOperatorStore.setState(claim.id, "verified");
+  await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
   const submitted = await propose(request());
   expect(submitted.status).toBe(201);
   const { proposal } = await submitted.json();

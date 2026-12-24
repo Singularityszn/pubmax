@@ -24,10 +24,12 @@ import {
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 import {
+  OPERATOR_DECISION_FROM,
   toOperatorClaimDTO,
   type OperatorClaim,
   type OperatorClaimDTO,
   type OperatorClaimFields,
+  type OperatorDecision,
   type OperatorVerificationState,
 } from "@/lib/venueOperators";
 
@@ -36,8 +38,8 @@ const TABLE = "venue_operators";
 export type VenueOperatorStore = {
   /**
    * File (or refresh) a claim, upserting on (accountId, venueId). A re-claim for
-   * the same pair updates the evidence and returns the state to `pending`,
-   * except a verified claim, which is returned unchanged.
+   * the same pair updates the evidence, stamps `createdAt` and returns the state
+   * to `pending`, except a verified claim, which is returned unchanged.
    * Returns the caller-safe DTO. THROWS on a hard storage failure (route → 503).
    */
   claim(fields: OperatorClaimFields, now?: number): Promise<OperatorClaimDTO>;
@@ -51,11 +53,13 @@ export type VenueOperatorStore = {
   verifiedOperatorAccountIds(venueId: string): Promise<string[]>;
   /** Moderator review queue: claims in a state, newest-first. Fail-soft ([]). */
   listForReview(state: OperatorVerificationState): Promise<OperatorClaim[]>;
-  /** Moderator decision: set the verification state + stamp the review. False =
-   *  unknown id. THROWS on a hard failure. */
+  /** Moderator decision on the evidence filed at `createdAt`: set the verification
+   *  state + stamp the review. False = the claim is gone, holds newer evidence or
+   *  left the states OPERATOR_DECISION_FROM allows. THROWS on a hard failure. */
   setState(
     id: string,
-    state: OperatorVerificationState,
+    state: OperatorDecision,
+    createdAt: string,
     note?: string,
   ): Promise<boolean>;
 };
@@ -82,9 +86,10 @@ async function memoryUpsert(fields: OperatorClaimFields, now: number): Promise<O
   if (existingId) {
     const prev = byId.get(existingId)!;
     if (prev.verificationState === "verified") return prev;
-    // Refresh the evidence and re-open for review; keep the id + createdAt.
+    // Refresh the evidence and re-open for review; keep the id.
     const updated: OperatorClaim = {
       ...prev,
+      createdAt,
       evidenceKind: fields.evidenceKind,
       evidenceNote: fields.evidenceNote,
       verificationState: "pending",
@@ -136,9 +141,9 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
-  async setState(id, state, note) {
+  async setState(id, state, createdAt, note) {
     const hit = byId.get(id);
-    if (!hit) return false;
+    if (hit?.createdAt !== createdAt || !OPERATOR_DECISION_FROM[state].includes(hit.verificationState)) return false;
     hit.verificationState = state;
     hit.reviewedAt = new Date().toISOString();
     if (note) hit.reviewerNote = note;
@@ -192,10 +197,11 @@ async function selectByPair(accountId: string, venueId: string): Promise<Operato
   return row ? fromRow(row) : null;
 }
 
-async function reopenExisting(existing: OperatorClaim, fields: OperatorClaimFields): Promise<OperatorClaimDTO> {
+async function reopenExisting(existing: OperatorClaim, fields: OperatorClaimFields, createdAt: string): Promise<OperatorClaimDTO> {
   const { data, error } = await admin()
     .from(TABLE)
     .update({
+      created_at: createdAt,
       evidence_kind: fields.evidenceKind,
       evidence_note: fields.evidenceNote,
       verification_state: "pending",
@@ -212,6 +218,7 @@ async function reopenExisting(existing: OperatorClaim, fields: OperatorClaimFiel
   }
   return toOperatorClaimDTO({
     ...existing,
+    createdAt,
     evidenceKind: fields.evidenceKind,
     evidenceNote: fields.evidenceNote,
     verificationState: "pending",
@@ -237,7 +244,7 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
       run: async () => {
         const existing = await selectByPair(fields.accountId, fields.venueId);
         if (existing) {
-          return reopenExisting(existing, fields);
+          return reopenExisting(existing, fields, createdAt);
         }
         const claim: OperatorClaim = {
           id: randomUUID(),
@@ -253,7 +260,7 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
           if (isUniqueViolation(error)) {
             const raced = await selectByPair(fields.accountId, fields.venueId);
             if (raced) {
-              return reopenExisting(raced, fields);
+              return reopenExisting(raced, fields, createdAt);
             }
           }
           throw new Error(error.message);
@@ -326,14 +333,14 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
     });
   },
 
-  async setState(id, state, note) {
+  async setState(id, state, createdAt, note) {
     return guard<boolean>({
       context: "setState",
       onSchemaMiss: () =>
         onMissingDurableWrite({
           storeTag: "venue-operators",
           migrationHint: "apply migration 0048",
-          fallback: () => memoryVenueOperatorStore.setState(id, state, note),
+          fallback: () => memoryVenueOperatorStore.setState(id, state, createdAt, note),
         }),
       run: async () => {
         const { data, error } = await admin()
@@ -344,6 +351,8 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
             ...(note ? { reviewer_note: note } : {}),
           })
           .eq("id", id)
+          .eq("created_at", createdAt)
+          .in("verification_state", OPERATOR_DECISION_FROM[state])
           .select("id");
         if (error) throw new Error(error.message);
         return (data ?? []).length > 0;

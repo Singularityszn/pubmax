@@ -1256,13 +1256,14 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     async (id: string, action: "verify" | "reject" | "revoke") => {
       setOperatorActionId(id);
       setOperatorMsg(null);
+      const createdAt = operatorClaims.find((claim) => claim.id === id)?.createdAt;
       try {
         const retryResult = await retryWithFreshSession(() =>
           fetch("/api/venue-operators/claim", {
             ...SESSION_FETCH,
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ action, id }),
+            body: JSON.stringify({ action, id, createdAt }),
           }),
         );
         if (retryResult.kind === "session-expired") {
@@ -1273,6 +1274,12 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         if (res.status === 403) {
           discardBody(res);
           setOperatorMsg(adminAlert("Not authorised. Check the admin token."));
+          return;
+        }
+        if (res.status === 409) {
+          discardBody(res);
+          await loadOperators();
+          setOperatorMsg(adminAlert("That claim changed. Read it again before you decide."));
           return;
         }
         if (!res.ok) {
@@ -1288,7 +1295,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         setOperatorActionId(null);
       }
     },
-    [retryWithFreshSession],
+    [loadOperators, operatorClaims, retryWithFreshSession],
   );
 
   const decideOperatorProposal = useCallback(

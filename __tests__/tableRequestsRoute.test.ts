@@ -155,7 +155,7 @@ async function verifyOperator(accountId: string, venueId: string): Promise<void>
     evidenceKind: "phone",
     evidenceNote: "Ring the bar.",
   });
-  await memoryVenueOperatorStore.setState(claim.id, "verified");
+  await memoryVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
 }
 
 function withHandle(userId: string, handle: string): void {
@@ -468,7 +468,7 @@ describe("POST /api/table-requests: the two ways out", () => {
         evidenceKind: "phone",
         evidenceNote: "Reclaim the pub.",
       });
-      if (change === "revoked") await memoryVenueOperatorStore.setState(claim.id, "revoked");
+      if (change === "revoked") await memoryVenueOperatorStore.setState(claim.id, "revoked", claim.createdAt);
       if (change === "address_removed") state.addresses.delete(OPERATOR);
       if (change === "provider_removed") state.noProvider = true;
       const retry = await POST(post(payload));
