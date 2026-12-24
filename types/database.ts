@@ -8217,6 +8217,27 @@ export type Database = {
           },
         ];
       };
+      venue_daily_counts: {
+        Row: {
+          venue_id: string;
+          count_day: string;
+          signal: string;
+          total: number;
+        };
+        Insert: {
+          venue_id: string;
+          count_day: string;
+          signal: string;
+          total?: number;
+        };
+        Update: {
+          venue_id?: string;
+          count_day?: string;
+          signal?: string;
+          total?: number;
+        };
+        Relationships: [];
+      };
       venue_occupancy_flags: {
         Row: {
           id: string;
@@ -11946,6 +11967,13 @@ export type Database = {
           p_attributed_at: string | null;
         };
         Returns: Json;
+      };
+      record_venue_daily_count: {
+        Args: {
+          p_venue_id: string | null;
+          p_signal: string | null;
+        };
+        Returns: undefined;
       };
       recover_plan_account_membership_atomic:
         | {

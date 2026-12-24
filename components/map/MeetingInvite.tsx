@@ -7,11 +7,14 @@ import { recordShare, shareLinkViaSheet } from "@/lib/shareSheet";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { ukMeetingTime } from "@/lib/ukMeetingTime";
+import { countVenueSignal } from "@/lib/venueCounts";
 
 import "./nationalPubInvite.css";
 
 type MeetingInviteProps = {
   place: { name: string; address: string };
+  /** The pub whose shares this adds to. */
+  venueId?: string;
   /** Site path the invitation links to. */
   path: string;
   /** What to meet for, for example a drink and its listed price. */
@@ -23,7 +26,7 @@ type MeetingInviteProps = {
 };
 
 /** Meeting time, a review of the invitation, then the person's own share sheet. Nothing sends itself. */
-export default function MeetingInvite({ place, path, drink, picture, value, onValueChange }: MeetingInviteProps) {
+export default function MeetingInvite({ place, venueId, path, drink, picture, value, onValueChange }: MeetingInviteProps) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [manual, setManual] = useState(false);
@@ -53,6 +56,7 @@ export default function MeetingInvite({ place, path, drink, picture, value, onVa
     try {
       if (!copy) {
         const result = await shareLinkViaSheet({ title: place.name, text, url: url.href, surface: "venue" });
+        if (result === "shared" || result === "whatsapp") countVenueSignal(venueId, "shared");
         if (result !== "failed") {
           setMessage(result === "cancelled" ? "" : "Check your messaging app to confirm delivery.");
           return;
@@ -60,6 +64,7 @@ export default function MeetingInvite({ place, path, drink, picture, value, onVa
       }
       await navigator.clipboard.writeText(text);
       recordShare("venue", "copy");
+      countVenueSignal(venueId, "shared");
       setMessage("Invitation copied.");
     } catch {
       setManual(true);

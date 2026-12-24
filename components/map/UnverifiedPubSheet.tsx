@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { countVenueSignal } from "@/lib/venueCounts";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { Button } from "@/components/ui/button";
 import PriceBadge from "@/components/PriceBadge";
@@ -86,7 +87,7 @@ type UnverifiedPubSheetProps = {
   drinkLensCategory?: DrinkCategory | null;
 };
 
-export function HarvestOverlayFields({ overlay }: { overlay: PublicHarvestOverlay }) {
+export function HarvestOverlayFields({ venueId, overlay }: { venueId: string; overlay: PublicHarvestOverlay }) {
   const hasLinks = Boolean(overlay.website || overlay.menuUrl);
   if (!hasLinks && !overlay.lore) return null;
   return (
@@ -100,7 +101,7 @@ export function HarvestOverlayFields({ overlay }: { overlay: PublicHarvestOverla
             </a>
           ) : null}
           {overlay.menuUrl ? (
-            <a href={overlay.menuUrl} target="_blank" rel="noopener noreferrer">
+            <a href={overlay.menuUrl} target="_blank" rel="noopener noreferrer" onClick={() => countVenueSignal(venueId, "menu")}>
               Look at the menu
               <ExternalLink size={14} aria-hidden="true" />
             </a>
@@ -480,7 +481,8 @@ export default function UnverifiedPubSheet({
 
       <div className="unverifiedPubActions" aria-label="Public venue actions">
         <Button variant="secondary" asChild>
-          <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}>
+          <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}
+            onClick={() => countVenueSignal(pub.id, "directions")}>
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>
@@ -554,7 +556,7 @@ export default function UnverifiedPubSheet({
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
       <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />
-      {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
+      {overlay ? <HarvestOverlayFields venueId={pub.id} overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 
       {!priceRequested && priceEntry}
 

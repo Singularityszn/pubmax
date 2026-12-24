@@ -637,6 +637,7 @@ that was missing: all 18 failed at this bar, and nobody noticed for months.
 
 - **A person.** No account identity joins `distinct_id`. ADR 0009.
 - **A place a stranger looked at.** `venue_sheet_opened` names a layer, never a venue.
+  Our own database keeps daily totals for each pub, with no visitor (METRICS, "Pub daily counts").
 - **A server-minted confirmation.** See 3, tile 4.
 - **Engagement on excluded pages.** The [browser SDK contract](POSTHOG_SAMPLING.md)
   owns page-exit measurements and their privacy limits. These measurements do not

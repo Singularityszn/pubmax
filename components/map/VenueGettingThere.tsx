@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { useVenueJourney } from "@/components/map/useVenueJourney";
+import { countVenueSignal } from "@/lib/venueCounts";
 import {
   venueDirectionsUrl,
   type JourneyPoint,
@@ -18,6 +19,7 @@ import "./venueGettingThere.css";
 export type LocationRequestStatus = "idle" | "requesting" | "unavailable";
 
 type VenueGettingThereProps = {
+  venueId: string;
   userLocation: JourneyPoint | null;
   venueLocation: JourneyPoint;
   londonTransit: boolean;
@@ -27,6 +29,7 @@ type VenueGettingThereProps = {
 };
 
 export default function VenueGettingThere({
+  venueId,
   userLocation,
   venueLocation,
   londonTransit,
@@ -74,6 +77,7 @@ export default function VenueGettingThere({
         <a
           className="venueGettingThere__venueMaps"
           href={venueOnlyDirectionsHref}
+          onClick={() => countVenueSignal(venueId, "directions")}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Open venue in Google Maps without sharing your location"
@@ -100,6 +104,7 @@ export default function VenueGettingThere({
           <a
             className="venueGettingThere__maps"
             href={directionsHref}
+            onClick={() => countVenueSignal(venueId, "directions")}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open directions from your location in Google Maps"

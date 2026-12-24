@@ -523,7 +523,7 @@ export default function PrivacyPage() {
             the error type, a coarse app path and the places in our own code
             where the crash happened. Error messages are removed, and so are
             code locations from browser extensions and other sites. Person profiles, session recordings, autocapture,
-            heatmaps and surveys are disabled.
+            heatmaps and surveys are disabled. We also keep a daily total for each pub: how often it was opened or shared, and taps for directions, its menu or booking. The pub may see its totals. We never record who did it.
           </li>
           <li>
             Analytics requests go through pubmaxxing.com. The proxy removes
@@ -539,7 +539,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             Do Not Track always means off. Turning analytics off stops new browser
-            measurements, named product events, Vercel pageviews and Speed
+            measurements, named product events, pub totals, Vercel pageviews and Speed
             Insights. Measurements collected while on can still finish sending.
             Your browser remembers the choice. We remove analytics identifiers,
             cookies and stored events left by earlier releases. Pending events

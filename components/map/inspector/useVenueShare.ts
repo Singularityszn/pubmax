@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { formatPriceDay } from "@/lib/communityPrice";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
+import { countVenueSignal } from "@/lib/venueCounts";
 import { venueShareMapUrl } from "@/lib/venueMapUrl";
 import type { ShareFeedback } from "@/lib/venueShare";
 import type { Venue } from "@/lib/venues";
@@ -68,6 +69,7 @@ export function useVenueShare(
       url,
       surface: "venue",
     });
+    if (outcome === "shared" || outcome === "whatsapp") countVenueSignal(venue.id, "shared");
     if (outcome === "shared" || outcome === "cancelled") return;
     if (outcome === "whatsapp") {
       setShareStatus("ok", "Opened WhatsApp to share the link.");
@@ -82,6 +84,7 @@ export function useVenueShare(
     try {
       await nav.clipboard.writeText(url);
       recordShare("venue", "copy");
+      countVenueSignal(venue.id, "shared");
       setShareStatus("ok", "Share failed, but the link was copied.");
     } catch {
       setShareStatus("error", "Couldn't copy the link. Copy it from your browser bar.");

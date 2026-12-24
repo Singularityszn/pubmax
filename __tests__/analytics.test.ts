@@ -15,6 +15,7 @@ import {
   shouldMountVercelAnalytics,
 } from "@/components/ConsentAwareVercelAnalytics";
 import { consentAwareSpeedInsightsBeforeSend } from "@/components/ConsentAwareVercelSpeedInsights";
+import { countVenueSignal } from "@/lib/venueCounts";
 import { defined } from "@/__tests__/helpers/defined";
 
 type FakeNavigator = Partial<Navigator> & {
@@ -119,6 +120,20 @@ describe("trackEvent", () => {
     const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
     expect(JSON.parse(payload)).toMatchObject({ name: "street_round_interaction", props: { roundAction: "directions" }, path: null });
     expect(payload).not.toMatch(/islington|venue-private|Guinness|example.com|referrer/);
+  });
+
+  it("sends a pub count alone, once a page load, and never while analytics are off", async () => {
+    setWindow({}, "/pubs/venue-1");
+    setAnalyticsConsent(false);
+    countVenueSignal("venue-1", "opened");
+    const beacon = vi.mocked(navigator.sendBeacon);
+    expect(beacon).not.toHaveBeenCalled();
+    setAnalyticsConsent(true);
+    countVenueSignal("venue-1", "opened");
+    countVenueSignal("venue-1", "opened");
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(await (beacon.mock.calls[0]?.[1] as Blob).text()))
+      .toEqual({ venueCount: { venueId: "venue-1", signal: "opened" }, analyticsConsent: true });
   });
 
   it("adds bounded screen, viewport, and original referrer context to a known event", async () => {
