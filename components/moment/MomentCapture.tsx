@@ -7,11 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Camera, ImagePlus, LockKeyhole, MapPin, Sparkles, Upload, X } from "lucide-react";
 import {
   ChangeEvent,
-  Component,
   DragEvent as ReactDragEvent,
   FormEvent,
   MouseEvent as ReactMouseEvent,
-  type ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -63,6 +62,7 @@ import {
   type MomentMediaDraft,
 } from "@/lib/momentDraft";
 
+import MomentImageEditorBoundary from "./MomentImageEditorBoundary";
 import "./moment.css";
 
 /** How long the saved receipt stays on screen before the page returns. */
@@ -74,34 +74,6 @@ const MomentImageEditor = dynamic(() => import("./MomentImageEditor"), {
   ssr: false,
   loading: () => <div className="momentEditorLoading" role="status">Opening editor...</div>,
 });
-
-type MomentImageEditorBoundaryProps = {
-  children: ReactNode;
-  onError: () => void;
-};
-
-type MomentImageEditorBoundaryState = {
-  hasError: boolean;
-};
-
-class MomentImageEditorBoundary extends Component<
-  MomentImageEditorBoundaryProps,
-  MomentImageEditorBoundaryState
-> {
-  state: MomentImageEditorBoundaryState = { hasError: false };
-
-  static getDerivedStateFromError(): MomentImageEditorBoundaryState {
-    return { hasError: true };
-  }
-
-  componentDidCatch(): void {
-    this.props.onError();
-  }
-
-  render(): ReactNode {
-    return this.state.hasError ? null : this.props.children;
-  }
-}
 
 /** Phone shell (≤640): camera-first. Wider: upload / drag-drop primacy. */
 function subscribeMobileViewport(onStoreChange: () => void): () => void {
@@ -164,22 +136,31 @@ export default function MomentCapture(): React.JSX.Element {
     getMobileViewportSnapshot,
     () => false,
   );
-  const [draft, setDraft] = useState<MomentDraftV1>(() => newDraft(GUEST_OWNER));
+  const [draft, setDraftState] = useState<MomentDraftV1>(() => newDraft(GUEST_OWNER));
+  // The newest draft, for work that finishes after the render that started it.
+  const latestDraft = useRef(draft);
   const [hydrated, setHydrated] = useState(false);
   const [message, setMessage] = useState("Your draft stays on this device until you save it.");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedMemoryId, setSavedMemoryId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [readingPhotos, setReadingPhotos] = useState(false);
   const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
   const [editorSession, setEditorSession] = useState<EditorSession | null>(null);
   const editorSessionRef = useRef<EditorSession | null>(null);
   const editorOpenerRef = useRef<HTMLElement | null>(null);
   const previewUrls = useRef<Set<string>>(new Set());
+  const intake = useRef({ queue: Promise.resolve(), waiting: 0, refusal: "" });
   // Arm the identity nudge once per composer visit, the first time a signed-out
   // guest has a Moment draft worth keeping. The server save path requires auth,
   // so a signed-out capture is always a local draft — exactly when "own your
   // memories" is honest. The gate (lib/identityNudge.ts) still self-guards.
   const momentNudgeArmed = useRef(false);
+
+  const setDraft = useCallback((next: MomentDraftV1) => {
+    latestDraft.current = next;
+    setDraftState(next);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,7 +182,7 @@ export default function MomentCapture(): React.JSX.Element {
     }
     void restore();
     return () => { cancelled = true; };
-  }, [ownerKey]);
+  }, [ownerKey, setDraft]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -237,21 +218,23 @@ export default function MomentCapture(): React.JSX.Element {
   }, []);
 
   const canSave = useMemo(
-    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && saveState !== "saving",
-    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, saveState],
+    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !readingPhotos && saveState !== "saving",
+    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, readingPhotos, saveState],
   );
+  const heldStill = saveState === "saving" || undefined;
 
   // A patch may be a function of the CURRENT draft. Two removals in one tick
   // each read `draft.media` off their own closure and the second overwrote
   // the first (battle test M01), so anything that edits the media list
-  // derives the next list inside the updater rather than outside it.
+  // derives the next list from the newest draft rather than the rendered one.
   function update(patch: Partial<MomentDraftV1> | ((current: MomentDraftV1) => Partial<MomentDraftV1>)) {
-    setDraft((current) => ({
+    const current = latestDraft.current;
+    setDraft({
       ...current,
       ...(typeof patch === "function" ? patch(current) : patch),
       revision: current.revision + 1,
       updatedAt: new Date().toISOString(),
-    }));
+    });
     setSavedMemoryId(null);
     if (saveState === "saved") setSaveState("idle");
   }
@@ -259,7 +242,7 @@ export default function MomentCapture(): React.JSX.Element {
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    void addFiles(files);
+    addFiles(files);
   }
 
   // Inside the Capacitor shell the picker label routes through the native
@@ -269,7 +252,7 @@ export default function MomentCapture(): React.JSX.Element {
     if (!isNativeApp()) return;
     event.preventDefault();
     const pick = await pickNativePhoto("moment");
-    if (pick.outcome === "chosen") void addFiles([pick.file]);
+    if (pick.outcome === "chosen") addFiles([pick.file]);
     else if (pick.outcome !== "cancelled") setMessage(pick.message);
   }
 
@@ -302,7 +285,7 @@ export default function MomentCapture(): React.JSX.Element {
     event.stopPropagation();
     setDragOver(false);
     const files = Array.from(event.dataTransfer.files ?? []);
-    void addFiles(files);
+    addFiles(files);
   }
 
   // Intake is THREE questions per file (lib/momentPhotoIntake.ts): may it be
@@ -320,7 +303,7 @@ export default function MomentCapture(): React.JSX.Element {
       kind: await sniffFile(file),
     });
     if (decision.outcome === "refuse") {
-      setMessage(decision.message);
+      refusePhotos(decision.message);
       return null;
     }
     if (decision.outcome === "keep") {
@@ -333,7 +316,7 @@ export default function MomentCapture(): React.JSX.Element {
     setMessage(decision.outcome === "fit" && decision.reason === "heic" ? "Converting photo..." : "Resizing photo...");
     const fitted = await fitMomentPhoto(file);
     if (fitted.outcome === "fitted") return fitted.file;
-    setMessage(
+    refusePhotos(
       fitted.outcome === "unreadable"
         ? unreadableImageMessageFor("moment photo", isLikelyHeic(file))
         : MOMENT_PHOTO_FIT_FAILED_LINE,
@@ -349,8 +332,31 @@ export default function MomentCapture(): React.JSX.Element {
     }
   }
 
-  async function addFiles(files: File[]) {
+  function refusePhotos(line: string) {
+    intake.current.refusal = line;
+    setMessage(line);
+  }
+
+  // One selection is read at a time, and Save waits for the last of them. The
+  // reason a selection was refused outlives the success of a later one.
+  function addFiles(files: File[]) {
     if (!files.length) return;
+    const run = intake.current;
+    run.waiting += 1;
+    setReadingPhotos(true);
+    run.queue = run.queue
+      .then(() => readSelection(files))
+      .catch(() => refusePhotos(MOMENT_PHOTO_FIT_FAILED_LINE))
+      .then(() => {
+        run.waiting -= 1;
+        if (run.waiting) return;
+        setReadingPhotos(false);
+        if (run.refusal) setMessage(run.refusal);
+        run.refusal = "";
+      });
+  }
+
+  async function readSelection(files: File[]) {
     const admitted: File[] = [];
     for (const file of files) {
       const ready = await admitFile(file);
@@ -358,10 +364,10 @@ export default function MomentCapture(): React.JSX.Element {
       admitted.push(ready);
     }
     const incoming = admitted.map(makeMedia);
-    const selection = selectMomentMedia(draft.media, incoming);
+    const selection = selectMomentMedia(latestDraft.current.media, incoming);
     if (selection.error) {
       incoming.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
-      setMessage(selection.error);
+      refusePhotos(selection.error);
       return;
     }
     incoming.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
@@ -481,7 +487,7 @@ export default function MomentCapture(): React.JSX.Element {
       const memoryResponse = await authedActionFetch("/api/night-memories", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: draft.memoryTitle.trim() || "Tonight's Memory" }),
+        body: JSON.stringify({ title: draft.memoryTitle.trim() || "Tonight's Memory", clientRequestId: draft.id }),
       }, { requiresIdentity: true }).catch(() => null);
       const memoryBody = memoryResponse
         ? await memoryResponse.json().catch(() => ({})) as { memory?: { id: string }; error?: string }
@@ -515,6 +521,7 @@ export default function MomentCapture(): React.JSX.Element {
         caption: draft.caption,
         venueId: draft.venueId || null,
         occurredAt: draft.occurredAt,
+        clientRequestId: draft.id,
       });
       if (item && body instanceof FormData) {
         body.set("photo", item.blob, item.name);
@@ -524,6 +531,7 @@ export default function MomentCapture(): React.JSX.Element {
         // Author-confirmed alt text travels with the photo. Empty is allowed for a
         // private save; it only blocks publication later, never this save.
         body.set("altText", item.alt ?? "");
+        body.set("clientRequestId", item.id);
       }
       const response = await authedActionFetch(
         `/api/night-memories/${encodeURIComponent(memoryId)}/moments`,
@@ -629,7 +637,7 @@ export default function MomentCapture(): React.JSX.Element {
           onSubmit={saveMoment}
           aria-label="Private Moment composer"
         >
-          <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`}>
+          <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`} inert={heldStill}>
             {draft.media.map((item) => (
               <figure className="momentMedia" key={item.id}>
                 {item.objectUrl ? (
@@ -692,7 +700,7 @@ export default function MomentCapture(): React.JSX.Element {
           </div>
 
           {draft.media.length ? (
-            <fieldset className="momentAltText">
+            <fieldset className="momentAltText" inert={heldStill}>
               <legend>Describe each photo</legend>
               <p className="momentAltText__hint">
                 Describe the photo for someone who cannot see it. Write one clear line
@@ -717,7 +725,7 @@ export default function MomentCapture(): React.JSX.Element {
             </fieldset>
           ) : null}
 
-          <div className="momentFields">
+          <div className="momentFields" inert={heldStill}>
             <label>
               <span>What happened?</span>
               <textarea

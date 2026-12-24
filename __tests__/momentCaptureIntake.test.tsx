@@ -215,6 +215,27 @@ describe("what the composer admits", () => {
   });
 });
 
+describe("two quick selections", () => {
+  type Fit = { outcome: "fitted"; file: File; attempt: { longEdge: number; quality: number }; attempts: number };
+  const fitted = (name: string): Fit => ({ outcome: "fitted", file: jpegFile(name, 2048), attempt: { longEdge: 2048, quality: 0.86 }, attempts: 1 });
+  const saveButton = () => container.querySelector<HTMLButtonElement>("button.momentSave")!;
+
+  it("keeps both photos and holds Save until the last one is read", async () => {
+    const reads: Array<(value: Fit) => void> = [];
+    fitMomentPhoto.mockImplementation(() => new Promise<Fit>((resolve) => { reads.push(resolve); }));
+    await mount();
+    await choose(jpegFile("slow.jpg", 8_060_438));
+    await choose(jpegFile("quick.jpg"));
+    const heldWhileReading = saveButton().disabled;
+    await act(async () => { defined(reads[0])(fitted("slow.jpg")); });
+    await settle();
+    expect(previews()).toBe(2);
+    expect(status()).toBe("2 photos added. They're still private.");
+    expect(heldWhileReading).toBe(true);
+    expect(saveButton().disabled).toBe(false);
+  });
+});
+
 describe("a refused photo does not mint a second Memory", () => {
   it("keeps the Memory id across a refusal about the photo and re-saves into it", async () => {
     let momentWrites = 0;
