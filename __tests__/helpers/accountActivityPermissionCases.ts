@@ -16,7 +16,7 @@ export function accountActivityPermissionCases(attempt: Attempt, alice: string, 
           expect(attempt(role, sub, `select * from public.${table}`).ok).toBe(false);
           expect(attempt(role, sub, `delete from public.${table}`).ok).toBe(false);
         }
-        expect(attempt(role, sub, "select * from public.use_pub_visit_code('ABCDEF', array['venue-1'])").ok).toBe(false);
+        expect(attempt(role, sub, "select * from public.use_pub_visit_code('ABCDEF', array['venue-1'], gen_random_uuid())").ok).toBe(false);
         for (const view of ["account_activity_days", "plans_daily", "pint_drops_daily", "community_prices", "drinks", "pub_heritage"]) {
           expect(attempt(role, sub, `select * from analytics_export.${view}`).ok).toBe(false);
         }

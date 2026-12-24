@@ -20,9 +20,9 @@ const sql = (statement: string) => pg.sql(statement);
 const code = (value: string, options: { user?: string; reward?: string; venue?: string; age?: string } = {}) => sql(asServiceRole(`
   insert into public.pub_visit_codes (user_id, venue_id, code, reward_id, expires_at)
   values ('${options.user ?? GUEST}', '${options.venue ?? PUB}', '${value}', ${options.reward ? `'${options.reward}'` : "null"}, now() + interval '${options.age ?? "15 minutes"}')
-  on conflict (user_id, venue_id) do update set code = excluded.code, reward_id = excluded.reward_id, expires_at = excluded.expires_at`));
-const using = (value: string, venues = `'${PUB}'`) => asServiceRole(
-  `select outcome || ':' || visits || ':' || coalesce(kind, '') from public.use_pub_visit_code('${value}', array[${venues}])`);
+  on conflict (user_id, venue_id) do update set code = excluded.code, reward_id = excluded.reward_id, expires_at = excluded.expires_at, attempt = null, answer = null`));
+const using = (value: string, venues = `'${PUB}'`, attempt = "gen_random_uuid()") => asServiceRole(
+  `select outcome || ':' || visits || ':' || coalesce(kind, '') from public.use_pub_visit_code('${value}', array[${venues}], ${attempt})`);
 const earlierVisits = (count: number, user = GUEST) => sql(`insert into public.pub_visits (user_id, venue_id, visit_day)
   select '${user}', '${PUB}', date '2026-01-01' + n from generate_series(1, ${count}) n on conflict do nothing`);
 
@@ -57,6 +57,13 @@ describe.skipIf(postgresSkipReason())("pub visits and rewards (0327)", () => {
       using("BBBBBC", `'${PUB}', 'venue-crown-old'`), using("BBBBBD", `'${PUB}', 'venue-crown-old'`),
     ]);
     expect(both.sort()).toEqual(["no_reward:2:", "reward:2:snack"]);
+    // The answer was lost on the way to the bar: two repeats of that check together still spend once.
+    earlierVisits(12, OTHER);
+    code("BBBBBF", { user: OTHER, reward });
+    const again = using("BBBBBF", `'${PUB}', 'venue-crown-old'`, `'${GUEST}'`);
+    expect(await pg.concurrentResults([again, again])).toEqual(["reward:3:snack", "reward:3:snack"]);
+    expect(sql(using("BBBBBF"))).toBe("");
+    expect(sql(`select count(*) from public.pub_reward_uses where user_id = '${OTHER}'`)).toBe("2");
     sql(`update public.pub_rewards set ended_at = now() where id = '${reward}'`);
     earlierVisits(20, OTHER);
     code("BBBBBE", { user: OTHER, reward });
