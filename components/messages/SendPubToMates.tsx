@@ -18,7 +18,7 @@ import { newMessageClientId } from "@/lib/messageComposer";
 import { ADD_FRIENDS_HREF } from "@/lib/messageVenueId";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import {
-  isPubSendBatchKept, isPubSendUnfinished, keepPubSendBatch, matesWithOutcome, readPubSendBatch, recordPubSend,
+  isPubSendBatchKept, isPubSendUnfinished, keepPubSendBatch, matesWithOutcome, pubSendRow, readPubSendBatch, recordPubSend,
   startPubSend, togglePubSendPick, type PubSendBatch, type PubSendOutcome,
 } from "@/lib/pubSendBatch";
 import { SEND_PUB_MAX_MATES, sendPubToMate } from "@/lib/sendPubMessage";
@@ -79,12 +79,12 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
     setKept(keepPubSendBatch(account, pub.venueId, next));
     setBatch(next);
   };
-  const chosenIn = (from: PubSendBatch) => mates.map((person) => person.handle).filter((mate) => from[mate]?.picked);
+  const chosenIn = (from: PubSendBatch) => mates.map((person) => person.handle).filter((mate) => pubSendRow(from, mate)?.picked);
 
   const nameOf = (mate: string) => mateName(mates.find((person) => person.handle === mate) ?? { handle: mate });
 
   const toggle = (mate: string) => {
-    if (run.current || (!live.current[mate]?.picked && chosenIn(live.current).length >= SEND_PUB_MAX_MATES)) return;
+    if (run.current || (!pubSendRow(live.current, mate)?.picked && chosenIn(live.current).length >= SEND_PUB_MAX_MATES)) return;
     setError("");
     change(togglePubSendPick(live.current, mate, newMessageClientId()));
   };
@@ -154,7 +154,7 @@ function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: 
       ) : (
         <ul className="mateList" aria-label="Your mates">
           {mates.map((person) => {
-            const outcome = batch[person.handle]?.outcome ?? "new";
+            const outcome = pubSendRow(batch, person.handle)?.outcome ?? "new";
             const wasSent = outcome === "sent";
             const checked = chosen.includes(person.handle);
             return (

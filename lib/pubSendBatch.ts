@@ -21,8 +21,12 @@ const NOTHING: PubSendBatch = {};
 /** Batches this browser would not store. They last until the page reloads. */
 const unstored = new Map<string, PubSendBatch>();
 
+export function pubSendRow(batch: PubSendBatch, mate: string): PubSendRow | undefined {
+  return Object.hasOwn(batch, mate) ? batch[mate] : undefined;
+}
+
 export function togglePubSendPick(batch: PubSendBatch, mate: string, clientMessageId: string): PubSendBatch {
-  const row = batch[mate];
+  const row = pubSendRow(batch, mate);
   if (!row) return { ...batch, [mate]: { clientMessageId, outcome: "new", picked: true } };
   if (row.outcome === "sent") return batch;
   // Only a mate who may already have the pub must keep the same id.
@@ -38,7 +42,7 @@ export function startPubSend(batch: PubSendBatch, mates: readonly string[]): Pub
 export function recordPubSend(
   batch: PubSendBatch, mate: string, outcome: "failed" | "unsure" | "sent", conversationId?: string,
 ): PubSendBatch {
-  const row = batch[mate];
+  const row = pubSendRow(batch, mate);
   if (!row) return batch;
   return { ...batch, [mate]: { ...row, outcome, ...(conversationId ? { conversationId } : {}), picked: outcome !== "sent" } };
 }

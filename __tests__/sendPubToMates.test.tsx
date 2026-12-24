@@ -12,7 +12,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ accountRevi
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => "karan" }));
 vi.mock("@/components/media/useVisibleVenuePhoto", () => ({ useVisibleVenuePhoto: () => null }));
 vi.mock("@/components/messages/useMessageMates", () => ({
-  useMessageMates: () => ({ mates: ["maya", "tom", "nina"].map((handle) => ({ handle })), status: "ready", retry: vi.fn() }),
+  useMessageMates: () => ({ mates: ["maya", "tom", "constructor"].map((handle) => ({ handle })), status: "ready", retry: vi.fn() }),
 }));
 
 import SendPubToMates from "@/components/messages/SendPubToMates";
@@ -29,7 +29,7 @@ beforeEach(() => {
   sessionStorage.clear();
   push.mockReset();
   account.id = "a";
-  answers = {};
+  answers = Object.create(null);
   sends = [];
   post.mockImplementation(async (address: string, body: Record<string, string>) => {
     if (body.action === "open") return Response.json({ conversationId: body.other });
@@ -73,7 +73,8 @@ const idsFor = (mate: string) => new Set(sends.filter((sent) => sent.mate === ma
 it("finishes a lost send after a reload without sending anybody the pub twice", async () => {
   answers.tom = ["lost"];
   await show();
-  await pick("maya", "tom", "nina");
+  await pick("maya", "tom", "constructor");
+  expect(ticked()).toBe(3);
   await press("Send to 3 mates", 2);
   expect(lines()).toEqual(["Sent", "May have it already", "Not sent yet"]);
 
@@ -82,7 +83,7 @@ it("finishes a lost send after a reload without sending anybody the pub twice", 
   expect(lines()).toEqual(["Sent", "May have it already", "Not sent yet"]);
   await press("Finish sending to 2 mates", 2);
 
-  expect(sends.map((sent) => sent.mate)).toEqual(["maya", "tom", "tom", "nina"]);
+  expect(sends.map((sent) => sent.mate)).toEqual(["maya", "tom", "tom", "constructor"]);
   expect(idsFor("tom").size).toBe(1);
   expect(sessionStorage).toHaveLength(0);
   await reload();
