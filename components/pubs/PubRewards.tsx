@@ -108,22 +108,22 @@ function Rewards({ venueId, heading: Heading }: Props) {
           <QrCode url={`${PRODUCTION_SITE_ORIGIN}${BUSINESS_PATH}?code=${code}`} label="QR code for the bar to scan" />
           <p><strong>{code.slice(0, 3)} {code.slice(3)}</strong></p>
           <p>Show this at the bar. It works for {PUB_CODE_MINUTES} minutes.</p>
-          <Button type="button" variant="secondary" onClick={() => setCode(null)}>Close</Button>
+          <Button shape="pill" type="button" variant="secondary" onClick={() => setCode(null)}>Close</Button>
         </div>
       ) : signedIn ? (
         <>
           <p role="status">{note ?? (visits > 0 ? `You have ${visitCount(visits)} here.` : "Show your code at the bar each time you visit.")}</p>
           <div className="pubRewardsActions">
             {earned.map((reward) => (
-              <Button key={reward.id} type="button" disabled={saving} onClick={() => void show(reward.id)}>
+              <Button shape="pill" key={reward.id} type="button" disabled={saving} onClick={() => void show(reward.id)}>
                 Get your {PUB_REWARD_LABELS[reward.kind]}
               </Button>
             ))}
-            <Button type="button" variant="secondary" disabled={saving} onClick={() => void show()}>Show my code</Button>
+            <Button shape="pill" type="button" variant="secondary" disabled={saving} onClick={() => void show()}>Show my code</Button>
           </div>
         </>
       ) : (
-        <Button asChild variant="secondary">
+        <Button shape="pill" asChild variant="secondary">
           <Link<string> href={`/login?mode=signin&from=${encodeURIComponent(window.location.pathname + window.location.search)}`}>Sign in to collect visits</Link>
         </Button>
       )}

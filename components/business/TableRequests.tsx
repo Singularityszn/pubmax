@@ -8,6 +8,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { londonDayKey } from "@/lib/londonHour";
 import { discardBody } from "@/lib/responseBody";
+import { formatSummonTime } from "@/lib/summonMates";
 import { tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 
 const REFRESH_MS = 20_000;
@@ -82,7 +83,7 @@ export default function TableRequests({ pub }: { pub: BusinessPub }) {
         {failed || (data && !ready) ? (
           <div className="businessRetry" role="status">
             <p>We could not check for new table requests just now.</p>
-            <Button type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+            <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
           </div>
         ) : null}
       </section>
@@ -118,7 +119,7 @@ function RequestRow({ pub, request, onAnswer }: {
   return (
     <li>
       <p className="businessWhen">
-        <strong>{requestDay.format(new Date(request.date))}</strong> <span>{request.time}</span>
+        <strong>{requestDay.format(new Date(request.date))}</strong> <span>{formatSummonTime(request.time)}</span>
       </p>
       <div>
         <p className="businessWho">{request.name}, {request.partySize} people</p>
@@ -134,7 +135,7 @@ function RequestRow({ pub, request, onAnswer }: {
         ) : (
           <>
             {(due && outcome !== "declined" ? CAME : REPLY).map(([to, label]) => (
-              <Button key={to} type="button" variant="secondary" aria-label={`${label}: ${request.name}`} disabled={state === "saving"} onClick={() => void choose(to)}>
+              <Button shape="pill" key={to} type="button" variant="secondary" aria-label={`${label}: ${request.name}`} disabled={state === "saving"} onClick={() => void choose(to)}>
                 {label}
               </Button>
             ))}
@@ -162,6 +163,6 @@ function Contact({ pub, request, outcome }: {
 }
 
 function Reach({ told, href, children }: { told: boolean; href: string; children: React.ReactNode }) {
-  return told ? <Button asChild variant="secondary"><a href={href}>{children}</a></Button>
+  return told ? <Button shape="pill" asChild variant="secondary"><a href={href}>{children}</a></Button>
     : <a className="businessLink" href={href}>{children}</a>;
 }

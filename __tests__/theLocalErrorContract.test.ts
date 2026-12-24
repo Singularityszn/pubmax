@@ -222,7 +222,7 @@ function consultsLimiter(source: string): boolean {
 }
 
 const LIMITER_TOKENS =
-  /(?:\bisLimited|[a-zA-Z]+RateLimited|\bis[A-Z][a-zA-Z]*Limited|\bpreparePlanGeneration|\bsocialCrewActor|\bleagueDoor|\bhandleProfileImage(?:Upload|Delete|Report)|\bhandleProfileCoverPhoto(?:Upload|Delete|Move|Report))\s*\(/;
+  /(?:\bisLimited|[a-zA-Z]+RateLimited|\bis[A-Z][a-zA-Z]*Limited|\bpreparePlanGeneration|\bsocialCrewActor|\bleagueDoor|\bbusinessCaller|\bhandleProfileImage(?:Upload|Delete|Report)|\bhandleProfileCoverPhoto(?:Upload|Delete|Move|Report))\s*\(/;
 
 const LIMITER_HTTP_TESTED_ROUTES = new Set([
   "app/api/invite/[token]/vote/route.ts",

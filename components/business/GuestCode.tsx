@@ -66,7 +66,7 @@ export default function GuestCode({ scanned }: { scanned: string }) {
           spellCheck={false}
         />
       </label>
-      <Button type="submit" size="large" disabled={saving}>{saving ? "Checking…" : "Confirm"}</Button>
+      <Button shape="pill" type="submit" size="large" disabled={saving}>{saving ? "Checking…" : "Confirm"}</Button>
       <p role={answer && !answer.ok ? "alert" : "status"} data-ok={answer?.ok || undefined}>{answer?.text}</p>
     </form>
   );

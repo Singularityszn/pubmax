@@ -51,7 +51,7 @@ export default function ClaimPub({ refused, onSent, onCancel }: {
   const [query, setQuery] = useState("");
   const [pub, setPub] = useState<FoundPub | null>(null);
   const search = usePubSearch(query.trim());
-  const back = onCancel ? <Button type="button" variant="ghost" onClick={onCancel}>Back</Button> : null;
+  const back = onCancel ? <Button shape="pill" type="button" variant="ghost" onClick={onCancel}>Back</Button> : null;
 
   if (pub) return <ProveIt pub={pub} onSent={onSent} onBack={() => setPub(null)} />;
   return (
@@ -125,8 +125,8 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
       </label>
       {error ? <p role="alert">{error}</p> : null}
       <div className="businessActions">
-        <Button type="submit" size="large" disabled={sending}>{sending ? "Sending…" : "Send"}</Button>
-        <Button type="button" variant="ghost" onClick={onBack}>Choose another pub</Button>
+        <Button shape="pill" type="submit" size="large" disabled={sending}>{sending ? "Sending…" : "Send"}</Button>
+        <Button shape="pill" type="button" variant="ghost" onClick={onBack}>Choose another pub</Button>
       </div>
     </form>
   );
