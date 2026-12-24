@@ -119,7 +119,8 @@ export function planSummaryGenerationBody(state: PlanState): Record<string, unkn
         venueId: state.plan.anchorVenueId,
         source: state.plan.anchorSource,
         acceptedArea: null,
-        startsAt: state.plan.startTime,
+        // The database writes an offset, and the planner only reads this form.
+        startsAt: new Date(state.plan.startTime).toISOString(),
       }
     : null;
   const cityId = planCityId(state);

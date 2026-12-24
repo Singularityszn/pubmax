@@ -4,11 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const boundary = vi.hoisted(() => ({
-  maps: [] as Array<{
-    emit: (event: string, payload?: unknown) => void;
-    cancelPendingTileRequestsWhileZooming: boolean;
-    removed: boolean;
-  }>,
+  maps: [] as Array<{ emit: (event: string, payload?: unknown) => void; cancelPendingTileRequestsWhileZooming: boolean; removed: boolean }>,
   placements: [] as Array<[number, number]>,
   events: [] as Array<{ name: string; props: unknown }>,
   reducedMotion: false,
@@ -96,9 +92,7 @@ vi.mock("maplibre-gl", () => ({
       if (id !== "pubs" || !boundary.pubsWrites) return undefined;
       return {
         getClusterOptions: () => ({ clusterMaxZoom: 13 }),
-        setData: async (data: GeoJSON.FeatureCollection) => {
-          boundary.pubsWrites!.push(data);
-        },
+        setData: async (data: GeoJSON.FeatureCollection) => { boundary.pubsWrites!.push(data); },
       };
     }
     getBounds() { return { getWest: () => -0.2, getEast: () => 0, getSouth: () => 51.4, getNorth: () => 51.6 }; }
@@ -625,6 +619,11 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     await choose("walk");
     expect(leads()).toHaveLength(2);
     expect(boundary.maps).toHaveLength(1);
+  });
+
+  it("keeps the way back to Night mode on a night with one stop", async () => {
+    await render({ route: route.slice(0, 1) });
+    expect(host.querySelector(".mapCameraControls")?.textContent).toBe("Back to Night mode");
   });
 
   it.each(["account switch", "provider sign-out"])(

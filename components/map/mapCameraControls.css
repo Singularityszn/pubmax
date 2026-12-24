@@ -68,3 +68,6 @@
     z-index: var(--z-map-toolbar);
   }
 }
+
+/* The way back to Night mode is a link in the same button shape. */
+.mapCameraControls a.mapRecenterBtn { text-decoration: none; }

@@ -13,7 +13,7 @@
 // The cursor is user-advanced only (a tap on We-are-here / Skip), never guessed.
 
 import { clampStopIndex } from "@/lib/activePlan";
-import type { PlanActionDTO, PlanStopDTO } from "@/lib/plan";
+import type { PlanActionDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 
 export type NightCrawlActionType = "arrived" | "skipped";
 export type StopDisposition = NightCrawlActionType;
@@ -272,13 +272,34 @@ export function nightCrawlNextStop(
   return ordered[safe + 1] ?? null;
 }
 
-/** Glance copy: current stop, optional next name, get-home affordance label. */
+/**
+ * Keep the newer of two reads of one plan. A read can start before a check-in
+ * and answer after it. Route changes raise the revision and check-ins only
+ * append, so a read behind on either is the older one.
+ */
+export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
+  if (!held || held.plan.id !== read.plan.id) return read;
+  const revision = (plan: PlanState) => Number(plan.plan.routeRevision ?? 1);
+  const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
+  return behind ? held : read;
+}
+
+/** On the plan page's address, opens Night mode at once while the night is on. */
+export const NIGHT_MODE_HASH = "#night";
+
+/** Glance copy: the pub just checked in to or the one ahead, the next name, get-home affordance label. */
 export function nightCrawlGlance(input: {
+  /** The last check-in, when the group has not moved on from it. */
+  atName?: string | null;
   currentName: string | null;
   nextName: string | null;
   stopIndex: number;
   stopCount: number;
 }): { currentLine: string; nextLine: string | null; homeLine: string } {
+  const homeLine = "Get me home";
+  if (input.atName) {
+    return { currentLine: `Checked in · ${input.atName}`, nextLine: input.currentName ? `Next · ${input.currentName}` : null, homeLine };
+  }
   const currentLine =
     input.currentName && input.stopCount > 0
       ? `Now · ${input.currentName}`
@@ -287,6 +308,6 @@ export function nightCrawlGlance(input: {
   return {
     currentLine,
     nextLine,
-    homeLine: "Get me home",
+    homeLine,
   };
 }

@@ -5,7 +5,7 @@ import type { PlanState } from "@/lib/plan";
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { slidingDoorsOptions, type SlidingDoorsKind, type SlidingDoorsOption } from "@/lib/slidingDoors";
-import { slidingDoorsGenerationBody, slidingDoorsJson } from "@/lib/slidingDoorsClient";
+import { slidingDoorsGenerationBody, slidingDoorsJson, venuePoints } from "@/lib/slidingDoorsClient";
 import { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -25,20 +25,6 @@ const TITLES: Record<SlidingDoorsKind, string> = {
   "shorter-walk": "A shorter walk",
   "plot-twist": "Plot twist",
 };
-
-async function venuePoints(ids: readonly string[], signal: AbortSignal) {
-  const entries = await Promise.all(ids.map(async (id) => {
-    try {
-      const response = await slidingDoorsJson(`/api/venue/${encodeURIComponent(id)}`, {}, signal);
-      if (!response.ok) return null;
-      const body = response.body as { venue?: { longitude?: unknown; latitude?: unknown } };
-      const { longitude, latitude } = body.venue ?? {};
-      return typeof longitude === "number" && typeof latitude === "number" && Number.isFinite(longitude) && Number.isFinite(latitude)
-        ? [id, [longitude, latitude] as const] as const : null;
-    } catch { return null; }
-  }));
-  return { points: new Map(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)), incomplete: entries.some((entry) => entry === null) };
-}
 
 export default function SlidingDoors(props: Props) {
   return <SlidingDoorsContent key={`${props.planState.plan.id}:${props.memberToken}:${props.ownerKey ?? "device"}`} {...props} />;
