@@ -56,7 +56,7 @@ let idToShardUrl: Map<string, string> | null = null;
 let idToShardPending: Promise<Map<string, string> | null> | null = null;
 
 function publicDataPath(publicPath: string): string {
-  return path.join(process.cwd(), "public", publicPath.replace(/^\//, ""));
+  return path.join(/* turbopackIgnore: true */ process.cwd(), "public", publicPath.replace(/^\//, ""));
 }
 
 async function readManifest() {
