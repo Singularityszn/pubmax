@@ -3903,7 +3903,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       <>
       {mobileShellReady && mobileViewport ? (
       <MobileMapShell
-        {...phoneCompare.shell} compare={showBandChip ? null : phoneCompare.shell.compare} cityId={cityId} cityLabel={mapChipLabel}
+        {...phoneCompare.shell} compare={showBandChip || showMapArrivalCard ? null : phoneCompare.shell.compare} cityId={cityId} cityLabel={mapChipLabel}
         limitedCoverage={Boolean(ukPlaceArrival)}
         overlay={mobileShellState.overlay}
         onOverlayChange={changeMapOverlay}
