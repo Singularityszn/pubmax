@@ -28,6 +28,7 @@ import { publishAuthActionState } from "@/lib/authedFetch";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import { readOptimisticSpills, writeOptimisticSpills } from "@/lib/optimisticSpillPost";
 import { trackEvent } from "@/lib/analytics";
+import { PINT_DROP_UNCONFIRMED } from "@/lib/pintDropSubmission";
 import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
@@ -441,7 +442,7 @@ it("keeps a same-account transport failure retryable without retrying automatica
   expect(defined(readOptimisticSpills(localStorage)[0]).drop).toMatchObject({
     id: optimistic.id, optimistic: { state: "failed", canRetry: true },
   });
-  expect(drops.dropMsg?.text).toBe("Network or storage error. Try again.");
+  expect(drops.dropMsg?.text).toBe(PINT_DROP_UNCONFIRMED);
   expect(revoked()).toEqual([]);
   expect(requests).toHaveLength(1);
 });
@@ -543,6 +544,22 @@ it.each(["schema lag", "pub price failure", "network failure"])("keeps rated sub
   expect(drops.dropMsg?.ok).toBe(true);
   expect(mapIds()?.filter((id) => id === "rated-drop")).toHaveLength(1);
   expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_submitted")).toHaveLength(1);
+});
+
+it("sends an unchanged draft again under its first key, and an edited one under a new key", async () => {
+  await act(async () => { root.render(createElement(Probe, { composer: "when-open" })); });
+  const { pending } = await startPrice(false, false);
+  await act(async () => { defined(requests[0]).reject(new TypeError("Reply lost")); await pending; });
+  await act(async () => { drops.setComposerOpen(true); });
+  expect(drops.dropForm.price).toBe("5.50");
+  await act(async () => { void drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
+  await act(async () => { defined(requests[1]).reject(new TypeError("Reply lost")); });
+  await act(async () => { drops.setComposerOpen(true); });
+  await act(async () => { drops.setDropForm((form) => ({ ...form, price: "6.00" })); });
+  await act(async () => { void drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
+  const [first, again, edited] = requests.map(({ body }) => body.get("clientRequestId"));
+  expect(again).toBe(first);
+  expect(edited).not.toBe(first);
 });
 
 it("does not clear another pub's composer when a rated request finishes", async () => {

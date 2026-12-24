@@ -31,9 +31,12 @@ export type PintDropDraft = {
   visibility: Visibility;
   vibeTags: VibeTag[];
   updatedAt: string;
-  /** The failed post that gave this draft back. An edit makes a draft without it. */
+  /** The unconfirmed post that these details went out as. An edit makes a draft without it. */
   failedRequestId?: string;
+  /** What that post carried and this draft cannot: photos and spoken words are never stored. */
+  leftOut?: ("photo" | "note")[];
 };
+export type PintDropContent = Pick<PintDropDraft, "form" | "visibility" | "vibeTags"> & { rating?: number | null };
 type PintDropDraftV2 = PintDropDraft & { version: 2 };
 
 const DRAFT_KEY_PREFIX = "pubmax_pint_drop_draft:";
@@ -126,6 +129,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
     vibeTags?: unknown;
     updatedAt?: unknown;
     failedRequestId?: unknown;
+    leftOut?: unknown;
   };
   const form = raw.form ?? {};
   return {
@@ -145,6 +149,7 @@ export function normalisePintDropDraft(value: unknown): PintDropDraft | null {
     vibeTags: cleanVibeTags(raw.vibeTags),
     updatedAt: cleanUpdatedAt(raw.updatedAt),
     ...(typeof raw.failedRequestId === "string" ? { failedRequestId: raw.failedRequestId } : {}),
+    ...(Array.isArray(raw.leftOut) ? { leftOut: (["photo", "note"] as const).filter((part) => (raw.leftOut as unknown[]).includes(part)) } : {}),
   };
 }
 
@@ -215,15 +220,29 @@ export function clearPintDropDraft(
   }
 }
 
+export function samePintDropContent(a: PintDropContent, b: PintDropContent): boolean {
+  return (Object.keys(EMPTY_FORM) as (keyof PintDropDraftForm)[]).every((field) => a.form[field] === b.form[field])
+    && (a.rating ?? null) === (b.rating ?? null)
+    && a.visibility === b.visibility
+    && a.vibeTags.join() === b.vibeTags.join();
+}
+
 /** The draft to give back if this post fails. A spoken note is never kept, so the note is the stored one. */
 export function pintDropDraftToHold(
   storage: Pick<Storage, "getItem"> | null,
   venueId: string,
-  typed: Pick<PintDropDraft, "form" | "visibility" | "vibeTags">,
+  typed: PintDropContent,
   requestId: string,
+  hasPhoto: boolean,
 ): PintDropDraft {
   const note = readPintDropDraft(storage, venueId)?.form.note ?? "";
-  return { ...typed, form: { ...typed.form, note }, updatedAt: new Date().toISOString(), failedRequestId: requestId };
+  const leftOut = [...(hasPhoto ? ["photo" as const] : []), ...(note === typed.form.note ? [] : ["note" as const])];
+  return {
+    form: { ...typed.form, note },
+    ...(isPintDropRating(typed.rating) ? { rating: typed.rating } : {}),
+    visibility: typed.visibility, vibeTags: typed.vibeTags, updatedAt: new Date().toISOString(), failedRequestId: requestId,
+    ...(leftOut.length ? { leftOut } : {}),
+  };
 }
 
 /** A resend takes the draft that its failure gave back, and leaves a newer one alone. */
@@ -231,9 +250,10 @@ export function takeBackPintDropDraft(storage: Storage | null, venueId: string, 
   if (readPintDropDraft(storage, venueId)?.failedRequestId === requestId) clearPintDropDraft(storage, venueId);
 }
 
-/** A failed post hands its draft back, unless a newer one is there. */
-export function restorePintDropDraft(storage: Storage | null, venueId: string, draft: PintDropDraft | null): void {
-  if (draft && !readPintDropDraft(storage, venueId)) writePintDropDraft(storage, venueId, draft);
+/** An unconfirmed post hands its draft back, unless a different one is there. */
+export function restorePintDropDraft(storage: Storage | null, venueId: string, draft: PintDropDraft): void {
+  const stored = readPintDropDraft(storage, venueId);
+  if (!stored || samePintDropContent(stored, draft)) writePintDropDraft(storage, venueId, draft);
 }
 
 const LAST_LOGGED_DRINK_KEY = "pubmax:last-logged-drink:v1";

@@ -14,6 +14,7 @@ import { RECEIPT_PHOTO_LABEL, isUncheckedPrice } from "@/lib/pintDropReceipt";
 import { drinkMeasureName, measureIsPint } from "@/lib/drinkMeasure";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { lastTrainBadge } from "@/lib/lastTrainBadge";
+import { PINT_DROP_UNCONFIRMED } from "@/lib/pintDropSubmission";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDrops";
 
@@ -92,7 +93,7 @@ export default function PintDropsList({
             </div>
             {drop.optimistic ? (
               <p className="dropCaption" role={drop.optimistic.state === "failed" ? "alert" : "status"}>
-                {drop.optimistic.state === "failed" ? "Not saved. " : "Saving. "}
+                {drop.optimistic.state !== "failed" ? "Saving. " : drop.optimistic.message === PINT_DROP_UNCONFIRMED ? "" : "Not saved. "}
                 {drop.optimistic.message}
               </p>
             ) : null}

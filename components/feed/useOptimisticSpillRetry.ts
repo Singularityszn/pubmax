@@ -20,7 +20,7 @@ import {
   writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
 import { takeBackPintDropDraft } from "@/lib/pintDropDraft";
-import { startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
+import { pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
@@ -66,7 +66,7 @@ export function useOptimisticSpillRetry() {
         throw new Error("An earlier try saved this Spill with other details. Retry to post it as a new one.");
       }
       if (!response.ok || !data.drop) {
-        throw new Error(errorMessageFrom(data, "Could not save that Spill."));
+        throw new Error(errorMessageFrom(data, pintDropFailureFallback(response.status, "Could not save that Spill.")));
       }
       submission = transitionPintDropSubmission(submission, {
         type: "succeeded", requestId: clientRequestId,
@@ -93,9 +93,9 @@ export function useOptimisticSpillRetry() {
       void proposeWithTagsForDrop(data.drop, entry.retry.withHandles ?? []);
     } catch (err) {
       const message =
-        err instanceof Error && err.message.trim()
+        err instanceof Error && !(err instanceof TypeError) && err.message.trim()
           ? err.message
-          : "Network or storage error. Try again.";
+          : PINT_DROP_UNCONFIRMED;
       submission = transitionPintDropSubmission(submission, {
         type: "failed", requestId: clientRequestId,
         accountRevision: readProviderAccountRevision(), message, canRetry: true,
