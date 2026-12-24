@@ -7,7 +7,8 @@
 // cell (lib/mapEagerVenueIndexFile.mjs, `deferSpatial` in lib/slimShards.ts),
 // with no drops, no lens and the default filters, at one camera. So the
 // prerendered /map document draws those discs itself, and the map takes over
-// at the moment it reveals its own pins.
+// at the moment it reveals its own pins. A returning phone visitor gets the same
+// opening when their map opens on the same view (lib/mapReturnOpening.ts).
 //
 // THREE PROMISES, each held by a test.
 //   1. Never a price the real map would not show. The discs are clustered here

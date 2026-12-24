@@ -6,10 +6,10 @@ import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import AddLinkQr from "@/components/social/AddLinkQr";
 import { FindYourLotBody } from "@/components/social/FindYourLot";
 import FriendHubInvite from "@/components/social/FriendHubInvite";
 import { Button } from "@/components/ui/button";
+import QrCode from "@/components/ui/qr-code";
 import { displayHandle } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { recordShare, shareLinkViaSheet } from "@/lib/shareSheet";
@@ -42,7 +42,7 @@ function FriendCode({ handle, url, mutual }: { handle: string; url: string; mutu
   return (
     <>
       <div className="friendCodePlate">
-        <AddLinkQr url={url} />
+        <QrCode url={url} label="QR code for your add link" className="confirmFollowQr" />
         <div className="friendCodeOwner">
           <MessageAvatar handle={handle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={44} />
           <span>

@@ -299,6 +299,7 @@ planAreaSelect,
 type AreaDistanceFrom,
 type AreaElsewhereOption,
 } from "@/lib/areaButton";
+import { saveMapSession } from "@/lib/mapReturnOpening";
 import type { AreaSheetPlaceFocus } from "@/components/map/AreaSheet";
 import { parseLocalityGazetteer, type Locality } from "@/lib/localities";
 import type { MapSearchAreaOption } from "@/lib/mapSearchSuggest";
@@ -313,7 +314,7 @@ type VenueKindVisibility
 } from "@/lib/venueKindFilters";
 import { venueSheetLabels } from "@/lib/venueSheetLabels";
 import {
-MAP_SHEET_TITLES, writeMobileMapSession,
+MAP_SHEET_TITLES,
 type MobileShellState,
 type MapOverlay
 } from "@/lib/mobileShell";
@@ -3153,7 +3154,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // chrome, with no arrival banner, on the next clean /map visit.
     if (ukPlaceArrival) return;
     const camera = cameraOwnership.capture(mapViewport);
-    writeMobileMapSession({
+    saveMapSession({
       viewport: camera ? mapViewport : null,
       cameraProvenance: camera?.provenance ?? null,
       filters: storedFilters,

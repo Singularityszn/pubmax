@@ -5,6 +5,8 @@
 //   #a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent
 //   GET  ?venueId=<id>
 //        -> 200 { status, requests, brief }      the pub's verified operator alone
+//   PATCH { venueId, id, from, to }
+//        -> 200 { request }                      the pub's verified operator alone
 //
 // WHO MAY ASK: a signed-in account with a claimed handle, through the shared
 // contribution gate (resolveContributionIdentity), exactly as every other social write asks. The
@@ -35,7 +37,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
-import { tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
+import { TABLE_REQUEST_OUTCOMES, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -51,11 +53,13 @@ const ACTOR_DAILY_LIMIT = 10;
 /** One pub's inbox, whoever is asking. */
 const VENUE_HOURLY_LIMIT = 20;
 const READ_LIMIT = 30;
+const ANSWER_LIMIT = 30;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const READ_WINDOW_MS = 60_000;
 const JSON_BODY_MAX_BYTES = 2048;
 const VENUE_ID_MAX = 120;
+const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function rateLimited(): Response {
   return publicApiError("Too many table requests. Try again later.", "RATE_LIMITED", 429, {
@@ -174,6 +178,21 @@ export async function POST(request: Request): Promise<Response> {
     : jsonNoStore({ outcome: "not_sent" }, { status: 200 });
 }
 
+/** Only a VERIFIED operator of THIS pub reads or answers its requests. A storage wobble answers
+ *  false, so it refuses rather than listing to anybody. */
+async function operatedPub(accountId: string, rawVenue: string): ReturnType<typeof requestedPub> {
+  const pub = await requestedPub(rawVenue);
+  if (!pub.ok || await venueOperatorsStore().isVerifiedOperator(accountId, pub.venueId)) return pub;
+  return {
+    ok: false,
+    response: publicApiError(
+      "Only an approved operator of this pub can see its table requests.",
+      "NOT_VERIFIED_OPERATOR",
+      403,
+    ),
+  };
+}
+
 export async function GET(request: Request): Promise<Response> {
   const identity = await callerAuthIdentity(request);
   if (!identity) {
@@ -186,18 +205,8 @@ export async function GET(request: Request): Promise<Response> {
   if (!rawVenue || rawVenue.length > VENUE_ID_MAX) {
     return publicApiError("Ask for a pub.", "INVALID_REQUEST", 400);
   }
-  const pub = await requestedPub(rawVenue);
+  const pub = await operatedPub(identity.id, rawVenue);
   if (!pub.ok) return pub.response;
-
-  // Only a VERIFIED operator of THIS pub reads its requests. A storage wobble
-  // answers false, so it refuses rather than listing to anybody.
-  if (!(await venueOperatorsStore().isVerifiedOperator(identity.id, pub.venueId))) {
-    return publicApiError(
-      "Only an approved operator of this pub can see its table requests.",
-      "NOT_VERIFIED_OPERATOR",
-      403,
-    );
-  }
 
   const [read, visits] = await Promise.all([
     tableRequestsStore().listEmailedForVenue(pub.venueId),
@@ -210,4 +219,35 @@ export async function GET(request: Request): Promise<Response> {
     Date.now(),
   );
   return jsonNoStore({ status: read.status, requests, brief });
+}
+
+export async function PATCH(request: Request): Promise<Response> {
+  const identity = await callerAuthIdentity(request);
+  if (!identity) return publicApiError("Sign in to answer a table request.", "UNAUTHENTICATED", 401);
+  const key = `table-request-answer:${identity.id}`;
+  if (await isLimited(key, key, ANSWER_LIMIT, READ_WINDOW_MS)) return rateLimited();
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await boundedJson(request, JSON_BODY_MAX_BYTES) ?? {}) as Record<string, unknown>;
+  } catch {
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  const { venueId, id } = body;
+  const to = TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.to);
+  const from = body.from === null ? null : TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === body.from);
+  if (typeof venueId !== "string" || !venueId || venueId.length > VENUE_ID_MAX || typeof id !== "string" || !REQUEST_ID.test(id) || !to || from === undefined) {
+    return publicApiError("Choose a table request.", "INVALID_REQUEST", 400);
+  }
+  const pub = await operatedPub(identity.id, venueId);
+  if (!pub.ok) return pub.response;
+  try {
+    const answered = await tableRequestsStore().answer(id, pub.venueId, from, to);
+    return answered
+      ? jsonNoStore({ request: toOperatorTableRequest(answered) })
+      : publicApiError("This request has changed. Look again.", "TABLE_REQUEST_CHANGED", 409);
+  } catch (error) {
+    log("error", "table_request.answer_failed", { error: error instanceof Error ? error.message : String(error) });
+    return publicApiError("That did not save. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
 }
