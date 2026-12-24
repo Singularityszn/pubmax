@@ -1,5 +1,5 @@
 /* The parts of a post card that the prototype adds (components/social/SocialPostCard.tsx):
-   the score disc, the Cheers chip, and the open feed layout. */
+   the score disc, the picture frame, the Cheers chip, and the open feed layout. */
 
 .socialPostScore {
   display: grid;
@@ -30,30 +30,24 @@
   text-decoration: none;
 }
 
-.socialPostMeta__place {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin-top: 4px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
 .socialPostBody b {
   font-weight: 700;
 }
 
-/* Beli's photo row: square tiles that scroll sideways, the next one peeking. */
+/* One picture fills the frame. A second one is a swipe, a key or a step away. */
+.socialPostVisual {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-subtle);
+}
+
 .socialPostStrip {
   display: flex;
-  gap: 6px;
   margin: 0;
-  padding: 0 14px;
+  padding: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 14px;
   scrollbar-width: none;
   list-style: none;
 }
@@ -65,12 +59,17 @@
 .socialPostStrip__tile {
   position: relative;
   flex: none;
-  width: min(150px, 38vw);
+  width: 100%;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--surface-subtle);
   scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+@media (min-width: 641px) {
+  .socialPostStrip__tile {
+    aspect-ratio: 1.1;
+  }
 }
 
 .socialPostStrip__tile img {
@@ -80,18 +79,19 @@
   object-fit: cover;
 }
 
-.socialPostStrip__held {
+.socialPostStrip__held,
+.socialPostStrip__tile--video .socialPostVideo__held {
   position: absolute;
-  inset: auto 6px 6px;
-  padding: 4px 6px;
+  inset: 68px 12px auto;
+  width: fit-content;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--panel-raised) 92%, transparent);
+  background: var(--panel-raised);
   color: var(--ink);
   font-size: var(--text-xs);
   line-height: 1.25;
 }
 
-/* A reel is the first tile in the row. The whole tile opens the reels viewer. */
 .socialPostStrip__tile--video .socialPostVideo,
 .socialPostStrip__tile--video .socialPostVideo video {
   width: 100%;
@@ -100,20 +100,125 @@
   aspect-ratio: auto;
 }
 
+/* The whole frame opens the reel. The play mark sits in its centre. */
 .socialPostStrip__tile--video .socialPostVideo__open {
   inset: 0;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 8px;
+  justify-content: center;
   border-radius: 0;
-  background: linear-gradient(transparent 55%, rgb(0 0 0 / 55%));
+  background: transparent;
 }
 
-.socialPostStrip__tile--video .socialPostVideo__held {
+.socialPostStrip__tile--video .socialPostVideo__open:focus-visible {
+  outline-offset: -4px;
+}
+
+.socialPostStrip__tile--video .socialPostVideo__open svg {
+  box-sizing: content-box;
+  padding: 16px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 58%);
+}
+
+.socialPostStrip__tile--video .socialPostVideo__open span {
   position: absolute;
-  inset: auto 0 0;
-  padding: 4px 6px;
-  font-size: var(--text-xs);
+  top: 58%;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 58%);
+}
+
+.socialPostVisual > .socialPostScore {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  pointer-events: none;
+}
+
+.socialPostVisual__count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.socialPostVisual__ticket {
+  position: absolute;
+  inset: auto 12px 12px;
+}
+
+/* A thumb swipes. A mouse gets steps. */
+.socialPostVisual__step {
+  position: absolute;
+  top: calc(50% - 22px);
+  display: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.socialPostVisual__step[data-step="previous"] { left: 12px; }
+.socialPostVisual__step[data-step="next"] { right: 12px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .socialPostVisual__step:not(:disabled) {
+    display: grid;
+  }
+}
+
+.socialPostVisual__step:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+/* The ways on from a post: its comments, and a night at the same pub. */
+.socialPostOnward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.socialPostOnward > * {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.socialPostOnward > a {
+  color: var(--ink);
+}
+
+.socialPostOnward > :focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+.socialPostCard > .socialPubTicket {
+  margin-block-start: 12px;
 }
 
 /* The face opens the author's profile: a 48px target beside the sentence. */
@@ -132,11 +237,6 @@
 .socialPostMeta .socialPostAvatar {
   width: 48px;
   height: 48px;
-}
-
-.socialPostMeta__price {
-  margin-inline-start: var(--space-1);
-  vertical-align: middle;
 }
 
 /* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
@@ -200,24 +300,19 @@
   margin-block: 12px 0;
 }
 
-.socialFeed .socialPostStrip {
-  padding-inline: 0;
-  scroll-padding-inline: 0;
-}
-
-/* On a phone the photo row runs to both screen edges, like Beli's. */
+/* On a phone the picture runs to both screen edges. */
 @media (max-width: 640px) {
   .socialFeed .socialPostCard > .socialPostVisual {
     margin-inline: calc(-1 * var(--page-gutter));
   }
+}
 
-  .socialFeed .socialPostStrip {
-    padding-inline: var(--page-gutter);
-    scroll-padding-inline: var(--page-gutter);
+@media (min-width: 641px) {
+  .socialFeed .socialPostVisual {
+    border-radius: var(--radius-lg);
   }
 }
 
-.socialPostVisual { position: relative; }
 .socialPostHeartBurst {
   position: absolute;
   inset: 50% auto auto 50%;
@@ -244,19 +339,11 @@
   .socialPostHeartBurst { animation: socialHeartFade 650ms ease-out forwards; transform: translate(-50%, -50%); }
   @keyframes socialHeartFade { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
 }
-.socialPostCard > .socialPostVisual,
-:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual { margin-inline: 0; }
-@media (max-width: 640px) {
-  .socialFeed .socialPostCard > .socialPostVisual { margin-inline: calc(-1 * var(--page-gutter)); }
-}
-
-:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual { margin-block-start: var(--space-3); }
-:is(.profilePosts, .socialSharedPost) .socialPostStrip {
-  padding-inline: var(--space-4);
-  scroll-padding-inline: var(--space-4);
+:is(.profilePosts, .socialSharedPost) .socialPostCard > .socialPostVisual {
+  margin-block-start: var(--space-3);
 }
 
 .socialPostStrip:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--river);
+  outline-offset: -4px;
 }

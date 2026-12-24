@@ -15,8 +15,9 @@ import StoryDialog from "./StoryDialog";
 
 type DraftMedia = { file: File; url: string; video: boolean };
 
-export default function StoryComposer({ onClose, onPublish }: {
+export default function StoryComposer({ onClose, onPublish, onPostToFeed }: {
   onClose: () => void;
+  onPostToFeed?: () => void;
   onPublish: (story: SocialStory) => void;
 }) {
   const [media, setMedia] = useState<DraftMedia | null>(null);
@@ -25,6 +26,7 @@ export default function StoryComposer({ onClose, onPublish }: {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [discarding, setDiscarding] = useState(false);
   const attempt = useRef<{ id: string; uploadId?: string } | null>(null);
   const inFlight = useRef<AbortController | null>(null);
 
@@ -76,24 +78,33 @@ export default function StoryComposer({ onClose, onPublish }: {
     }
   }
 
-  const close = () => { if (!busy) onClose(); };
+  const drafted = Boolean(media || caption.trim() || venue);
+  const close = () => {
+    if (busy) return;
+    if (discarding) setDiscarding(false);
+    else if (drafted) setDiscarding(true);
+    else onClose();
+  };
   return (
-    <StoryDialog label="Add a story" className="storyCompose" onClose={close}>
+    <StoryDialog label="Create a story" className="storyCompose" onClose={close}>
       <form onSubmit={(event) => void publish(event)}>
         <header className="storyCompose__header">
-          <h2>Add a story</h2>
+          <h2>Create a story</h2>
           <button type="button" className="storyIcon" aria-label="Close story composer" disabled={busy} onClick={close}><X size={20} /></button>
         </header>
         <fieldset disabled={busy}>
-          <label className="storyCompose__pick">
+          <div className="storyCompose__stage">
+          <label className="storyCompose__pick" data-filled={media ? "true" : undefined}>
             <input className="sr-only" type="file" aria-label="Choose a photo or video" accept="image/*,video/mp4,video/quicktime"
               onChange={(event) => pick(event.currentTarget.files?.[0])} />
             {media?.video ? <video src={media.url} muted playsInline preload="metadata" aria-label="Selected video" />
               : media ? <Image unoptimized width={240} height={320} src={media.url} alt="Selected photo" /> : <ImagePlus size={24} aria-hidden="true" />}
-            <span>{media ? "Change media" : "Choose a photo or video"}</span>
+            <span>{media ? "Change" : "Choose a photo or video"}</span>
           </label>
+          {media && venue ? <span className="storyCompose__sticker" aria-hidden="true"><MapPin size={16} /> {venue.name}</span> : null}
+          </div>
           <label className="storyCompose__caption">
-            <span>Caption <small>Optional</small></span>
+            <span>How was the night? <small>Optional</small></span>
             <textarea rows={2} maxLength={SOCIAL_STORY_CAPTION_MAX} value={caption}
               onChange={(event) => { setCaption(event.currentTarget.value); attempt.current = null; }} />
           </label>
@@ -104,10 +115,19 @@ export default function StoryComposer({ onClose, onPublish }: {
           }} /> : <button className="storyCompose__tag" type="button" onClick={() => setSearching(true)}><MapPin size={16} /> Tag a pub</button>}
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
-        <footer className="storyCompose__footer">
-          <small>Expires after 24 hours.</small>
-          <Button type="submit" disabled={!media || busy}>{busy ? "Posting…" : "Post story"}</Button>
-        </footer>
+        <p className="storyCompose__audience">Your followers and crewmates can see it for 24 hours. On a private account, only mutual friends can.</p>
+        {discarding ? (
+          <div className="storyCompose__discard" role="alertdialog" aria-label="Discard this story?">
+            <strong>Discard this story?</strong>
+            <Button type="button" variant="secondary" onClick={onClose}>Discard</Button>
+            <Button type="button" variant="secondary" autoFocus onClick={() => setDiscarding(false)}>Keep editing</Button>
+          </div>
+        ) : (
+          <footer className="storyCompose__footer">
+            {onPostToFeed && !drafted ? <Button type="button" variant="ghost" onClick={onPostToFeed}>Post to the Feed instead</Button> : <span />}
+            <Button type="submit" disabled={!media || busy}>{busy ? "Sharing…" : "Share story"}</Button>
+          </footer>
+        )}
       </form>
     </StoryDialog>
   );

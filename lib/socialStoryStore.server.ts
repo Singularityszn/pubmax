@@ -39,10 +39,19 @@ export class StoryWriteError extends Error {
   }
 }
 
+/** `read_social_stories` returns no venue id. A failed read costs the link, never the story. */
+async function storyVenueIds(ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await admin().from("social_stories").select("id, venue_id").in("id", ids);
+  if (error) return new Map();
+  return new Map((data as { id: string; venue_id: string | null }[]).flatMap(({ id, venue_id }) => venue_id ? [[id, venue_id]] : []));
+}
+
 export async function readSocialStories(actor: SocialPostActor, id: string | null = null): Promise<SocialStory[]> {
   const { data, error } = await admin().rpc("read_social_stories", { p_viewer: actor.profileId, p_story: id });
   if (error) throw error;
   const visible = await dropWithdrawnAuthors(data as StoryRow[], (row) => row.owned ? null : row.author_handle);
+  const venueIds = await storyVenueIds(visible.filter((row) => row.venue_name).map((row) => row.id));
   return visible.map((row) => ({
     id: row.id,
     authorHandle: row.author_handle,
@@ -51,6 +60,7 @@ export async function readSocialStories(actor: SocialPostActor, id: string | nul
     kind: row.kind,
     caption: row.caption,
     venueName: row.venue_name,
+    venueId: venueIds.get(row.id) ?? null,
     durationSeconds: row.duration_seconds,
     state: row.state,
     createdAt: row.created_at,
