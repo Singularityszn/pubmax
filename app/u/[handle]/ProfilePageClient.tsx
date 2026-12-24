@@ -23,6 +23,7 @@ import PointsCard from "@/components/profile/PointsCard";
 import { usePassportRead } from "@/components/profile/PassportData";
 import { discoveryBadges, type PointsBreakdown } from "@/lib/points";
 import ProfileEditor from "@/components/profile/ProfileEditor";
+import ProfileDoors from "@/components/profile/ProfileDoors";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import { useProfilePostCount } from "@/components/profile/useProfilePostCount";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
@@ -108,6 +109,7 @@ const CrewsPanel = dynamic(
 // The Diary list reads the owner-only API, so it loads only for the owner and
 // stays out of every other profile's first paint.
 const DiaryList = dynamic(() => import("@/components/diary/DiaryList"), { ssr: false });
+const MatePubs = dynamic(() => import("@/components/profile/MatePubs"), { ssr: false });
 // The passport cover and book (Been, ranked, taste, overlap) read their own APIs.
 const PassportCover = dynamic(() => import("@/components/profile/PassportCover"), { ssr: false });
 const PassportSections = dynamic(() => import("@/components/profile/PassportSections"), { ssr: false });
@@ -1170,14 +1172,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   function headerActionSlot() {
     return !identityReadyForSurface ? null : isOwnProfile ? (
     <>
-      {/* The crew-invite loop's entry point: your own add link. Opening it shows
-          the share surface (ConfirmFollow's self branch), so a friend can add
-          you at the table and you become each other's lot. */}
-      {socialFriendsLaunchEnabled ? (
-        <Link className="profileInviteLink" href={`/add/${encodeURIComponent(routeHandle)}`}>
-          Invite your mates
-        </Link>
-      ) : null}
       <button
         ref={editToggleRef}
         type="button"
@@ -1194,7 +1188,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
       >
         {editing ? "Close editor" : "Edit profile"}
       </button>
-      <Link prefetch={false} className="profilePalLink" href="/pal">Meet your Pub Pal</Link>
     </>
   ) : profileClaimOfferVisible({ isAnonymous, isYouRoute, canAdoptHandle }) ? (
     <ProfileClaimOffer onClaim={claimHandle} />
@@ -1690,6 +1683,15 @@ function ProfileView({ handle, retryFor, resetAccess }: {
               <PassportCover handle={routeHandle} />
             </div>
           </div>
+
+          {isOwnProfile ? <ProfileDoors handle={routeHandle} social={socialFriendsLaunchEnabled} /> : (
+            <MatePubs
+              handle={routeHandle}
+              displayName={profile.displayName}
+              viewerHandle={user ? viewerHandle : ""}
+              mates={visibleSocialData.following && visibleSocialData.followsViewer}
+            />
+          )}
 
           {showProfileSections ? <ProfileSectionNav showPosts={showProfilePosts} /> : null}
 

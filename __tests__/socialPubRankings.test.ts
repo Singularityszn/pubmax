@@ -5,6 +5,8 @@ import {
   nextSocialPubOpponent,
   socialPubBandScore,
   socialPubComparisonNeighbours,
+  socialPubPairMove,
+  socialPubPairs,
   socialPubRankingEntries,
   socialPubRankingPayload,
   socialPubRankingReadFailure,
@@ -93,6 +95,21 @@ describe("memory pub ranking store", () => {
     expect(order).toEqual(["crown", "lamb", "harp"]);
     expect(await store.read({ profileId: "you" })).toEqual([]);
     expect(await store.remove(me, "lamb")).toBe(true);
+  });
+
+  it("swaps a pair the store accepts, and never pairs two pubs across a band", async () => {
+    await store.place(me, "harp", "loved", null, null);
+    await store.place(me, "lamb", "loved", "harp", null);
+    await store.place(me, "crown", "loved", "lamb", null);
+    await store.place(me, "bell", "fine", null, null);
+    const entries = socialPubRankingEntries(await store.read(me));
+    const pairs = socialPubPairs(entries);
+    expect(pairs.map(({ higher, lower }) => `${higher.venueId}>${lower.venueId}`)).toEqual(["harp>lamb", "lamb>crown"]);
+    const move = socialPubPairMove(entries, pairs[1]!);
+    await store.place(me, move.venueId, move.band, move.aboveVenueId, move.belowVenueId);
+    expect(socialPubRankingEntries(await store.read(me)).map((entry) => `${entry.venueId}:${entry.band}`)).toEqual([
+      "harp:loved", "crown:loved", "lamb:loved", "bell:fine",
+    ]);
   });
 
   it("puts a pub back where it was when its move is refused", async () => {

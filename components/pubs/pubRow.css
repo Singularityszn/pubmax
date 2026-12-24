@@ -1,0 +1,28 @@
+/* A pub in a person's list: their place, the pub's photo, its name and price. */
+
+.pubRow .rowListLead,
+.pubRowLead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pubRowPlace {
+  min-inline-size: 2ch;
+  color: var(--color-text);
+  font-family: var(--font-data);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The row's link covers the row, so an action sits above it. */
+.pubRow .rowListTrailing > button {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 400px) {
+  .pubRow {
+    padding-inline: 0;
+  }
+}

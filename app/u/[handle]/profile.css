@@ -159,8 +159,7 @@
 .profilePage .youIdentityIntro p { margin: 0; color: var(--ink-soft); line-height: 1.5; }
 .profilePage .youMemoriesInvite { margin-top: .65rem; color: var(--ink); }
 .profilePage .youIdentityActions { display: grid; gap: 8px; }
-.profilePage .youIdentityActions a,
-.profilePage .profilePalLink {
+.profilePage .youIdentityActions a {
   min-height: var(--control-height);
   padding: 10px var(--control-pad-x);
   display: inline-flex;
@@ -181,23 +180,6 @@
   .profilePage .youIdentityActions a:last-child:hover {
     color: var(--ink);
   }
-}
-
-/* The invite is an ink fill beside the coral Edit profile: the one way to
-   bring your mates in. Ink is not coral, so the page keeps one primary. */
-.profilePage .profileInviteLink {
-  min-height: var(--control-height);
-  padding: 10px var(--control-pad-x);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: var(--control-radius);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
 }
 
 /* Each tab is as wide as its own word, so "Pubs to try" stays on one line.
@@ -1106,8 +1088,7 @@
    outlined pair printed the raw coral as a WORD on the light ground (2.9:1),
    so the word takes the accent's ink and the fill keeps its coral. */
 .profilePage .profileEditToggle,
-.profilePage .profileClaimBtn,
-.profilePage .profilePalLink {
+.profilePage .profileClaimBtn {
   min-height: var(--control-height);
   padding: 0 var(--control-pad-x);
   border-radius: var(--control-radius);
@@ -1573,6 +1554,12 @@
   /* In a stacked column, margin-left:auto would shove the actions to the far
      edge on their own line — reset it so they sit naturally under the name. */
   .profilePage .profileActions { margin-left: 0; width: 100%; justify-content: flex-start; }
+  /* Follow and Message share one line. What follow could not say goes under both. */
+  .profilePage .profileActions .profileFollow { display: contents; }
+  .profilePage .profileActions :is(.followBtn, .profileMessageBtn) { flex: 1 1 8rem; }
+  .profilePage .profileActions > :not(.profileFollow, .profileMessageBtn),
+  .profilePage .profileActions :is(.followHint, .followError) { order: 1; }
+  .profilePage .profileActions .followHint { flex-basis: 100%; }
   /* `flex-basis: 100%` was written for the ROW header, where it means "take a
      whole line". The rule above turns .profileIdentity into a COLUMN, and in a
      column the basis is the MAIN axis - the HEIGHT - so the action row stretched

@@ -1,9 +1,11 @@
 import { useEffect, useState, type RefObject } from "react";
 
+import type { Venue } from "@/lib/venues";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 
-export function useVisibleVenuePhoto(slot: RefObject<HTMLElement | null>, venueId?: string): string | undefined {
-  const [photo, setPhoto] = useState<{ id: string; url: string }>();
+/** The pub's detail, read once `slot` is on screen. */
+export function useVisibleVenue(slot: RefObject<HTMLElement | null>, venueId?: string): Venue | undefined {
+  const [held, setHeld] = useState<{ id: string; venue: Venue }>();
   useEffect(() => {
     const node = slot.current;
     if (!node || !venueId || typeof IntersectionObserver === "undefined") return;
@@ -12,9 +14,7 @@ export function useVisibleVenuePhoto(slot: RefObject<HTMLElement | null>, venueI
       if (!entry?.isIntersecting || !active) return;
       observer.disconnect();
       void warmVenueDetail(venueId).then((detail) => {
-        if (active && detail.status === "found" && detail.venue.imageUrl) {
-          setPhoto({ id: venueId, url: detail.venue.imageUrl });
-        }
+        if (active && detail.status === "found") setHeld({ id: venueId, venue: detail.venue });
       });
     });
     observer.observe(node);
@@ -24,5 +24,9 @@ export function useVisibleVenuePhoto(slot: RefObject<HTMLElement | null>, venueI
     };
   }, [slot, venueId]);
 
-  return photo && photo.id === venueId ? photo.url : undefined;
+  return held && held.id === venueId ? held.venue : undefined;
+}
+
+export function useVisibleVenuePhoto(slot: RefObject<HTMLElement | null>, venueId?: string): string | undefined {
+  return useVisibleVenue(slot, venueId)?.imageUrl || undefined;
 }

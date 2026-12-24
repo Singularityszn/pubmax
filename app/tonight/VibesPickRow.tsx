@@ -7,8 +7,7 @@ import HandleAvatar from "@/components/profile/HandleAvatar";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
-import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
-import { venueBundlePrices, venuePriceLane, venuePriceLaneEstimate, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
+import { venueRowPint } from "@/lib/venueRowPint";
 import { vibesListingHref } from "@/lib/vibesHref";
 import { vibesTime } from "@/lib/vibes";
 import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
@@ -23,13 +22,7 @@ import { VibesMates } from "./VibesNightRow";
 
 export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsOnRow; zoneIndex: ZonePintIndex | null; distance?: string; day?: string }) {
   const venue = useVibesVenue(row.venueId ?? null);
-  const bundle = venue ? venueBundlePrices(venue, zoneIndex) : {};
-  const lane = venue ? venuePriceLane(venue, null, null, bundle) : null;
-  const observed = lane ? venuePriceLaneObservedGbp(lane) : null;
-  const estimate = venuePriceLaneEstimate(lane, bundle);
-  const standing = priceStandingFor({ estimate });
-  const amount = observed ?? (standing.standing === "estimate" ? standing.priceGbp : null);
-  const label = observed === null ? priceStandingFigure(standing) : undefined;
+  const pint = venue ? venueRowPint(venue, zoneIndex) : null;
   const href = vibesListingHref({ listingId: row.id, startsAt: row.startsAt, startsDate: row.startsDate }) ?? `/pubs/${encodeURIComponent(row.venueId ?? "")}` as Route;
   return <li className="vibesPickRow" data-testid="tonight-row">
     <Link<string> className="vibesPickLink" href={href} prefetch={false}>
@@ -37,7 +30,7 @@ export function VibesListingRow({ row, zoneIndex, distance, day }: { row: WhatsO
       <div className="vibesRowBody">
         <h4 className="vibesRowTitle">{row.title}</h4>
         <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><span>{day ? `${day}, ` : ""}{row.startsAt ? vibesTime(row.startsAt) : row.timeEvidence ?? "Time to be confirmed"}</span></p>
-        <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{amount !== null ? <PintPriceBadge priceGbp={amount} label={label ?? undefined} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
+        <div className="vibesMeta vibesMeta--priced"><MapPin size={14} aria-hidden="true" /><span>{row.placeName}</span>{pint ? <PintPriceBadge priceGbp={pint.priceGbp} label={pint.label} venueId={row.venueId} size="compact" /> : null}</div>{distance ? <p className="vibesMeta">{distance}</p> : null}
       </div>
     </Link>
     <div className="vibesCredits"><SourceCredit source={row.source} /><FootballDataCredit rowId={row.id} /></div>

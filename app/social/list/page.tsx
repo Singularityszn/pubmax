@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { gatedSocialPage } from "@/components/social/gatedSocialPage";
-
-import { isMyListTab, myListPath, type MyListTab } from "@/lib/myListTabs";
+import { isMyListTab, myListPath, RANK_TWO_PATH, type MyListTab } from "@/lib/myListTabs";
+import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 import MyListClient from "./MyListClient";
 
@@ -14,10 +14,12 @@ export const metadata: Metadata = {
 };
 
 export default async function MyListPage({ searchParams }: PageProps<"/social/list">) {
-  const { tab } = await searchParams;
-  const active: MyListTab = isMyListTab(tab) ? tab : "been";
+  const { tab, rank } = await searchParams;
+  const ranking = rank === "1";
+  const active: MyListTab = !ranking && isMyListTab(tab) ? tab : "been";
+  const zoneIndex = await loadZonePintIndex().catch(() => null);
   return gatedSocialPage(
-    myListPath(active),
-    <MyListClient key={active} tab={active} />,
+    ranking ? RANK_TWO_PATH : myListPath(active),
+    <MyListClient tab={active} ranking={ranking} zoneIndex={zoneIndex} />,
   );
 }
