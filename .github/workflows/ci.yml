@@ -371,13 +371,13 @@ jobs:
 
   # The unit shards start at once, beside lint and the production build: they
   # build their own slim data and read nothing those jobs make. Each of the
-  # three shards (captain, 2 Nov 2026) collects coverage for its third of the
+  # five shards (three until 24 Dec 2026) collects coverage for its share of the
   # suite into a blob report, and the Coverage job merges the blobs and
-  # enforces the thresholds in vitest.config.mts. A shard's own third cannot
+  # enforces the thresholds in vitest.config.mts. A shard's own share cannot
   # meet them, so the shards turn thresholds off and the merge holds the
   # whole-suite gate.
   unit-tests:
-    name: Unit tests (${{ matrix.shard }}/3)
+    name: Unit tests (${{ matrix.shard }}/5)
     needs: [queue-proof]
     if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true' && github.event_name != 'schedule' }}
     runs-on: >-
@@ -387,7 +387,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -457,7 +457,7 @@ jobs:
         run: >-
           npm run coverage --
           --without-postgres
-          --shard=${{ matrix.shard }}/3
+          --shard=${{ matrix.shard }}/5
           --coverage.thresholds.statements=0
           --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0
@@ -1262,7 +1262,7 @@ jobs:
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
 
-  # COVERAGE. Each unit shard collects coverage for its third of the suite into
+  # COVERAGE. Each unit shard collects coverage for its share of the suite into
   # a blob report. This job merges the blobs and enforces the thresholds in
   # vitest.config.mts. The browser jobs are still running when the shards pass,
   # so CI check does not wait for an install and a merge after the last job.
