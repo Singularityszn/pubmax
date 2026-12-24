@@ -65,6 +65,21 @@ export function registerPlanComposerMapArrivalTests(input: {
       expect(JSON.parse(String(generation?.[1]?.body)).context).toMatchObject(expected);
     });
 
+    it("keeps a replacement order in the draft when finding pubs fails", async () => {
+      await mapArrival("pub-a", "coffee");
+      const field = Array.from(document.querySelectorAll("label"))
+        .find((label) => label.textContent === "Describe your night")!.querySelector("input")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "We want wine");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Could not build a route" }, { status: 503 }));
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Find pubs");
+      await act(async () => find!.click());
+      expect(document.body.textContent).toContain("Could not build a route");
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBe("wine");
+    });
+
     it("saves the drink when the host picks the pubs without choosing an area", async () => {
       await mapArrival("pub-a", "coffee");
       const pick = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Pick your own pubs");

@@ -2369,8 +2369,7 @@ function PlanComposerForm({
   const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: manualArrival.notice ? null : destinationCity, manual: manualArrival.cityId, handoff: manualArrival.notice ? null : hydratedHandoff?.acceptedAnchor?.cityId, draft: planDraftCityId(recoveredDraft) });
   const builderArea = matchingPlanArea(destinationArea, acceptedCityId);
   const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : undefined;
-  const { drinkCategory, drinkServing, zeroProof } = explicitNightContext ?? {};
-  const hasDrink = Boolean(drinkCategory || zeroProof);
+  const hasDrink = Boolean(explicitNightContext?.drinkCategory || explicitNightContext?.zeroProof);
   const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
   const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
   const planContext = nightContext ?? (ownCrawl && hasDrink ? newOrder ?? editableContext : null);
@@ -4009,9 +4008,10 @@ function PlanComposerForm({
       return;
     }
     const query = night.description.trim();
+    const { drinkCategory, drinkServing, zeroProof } = newOrder ?? explicitNightContext ?? {};
     submitFromEntry(query, undefined, planNightIntake(night), {
       nightArea,
-      ...(hasDrink && !newOrder ? { drinkCategory, drinkServing, zeroProof } : {}),
+      ...(hasDrink ? { drinkCategory, drinkServing, zeroProof } : {}),
     });
   }
 
