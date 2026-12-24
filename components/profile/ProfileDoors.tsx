@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { CalendarHeart, ChevronRight, Images, ListOrdered, Map as MapIcon, MessageCircleHeart, Stamp, Trophy, UserPlus, type LucideIcon } from "lucide-react";
 
 import MapDoorLink from "@/components/nav/MapDoorLink";
+import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { profilePath } from "@/lib/appLink";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -49,7 +50,11 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
           />
         ))}
       </RowList>
-      <MapDoorLink className="profileDoorsMap"><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Explore the map</MapDoorLink>
+      <div className="profileDoorsMap">
+        <Button asChild variant="secondary">
+          <MapDoorLink><MapIcon size={ICON_SIZE.inline} aria-hidden="true" />Explore the map</MapDoorLink>
+        </Button>
+      </div>
     </nav>
   );
 }

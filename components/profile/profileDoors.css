@@ -14,24 +14,8 @@
 }
 
 .profileDoorsMap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-height);
+  display: grid;
   margin-top: var(--space-3);
-  border: 1px solid var(--control-secondary-border);
-  border-radius: var(--control-radius);
-  background: var(--control-secondary-surface);
-  color: var(--color-text);
-  font-size: var(--control-font-size);
-  font-weight: var(--control-font-weight);
-  text-decoration: none;
-}
-
-.profileDoorsMap:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
 }
 
 @media (min-width: 768px) {
@@ -46,7 +30,6 @@
   }
 
   .profileDoorsMap {
-    width: fit-content;
-    padding-inline: var(--control-pad-x);
+    justify-items: start;
   }
 }

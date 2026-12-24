@@ -293,16 +293,3 @@
 .myListEmptyAction {
   margin-top: var(--space-2);
 }
-
-.myListEmptyAction a:not(.uiButton) {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-height);
-  padding-inline: var(--control-pad-x);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font-weight: 600;
-  text-decoration: none;
-}

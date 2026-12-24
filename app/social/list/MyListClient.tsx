@@ -176,7 +176,7 @@ function WantToTry({ items, handle, zoneIndex }: { items: SavedPubDTO[]; handle:
       <RobinEmpty
         title="Nothing to try yet"
         line="Save a pub to Want to Visit and it lands here."
-        action={<MapDoorLink>Find a pub on the map</MapDoorLink>}
+        action={<Button asChild variant="secondary"><MapDoorLink>Find a pub on the map</MapDoorLink></Button>}
       />
     );
   }
@@ -202,7 +202,7 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
       <RobinEmpty
         title="No crawls yet"
         line="Plan a night with your mates and it lands here."
-        action={<Link prefetch={false} href="/plan">Plan a night</Link>}
+        action={<Button asChild variant="secondary"><Link prefetch={false} href="/plan">Plan a night</Link></Button>}
       />
     );
   }
