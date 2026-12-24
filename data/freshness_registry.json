@@ -30,7 +30,7 @@
       },
       "cadence": "none: a closed lane. No producer exists in this tree and none may be built against today's allowlist.",
       "stalenessBudgetHours": null,
-      "refreshWorkflow": "None. The hand-run publish (scripts/refresh_prices.mjs) and the parser module behind it (scripts/price_source_fetchers.mjs, whose fetchFromSource returned [] by construction) are DELETED rather than switched off, the refresh:prices package script is gone with them, and the nightly local-refresh scheduler no longer spends a slot on a command that could only ever write nothing. The registry used to name that command as this lane's refresh workflow, which read as progress somebody owed: it was not. The committed envelope stays EMPTY and its generatedAt dates NO observation: it is the day the empty envelope was aligned to the bundled pint dataset's own collection day, and it moves only when that day moves. Read it as an envelope date, never as a price date. This prose names no day of its own: the day the envelope is aligned to is whatever pint_prices reports, and a date typed here would rot the moment that one moved. Nothing restamps a row, because there are no rows.",
+      "refreshWorkflow": "None. The hand-run publish (scripts/refresh_prices.mjs) and the parser module behind it (scripts/price_source_fetchers.mjs, whose fetchFromSource returned [] by construction) are DELETED rather than switched off and the refresh:prices package script is gone with them. The registry used to name that command as this lane's refresh workflow, which read as progress somebody owed: it was not. The committed envelope stays EMPTY and its generatedAt dates NO observation: it is the day the empty envelope was aligned to the bundled pint dataset's own collection day, and it moves only when that day moves. Read it as an envelope date, never as a price date. This prose names no day of its own: the day the envelope is aligned to is whatever pint_prices reports, and a date typed here would rot the moment that one moved. Nothing restamps a row, because there are no rows.",
       "gate": "SUPPLY, not permission, and it is measured rather than assumed: on the 2026-09-03 re-read Greene King and Wetherspoon both PERMIT automated reading and publish no web pint price at all, while the one chain that does publish one (Nicholson's, Mitchells & Butlers) answers robots.txt with a Cloudflare 403 and is refused on permission. A first-party parser therefore has nothing permissible to parse, so data/price_sources.json `sources` now holds no source rather than two example-* placeholders. Reviving the lane is a captain SOURCE decision followed by a parser and a producer, never a budget or a cadence change. See lib/harvest/sourcePolicy.ts and docs/plans/CHAIN_PRICE_HARVEST.md."
     },
     {
@@ -44,8 +44,8 @@
       },
       "cadence": "static snapshot: each row retains its collection date. Bounded reviewed imports add observations without establishing an automatic refresh cadence.",
       "stalenessBudgetHours": null,
-      "refreshWorkflow": "None for automatic publication. The automatic Drink price refresh workflow is retrieval-only and Wetherspoons publishes no per-drink web prices. Bounded reviewed first-party imports use scripts/refresh_drink_prices.mjs --reviewed-input under the existing allowlist and sourcePolicy fences. They preserve earlier rows and observation dates and do not establish a refresh cadence. Adding a source remains a separate captain decision, not a budget change.",
-      "gate": "Automatic Wetherspoons retrieval has no per-drink web prices. Reviewed imports require exact curated venue and publisher matches, a reviewed input checksum, the captured source PDF, live robots permission, unique serving identities and preserved earlier observations. Never restamp old rows after a zero-row retrieval."
+      "refreshWorkflow": "None for automatic publication. Wetherspoons publishes no per-drink web prices. Bounded reviewed first-party imports use scripts/refresh_drink_prices.mjs --reviewed-input under the existing allowlist and sourcePolicy fences. They preserve earlier rows and observation dates and do not establish a refresh cadence. Adding a source remains a separate captain decision, not a budget change.",
+      "gate": "Reviewed imports require exact curated venue and publisher matches, a reviewed input checksum, the captured source PDF, live robots permission, unique serving identities and preserved earlier observations. Never restamp old rows."
     },
     {
       "id": "food_price_updates",
@@ -102,7 +102,7 @@
       },
       "cadence": "twice-daily full What's-On refresh via Vercel cron (30 5 * * * and 0 15 * * * UTC); durable rows are preferred and bundled files remain the fallback",
       "stalenessBudgetHours": 48,
-      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on refreshes Ticketmaster events plus bounded quiz, deal, music, and sport lanes into the durable whats_on_listings store (read store-first via lib/whatsOnListings.server; bundled public/data/whats_on files are the fallback). GitHub workflows remain as a secondary recovery path when Actions billing returns.",
+      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on refreshes Ticketmaster events plus bounded quiz, deal, music, and sport lanes into the durable whats_on_listings store (read store-first via lib/whatsOnListings.server; bundled public/data/whats_on files are the fallback).",
       "gate": "TICKETMASTER_API_KEY for official event rows. The quiz lane is bounded to Question One pages; deal and music lanes use their existing first-party definitions and bundled venue inputs; the sport lane reads live fixtures (gate owned by whats_on_sport_fixtures). A failed lane leaves its prior durable rows unchanged. Live layer also blends CityMCP at request time."
     },
     {
@@ -116,7 +116,7 @@
       },
       "cadence": "twice daily via Vercel cron (05:30 and 15:00 UTC); bundled fixtures remain the offline fallback",
       "stalenessBudgetHours": null,
-      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on fetches live fixtures (football-data.org football, TheSportsDB rugby) and re-derives sport rows into durable whats_on_listings; scripts/whatson/sportFixtures.mjs remains the local recovery path for the bundled fallback artifact",
+      "refreshWorkflow": "Vercel cron GET /api/cron/refresh-whats-on fetches live fixtures (football-data.org football, TheSportsDB rugby) and re-derives sport rows into durable whats_on_listings. The bundled artifact is a fallback with no writer",
       "gate": "FOOTBALL_DATA_API_KEY optional (the only football source; without it no football is listed and rugby still comes from TheSportsDB). THESPORTSDB_API_KEY required for rugby (paid key only; public test key 3 is never used). Past-dated rows are never served: lib/whatsOn.ts filterNotPast guards the serving seam."
     },
     {

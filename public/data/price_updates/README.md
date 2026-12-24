@@ -9,8 +9,7 @@ What was deleted, rather than switched off:
 - `scripts/refresh_prices.mjs`, the hand-run publish;
 - `scripts/price_source_fetchers.mjs`, whose `fetchFromSource()` returned `[]`
   by construction, so every run of that publish wrote nothing;
-- the `refresh:prices` package script, and the slot the nightly local-refresh
-  scheduler spent on it;
+- the `refresh:prices` package script;
 - the two `example-*` placeholder rows in `data/price_sources.json` `sources`,
   which are not sources.
 

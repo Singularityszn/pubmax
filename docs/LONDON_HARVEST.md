@@ -44,27 +44,22 @@ results without writing files. The durable pass produces files for review.
 | The shape of a run report | `lib/harvest/runReport.ts` |
 | The bounded batch the cron runs | `lib/harvestRefresh.server.ts` |
 | The durable pass | `scripts/harvest/run.mjs` |
-| Context.dev web reads (events lane) | `lib/contextDev.ts` |
-| Context.dev registered events harvest | `lib/events/contextDevProvider.ts` |
+| Context.dev web reads | `lib/contextDev.ts` |
 
-## Context.dev (events lane)
+## Context.dev
 
-The What's-On events refresh (`scripts/whatson/eventsRefresh.mjs`) may read
-**registered venue-events pages** selected by `contextDevEventSources()` through
-Context.dev when `CONTEXT_DEV_API_KEY` is set server-side. The wrapper is `lib/contextDev.ts` (`scrapeMarkdown`, `extract`); the lane is
-`lib/events/contextDevProvider.ts`.
+The own-site harvest (`scripts/whatson/contextDevHarvest.mjs`) reads pub pages
+through Context.dev when `CONTEXT_DEV_API_KEY` is set server-side. The wrapper
+is `lib/contextDev.ts` (`scrapeMarkdown`).
 
-The lane is imported by a plain-`node` CLI, so `lib/contextDev.ts` carries the
-implementation and NO `server-only` marker, for the reason
-`lib/harvest/firecrawl.ts` carries none: the marker package throws on import
-outside a React Server Component. There is no app door. Every specifier inside
-the lane is relative and carries its extension, because Node strips TypeScript
-types but resolves no tsconfig `@/*` alias. A dynamic import of the lane hid both
-faults inside its own catch and reported an upstream failure every run.
+A plain-`node` CLI imports the wrapper, so it carries NO `server-only` marker,
+for the reason `lib/harvest/firecrawl.ts` carries none: the marker package throws
+on import outside a React Server Component. There is no app door. Every specifier
+inside it is relative and carries its extension, because Node strips TypeScript
+types but resolves no tsconfig `@/*` alias.
 
 The [Context.dev wrapper contract](rules/lib-shared-seams-stores-http-freshness-brand.md#context-dev-is-a-fetch-layer-never-a-permission-and-one-wrapper-owns-every-call)
-owns SDK credit costs, extraction freshness, event grounding, and held-row
-preservation. Endpoint paths and response formats come from the pinned SDK.
+owns the gate, the retry policy and the request budget. Endpoint paths and response formats come from the pinned SDK.
 
 Base URL: `https://api.context.dev/v1`. Auth: `Authorization: Bearer
 $CONTEXT_DEV_API_KEY` (never in a client bundle). On 429 honour `Retry-After`,
@@ -75,10 +70,8 @@ Past that ceiling the call stops and its message says so. Retry 408/5xx with
 bounded backoff; never retry validation errors. Without a key every call answers
 `not-configured` and sends nothing.
 
-The lane spends ONE `createContextDevBudget()` for the whole run, shared by
-every source and counting retries, so a retry storm spends the run rather than
-the account. `CONTEXT_DEV_RUN_REQUEST_BUDGET` in
-[`lib/contextDev.ts`](../lib/contextDev.ts) owns the default request limit.
+The caller sets the request limit through `createContextDevBudget(limit)`. It
+counts retries, so a retry storm spends the budget rather than the account.
 A request reserved past the cap sends nothing, and
 it answers one of TWO ways. A ceiling reached before this call sent anything is
 the whole finding, so it answers `BUDGET_EXHAUSTED`. A ceiling reached between
@@ -86,12 +79,6 @@ retries is not: the upstream failure that caused the retry is the actionable
 one, so the answer keeps that failure's own code and status (a 503 stays
 `PROVIDER_UNAVAILABLE`) and the spent budget rides in the message as the reason
 no further attempt was made.
-
-Which sources the lane may read is `contextDevEventSources()`, and the bar is
-FIRST PARTY: an extract call hands a whole page to a model, so it cannot honour
-the narrow `nonFirstPartyException` an allowed listings source carries.
-The [source permission rule](rules/scripts-harvest-and-source-permission.md)
-also applies to these reads.
 
 ## The budget
 
@@ -144,8 +131,8 @@ crawlers and still refuse it.
 ## Pins
 
 `__tests__/harvestFirecrawlClient.test.ts` (fail closed, budget, retries),
-`__tests__/contextDev.server.test.ts` and `__tests__/contextDevProvider.test.ts`
-(Context.dev wrapper and events lane),
+`__tests__/contextDev.server.test.ts` and `__tests__/contextDevGate.test.ts`
+(Context.dev wrapper),
 `__tests__/harvestRows.test.ts` (what earns a row, provenance),
 `__tests__/harvestSourcePolicy.test.ts` (the source table and the report),
 `__tests__/cronHarvestRefreshRoute.test.ts` (auth, keyless run, budget ceiling).

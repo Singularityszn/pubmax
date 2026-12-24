@@ -44,9 +44,8 @@ A bare top-level array (`[ {…update…}, … ]`) is also accepted by the loade
 
 ## Reviewed one-off imports
 
-The automatic workflow retrieves Wetherspoons pages. It does not promise a
-snapshot refresh. A bounded reviewed import can publish facts from an already
-permitted Young's microsite through the same writer:
+Nothing refreshes this file on a schedule. A bounded reviewed import publishes
+facts from an already permitted Young's microsite:
 
 ```sh
 node scripts/refresh_drink_prices.mjs \
@@ -94,12 +93,9 @@ wine figures and drink calorie observations remain outside this price import.
 
 ## Why this file contains demo rows
 
-The flagship permissible source named in the PRD — Wetherspoons' own site — is
-currently a **documented stub** in `scripts/refresh_drink_prices.mjs`
-(`fetchFromDrinkSource`): no live network fetch/parse has shipped because doing
-so responsibly requires first confirming robots.txt/ToS allow it and pinning a
-stable per-pub parse target (see the `notes` field on the `wetherspoons-official`
-entry in `data/price_sources.json`).
+The flagship permissible source named in the PRD — Wetherspoons' own site —
+publishes no per-drink web prices (see the `notes` field on the
+`wetherspoons-official` entry in `data/price_sources.json`).
 
 `latest.json` may also contain dated first-party menu observations from other
 reviewed lanes. Demo fixtures are labelled as demo in the app and must not be

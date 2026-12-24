@@ -6,10 +6,7 @@
 // attribute rows (sport_attributes.json) to derive likely screening rows —
 // kind:"sport", confidence:"derived" (lib/whatsOn.ts). No fetching here: every
 // function is a plain transform so the whole module unit-tests offline.
-// Orchestration (read attrs, write output) lives in main() below, invoked
-// directly (mirrors quizRefresh.mjs / scrape_greene_king_sport.mjs, minus a
-// live-fetch step — the fixture calendar is a static seed, not scraped).
-// The server cron supplies live fixtures to the same transform. Its source
+// The server cron supplies live fixtures to this transform. Its source
 // and refresh contracts live in docs/CRON_PLANE_RUNBOOK.md.
 //
 // GOVERNANCE — why a static seed instead of scraping a fixture provider:
@@ -60,16 +57,7 @@
 // Greene King page (matches the sport_attributes.json convention); the
 // fixture's own source label + URL are cited in prose inside `detail`.
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { resolveVenueId } from "./resolveVenueId.mjs";
-import { loadCanonicalVenueIndex } from "./loadCanonicalVenueIndex.mjs";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ATTRS_PATH = join(ROOT, "public", "data", "whats_on", "sport_attributes.json");
-const OUT_PATH = join(ROOT, "public", "data", "whats_on", "sport_fixtures.json");
 
 // Schedule-index source, used both for the payload-level `sources` list
 // (overall provenance context) AND as each individual fixture's own
@@ -385,110 +373,4 @@ export function buildSportFixtureRowsWithDiagnostics({ attributeRows, fixtures, 
 // and by anything that doesn't need the fail-closed accounting main() does.
 export function buildSportFixtureRows(args) {
   return buildSportFixtureRowsWithDiagnostics(args).rows;
-}
-
-// ---------------------------------------------------------------------------
-// main: read sport_attributes.json, write public/data/whats_on/sport_fixtures.json
-// ---------------------------------------------------------------------------
-
-function main() {
-  const observedAt = new Date().toISOString();
-
-  let attrs;
-  try {
-    attrs = JSON.parse(readFileSync(ATTRS_PATH, "utf8"));
-  } catch (err) {
-    console.error(`sportFixtures: aborting — could not read/parse ${ATTRS_PATH}: ${err.message}`);
-    process.exitCode = 1;
-    return;
-  }
-  const attributeRows = Array.isArray(attrs?.rows) ? attrs.rows : [];
-  const sportAttributeRows = attributeRows.filter((r) => r?.kind === "sport");
-
-  if (sportAttributeRows.length === 0) {
-    console.error(
-      `sportFixtures: aborting — ${ATTRS_PATH} yielded zero kind:"sport" attribute rows ` +
-        `(read ${attributeRows.length} total row(s)). Refusing to overwrite ${OUT_PATH} with an empty result.`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  const venueIndex = loadCanonicalVenueIndex(ROOT);
-  const { rows, diagnostics } = buildSportFixtureRowsWithDiagnostics({
-    attributeRows,
-    fixtures: SPORT_FIXTURES,
-    observedAt,
-    venueIndex,
-  });
-
-  if (diagnostics.droppedFixtures.length > 0) {
-    for (const d of diagnostics.droppedFixtures) {
-      console.warn(`sportFixtures: dropped fixture "${d.id}" — ${d.reason}`);
-    }
-  }
-  if (diagnostics.droppedAttributeRows.length > 0) {
-    console.warn(
-      `sportFixtures: skipped ${diagnostics.droppedAttributeRows.length} (fixture, pub) pair(s) ` +
-        `with missing/invalid placeName or source.url`,
-    );
-  }
-
-  // Fail closed: never let a silent input regression (malformed kickoff
-  // times, missing venue attributes, renamed input fields, etc.) collapse the
-  // baseline down to zero or a sliver while main() still reports success.
-  // Threshold is 50% of the naive fixtures x sport-pubs cross-product —
-  // generous enough to tolerate a genuinely smaller fixture list or
-  // attribute refresh, but not a systemic drop.
-  const expected = SPORT_FIXTURES.length * sportAttributeRows.length;
-  if (expected > 0 && rows.length < expected * 0.5) {
-    console.error(
-      `sportFixtures: aborting — generated ${rows.length} row(s), expected ~${expected} ` +
-        `(${SPORT_FIXTURES.length} fixture(s) x ${sportAttributeRows.length} sport pub(s)). ` +
-        `Refusing to overwrite ${OUT_PATH} with a suspiciously small result. ` +
-        `${diagnostics.droppedFixtures.length} fixture(s) and ${diagnostics.droppedAttributeRows.length} ` +
-        `attribute-row pair(s) were dropped — see warnings above.`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  const payload = {
-    generatedAt: observedAt,
-    kind: "sport",
-    sources: [
-      FIFA_SOURCE,
-      PL_SOURCE,
-      {
-        label: "Greene King",
-        url: "https://www.greeneking.co.uk/pubs/",
-        firstParty: true,
-        notes:
-          "Screening-pub list is sport_attributes.json (pubs flagged " +
-          '"sports":true). Rows here CROSS-REFERENCE that list against the ' +
-          'fixture calendar above; confidence is "derived" because no pub ' +
-          "confirms it will show any one specific match.",
-      },
-    ],
-    fixtures: SPORT_FIXTURES,
-    rows,
-  };
-
-  // Meta pretty-printed, rows one-per-line: reviewable diffs (mirrors
-  // quizRefresh.mjs / scrape_greene_king_sport.mjs).
-  const meta = JSON.stringify({ ...payload, rows: undefined }, null, 2)
-    .replace(/\n\}$/, "")
-    .replace(/\s*"rows": undefined,?/, "");
-  const rowLines = rows.map((r) => `    ${JSON.stringify(r)}`).join(",\n");
-  const body = rows.length
-    ? `${meta},\n  "rows": [\n${rowLines}\n  ]\n}\n`
-    : `${meta},\n  "rows": []\n}\n`;
-
-  mkdirSync(dirname(OUT_PATH), { recursive: true });
-  writeFileSync(OUT_PATH, body);
-  console.log(`wrote ${rows.length} derived sport-fixture rows -> ${OUT_PATH}`);
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
 }

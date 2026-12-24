@@ -31,7 +31,7 @@ export function lintWorkflows(workflows, actions = []) {
       findings.push(`${where}: ${policy}: ${error.message}`);
     }
   };
-  for (const file of ["events-refresh.yml", "uptime.yml", "tavily-london-nightly.yml"]) {
+  for (const file of ["uptime.yml", "tavily-london-nightly.yml"]) {
     check(file, "policy workflow exists", () => assert(workflows.some((workflow) => workflow.file === file)));
   }
   const browserJobs = [];
@@ -78,19 +78,6 @@ export function lintWorkflows(workflows, actions = []) {
         browserJobs.push(where);
         check(where, "browser jobs do not share a concurrency group", () => assert.equal(job.concurrency, undefined));
       }
-    }
-    if (file === "events-refresh.yml") {
-      check(file, "build venue details before refreshing events", () => {
-        const runs = Object.values(parsed.jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => (step.run ?? "").split("\n")));
-        const build = runs.findIndex((run) => run.trim() === "npm run build:slim");
-        const refresh = runs.findIndex((run) => run.includes("npm run refresh:events -- --with-common --open-pr"));
-        assert(build >= 0);
-        assert(refresh > build);
-      });
-      check(file, "serialize writes to the stable review branch", () => {
-        assert.equal(parsed.concurrency?.group, "whats-on-events-london");
-        assert.equal(parsed.concurrency?.["cancel-in-progress"], false);
-      });
     }
     if (file === "e2e.yml") {
       check(file, "Browser tests starts on pull requests, its nightly schedule and dispatches only", () => assert.deepEqual(Object.keys(parsed.on).sort(), ["pull_request", "schedule", "workflow_dispatch"]));

@@ -205,7 +205,7 @@ async function main() {
 }
 
 // Meta pretty-printed, rows one-per-line: reviewable diffs without an
-// indentation tax on the row list (mirrors quizRefresh.mjs).
+// indentation tax on the row list.
 function writeSportPayload(path, payload) {
   const meta = JSON.stringify({ ...payload, rows: undefined }, null, 2)
     .replace(/\n\}$/, "")

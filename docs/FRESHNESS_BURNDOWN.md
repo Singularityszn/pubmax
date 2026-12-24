@@ -49,11 +49,8 @@ see `docs/CRON_PLANE_RUNBOOK.md`).
 
 The inventory step ran `node scripts/check_freshness.mjs` against
 `data/freshness_registry.json` and read `lib/freshness.ts` for the exact
-verdict rules. It also read `docs/CRON_PLANE_RUNBOOK.md` and
-`docs/LOCAL_REFRESH_SCHEDULER.md` for the refresh mechanism behind each
-stale or untracked feed, and ran one read-only check,
-`node scripts/local-refresh/scheduler.mjs status`, to confirm whether the
-local price and event jobs are installed. No file was changed.
+verdict rules. It also read `docs/CRON_PLANE_RUNBOOK.md` for the refresh
+mechanism behind each stale or untracked feed. No file was changed.
 
 ## Headline counts
 
@@ -117,23 +114,6 @@ below.
 
 ### Class (a): operational
 
-**price_updates.** Two separate acquisition paths feed this dataset, and
-they must not be confused.
-
-A real acquisition path exists: `scripts/local-refresh/scheduler.mjs`, run by a
-Mac launchd job, scrapes London pub prices through Exa, Browserbase, and
-Tavily on a Monday schedule, then opens a review pull request. This is a
-working parser, not a stub. The status check run for this report confirms
-both launchd jobs are installed and their last run exited clean. But no
-`automation/local-refresh-*` pull request has ever been opened. The gap is
-operational: confirm the required keys (`EXA_API_KEY`,
-`BROWSERBASE_API_KEY`, `TAVILY_API_KEY`) are present, run
-`node scripts/local-refresh/scheduler.mjs run prices --dry-run` to see if it
-finds a real diff, and check `~/karan-agent-workspace/data/refresh-logs/` for
-the last run's outcome. Once a pull request lands, a human still must
-publish it through `scripts/refresh_prices.mjs` before the served file
-advances; the loop never auto-publishes by design.
-
 **weather.** The Vercel cron is keyless and runs every 6 hours. Its writes
 land in the durable `weather_snapshots` store only once migration `0047`
 (`supabase/migrations/20260721130000_0047_cron_freshness_plane.sql`) is
@@ -148,12 +128,7 @@ here too. But this feed carries a second, larger gap the operator action
 cannot close: full content ingest (the baseline verticals and the events
 vertical) cannot run inside a serverless function at all, because a
 function cannot write a committed file and there is no scraper agent inside
-it. `docs/CRON_PLANE_RUNBOOK.md` names three real alternatives: local
-launchd acquisition (the same mechanism `LOCAL_REFRESH_SCHEDULER.md`
-already runs for prices and events), a separate worker writing to a durable
-table, or a Ticketmaster-only in-function ingest once
-`TICKETMASTER_API_KEY` is set. This is an architecture decision, not a
-one-line fix, and belongs in its own follow-up task.
+it. Vercel Cron now writes bounded lanes to a durable table instead.
 
 **whats_on_sport_fixtures.** The registry marks this feed's cron dead and
 names the tracking issue, `#408`. Its budget is correctly null, since a
@@ -229,8 +204,7 @@ correct as shipped. No fix class applies.
 ## What this pass did not do
 
 This pass changed no code and no registry entry. It read the current
-freshness spine, the cron runbook, the local refresh scheduler docs, and
-the prior burndown report, then ran one read-only status check. A follow-up
+freshness spine, the cron runbook and the prior burndown report. A follow-up
 task should pick one fix class at a time: start with the class (a)
 operational checks, since they are the lowest effort and the highest
 confidence, then the class (b) registry-model change, then the class (c)

@@ -164,8 +164,7 @@ const config: KnipConfig = {
     // Run with execFileSync by scripts/perf-ab.mjs.
     "scripts/print-e2e-server-env.ts",
 
-    // Run through command() strings by scripts/local-refresh/scheduler.mjs,
-    // which knip cannot follow across the process boundary.
+    // Run by hand to refresh the chain price and gazetteer inputs.
     "scripts/firecrawl_greene_king_prices.mjs",
     "scripts/firecrawl_mbplc_prices.mjs",
     // Read only by those two harvesters, so it leaves the graph with them.

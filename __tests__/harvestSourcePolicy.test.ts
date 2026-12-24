@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   allowedHarvestSources,
-  contextDevEventSources,
   HARVEST_SKIP_REASONS,
   HARVEST_SOURCES,
   harvestSource,
@@ -226,13 +225,6 @@ describe("every source is a decision with evidence", () => {
       expect(hasRecordedHarvestPermission(new URL(path, page).href), path).toBe(false);
       expect(isHarvestableOperatorUrl(new URL(path, page).href), path).toBe(false);
     }
-  });
-
-  it("keeps Context.dev on FIRST-PARTY venue-events pages only", () => {
-    const pages = contextDevEventSources();
-    expect(pages.every((source) => source.firstParty)).toBe(true);
-    expect(allowedHarvestSources("venue-events").some((source) => source.id === "common-social-posts")).toBe(true);
-    expect(pages.some((source) => source.id === "common-social-posts")).toBe(false);
   });
 });
 
