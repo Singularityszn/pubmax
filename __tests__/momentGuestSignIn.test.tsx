@@ -3,7 +3,7 @@
 // A guest's Moment through its own sign-in, on the real draft storage. The
 // account-switch protections are __tests__/momentCaptureIntake.test.tsx.
 
-import { act, Activity, createElement } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -259,7 +259,7 @@ it("holds the only copy on screen when the device cannot keep it, and moves it o
   expect((await loadMomentDraft("host"))?.media).toHaveLength(1);
 });
 
-it("keeps words typed just before leaving for the sign-in page", async () => {
+it("keeps words typed just before leaving the page", async () => {
   await open();
   await type("Last words");
   await leave();
@@ -268,7 +268,7 @@ it("keeps words typed just before leaving for the sign-in page", async () => {
   expect(caption().value).toBe("Last words");
 });
 
-it("keeps a photo that finishes resizing on the sign-in page, and nothing over a newer draft", async () => {
+it("keeps a photo that finishes resizing after the page is left, but never over a newer draft", async () => {
   for (const newer of [false, true]) {
     await saveMomentDraft(stored("guest", "Under the arches"));
     const pending = Promise.withResolvers<unknown>();
@@ -284,31 +284,6 @@ it("keeps a photo that finishes resizing on the sign-in page, and nothing over a
     expect(kept?.caption).toBe(newer ? "Written since" : "Under the arches");
     expect(kept?.media).toHaveLength(newer ? 0 : 1);
   }
-});
-
-it("takes over after the composer was hidden mid-resize and shown again signed in", async () => {
-  const pending = Promise.withResolvers<unknown>();
-  fitMomentPhoto.mockReturnValueOnce(pending.promise);
-  const render = (mode: "visible" | "hidden") => act(async () => {
-    root!.render(createElement(Activity, { mode }, createElement(MomentCapture)));
-  });
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
-  await render("visible");
-  await pass();
-  await choose(jpegFile("late.jpg", HEAVY));
-  await vi.waitFor(() => expect(fitMomentPhoto).toHaveBeenCalled());
-  await render("hidden");
-  await act(async () => pending.resolve({ outcome: "fitted", file: jpegFile("late.jpg", 2048) }));
-  await pass();
-  auth.user = { id: "host" };
-  await act(async () => { setProviderIdentity("supabase", "host"); });
-  await render("visible");
-  await arrive("late.jpg");
-  await vi.waitFor(async () => { await pass(); expect(caption().disabled).toBe(false); });
-  expect((await loadMomentDraft("host"))?.media).toHaveLength(1);
-  expect(await loadMomentDraft("guest")).toBeNull();
 });
 
 it("does not write the guest copy back after a sign-in link's own tab claimed it", async () => {

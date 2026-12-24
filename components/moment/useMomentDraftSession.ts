@@ -216,8 +216,8 @@ export function useMomentDraftSession({
     return () => window.clearTimeout(timer);
   }, [draft, latestDraft, locked, sessionCurrent, signedIn]);
 
-  // On a phone Sign in is a page of its own, so leaving must not wait for the
-  // autosave. A changed account saves nothing here.
+  // Leaving the page must not wait for the autosave. A changed account saves
+  // nothing here.
   useEffect(() => () => {
     const work = unsaved.current;
     unsaved.current = null;
