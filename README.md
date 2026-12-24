@@ -708,8 +708,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If another tab updates your identity for the same account, the composer stays open while Social checks access again. A failed check or a changed access result can still close it.
 
-  At `/we-are-out`, a failed account check says **We couldn't check your account.** Choose **Try again** to repeat the check.
-
   **A pub worth sharing** and **Who's about?** add text to an empty new draft without publishing it. Failed comment and reaction reads have separate retry controls. **Find your lot** can retry a failed handle search without a new query. Crew phase filters and counts appear only when the complete list contains more than one crew.
 
 - **Summon mates** - open **Summon mates** from the [venue sheet actions](#venue-sheet-actions). Pick a London time, select mates, and choose **Send**. Each recipient gets a direct message with the pub attached. The receipt names successful recipients and shows any delivery failures.

@@ -8,10 +8,7 @@ import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVen
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
 import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
-import {
-  freshnessArtifactIncludeById,
-  freshnessArtifactIncludes,
-} from "./lib/freshnessTracing.mjs";
+import { freshnessArtifactIncludes } from "./lib/freshnessTracing.mjs";
 import { PAL_MASCOT_SIZES, PAL_MASCOT_SLUGS, PAL_MASCOT_TALK } from "./lib/palMascotAssets.mjs";
 import { cdnEdgeHeaderRules, ISR_EXPIRE_SECONDS } from "./lib/cdnDocumentEdge.mjs";
 import { cdnDocumentContentSecurityPolicy } from "./lib/contentSecurityPolicy.mjs";
@@ -120,14 +117,6 @@ function buildTracingIncludes() {
     return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
   }
 
-  // /feed also opens the sourced-price overlay at request time. That file is a
-  // separate dynamic path derived from the freshness registry; merge it with the
-  // packs discovered above. __tests__/feedTracing.test.ts pins both.
-  const feedDataFiles = withRuntimeDataPacks(
-    "/feed",
-    freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
-  );
-
   return {
     ...runtimeDataPackIncludes,
     "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json"]),
@@ -142,8 +131,6 @@ function buildTracingIncludes() {
       "/api/cron/freshness-audit",
       freshnessArtifacts,
     ),
-    // The dynamic feed opens its overlay + venue packs per request (see above).
-    "/feed": feedDataFiles,
     // Empty London Social reads public menu observations and their named pubs.
     "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
     // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
@@ -421,6 +408,7 @@ const nextConfig = {
       // __tests__/wwwHostRedirect.test.ts pins both halves.
       { source: "/feed", destination: "/social", permanent: true },
       { source: "/feed/:path*", destination: "/social", permanent: true },
+      { source: "/we-are-out", destination: "/u/you", permanent: true },
       { source: "/stories", destination: "/social", permanent: true },
       { source: "/stories/:path*", destination: "/social", permanent: true },
       { source: "/discover", destination: "/social?tab=discover", permanent: true },

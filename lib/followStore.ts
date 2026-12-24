@@ -35,7 +35,6 @@ export type FollowStore = {
   /**
    * The HANDLES this handle follows (its followees). Resolves handle → profile →
    * followee edges → followee profile handles. Returns [] for an unknown handle.
-   * Powers the Friends feed lane (lib/feed.ts).
    */
   listFollowing(handle: string): Promise<string[]>;
   /**

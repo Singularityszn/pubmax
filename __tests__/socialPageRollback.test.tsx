@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
-  rivalry: vi.fn(async () => []),
   heritage: vi.fn(async () => []),
 }));
 
@@ -49,10 +48,6 @@ vi.mock("@/lib/socialAccountState.server", () => ({
   readSocialAccountState: async () => viewer.server,
 }));
 
-vi.mock("@/lib/cityRivalry", () => ({
-  buildCityRivalrySnapshot: reads.rivalry,
-}));
-
 vi.mock("@/lib/heritageCrawls", () => ({
   loadHeritageCrawls: reads.heritage,
 }));
@@ -68,7 +63,6 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
   Object.assign(viewer, { signedIn: false, signedOut: true, handle: null, server: "signed_out" });
-  reads.rivalry.mockClear();
   reads.heritage.mockClear();
 });
 
@@ -108,7 +102,6 @@ describe("public discovery access", () => {
       expect(html).not.toContain("Your mates, their pints");
       expect(html).not.toContain("Create your handle");
     }
-    expect(reads.rivalry).toHaveBeenCalledTimes(3);
     expect(reads.heritage).toHaveBeenCalledTimes(3);
   });
 });

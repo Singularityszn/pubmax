@@ -84,7 +84,6 @@ import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import { PalMeetingScreen } from "@/components/pal/PalExperience";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import PlacesClient from "@/app/places/PlacesClient";
-import DiscoverPageClient from "@/app/discover/DiscoverPageClient";
 import PubsPage from "@/app/pubs/page";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 
@@ -133,14 +132,6 @@ describe("launch routes (group b) carry one primary action", () => {
   it("/places carries one primary action", () => {
     const rendered = renderToStaticMarkup(createElement(PlacesClient, { cityId: null }));
     expect(primaryCount(rendered)).toBe(1);
-  });
-
-  it("/discover carries one primary action", () => {
-    const rendered = renderToStaticMarkup(
-      createElement(DiscoverPageClient, { rivalry: [], heritageCrawls: [], walks: {} }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(/data-primary-action=""><a[^>]*>Open the map<\/a>/);
   });
 
   it("/pubs carries one primary action", async () => {

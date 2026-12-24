@@ -28,7 +28,6 @@ import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
-import type { CityRivalryEntry } from "@/lib/cityRivalry";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { DiscoverWalks } from "@/lib/openWalks";
 import { discardBody } from "@/lib/responseBody";
@@ -124,7 +123,6 @@ type SocialActivityItem = {
 
 type SocialPageClientProps = {
   initialState: SocialShellState;
-  rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
   walks?: DiscoverWalks;
   friendsLaunchEnabled?: boolean;
@@ -345,7 +343,6 @@ export function SocialContextRail({
 // eslint-disable-next-line complexity
 function SocialPageAccountState({
   initialState,
-  rivalry,
   heritageCrawls,
   walks = {},
   friendsLaunchEnabled = true,
@@ -972,10 +969,8 @@ function SocialPageAccountState({
             <div className="socialDiscoverBody">
               <CreatorListsLane />
               <DiscoverBody
-                rivalry={rivalry}
                 heritageCrawls={heritageCrawls}
                 walks={walks}
-                embedded
               />
             </div>
           ) : !friendsLaunchEnabled ? (
