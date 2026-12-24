@@ -135,7 +135,7 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
           Both are signed-in only: a stranger has no inbox and no activity, so
           the components render nothing until a session exists. */}
       <SiteNavInboxControls />
-      <PalNavButton pathname={pathname} />
+      <PalNavButton pathname={pathname} label="full" />
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}

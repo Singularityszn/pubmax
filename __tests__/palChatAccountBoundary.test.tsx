@@ -340,7 +340,7 @@ it.each([
   ["a search hand-off", "/pal/chat?draft=quiet+pub+near+soho", "quiet pub near soho"],
   ["a linked ask", "/pal/chat?ask=cheap+pint+in+camden", "cheap pint in camden"],
   ["an empty visit", "/pal/chat", null],
-])("asks a signed-out visitor to sign in before typing, keeping %s", async (_name, path, draft) => {
+])("lets a signed-out visitor write the night and sends nothing, keeping %s", async (_name, path, draft) => {
   window.history.replaceState({}, "", path);
   await act(async () => {
     root.unmount();
@@ -350,28 +350,22 @@ it.each([
     publishAuthActionState({ status: "signed-out", identityResolved: true });
     root.render(createElement(AuthContext.Provider, { value: { ...defaults, user: null, session: null, providerAuthState: "signed-out", identityResolved: true } }, createElement(PalChat)));
   });
-  await vi.waitFor(() => expect(container.querySelector("h1, h2")?.textContent).toContain("Sign in to ask Pal"));
+  await vi.waitFor(() => expect(container.querySelector("h1, h2")?.textContent).toContain("What's the plan?"));
   expect(container.querySelector(".palChatInput")).toBeNull();
-  expect(container.querySelector("form")).toBeNull();
+  expect(container.querySelector("textarea")!.value).toBe(draft ?? "");
   const link = [...container.querySelectorAll("a")].find((item) => item.textContent === "Sign in")!;
   const login = new URL(link.href);
   const destination = new URL(login.searchParams.get("from")!, login.origin);
   expect(destination.pathname).toBe("/pal/chat");
   expect(destination.searchParams.get("draft")).toBe(draft);
   expect(destination.searchParams.get("ask")).toBeNull();
-  const example = container.querySelector<HTMLButtonElement>(".palSignInPreview button");
-  if (draft) {
-    expect(example).toBeNull();
-  } else {
-    expect(example?.getAttribute("aria-pressed")).toBe("false");
-    await act(async () => { example!.click(); });
-    const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
-    expect(chosen.pathname).toBe("/pal/chat");
-    expect(chosen.searchParams.get("draft")).toContain("Soho");
-    expect(chosen.searchParams.has("ask")).toBe(false);
-    await act(async () => { example!.click(); });
-    expect(link.href).toBe(login.href);
-  }
+  const starter = container.querySelector<HTMLButtonElement>(".palNightChoice")!;
+  await act(async () => { starter.click(); });
+  const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
+  expect(chosen.searchParams.get("draft")).toBe([draft && `${draft}.`, "Plan three pubs with short walks."].filter(Boolean).join(" "));
+  expect(chosen.searchParams.has("ask")).toBe(false);
+  await act(async () => { starter.click(); });
+  expect(starter.getAttribute("aria-pressed")).toBe("false");
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });
@@ -386,24 +380,24 @@ it("carries an optional draft from the phone sheet without sending or replacing 
     root.render(createElement(PalSignInGate, { onDismiss: vi.fn() }));
   });
   const destination = () => {
-    const login = new URL(container.querySelector("a")!.href);
+    const login = new URL([...container.querySelectorAll("a")].find((item) => item.textContent === "Sign in")!.href);
     return new URL(login.searchParams.get("from")!, login.origin);
   };
   await render("/pal");
-  const pick = container.querySelector<HTMLButtonElement>(".palSignInPreview button");
-  expect(pick?.getAttribute("aria-pressed")).toBe("false");
+  const pick = container.querySelector<HTMLButtonElement>(".palNightChoice")!;
+  expect(pick.getAttribute("aria-pressed")).toBe("false");
   expect(destination().search).toBe("");
-  await act(async () => { pick!.click(); });
-  expect(destination().searchParams.get("draft")).toContain("Soho");
+  await act(async () => { pick.click(); });
+  expect(destination().searchParams.get("draft")).toContain("three pubs");
   expect(destination().searchParams.has("ask")).toBe(false);
   phone = false;
   await render("/pal");
-  expect(destination().searchParams.get("draft")).toContain("Soho");
-  await act(async () => { pick!.click(); });
+  expect(destination().searchParams.get("draft")).toContain("three pubs");
+  await act(async () => { pick.click(); });
   phone = true;
   expect(destination().search).toBe("");
+  await act(async () => { root.render(null); });
   await render("/pal?ask=somewhere+quiet");
-  expect(container.querySelector(".palSignInPreview button")).toBeNull();
   expect(destination().searchParams.get("draft")).toBe("somewhere quiet");
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");

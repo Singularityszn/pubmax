@@ -99,6 +99,25 @@ describe("the Pal's own door", () => {
     expect(link.querySelector("img")).toBeNull();
   });
 
+  it("says what it is on the map, with the Pal's own name where there is room", async () => {
+    store(pal());
+    await render(createElement(Fragment, null,
+      createElement(PalNavButton, { pathname: "/map", label: "short" }),
+      createElement(PalNavButton, { pathname: "/map", label: "full" })));
+    expect([...host.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Pal", "Ripley"]);
+  });
+
+  it("wears the companion chosen on this device only while signed out", async () => {
+    window.localStorage.setItem("pubmax:first-run-companion:v1", "fox");
+    await render(createElement(PalNavButton, { pathname: "/map" }));
+    expect(host.querySelector("img")).toBeNull();
+    act(() => root?.unmount());
+    host.remove();
+    auth.userId = null;
+    await render(createElement(PalNavButton, { pathname: "/map" }));
+    expect(host.querySelector("img")?.getAttribute("src")).toContain("fox");
+  });
+
   it("keeps the bird for a Pal the person hid from shortcuts", async () => {
     store(pal({ hidden: true }));
     await render(createElement(PalNavButton, { pathname: "/tonight", className: "palTopBarDoor" }));
