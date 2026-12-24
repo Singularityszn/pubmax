@@ -15,6 +15,18 @@
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brass) 55%, transparent);
   text-decoration: none;
 }
+@media (min-width: 641px) {
+  html:not([data-theme="dark"]) .palDoor {
+    background: var(--color-surface-raised);
+    border-color: var(--hairline);
+    color: var(--color-text);
+  }
+
+  html:not([data-theme="dark"]) .palNavWord {
+    color: inherit;
+  }
+}
+
 /* The phone map's door says "Pal" beside the face. */
 .palDoor--short {
   display: inline-flex;

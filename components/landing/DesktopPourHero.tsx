@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -209,6 +210,7 @@ export default function DesktopPourHero({
           <div className="dpInboxActions">
             <SiteNavInboxControls desktopOnly />
           </div>
+          <ThemeToggle />
           <PalNavButton pathname={pathname} />
           <SignInButton compact />
         </div>
