@@ -53,7 +53,7 @@ export default async function PlanRecapPage({ params }: Props) {
   if (read.status === "absent") notFound();
 
   return (
-    <main id="main" className="recapPage">
+    <main id="main" className="recapPage recapPage--night">
       <MemoryReviewAnalytics />
       <SiteNav />
       <RecapDetail planId={id} />

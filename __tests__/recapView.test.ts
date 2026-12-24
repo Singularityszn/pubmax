@@ -11,8 +11,9 @@ import {
   selectPublishedRecapMoments,
   type RecapPint,
 } from "@/lib/recapView";
+import { recapNight } from "@/lib/recapNight";
 import type { NightMoment, NightStory } from "@/lib/nightMemory";
-import type { EndingSelection } from "@/lib/plan";
+import type { EndingSelection, PlanCompletionDTO, PlanState } from "@/lib/plan";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -248,5 +249,46 @@ describe("buildRecapShareText", () => {
     expect(buildRecapShareText({ title: "Solo one", stopCount: 1, totalGbp: null })).toBe(
       "Solo one. 1 stop. Night logged on PUBMAXX.",
     );
+  });
+});
+
+describe("recapNight", () => {
+  const stop = (position: number, venueId: string) => ({ position, venueId, venueName: venueId.toUpperCase() });
+  const venue = (position: number, venueId: string, pence: number | null, coordinates: [number, number] | null) => ({
+    ...stop(position, venueId), address: null, coordinates,
+    listedPint: pence === null ? null : { pence, observedAt: null },
+  });
+  const arrived = (stopPosition: number, venueId: string) => ({
+    id: venueId, type: "arrived" as const, stopPosition, venueId, routeRevision: 2, ending: null, createdAt: "2026-12-19T20:00:00Z",
+  });
+  const night = (actions: PlanState["actions"], pence: (number | null)[], qualifyingArrival: PlanCompletionDTO["qualifyingArrival"] = null) => recapNight(
+    { plan: { id: "p", title: "T", startTime: "2026-12-19T19:00:00Z", createdAt: "" }, stops: [], crew: [], actions } as PlanState,
+    { routeRevision: 2, routeSnapshot: [stop(0, "a"), stop(1, "b"), stop(2, "c")], qualifyingArrival } as unknown as PlanCompletionDTO,
+    [venue(0, "a", pence[0]!, [-0.12, 51.51]), venue(1, "b", pence[1]!, [-0.121, 51.511]), venue(2, "c", pence[2]!, null)],
+  );
+
+  it("counts and prices only the pubs somebody checked in to", () => {
+    const read = night([arrived(0, "a"), arrived(1, "b"), arrived(2, "a-pub-swapped-out")], [575, 635, 560]);
+    expect(read.stops.map((item) => item.visited)).toEqual([true, true, false]);
+    expect(read.picksPence).toBe(1210);
+    expect(read.distance).toMatch(/^About \d+ m$/);
+  });
+
+  it.each([
+    ["a pub swapped in at the place of the check-in", { stopPosition: 0, venueId: "swapped-out", routeRevision: 1 }, []],
+    ["a pub that moved on the route after the check-in", { stopPosition: 0, venueId: "c", routeRevision: 1 }, ["c"]],
+    ["an old check-in with no pub, from an earlier route", { stopPosition: 0, venueId: undefined, routeRevision: 1 }, []],
+    ["an old check-in with no pub, on the final route", { stopPosition: 1, venueId: undefined, routeRevision: 2 }, ["b"]],
+  ])("counts %s only with proof, whatever the completion points at", (_name, at, expected) => {
+    const action = { ...arrived(0, "x"), ...at };
+    const read = night([action], [680, 680, 680], { actionId: action.id, stopPosition: at.stopPosition, arrivedAt: action.createdAt });
+    expect(read.stops.filter((item) => item.visited).map((item) => item.venueId)).toEqual(expected);
+    expect(read.picksPence).toBe(expected.length ? 680 : null);
+  });
+
+  it("gives no sum and no distance when one visited pub has no price or no place", () => {
+    expect(night([arrived(0, "a"), arrived(1, "b")], [575, null, null]).picksPence).toBeNull();
+    expect(night([arrived(0, "a"), arrived(2, "c")], [575, 1, 560]).distance).toBeNull();
+    expect(night([], [575, 635, 560])).toMatchObject({ picksPence: null, distance: null });
   });
 });

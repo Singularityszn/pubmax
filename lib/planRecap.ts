@@ -148,7 +148,7 @@ export function cleanRecapRevisions(raw: unknown): string[] | null {
 
 /**
  * What one account did with one recap on this device.
- * `known`: revisions this device sent or took, oldest first. `resolved`: revisions it discarded or saved.
+ * `known`: revisions this device sent or took, oldest first. `resolved`: revisions it discarded.
  * `settled`: the last words that are safe on the account. `synced`: no later write has started since.
  */
 type AccountRecapSync = { known: string[]; resolved: string[]; settled: string | null; synced: boolean };
@@ -312,8 +312,8 @@ export function discardPendingPlanRecap(planId: string): void {
 }
 
 /**
- * Discarding resolves every revision this account had here. Saving resolves only what `saved` named,
- * and leaves device words that changed after it was sent.
+ * Only a discard can remove drafts on the next read. A save already removed the
+ * matching revision on the server. Other drafts may have different words.
  */
 export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discarded" | "saved", saved?: RecapWrite): void {
   const { planId, completionId } = recap;
@@ -325,7 +325,7 @@ export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discar
     if (account) {
       const sync = readRecapSync(recap);
       const previous = accountSync(sync, account);
-      const revisions = saved?.known ?? previous.known;
+      const revisions = status === "discarded" ? previous.known : [];
       sync.accounts[account] = {
         known: previous.known.filter((revision) => !revisions.includes(revision)),
         resolved: lastRevisions([...previous.resolved, ...revisions]),
@@ -341,7 +341,7 @@ export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discar
       resolvedAt: new Date().toISOString(),
     } satisfies PendingPlanRecapResolution));
     const current = readPendingPlanRecap(planId);
-    const changedSince = saved && current && (current.completionId !== completionId || recapWords(current) !== recapWords(recap));
+    const changedSince = status === "saved" && current && (current.completionId !== completionId || recapWords(current) !== recapWords(recap));
     if (!changedSince) storage.removeItem(key(planId));
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { planId } }));
   } catch {

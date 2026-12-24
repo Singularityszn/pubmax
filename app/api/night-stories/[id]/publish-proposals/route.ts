@@ -40,5 +40,5 @@ export async function POST(request: Request, context: Context): Promise<Response
     ? publicApiError(altTextBlockMessage(gap.label), "MOMENT_ALT_TEXT_REQUIRED", 409, {
       compatibilityFields: { momentId: gap.momentId },
     })
-    : publicApiError("Every selected Moment needs current owner approval.", "CONFLICT", 409);
+    : publicApiError("Every selected Moment needs its owner's approval, and a planned pub needs a check-in.", "CONFLICT", 409);
 }

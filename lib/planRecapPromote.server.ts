@@ -1,5 +1,7 @@
 import "server-only";
 
+import { recapMomentId } from "@/lib/nightMemoryFirstKeep.server";
+import { wordsOf } from "@/lib/recapNightWords";
 import { createNightMemoryFromPlanRecap } from "@/lib/nightMemoryStore";
 import type { NightMemory, NightMoment } from "@/lib/nightMemory";
 import type { PendingPlanRecap } from "@/lib/planRecap";
@@ -17,16 +19,18 @@ type PromotePlanRecapError =
   | "not_completed"
   | "completion_unavailable"
   | "conflict"
+  | "memory_kept"
   | "save_failed";
 
 export type PromotePlanRecapResult =
-  | { ok: true; memory: NightMemory; moments: NightMoment[] }
+  | { ok: true; memory: NightMemory; moments: NightMoment[]; existing?: boolean }
   | { ok: false; error: PromotePlanRecapError };
 
-/** A tab from before revisions names none. Its save spends the draft only if that draft already held the saved words. */
-async function revisionHoldingWords(ownerId: string, recap: PendingPlanRecap): Promise<string[]> {
+/** A save can clear only a matching draft. A client with revisions must also know that exact revision. */
+async function revisionHoldingWords(ownerId: string, recap: PendingPlanRecap, known?: string[]): Promise<string[]> {
   const stored = await pendingPlanRecapStore().getByCompletion(ownerId, recap.completionId).catch(() => null);
-  return stored && recapWords(stored) === recapWords(recap) ? [stored.revision] : [];
+  if (!stored || (known?.length && !known.includes(stored.revision))) return [];
+  return recapWords(stored) === recapWords(recap) ? [stored.revision] : [];
 }
 
 /**
@@ -39,6 +43,7 @@ export async function promotePendingPlanRecapToMemory(
   rawRecap: PendingPlanRecap,
   memberToken: string,
   known?: string[],
+  mode: "claim" | "keep" | { repairMemoryId: string } = "claim",
 ): Promise<PromotePlanRecapResult> {
   const recap = validatePendingPlanRecap(rawRecap);
   if (!ownerId || !recap || !memberToken) return { ok: false, error: "invalid" };
@@ -68,7 +73,7 @@ export async function promotePendingPlanRecapToMemory(
     ));
   if (!matchesCanonical) return { ok: false, error: "conflict" };
 
-  const spent = known?.length ? known : await revisionHoldingWords(ownerId, recap);
+  const spent = await revisionHoldingWords(ownerId, recap, known);
   const saved = await createNightMemoryFromPlanRecap(ownerId, {
     ...recap,
     ending: completion.ending,
@@ -80,10 +85,22 @@ export async function promotePendingPlanRecapToMemory(
       position: index,
       caption: recap.stops[index]?.caption ?? "",
     })),
-  });
+  }, typeof mode === "object" ? mode.repairMemoryId : undefined);
+  if (saved === "changed") return { ok: false, error: "memory_kept" };
   if (!saved) return { ok: false, error: "save_failed" };
+  // The recap page shows alternate drafts. Older clients discard theirs on any success.
+  if (saved.existing && mode !== "claim") return { ok: true, ...saved };
+  const words = wordsOf(recap);
+  const captions = new Map(saved.moments.map((moment) => [moment.id, moment.caption]));
+  const matches = saved.memory.title === words.title && words.captions.every(
+    (caption, index) => captions.get(recapMomentId(saved.memory.id, index)) === caption,
+  );
+  if (!matches) {
+    if (mode === "keep") return { ok: true, ...saved };
+    return { ok: false, error: saved.existing ? "memory_kept" : "save_failed" };
+  }
 
   // The saved revisions are spent. A later revision from another device stays on the account.
-  await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);
+  if (spent.length) await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);
   return { ok: true, memory: saved.memory, moments: saved.moments };
 }

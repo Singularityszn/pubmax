@@ -159,6 +159,15 @@ it("never parks or discards one account's recap as another", async () => {
   expect(await stored()).toEqual(["private to one"]);
 });
 
+it("keeps the account draft when the recap page saves different notes from this device", async () => {
+  await write("account draft");
+  const chosen = recap("device draft");
+  writePendingPlanRecap(chosen);
+  resolvePendingPlanRecap(chosen, "saved");
+  expect(await open()).toBe("account draft");
+  expect(await stored()).toEqual(["account draft"]);
+});
+
 it("keeps words that changed on this phone while an earlier version was being saved", async () => {
   await write("sent");
   const sent = beginRecapWrite(recap("sent"));
