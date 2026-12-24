@@ -60,7 +60,7 @@ describe.skipIf(postgresSkipReason())("pub visits and rewards (0327)", () => {
     // The answer was lost on the way to the bar: two repeats of that check together still spend once.
     earlierVisits(12, OTHER);
     code("BBBBBF", { user: OTHER, reward });
-    const again = using("BBBBBF", undefined, `'${GUEST}'`);
+    const again = using("BBBBBF", `'${PUB}', 'venue-crown-old'`, `'${GUEST}'`);
     expect(await pg.concurrentResults([again, again])).toEqual(["reward:3:snack", "reward:3:snack"]);
     expect(sql(using("BBBBBF"))).toBe("");
     expect(sql(`select count(*) from public.pub_reward_uses where user_id = '${OTHER}'`)).toBe("2");
