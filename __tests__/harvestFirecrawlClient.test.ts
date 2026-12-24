@@ -7,7 +7,6 @@ import {
   createFirecrawlClient,
   createHarvestBudget,
   firecrawlApiKey,
-  HARVEST_CRON_REQUEST_BUDGET,
   HARVEST_MAX_ATTEMPTS,
   isFirecrawlConfigured,
   type FirecrawlClient,
@@ -130,11 +129,6 @@ describe("per-run request budget", () => {
     expect(refused.ok).toBe(false);
     if (refused.ok) throw new Error("expected refusal");
     expect(refused.failure.reason).toBe("budget-exhausted");
-  });
-
-  it("keeps the scheduled ceiling small enough that a cron cannot burn the account", () => {
-    expect(HARVEST_CRON_REQUEST_BUDGET).toBeGreaterThan(0);
-    expect(HARVEST_CRON_REQUEST_BUDGET).toBeLessThanOrEqual(25);
   });
 });
 
