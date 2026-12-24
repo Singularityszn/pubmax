@@ -1,6 +1,6 @@
 ---
 name: pubmax-ai-sdk
-description: PubMaxxing's conventions for model calls, covering the Vercel AI SDK (`ai` v7 with AI Gateway), the Anthropic SDK (Claude API), and TypeSafe. Use for TanStack AI API or migration work, or when changing server model calls, paid model lanes, or model tracing.
+description: PubMaxxing's conventions for model calls, covering the Anthropic SDK (Claude API) and TypeSafe. Use for TanStack AI API or migration work, or when changing server model calls, paid model lanes, or model tracing.
 ---
 
 # Model calls in PubMaxxing
@@ -19,7 +19,6 @@ If a migration is requested, preserve the controls in this skill. Port one model
 
 | Kind | Example | Notes |
 | --- | --- | --- |
-| Vercel AI SDK (`ai` v7) | `lib/searchProvider.server.ts` | `generateText` with the `gateway` provider and its `exaSearch` tool. The model is an AI Gateway id such as `openai/gpt-5-nano`. Auth is `AI_GATEWAY_API_KEY` or the Vercel OIDC token. |
 | TypeSafe (Jev) | `lib/ai/typesafe.server.ts` | `systemOne` for typed judgments, such as `lib/pubPalLlmFence.ts`. |
 | Anthropic SDK (`@anthropic-ai/sdk`) | `lib/palClaudeChat.server.ts`, `lib/ask/modelLoop.ts`, `lib/claudeJson.server.ts` | Pub Pal typed chat and map Ask use `messages.stream` with their tools, run in process. Board Reader, bill checks and pub-list imports use one non-streaming JSON read with a strict schema. [Claude setup](../../../docs/PUB_PAL_SETUP.md#typed-chat-on-claude) owns the shared key and model configuration. `lib/claudeClient.server.ts` owns the client. |
 
@@ -31,7 +30,6 @@ Do not assume that an existing path has a control. Check this table and the code
 | --- | --- | --- | --- |
 | Ask (`app/api/ask/route.ts`, `lib/ask/modelLoop.ts`) | Yes, lane `ask` | Yes, one per round | Deterministic answer |
 | Claude JSON reads (`lib/claudeJson.server.ts`: Board Reader, bill checks, pub-list imports) | Yes, lanes `board-read`, `bill-read`, `pub-list-import` | Yes | Keyless line, `unchecked` price, or line-by-line match |
-| AI Gateway search (`lib/searchProvider.server.ts`) | No. It has its own `SEARCH_GATEWAY_MAX_CALLS` cap. | No | Not an answer path |
 | Heritage (`app/api/heritage/route.ts`, `lib/heritage.ts`) | Not a model path: it reads back stored, cited facts | No | Not needed |
 | Pub Pal typed chat on Claude (`app/api/pub-pal/chat/route.ts`, `lib/palClaudeChat.server.ts`) | Yes, lane `pub-pal-chat` | Yes, one per round | Record answers and the fence run first. The model only chooses tools. `palChatAnswer` writes every Claude and ElevenLabs typed answer from the stored hints and cards, or from `lib/palRecordReply.ts` when no tool ran. No model text is sent. The stream shows only fixed tool progress lines. A model failure is the route's 503 retry line. |
 | TypeSafe app door (`lib/ai/typesafe.server.ts`) | Yes, lane `typesafe` | No. It records timing with `recordTypesafeTiming`. | `null` |
@@ -40,7 +38,7 @@ Do not assume that an existing path has a control. Check this table and the code
 ## Rules for a new model call
 
 1. Put it in a server-only module. Start the file with `import "server-only";`.
-2. Inject the SDK through a dependencies object, as `SearchProviderDependencies` does. Tests pass a fake there instead of calling a provider.
+2. Inject the SDK through a dependencies object. Tests pass a fake there instead of calling a provider.
 3. Cap the call. Set a timeout, a token limit and a round or call limit.
 4. Fail closed. With no key, or after an error, return `null` or the deterministic answer. Never let a model invent a price, an opening time or pub history. This is an anti-goal in the root `AGENTS.md`.
 5. Spend the paid budget. A route calls `paidSpendBudgetRefusal(lane)` from `lib/paidSpendBudget.server.ts` after its per-address limiter. A new lane goes in `PAID_SPEND_LANES` in `lib/paidSpendBudget.ts`.
@@ -53,5 +51,5 @@ Do not assume that an existing path has a control. Check this table and the code
 
 ## Proof
 
-- Tests: `__tests__/palClaudeChat.server.test.ts`, `__tests__/askClaudeModelLoop.test.ts`, `__tests__/billCheckServer.test.ts`, `__tests__/searchProvider.test.ts`, `__tests__/heritage.test.ts`, `__tests__/paidSpendBudget.test.ts`, `__tests__/anonymousPaidRoutes.test.ts`, `__tests__/posthogAiCapture.test.ts`.
+- Tests: `__tests__/palClaudeChat.server.test.ts`, `__tests__/askClaudeModelLoop.test.ts`, `__tests__/billCheckServer.test.ts`, `__tests__/heritage.test.ts`, `__tests__/paidSpendBudget.test.ts`, `__tests__/anonymousPaidRoutes.test.ts`, `__tests__/posthogAiCapture.test.ts`.
 - Reporting rule: `docs/rules/lib-observability.md`.

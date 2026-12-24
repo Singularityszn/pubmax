@@ -20,8 +20,7 @@
 // stored, so a rename shows the new one.
 //
 // A WITHDRAWN REPORTER SHOWS NOTHING. The handle passes the public-withdrawal
-// boundary (lib/accountPublicAccess.server.ts) the way a regular night report
-// does (lib/regularNightReports.server.ts): a suspended, banned or deleted
+// boundary (lib/accountPublicAccess.server.ts): a suspended, banned or deleted
 // reporter's reading is dropped, and a check that cannot answer shows no
 // reading at all (review P2, PR 2402). This holds for the GET read and the
 // POST reply alike.

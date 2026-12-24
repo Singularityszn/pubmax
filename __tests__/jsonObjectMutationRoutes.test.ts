@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { POST as billChecks } from "@/app/api/admin/bill-checks/route";
-import { POST as cityEnrichment } from "@/app/api/admin/city-enrichment/route";
 import { POST as moderateComment } from "@/app/api/admin/comments/route";
 import { POST as createImportNote, PATCH as moderateImportNote } from "@/app/api/admin/import-notes/route";
 import { POST as moderateCommunityPrice } from "@/app/api/admin/community-prices/route";
@@ -99,7 +98,6 @@ const survivingSignedInRoutes: ReadonlyArray<[string, string, (request: Request)
   ["POST", "/api/me/pending-plan-recaps", actOnRecap],
   ["POST", "/api/auth/change-password/verify", verifyPassword],
   ["POST", "/api/identity/handle/rename", renameHandle],
-  ["POST", "/api/admin/city-enrichment", cityEnrichment],
   ["POST", "/api/admin/bill-checks", billChecks],
   ["POST", "/api/admin/comments", moderateComment],
   ["POST", "/api/admin/community-prices", moderateCommunityPrice],

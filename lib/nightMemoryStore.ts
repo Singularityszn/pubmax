@@ -550,14 +550,20 @@ async function removeMemoryFromDatabase(
   };
 }
 
-async function getMoment(momentId: string): Promise<NightMoment | null> {
-  if (!isSupabaseConfigured()) return moments.get(momentId) ?? null;
+async function readMoment(momentId: string): Promise<{ status: "found"; moment: NightMoment | null } | { status: "unavailable" }> {
+  if (!isSupabaseConfigured()) return { status: "found", moment: moments.get(momentId) ?? null };
   const { data, error } = await requireSupabaseAdmin()
     .from("night_moments")
     .select("*")
     .eq("id", momentId)
     .maybeSingle();
-  return error || !data ? null : momentFromRow(data as Record<string, unknown>);
+  if (error) return { status: "unavailable" };
+  return { status: "found", moment: data ? momentFromRow(data as Record<string, unknown>) : null };
+}
+
+async function getMoment(momentId: string): Promise<NightMoment | null> {
+  const read = await readMoment(momentId);
+  return read.status === "found" ? read.moment : null;
 }
 
 export async function createNightStory(ownerId: string, raw: unknown): Promise<NightStory | null> {
@@ -1319,10 +1325,13 @@ export async function setMomentPublicationConsent(
   storyId: string,
   momentId: string,
   status: MomentConsentStatus,
-): Promise<MomentConsent | null> {
-  if (!(["approved", "withdrawn"] as MomentConsentStatus[]).includes(status)) return null;
-  const [story, moment] = await Promise.all([getStoryRaw(storyId), getMoment(momentId)]);
-  if (!story || !moment || moment.memoryId !== story.memoryId || moment.ownerId !== actorId) return null;
+): Promise<NightStoryStoreResult<MomentConsent>> {
+  if (!(["approved", "withdrawn"] as MomentConsentStatus[]).includes(status)) return { ok: false, error: "invalid" };
+  const [storyRead, momentRead] = await Promise.all([readStoryRaw(storyId), readMoment(momentId)]);
+  if (storyRead.status === "unavailable" || momentRead.status === "unavailable") return { ok: false, error: "error" };
+  const story = storyRead.status === "found" ? storyRead.story : null;
+  const { moment } = momentRead;
+  if (!story || !moment || moment.memoryId !== story.memoryId || moment.ownerId !== actorId) return { ok: false, error: "forbidden" };
   const consent: MomentConsent = { storyId, momentId, ownerId: actorId, status, decidedAt: now() };
   if (!isSupabaseConfigured()) {
     const current = consents.get(storyId) ?? [];
@@ -1330,7 +1339,7 @@ export async function setMomentPublicationConsent(
     if (status === "withdrawn") {
       stories.set(storyId, { ...story, publishedMomentIds: story.publishedMomentIds.filter((id) => id !== momentId), updatedAt: now() });
     }
-    return consent;
+    return { ok: true, value: consent };
   }
   const admin = requireSupabaseAdmin();
   const { error } = await admin.from("night_moment_consents").upsert({
@@ -1340,11 +1349,12 @@ export async function setMomentPublicationConsent(
     status,
     decided_at: consent.decidedAt,
   }, { onConflict: "story_id,moment_id" });
-  if (error) return null;
+  if (error) return { ok: false, error: "error" };
   if (status === "withdrawn") {
-    await admin.from("night_story_moments").delete().eq("story_id", storyId).eq("moment_id", momentId);
+    const removed = await admin.from("night_story_moments").delete().eq("story_id", storyId).eq("moment_id", momentId);
+    if (removed.error) return { ok: false, error: "error" };
   }
-  return consent;
+  return { ok: true, value: consent };
 }
 
 export async function proposeNightStoryPublication(

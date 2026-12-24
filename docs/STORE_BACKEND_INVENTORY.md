@@ -91,7 +91,7 @@ when updating this inventory.
 | ratingsStore | factory-ready | Drink and venue rating rows with shared backend selection; public reads expose summaries, not venue leaderboards. |
 | reactionsStore | factory-ready | Pint Drop reactions with shared backend selection. |
 | referralStore | factory-eligible, policy-heavy | Referral identity, milestone, and proof-expiry policy. |
-| regularNightReportsStore | factory-ready | Regular nights a drinker adds with a board photo: 90-day expiry, once-per-account "still on", moderator confirm or hide. |
+| regularNightReportsStore | factory-ready | Read only: the regular night rows a drinker added, for their account export (0206). |
 | roundsStore | factory-eligible, policy-heavy | Round membership, spend-line provenance, and promotion policy. |
 | savedPubsStore | legacy-exception | Inline Supabase configuration branch keyed by existing profile rows; needs its own selector refactor. |
 | socialConnectionStore | factory-ready | Connected provider rows with one backend selector. |
@@ -183,7 +183,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/areaDemandStore.ts",
     "lib/cheapPintPingDispatch.server.ts",
     "lib/checkInStore.ts",
-    "lib/cityEnrichmentCheckpointStore.server.ts",
     "lib/commentsStore.ts",
     "lib/communityPriceStore.ts",
     "lib/contributorLeaderboardStore.ts",
@@ -251,7 +250,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/ratingsStore.ts",
     "lib/reactionsStore.ts",
     "lib/referralStore.ts",
-    "lib/regularNightReportMedia.server.ts",
     "lib/roundPriceBudget.ts",
     "lib/roundsStore.ts",
     "lib/savedPlans.server.ts",

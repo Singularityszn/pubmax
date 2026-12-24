@@ -118,12 +118,8 @@ import {
   type VenueCorrectionOwnerFields,
 } from "@/lib/venueCorrections";
 import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
-import {
-  regularNightReportOwnerFields,
-  type RegularNightReport,
-  type RegularNightReportOwnerFields,
-} from "@/lib/regularNightReports";
-import { regularNightReportsStore } from "@/lib/regularNightReportsStore";
+import type { RegularNightReportOwnerFields } from "@/lib/regularNightReports";
+import { regularNightReportsStore, type RegularNightReportsRead } from "@/lib/regularNightReportsStore";
 import {
   kitchenReportOwnerFields,
   type KitchenReport,
@@ -204,7 +200,7 @@ export type AccountExportDeps = {
   regularNightReports(
     userId: string,
     limit: number,
-  ): Promise<{ status: "ready" | "degraded"; reports: RegularNightReport[] }>;
+  ): Promise<RegularNightReportsRead>;
   kitchenReports(
     userId: string,
     limit: number,
@@ -801,7 +797,7 @@ export async function buildAccountExport(
     const read = await deps.regularNightReports(userId, ACCOUNT_EXPORT_LANE_CAP + 1);
     return {
       degraded: read.status === "degraded",
-      items: read.reports.map(regularNightReportOwnerFields),
+      items: read.reports,
     };
   });
 
