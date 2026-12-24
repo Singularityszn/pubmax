@@ -106,6 +106,8 @@ export type PricedPoint = {
   anchorLabel?: string;
   cheapestPint?: string;
   measure?: string;
+  /** What the price buys, when it is one named beer and not the pub's cheapest pint. */
+  pintLabel?: string;
 };
 
 export function venueToPricedPoint(venue: Venue): PricedPoint {
@@ -147,6 +149,7 @@ export type NearMeCard = {
   cheapestPrice: number;
   priceSource?: string;
   priceObservedAt?: string;
+  pintLabel?: string;
   /** Great-circle km from the user. Absent in borough-picker mode (no fix). */
   distanceKm?: number;
   /** Walking minutes derived from distanceKm. Absent in borough-picker mode. */
@@ -465,6 +468,7 @@ function toCheapestCard(point: PricedPoint): NearMeCard {
     cheapestPrice: point.cheapestPrice as number,
     priceSource: point.priceSource,
     priceObservedAt: point.priceObservedAt,
+    pintLabel: point.pintLabel,
   };
 }
 

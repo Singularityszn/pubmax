@@ -7,7 +7,7 @@ import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint, WIDENED_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
-import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
+import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, pointForNamedBeer, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
@@ -101,17 +101,19 @@ export default function MapNearMe({
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
   const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId);
   const points = useMemo(() => [
-    ...matching.map(venueToPricedPoint),
+    ...matching.map((venue) => pointForNamedBeer(venueToPricedPoint(venue), filters.namedBeer)),
     ...pintsUnderFilters(unheldPubs(around, (id) => filters.loaded.has(id)).map(basePubPoint), matching, filters),
   ], [around, filters, matching]);
   const day = useLondonDay();
   // A string, so the sheet answers again only when a confirmed pint changes.
   const live = useMemo(() => (day ? JSON.stringify(livePintsToday(livePubs, signals, day)) : null), [day, livePubs, signals]);
+  // The city's list holds each pub's cheapest pint. Only the pubs on the map carry one beer's own price.
+  const beerPoints = filters.namedBeer ? points : null;
   const loadPints = useCallback(
-    () => Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
+    () => beerPoints ? Promise.resolve(beerPoints) : Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
       ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, local.pubs), day, live ? JSON.parse(live) : null), matching, filters)
       : null)),
-    [cityId, day, filters, live, matching, readAround],
+    [beerPoints, cityId, day, filters, live, matching, readAround],
   );
   const select = useCallback(
     (id: string) => {

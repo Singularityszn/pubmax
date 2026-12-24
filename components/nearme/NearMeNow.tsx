@@ -1412,7 +1412,7 @@ export function NearMeCardList({
   if (cards.length === 0) return null;
   return (
     <>
-    <p className="nmnListCaption">{NEAR_ME_PRICE_CAPTION}</p>
+    <p className="nmnListCaption">{cards[0]?.pintLabel ?? NEAR_ME_PRICE_CAPTION}</p>
     <ul className="nmnList">
       {cards.map((card, index) => {
         // One share moment on the page: the top answer's own pint.

@@ -2724,10 +2724,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const limitedCoverageSearch = arrival.limitedCoverage;
   const searchedBrand = isLondon && activeLensPrices === null && searchView.view.beer ? findBrand(searchView.view.beer.id)?.brand : undefined;
   const compareSearchedBeer = useCallback(() => {
-    if (!searchedBrand) return;
-    changeExperienceLens("all");
-    compareDrinkRef.current({ brandId: searchedBrand.id, label: searchedBrand.label });
-  }, [changeExperienceLens, searchedBrand]);
+    if (searchedBrand) compareDrinkRef.current({ brandId: searchedBrand.id, label: searchedBrand.label });
+  }, [searchedBrand]);
   function mapSearchPropsForCoverage() {
     return {
       cityId,

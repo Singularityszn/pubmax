@@ -255,6 +255,7 @@ export function useLiveMapPins(
     experienceLens,
     noAlcoholPrices: noAlcoholLensPrices,
     priceBand: priceBanded.choice,
+    namedBeer,
     needsLoadedFacts: namedServingBudget || namedBeer !== null || mapFiltersNeedVenueFacts(effectiveMapFilters),
     openNow: effectiveMapFilters.openNow,
     maxPrice: effectiveMapFilters.maxPrice,
