@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { Route } from "next";
+
 // Resolving what a message POINTS AT, on the READ path.
 //
 // A message stores an id and nothing else — a venue id, a handle, a plan id —
@@ -49,6 +51,9 @@ import {
 import type { MessageDTO } from "@/lib/messages";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { buildPlanPrivacyPreview } from "@/lib/planPrivacy";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
+import { planPubReturnPath } from "@/lib/planAccountGate";
 import { planStore } from "@/lib/planStore";
 import {
   isProfileTombstoned,
@@ -58,7 +63,24 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { planDrinkName } from "@/lib/planStopDrinkPrice";
-import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { addressFromSlimSearchText } from "@/lib/slimPins";
+import { venueStreetLine } from "@/lib/venueStreetLine";
+import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
+import type { SlimVenue } from "@/lib/venuesSlim";
+
+function venueStreet(slim: SlimVenue): string {
+  if (!slim.name || typeof slim.borough !== "string") return "";
+  return venueStreetLine({ address: addressFromSlimSearchText(slim), name: slim.name, borough: slim.borough });
+}
+
+/** The same door the pub's own page offers: a pub anyone can walk into, held by the curated index. */
+function venuePlanUrl(venueId: string, slim: SlimVenue): Route | null {
+  if (!isPublicRankablePub(slim) || isNationalBaseVenueId(venueId)) return null;
+  return planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+    acceptedVenueId: venueId,
+    cityId: cityIdFromVenueId(venueId) ?? "london",
+  }) as Route;
+}
 
 /**
  * One pub, resolved. Null when the index does not know it or could not answer.
@@ -68,7 +90,7 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
  * month, and a price that moved is never quoted back out of an old thread as
  * though it were tonight's.
  */
-async function resolveMessageVenueCard(
+export async function resolveMessageVenueCard(
   venueId: string,
 ): Promise<MessageVenueCard | null> {
   if (!isMessageVenueId(venueId)) return null;
@@ -83,10 +105,14 @@ async function resolveMessageVenueCard(
     typeof slimVenue.cheapestPrice === "number" &&
     Number.isFinite(slimVenue.cheapestPrice) &&
     slimVenue.cheapestPrice > 0;
+  const street = venueStreet(slimVenue);
+  const planUrl = venuePlanUrl(canonicalId, slimVenue);
   return {
     venueId: canonicalId,
     name: venue.name,
     area: venue.borough ?? "",
+    ...(street ? { street } : {}),
+    ...(planUrl ? { planUrl } : {}),
     priceGbp: sayable ? slimVenue.cheapestPrice : null,
     mapUrl: messageVenueMapUrl(canonicalId),
   };

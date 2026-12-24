@@ -142,6 +142,10 @@ export type MessageVenueCard = {
   venueId: string;
   name: string;
   area: string;
+  /** The street, or the part of town, when the index holds one. Never a bare number or postcode. */
+  street?: string;
+  /** The planner with this pub as its first stop. Absent for a place nobody can plan around. */
+  planUrl?: Route;
   priceGbp: number | null;
   /** Always `/map?sel=<id>`, city-aware, through the one link helper. */
   mapUrl: Route;
@@ -151,23 +155,7 @@ export function messageVenueMapUrl(venueId: string): Route {
   return venueMapUrl(venueId);
 }
 
-/**
- * Venue ids reach a storage-adjacent CHECK and a deep link, so the shape is
- * narrow on purpose: no slashes, nothing that needs escaping to be a URL
- * segment. Same alphabet the pub wall admits, for the same reason.
- */
-const MESSAGE_VENUE_ID_MAX = 64;
-const VENUE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
-
-export function isMessageVenueId(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length > 0 &&
-    value.length <= MESSAGE_VENUE_ID_MAX &&
-    VENUE_ID.test(value) &&
-    !value.includes("..")
-  );
-}
+export { isMessageVenueId } from "@/lib/messageVenueId";
 
 // ── Contact card ─────────────────────────────────────────────────────────────
 

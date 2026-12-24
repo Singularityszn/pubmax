@@ -221,7 +221,7 @@ describe("the account-only pages", () => {
 
   const GATED_SOCIAL_PAGES: ReadonlyArray<[string, () => unknown]> = [
     ["/activity", () => ActivityPage()],
-    ["/messages", () => MessagesInboxPage()],
+    ["/messages", () => MessagesInboxPage({ searchParams: Promise.resolve({}) })],
     ["/messages/[id]", () => MessageThreadPage({ params: Promise.resolve({ id: "thread-1" }) })],
     ["/social/leaderboard", () => MatesBoardPage({ searchParams: Promise.resolve({}) } as Parameters<typeof MatesBoardPage>[0])],
     ["/social/leagues", () => LeaguesPage()],

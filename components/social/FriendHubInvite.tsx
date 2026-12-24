@@ -2,7 +2,7 @@
 
 import { isNativeApp } from "@/lib/nativePlatform";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { initialFriendHubInvite, transitionFriendHubInvite } from "@/lib/friendHubInvite";
 import { addLinkPath } from "@/lib/addLink";
@@ -13,7 +13,11 @@ import { discardBody } from "@/lib/responseBody";
 import AddLinkShare from "./AddLinkShare";
 import { Button } from "@/components/ui/button";
 
-export default function FriendHubInvite({ handle }: { handle: string }) {
+export default function FriendHubInvite({ handle, renderLink }: {
+  handle: string;
+  /** Draws the link above the consent, in place of the share buttons below it. */
+  renderLink?: (link: { url: string; mutual: boolean }) => ReactNode;
+}) {
   const { accountRevision } = useAuth();
   const [state, dispatch] = useReducer(transitionFriendHubInvite, accountRevision, initialFriendHubInvite);
   const [hasActiveLinks, setHasActiveLinks] = useState(false);
@@ -80,6 +84,7 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
 
   return (
     <>
+      {renderLink?.({ url, mutual: Boolean(token) })}
       <p className="findLot__muted">
         {token ? "You agreed to add back people who accept this link. It lasts up to 7 days, for up to 25 people." : "Make a mutual link to agree to add back anyone who accepts it."}
       </p>
@@ -95,7 +100,7 @@ export default function FriendHubInvite({ handle }: { handle: string }) {
           </Button>
         ) : null}
       </div>
-      <AddLinkShare url={url} mutual={Boolean(token)} />
+      {renderLink ? null : <AddLinkShare url={url} mutual={Boolean(token)} />}
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}
       {linkError ? <p className="findLot__muted" role="status">{linkError}</p> : null}
     </>
