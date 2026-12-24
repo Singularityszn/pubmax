@@ -24,6 +24,15 @@ describe("invite return navigation", () => {
       expect(safeSocialReturnTo(invalid)).toBeNull();
     }
   });
+  it("returns to the pub somebody was sending, and to no other address", () => {
+    const target = "/messages?send=venue-a";
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${socialHandleClaimHref(target)}`)).toBe(target);
+    expect(safeSocialReturnTo("/messages?view=friends")).toBe("/messages?view=friends");
+    for (const invalid of ["/messages?view=admin", "/messages?send=..%2Fadmin", "/messages?send=venue-a&to=tom", "/messages?send=a&send=b"]) {
+      expect(safeSocialReturnTo(invalid)).toBeNull();
+    }
+  });
+
   const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
   it.each([

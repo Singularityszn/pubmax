@@ -11,6 +11,7 @@ import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
+import { safeMessagesViewReturnTo } from "@/lib/messageVenueId";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { parseOutDayWindow } from "@/lib/outListings";
@@ -141,10 +142,15 @@ const SOCIAL_ACCOUNT_PATH = new RegExp(
   String.raw`^/(?:activity|today|tonight|messages(?:/[\w-]{1,100})?|social/leagues(?:/[\w-]{1,100})?|u/[a-z0-9_]{1,${HANDLE_MAX}}/people/(?:followers|following))$`,
 );
 
-export function safeSocialReturnTo(raw: string | null | undefined): Route | null {
-  const existing = safeLeagueInviteReturnTo(raw)
+function safeWholeSocialAddress(raw: string | null | undefined): Route | null {
+  return safeLeagueInviteReturnTo(raw)
     ?? safeStillTrueReturnTo(raw)
+    ?? safeMessagesViewReturnTo(raw)
     ?? safeSocialPostPermalink(raw ?? "");
+}
+
+export function safeSocialReturnTo(raw: string | null | undefined): Route | null {
+  const existing = safeWholeSocialAddress(raw);
   if (existing) return existing;
   const address = /^(\/[\w/-]+)(?:\?([^#\\]*))?$/.exec(raw ?? "");
   if (!address) return null;

@@ -53,3 +53,19 @@ export async function attachParticipantCards(
     };
   });
 }
+
+export type MateCard = { handle: string; displayName?: string; avatarUrl?: string };
+
+/** The public name and face of each mate, in one read. A failed read still names everybody by handle. */
+export async function mateCards(handles: readonly string[]): Promise<MateCard[]> {
+  if (handles.length === 0) return [];
+  const cards = await profileStore().getPublicCardsByHandles(handles).catch(() => null);
+  return handles.map((handle) => {
+    const card = cards?.get(handle);
+    return {
+      handle,
+      ...(card?.displayName ? { displayName: card.displayName } : {}),
+      ...(card?.avatarUrl ? { avatarUrl: card.avatarUrl } : {}),
+    };
+  });
+}
