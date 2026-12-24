@@ -15,8 +15,8 @@
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brass) 55%, transparent);
   text-decoration: none;
 }
-/* On the map the door says what it is, beside the face. */
-.palDoor--labelled {
+/* The phone map's door says "Pal" beside the face. */
+.palDoor--short {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -33,16 +33,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The tablet and laptop bar has no room beside the main doors. */
-@media (min-width: 641px) and (max-width: 1279px) {
-  .palDoor--labelled {
-    display: grid;
-    width: 44px;
-    padding: 0;
-    border-radius: 50%;
-  }
-  .palNavWord {
+/* The site bar has room for the Pal's name only on a wide screen. */
+@media (max-width: 1279px) {
+  .palDoor--full .palNavWord {
     display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .palDoor--full {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 12px 0 2px;
+    border-radius: var(--radius-pill);
   }
 }
 .palDoor.isActive {

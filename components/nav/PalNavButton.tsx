@@ -97,8 +97,8 @@ function PalNavFace({ pal }: { pal: PubPal | null }) {
 }
 
 /**
- * The Pal's round door. The host places it; palNav.css owns its look. The map
- * asks for words beside the face: "short" says Pal, "full" says its own name.
+ * The Pal's round door. The host places it; palNav.css owns its look. A
+ * host can ask for words: "short" says Pal, "full" says its own name when wide.
  */
 export function PalNavButton({ pathname, className, label }: {
   pathname: string;
@@ -111,7 +111,7 @@ export function PalNavButton({ pathname, className, label }: {
     <Link<string>
       href={PAL_NAV_HREF}
       prefetch={false}
-      className={["palDoor navPendingLink", label ? "palDoor--labelled" : "", className, active ? "isActive" : "", cheering ? "isCheering" : ""].filter(Boolean).join(" ")}
+      className={["palDoor navPendingLink", label ? `palDoor--${label}` : "", className, active ? "isActive" : "", cheering ? "isCheering" : ""].filter(Boolean).join(" ")}
       aria-label={palNavLabel(pal)}
       aria-current={active ? "page" : undefined}
       title={palNavLabel(pal)}
