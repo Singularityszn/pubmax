@@ -195,7 +195,7 @@ export function resolvePalLocality(
   const areaAlias = nightAreaAliasFromQuery(query);
   const fromQuery = areaAlias ?? areaFromQuery(query);
   if (place && !areaAlias) {
-    return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues")
+    return !isVenueHoursQuestion(query) && toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan")
       ? { scope: "query", area: null, label: place.name, grounded: true }
       : { scope: "london-wide", area: null, label: "London", grounded: false, unplaced: place.name };
   }

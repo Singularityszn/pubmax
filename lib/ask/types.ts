@@ -67,6 +67,43 @@ export function askCardSources(cards: readonly AskCard[]): AskSource[] {
   });
 }
 
+/** One ordered stop of a drafted crawl, with only the facts we hold for it. */
+export type AskDraftStop = {
+  venueId: string;
+  name: string;
+  area: string;
+  /** Why it was picked, in the ranking's own words. */
+  note: string;
+  /** The pint price the map and pub page show, or null when none can be stated. */
+  priceGbp: number | null;
+  priceKind: "recorded" | "estimate" | null;
+  /** The drink a recorded price was listed for, when the listing names one. */
+  drink: string | null;
+  /** Minutes on foot from the stop before. Null at the first stop. */
+  walkMinutes: number | null;
+};
+
+export type AskDraftRoute = {
+  stopIds: string[];
+  stopNames: string[];
+  stops?: AskDraftStop[];
+  /** The Plan area slug that holds every stop, when the ask names no area Plan knows. */
+  planArea?: string;
+};
+
+export type AskDraftProposal = AskDraftRoute & {
+  id: string;
+  kind: "draft_plan";
+  label: string;
+  query: string;
+  /** The most the ask said it would pay for one pint. */
+  pintLimitGbp?: number;
+  /** Browser only: earlier versions of this draft, oldest first, for Undo. */
+  history?: AskDraftRoute[];
+  /** Browser only: pubs this draft has already shown, so a swap offers a new one. */
+  shownIds?: string[];
+};
+
 export type AskProposal =
   | {
       id: string;
@@ -74,14 +111,7 @@ export type AskProposal =
       label: string;
       venueId: string;
     }
-  | {
-      id: string;
-      kind: "draft_plan";
-      label: string;
-      query: string;
-      stopIds: string[];
-      stopNames: string[];
-    }
+  | AskDraftProposal
   | {
       id: string;
       kind: "fly_to";
@@ -174,4 +204,6 @@ export type AskPlanDraft = {
   cityId?: string;
   /** Who drafted it; Plan keeps the pubs and names whose they were (lib/palPlanHandoff.ts). */
   origin?: "pal" | "map";
+  /** The Plan area that holds every drafted pub, when the ask names none. */
+  planArea?: string;
 };

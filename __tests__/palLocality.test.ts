@@ -70,19 +70,17 @@ describe("resolvePalLocality", () => {
   });
 
   it.each(["Plan a crawl near Bank", "Plan a crawl in Greenwich near Greenwich station"])
-    ("keeps an honest distance fallback for %s", (query) => {
-      const locality = resolvePalLocality(query, REMEMBERED_SOHO);
-      expect(locality.grounded).toBe(false);
-      expect(locality.scope).toBe("london-wide");
-      expect(palLocalityLine(locality)).toContain("aren't ranked by distance");
+    ("names the place a drafted crawl is centred on for %s", (query) => {
+      expect(palLocalityLine(resolvePalLocality(query, REMEMBERED_SOHO))).toMatch(/^Near (?:Bank|Greenwich), the area you named\.$/);
     });
 
   it("requires geographic search tools before grounding a place", () => {
-    for (const tools of [["propose_plan"], ["search_venues", "propose_plan"], []]) {
+    for (const tools of [["venue_prices"], ["search_venues", "venue_prices"], []]) {
       expect(resolvePalLocality("pubs near Bank", REMEMBERED_SOHO, tools).grounded).toBe(false);
     }
-    expect(resolvePalLocality("pubs near Bank", null, ["search_venues"]))
-      .toMatchObject({ grounded: true, label: "Bank", area: null });
+    for (const tool of ["search_venues", "propose_plan"]) {
+      expect(resolvePalLocality("pubs near Bank", null, [tool])).toMatchObject({ grounded: true, label: "Bank", area: null });
+    }
   });
 
   it.each([

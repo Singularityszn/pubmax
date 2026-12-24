@@ -149,7 +149,7 @@ export function palChatResultFromBody(body: unknown): PalChatResult {
   return { ...legacy, proposals: [] };
 }
 
-function palChatHttpError(response: Response, body: unknown): Extract<PalChatResult, { status: "error" }> {
+export function palChatHttpError(response: Response, body: unknown): Extract<PalChatResult, { status: "error" }> {
   const record =
     body && typeof body === "object" && !Array.isArray(body)
       ? (body as Record<string, unknown>)

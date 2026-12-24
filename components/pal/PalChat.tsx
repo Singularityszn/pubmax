@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
+import PalDraft from "./PalDraft";
 import PalChatInput from "./PalChatInput";
 import PalThinkingSteps from "./PalThinkingSteps";
 import PalWorkSpotDetails from "./PalWorkSpotDetails";
@@ -36,7 +37,6 @@ import { Button } from "@/components/ui/button";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import IntentLink from "@/components/nav/IntentLink";
 import SiteNav from "@/components/nav/SiteNav";
 import { useClientReady } from "@/lib/useClientReady";
 import PalSignInGate, { PalCheckingGate } from "@/components/pal/PalSignInGate";
@@ -44,12 +44,11 @@ import { captureAccountAuth } from "@/lib/accountBoundFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import type { AskProposal, AskTurn } from "@/lib/ask/types";
+import type { AskDraftProposal, AskProposal, AskTurn } from "@/lib/ask/types";
 import { occupancyReceiptLine } from "@/lib/occupancy";
 import { confirmPalMemoryProposal } from "@/lib/palMemoryConfirmClient";
 import { confirmOccupancyProposal } from "@/components/map/useVenueOccupancy";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
-import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
 import { useKeyboardInset } from "@/lib/keyboardInset";
 import {
   readSoftKeyboardOpen,
@@ -79,7 +78,7 @@ import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
 import { palRecall } from "@/lib/palRecall";
 import { palLocalityLine, resolvePalLocality, type PalLocality } from "@/lib/palLocality";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
-import { planPalRouteHandoffHref } from "@/lib/planOccasion";
+import { isPalDraft, isPalDraftStopCard, palDraftMessage } from "@/lib/palDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { palChatResultFromBody } from "@/lib/palChatClient";
@@ -130,6 +129,9 @@ function palLastAnswerVenue(entries: readonly Entry[]): {
       return card ? (/^Journey \d/.test(card.title) ? card.place : card.title) || undefined : undefined;
     };
     for (const proposal of entry.proposals) {
+      if (isPalDraft(proposal) && proposal.stopIds[0]) {
+        return { venue: { id: proposal.stopIds[0], name: proposal.stopNames[0] ?? "your first stop" }, palLines: [] };
+      }
       if (proposal.kind === "open_venue") {
         return {
           venue: { id: proposal.venueId, name: cardName(proposal.venueId) ?? proposal.label.replace(/^Open\s+/, "") },
@@ -482,10 +484,16 @@ function PalChatBody({ owner }: { owner: string }) {
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
   // composer is pinned over its foot.
+  const revisedRef = useRef(false);
   useEffect(() => {
+    // A revised draft changes in place, so the page stays where the reader is.
+    if (revisedRef.current) {
+      revisedRef.current = false;
+      return;
+    }
     if (opening || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
-    if (!pending && last?.kind === "answer" && last.answer.cards.length > 0 && newestAnswerRef.current?.scrollIntoView) {
+    if (!pending && last?.kind === "answer" && (last.answer.cards.length > 0 || last.proposals.some(isPalDraft)) && newestAnswerRef.current?.scrollIntoView) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
       return;
     }
@@ -654,6 +662,28 @@ function PalChatBody({ owner }: { owner: string }) {
         };
       }),
     );
+  }, []);
+
+  const reviseDraft = useCallback((entryId: string, next: AskDraftProposal) => {
+    revisedRef.current = true;
+    setEntries((prev) => prev.map((entry) => entry.kind !== "answer" || entry.id !== entryId ? entry : {
+      ...entry,
+      answer: {
+        ...entry.answer,
+        message: palDraftMessage(entry.answer.message),
+        cards: entry.answer.cards.filter((card) => !isPalDraftStopCard(card)),
+      },
+      proposals: entry.proposals.flatMap((proposal) => proposal.id === next.id ? [next] : proposal.kind === "open_venue" ? [] : [proposal]),
+    }));
+  }, []);
+
+  const dismissDraft = useCallback((entryId: string) => {
+    revisedRef.current = true;
+    setEntries((prev) => prev.map((entry) => entry.kind !== "answer" || entry.id !== entryId ? entry : {
+      ...entry,
+      answer: { ...entry.answer, message: "Draft dismissed.", cards: entry.answer.cards.filter((card) => !isPalDraftStopCard(card)) },
+      proposals: entry.proposals.filter((proposal) => !isPalDraft(proposal) && proposal.kind !== "open_venue"),
+    }));
   }, []);
 
   const confirmProposal = useCallback((proposal: AskProposal, entryId?: string) => {
@@ -942,8 +972,10 @@ function PalChatBody({ owner }: { owner: string }) {
             const tablePartySize = question?.kind === "user"
               ? tableRequestPartySizeInText(question.text)
               : null;
-            const actions = proposals.filter((proposal) => proposal.kind !== "open_venue"
-              || !answer.cards.some((card) => card.venueId === proposal.venueId));
+            const drafts = proposals.filter(isPalDraft);
+            const cards = drafts.length ? answer.cards.filter((card) => !isPalDraftStopCard(card)) : answer.cards;
+            const actions = proposals.filter((proposal) => !isPalDraft(proposal) && (proposal.kind !== "open_venue"
+              || !answer.cards.some((card) => card.venueId === proposal.venueId)));
             const workSpot = answer.cards.find((card) => card.workSpot)?.workSpot;
             return (
               <div key={entry.id} className="palChatRow palChatRow--pal" ref={entry.id === entries.at(-1)?.id ? newestAnswerRef : undefined}>
@@ -952,7 +984,7 @@ function PalChatBody({ owner }: { owner: string }) {
                     answer.status === "empty" ? " palChatBubble--empty" : ""
                   }`}
                 >
-                  {answer.message}
+                  {drafts.length ? palDraftMessage(answer.message) : answer.message}
                 </p>
                 {recall ? (
                   <p className="palChatRecall" role="note">
@@ -971,40 +1003,33 @@ function PalChatBody({ owner }: { owner: string }) {
                   </p>
                 ) : null}
                 {entry.id === mappedAnswerId ? <PalRecommendationMap cards={answer.cards} /> : null}
+                {drafts.map((draft) => (
+                  <PalDraft
+                    key={draft.id}
+                    draft={draft}
+                    cards={answer.cards}
+                    owner={owner}
+                    knownVenueIds={knownVenueIds}
+                    tablePartySize={tablePartySize}
+                    tableVenueIds={tableVenueIds}
+                    onRevise={(next) => reviseDraft(entry.id, next)}
+                    onDismiss={() => dismissDraft(entry.id)}
+                  />
+                ))}
                 {actions.length > 0 ? (
                   <ul className="palChatProposals" aria-label="Suggested actions">
                     {actions.map((proposal) => (
                       <li key={proposal.id} className="palChatProposal">
-                        {proposal.kind === "draft_plan" ? (
-                          <IntentLink
-                            className="palChatPlanHandoff pressable"
-                            href={planPalRouteHandoffHref(proposal.query)}
-                            onClick={(event) => {
-                              trackEvent("concierge_result_tap");
-                              const saved = writeAskPlanDraft({
-                                query: proposal.query,
-                                stopIds: proposal.stopIds,
-                                stopNames: proposal.stopNames,
-                                createdAt: new Date().toISOString(),
-                                origin: "pal",
-                              }, owner);
-                              if (!saved) event.preventDefault();
-                            }}
-                          >
-                            Open in Plan
-                          </IntentLink>
-                        ) : (
-                          <button
-                            type="button"
-                            className="palChatProposalConfirm pressable"
-                            onClick={() => confirmProposal(proposal, entry.id)}
-                          >
-                            {proposal.label}
-                            {proposal.kind === "remember_memory" && proposal.relation === "update" && proposal.supersedesValue ? (
-                              <span className="palChatProposalReplaces">Replaces: {proposal.supersedesValue}</span>
-                            ) : null}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className="palChatProposalConfirm pressable"
+                          onClick={() => confirmProposal(proposal, entry.id)}
+                        >
+                          {proposal.label}
+                          {proposal.kind === "remember_memory" && proposal.relation === "update" && proposal.supersedesValue ? (
+                            <span className="palChatProposalReplaces">Replaces: {proposal.supersedesValue}</span>
+                          ) : null}
+                        </button>
                         <button
                           type="button"
                           className="palChatProposalDismiss pressable"
@@ -1021,9 +1046,9 @@ function PalChatBody({ owner }: { owner: string }) {
                     A saved memory goes with each Pub Pal chat to Anthropic or ElevenLabs, whichever answers it. You can delete it on your Pal page.
                   </p>
                 ) : null}
-                {answer.cards.length > 0 ? (
+                {cards.length > 0 ? (
                   <ul className="palChatCards">
-                    {answer.cards.map((card) => (
+                    {cards.map((card) => (
                       <AnswerCard
                         key={card.key}
                         card={card}

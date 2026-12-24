@@ -53,7 +53,7 @@ describe("palPlanDraftFor: the drafted crawl rides only with its own ask", () =>
   });
 
   it("refuses a draft the anchored generator would refuse", () => {
-    expect(palPlanDraftFor(raw({ stopIds: ["a", "b"], stopNames: ["A", "B"] }), ASK)).toBeNull();
+    expect(palPlanDraftFor(raw({ stopIds: ["a"], stopNames: ["A", "B"] }), ASK)).toBeNull();
     expect(palPlanDraftFor(raw({ stopIds: ["a", "a", "b"] }), ASK)).toBeNull();
     expect(palPlanDraftFor(raw({ stopIds: ["a", "b", "c d"] }), ASK)).toBeNull();
     expect(palPlanDraftFor(raw({ stopNames: ["A", "B"] }), ASK)).toBeNull();

@@ -122,9 +122,9 @@ describe("the current Pal conversation in a tab", () => {
     await savePalChatThread("owner-a", thread, "", 0, transcript);
     const restored = (await readPalChatThread("owner-a"))!;
     expect(restored.entries[1]).toMatchObject({ locality: {
-      scope: tool === "search_venues" ? "query" : "london-wide",
-      label: tool === "search_venues" ? "Bank" : "London",
-      grounded: tool === "search_venues",
+      scope: "query",
+      label: "Bank",
+      grounded: true,
     } });
   });
   it.each(["search_venues", "propose_plan"] as const)("retains the routed place query across repeated restores for %s", async (tool) => {
@@ -144,9 +144,9 @@ describe("the current Pal conversation in a tab", () => {
       expect(saved.entries[1]).toMatchObject({
         answer: { routedQuery: "cheaper in Bank", cards: reply.answer.cards },
         locality: {
-          scope: tool === "search_venues" ? "query" : "london-wide",
-          label: tool === "search_venues" ? "Bank" : "London",
-          grounded: tool === "search_venues",
+          scope: "query",
+          label: "Bank",
+          grounded: true,
         },
       });
     }

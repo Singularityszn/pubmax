@@ -15,7 +15,10 @@ import { parseLateFoodQuestion, resolveLateFoodQuery } from "@/lib/ask/lateFoodQ
 import type { AskResponseBody, AskTurn } from "@/lib/ask/types";
 import { parseConciergeIntent } from "@/lib/concierge/intent";
 import { DEFAULT_GROUP_SIZE, defaultKnownAreas } from "@/lib/concierge/intentPolicy";
+import { swapDraftStop } from "@/lib/ask/palDraftSwap.server";
+import { resolveAskCityId } from "@/lib/ask/tools";
 import { PAL_ERROR_FALLBACK } from "@/lib/palChat";
+import { palDraftSwapFrom, type PalDraftSwapRequest } from "@/lib/palDraft";
 import { PAL_ASK_FOR_CONSTRAINT, palSocialReply, palToolProgressLine } from "@/lib/palRecordReply";
 import {
   acceptsPalChatStream,
@@ -313,6 +316,17 @@ async function keylessTurn(
   }
 }
 
+/** One stop of a draft swapped from the listed pubs. No model, no spend and no write. */
+async function swapTurn(swap: PalDraftSwapRequest, query: string, cityId: unknown): Promise<Response> {
+  try {
+    const swapped = await swapDraftStop(swap, { cityId: resolveAskCityId(cityId), query, skipModel: true });
+    return jsonNoStore({ ...swapped, cards: [], sources: [], status: "ready", toolsUsed: ["propose_plan"] });
+  } catch (error) {
+    console.error("pub-pal-chat.swap_error", error);
+    return publicApiError(PAL_ERROR_FALLBACK, "UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
 export function POST(request: Request): Promise<Response> {
   return withPaidSpendRequest(request, () => handlePost(request));
 }
@@ -348,6 +362,9 @@ async function handlePost(request: Request): Promise<Response> {
     return publicApiError("Ask a question.", "QUERY_REQUIRED", 400);
   }
 
+  const swap = palDraftSwapFrom(record.swap);
+  if (swap === null) return publicApiError("That draft can't be changed. Ask me for a new one.", "MALFORMED_REQUEST", 400);
+
   const configured = typedChatConfigured();
   const caller = configured ? await palCaller(request, "Sign in to ask Pub Pal.") : null;
   if (caller instanceof Response) return caller;
@@ -364,6 +381,7 @@ async function handlePost(request: Request): Promise<Response> {
   };
   // Current and browser safety requests must still answer when stored history is unavailable.
   let fence = configured ? regexFenceIntent(query, turns) : await resolvePubPalFenceIntent(query, turns);
+  if (swap && !fence.fenced) return swapTurn(swap, query, record.cityId);
   let context: PalElevenLabsChatContext | undefined;
   if (configured && !fence.fenced) {
     try {

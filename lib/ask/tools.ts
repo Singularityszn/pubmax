@@ -12,13 +12,14 @@ import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { palCommunityPrices, palRecordedPint } from "@/lib/ask/palCommunityPrices.server";
+import { withDraftStops } from "@/lib/ask/palDraftStops.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
 import { streetWalkMetres } from "@/lib/stationWalkAccess";
 import { haversineKm } from "@/lib/haversine";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
-import { areaCircleForAsk } from "@/lib/concierge/areaCircle";
+import { areaCircleForAsk, crawlArea } from "@/lib/concierge/areaCircle";
 import { walkableDraftAround, walkableDraftRoute } from "@/lib/palPlanDraft";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import {
@@ -62,12 +63,7 @@ import { isOurNote } from "@/lib/historicFilter";
 import { citationSourceLabel } from "@/lib/citationSourceLabel";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
-import {
-  isAskToolName,
-  type AskCard,
-  type AskProposal,
-  type AskToolName,
-} from "@/lib/ask/types";
+import { isAskToolName, type AskCard, type AskProposal, type AskToolName } from "@/lib/ask/types";
 import { CONCIERGE_TOOL_DEFINITIONS } from "@/lib/ask/conciergeTools";
 import {
   toolCheapestPintNear,
@@ -118,7 +114,7 @@ function directoryProvenance(): AskProvenance {
 
 // The card's one-line note: the lead reason, plus "Near <area>, N km" whenever
 // the area circle alone made the pub eligible, so a widened pick says why.
-function rankedNote(
+export function rankedNote(
   ranked: { reasons: string[]; nearAreaNote?: string },
   fallback = "",
 ): string {
@@ -148,7 +144,7 @@ function venueCard(
 const PAL_DRAFT_STOP_MAX = 6;
 const WALK_STATION_NAMES = new Set(stationWalkData.stations.map((station) => station.name.toLowerCase()));
 
-function requirementNote(
+export function requirementNote(
   row: { venue: ConciergeVenue; reasons: readonly string[]; nearAreaNote?: string },
   requirements: readonly VenueRequirement[],
   evidence: readonly RequirementProof[],
@@ -859,9 +855,10 @@ async function toolProposePlan(
     // Rank a wider pool than the three stops, then keep only a crawl that
     // walks under Plan's own rule (lib/palPlanDraft.ts), so "Open in Plan"
     // hands over pubs Plan can keep rather than three that merely rank well.
-    const pool = rankConciergeVenues(venues, parsed.intent, {
+    const area = reader ? { intent: parsed.intent, areaCircle: undefined } : crawlArea(ctx.cityId, parsed.intent, query, venues);
+    const pool = rankConciergeVenues(venues, area.intent, {
       limit: 10,
-      areaCircle: areaCircleForAsk(ctx.cityId, parsed.intent.area),
+      areaCircle: area.areaCircle,
       now: ctx.now,
     });
     const asCandidate = (row: (typeof pool)[number]) =>
@@ -1044,7 +1041,7 @@ const HANDLERS: Record<
   city_status: toolCityStatus,
   journey: toolJourney,
   area_buzz: toolAreaBuzz,
-  propose_plan: toolProposePlan,
+  propose_plan: async (args, ctx) => withDraftStops(await toolProposePlan(args, ctx), ctx),
   propose_map_action: toolProposeMapAction,
   // Pub Pal V0.1 concierge wave (R-015). Handlers live beside their policy in
   // lib/ask/conciergeTools*, the same delegation shape as socialCrewActor.
