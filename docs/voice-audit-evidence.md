@@ -330,9 +330,7 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/donutClusterGeometry.ts`
 - `lib/drinkBrands.ts`
 - `lib/drinkCategoryFromText.ts`
-- `lib/drinkMenu.ts`
 - `lib/drinkPriceUpdates.ts`
-- `lib/drinkSeeds.ts`
 - `lib/drinkSubtypes.ts`
 - `lib/drinkWeather.ts`
 - `lib/drinks.ts`
