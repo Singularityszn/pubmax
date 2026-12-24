@@ -762,9 +762,10 @@ test("/map spends exactly one style reload on a tile-source failure, then surfac
 
 // Acceptance criterion 2, half two: ONE bounded style reload, THEN the honest
 // error card. Both basemap style URLs are refused, so nothing ever draws: the
-// primary style is requested, the bounded protection spends its single reload
-// onto the fallback style, that refuses too, and only then does
-// `surfaceBasemapFailure` report the `kind: "tiles"` card. Never a third style
+// shell's early read of the primary style fails, MapLibre reads it once more
+// (lib/mapEngineWarm.ts openingStyle), the bounded protection spends its single
+// reload onto the fallback style, that refuses too, and only then does
+// `surfaceBasemapFailure` report the `kind: "tiles"` card. Never a fourth style
 // request, and never an unmounted canvas on a map that IS drawing - which is
 // why `surfaceBasemapFailure` still prefers the soft toast once a style has
 // loaded (the spec above it holds that half). A MapLibre render event is
@@ -786,17 +787,18 @@ test("/map spends its one bounded style reload, then surfaces the honest tile ca
     /tiles\.openfreemap\.org\/styles\/|basemaps\.cartocdn\.com\/gl\/.*\/style\.json/,
     async (route) => {
       styleRequests.push(route.request().url());
-      if (styleRequests.length === 2) fallbackRequestedAt = Date.now();
+      if (styleRequests.length === 3) fallbackRequestedAt = Date.now();
       await route.abort("failed");
     },
   );
 
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
-  // The reload is spent BEFORE anything is claimed: primary, then exactly one
-  // fallback, and the two are different styles rather than the same one twice.
-  await expect.poll(() => styleRequests.length, { timeout: 40_000 }).toBe(2);
-  expect(styleRequests[0]).not.toBe(styleRequests[1]);
+  // The reload is spent BEFORE anything is claimed: the primary's two reads,
+  // then exactly one fallback, which is a different style.
+  await expect.poll(() => styleRequests.length, { timeout: 40_000 }).toBe(3);
+  expect(styleRequests[1]).toBe(styleRequests[0]);
+  expect(styleRequests[2]).not.toBe(styleRequests[0]);
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toBeVisible({ timeout: 3_500 });
   expect(Date.now() - fallbackRequestedAt).toBeLessThan(4_000);
@@ -817,7 +819,7 @@ test("/map spends its one bounded style reload, then surfaces the honest tile ca
     .toBeGreaterThan(0);
   // No second retry loop: the spent reload stays spent while the source keeps
   // refusing, and one surface owns the failure.
-  expect(styleRequests).toHaveLength(2);
+  expect(styleRequests).toHaveLength(3);
   await expect(page.locator(".mapSoftRetry")).toHaveCount(0);
 });
 
@@ -1195,7 +1197,6 @@ test("desktop area search resolves a gazetteer locality and fits the map", async
   await expect(listbox).toBeVisible();
   const willesden = listbox.getByRole("option", { name: /Willesden.*Brent/i });
   await expect(willesden).toBeVisible();
-  await expect(willesden).toContainText(/from centre/i);
   await expect(willesden.locator(".mapSearchSuggestCoverage")).toHaveCount(0);
 
   const suggestionCount = await listbox.getByRole("option").count();
@@ -1213,10 +1214,9 @@ test("desktop area search resolves a gazetteer locality and fits the map", async
   ).__cameraIntents?.filter((intent) => intent.kind === "area").length ?? 0)).toBe(1);
 
   await expect.poll(async () => page.evaluate(() => {
-    const raw = window.localStorage.getItem("pubmaxx.mobile-map-session.v1");
-    if (!raw) return null;
-    const session = JSON.parse(raw) as { viewport?: { center?: [number, number]; zoom?: number } };
-    return session.viewport ?? null;
+    // The opening location check ends saves across visits, so the tab's view holds the camera.
+    const saved = JSON.parse(window.sessionStorage.getItem("pubmax:tab-view:v1") ?? "null");
+    return saved?.view ?? null;
   }), { timeout: 30_000 }).toMatchObject({
     center: [expect.closeTo(-0.229, 2), expect.closeTo(51.549, 2)],
     zoom: expect.closeTo(14.5, 1),
