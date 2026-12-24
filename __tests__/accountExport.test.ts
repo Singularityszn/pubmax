@@ -555,8 +555,7 @@ describe("buildAccountExport", () => {
         note: "A birthday, nothing loud.",
         contactKind: "email",
         contactValue: "owl@example.com",
-        status: "emailed",
-        outcome: null,
+        status: "emailed", outcome: null,
         createdAt: "2026-11-02T18:00:00.000Z",
       },
     ]);
