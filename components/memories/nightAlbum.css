@@ -104,7 +104,7 @@
 .nightAlbum__missing { place-items: center; place-content: center; gap: var(--space-2); background: var(--color-surface-panel); color: var(--color-text-muted); font-size: var(--text-xs); }
 
 .nightAlbum__viewer { display: flex; flex: 1; flex-direction: column; gap: var(--space-3); text-align: center; }
-.nightAlbum__full { align-self: center; width: auto; max-width: 100%; height: auto; max-height: max(240px, 100dvh - 280px); margin-block: auto; border-radius: var(--radius-lg); }
+.nightAlbum__full { align-self: center; width: auto; max-width: 100%; height: auto; max-height: max(240px, min(100dvh, 860px) - 310px); margin-block: auto; border-radius: var(--radius-lg); }
 .nightAlbum__viewer p strong { display: block; font-family: var(--font-display); font-size: var(--text-md); }
 .nightAlbum__steps { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
 .nightAlbum__steps span { min-width: 5em; }
