@@ -92,6 +92,12 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * Two boxes, not one line of text. The shelf paints after the pins, and one text box wider than
+ * the search field's would become the page's largest paint, many seconds late on a slow phone.
+ */
+.mapCompareInfo small span { display: inline-block; max-width: 100%; }
+
 .mapComparePrice { flex: none; text-align: end; }
 
 .mapComparePrice strong {

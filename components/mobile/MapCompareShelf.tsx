@@ -72,7 +72,7 @@ export default function MapCompareShelf({ compare, onList, fallback }: {
               <MapVenueThumbnail name={pick.name} venueId={pick.basePub || pick.cafe ? undefined : pick.id} />
               <span className="mapCompareInfo">
                 <strong>{pick.name}</strong>
-                <small>{[`${formatLogNearbyDistance(pick.distanceKm)}${from}`, pick.serving].filter(Boolean).join(" · ")}</small>
+                <small><span>{formatLogNearbyDistance(pick.distanceKm)}{from}{pick.serving ? " ·" : ""}</span>{pick.serving ? <> <span>{pick.serving}</span></> : null}</small>
               </span>
               <span className="mapComparePrice">
                 <strong>{formatGbp(pick.priceGbp)}</strong>
