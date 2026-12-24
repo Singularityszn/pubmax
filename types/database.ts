@@ -8130,6 +8130,8 @@ export type Database = {
           created_at: string;
           delivered_at: string | null;
           revision: number;
+          outcome: string | null;
+          outcome_at: string | null;
         };
         Insert: {
           id?: string;
@@ -8146,6 +8148,8 @@ export type Database = {
           created_at?: string;
           delivered_at?: string | null;
           revision?: number;
+          outcome?: string | null;
+          outcome_at?: string | null;
         };
         Update: {
           id?: string;
@@ -8162,6 +8166,8 @@ export type Database = {
           created_at?: string;
           delivered_at?: string | null;
           revision?: number;
+          outcome?: string | null;
+          outcome_at?: string | null;
         };
         Relationships: [
           {
@@ -9431,6 +9437,21 @@ export type Database = {
           p_release: boolean | null;
         };
         Returns: boolean;
+      };
+      answer_table_request: {
+        Args: {
+          p_id: string | null;
+          p_venue_ids: string[] | null;
+          p_from: string | null;
+          p_to: string | null;
+        };
+        Returns: Database["public"]["Tables"]["table_requests"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "table_requests";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       append_profile_cover_photo_report_actor: {
         Args: {

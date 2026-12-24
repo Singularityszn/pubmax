@@ -1,5 +1,5 @@
 // Table requests store - dual backend (process-memory + Supabase
-// public.table_requests, migrations 0219 and 0241).
+// public.table_requests, migrations 0219, 0241 and 0326).
 //
 // Delivery lifecycle and visibility:
 // docs/rules/lib-shared-seams-stores-http-freshness-brand.md
@@ -22,13 +22,17 @@ import { randomUUID } from "crypto";
 import {
   TABLE_REQUEST_CONTACT_KINDS,
   TABLE_REQUEST_DELIVERIES,
+  TABLE_REQUEST_OUTCOMES,
+  canAnswerTableRequest,
   transitionTableRequestDelivery,
   type TableRequestDeliveryEvent,
   type TableRequest,
   type TableRequestContactKind,
   type TableRequestDelivery,
   type TableRequestFields,
+  type TableRequestOutcome,
 } from "@/lib/tableRequests";
+import { londonDayKey } from "@/lib/londonHour";
 import {
   admin,
   createDualBackendStore,
@@ -59,6 +63,8 @@ export type TableRequestsStore = {
   markEmailed(id: string, now?: number, revision?: number): Promise<boolean>;
   /** Remove a request whose email was not sent. False when there was none. THROWS on a hard failure. */
   discard(id: string): Promise<boolean>;
+  /** Record a pub's answer to a request it was sent. Null when the pub, the state or the day refuses it. THROWS on a hard failure. */
+  answer(id: string, venueId: string, from: TableRequestOutcome | null, to: TableRequestOutcome, now?: number): Promise<TableRequest | null>;
   /** Emailed requests for one pub under any of its ids, newest first. Fail-soft (degraded, []). */
   listEmailedForVenue(venueId: string): Promise<TableRequestsRead>;
   /** The requester's own stored requests, newest first (the account export). Fail-soft (degraded, []). */
@@ -84,6 +90,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
     const request: TableRequest = {
       ...fields,
       id,
+      outcome: null,
       delivery: initial,
       revision: 0,
       createdAt: new Date(now).toISOString(),
@@ -110,6 +117,16 @@ export const memoryTableRequestsStore: TableRequestsStore = {
 
   async discard(id) {
     return byId.delete(id);
+  },
+
+  async answer(id, venueId, from, to, now = Date.now()) {
+    const held = byId.get(id);
+    if (!held || held.delivery !== "emailed" || held.outcome !== from) return null;
+    if (!(await storedVenueIds(venueId)).includes(held.venueId)) return null;
+    if (!canAnswerTableRequest(from, to, held.date, londonDayKey(now))) return null;
+    const updated = { ...held, outcome: to };
+    byId.set(id, updated);
+    return { ...updated };
   },
 
   async listEmailedForVenue(venueId) {
@@ -155,6 +172,10 @@ function readDelivery(value: unknown): TableRequestDelivery | null {
     : null;
 }
 
+function readOutcome(value: unknown): TableRequestOutcome | null {
+  return TABLE_REQUEST_OUTCOMES.find((outcome) => outcome === value) ?? null;
+}
+
 function fromRow(row: Record<string, unknown>): TableRequest | null {
   const id = readText(row.id);
   const venueId = readText(row.venue_id);
@@ -189,6 +210,7 @@ function fromRow(row: Record<string, unknown>): TableRequest | null {
     note: readText(row.note),
     contactKind,
     contactValue,
+    outcome: readOutcome(row.outcome),
     createdAt,
     revision: revision as number,
     ...(delivery === "emailed" ? { delivery, deliveredAt: deliveredAt! } : { delivery, deliveredAt: null }),
@@ -249,6 +271,7 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
         const request: TableRequest = {
           ...fields,
           id,
+          outcome: null,
           delivery: initial,
           revision: 0,
           createdAt: new Date(now).toISOString(),
@@ -317,6 +340,27 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
         const { data, error } = await admin().from(TABLE).delete().eq("id", id).select("id");
         if (error) throw new Error(error.message);
         return (Array.isArray(data) ? data : []).length > 0;
+      },
+    });
+  },
+
+  async answer(id, venueId, from, to, now = Date.now()) {
+    return guard({
+      context: "answer",
+      onSchemaMiss: () => onMissingDurableWrite({
+        storeTag: STORE_TAG,
+        migrationHint: "apply migration 0326",
+        fallback: () => memoryTableRequestsStore.answer(id, venueId, from, to, now),
+      }),
+      run: async () => {
+        const { data, error } = await admin().rpc("answer_table_request", {
+          p_id: id,
+          p_venue_ids: await storedVenueIds(venueId),
+          p_from: from,
+          p_to: to,
+        });
+        if (error) throw new Error(error.message);
+        return data?.length ? fromRow(data[0] as Record<string, unknown>) : null;
       },
     });
   },
