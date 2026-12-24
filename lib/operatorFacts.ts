@@ -135,7 +135,8 @@ function byNewest(left: { publishedAt: string }, right: { publishedAt: string })
 
 /**
  * What the venue sheet shows: published facts, a dated event or offer only
- * until its night is over, newest first.
+ * until its night is over, newest first. A later correction of the same detail
+ * takes the place of the earlier one.
  */
 export function venueSheetOperatorFacts<T extends OperatorFact>(
   facts: readonly T[],
@@ -147,6 +148,7 @@ export function venueSheetOperatorFacts<T extends OperatorFact>(
     .filter((fact) => isPublishedOperatorFact(fact))
     .filter((fact) => fact.onDate === null || fact.onDate >= today)
     .sort(byNewest)
+    .filter((fact, at, all) => fact.field === null || all.findIndex((other) => other.field === fact.field) === at)
     .slice(0, Math.max(0, limit));
 }
 

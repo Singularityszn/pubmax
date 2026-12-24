@@ -35,6 +35,8 @@ export type OperatorProposalStore = {
   /** Accepted proposals for a venue (what a surface would fold into fact
    *  resolution). Fail-soft ([]). */
   listAcceptedForVenue(venueId: string): Promise<OperatorProposal[]>;
+  /** One pub's newest corrections, whatever we said to them. THROWS on a failed read. */
+  listCorrectionsForVenue(venueId: string): Promise<OperatorProposal[]>;
   listScreenings(key: string): Promise<{ venueId: string; confirmedAt: string }[]>;
   decide(id: string, status: "accepted" | "declined", note?: string): Promise<OperatorProposalDecision>;
 };
@@ -72,6 +74,14 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
     const venueIds = await storedVenueIds(venueId);
     return Array.from(byId.values())
       .filter((p) => venueIds.includes(p.venueId) && p.status === "accepted")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, MAX_PROPOSAL_ROWS);
+  },
+
+  async listCorrectionsForVenue(venueId) {
+    const venueIds = await storedVenueIds(venueId);
+    return Array.from(byId.values())
+      .filter((p) => venueIds.includes(p.venueId) && p.type === "correction")
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, MAX_PROPOSAL_ROWS);
   },
@@ -206,6 +216,24 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
           await storedVenueIds(venueId),
         )
           .eq("status", "accepted")
+          .order("created_at", { ascending: false })
+          .limit(MAX_PROPOSAL_ROWS);
+        if (error) throw new Error(error.message);
+        return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
+      },
+    });
+  },
+
+  async listCorrectionsForVenue(venueId) {
+    return guard<OperatorProposal[]>({
+      context: "listCorrectionsForVenue",
+      onSchemaMiss: () => memoryOperatorProposalStore.listCorrectionsForVenue(venueId),
+      run: async () => {
+        const { data, error } = await whereVenueIdIn(
+          admin().from(TABLE).select("*"),
+          await storedVenueIds(venueId),
+        )
+          .eq("type", "correction")
           .order("created_at", { ascending: false })
           .limit(MAX_PROPOSAL_ROWS);
         if (error) throw new Error(error.message);
