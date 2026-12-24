@@ -7,11 +7,8 @@ import {
   ONBOARDING_STEPS,
   budgetCeiling,
   isBudgetChoiceId,
-  nextOnboardingStep,
   onboardingResult,
   onboardingPlanHref,
-  onboardingStepNumber,
-  previousOnboardingStep,
   clearPlannerHandoff,
   desktopHandoffMoves,
   readBudgetChoice,
@@ -44,20 +41,8 @@ const card = (id: string, price: number): NearMeCard => ({
 });
 
 describe("the journey's steps", () => {
-  it("runs london, budget, location, result, companion, in that order", () => {
-    expect([...ONBOARDING_STEPS]).toEqual(["london", "budget", "location", "result", "companion"]);
-  });
-
-  it("walks forward and back and stops at both ends", () => {
-    expect(nextOnboardingStep("london")).toBe("budget");
-    expect(nextOnboardingStep("companion")).toBeNull();
-    expect(previousOnboardingStep("budget")).toBe("london");
-    expect(previousOnboardingStep("london")).toBeNull();
-  });
-
-  it("numbers a step from one", () => {
-    expect(onboardingStepNumber("london")).toBe(1);
-    expect(onboardingStepNumber("companion")).toBe(ONBOARDING_STEPS.length);
+  it("answers before it asks for a budget, and keeps the id theme-init.js stores", () => {
+    expect([...ONBOARDING_STEPS]).toEqual(["london", "location", "result", "budget", "companion"]);
   });
 });
 

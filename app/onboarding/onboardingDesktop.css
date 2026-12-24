@@ -1,12 +1,4 @@
 @media (min-width: 901px) {
-  .firstRunProgress small {
-    display: block;
-    grid-column: 1 / -1;
-    text-align: center;
-    font-size: var(--text-xs);
-    font-weight: var(--control-font-weight);
-    font-variant-numeric: tabular-nums;
-  }
 
   .firstRunPanel h1 {
     line-height: 1.02;
@@ -41,8 +33,7 @@
 
   .firstRunChoice,
   .firstRunCompanionChoice,
-  .firstRunPrimary,
-  .firstRunProgress span {
+  .firstRunPrimary {
     transition: scale var(--duration-press) var(--ease-out-strong),
       background-color var(--duration-base) var(--ease-out),
       border-color var(--duration-base) var(--ease-out);
@@ -56,7 +47,7 @@
     transition: translate var(--duration-lift) var(--ease-out-strong);
   }
 
-  .firstRunOnboarding:not([data-stage="location"]) .firstRunPrimary:enabled:is(:hover, :focus-visible) svg {
+  .firstRunPrimary:enabled:is(:hover, :focus-visible) svg {
     translate: 3px;
   }
 }

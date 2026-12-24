@@ -162,7 +162,7 @@ describe("login page", () => {
     authState.current.supabaseAuthState = "unavailable";
     authState.current.user = { email: "member@example.test" };
     const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Continue to the map");
+    expect(html).toContain("Explore the map");
     expect(html).not.toContain("Sign-in is temporarily unavailable");
   });
 

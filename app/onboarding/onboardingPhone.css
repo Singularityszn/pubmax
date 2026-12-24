@@ -2,15 +2,7 @@
   .firstRunTopbar {
     min-height: calc(56px + env(safe-area-inset-top, 0px));
     gap: var(--space-2);
-    grid-template-columns: 1fr minmax(0, 9rem) 1fr;
   }
-
-  .firstRunProgress {
-    gap: var(--space-1);
-    grid-template-columns: repeat(var(--first-run-steps), minmax(0, 1fr));
-  }
-
-  .firstRunProgress span { height: 4px; }
   .firstRunSkip { padding-inline: var(--space-2); }
 
   .firstRunStage {
@@ -19,27 +11,8 @@
     scroll-padding-block: var(--space-4);
   }
 
-  .firstRunOnboarding[data-stage="london"] .firstRunStage {
-    grid-template-rows: minmax(8rem, 46dvh) minmax(min-content, 1fr);
-  }
-
-  .firstRunOnboarding[data-stage="london"] .firstRunPanel { align-items: center; }
-  .firstRunOnboarding[data-stage="london"] h1 { font-size: min(var(--text-3xl), 19vw); }
-  .firstRunOnboarding[data-stage="location"] .firstRunStage:has(.firstRunPatchGrid) {
-    grid-template-rows: minmax(92px, 17dvh) auto;
-  }
-
   .firstRunOnboarding[data-stage="companion"] .firstRunStage {
     grid-template-rows: minmax(8rem, 18dvh) minmax(min-content, 1fr);
-  }
-
-  .firstRunVisual .landingPhoto__img { object-position: 79% center; }
-  .firstRunVisual .landingPhotoCredit {
-    bottom: var(--space-3);
-    left: var(--space-3);
-    max-width: calc(100% - var(--space-6));
-    font-size: var(--text-2xs);
-    overflow-wrap: anywhere;
   }
 
   .firstRunPubPhoto, .firstRunPubPhoto .venueImage {
@@ -78,7 +51,6 @@
 
   .firstRunEyebrow { margin-bottom: var(--space-2); }
   .firstRunLead { margin-top: var(--space-2); line-height: var(--leading-snug); }
-  .firstRunAreaList:empty { display: none; }
   .firstRunPrivacy { margin-top: var(--space-3); }
   .firstRunChoiceGrid, .firstRunCompanionGrid {
     margin-top: var(--space-4);
@@ -136,14 +108,8 @@
 }
 
 @media (max-width: 640px) and (max-height: 700px) {
-  .firstRunOnboarding[data-stage="london"] .firstRunStage {
-    grid-template-rows: minmax(7rem, 35dvh) minmax(min-content, 1fr);
-  }
   .firstRunStage { grid-template-rows: minmax(6rem, 17dvh) auto; }
   .firstRunFigureHero .pixelMascot { display: block; }
-  .firstRunOnboarding[data-stage="location"] .firstRunStage:has(.firstRunPatchGrid) {
-    grid-template-rows: 0 auto;
-  }
   .firstRunPanel { padding-block: var(--space-4); }
 }
 

@@ -64,9 +64,7 @@ export function loginPageDoorIntent(intent: ArrivalIntent, returning: boolean): 
   return returning ? "signin" : intent;
 }
 
-const LOGIN_SIGNED_IN_TITLE = "You are signed in";
-const LOGIN_SIGNED_IN_LEAD =
-  "Your account is ready. Jump back into the map, or sign out.";
+const LOGIN_SIGNED_IN_TITLE = "Your pubs";
 
 const LOGIN_ADD_ACCOUNT_TITLE = "Add another account";
 const LOGIN_ADD_ACCOUNT_LEAD =
@@ -201,7 +199,7 @@ export function loginPageHeadCopy({
     return { title: LOGIN_ADD_ACCOUNT_TITLE, lead: LOGIN_ADD_ACCOUNT_LEAD };
   }
   if (signedIn) {
-    return { title: LOGIN_SIGNED_IN_TITLE, lead: LOGIN_SIGNED_IN_LEAD };
+    return { title: LOGIN_SIGNED_IN_TITLE };
   }
   if (!sessionKnown) {
     return { title: LOGIN_FIRST_TIME_TITLE };

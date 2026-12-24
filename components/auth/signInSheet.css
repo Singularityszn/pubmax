@@ -29,7 +29,33 @@
   animation: signInSheetRise var(--duration-base) var(--ease-out) both;
 }
 
-/* The grab bar. The sheet closes by Not now, Escape or a tap on the page behind. */
+.signInSheetClose {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-end;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-bottom: calc(-1 * var(--space-5) - var(--control-height));
+  translate: calc(-1 * var(--space-2)) var(--space-2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--sheet-material-solid);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.signInSheetBoth {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* The grab bar. The sheet closes by its close button, Not now, Escape or a tap on the page behind. */
 .signInSheet::before {
   content: "";
   flex: none;

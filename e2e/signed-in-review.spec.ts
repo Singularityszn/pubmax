@@ -28,7 +28,7 @@ test("signs in through the real handle-password path and resolves /u/you", async
   await page.getByTestId("e2e-login-password").fill(credentials.password);
   await page.getByTestId("e2e-login-submit").click();
 
-  await expect(page.getByRole("heading", { name: "You are signed in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your pubs" })).toBeVisible();
   await page.goto("/u/you");
   await expect(page).toHaveURL(/\/u\/e2e_qa(?:\?|$)/);
   await expect(page.getByText("@e2e_qa", { exact: true }).first()).toBeVisible();

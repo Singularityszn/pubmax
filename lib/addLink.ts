@@ -25,6 +25,7 @@ import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
+import { safeNearReturnTo } from "@/lib/nearReturn";
 import { normalizeHandle } from "@/lib/profiles";
 import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
@@ -98,7 +99,8 @@ export function addLinkAwareDestination(
     ?? safeSocialReturnTo(from)
     ?? safePalChatReturnTo(from)
     ?? safePlanComposerReturnTo(from)
-    ?? safePlanInviteRsvpReturnTo(from);
+    ?? safePlanInviteRsvpReturnTo(from)
+    ?? safeNearReturnTo(from);
   const claimNext = claimReturnTo
     ? `${accountPath}?returnTo=${encodeURIComponent(claimReturnTo)}`
     : accountPath;

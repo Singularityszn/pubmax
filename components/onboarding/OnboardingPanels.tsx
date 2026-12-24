@@ -6,20 +6,22 @@
 // screen, sits in FirstRunOnboarding's pinned action bar. State lives there too;
 // these only paint and report taps.
 
-import { useEffect, useRef } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 import { Check, ShieldCheck } from "lucide-react";
 
 import PixelMascot from "@/components/brand/PixelMascot";
 import { PintPriceBadge } from "@/components/PriceBadge";
+import { PubPalMascot } from "@/components/pal/PubPalMascot";
+import { rememberFirstRunJoin } from "@/lib/firstRunJoin";
+import { FIRST_RUN_COMPANIONS, type FirstRunCompanion } from "@/lib/firstRunTour";
 
 import {
   BUDGET_CHOICES,
   BUDGET_QUESTION,
-  LOCATION_PRIMER,
   type BudgetChoiceId,
   type OnboardingResult,
 } from "@/lib/onboardingFlow";
-import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { formatGbp } from "@/lib/formatGbp";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
 
@@ -68,77 +70,6 @@ export function BudgetPanel({
   );
 }
 
-export type LocateState = "idle" | "requesting" | "denied" | "unavailable" | "outside";
-
-const LOCATE_NOTE: Record<Exclude<LocateState, "idle" | "requesting">, string> = {
-  denied: "No location, no problem. Pick where you're drinking.",
-  unavailable: "We couldn't find you just now. Pick where you're drinking.",
-  outside: "We don't list prices where you are yet. Choose a London area.",
-};
-
-export function LocationPanel({
-  state,
-  showPatches,
-  onShowPatches,
-  onPickPatch,
-}: {
-  state: LocateState;
-  showPatches: boolean;
-  onShowPatches: () => void;
-  onPickPatch: (id: string) => void;
-}) {
-  const firstArea = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(showPatches);
-  useEffect(() => {
-    if (showPatches && !wasOpen.current && state === "idle") firstArea.current?.focus();
-    wasOpen.current = showPatches;
-  }, [showPatches, state]);
-
-  return (
-    <>
-      <p className="firstRunEyebrow">Near you</p>
-      <h1 className="firstRunQuestion">{LOCATION_PRIMER.title}</h1>
-      <p className="firstRunLead">{LOCATION_PRIMER.why}</p>
-      <PrivacyLine>{LOCATION_PRIMER.privacy}</PrivacyLine>
-
-      {state !== "idle" && state !== "requesting" ? (
-        <p className="firstRunNote" role="status">
-          {LOCATE_NOTE[state]}
-        </p>
-      ) : null}
-
-      {showPatches ? (
-        <div className="firstRunPatchPicker">
-          <p className="firstRunPatchLabel" id="firstRunPatchLabel">
-            Or pick where you&rsquo;re drinking
-          </p>
-          <div
-            className="firstRunChoiceGrid firstRunPatchGrid"
-            role="group"
-            aria-labelledby="firstRunPatchLabel"
-          >
-            {NIGHT_PATCHES.map((patch, index) => (
-              <button
-                ref={index === 0 ? firstArea : undefined}
-                key={patch.id}
-                type="button"
-                className="firstRunChoice pressable"
-                onClick={() => onPickPatch(patch.id)}
-              >
-                <span>{patch.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="firstRunQuiet pressable" onClick={onShowPatches}>
-          Choose a London area instead
-        </button>
-      )}
-    </>
-  );
-}
-
 function walkLabel(card: NearMeCard): string | null {
   return typeof card.walkMinutes === "number" ? `${card.walkMinutes} min walk` : null;
 }
@@ -162,6 +93,7 @@ export function ResultPanel({
   onChangeArea,
   onChoosePal,
   onExtendWalk,
+  joinHref,
   keepError,
 }: {
   status: "loading" | "ready" | "empty" | "unavailable";
@@ -173,6 +105,8 @@ export function ResultPanel({
   onChangeArea: () => void;
   onChoosePal: () => void;
   onExtendWalk: () => void;
+  /** Null for a signed-in reader. */
+  joinHref: Route | null;
   keepError: string;
 }) {
   if (status === "loading") {
@@ -251,12 +185,62 @@ export function ResultPanel({
 
       <div className="firstRunQuietRow">
         <button type="button" className="firstRunQuiet pressable" onClick={onChangeBudget}>
-          Change budget
+          {budgetLabel ? "Change budget" : "Set a budget"}
         </button>
         <button type="button" className="firstRunQuiet pressable" onClick={onChangeArea}>
           Change area
         </button>
       </div>
+      {joinHref ? (
+        <p className="firstRunJoin">
+          Want to keep this for next time? <Link<string> href={joinHref} prefetch={false} onClick={rememberFirstRunJoin}>Join free</Link>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+export function CompanionPanel({ companion, phone, onChoose }: {
+  companion: FirstRunCompanion;
+  phone: boolean;
+  onChoose: (id: FirstRunCompanion) => void;
+}) {
+  return (
+    <>
+      <p className="firstRunEyebrow">Your companion</p>
+      <h1>Pick your Pub Pal.</h1>
+      <p className="firstRunLead">
+        {phone ? "Same prices and routes, different personalities." : "Every Pal reads the same real prices and routes. Pick the one you want in your corner tonight."}
+      </p>
+
+      <div className="firstRunCompanionGrid" role="group" aria-label="Choose your Pub Pal">
+        {FIRST_RUN_COMPANIONS.map((choice) => {
+          const selected = companion === choice.id;
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              className={`firstRunCompanionChoice pressable${selected ? " isSelected" : ""}`}
+              aria-pressed={selected}
+              onClick={() => onChoose(choice.id)}
+            >
+              {phone ? <PubPalMascot species={choice.id} size={36} lazy decorative /> : null}
+              <span>{choice.label}</span>
+              <small>{choice.note}</small>
+              {selected ? <Check size={16} aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="firstRunPrivacy">
+        <ShieldCheck size={16} aria-hidden="true" />
+        You can name, tweak, or skip your Pal later.
+      </p>
+
+      <p className="firstRunPermissionNote">
+        We won&rsquo;t ask about notifications until your first night&rsquo;s sorted.
+      </p>
     </>
   );
 }

@@ -65,5 +65,5 @@ export function signInReason(from: string | null, pubName: string | null = null)
   if (under(pathname, ["/social", "/u", "/messages", "/activity", "/add", "/rounds", "/profile"])) {
     return { ask: "mates", title: "Sign in to see your mates", lead: `Pick a handle so mates can find you. ${ONCE}` };
   }
-  return { ask: "general", title: "Sign in or join", lead: `Keep your lists, prices and plans on every phone. ${ONCE}` };
+  return { ask: "general", title: "Make it yours", lead: "Keep your favourite pubs, drink prices and plans together." };
 }

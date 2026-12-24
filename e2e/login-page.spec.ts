@@ -14,7 +14,7 @@ for (const phone of [true, false]) {
       if (phone) {
         await page.getByRole("link", { name: "Sign in", exact: true }).click();
         // An in-app move to /login opens the sign-in sheet over the page.
-        const sheet = page.getByRole("dialog", { name: "Sign in or join", exact: true });
+        const sheet = page.getByRole("dialog", { name: "Make it yours", exact: true });
         await expect(sheet).toBeVisible();
         await expect(page).toHaveURL(/\/login\?from=%2Fabout$/);
         await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();

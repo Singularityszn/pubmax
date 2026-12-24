@@ -548,7 +548,7 @@ test.describe("switching accounts on a phone", () => {
     await seedBothAccounts(page, stub, "/nearby");
 
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "You are signed in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your pubs" })).toBeVisible();
 
     await openSwitcher(page);
     const row = page.locator(".authSwitcherList .authSwitcherRow");

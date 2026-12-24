@@ -10,13 +10,9 @@ import { hasSeenTour } from "@/lib/firstRunTour";
 import { LANDING_NEAR_HREF } from "@/lib/landingHero";
 import { consumeNativeFirstRunHandoff, readNativeFirstRunStep } from "@/lib/nativeFirstRun";
 import { isNativeApp } from "@/lib/nativePlatform";
+import type { WelcomePub } from "@/lib/onboardingWelcome";
 
 const NATIVE_ONBOARDING_EXIT_PATH = "/tonight";
-
-type ReviewedArea = {
-  name: string;
-  transportAnchor: string;
-};
 
 type EligibilityDecision = {
   allowed: boolean;
@@ -34,9 +30,9 @@ type EligibilityDecision = {
  * web visit returns home, and an ineligible native visit returns to Tonight.
  */
 export default function FirstRunOnboardingGate({
-  reviewedAreas,
+  pub,
 }: {
-  reviewedAreas: ReviewedArea[];
+  pub: WelcomePub | null;
 }) {
   const router = useRouter();
   const decision = useRef<EligibilityDecision | null>(null);
@@ -83,5 +79,5 @@ export default function FirstRunOnboardingGate({
       />;
   }
 
-  return <FirstRunOnboarding reviewedAreas={reviewedAreas} skipHref={skipHref} />;
+  return <FirstRunOnboarding pub={pub} skipHref={skipHref} />;
 }

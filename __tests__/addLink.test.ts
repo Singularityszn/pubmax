@@ -69,6 +69,14 @@ describe("the add link survives account creation", () => {
     expect(defaultEmailAuthNext(claimUrl)).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
   });
 
+  it("keeps a known area through signup and the handle claim, and refuses any other query", () => {
+    expect(loginDestination("signup", "/near?patch=soho")).toBe("/u/you?returnTo=%2Fnear%3Fpatch%3Dsoho");
+    expect(accountClaimReturnToFromUrl("https://pubmaxxing.com/u/you?returnTo=%2Fnear%3Fpatch%3Dsoho")).toBe("/near?patch=soho");
+    for (const raw of ["/near?patch=nowhere", "/near?patch=soho&next=//evil.test", "//near?patch=soho"]) {
+      expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(raw)}`)).toBeNull();
+    }
+  });
+
   it.each([
     "//evil.test/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
     "/other/../plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",

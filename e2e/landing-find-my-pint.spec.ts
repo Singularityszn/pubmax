@@ -211,7 +211,7 @@ test.describe("landing hierarchy", () => {
     await near.click();
 
     await expect(page).toHaveURL(/\/near\?locate=1/);
-    await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Fancy a pint?" })).toHaveCount(0);
     await expect(page.getByText("Location's off. Showing prices around central London.")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".nmnCard").first()).toBeVisible();
 

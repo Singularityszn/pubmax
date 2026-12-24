@@ -14,9 +14,7 @@ import {
 } from "react";
 import { LoginAskShown, LoginPageFooter, ProviderSlot, useLoginHead } from "./LoginPageFraming";
 
-import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
-import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
-import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
+import SignedInAccount from "@/components/auth/SignedInAccount";
 import { useAuth, type SignOutScope } from "@/components/auth/AuthProvider";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
@@ -42,8 +40,6 @@ import {
   rememberChosenIntent,
   type ArrivalIntent,
 } from "@/lib/arrivalWelcome";
-import type { DeviceAccountRecord } from "@/lib/deviceAccountSessions";
-import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
@@ -52,9 +48,6 @@ import {
   loginPageHasSessionHint,
   loginPageTitle,
 } from "@/lib/loginPageFraming";
-import HandleAvatar from "@/components/profile/HandleAvatar";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
-import { displayHandle } from "@/lib/handleDisplay";
 
 import "./loginPage.css";
 
@@ -82,103 +75,6 @@ const DOORS: Record<
     legalLead: "By creating an account you agree to the",
   },
 };
-
-/**
- * What the signed-in card calls this person: the name on their public profile,
- * then the one their identity provider gave, then the handle they claimed. The
- * email is a last resort and never the card's name; it is printed once, under
- * the name, as account plumbing.
- */
-function displayName(
-  user: {
-    email?: string | null;
-    user_metadata?: Record<string, unknown> | null;
-  },
-  card: PublicProfileCard | null,
-  handle: string | null,
-): string {
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  return (
-    card?.displayName ||
-    (typeof meta.full_name === "string" && meta.full_name) ||
-    (typeof meta.name === "string" && meta.name) ||
-    (handle ? displayHandle(handle) : "") ||
-    user.email ||
-    "Signed in"
-  );
-}
-
-/**
- * The already-signed-in state: who you are here, and three ways onward.
- *
- * This is the account home on a PHONE, because the nav account card is hidden
- * below 640px, so it carries the same device controls that card does: switch to
- * another account signed in here, add one, and leave at either scope.
- */
-function SignedInCard({
-  user,
-  handle,
-  busy,
-  onSignOut,
-  activeUserId,
-  deviceAccounts,
-  onSwitchAccount,
-  addAccountHref,
-}: {
-  user: {
-    email?: string | null;
-    user_metadata?: Record<string, unknown> | null;
-  };
-  handle: string | null;
-  busy: boolean;
-  onSignOut: (scope: SignOutScope) => void;
-  activeUserId: string | null;
-  deviceAccounts: readonly DeviceAccountRecord[];
-  onSwitchAccount: (userId: string) => Promise<DeviceAccountSwitchOutcome>;
-  addAccountHref: Route;
-}): React.JSX.Element {
-  const card = usePublicProfileCard(handle);
-  const avatar = card?.avatarUrl;
-  const name = displayName(user, card, handle);
-  // The handle is how people find them, so it sits under a name that is not it.
-  const handleLine = handle && name !== displayHandle(handle) ? displayHandle(handle) : null;
-  const emailLine = user.email && name !== user.email ? user.email : null;
-  return (
-    <section className="loginPageSignedIn" aria-label="Signed-in account">
-      <div className="loginPageIdentity">
-        <HandleAvatar
-          key={`${activeUserId ?? ""}:${handle ?? ""}`}
-          handle={handle ?? ""}
-          avatarUrl={avatar}
-          displayName={name}
-          initials={authAvatarInitials(name)}
-          className="authAvatarFallback loginPageAvatar"
-          imageClassName="authAvatar loginPageAvatar"
-          size={48}
-        />
-        <div className="loginPageIdentityText">
-          <p className="loginPageWho">{name}</p>
-          {handleLine ? <p className="loginPageHandle">{handleLine}</p> : null}
-          {emailLine ? <p className="loginPageEmail">{emailLine}</p> : null}
-        </div>
-      </div>
-      {/* The map and the profile are the head's primary and secondary; the
-          card keeps the device controls the nav card would carry. */}
-      <div className="loginPageActions">
-        <AccountDeviceControls
-          handle={handle}
-          activeUserId={activeUserId}
-          deviceAccounts={deviceAccounts}
-          onSwitchAccount={onSwitchAccount}
-          addAccountHref={addAccountHref}
-          onSignOut={onSignOut}
-          signOutDisabled={busy}
-          signOutClassName="authSignOut loginPageSignOut"
-        />
-      </div>
-    </section>
-  );
-}
 
 /**
  * The device held a session whose durable resume cookie has expired. The one
@@ -377,14 +273,12 @@ function shouldShowWelcomeBack(state: {
 }
 
 function renderLoginPageHeadActions({
-  showSignedIn,
   showWelcomeBack,
   resumeStatus,
   maskedEmail,
   onResume,
   onUseDifferentAccount,
 }: {
-  showSignedIn: boolean;
   showWelcomeBack: boolean;
   resumeStatus: "idle" | "sending" | MagicLinkResult["status"];
   maskedEmail: string | null | undefined;
@@ -395,9 +289,7 @@ function renderLoginPageHeadActions({
   secondary: ReactElement | undefined;
 } {
   const resumeSettled = resumeStatus === "sending" || resumeStatus === "sent";
-  const primary: ReactElement | undefined = showSignedIn ? (
-    <Link href="/map">Continue to the map</Link>
-  ) : showWelcomeBack ? (
+  const primary: ReactElement | undefined = showWelcomeBack ? (
     <button type="button" onClick={() => void onResume()} disabled={resumeSettled}>
       {resumeStatus === "sending"
         ? "Sending…"
@@ -408,9 +300,7 @@ function renderLoginPageHeadActions({
             : "Email me a sign-in link"}
     </button>
   ) : undefined;
-  const secondary: ReactElement | undefined = showSignedIn ? (
-    <Link href="/u/you">Your profile</Link>
-  ) : showWelcomeBack ? (
+  const secondary: ReactElement | undefined = showWelcomeBack ? (
     <button type="button" onClick={onUseDifferentAccount}>
       Use a different account
     </button>
@@ -693,15 +583,14 @@ export default function LoginPage({
     returning,
   });
 
-  // ONE painted control for the page. A signed-in reader gets the map door and
-  // a returning one the resume tap; while the FORM is on screen the head paints
+  // ONE painted control for the page. A signed-in reader gets the map door in
+  // SignedInAccount and a returning one the resume tap here; while the FORM is on screen the head paints
   // nothing, because the form's own submit beside the field is the primary
   // (captain's ruling, 7 Sep 2026: a head door above the field and the form's
   // submit under it were two doors for one action). A reader with no session
   // hint paints that form immediately. A hint keeps the skeleton where the
   // card will be, and no door is painted until the session answers.
   const { primary: headPrimary, secondary: headSecondary } = renderLoginPageHeadActions({
-    showSignedIn: showSignedIn && !loading,
     showWelcomeBack,
     resumeStatus,
     maskedEmail: welcomeBack?.maskedEmail,
@@ -751,7 +640,7 @@ export default function LoginPage({
         {showSkeleton ? <SignInSkeleton /> : null}
 
         {!loading && showSignedIn && user ? (
-          <SignedInCard
+          <SignedInAccount
             user={user}
             handle={accountHandle ?? null}
             busy={busy !== null}
@@ -815,7 +704,7 @@ export default function LoginPage({
           </section>
         ) : null}
 
-        <LoginPageFooter from={from} legalLead={door.legalLead} />
+        {showSignedIn ? null : <LoginPageFooter from={from} legalLead={door.legalLead} />}
       </div>
     </main>
   );

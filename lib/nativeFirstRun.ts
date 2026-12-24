@@ -5,7 +5,7 @@
 // isNative flag threaded through shouldRouteNativeFirstRun is sourced from
 // isNativeApp() (lib/nativePlatform.ts), the only Capacitor-detection seam.
 
-import { hasSeenTour } from "@/lib/firstRunTour";
+import { hasSeenTour, markTourSeen, releaseTourPromptBudget } from "@/lib/firstRunTour";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { OnboardingStep } from "@/lib/onboardingFlow";
@@ -90,6 +90,13 @@ export function markNativeFirstRunRouted(): void {
     // is that the next launch resumes the journey again, never a loop
     // (isNativeApp() still gates it, and the redirect target is idempotent).
   }
+}
+
+/** End the first run on this device: skipped, planned, kept a pub, or joined. */
+export function finishFirstRun(): void {
+  if (isNativeApp()) markNativeFirstRunRouted();
+  markTourSeen();
+  releaseTourPromptBudget();
 }
 
 /**

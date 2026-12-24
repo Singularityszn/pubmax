@@ -94,15 +94,15 @@ describe("the add-account door", () => {
     expect(html).toContain("authMagicLink");
     expect(html).toContain("switch between them");
     // The signed-in card would be the dead end this flag exists to remove.
-    expect(html).not.toContain("You are signed in");
-    expect(html).not.toContain("Continue to the map");
+    expect(html).not.toContain("Your pubs");
+    expect(html).not.toContain("Explore the map");
   });
 
   it("answers a live session with the signed-in card without the flag", () => {
     authState.current = SIGNED_IN;
     const html = markup({ from: "/today" });
 
-    expect(html).toContain("You are signed in");
+    expect(html).toContain("Your pubs");
     expect(html).not.toContain("Add another account");
     expect(html).not.toContain("authMagicLink");
   });

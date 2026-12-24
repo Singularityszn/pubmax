@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { ANALYTICS_CONSENT_STORAGE_KEY } from "@/lib/analyticsIdentity";
 
-import { answerFirstRunQuestions } from "./helpers/firstRunJourney";
+import { answerFirstRunQuestions, FIRST_RUN_TITLE } from "./helpers/firstRunJourney";
 import { installNativeOnboardingResume, installNativeShell } from "./helpers/nativeShell";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 import { signInForPlanner } from "./helpers/authDoubles";
@@ -78,7 +78,7 @@ test("direct web onboarding redirects home without mutating onboarding state", a
 
   await page.goto("/onboarding");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => ({
     city: window.localStorage.getItem("pubmax:preferredCity:v1"),
     companion: window.localStorage.getItem("pubmax:first-run-companion:v1"),
@@ -102,7 +102,7 @@ test("a same-origin returning native onboarding visit redirects to Tonight witho
   // A browser-initiated goto is correctly rejected before the native gate runs.
   await page.evaluate(() => window.location.assign(new URL("/onboarding", window.location.origin).href));
   await expect(page).toHaveURL(/\/tonight$/);
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => ({
     city: window.localStorage.getItem("pubmax:preferredCity:v1"),
     companion: window.localStorage.getItem("pubmax:first-run-companion:v1"),
