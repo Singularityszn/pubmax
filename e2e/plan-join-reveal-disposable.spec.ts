@@ -225,16 +225,21 @@ test("M01: a capability that lands after the first read still reveals the route"
       await route.fallback();
     });
     const navigations = documentNavigations(page);
-    const firstRead = page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        new URL(response.url()).pathname === `/api/plans/${planId}`,
+    // Read in the route: the page can cancel this read once its account settles,
+    // and the browser then drops the body.
+    const firstRead = Promise.withResolvers<{ status: number; body: unknown }>();
+    await page.route(
+      (url) => url.pathname === `/api/plans/${planId}`,
+      async (route) => {
+        const response = await route.fetch();
+        firstRead.resolve({ status: response.status(), body: await response.json() });
+        await route.fulfill({ response });
+      },
+      { times: 1 },
     );
     await page.goto(`/plan/${planId}`);
-    const preview = await firstRead;
-    expect(preview.status()).toBe(200);
-    expect(await preview.json(), "the first read is the privacy-safe preview").toMatchObject({
-      visibility: "preview", stopCount: venueNames.length,
+    expect(await firstRead.promise, "the first read is the privacy-safe preview").toMatchObject({
+      status: 200, body: { visibility: "preview", stopCount: venueNames.length },
     });
     const retry = page.getByRole("button", { name: "Retry", exact: true });
     await expect(retry).toBeVisible({ timeout: REVEAL_BUDGET_MS });
