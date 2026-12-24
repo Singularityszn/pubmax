@@ -13,6 +13,8 @@ export type BusinessRead<T> = {
   failed: boolean;
   /** Read again now. */
   refresh: () => void;
+  /** Show a saved change at once. The next read replaces it. */
+  change: (next: (data: T) => T) => void;
 };
 
 /** Read a business figure, then read it again on a timer while the window is on screen. */
@@ -20,6 +22,8 @@ export function useBusinessRead<T>(path: string, everyMs: number | null): Busine
   const [state, setState] = useState<{ path: string; data: T | null; at: number; failed: boolean }>({ path, data: null, at: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
+  const change = useCallback((next: (data: T) => T) =>
+    setState((held) => (held.data === null ? held : { ...held, data: next(held.data) })), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,5 +51,5 @@ export function useBusinessRead<T>(path: string, everyMs: number | null): Busine
   }, [path, everyMs, turn]);
 
   const current = state.path === path;
-  return { data: current ? state.data : null, at: state.at, failed: current && state.failed, refresh };
+  return { data: current ? state.data : null, at: state.at, failed: current && state.failed, refresh, change };
 }
