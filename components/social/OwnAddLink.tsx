@@ -11,7 +11,7 @@ import { discardBody } from "@/lib/responseBody";
 
 import "./addLinkUrl.css";
 
-const AddLinkQr = dynamic(() => import("./AddLinkQr"), { ssr: false });
+const QrCode = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
 
 export default function OwnAddLink({ target, accountId, initialToken }: { target: string; accountId: string; initialToken: string | null }) {
   const [ownToken, setToken] = useState<string | null>(initialToken);
@@ -107,7 +107,7 @@ export default function OwnAddLink({ target, accountId, initialToken }: { target
           {[...target].map((character, index) => <span key={index} aria-hidden="true">{character}</span>)}
         </div>
         <figure className="confirmFollowQrFrame">
-          <AddLinkQr url={shareUrl} />
+          <QrCode url={shareUrl} label="QR code for your add link" className="confirmFollowQr" />
           <figcaption className="confirmFollowQrNote">Or let them scan it. It opens the same link.</figcaption>
         </figure>
         <button type="button" className="confirmFollowPrimary" onClick={share}>

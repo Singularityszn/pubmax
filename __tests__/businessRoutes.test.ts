@@ -23,8 +23,11 @@ vi.mock("@/lib/venueIndex", () => ({
 
 import { GET as readPubs } from "@/app/api/business/pubs/route";
 import { GET as readSummary } from "@/app/api/business/summary/route";
+import { PATCH as answerRequest } from "@/app/api/table-requests/route";
 import { summariseBusiness, type VenueCountRow } from "@/lib/businessSummary";
+import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetTableRequests, tableRequestsStore } from "@/lib/tableRequestsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 async function claim(accountId: string, venueId: string, decision?: "verified" | "revoked") {
@@ -40,6 +43,7 @@ beforeEach(() => {
   state.caller = null;
   __resetPintDrops();
   __resetVenueOperators();
+  __resetTableRequests();
 });
 
 describe("PubMaxx for Business reads", () => {
@@ -77,6 +81,32 @@ describe("PubMaxx for Business reads", () => {
   });
 });
 
+it("takes an answer from the pub's operator alone, once, and never a visit before the day", async () => {
+  await claim("alice", "venue-crown", "verified");
+  await claim("bob", "venue-lamb", "verified");
+  const store = tableRequestsStore();
+  const { id } = await store.create({
+    venueId: "venue-crown", requesterUserId: "guest", name: "Sam", partySize: 8, date: londonDayKey(Date.now() + 2 * 86_400_000),
+    time: "19:30", note: null, contactKind: "email", contactValue: "sam@example.com",
+  });
+  await store.markEmailed(id);
+  const answer = async (caller: string | null, body: Record<string, unknown>) => {
+    state.caller = caller;
+    return answerRequest(new Request("https://pubmaxxing.com/api/table-requests", {
+      method: "PATCH", body: JSON.stringify({ venueId: "venue-crown", id, from: null, ...body }),
+    }));
+  };
+  expect((await answer(null, { to: "accepted" })).status).toBe(401);
+  expect((await answer("bob", { to: "accepted" })).status).toBe(403);
+  expect((await answer("bob", { venueId: "venue-lamb", to: "accepted" })).status).toBe(409);
+  expect((await answer("alice", { to: "paid" })).status).toBe(400);
+  expect((await answer("alice", { to: "came" })).status).toBe(409);
+  const accepted = await answer("alice", { to: "accepted" });
+  expect(accepted.status).toBe(200);
+  expect(await accepted.text()).not.toContain("guest");
+  expect((await answer("alice", { to: "declined" })).status).toBe(409);
+});
+
 describe("a pub's two weeks", () => {
   // Noon on the day after the clocks go back, so the window crosses the change.
   const now = Date.parse("2026-10-26T12:00:00Z");
@@ -88,9 +118,10 @@ describe("a pub's two weeks", () => {
   ];
   const wanted = { current: 2, previous: 1 };
   const planned = { current: 0, previous: 0 };
+  const came = { current: 0, previous: 0 };
 
   it("compares seven London days with the seven before them", () => {
-    const { figures, opens } = summariseBusiness({ rows, since: "2026-10-01", wanted, planned, now });
+    const { figures, opens } = summariseBusiness({ rows, since: "2026-10-01", wanted, planned, came, visits: came, now });
     expect(figures.find(({ key }) => key === "opened")).toEqual({ key: "opened", total: 7, previous: 6 });
     expect(opens.map(({ day }) => day)).toHaveLength(new Set(opens.map(({ day }) => day)).size);
     expect(opens[0]).toEqual({ day: "2026-10-13", total: 1 });
@@ -98,7 +129,7 @@ describe("a pub's two weeks", () => {
   });
 
   it("never shows a day before counting began as a quiet day", () => {
-    const { figures, opens } = summariseBusiness({ rows: rows.slice(0, 2), since: "2026-10-20", wanted, planned, now });
+    const { figures, opens } = summariseBusiness({ rows: rows.slice(0, 2), since: "2026-10-20", wanted, planned, came, visits: came, now });
     expect(figures.find(({ key }) => key === "opened")?.previous).toBeNull();
     expect(opens.slice(0, 7).every(({ total }) => total === null)).toBe(true);
     expect(opens[8]?.total).toBe(0);

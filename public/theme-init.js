@@ -143,9 +143,14 @@
     if (path !== "/map" && path !== "/map/london") return;
     var keys = new URLSearchParams(window.location.search).keys();
     for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return;
-    if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
+    var phone = window.innerWidth <= 440 && window.innerHeight <= 960;
+    if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") {
+      if (!phone || !window.matchMedia("(orientation: portrait)").matches || window.location.search) return;
+      if (localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
+      if (sessionStorage.getItem("pubmax:tab-view:v1") || localStorage.getItem("map-resume:v2:london:view")) return;
+    }
     document.documentElement.dataset.mapPreview = "on";
-    if (window.innerWidth <= 440 && window.innerHeight <= 960) {
+    if (phone) {
       document.documentElement.dataset.mapGround = "on";
       var urls = document.currentScript?.dataset;
       var streetUrl = document.documentElement.dataset.theme === "dark" ? urls?.streetsDark : urls?.streetsLight;

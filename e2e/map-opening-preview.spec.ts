@@ -172,10 +172,33 @@ test.describe("the document's opening prices", () => {
     }
   });
 
-  test("never show for a returning visitor, whose map opens elsewhere", async ({ page }) => {
+  test("show again on a return phone visit, but not once a saved filter changes the map", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);
-    await page.addInitScript(() => window.localStorage.setItem("pubmax:first-pins-seen:v1", "1"));
+    const opensOnLondon = () => page.evaluate(() => window.localStorage.getItem("pubmax:map-opens-on-london:v1"));
+    const pinsPainted = () => page.waitForFunction(() => performance.getEntriesByName("pubmax:priced-pin-painted").length > 0);
+    await page.goto("/map");
+    await pinsPainted();
+    await expect.poll(opensOnLondon).toBe("1");
+
+    // The app is held back, so only the document can show this price.
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto("/map", { waitUntil: "commit" });
+      await expect(page.locator(".mapEarlyFigure").first()).toBeVisible();
+      await expect(page.locator(".mapEarlyFigure").first()).toHaveText(/^£\d/);
+    } finally {
+      app.resolve();
+    }
+    await pinsPainted();
+    await expect(page.locator("html")).toHaveAttribute("data-map-preview", "done");
+
+    await page.goto("/map?lastOrders=1");
+    await expect.poll(opensOnLondon).toBeNull();
     await page.goto("/map");
     await expect(page.locator(".mapOpeningPreview")).toBeHidden();
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();

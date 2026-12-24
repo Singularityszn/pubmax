@@ -1,6 +1,6 @@
 "use client";
 
-// A link as a QR code, for a mate across the table to scan. It is drawn here, so no link leaves the device.
+// A link as a QR code, for a phone across the table or the bar to scan. It is drawn here, so no link leaves the device.
 
 import { encode } from "uqr";
 
@@ -28,12 +28,12 @@ function modulePath(rows: readonly (readonly boolean[])[]): string {
   return path;
 }
 
-export default function AddLinkQr({ url, label = "QR code for your add link" }: { url: string; label?: string }) {
+export default function QrCode({ url, label, className }: { url: string; label: string; className?: string }) {
   const { data, size } = encode(url, { ecc: "M", border: 0 });
   const box = size + QUIET * 2;
   return (
     <svg
-      className="confirmFollowQr"
+      className={className}
       viewBox={`0 0 ${box} ${box}`}
       role="img"
       aria-label={label}

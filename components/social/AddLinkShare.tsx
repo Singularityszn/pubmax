@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import AddLinkQr from "./AddLinkQr";
+import QrCode from "@/components/ui/qr-code";
 import { recordShare, shareLinkViaSheet, xShareHref } from "@/lib/shareSheet";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { openExternalTab } from "@/lib/openExternalTab";
@@ -41,7 +41,7 @@ export default function AddLinkShare({ url, mutual = false }: { url: string; mut
       </div>
       <p className="findLot__muted">Share it in a chat, or copy it for your Instagram bio. {mutual ? "You agreed to add them back when they accept." : "They add you first. Follow back to become mates."}</p>
       <code className="confirmFollowUrl">{url}</code>
-      <AddLinkQr url={url} />
+      <QrCode url={url} label="QR code for your add link" className="confirmFollowQr" />
       {notice ? <p className="findLot__muted" role="status">{notice}</p> : null}
     </section>
   );
