@@ -1,5 +1,6 @@
 "use client";
 
+import { COFFEE_CHOICE_PARAM } from "@/lib/coffeeChoiceParam";
 import { useCallback, useEffect, useRef } from "react";
 
 import { isClosedLinkedStop, seedCrawlState } from "@/lib/crawlSeed";
@@ -76,7 +77,7 @@ export function mergeCrawlUrlSearch(
   if (sameSelection && params.get("drink") === "coffee" && live.get("pairedPint") === venueId) {
     params.set("pairedPint", venueId);
   }
-  for (const key of ["table", "meet", "offer", PUB_SAVE_PARAM, ...PINT_DROP_SERVING_PARAMS] as const) {
+  for (const key of ["table", "meet", "offer", PUB_SAVE_PARAM, COFFEE_CHOICE_PARAM, ...PINT_DROP_SERVING_PARAMS] as const) {
     const value = live.get(key);
     if (value !== null && sameSelection) params.set(key, value);
   }
