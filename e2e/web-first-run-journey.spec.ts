@@ -133,14 +133,70 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
     await page.goto(LANDING_PRIMARY_HREF);
     await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
   }
-  // The nearby answer can still replace its patch URL. Retry the chip tap
-  // until the onboarding gate opens, without tapping after the chip leaves.
-  await expect(async () => {
-    if (await chip.isVisible()) await chip.click({ timeout: 1_000 });
-    await expect(page).toHaveURL(/\/onboarding\?start=web$/, { timeout: 1_000 });
-    await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await chip.click();
+  await expect(page).toHaveURL(/\/onboarding\?start=web$/);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toBeVisible();
 }
+
+// The area answer lands after the tap and before the onboarding payload. It
+// names the area in the address, and it must not cancel the reader's way out.
+const LATE_ANSWERS = [
+  { mode: "pint", href: "/near?locate=1", pack: "/data/venues_slim.json" },
+  { mode: "desk", href: "/near?mode=desk&locate=1", pack: "/data/london_desks/desks.json" },
+] as const;
+
+test.describe("one tap on New here", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const size of SIZES) {
+    for (const { mode, href, pack } of LATE_ANSWERS) {
+      test(`beats a late ${mode} answer at ${size.name}`, async ({ page }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, "geolocation", {
+            configurable: true,
+            value: { getCurrentPosition: (_ok: unknown, fail: (e: { code: number; PERMISSION_DENIED: number }) => void) => fail({ code: 1, PERMISSION_DENIED: 1 }) },
+          });
+        });
+        const packAsked = Promise.withResolvers<void>();
+        const packSent = Promise.withResolvers<void>();
+        const journeyAsked = Promise.withResolvers<void>();
+        const journeySent = Promise.withResolvers<void>();
+        await page.route((url) => url.pathname === pack, async (route) => {
+          packAsked.resolve();
+          await packSent.promise;
+          await route.continue();
+        });
+        await page.route((url) => url.pathname === "/onboarding", async (route) => {
+          journeyAsked.resolve();
+          await journeySent.promise;
+          await route.continue();
+        });
+        try {
+          await page.goto(href);
+          await packAsked.promise;
+          await page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true }).click();
+          await journeyAsked.promise;
+          packSent.resolve();
+          await expect(page).toHaveURL(/\/near\?.*patch=central/);
+          await saveShot(page, `web-0-late-${mode}-${size.name}`);
+          journeySent.resolve();
+          await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toBeVisible();
+          await expect(page).toHaveURL(/\/onboarding\?start=web$/);
+          await saveShot(page, `web-0-tapped-${mode}-${size.name}`);
+        } finally {
+          packSent.resolve();
+          journeySent.resolve();
+        }
+        // Back opens the same area, and the address still names it.
+        await page.goBack();
+        await expect(page).toHaveURL(/\/near\?.*patch=central/);
+        await expect(page.getByRole("heading", { name: /around central London/ })).toBeVisible();
+        await expect(page.getByLabel(mode === "pint" ? "Town or area" : "London area")).toHaveValue("central");
+      });
+    }
+  }
+});
 
 for (const size of SIZES) {
   test(`the web journey asks why, answers from a patch and lands on the plan at ${size.name}`, async ({ page }) => {

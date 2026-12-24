@@ -6,17 +6,16 @@ import type { Route } from "next";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { CITIES } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { shareNativePostcard } from "@/lib/nativeShare";
+import { beermatArea } from "@/lib/passportStamps";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { readPlanPub } from "@/lib/planPubLookup";
 import type { PassportVenue } from "@/lib/profilePassport";
 import { discardBody } from "@/lib/responseBody";
 import { shareOrDownloadImage } from "@/lib/shareImageFile";
-import { venueAreaLabel } from "@/lib/venueDisplay";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 
@@ -41,12 +40,7 @@ async function prepare(venueId: string, signal: AbortSignal) {
   const pub = readPlanPub(body);
   if (!pub?.name.trim() || !body.venue || !isPublicRankablePub(body.venue)) return null;
   const city = cityIdFromVenueId(pub.id);
-  const locality = body.venue.locality?.trim();
-  const borough = body.venue.primaryBorough?.trim();
-  const specific = locality && !/^(?:london|greater london|unknown|n\/a)$/i.test(locality) && !/[0-9,]/.test(locality);
-  const area = specific || borough
-    ? venueAreaLabel({ locality: specific ? locality : null, primaryBorough: borough })
-    : city ? CITIES[city].displayName : "";
+  const area = beermatArea(pub.id, body.venue);
   const unsupported = isNationalBaseVenueId(pub.id) || (!city && venueCityPrefix(pub.id));
   const plan = unsupported ? null : planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
     acceptedVenueId: pub.id, cityId: city ?? "london",

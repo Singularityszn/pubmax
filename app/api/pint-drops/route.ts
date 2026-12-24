@@ -59,6 +59,7 @@ import { readString } from "@/lib/textClean";
 import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
+import type { BadgeVisits } from "@/lib/visitBadges";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
 import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -684,7 +685,7 @@ export async function GET(request: Request): Promise<Response> {
   // Public read: visible drops only, newest-first, hard-capped (MAX_PUBLIC_DROPS),
   // with per-drop VISIBILITY applied server-side (issue #29). The viewer is
   // resolved from a verified JWT when present; ?viewer= is ignored in production.
-  // Author reads also return passportAreas from the complete permitted attributed history.
+  // Author reads also return passportAreas and badgeVisits from the complete permitted attributed history.
   // Required venue or alias data failures and incomplete history reads return storageUnavailable (503).
   const unavailable = productionStorageUnavailable();
   if (unavailable) return unavailable;
@@ -718,19 +719,19 @@ export async function GET(request: Request): Promise<Response> {
       withVenueNames(drops).then(enrichItemsWithAvatarUrls),
       verifiedPublicContributionIds(drops),
     ]);
-    // Geography uses the complete attributed history, independently of the feed cap.
+    // Geography and the badge visit counts use the complete attributed history, independently of the feed cap.
     // A failed page fails this response rather than publishing a partial lifetime count.
     let passportAreas: string[] | undefined;
+    let badgeVisits: BadgeVisits | undefined;
     if (author) {
-      const venueIds = await store.listVisibleAuthorVenueIds(
-        author, viewer, cityId, venueId,
-      );
-      const venues = await withVenueNames(venueIds.map((venueId) => ({ venueId })));
+      const history = await store.listVisibleAuthorHistory(author, viewer, cityId, venueId);
+      badgeVisits = history.badgeVisits;
+      const venues = await withVenueNames(history.venueIds.map((venueId) => ({ venueId })));
       passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
     }
     return jsonNoStore({
       drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
-      ...(passportAreas ? { passportAreas } : {}),
+      ...(passportAreas ? { passportAreas, badgeVisits } : {}),
     }, { status: 200 });
   } catch (err) {
     log("error", "pint_drops.list_visible_failed", {

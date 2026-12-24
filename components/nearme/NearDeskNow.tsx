@@ -14,6 +14,7 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 import Screen from "@/components/ui/screen";
 import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { samePathWithQuery } from "@/lib/appLink";
+import { replaceAnswerUrl } from "@/lib/pendingNavigation";
 import { trackEvent } from "@/lib/analytics";
 import {
   DESK_KIND_FILTERS,
@@ -313,7 +314,7 @@ export default function NearDeskNow({
             typeof window !== "undefined" ? window.location.search : "",
             next.id,
           );
-          router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
+          replaceAnswerUrl(router, samePathWithQuery(pathname, query));
         } catch {
           // URL sync is best-effort.
         }

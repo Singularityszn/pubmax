@@ -63,3 +63,17 @@ async function run(planId: string, token: unknown, change?: Change): Promise<Pla
 }
 
 export const planPresentationStore: Store = { read: (id, token) => run(id, token), set: run };
+
+/** The plans whose later stops stay in their envelopes, or null when the setting could not be read. */
+export async function mysteryPlanIds(planIds: readonly string[]): Promise<ReadonlySet<string> | null> {
+  if (planIds.length === 0) return new Set();
+  const read = selectStore(
+    async () => new Set(planIds.filter((id) => settings.get(id))),
+    async () => {
+      const { data, error } = await requireSupabaseAdmin().from("plan_presentation_settings")
+        .select("plan_id").eq("mystery_enabled", true).in("plan_id", [...planIds]);
+      return error || !data ? null : new Set(data.map((row) => String(row.plan_id)));
+    },
+  );
+  return read();
+}

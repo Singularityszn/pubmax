@@ -44,6 +44,33 @@ describe("league invitations in messages", () => {
   });
 });
 
+describe("plan invites in messages", () => {
+  const token = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
+  const link = `https://pubmaxxing.com/invite/${token}`;
+  it("opens the invite page and keeps the words and mentions around it", () => {
+    expect(linkifyMessageBody(`Pint with @sam? ${link} see you`)).toEqual([
+      { type: "text", text: "Pint with " },
+      { type: "mention", handle: "sam", raw: "@sam" },
+      { type: "text", text: "? " },
+      { type: "plan-invite", href: `/invite/${token}`, text: link },
+      { type: "text", text: " see you" },
+    ]);
+  });
+
+  it.each([
+    `/invite/${token}`,
+    `https://pubmaxxing.com.elsewhere.example/invite/${token}`,
+    `http://pubmaxxing.com/invite/${token}`,
+    `${link}?rsvp=going`,
+    `${link}#anything`,
+    `${link}/extra`,
+    `${link}${token}`,
+    "https://pubmaxxing.com/invite/not-a-token",
+  ])("keeps an unsupported destination as text: %s", (text) => {
+    expect(linkifyMessageBody(text)).toEqual([{ type: "text", text }]);
+  });
+});
+
 describe("Social posts in messages", () => {
   const postPath = "/social?post=11111111-1111-4111-8111-111111111111";
   it.each([postPath, `https://pubmaxxing.com${postPath}`])("opens the post from %s", (link) => {

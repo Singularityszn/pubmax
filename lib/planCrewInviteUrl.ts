@@ -36,6 +36,11 @@ export function planInviteSharePath(inviteToken: unknown): Route | null {
   return `/invite/${encodeURIComponent(inviteToken.trim().toLowerCase())}` as Route;
 }
 
+/** The invite page a path names, or null when it carries anything besides a classic token. */
+export function safePlanInvitePath(path: string): Route | null {
+  return path.startsWith("/invite/") ? planInviteSharePath(path.slice("/invite/".length)) : null;
+}
+
 /**
  * The same link with a host, because it leaves the site. The origin is the
  * canonical one in production (`siteOrigin` in lib/siteUrl.ts, which reads

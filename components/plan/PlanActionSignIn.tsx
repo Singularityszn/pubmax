@@ -16,9 +16,21 @@ import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
+import "./planActionSignIn.css";
+
 const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
 
-export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message: string) => void, allowRecovery = false) {
+/** The return address of a sign-in that started at "Invite mates", so it comes back to that sheet and sends nothing. */
+export const INVITE_MATES_RETURN_PARAM = "mates";
+
+export function usePlanActionSignIn(
+  action: "save" | "send",
+  onBlocked: (message: string) => void,
+  allowRecovery = false,
+  /** Set when the account is for inviting mates to this night. */
+  inviting: { title: string; detail: string } | null = null,
+) {
+  const invitingMates = inviting !== null;
   const { socialProviders = NO_SOCIAL_AUTH_PROVIDERS, socialProvidersResolved, signInWithApple, signInWithGoogle, cancelAuthAttempt } = useAuth();
   const { signedOut } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
@@ -45,8 +57,9 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
   const signInReturn = useCallback(() => {
     const url = new URL(location.href);
     url.hash = action === "send" ? "share" : "";
+    if (invitingMates) url.searchParams.set(INVITE_MATES_RETURN_PARAM, "1");
     return preparePlanActionReturn(safeLocalStorage(), safeSessionStorage(), url);
-  }, [action]);
+  }, [action, invitingMates]);
   const openLogin = useCallback(() => {
     const next = signInReturn();
     if (next) openPlanSignIn(`/login?from=${encodeURIComponent(next)}`);
@@ -94,8 +107,10 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
   }
 
   const dialog = open && (signedOut || allowRecovery || recoveringOwner) ? (
-    <PlanTuneSheet open title={action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
+    <PlanTuneSheet open title={inviting ? "Invite your mates" : action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
       <PlanSignInShown />
+      {inviting ? <p className="planSignIn__night"><strong>{inviting.title}</strong><span>{inviting.detail}</span></p> : null}
+      <p className="planSignIn__why">Your free account keeps the plan and shows you who&rsquo;s coming.</p>
       <div className="authOptions">
         <SocialSignInButtons
           availability={{ google: socialProviders.google, apple: socialProviders.apple, microsoft: false }}
@@ -104,9 +119,11 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
           onApple={() => start("apple")}
           onMicrosoft={openLogin}
           fullLabels
+          appleFirst
         />
         <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>More sign-in options</button>
         {error ? <p role="alert" className="authError">{error}</p> : null}
+        <button type="button" className="planSignIn__later" onClick={close}>Keep planning</button>
       </div>
     </PlanTuneSheet>
   ) : null;

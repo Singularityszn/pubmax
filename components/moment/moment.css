@@ -287,6 +287,7 @@
 
 .momentStatus { min-height: 44px; margin-top: 18px; display: flex; align-items: center; gap: 9px; color: var(--ink-soft); font-size: var(--text-sm); }
 .momentStatus svg { flex: 0 0 auto; color: var(--color-text-muted); }
+.momentRetry { width: 100%; margin: 6px 0; }
 /* The head's Save is the one filled control on this page; this one, beside
    the fields it saves, is a bordered secondary. */
 .momentSave {
