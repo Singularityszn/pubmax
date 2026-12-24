@@ -53,6 +53,7 @@ const PINNED_LINUX = {
 // of memory, time out, or crash (docs/CI_RUNBOOK.md).
 const MERGE_QUEUE_LINUX_JOBS = new Set([
   "ci.yml / unit-tests",
+  "ci.yml / coverage",
   "ci.yml / check",
   "ci.yml / freshness",
 ]);

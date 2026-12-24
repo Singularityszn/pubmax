@@ -107,12 +107,14 @@ export function releasePolicy(workflows, check) {
         for (const word of [`--shard=${shard}/3`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
         assert.equal(run.env?.PUBMAX_RLS_NO_PG, "1");
       }
-      // The CI check merges the blobs and enforces the thresholds once every shard passed.
-      const summary = ci.check;
+      // Coverage merges the blobs and enforces the thresholds once every shard passed.
+      const summary = ci.coverage;
+      assert.deepEqual(needsOf(summary), ["unit-tests"]);
+      assert.equal(summary.if, "${{ !cancelled() && needs.unit-tests.result == 'success' }}");
       assert.equal(step(summary, "Download coverage blobs").with?.path, "blob-reports");
       assert.deepEqual(step(summary, "Enforce coverage").run.trim().split(/\s+/), ["npx", "vitest", "--merge-reports=blob-reports", "--coverage"]);
       for (const name of ["Download coverage blobs", "Enforce coverage"]) {
-        assert.equal(step(summary, name).if, "${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}");
+        assert.equal(step(summary, name).if, "steps.scope.outputs.scope == 'code'");
       }
       assert(!summary.steps.some((entry) => /--coverage\.thresholds/.test(entry.run ?? "")));
     });
@@ -179,8 +181,9 @@ export function releasePolicy(workflows, check) {
       if (file === "e2e.yml") {
         for (const event of ["pull_request", "push", "merge_group"]) assert.equal(browserJobCondition(summary.if, { event }), false, event);
       }
-      // A summary that only reads results stops after 5 minutes.
-      if (summary.steps.length === 1) assert.equal(summary["timeout-minutes"], 5);
+      // A summary only reads results: it installs nothing and stops after 5 minutes.
+      assert(summary.steps.every((entry) => entry.uses === undefined));
+      assert.equal(summary["timeout-minutes"], 5);
       endsWithSummary(summary);
     });
   }
