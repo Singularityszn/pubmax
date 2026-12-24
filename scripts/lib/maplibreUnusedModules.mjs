@@ -72,6 +72,20 @@ const STUBS = {
   // Sources, the URL hash and the debug overlays.
   "source/video_source.ts": absentClass("VideoSource"),
   "source/canvas_source.ts": absentClass("CanvasSource"),
+  // MapLibre Tile (MLT) decoder: every vector tile here is MVT (.pbf).
+  "source/vector_tile_mlt.ts": absentClass("MLTVectorTile"),
+  // Runtime style validator: style correctness is checked in unit tests.
+  "style/validate_style.ts": [
+    "const ok = () => [];",
+    "export const validateStyle = Object.assign(ok, {",
+    "  source: ok, sprite: ok, glyphs: ok, layer: ok, light: ok,",
+    "  sky: ok, terrain: ok, filter: ok, paintProperty: ok, layoutProperty: ok,",
+    "});",
+    "export const SPEC_SOURCE_TYPES = new Set();",
+    "export function validateStyleAndEmit() { return false; }",
+    "export function emitValidationErrors() { return false; }",
+    "export function validateAndEmit() { return false; }",
+  ].join("\n"),
   "ui/hash.ts": absentClass("Hash"),
   "webgl/draw/draw_debug.ts": noop("drawDebug") + noop("drawDebugPadding") + noop("selectDebugSource"),
   "webgl/draw/draw_collision_debug.ts": noop("drawCollisionDebug"),

@@ -81,7 +81,7 @@ export default async function MapPage() {
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
       {openingLayers.ground && openingLayers.earlyVenues.length > 0 ? (
-        <MapEngineBoot ground={openingLayers.ground} core={openingVenueAssets.find((url) => url.includes("venues_slim.core.json"))} />
+        <MapEngineBoot ground={openingLayers.ground} />
       ) : null}
       <PubMaxingShell
         cityId="london"

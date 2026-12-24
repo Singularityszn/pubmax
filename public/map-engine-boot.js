@@ -210,7 +210,7 @@
       }, { once: true });
       pubs.then(function (result) {
         if (!result) return;
-        result[0].drawOpeningPubs(map, result[1], dark, controller.signal, function (hold) {
+        result.drawBakedOpeningPubs(map, dark, controller.signal, function (hold) {
           boot.hold = hold;
           removeMarkers();
           host.style.pointerEvents = "auto";
@@ -274,13 +274,10 @@
     preloadModule(config.pubs);
     fetch(config.worker, { mode: "same-origin", priority: "high", signal: controller.signal })
       .then((res) => res.blob()).catch(() => {});
-    pubs = Promise.all([
-      import(config.pubs),
-      fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
-    ]).then(function (result) {
-      if (!result[1] || (config.revision && result[1].revision !== config.revision)) return null;
+    pubs = import(config.pubs).then(function (mod) {
+      if (!mod || typeof mod.drawBakedOpeningPubs !== "function") return null;
       boot.pubsPaint = new Promise(function (resolve) { finishPubs = resolve; });
-      return result;
+      return mod;
     }).catch(() => null);
     pending.then(whenParsed).catch(abandon);
   });

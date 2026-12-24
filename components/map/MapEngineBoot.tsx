@@ -2,7 +2,7 @@ import { OSM_ATTRIBUTION } from "@/components/map/canvas/tokens";
 import { MAX_MAP_PIXEL_RATIO, SOFTWARE_RENDERER } from "@/components/map/canvas/webgl";
 import { MAP_OPENING_PREVIEW_CAMERA, MAP_OPENING_PREVIEW_DONE_MARK } from "@/lib/mapOpeningPreview";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
-import { EXPECTED_MAP_DATA_REVISION, MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL, mapOpeningPubsUrl } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
@@ -10,8 +10,7 @@ import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 const source = readMapEngineBootSource();
 
 // Inline on the static map document so the engine starts before app scripts.
-export default function MapEngineBoot({ ground, core }: { ground: OpeningGround; core: string | undefined }) {
-  if (!core) return null;
+export default function MapEngineBoot({ ground }: { ground: OpeningGround }) {
   const config = {
     engine: MAPLIBRE_ENGINE_URL,
     shared: MAPLIBRE_SHARED_URL,
@@ -23,8 +22,6 @@ export default function MapEngineBoot({ ground, core }: { ground: OpeningGround;
     attribution: OSM_ATTRIBUTION,
     streets: ground,
     doneMark: MAP_OPENING_PREVIEW_DONE_MARK,
-    core,
-    revision: EXPECTED_MAP_DATA_REVISION,
     pubs: mapOpeningPubsUrl(MAP_DATA_REVISION),
   };
   return <script data-config={JSON.stringify(config)} dangerouslySetInnerHTML={{ __html: source }} />;
