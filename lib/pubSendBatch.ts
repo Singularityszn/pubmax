@@ -9,7 +9,7 @@ import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/saf
  * whether it arrived. `sent`: confirmed.
  */
 export type PubSendOutcome = "new" | "waiting" | "failed" | "unsure" | "sent";
-export type PubSendRow = Readonly<{
+type PubSendRow = Readonly<{
   clientMessageId: string; conversationId?: string; outcome: PubSendOutcome; picked: boolean;
 }>;
 export type PubSendBatch = Readonly<Record<string, PubSendRow>>;
