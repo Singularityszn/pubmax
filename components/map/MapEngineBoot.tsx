@@ -3,7 +3,7 @@ import { MAX_MAP_PIXEL_RATIO, SOFTWARE_RENDERER } from "@/components/map/canvas/
 import { MAP_OPENING_PREVIEW_CAMERA, MAP_OPENING_PREVIEW_DONE_MARK } from "@/lib/mapOpeningPreview";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { EXPECTED_MAP_DATA_REVISION, MAP_DATA_REVISION } from "@/lib/mapDataRevision";
-import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
+import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL, mapOpeningPubsUrl } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 
@@ -25,7 +25,7 @@ export default function MapEngineBoot({ ground, core }: { ground: OpeningGround;
     doneMark: MAP_OPENING_PREVIEW_DONE_MARK,
     core,
     revision: EXPECTED_MAP_DATA_REVISION,
-    pubs: `/vendor/maplibre/${process.env.NEXT_PUBLIC_MAPLIBRE_VERSION}/opening-pubs.mjs?v=${encodeURIComponent(MAP_DATA_REVISION)}`,
+    pubs: mapOpeningPubsUrl(MAP_DATA_REVISION),
   };
   return <script data-config={JSON.stringify(config)} dangerouslySetInnerHTML={{ __html: source }} />;
 }

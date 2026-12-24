@@ -28,6 +28,7 @@ export const MAP_ICON_SPRITE_FORMAT = 2;
  * file; otherwise only the named top-level declarations.
  */
 export const MAP_ICON_SPRITE_SOURCES = [
+  { file: "lib/mapPubIcons.ts", declarations: null },
   { file: "lib/mapIcons.ts", declarations: null },
   {
     file: "components/map/canvas/tokens.ts",

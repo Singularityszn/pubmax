@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as LiveMap, MapGeoJSONFeature, MapMouseEvent } 
 import { buildDonutMarkerSvg, clusterLabelText, donutOuterRadius, readMinPriceBand } from "@/lib/donutClusterGeometry";
 import { lngLatOf } from "@/lib/geo";
 import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
-import { MAP_ICON_SPECS, PILL_BOX, pillIconKey } from "@/lib/mapIcons";
+import { iconId, PILL_BOX, pillIconKey, PUB_ICON_SPECS } from "@/lib/mapPubIcons";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import { markPubmaxTiming, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
@@ -13,11 +13,12 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 import { addSceneLayer } from "./addSceneLayer";
-import { buildPubs } from "./buildScene";
+import { buildPubs } from "./buildPubsScene";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
-import { resolveMissingMapIcon } from "./iconSprite";
 import { installPaintedPinProbe } from "./paintedPinProbe";
-import { iconTokensFor, MAP_ICON_PIXEL_RATIO, MAP_LABEL_FONT, readTokens, type Tokens } from "./tokens";
+import { addDrawnMapIcon, iconTokensFor, MAP_ICON_PIXEL_RATIO, MAP_LABEL_FONT, readTokens, type Tokens } from "./tokens";
+
+const PUB_ICON_BY_ID = new Map(PUB_ICON_SPECS.map((spec) => [iconId(spec.ns, spec.key), spec]));
 
 // The existing popover handoff (useEarlyVenueSelection) takes this pub to
 // the full inspector as soon as the app can answer.
@@ -61,7 +62,7 @@ async function cheapestPub(map: LiveMap, properties: GeoJSON.GeoJsonProperties) 
 }
 
 function movingPill(price: string, bucket: number, tokens: Tokens, dark: boolean) {
-  const icon = MAP_ICON_SPECS.find((spec) => spec.ns === "pill" && spec.key === pillIconKey(bucket));
+  const icon = PUB_ICON_BY_ID.get(iconId("pill", pillIconKey(bucket)));
   const canvas = document.createElement("canvas");
   const { width, height } = PILL_BOX;
   canvas.width = width * MAP_ICON_PIXEL_RATIO;
@@ -236,8 +237,11 @@ export function drawOpeningPubs(
     map.off("idle", onIdle);
     stop();
   }, { once: true });
+  const iconTokens = iconTokensFor(tokens, dark);
   map.setMissingStyleImageResolver((id) => {
-    if (!map.hasImage(id)) resolveMissingMapIcon(map, id, dark ? "dark" : "light");
+    if (map.hasImage(id)) return;
+    const spec = PUB_ICON_BY_ID.get(id);
+    if (spec) addDrawnMapIcon(map, spec, iconTokens);
   });
   buildPubs({
     map, tokens, dark, pubsData, addLayerOnce: (...args) => addSceneLayer(map, ...args),

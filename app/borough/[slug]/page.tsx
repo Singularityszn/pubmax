@@ -33,6 +33,7 @@ import PubDirectory from "@/components/listing/PubDirectory";
 import BoroughScreen from "../BoroughScreen";
 import BoroughPhoto from "./BoroughPhoto";
 import BoroughPubList from "./BoroughPubList";
+import { packBoroughPubRows } from "./boroughPubRowPack";
 import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
@@ -312,7 +313,7 @@ export default async function BoroughPage({ params }: PageProps) {
               Pubs in {name}, ordered by cheapest pint price
             </h2>
             <p className="boroughPubsNote">Tap a price for its history.</p>
-            <BoroughPubList pubs={pubs.map(boroughPubRowData)} name={name} />
+            <BoroughPubList packed={packBoroughPubRows(pubs.map(boroughPubRowData))} name={name} />
             <PubDirectory places={directory} area={name} />
           </section>
         )}

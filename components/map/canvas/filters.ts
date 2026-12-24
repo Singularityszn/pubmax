@@ -1,5 +1,5 @@
 import type * as maplibregl from "maplibre-gl";
-import { iconId } from "@/lib/mapIcons";
+import { iconId } from "@/lib/mapPubIcons";
 import { offsetIndexForLine } from "@/lib/tubeOffsets";
 import { TRANSPORT_CATEGORIES, type PoiCategory } from "@/lib/pois";
 import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";

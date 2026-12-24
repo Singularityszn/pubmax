@@ -10,7 +10,7 @@ import {
   iconId,
   venuePinIconKey,
   type VenuePinKind,
-} from "@/lib/mapIcons";
+} from "@/lib/mapPubIcons";
 import type { Landmark } from "@/lib/landmarks";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
