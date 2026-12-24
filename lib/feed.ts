@@ -65,6 +65,8 @@ export type OptimisticSpillState = {
   uploadProgress: number | null;
   canRetry: boolean;
   clientRequestId: string;
+  /** When a retry began. The first send began at the drop's createdAt. */
+  sentAt?: string;
 };
 
 // A normalized feed item. `type` is a lane discriminant so the surface can grow

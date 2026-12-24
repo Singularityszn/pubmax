@@ -20,8 +20,7 @@ import {
 } from "@/app/api/me/pending-plan-recaps/route";
 import { POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { __resetNightMemoryStore, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
-import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
-import { preferFresherPendingPlanRecap } from "@/lib/planRecapSync.client";
+import { pendingPlanRecapFromCompletion, recapWords } from "@/lib/planRecap";
 import {
   __resetPendingPlanRecapStore,
   pendingPlanRecapStore,
@@ -248,16 +247,32 @@ describe("Plan recap durability: complete → refresh → claim → Memory", () 
     expect(await pendingPlanRecapStore().list("user-1")).toHaveLength(0);
   });
 
-  it("prefers the fresher of local and owner drafts", async () => {
+  it("never deletes or replaces words another device wrote after this one last looked", async () => {
     const fixture = await completedPlan();
-    const older = pendingPlanRecapFromCompletion(
-      fixture.completion,
-      "Older",
-      "2026-07-16T23:01:00.000Z",
+    const phoneA = pendingPlanRecapFromCompletion(fixture.completion, "Words on phone A");
+    const phoneB = { ...phoneA, title: "Newer words on phone B" };
+    const send = (method: "PUT" | "POST", body: unknown) => (method === "PUT" ? UPSERT_PENDING : CLAIM_PENDING)(
+      new Request("http://localhost/api/me/pending-plan-recaps", {
+        method,
+        headers: { "content-type": "application/json", "x-test-user": "user-1" },
+        body: JSON.stringify(body),
+      }),
     );
-    const newer = { ...older, title: "Newer", savedAt: "2026-07-16T23:05:00.000Z" };
-    expect(preferFresherPendingPlanRecap(older, newer)?.title).toBe("Newer");
-    expect(preferFresherPendingPlanRecap(newer, older)?.title).toBe("Newer");
-    expect(preferFresherPendingPlanRecap(newer, null)?.title).toBe("Newer");
+    const titles = async () => (await pendingPlanRecapStore().list("user-1")).map((draft) => draft.title);
+    const known = [recapWords(phoneA)];
+    expect((await send("PUT", { recap: phoneA, known })).status).toBe(200);
+    expect((await send("PUT", { recap: phoneB, known: [...known, recapWords(phoneB)] })).status).toBe(200);
+
+    expect((await send("PUT", { recap: phoneA, known })).status).toBe(409);
+    await send("POST", { action: "discard", completionId: phoneA.completionId, known });
+    expect((await SAVE_RECAP(new Request(`http://localhost/api/plans/${fixture.plan.plan.id}/recap`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-user": "user-1" },
+      body: JSON.stringify({ memberToken: fixture.memberToken, recap: phoneA, known }),
+    }), ctx(fixture.plan.plan.id))).status).toBe(201);
+    expect(await titles()).toEqual(["Newer words on phone B"]);
+
+    await send("POST", { action: "discard", completionId: phoneA.completionId, known: [recapWords(phoneB)] });
+    expect(await titles()).toEqual([]);
   });
 });

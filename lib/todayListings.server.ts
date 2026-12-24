@@ -1,7 +1,7 @@
 import "server-only";
 
-import { outWindowToApiDay } from "@/lib/outListings";
 import { buildOutResponse } from "@/lib/out/loadOut";
+import type { OutDay } from "@/lib/out/types";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import {
@@ -32,11 +32,11 @@ export async function loadTodayWhatsOnAnswer(
   }
 }
 
-/** Out events for tonight, fail-soft like the /api/out route. */
-export async function loadTodayOutAnswer(now: number): Promise<TonightOutAnswer> {
+/** Out events for tonight, or for a coming day, fail-soft like the /api/out route. */
+export async function loadTodayOutAnswer(now: number, day: OutDay = "today"): Promise<TonightOutAnswer> {
   try {
     const body = await buildOutResponse(
-      { city: "london", day: outWindowToApiDay("tonight"), audience: "vibes" },
+      { city: "london", day, audience: "vibes" },
       { now },
     );
     return { body, failed: false, pending: false };

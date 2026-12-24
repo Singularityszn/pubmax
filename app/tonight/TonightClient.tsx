@@ -10,6 +10,7 @@ import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { useComingNights } from "@/components/out/useComingNights";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import { Chip } from "@/components/ui/chip";
 import { TabButton } from "@/components/ui/tabs";
@@ -49,6 +50,7 @@ import "./vibes.css";
 export type InitialVibesListings = { whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
+const PICKS_SHOWN = 12;
 const warmOffers = () => { void OfferFinder.preload().catch(() => {}); };
 
 function category(row: Pick, selected: Category): boolean {
@@ -253,8 +255,8 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
   socialFailed: boolean;
   retry: () => void;
 }) {
-  const [visibleState, setVisibleState] = useState({ active, count: 12 });
-  const visibleCount = visibleState.active === active ? visibleState.count : 12;
+  const [visibleState, setVisibleState] = useState({ active, count: PICKS_SHOWN });
+  const visibleCount = visibleState.active === active ? visibleState.count : PICKS_SHOWN;
   let remaining = visibleCount;
   const visibleGroups = [...groups].map(([key, rows]) => {
     const visible = rows.slice(0, remaining);
@@ -289,9 +291,10 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
           {active !== "deal" && !picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : active || joinable || tag
-            ? <>No nights match this view. Try another filter or <Link<string> href={planHref(destination)} prefetch={false}>host your own</Link>.</>
+            ? joinable && !active && !tag ? <>No open nights this week. <Link<string> href={planHref(destination)} prefetch={false}>Host your own</Link></>
+            : <>No nights match this view. Try another filter or <Link<string> href={planHref(destination)} prefetch={false}>host your own</Link>.</>
             : <>The city’s having a quiet one tonight. <Link<string> href={planHref(destination)} prefetch={false}>Host a night</Link></>}</p> : null}
-          {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : 12) + 12 }))}>Show more</Button> : null}
+          {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : PICKS_SHOWN) + PICKS_SHOWN }))}>Show more</Button> : null}
           {listingError || socialFailed ? <p className="vibesNote" role="status">{active === "deal" ? "Couldn’t check other offers." : picks.length ? "Some nights couldn’t load." : "Couldn’t check the listings just now."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
 }
@@ -333,10 +336,13 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);
-  const { rows, events, listingError, loading } = publicListingState(publicListings, held);
+  const { rows, events, listingError, loading: tonightLoading } = publicListingState(publicListings, held);
   const now = useListingBoundaryClock(rows.concat(events), baseNow);
   const merged = mergeTonightListingRows(rows, events, now, rows.length ? "ready" : whatsOn.status);
-  const listings = latestShows(merged).filter(isVibesListingForTonight);
+  const tonight = latestShows(merged).filter(isVibesListingForTonight);
+  const coming = useComingNights(!tonightLoading && tonight.length < PICKS_SHOWN, now);
+  const loading = tonightLoading || coming.loading;
+  const listings = latestShows([...tonight, ...coming.rows]);
   const picks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
     ...joinableThisWeek(social && (social.userId === userId || social.userId === null) ? social.crawls : [], now)
@@ -369,7 +375,7 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
       </>} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={(value) => { if (active === "deal") setSelected(null); setTag(value); }} now={now} destination={destination} joinable={joinable} onJoinable={() => { if (active === "deal") setSelected(null); setJoinable(!joinable); }} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={(kind) => {
         if (kind === "deal") { setTag(null); setJoinable(false); }
         setSelected(kind);
-      }} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
+      }} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError || coming.failed} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); coming.retry(); retrySocial(); }} />
       <MatesTonightRail picks={matesTonight} status={matesStatus} retry={userId ? retrySocial : auth.retryIdentity} />
     </div>
   </main>;

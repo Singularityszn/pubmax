@@ -69,6 +69,7 @@ import {
 } from "@/lib/planRecapClaim";
 import {
   listPendingPlanRecaps,
+  noteKnownRecapWords,
   resolvePendingPlanRecap,
   subscribeAnyPendingPlanRecap,
   type PendingPlanRecap,
@@ -532,7 +533,7 @@ export default function PubmaxxAccountHub() {
         const response = await authedActionFetch(`/api/plans/${recap.planId}/recap`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ memberToken: capability.token, recap }),
+          body: JSON.stringify({ memberToken: capability.token, recap, known: noteKnownRecapWords(recap) }),
           signal,
         }, { requiresIdentity: true });
         const body = (await response.json().catch(() => ({}))) as {

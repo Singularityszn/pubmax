@@ -26,6 +26,12 @@ export function rankTonightPicks(
   now: number = Date.now(),
 ): LocatedTonightPick[] {
   const points = new Map(venues.map((venue) => [venue.id, venue]));
+  // A run that began on an earlier day and is still on counts as tonight.
+  const today = londonNightServiceDate(now).toISOString();
+  const serviceDay = (time: number) => {
+    const day = Number.isFinite(time) ? londonNightServiceDate(time).toISOString() : "9999-99-99";
+    return day < today ? today : day;
+  };
   return picks.map((pick) => {
     const id = pick.crawl?.meetingVenueId ?? pick.listing?.venueId;
     const venue = id ? points.get(id) : undefined;
@@ -38,10 +44,8 @@ export function rankTonightPicks(
   }).filter((pick) => !destinationCity || pick.city === destinationCity).sort((a, b) => {
     const aTime = Date.parse(a.at);
     const bTime = Date.parse(b.at);
-    const aDay = Number.isFinite(aTime) ? londonNightServiceDate(aTime).toISOString() : "9999-99-99";
-    const bDay = Number.isFinite(bTime) ? londonNightServiceDate(bTime).toISOString() : "9999-99-99";
-    return compareListingStartState(a.listing ?? {}, b.listing ?? {}, now)
-    || aDay.localeCompare(bDay) || Number(b.mate) - Number(a.mate)
+    return serviceDay(aTime).localeCompare(serviceDay(bTime))
+    || compareListingStartState(a.listing ?? {}, b.listing ?? {}, now) || Number(b.mate) - Number(a.mate)
     || (a.listing ? vibesListingPriority(a.listing) : 0) - (b.listing ? vibesListingPriority(b.listing) : 0)
     || (center ? (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) : 0)
     || (Number.isFinite(aTime) ? aTime : Number.MAX_SAFE_INTEGER) - (Number.isFinite(bTime) ? bTime : Number.MAX_SAFE_INTEGER)

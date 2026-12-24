@@ -415,7 +415,7 @@ export function usePintDrops(
   const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" | "retrying" } | null>(null);
   const cityDropStatus = cityDropRead?.cityId === cityId ? cityDropRead.status : "loading";
 
-  const readCityDrops = useCallback((initial = false) => {
+  const readCityDrops = useCallback(function read(initial = false) {
     cityListAbortRef.current?.abort();
     const ac = new AbortController();
     cityListAbortRef.current = ac;
@@ -432,10 +432,11 @@ export function usePintDrops(
         }
       })
       .catch(() => {
-        if (cityListAbortRef.current === ac) {
-          if (initial) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
-          setCityDropRead({ cityId, status: "unavailable" });
-        }
+        if (cityListAbortRef.current !== ac) return;
+        if (initial) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
+        // One failed read is common on a phone network, so the first failure asks again before it warns.
+        if (initial) read();
+        else setCityDropRead({ cityId, status: "unavailable" });
       }).finally(() => clearTimeout(deadline));
   }, [cityId]);
 

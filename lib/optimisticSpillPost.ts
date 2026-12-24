@@ -259,10 +259,41 @@ export function markOptimisticSpillRetrying(
           uploadProgress: hasPhoto ? 0 : null,
           canRetry: false,
           clientRequestId,
+          sentAt: new Date().toISOString(),
         },
       },
     };
   });
+}
+
+/** An older send belongs to a page that closed. The retry key makes a second send safe if it does not. */
+export const OPTIMISTIC_SPILL_SEND_LIMIT_MS = 2 * 60_000;
+
+export function isSendingSpill(entry: StoredOptimisticSpill): boolean {
+  const state = entry.drop.optimistic?.state;
+  return state === "pending" || state === "uploading";
+}
+
+function failUnfinishedSpill(entry: StoredOptimisticSpill): StoredOptimisticSpill {
+  if (!isSendingSpill(entry)) return entry;
+  const age = Date.now() - Date.parse(entry.drop.optimistic?.sentAt ?? entry.drop.createdAt);
+  if (Math.abs(age) < OPTIMISTIC_SPILL_SEND_LIMIT_MS) return entry;
+  const photoGone = Boolean(entry.retry?.photoNotKept);
+  return {
+    ...entry,
+    drop: {
+      ...entry.drop,
+      optimistic: {
+        state: "failed",
+        message: photoGone
+          ? "This Pint Drop was not sent and its photo is gone. Open the pub and post it again."
+          : "This Pint Drop was not sent. Retry to post it.",
+        uploadProgress: null,
+        canRetry: !photoGone,
+        clientRequestId: entry.clientRequestId,
+      },
+    },
+  };
 }
 
 const PHOTO_PREVIEW_GONE =
@@ -379,7 +410,7 @@ export function readOptimisticSpills(storage: StorageLike): StoredOptimisticSpil
       ? parsed.filter(isStoredOptimisticSpill).map((entry) => {
           const stored = withoutBlobPreviews(entry);
           const retry = liveRetries.get(storage)?.get(entry.clientRequestId);
-          return stored.retry && retry ? { ...stored, retry: { ...retry } } : stored;
+          return failUnfinishedSpill(stored.retry && retry ? { ...stored, retry: { ...retry } } : stored);
         })
       : [];
   } catch {

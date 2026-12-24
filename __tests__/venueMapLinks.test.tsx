@@ -44,7 +44,7 @@ vi.mock("@/lib/analytics", () => ({
 vi.mock("@/components/loop/useLoopMoment", () => ({ useLoopMoment: vi.fn() }));
 vi.mock("@/lib/planRecapSync.client", () => ({
   PENDING_PLAN_RECAP_SYNC_DEBOUNCE_MS: 1_000,
-  preferFresherPendingPlanRecap: (value: unknown) => value,
+  choosePendingPlanRecap: ({ local }: { local: unknown }) => ({ recap: local, discardOwned: false }),
   syncPendingPlanRecapToAccount: vi.fn().mockResolvedValue(null),
 }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: vi.fn() }));

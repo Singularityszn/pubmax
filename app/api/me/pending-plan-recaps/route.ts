@@ -3,7 +3,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
 import { listNightMemories } from "@/lib/nightMemoryStore";
-import { validatePendingPlanRecap } from "@/lib/planRecap";
+import { cleanKnownRecapWords, recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
 import {
   cleanPlanRecapClaimItems,
   type PlanRecapClaimChoice,
@@ -122,9 +122,21 @@ export async function PUT(request: Request): Promise<Response> {
       400,
     );
   }
+  // A tab from before `known` existed sends none and keeps its old write.
+  const known = body.known === undefined ? undefined : cleanKnownRecapWords(body.known);
+  if (known === null) {
+    return publicApiError("Add a valid private Plan recap draft.", "INVALID_RECAP", 400);
+  }
 
   try {
-    const saved = await pendingPlanRecapStore().upsert(resolved, recap);
+    const saved = await pendingPlanRecapStore().upsert(resolved, recap, known);
+    if (saved === "newer") {
+      return publicApiError(
+        "Another device has newer words for this recap.",
+        "PENDING_RECAP_NEWER",
+        409,
+      );
+    }
     if (!saved) {
       return publicApiError(
         "That private recap draft could not be saved.",
@@ -166,11 +178,12 @@ export async function POST(request: Request): Promise<Response> {
   const action = body.action;
   if (action === "discard") {
     const completionId = typeof body.completionId === "string" ? body.completionId.trim() : "";
-    if (!completionId || completionId.length > 80) {
+    const known = cleanKnownRecapWords(body.known);
+    if (!completionId || completionId.length > 80 || !known) {
       return publicApiError("Name the private recap to discard.", "INVALID_RECAP", 400);
     }
-    await pendingPlanRecapStore().remove(resolved, completionId);
-    return jsonNoStore({ discarded: true, private: true });
+    const discarded = await pendingPlanRecapStore().remove(resolved, completionId, known);
+    return jsonNoStore({ discarded, private: true });
   }
 
   if (action !== "claim") {
@@ -224,7 +237,7 @@ export async function POST(request: Request): Promise<Response> {
         result.error === "completion_unavailable" ||
         result.error === "save_failed"
       ) {
-        await pendingPlanRecapStore().upsert(resolved, item.recap);
+        await pendingPlanRecapStore().upsert(resolved, item.recap, [recapWords(item.recap)]);
       }
       if (result.error === "member_forbidden") {
         return publicApiError(
@@ -255,7 +268,6 @@ export async function POST(request: Request): Promise<Response> {
         { retryable: true },
       );
     }
-    await pendingPlanRecapStore().remove(resolved, item.recap.completionId);
     memories.push({ memory: result.memory, moments: result.moments, private: true });
   }
 

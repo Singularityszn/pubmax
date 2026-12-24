@@ -2,6 +2,7 @@
 .planArea__label { margin: 0; color: var(--muted); font-family: inherit; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0; }
 .planArea__heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); }
 .planArea__more { color: var(--muted); font-size: var(--text-xs); }
+.planArea__change { display: none; }
 .planArea__cards {
   display: flex;
   gap: var(--space-2);
@@ -126,4 +127,9 @@
   }
 
   .planArea__emoji { grid-row: span 2; align-self: center; font-size: 20px; }
+
+  /* The chosen area stands alone, so its pubs start near the top. */
+  .planArea__change { display: inline-flex; margin-block: calc(-1 * var(--space-2)); margin-inline-end: calc(-1 * var(--control-pad-x)); }
+  .planArea__heading:has(.planArea__change) { align-items: center; }
+  .planArea__cards[data-chosen] > [aria-pressed="false"] { display: none; }
 }

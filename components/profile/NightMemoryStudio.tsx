@@ -425,7 +425,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
   // description is what unblocks that photo for publication.
   async function saveMomentAltText(momentId: string) {
     if (!workspace) return;
-    const altText = altDrafts[momentId] ?? "";
+    const saved = workspace.moments.find((moment) => moment.id === momentId)?.altText;
+    const altText = altDrafts[momentId] ?? saved ?? "";
     setSaving(true);
     invalidatePublication();
     try {

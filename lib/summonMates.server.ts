@@ -17,6 +17,8 @@ import "server-only";
 // after the read, so the wait cannot carry a stale answer into delivery. The
 // final check and each write are still separate store calls, not one atomic step.
 
+import { signedUuid } from "@/lib/clientRequestKey.server";
+import { londonDayKey } from "@/lib/londonHour";
 import { cleanBody } from "@/lib/messages";
 import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadcast.server";
 import { messagesStore } from "@/lib/messagesStore";
@@ -48,7 +50,7 @@ export type SummonDependencies = SummonMateDependencies & {
   /** The price for this canonical pub, or null. Never throws. */
   lookupPrice(venueId: string): Promise<SummonPriceEvidence | null>;
   /** One direct message with the pub attached. False when it did not land. */
-  deliver(sender: string, mate: string, body: string, venueId: string): Promise<boolean>;
+  deliver(sender: string, mate: string, body: string, venueId: string, clientMessageId: string): Promise<boolean>;
 };
 
 async function lookupPub(venueId: string): Promise<SummonPub> {
@@ -87,16 +89,28 @@ function summonBody(pubName: string, time: string, price: SummonPriceEvidence | 
   return price && cleanBody(priced) === priced ? priced : summonText(pubName, time);
 }
 
-async function deliver(sender: string, mate: string, body: string, venueId: string): Promise<boolean> {
+/** How often one summon can be replaced in a day before it counts as failed. */
+const SUMMON_REPLACEMENTS = 10;
+
+async function deliver(sender: string, mate: string, body: string, venueId: string, clientMessageId: string): Promise<boolean> {
   const store = messagesStore();
   const conversationId = await store.openConversation(sender, mate);
   if (!conversationId) return false;
-  const sent = await store.send(conversationId, sender, body, { kind: "venue", venueId });
-  if (!sent) return false;
-  deferMessagesSignal(async () => {
-    await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
-  });
-  return true;
+  let key = clientMessageId;
+  for (let tries = 0; tries < SUMMON_REPLACEMENTS; tries += 1) {
+    const sent = await store.send(conversationId, sender, body, { kind: "venue", venueId }, { clientMessageId: key });
+    if (!sent) return false;
+    const seen = await store.listMessages(conversationId, mate, { messageId: sent.message.id }).catch(() => null);
+    if (!seen || seen.some((message) => !message.unsent)) {
+      deferMessagesSignal(async () => {
+        await Promise.allSettled([broadcastMessageSent(conversationId, [sender, mate]), notifyMessageRecipients(sent.message)]);
+      });
+      return true;
+    }
+    // It was unsent, or the mate deleted the chat since. The next key makes a new message, and the same one on a retry.
+    key = signedUuid(`summon-again:${sent.message.id}`);
+  }
+  return false;
 }
 
 const defaultDependencies = (): SummonDependencies => ({
@@ -121,7 +135,9 @@ export type SummonSendResult =
  * Send one summon to each handle that is still a summonable mate. A handle
  * the check refuses is dropped without a word, so the answer never says which
  * side blocked or muted. An unavailable eligibility read aborts before delivery.
- * `sent` names only the messages that landed.
+ * `sent` names only the messages that landed. One pub at one time on one day is
+ * one summon, so a retry reaches the mates the first try missed and leaves one
+ * message with the others.
  */
 export async function sendSummon(
   viewer: SummonViewer,
@@ -151,10 +167,11 @@ export async function sendSummon(
   if (mates.length === 0) return { status: "no_mates" };
 
   const body = summonBody(pub.name, input.time, price);
+  const messageId = signedUuid(`summon:${viewer.accountId}:${pub.venueId}:${input.time}:${londonDayKey(new Date())}`);
   const sent: string[] = [];
   const failed: string[] = [];
   for (const mate of mates) {
-    const landed = await deps.deliver(self, mate, body, pub.venueId).catch(() => false);
+    const landed = await deps.deliver(self, mate, body, pub.venueId, messageId).catch(() => false);
     (landed ? sent : failed).push(mate);
   }
   return { status: "sent", sent, failed };

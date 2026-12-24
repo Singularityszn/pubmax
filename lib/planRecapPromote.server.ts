@@ -3,7 +3,7 @@ import "server-only";
 import { createNightMemoryFromPlanRecap } from "@/lib/nightMemoryStore";
 import type { NightMemory, NightMoment } from "@/lib/nightMemory";
 import type { PendingPlanRecap } from "@/lib/planRecap";
-import { validatePendingPlanRecap } from "@/lib/planRecap";
+import { recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
 import {
   planCompletionResult,
   planMemberIdentityResult,
@@ -32,6 +32,7 @@ export async function promotePendingPlanRecapToMemory(
   ownerId: string,
   rawRecap: PendingPlanRecap,
   memberToken: string,
+  known?: string[],
 ): Promise<PromotePlanRecapResult> {
   const recap = validatePendingPlanRecap(rawRecap);
   if (!ownerId || !recap || !memberToken) return { ok: false, error: "invalid" };
@@ -75,7 +76,7 @@ export async function promotePendingPlanRecapToMemory(
   });
   if (!saved) return { ok: false, error: "save_failed" };
 
-  // Draft is spent once the private Memory exists for this completion.
-  await pendingPlanRecapStore().remove(ownerId, recap.completionId);
+  // The saved words are spent. Newer words from another device stay on the account.
+  await pendingPlanRecapStore().remove(ownerId, recap.completionId, known ?? [recapWords(recap)]);
   return { ok: true, memory: saved.memory, moments: saved.moments };
 }

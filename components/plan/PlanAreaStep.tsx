@@ -99,13 +99,14 @@ export default function PlanAreaStep({
   allowPintPrices: boolean;
   renderPicker: (area: NightArea, options: PlanVenueOption[]) => ReactNode;
   onSelect: (slug: string) => void;
-  onToggle: (pub: PlanVenueOption) => void;
+  onToggle: (pub: PlanVenueOption, tapped: HTMLElement) => void;
   onSuggest: (pubs: PlanVenueOption[]) => void;
 }) {
   const cards = useRef<HTMLDivElement>(null);
   const initialCard = useRef<HTMLButtonElement>(null);
   const initialScrolled = useRef(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   useEffect(() => {
     const container = cards.current;
     if (!container) return;
@@ -152,12 +153,19 @@ export default function PlanAreaStep({
       <div className="planArea__heading">
         <h2 id="plan-area-title" className="planArea__label">Area</h2>
         {canScrollNext ? <span className="planArea__more">Swipe for all {areas.length}</span> : null}
+        {area && !browsing ? (
+          <Button type="button" variant="ghost" className="planArea__change" onClick={() => {
+            setBrowsing(true);
+            // This button goes away, so focus moves to the area it changes.
+            cards.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+          }}>Change area</Button>
+        ) : null}
       </div>
-      <div ref={cards} className="planArea__cards" data-more={canScrollNext || undefined}>
+      <div ref={cards} className="planArea__cards" data-more={canScrollNext || undefined} data-chosen={(area && !browsing) || undefined}>
         {areas.map((candidate) => {
           const count = indexStatus === "read" ? byArea.get(candidate.slug)?.pricedCount ?? 0 : pricedCounts?.[candidate.slug] ?? null;
           return (
-            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
+            <button key={candidate.slug} ref={candidate.slug === initialArea ? initialCard : undefined} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => { setBrowsing(false); onSelect(candidate.slug); }}>
               <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
               <strong>{candidate.name}</strong>
               <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>
@@ -184,7 +192,7 @@ export default function PlanAreaStep({
               return (
                 <button key={pub.id} type="button" className="planArea__pin" style={{ left: `${point.x}%`, top: `${point.y}%` }}
                   aria-pressed={stop > -1} disabled={stop === -1 && !canAdd}
-                  aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={() => onToggle(pub)}>
+                  aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={(event) => onToggle(pub, event.currentTarget)}>
                   <span>{stop > -1 ? stop + 1 : ""}</span>
                   <em>{price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : "–"}</em>
                 </button>
@@ -201,7 +209,7 @@ export default function PlanAreaStep({
                     <small>{pub.locality ?? pub.borough ?? area.name}</small>
                   </span>
                   {price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : <span className="planArea__price">No price yet</span>}
-                  <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={() => onToggle(pub)}>
+                  <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={(event) => onToggle(pub, event.currentTarget)}>
                     {stop > -1 ? `${stop + 1} · Added` : "Add"}
                   </Chip>
                 </li>
