@@ -9,6 +9,7 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import type { PassportData } from "@/lib/passport";
 import type { discoveryBadges } from "@/lib/points";
 import { formatCheapestPint, formatStatCount } from "@/lib/profiles";
+import { PASSPORT_COPY } from "@/lib/profilePassport";
 import { buildPassportShareText } from "@/lib/shareArtifacts";
 
 import { usePassportRead, type PassportBeenRead } from "./PassportData";
@@ -123,21 +124,11 @@ export default function PintPassport({
               ? "Your passport is blank, for now."
               : "This passport is blank, for now."}
           </p>
-          {/* A stranger's blank passport is its one line. The owner gets the
-              reason to fill it and the two ways to start. */}
-          {isOwn ? (
-            <p className="passportFirstRunCopy">
-              Every pint you log stamps a page: pubs visited, boroughs crossed, beers tried, the
-              cheapest pint you&apos;ve found.
-            </p>
-          ) : null}
+          {/* A stranger's blank passport is its one line. The owner gets the one first step. */}
           {isOwn ? (
             <div className="passportFirstRunActions">
-              <MapDoorLink className="passportCta passportCtaPrimary">
-                Open the map
-              </MapDoorLink>
-              <MapDoorLink className="passportCta" door="/map?log=1">
-                Log a pint
+              <MapDoorLink className="passportCta passportCtaPrimary" door="/map?log=1">
+                {PASSPORT_COPY.firstStampAction}
               </MapDoorLink>
             </div>
           ) : null}

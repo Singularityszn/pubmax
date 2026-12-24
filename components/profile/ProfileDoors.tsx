@@ -23,7 +23,7 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
   const doors: Door[] = [
     {
       title: "Pint Passport",
-      line: been ? `${been.count} ${been.count === 1 ? "pub" : "pubs"}` : "See your stamps",
+      line: been?.count === 0 ? "Get your first stamp" : been ? `${been.count} ${been.count === 1 ? "pub" : "pubs"}` : "See your stamps",
       href: `${own}#passport-been` as Route,
       icon: Stamp,
     },

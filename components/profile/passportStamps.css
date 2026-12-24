@@ -6,6 +6,11 @@
   --passport-paper: #feefd9;
   --passport-pen: #12372c;
   --passport-ink: #a3263a;
+  --passport-rings: repeating-radial-gradient(
+    circle at 42% 58%,
+    transparent 0 11px,
+    color-mix(in srgb, var(--passport-pen) 12%, transparent) 11px 12px
+  );
   --color-surface: var(--passport-cover);
   --color-text: var(--passport-paper);
   --color-text-soft: var(--passport-paper);
@@ -90,15 +95,56 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background:
-    repeating-radial-gradient(
-      circle at 42% 58%,
-      transparent 0 11px,
-      color-mix(in srgb, var(--passport-pen) 12%, transparent) 11px 12px
-    ),
-    var(--passport-paper);
+  background: var(--passport-rings), var(--passport-paper);
   color: var(--passport-pen);
   transform: rotate(-1deg);
+}
+
+/* The page before its first stamp: the same paper, with the ink ring still open. */
+.passportBlank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--passport-rings), var(--passport-paper);
+  color: var(--passport-pen);
+}
+
+.passportBlank > div {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.passportBlankRing {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 6rem;
+  aspect-ratio: 1;
+  border: 2px dashed var(--passport-ink);
+  border-radius: 50%;
+  color: var(--passport-ink);
+  transform: rotate(-14deg);
+}
+
+.passportBlankTitle,
+.passportBlankLine {
+  margin: 0;
+}
+
+.passportBlankTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+
+.passportBlankLine {
+  margin-top: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
 }
 
 .passportPaperSerial {

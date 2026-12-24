@@ -107,7 +107,7 @@ describe("complete server owner reads for points", () => {
     await expect(ratingsStore().countDrinkReviews("new_reviewer")).rejects.toThrow("page unavailable");
   });
 
-  it("includes owned and joined completed plans beyond 200 without duplicating shared plans", async () => {
+  it("includes the checked-in stops of owned and joined completed plans beyond 200, once each", async () => {
     database.tables.plan_crew_members = Array.from({ length: 201 }, (_, i) => ({
       id: id(i), user_id: "owner", plan_id: `joined-${id(i)}`,
     }));
@@ -118,19 +118,28 @@ describe("complete server owner reads for points", () => {
       { id: "other", owner_user_id: "other" },
     ];
     database.tables.plan_completions = [
-      ...Array.from({ length: 201 }, (_, i) => ({ id: id(i), plan_id: `joined-${id(i)}`, completed_at: "2026-11-01T12:00:00Z" })),
-      { id: "owned", plan_id: "owned", completed_at: "2026-11-01T12:00:00Z" },
-      { id: "other", plan_id: "other", completed_at: "2026-11-01T12:00:00Z" },
+      ...Array.from({ length: 201 }, (_, i) => ({ id: id(i), plan_id: `joined-${id(i)}`, completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: 0 })),
+      { id: "owned", plan_id: "owned", completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: null },
+      { id: "other", plan_id: "other", completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: 0 },
     ];
     database.tables.plan_stops = database.tables.plan_completions.flatMap((plan, i) =>
       Array.from({ length: 3 }, (_, j) => ({
-        id: i * 3 + j, plan_id: plan.plan_id, venue_id: `pub-${i}-${j}`, venue_name: "A pub",
+        id: i * 3 + j, plan_id: plan.plan_id, venue_id: `pub-${i}-${j}`, venue_name: "A pub", position: j,
       })),
     );
+    const arrived = { type: "arrived", route_revision: 2 };
+    database.tables.plan_actions = [
+      ...Array.from({ length: 201 }, (_, i) => ({ ...arrived, id: id(i), plan_id: `joined-${id(i)}`, stop_position: 1, venue_id: `pub-${i}-1` })),
+      { ...arrived, id: id(201), plan_id: "owned", stop_position: 0, venue_id: null },
+      { ...arrived, id: id(202), plan_id: "owned", stop_position: 1, venue_id: "pub-swapped-out" },
+      { ...arrived, id: id(203), plan_id: "owned", stop_position: 1, venue_id: null, route_revision: 1 },
+      { ...arrived, id: id(204), plan_id: "owned", stop_position: 2, venue_id: "pub-201-2", type: "skipped" },
+    ];
     const sightings = await defaultPassportDeps().plans("owner");
-    expect(sightings).toHaveLength(606);
-    expect(new Set(sightings.map((row) => row.venueId)).size).toBe(606);
-    expect(sightings.some((row) => row.venueId === "pub-201-0")).toBe(true);
+    expect(sightings).toHaveLength(403);
+    expect(new Set(sightings.map((row) => row.venueId)).size).toBe(403);
+    expect(sightings.filter((row) => row.venueId.startsWith("pub-200-")).map((row) => row.venueId)).toEqual(["pub-200-0", "pub-200-1"]);
+    expect(sightings.filter((row) => row.venueId.startsWith("pub-201-")).map((row) => row.venueId)).toEqual(["pub-201-0"]);
     expect(sightings.some((row) => row.venueId === "pub-202-0")).toBe(false);
   });
 

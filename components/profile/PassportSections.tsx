@@ -11,6 +11,7 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 // No score, no percentage, no streak (ADR 0017). The ranked list shows the
 // place and the name and nothing else. No analytics events.
 
+import { Stamp } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -64,15 +65,29 @@ function PassportEmpty({ owner }: { owner: boolean }) {
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: "start" });
   }, []);
+  if (!owner) {
+    return (
+      <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
+        <h2 id="passport-been-title" ref={title} tabIndex={-1} className="passportSectionTitle">{PASSPORT_COPY.bookTitle}</h2>
+        <EmptyState title={PASSPORT_COPY.beenEmptyOther} />
+      </section>
+    );
+  }
   return (
     <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
-      <h2 id="passport-been-title" ref={title} tabIndex={-1} className="passportSectionTitle">{PASSPORT_COPY.bookTitle}</h2>
-      <EmptyState
-        title={owner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}
-        action={owner ? <MapDoorLink>Open the map</MapDoorLink> : null}
-      >
-        {owner ? PASSPORT_COPY.beenEmptyOwner : null}
-      </EmptyState>
+      <div className="passportBook">
+        <h2 id="passport-been-title" ref={title} tabIndex={-1} className="passportBookTitle">{PASSPORT_COPY.bookTitle}</h2>
+        <div className="passportBlank">
+          <span className="passportBlankRing" aria-hidden="true"><Stamp size={32} /></span>
+          <div>
+            <h3 className="passportBlankTitle">{PASSPORT_COPY.firstStampTitle}</h3>
+            <p className="passportBlankLine">{PASSPORT_COPY.firstStampLine}</p>
+          </div>
+        </div>
+        <Button asChild variant="inverse" size="large">
+          <MapDoorLink door="/map?log=1">{PASSPORT_COPY.firstStampAction}</MapDoorLink>
+        </Button>
+      </div>
     </section>
   );
 }
