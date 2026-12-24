@@ -328,6 +328,7 @@ describe("optimistic Spill posting", () => {
             uploadProgress: 0,
             canRetry: false,
             clientRequestId: "client-1",
+            sentAt: expect.any(String),
           },
         },
       },
