@@ -11,9 +11,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type 
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
-import { stampPlace, stampPlaces, stampPubName } from "@/lib/passportStamps";
+import { stampPlace, stampPlaces, stampPubName, stampStreet } from "@/lib/passportStamps";
 import { PASSPORT_COPY, passportDayLabel, type BeenVenue } from "@/lib/profilePassport";
-import { readableVenueAddress } from "@/lib/venueDisplay";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 
@@ -65,12 +64,6 @@ function mapDoor(venues: readonly BeenVenue[]): { href: Route; label: string } {
   };
 }
 
-/** The street under the photo, when the pub's record has one. */
-function streetOf(address: string | undefined, name: string): string {
-  const parts = readableVenueAddress(address ?? "").split(", ").filter(Boolean);
-  return parts.find((part) => part.toLowerCase() !== name.toLowerCase()) ?? "";
-}
-
 function StampPaper({ visit, index, total, move }: {
   visit: BeenVenue;
   index: number;
@@ -81,7 +74,7 @@ function StampPaper({ visit, index, total, move }: {
   const venue = useStampVenue(slot, visit.venueId);
   const place = stampPlace(visit.venueId);
   const number = String(index + 1).padStart(2, "0");
-  const street = streetOf(venue?.address, venue?.name ?? visit.venueName);
+  const street = stampStreet(venue?.address, venue?.name ?? visit.venueName);
   return (
     <div ref={slot} className="passportPaper" data-move={move ?? undefined}>
       <div className="passportPaperSerial" aria-hidden="true">

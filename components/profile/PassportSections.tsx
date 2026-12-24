@@ -85,7 +85,7 @@ function PassportEmpty({ owner }: { owner: boolean }) {
           </div>
         </div>
         <Button asChild variant="inverse" size="large">
-          <MapDoorLink door="/map?log=1">{PASSPORT_COPY.firstStampAction}</MapDoorLink>
+          <MapDoorLink>{PASSPORT_COPY.firstStampAction}</MapDoorLink>
         </Button>
       </div>
     </section>

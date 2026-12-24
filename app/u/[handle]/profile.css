@@ -1723,6 +1723,13 @@
   color: var(--ink);
 }
 
+.profilePage .passportFirstRunLine {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--ink-soft);
+}
+
 .profilePage .passportFirstRunActions {
   display: flex;
   flex-wrap: wrap;

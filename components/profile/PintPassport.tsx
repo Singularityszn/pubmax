@@ -126,11 +126,14 @@ export default function PintPassport({
           </p>
           {/* A stranger's blank passport is its one line. The owner gets the one first step. */}
           {isOwn ? (
-            <div className="passportFirstRunActions">
-              <MapDoorLink className="passportCta passportCtaPrimary" door="/map?log=1">
-                {PASSPORT_COPY.firstStampAction}
-              </MapDoorLink>
-            </div>
+            <>
+              <p className="passportFirstRunLine">{PASSPORT_COPY.firstStampLine}</p>
+              <div className="passportFirstRunActions">
+                <MapDoorLink className="passportCta passportCtaPrimary">
+                  {PASSPORT_COPY.firstStampAction}
+                </MapDoorLink>
+              </div>
+            </>
           ) : null}
         </div>
       ) : null}

@@ -8,7 +8,7 @@ import {
   isNationalBaseVenueId,
   venueCityPrefix,
 } from "@/lib/cityVenueIds";
-import { venueAreaLabel, type VenueAreaSource } from "@/lib/venueDisplay";
+import { readableVenueAddress, venueAreaLabel, type VenueAreaSource } from "@/lib/venueDisplay";
 
 type StampPlace = { name: string; code: string };
 
@@ -44,4 +44,22 @@ export function beermatArea(venueId: string, venue: VenueAreaSource): string {
   if (specific || borough) return venueAreaLabel({ locality: specific ? locality : null, primaryBorough: borough });
   const city = cityIdFromVenueId(venueId);
   return city ? CITIES[city].displayName : "";
+}
+
+const NUMBER_ONLY = /^(?:(?:unit|shop|no\.?)\s+)?\d+[a-z]?(?:[\s/&–-]+\d+[a-z]?)*$/i;
+const NOT_A_STREET = /^(?:greater london|london|uk|united kingdom)$|\b[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i;
+
+/** The number and street for the line under a stamp's photo. Records often split the two with a comma. */
+export function stampStreet(address: string | undefined, name: string): string {
+  const parts = readableVenueAddress(address ?? "").split(", ")
+    .filter((part) => part && part.toLowerCase() !== name.toLowerCase());
+  let at = Math.max(0, parts.findIndex((part) => /^\d/.test(part)));
+  let line = parts[at] ?? "";
+  while (line && NUMBER_ONLY.test(parts[at]!)) {
+    const next = parts[at + 1];
+    if (!next || NOT_A_STREET.test(next)) return "";
+    line += `${/^\d/.test(line) && !/^\d/.test(next) ? " " : ", "}${next}`;
+    at += 1;
+  }
+  return line;
 }
