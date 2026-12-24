@@ -26,10 +26,11 @@ export type PromotePlanRecapResult =
   | { ok: true; memory: NightMemory; moments: NightMoment[]; existing?: boolean }
   | { ok: false; error: PromotePlanRecapError };
 
-/** A tab from before revisions names none. Its save spends the draft only if that draft already held the saved words. */
-async function revisionHoldingWords(ownerId: string, recap: PendingPlanRecap): Promise<string[]> {
+/** A save can clear only a matching draft. A client with revisions must also know that exact revision. */
+async function revisionHoldingWords(ownerId: string, recap: PendingPlanRecap, known?: string[]): Promise<string[]> {
   const stored = await pendingPlanRecapStore().getByCompletion(ownerId, recap.completionId).catch(() => null);
-  return stored && recapWords(stored) === recapWords(recap) ? [stored.revision] : [];
+  if (!stored || (known?.length && !known.includes(stored.revision))) return [];
+  return recapWords(stored) === recapWords(recap) ? [stored.revision] : [];
 }
 
 /**
@@ -72,7 +73,7 @@ export async function promotePendingPlanRecapToMemory(
     ));
   if (!matchesCanonical) return { ok: false, error: "conflict" };
 
-  const spent = known?.length ? known : await revisionHoldingWords(ownerId, recap);
+  const spent = await revisionHoldingWords(ownerId, recap, known);
   const saved = await createNightMemoryFromPlanRecap(ownerId, {
     ...recap,
     ending: completion.ending,
@@ -100,6 +101,6 @@ export async function promotePendingPlanRecapToMemory(
   }
 
   // The saved revisions are spent. A later revision from another device stays on the account.
-  await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);
+  if (spent.length) await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);
   return { ok: true, memory: saved.memory, moments: saved.moments };
 }

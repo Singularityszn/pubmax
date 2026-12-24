@@ -456,7 +456,7 @@
   gap: var(--space-2);
 }
 
-/* Notes that need a choice before or after the save. */
+/* Choose notes once. Keep later drafts beside the saved copy. */
 .recapWords {
   display: grid;
   gap: var(--space-3);
@@ -492,6 +492,25 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface-panel);
+}
+.recapWords__copy {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.recapWords__copy h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.recapWords__copy:first-child h3 {
+  color: var(--color-accent-ink);
+}
+.recapWords__copy p {
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
 }
 .recapWords__list {
   display: grid;

@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { PenLine } from "lucide-react";
+import { BookCheck, Cloud, PenLine, Smartphone } from "lucide-react";
 
 import { NightNote } from "@/components/plan/nightScreen";
 import { Button } from "@/components/ui/button";
 import type { PendingPlanRecap } from "@/lib/planRecap";
-import type { NightWords, WordChoice, WordSource } from "@/lib/recapNightWords";
+import type { NightWords, WordChoice } from "@/lib/recapNightWords";
 
-const HEADING: Record<WordSource, string> = {
+const HEADING = {
+  memory: "Saved in Memories",
   device: "Draft on this device",
   account: "Account draft",
   plan: "No notes",
 };
+
+const ICON = { memory: BookCheck, account: Cloud, device: Smartphone, plan: PenLine };
 
 type Props = {
   blank: PendingPlanRecap;
@@ -30,6 +33,18 @@ function Words({ blank, words }: { blank: PendingPlanRecap; words: NightWords })
       {notes.map((item) => <div key={item.index}><dt>{item.pub}</dt><dd>{item.note}</dd></div>)}
       {notes.length ? null : <div><dt>Notes</dt><dd>None</dd></div>}
     </dl>
+  );
+}
+
+function ReadOnlyNotes({ blank, words, from }: { blank: PendingPlanRecap; words: NightWords; from: keyof typeof HEADING }) {
+  const heading = useId();
+  const Icon = ICON[from];
+  return (
+    <section className="recapWords__copy" aria-labelledby={heading}>
+      <h3 id={heading}><Icon size={16} aria-hidden="true" />{HEADING[from]}</h3>
+      <Words blank={blank} words={words} />
+      {from === "device" ? <p>Someone else may have written this draft on your device.</p> : null}
+    </section>
   );
 }
 
@@ -89,16 +104,9 @@ export function RecapWordsLeftOut({ blank, memory, choices, busy, onRepair }: Om
         {open ? "Hide the notes" : "See the notes"}
       </button>
       <div className="recapWords" id={panel} hidden={!open}>
-        {fromDevice(choices) ? <p>Someone else may have written the draft on this device.</p> : null}
-        <section className="recapWords__choice" aria-labelledby={`${panel}-now`}>
-          <h3 id={`${panel}-now`}>Saved in Memories</h3>
-          <Words blank={blank} words={memory} />
-        </section>
+        <ReadOnlyNotes blank={blank} from="memory" words={memory} />
         {choices.map((choice) => (
-          <section key={choice.from} className="recapWords__choice" aria-labelledby={`${panel}-${choice.from}`}>
-            <h3 id={`${panel}-${choice.from}`}>{HEADING[choice.from]}</h3>
-            <Words blank={blank} words={choice.words} />
-          </section>
+          <ReadOnlyNotes key={choice.from} blank={blank} {...choice} />
         ))}
       </div>
     </>

@@ -299,6 +299,8 @@ describe("completed Plan recap promotion", () => {
       draft: wordsOf(other),
     });
 
+    const account = await pendingPlanRecapStore().getByCompletion("user-1", completion.id);
+    expect((await post(typed, { known: [account!.revision] })).status).toBe(201);
     const replaces = wordsKey(wordsOf(typed));
     const phone = { ...other, title: "Different title" };
     const attempts = await Promise.all([post(other, { replaces }), post(phone, { replaces }), post(other, {})]);
