@@ -70,6 +70,8 @@ export default function YearRing({ scene, ...read }: { scene: RingScene } & Pick
   const redraw = useRef<() => void>(() => {});
   const cards = ringCards(read);
   const count = cards.length;
+  // A pub name can arrive late and swap one card for another, at the same count.
+  const order = cards.map((card) => card.key).join(" ");
 
   useEffect(() => {
     const box = stage.current;
@@ -130,7 +132,7 @@ export default function YearRing({ scene, ...read }: { scene: RingScene } & Pick
       visible.disconnect();
       resized.disconnect();
     };
-  }, [scene, count]);
+  }, [scene, count, order]);
 
   const down = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
