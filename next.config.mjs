@@ -553,7 +553,7 @@ const nextConfig = {
       {
         // The pub-price dataset is ~6 MB and effectively static between deploys.
         // These files live in public/ so their URLs are fixed and UNHASHED, and
-        // several fetch sites (PubMapCanvas tfl_lines, PubMap price_updates) live
+        // several fetch sites (PubMapCanvas tfl_lines) live
         // in files this change can't touch — so we CANNOT append a ?v= cache
         // buster, which means `immutable` is unsafe (a returning browser could
         // pin stale prices across a deploy with no way to bust it).

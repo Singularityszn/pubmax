@@ -1384,7 +1384,6 @@
   "__tests__/priceTrustImpactDurableReads.test.ts": 135,
   "__tests__/priceTrustQueueAttempts.test.ts": 10,
   "__tests__/priceTrustReconciliationMigration.test.ts": 4,
-  "__tests__/priceUpdates.test.ts": 27,
   "__tests__/pricedIndexExclusions.test.ts": 87,
   "__tests__/pricedLandingBranchLabels.test.tsx": 24,
   "__tests__/pricedPubCountOneAnswer.test.tsx": 11708,

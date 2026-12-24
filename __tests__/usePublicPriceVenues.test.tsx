@@ -18,7 +18,7 @@ const latestVenue = () => onVenues.mock.calls.at(-1)![0][0]!;
 const noDrops: Drops = new Map();
 
 function MapPrices({ venues, drops }: { venues: Venue[]; drops: Drops }) {
-  onVenues(usePublicPriceVenues(venues, drops, [], "london"));
+  onVenues(usePublicPriceVenues(venues, drops));
   return null;
 }
 
