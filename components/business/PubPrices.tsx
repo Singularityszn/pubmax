@@ -15,7 +15,7 @@ const SHORT_LIST = 5;
 
 const SENT: Record<SentPrice["status"], (price: string) => string> = {
   pending: (price) => `We’re checking ${price}`,
-  accepted: (price) => `Guests see ${price} from you`,
+  accepted: (price) => `We confirmed ${price}`,
   declined: (price) => `We could not confirm ${price}`,
 };
 
@@ -164,7 +164,7 @@ function PriceForm({ label, onSend, onSent, children }: {
         />
       </label>
       <Button type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Sending…" : "Send"}</Button>
-      {error ? <p role="alert">{error}</p> : <p>We check it before guests see it.</p>}
+      {error ? <p role="alert">{error}</p> : <p>We check every price first.</p>}
     </form>
   );
 }
