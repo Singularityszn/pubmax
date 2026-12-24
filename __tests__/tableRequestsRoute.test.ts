@@ -48,6 +48,15 @@ vi.mock("@/lib/profileStore", () => ({
   }),
 }));
 
+vi.mock("@/lib/privateIdentityStore", () => ({
+  privateIdentityStore: () => ({
+    read: async (userId: string) => {
+      const dateOfBirth = state.dateOfBirth.get(userId);
+      return dateOfBirth ? { dateOfBirth } : null;
+    },
+  }),
+}));
+
 vi.mock("@/lib/identityHandleStore", () => ({
   identityHandleStore: () => ({ resolve: async () => null }),
 }));

@@ -20,6 +20,14 @@ vi.mock("@/lib/profileStore", () => ({
   }),
 }));
 
+vi.mock("@/lib/privateIdentityStore", () => ({
+  privateIdentityStore: () => ({
+    read: async () => {
+      throw new Error("private identity lookup should not run");
+    },
+  }),
+}));
+
 vi.mock("@/lib/identityHandleStore", () => ({
   identityHandleStore: () => ({
     resolve: async () => {

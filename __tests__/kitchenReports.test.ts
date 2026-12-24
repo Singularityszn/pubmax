@@ -1,5 +1,5 @@
-// "Is the kitchen still open?" (A1): the closed vocabulary, the read copy, the
-// tap rule and the process-memory store behind it.
+// "Is the kitchen still open?" (A1): the closed vocabulary, the read copy
+// and the tap rule.
 
 import { describe, expect, it } from "vitest";
 
@@ -12,7 +12,6 @@ import {
   parseKitchenState,
   planKitchenTap,
 } from "@/lib/kitchenReports";
-import { __resetKitchenReports } from "@/lib/kitchenReportsStore";
 import { OCCUPANCY_FRESH_WINDOW_MS } from "@/lib/occupancy";
 
 const ALICE = "a1111111-1111-4111-8111-111111111111";

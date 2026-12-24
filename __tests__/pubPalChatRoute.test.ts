@@ -31,6 +31,17 @@ vi.mock("@/lib/authServer", () => {
 const tasteState = vi.hoisted(() => ({ taste: null as unknown }));
 const identityState = vi.hoisted(() => ({ dateOfBirth: null as string | null }));
 
+vi.mock("@/lib/privateIdentityStore", async (original) => {
+  const actual = await original<typeof import("@/lib/privateIdentityStore")>();
+  return {
+    ...actual,
+    privateIdentityStore: () => ({
+      ...actual.privateIdentityStore(),
+      read: async () => identityState.dateOfBirth ? { dateOfBirth: identityState.dateOfBirth } : null,
+    }),
+  };
+});
+
 vi.mock("@/lib/palTaste.server", async (original) => ({
   ...await original<typeof import("@/lib/palTaste.server")>(),
   readPalTaste: vi.fn(async () => tasteState.taste),

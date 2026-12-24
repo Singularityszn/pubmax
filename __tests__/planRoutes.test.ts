@@ -6,7 +6,6 @@ vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import(
 
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
-  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
   deferPlanEditNotice: vi.fn(),
 }));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
@@ -81,7 +80,6 @@ beforeEach(() => {
   __resetMemoryPushTokens();
   clearSocialMemoryBlocks();
   planEffects.after.mockClear();
-  planEffects.send.mockClear();
   planEffects.deferPlanEditNotice.mockClear();
 });
 

@@ -53,6 +53,16 @@ vi.mock("@/lib/contributionIdentity.server", () => ({
 }));
 
 const dobState = vi.hoisted(() => ({ dateOfBirth: "1990-05-04" as string | null }));
+vi.mock("@/lib/privateIdentityStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/privateIdentityStore")>();
+  return {
+    ...actual,
+    privateIdentityStore: () => ({
+      read: async () =>
+        dobState.dateOfBirth ? { dateOfBirth: dobState.dateOfBirth } : null,
+    }),
+  };
+});
 
 import { GET, POST } from "@/app/api/drink-wall/route";
 import { __setVenuePhotoRouteDepsForTest } from "@/lib/venuePhotoRouteDeps.server";
