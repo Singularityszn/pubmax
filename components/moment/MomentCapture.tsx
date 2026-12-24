@@ -79,23 +79,6 @@ function getMobileViewportSnapshot(): boolean {
 type SaveState = "idle" | "saving" | "saved";
 type EditorSession = { mediaId: string; file: File };
 
-function makeMedia(file: File): MomentMediaDraft {
-  return {
-    id: crypto.randomUUID(),
-    type: "image",
-    name: file.name,
-    mimeType: file.type,
-    size: file.size,
-    blob: file,
-    objectUrl: URL.createObjectURL(file),
-    width: null,
-    height: null,
-    focalX: 0.5,
-    focalY: 0.5,
-    alt: "",
-  };
-}
-
 type MomentCaptureSessionProps = {
   session: MomentOwnerSession;
   handingOver: boolean;
@@ -170,10 +153,6 @@ function MomentCaptureSession({
     [accountRevision, ownerKey],
   );
 
-  // An accepted photo outlives the page being left, never the account changing.
-  const photoCurrent = () => sessionCurrent()
-    || (!activeRef.current && readProviderAccountRevision() === accountRevision);
-
   // A photo refused while the guest is signing in is told by the next session.
   function refusePhoto(line: string) {
     setMessage(line);
@@ -212,20 +191,16 @@ function MomentCaptureSession({
   }
 
   const { readingPhotos, addFiles } = useMomentPhotoIntake({
-    isCurrent: photoCurrent,
+    isCurrent: sessionCurrent,
+    draft,
     latestDraft,
     previewUrls,
-    makeMedia,
-    onMedia: (media) => {
-      const before = latestDraft.current;
-      update({ media, kind: "photo" });
-      if (!activeRef.current) void keepLate(before);
-    },
+    update,
     setMessage,
     onRefusal: refusePhoto,
   });
 
-  const { locked, retry, discardDraft, keepLate } = useMomentDraftSession({
+  const { locked, retry, discardDraft, keepNow } = useMomentDraftSession({
     session,
     ownerKnown: signedIn || !authLoading,
     signedIn,
@@ -266,7 +241,7 @@ function MomentCaptureSession({
     setNativePicks((open) => open + 1);
     try {
       const pick = await pickNativePhoto("moment");
-      if (!photoCurrent()) return;
+      if (!sessionCurrent()) return;
       if (pick.outcome === "chosen") addFiles([pick.file]);
       else if (pick.outcome !== "cancelled") refusePhoto(pick.message);
     } finally {
@@ -583,6 +558,7 @@ function MomentCaptureSession({
           ref={composerForm}
           className="momentComposer"
           onSubmit={saveMoment}
+          onBlur={keepNow}
           aria-label="Private Moment composer"
           aria-busy={locked}
         >
@@ -717,8 +693,7 @@ function MomentCaptureSession({
           ) : viewerUnresolved ? null : (
             <div className="momentSignIn">
               <p>Sign in when you&apos;re ready to keep this Moment across devices.</p>
-              {/* A provider button leaves for its own site, and an unread photo with it. */}
-              <div className="momentSignInDoor" inert={readingPhotos}><SignInButton /></div>
+              <SignInButton />
             </div>
           )}
         </form>

@@ -164,6 +164,18 @@ describe("claiming a guest Moment draft", () => {
     },
   );
 
+  it.each([["the draft database", true], ["fallback storage", false]])(
+    "never calls an account occupied by the guest draft another tab moved into it, in %s",
+    async (_label, database) => {
+      if (database) useIndexedDb(new FakeFactory());
+      await saveMomentDraft(draft(MOMENT_GUEST_OWNER, "guest first"));
+      const seen = await loadMomentDraft(MOMENT_GUEST_OWNER);
+      await claimGuestMomentDraft("host", seen!);
+      await expect(claimGuestMomentDraft("host", seen!)).resolves.toEqual({ status: "superseded" });
+      expect((await loadMomentDraft("host"))?.caption).toBe("guest first");
+    },
+  );
+
   it("reports a photo the device could not keep", async () => {
     const factory = new FakeFactory();
     useIndexedDb(factory);

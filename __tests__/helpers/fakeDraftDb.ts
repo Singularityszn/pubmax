@@ -1,5 +1,12 @@
 // An in-memory IndexedDB with one store, real rollback and injectable failures.
 
+/** A database keeps a File a File. jsdom's does not survive structuredClone. */
+function cloneRow(value: unknown): unknown {
+  if (value instanceof Blob || typeof value !== "object" || value === null) return value;
+  if (Array.isArray(value)) return value.map(cloneRow);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneRow(item)]));
+}
+
 type Handler = (() => void) | null;
 
 class FakeRequest {
@@ -32,14 +39,14 @@ class FakeTransaction {
       get: (key: string) => this.enqueue(
         () => {
           const value = this.rows.get(key);
-          return value === undefined ? undefined : structuredClone(value);
+          return value === undefined ? undefined : cloneRow(value);
         },
         null,
         (request, value) => { request.result = value; },
       ),
       put: (row: { ownerKey?: unknown }) => this.enqueue(
         () => {
-          const copy = structuredClone(row);
+          const copy = cloneRow(row);
           this.rows.set(String(row.ownerKey), copy);
           return row.ownerKey;
         },
@@ -62,7 +69,7 @@ class FakeTransaction {
     this.aborted = true;
     this.rows.clear();
     for (const [key, value] of this.snapshot) {
-      this.rows.set(key, structuredClone(value));
+      this.rows.set(key, cloneRow(value));
     }
     queueMicrotask(() => {
       this.settled = true;

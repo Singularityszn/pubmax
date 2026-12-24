@@ -20,6 +20,14 @@ export type MomentMediaDraft = {
   alt: string;
 };
 
+/** A chosen photo still to be read. Stored, so any later composer can finish it. */
+export type MomentPendingPhoto = {
+  id: string;
+  file: File;
+  /** How many reopened composers have tried to read it. */
+  reopens: number;
+};
+
 export type MomentDraftV1 = {
   version: typeof MOMENT_DRAFT_VERSION;
   id: string;
@@ -33,6 +41,7 @@ export type MomentDraftV1 = {
   venueName?: string;
   occurredAt: string;
   media: MomentMediaDraft[];
+  pending?: MomentPendingPhoto[];
   createdAt: string;
   updatedAt: string;
   revision: number;
@@ -70,6 +79,7 @@ export function createMomentDraft(
 /** Nothing in it that a person wrote, picked or already sent. */
 export function isEmptyMomentDraft(draft: MomentDraftV1): boolean {
   return !draft.media.length
+    && !draft.pending?.length
     && !draft.caption.trim()
     && !draft.memoryTitle.trim()
     && !draft.venueId
@@ -127,6 +137,7 @@ function sameDraftRecord(left: MomentDraftV1, right: MomentDraftV1): boolean {
     && left.venueId === right.venueId
     && left.venueName === right.venueName
     && left.occurredAt === right.occurredAt
+    && (left.pending ?? []).map((item) => item.id).join() === (right.pending ?? []).map((item) => item.id).join()
     && left.media.length === right.media.length
     && left.media.every((item, index) => {
       const other = right.media[index];
@@ -223,9 +234,9 @@ export async function saveMomentDraft(draft: MomentDraftV1): Promise<boolean> {
     await withStore<IDBValidKey>("readwrite", (store) => store.put(next));
     return true;
   } catch {
-    const metadataOnly = { ...next, media: [] };
+    const metadataOnly = { ...next, media: [], pending: undefined };
     try { window.localStorage.setItem(fallbackKey(draft.ownerKey), JSON.stringify(metadataOnly)); } catch { return false; }
-    if (draft.media.length) return false;
+    if (draft.media.length || draft.pending?.length) return false;
     // The fallback is only read back while the draft database will not open.
     const back = await loadMomentDraft(draft.ownerKey);
     return back?.id === next.id && back.updatedAt === next.updatedAt;
@@ -279,13 +290,14 @@ function claimGuestInDraftDb(
     const bothRead = () => {
       reads -= 1;
       if (reads > 0) return;
+      // The guest first: with it gone, the owner's record may be that very draft.
+      if (!isStoredMomentDraft(guestRecord) || !sameDraftRecord(guestRecord, expectedGuest)) {
+        outcome = { status: "superseded" };
+        return;
+      }
       const ownerBlank = isStoredMomentDraft(ownerRecord) && isUntouchedMomentDraft(ownerRecord);
       if (ownerRecord !== undefined && !ownerBlank) {
         outcome = { status: "occupied", draft: isStoredMomentDraft(ownerRecord) ? ownerRecord : null };
-        return;
-      }
-      if (!isStoredMomentDraft(guestRecord) || !sameDraftRecord(guestRecord, expectedGuest)) {
-        outcome = { status: "superseded" };
         return;
       }
       const moved: MomentDraftV1 = { ...guestRecord, ownerKey, updatedAt: new Date().toISOString() };
@@ -328,14 +340,14 @@ function claimGuestInFallback(ownerKey: string, expectedGuest: MomentDraftV1): M
     const storage = window.localStorage;
     const ownerKeyName = fallbackKey(ownerKey);
     const guestKeyName = fallbackKey(MOMENT_GUEST_OWNER);
+    const guestRaw = storage.getItem(guestKeyName);
+    const guest = parseFallbackDraft(guestRaw);
+    if (!guest || !sameDraftRecord(guest, expectedGuest)) return { status: "superseded" };
     const ownerRaw = storage.getItem(ownerKeyName);
     const owned = parseFallbackDraft(ownerRaw);
     if (ownerRaw !== null && !(owned && isUntouchedMomentDraft(owned))) {
       return { status: "occupied", draft: owned };
     }
-    const guestRaw = storage.getItem(guestKeyName);
-    const guest = parseFallbackDraft(guestRaw);
-    if (!guest || !sameDraftRecord(guest, expectedGuest)) return { status: "superseded" };
     const moved: MomentDraftV1 = { ...guest, ownerKey, updatedAt: new Date().toISOString() };
     const movedRaw = JSON.stringify(moved);
     try {

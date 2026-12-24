@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 import { photoWithoutMetadata } from "@/lib/attachPhotos";
 import { fitMomentPhoto } from "@/lib/momentPhotoFit";
@@ -10,48 +10,75 @@ import {
   PHOTO_SNIFF_BYTES,
   sniffPhotoKind,
 } from "@/lib/momentPhotoIntake";
-import { selectMomentMedia, type MomentDraftV1, type MomentMediaDraft } from "@/lib/momentDraft";
+import { selectMomentMedia, type MomentDraftV1, type MomentMediaDraft, type MomentPendingPhoto } from "@/lib/momentDraft";
 import { isLikelyHeic, unreadableImageMessageFor } from "@/lib/profileImagePicker";
 
 type Current<T> = { current: T };
 
+/** A photo that takes the tab down on every open must not hold the composer for good. */
+const REOPENS_PER_PHOTO = 2;
+const MOMENT_PHOTO_UNFINISHED_LINE = "We couldn't finish reading 1 photo. Choose it again.";
+
 type MomentPhotoIntakeOptions = {
   isCurrent: () => boolean;
+  draft: MomentDraftV1;
   latestDraft: Current<MomentDraftV1>;
   previewUrls: Current<Set<string>>;
-  makeMedia: (file: File) => MomentMediaDraft;
-  onMedia: (media: MomentMediaDraft[]) => void;
+  update: (patch: (current: MomentDraftV1) => Partial<MomentDraftV1>) => void;
   setMessage: (line: string) => void;
   onRefusal: (line: string) => void;
 };
 
+function mediaFor(id: string, file: File): MomentMediaDraft {
+  return {
+    id,
+    type: "image",
+    name: file.name,
+    mimeType: file.type,
+    size: file.size,
+    blob: file,
+    objectUrl: null,
+    width: null,
+    height: null,
+    focalX: 0.5,
+    focalY: 0.5,
+    alt: "",
+  };
+}
+
+async function sniffFile(file: File): Promise<ReturnType<typeof sniffPhotoKind>> {
+  try {
+    return sniffPhotoKind(new Uint8Array(await file.slice(0, PHOTO_SNIFF_BYTES).arrayBuffer()));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Chosen photos join the draft unread, so the device holds them before any
+ * page change can lose them. The composer that has the draft open reads them,
+ * one at a time, and Save waits for the last.
+ */
 export function useMomentPhotoIntake({
   isCurrent,
+  draft,
   latestDraft,
   previewUrls,
-  makeMedia,
-  onMedia,
+  update,
   setMessage,
   onRefusal,
 }: MomentPhotoIntakeOptions): {
   readingPhotos: boolean;
   addFiles: (files: File[]) => void;
 } {
-  const [readingPhotos, setReadingPhotos] = useState(false);
-  const intake = useRef({ queue: Promise.resolve(), waiting: 0, refusal: "" });
+  const chosenHere = useRef(new Set<string>());
+  const reading = useRef<string | null>(null);
+  // The reason one photo was refused outlives the success of the rest.
+  const refusal = useRef("");
 
-  function refusePhotos(line: string) {
-    if (!isCurrent()) return;
-    intake.current.refusal = line;
+  function refusePhoto(line: string) {
+    refusal.current = line;
     onRefusal(line);
-  }
-
-  async function sniffFile(file: File): Promise<ReturnType<typeof sniffPhotoKind>> {
-    try {
-      return sniffPhotoKind(new Uint8Array(await file.slice(0, PHOTO_SNIFF_BYTES).arrayBuffer()));
-    } catch {
-      return null;
-    }
   }
 
   // Intake is THREE questions per file (lib/momentPhotoIntake.ts): may it be
@@ -70,7 +97,7 @@ export function useMomentPhotoIntake({
     });
     if (!isCurrent()) return null;
     if (decision.outcome === "refuse") {
-      refusePhotos(decision.message);
+      refusePhoto(decision.message);
       return null;
     }
     if (decision.outcome === "keep") {
@@ -81,12 +108,11 @@ export function useMomentPhotoIntake({
       if (!isCurrent()) return null;
       if (bare) return bare;
     }
-    if (!isCurrent()) return null;
     setMessage(decision.outcome === "fit" && decision.reason === "heic" ? "Converting photo..." : "Resizing photo...");
     const fitted = await fitMomentPhoto(file);
     if (!isCurrent()) return null;
     if (fitted.outcome === "fitted") return fitted.file;
-    refusePhotos(
+    refusePhoto(
       fitted.outcome === "unreadable"
         ? unreadableImageMessageFor("moment photo", isLikelyHeic(file))
         : MOMENT_PHOTO_FIT_FAILED_LINE,
@@ -94,46 +120,59 @@ export function useMomentPhotoIntake({
     return null;
   }
 
-  async function readSelection(files: File[]) {
-    const admitted: File[] = [];
-    for (const file of files) {
-      if (!isCurrent()) return;
-      const ready = await admitFile(file);
-      if (!isCurrent()) return;
-      if (!ready) return;
-      admitted.push(ready);
+  const readPhoto = useEffectEvent(async (photo: MomentPendingPhoto) => {
+    if (reading.current === photo.id || !isCurrent()) return;
+    reading.current = photo.id;
+    let ready: File | null = null;
+    if (!chosenHere.current.has(photo.id) && photo.reopens >= REOPENS_PER_PHOTO) {
+      refusePhoto(MOMENT_PHOTO_UNFINISHED_LINE);
+    } else {
+      if (!chosenHere.current.has(photo.id)) {
+        update((current) => ({
+          pending: current.pending?.map((item) => item.id === photo.id ? { ...item, reopens: item.reopens + 1 } : item),
+        }));
+      }
+      ready = await admitFile(photo.file).catch(() => {
+        if (isCurrent()) refusePhoto(MOMENT_PHOTO_FIT_FAILED_LINE);
+        return null;
+      });
     }
+    // Unread still, and stored: the next composer to open this draft reads it.
     if (!isCurrent()) return;
-    const incoming = admitted.map(makeMedia);
-    const selection = selectMomentMedia(latestDraft.current.media, incoming);
-    if (selection.error) {
-      incoming.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
-      refusePhotos(selection.error);
-      return;
-    }
-    incoming.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
-    onMedia(selection.media);
-    setMessage(selection.media.length === 1 ? "Photo added. It's still private." : `${selection.media.length} photos added. They're still private.`);
-  }
+    const media = ready ? { ...mediaFor(photo.id, ready), objectUrl: URL.createObjectURL(ready) } : null;
+    if (media?.objectUrl) previewUrls.current.add(media.objectUrl);
+    update((current) => ({
+      ...(media ? { media: [...current.media, media], kind: "photo" as const } : {}),
+      pending: current.pending?.filter((item) => item.id !== photo.id),
+    }));
+    if (latestDraft.current.pending?.length) return;
+    const count = latestDraft.current.media.length;
+    setMessage(refusal.current || (count === 1 ? "Photo added. It's still private." : `${count} photos added. They're still private.`));
+  });
 
-  // One selection is read at a time, and Save waits for the last of them. The
-  // reason a selection was refused outlives the success of a later one.
+  const next = draft.pending?.[0];
+  const nextId = next?.id;
+  useEffect(() => {
+    const photo = latestDraft.current.pending?.find((item) => item.id === nextId);
+    if (photo) void readPhoto(photo);
+  }, [latestDraft, nextId]);
+
   function addFiles(files: File[]) {
     if (!files.length || !isCurrent()) return;
-    const run = intake.current;
-    run.waiting += 1;
-    setReadingPhotos(true);
-    run.queue = run.queue
-      .then(() => readSelection(files))
-      .catch(() => refusePhotos(MOMENT_PHOTO_FIT_FAILED_LINE))
-      .then(() => {
-        run.waiting -= 1;
-        if (run.waiting) return;
-        setReadingPhotos(false);
-        if (run.refusal && isCurrent()) setMessage(run.refusal);
-        run.refusal = "";
-      });
+    const { media, pending = [] } = latestDraft.current;
+    if (!pending.length) refusal.current = "";
+    const added = files.map((file) => ({ id: crypto.randomUUID(), file, reopens: 0 }));
+    const selection = selectMomentMedia(
+      [...media, ...pending.map((item) => mediaFor(item.id, item.file))],
+      added.map((item) => mediaFor(item.id, item.file)),
+    );
+    if (selection.error) {
+      refusePhoto(selection.error);
+      return;
+    }
+    added.forEach((item) => chosenHere.current.add(item.id));
+    update((current) => ({ pending: [...(current.pending ?? []), ...added] }));
   }
 
-  return { readingPhotos, addFiles };
+  return { readingPhotos: Boolean(next), addFiles };
 }

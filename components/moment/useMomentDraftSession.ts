@@ -23,10 +23,17 @@ export const MOMENT_DRAFT_KEPT_LINE = "Your draft stays on this device until you
 const RESTORED_LINE = "Your unfinished Moment is back.";
 const CLAIM_FAILED_LINE = "Your Moment is still on this device, but we couldn't move it into your account.";
 const CLAIM_WAITING_LINE = "The Moment you started before you signed in is still on this device. Save or clear this one, then bring it back.";
+const CLAIM_OTHER_LINE = "A Moment started before you signed in is still on this device. Bring it back to keep it in this account.";
 const CLAIM_GONE_LINE = "That Moment changed or moved in another tab. Refresh to see the latest one.";
 const HANDOVER_FAILED_LINE = "This device couldn't keep your latest changes, so don't close this page. Save it now, or try again.";
 
-export type MomentOwnerSession = { ownerKey: string; accountRevision: number; notice: string };
+export type MomentOwnerSession = {
+  ownerKey: string;
+  accountRevision: number;
+  notice: string;
+  /** The guest's work was on its way to another account, so this one has to ask for it. */
+  guestForOther?: boolean;
+};
 
 /**
  * Which account's composer is on screen. Every account change replaces it at
@@ -49,10 +56,17 @@ export function useMomentOwnerSession(userId: string | null): {
   const [held, setHeld] = useState<MomentOwnerSession>({ ownerKey, accountRevision, notice: "" });
   const same = held.ownerKey === ownerKey && held.accountRevision === accountRevision;
   const guestStays = held.ownerKey === MOMENT_GUEST_OWNER && momentSessionCurrent(held, accountRevision);
-  const session = same || guestStays ? held : { ownerKey, accountRevision, notice: "" };
+  // The account a guest's work has started moving into, until it is there.
+  const [movingTo, setMovingTo] = useState<string | null>(null);
+  if (guestStays && userId && movingTo !== userId) setMovingTo(userId);
+  const guestForOther = Boolean(userId && movingTo && movingTo !== userId);
+  const session = same || guestStays ? held : { ownerKey, accountRevision, notice: "", guestForOther };
   if (session !== held) setHeld(session);
   const onHandedOver = useCallback(
-    (notice: string) => setHeld({ ownerKey, accountRevision, notice }),
+    (notice: string) => {
+      setMovingTo(null);
+      setHeld({ ownerKey, accountRevision, notice });
+    },
     [accountRevision, ownerKey],
   );
   return { session, handingOver: session.ownerKey !== ownerKey, onHandedOver };
@@ -83,6 +97,15 @@ async function keepDraft(draft: MomentDraftV1): Promise<boolean> {
   if (!isEmptyMomentDraft(draft)) return saveMomentDraft(draft);
   await deleteMomentDraft(draft.ownerKey);
   return true;
+}
+
+/** Photos are written the moment they change. Only words wait for a pause. */
+function samePhotos(left: MomentDraftV1, right: MomentDraftV1 | null): boolean {
+  const key = (draft: MomentDraftV1) => (draft.pending ?? []).map((item) => `${item.id}:${item.reopens}`).join();
+  return right !== null
+    && left.media.length === right.media.length
+    && left.media.every((item, index) => item.id === right.media[index]?.id && item.blob === right.media[index]?.blob)
+    && key(left) === key(right);
 }
 
 type MomentDraftSessionOptions = {
@@ -125,10 +148,10 @@ export function useMomentDraftSession({
   locked: boolean;
   retry: { label: string; run: () => void } | null;
   discardDraft: () => Promise<void>;
-  /** Stores a photo that landed with the page no longer on screen. */
-  keepLate: (before: MomentDraftV1) => Promise<void>;
+  /** Writes what the autosave is still waiting to write. */
+  keepNow: () => void;
 } {
-  const { ownerKey, notice } = session;
+  const { ownerKey, notice, guestForOther } = session;
   const [phase, setPhase] = useState<Phase>("restoring");
   // Latched: a later session re-check must not restore over live typing.
   const [begun, setBegun] = useState(ownerKnown);
@@ -136,7 +159,8 @@ export function useMomentDraftSession({
   const heldGuest = useRef<MomentDraftV1 | null>(null);
   // The last draft this device is known to hold.
   const keptDraft = useRef<MomentDraftV1 | null>(null);
-  // An edit the autosave has not written yet.
+  // The last draft this composer sent to the device, and an edit not sent yet.
+  const sent = useRef<MomentDraftV1 | null>(null);
   const unsaved = useRef<MomentDraftV1 | null>(null);
   // Arm the identity nudge once per composer visit, the first time a signed-out
   // guest has a Moment draft worth keeping. The server save path requires auth,
@@ -149,6 +173,7 @@ export function useMomentDraftSession({
     const shown = stored ? withPreviewUrls({ ...stored, ownerKey }) : createMomentDraft(ownerKey);
     shown.media.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
     keptDraft.current = shown;
+    sent.current = null;
     setDraft(shown);
     setMessage(line);
     setPhase(next);
@@ -159,7 +184,10 @@ export function useMomentDraftSession({
     if (!current()) return;
     if (claim.status === "claimed" || claim.status === "superseded") {
       heldGuest.current = null;
-      if (claim.status === "claimed") show(claim.draft, notice || RESTORED_LINE, "ready");
+      // Superseded: another tab moved it, usually into this same account.
+      const moved = claim.status === "claimed" ? claim.draft : await loadMomentDraft(ownerKey);
+      if (!current()) return;
+      if (moved && !isEmptyMomentDraft(moved)) show(moved, notice || RESTORED_LINE, "ready");
       else show(null, goneLine, "ready");
       return;
     }
@@ -175,11 +203,16 @@ export function useMomentDraftSession({
     async function restore() {
       const stored = await loadMomentDraft(ownerKey);
       if (!current()) return;
-      const owned = stored && !isUntouchedMomentDraft(stored) ? stored : null;
+      let owned = stored && !isUntouchedMomentDraft(stored) ? stored : null;
       if (ownerKey !== MOMENT_GUEST_OWNER) {
         const guest = await loadMomentDraft(MOMENT_GUEST_OWNER);
         if (!current()) return;
         if (guest && !isEmptyMomentDraft(guest)) {
+          if (guestForOther) {
+            heldGuest.current = guest;
+            show(owned, CLAIM_OTHER_LINE, "claimHeld");
+            return;
+          }
           if (!owned || isEmptyMomentDraft(owned)) {
             await claimGuest(guest, current, notice || MOMENT_DRAFT_KEPT_LINE);
             return;
@@ -188,51 +221,62 @@ export function useMomentDraftSession({
           show(owned, CLAIM_WAITING_LINE, "claimHeld");
           return;
         }
+        if (!owned) {
+          // Another tab may have moved it here between the two reads.
+          owned = await loadMomentDraft(ownerKey);
+          if (!current()) return;
+        }
       }
       const line = owned && !isEmptyMomentDraft(owned) ? RESTORED_LINE : MOMENT_DRAFT_KEPT_LINE;
       show(owned, notice || line, "ready");
     }
     void restore();
     return () => { cancelled = true; };
-  }, [begun, claimGuest, notice, ownerKey, sessionCurrent, show]);
+  }, [begun, claimGuest, guestForOther, notice, ownerKey, sessionCurrent, show]);
+
+  const write = useCallback((work: MomentDraftV1) => {
+    unsaved.current = null;
+    sent.current = work;
+    void keepDraft(work).then((kept) => { if (kept) keptDraft.current = work; });
+    if (typeof BroadcastChannel !== "undefined") {
+      const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
+      channel.postMessage({ ownerKey: work.ownerKey, revision: work.revision });
+      channel.close();
+    }
+  }, []);
+
+  const keepNow = useCallback(() => {
+    if (unsaved.current && !locked && sessionCurrent()) write(unsaved.current);
+  }, [locked, sessionCurrent, write]);
 
   useEffect(() => {
-    if (locked || !sessionCurrent() || isUntouchedMomentDraft(draft)) return;
-    if (draft !== keptDraft.current) unsaved.current = draft;
+    if (phase === "restoring" || !sessionCurrent() || isUntouchedMomentDraft(draft)) return;
+    const stored = sent.current ?? keptDraft.current;
+    if (draft !== stored) unsaved.current = draft;
+    if (locked) return;
+    if (!samePhotos(draft, stored)) write(draft);
     const timer = window.setTimeout(() => {
       if (!sessionCurrent() || latestDraft.current !== draft) return;
-      unsaved.current = null;
-      void keepDraft(draft).then((kept) => { if (kept) keptDraft.current = draft; });
+      if (draft !== sent.current) write(draft);
       if (!signedIn && !momentNudgeArmed.current && (draft.caption.trim() || draft.media.length)) {
         momentNudgeArmed.current = true;
         recordMomentNudgeTrigger();
       }
-      if (typeof BroadcastChannel !== "undefined") {
-        const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
-        channel.postMessage({ ownerKey: draft.ownerKey, revision: draft.revision });
-        channel.close();
-      }
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [draft, latestDraft, locked, sessionCurrent, signedIn]);
+  }, [draft, latestDraft, locked, phase, sessionCurrent, signedIn, write]);
 
-  // Leaving the page must not wait for the autosave. A changed account saves
-  // nothing here.
+  // Leaving must not wait for the autosave. This is the owner's own record, so
+  // it is written even as the account changes, and before the next session
+  // reads. A changed account takes no unread photo with it.
   useEffect(() => () => {
-    const work = unsaved.current;
-    unsaved.current = null;
-    if (!work || !momentSessionCurrent(session)) return;
-    void keepDraft(work).then((kept) => { if (kept) keptDraft.current = work; });
-  }, [session]);
-
-  // A photo can finish after its page is left or hidden, with no autosave
-  // running. It joins the stored draft only while that is the one it was for.
-  const keepLate = useCallback(async (before: MomentDraftV1) => {
-    const work = latestDraft.current;
-    const stored = await loadMomentDraft(ownerKey);
-    const same = stored ? stored.id === before.id && stored.revision === before.revision : isUntouchedMomentDraft(before);
-    if (same && await keepDraft(work)) keptDraft.current = work;
-  }, [latestDraft, ownerKey]);
+    const last = latestDraft.current;
+    if (momentSessionCurrent(session)) {
+      if (unsaved.current) write(unsaved.current);
+    } else if (unsaved.current || last.pending?.length) {
+      write({ ...last, pending: undefined });
+    }
+  }, [latestDraft, session, write]);
 
   useEffect(() => {
     if (!handingOver || phase === "handoverFailed") return;
@@ -293,5 +337,5 @@ export function useMomentDraftSession({
   if (phase === "claimHeld") retry = { label: "Bring it back", run: () => void bringBack() };
   else if (phase === "handoverFailed" && handingOver) retry = { label: "Try again", run: () => setPhase("ready") };
 
-  return { locked, retry, discardDraft, keepLate };
+  return { locked, retry, discardDraft, keepNow };
 }
