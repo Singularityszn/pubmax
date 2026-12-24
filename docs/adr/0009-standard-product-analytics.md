@@ -75,6 +75,13 @@ This replaces the earlier opt-in and persistent device identity contract.
   at the next sync. The analytics off switch governs browser measurement only.
   The privacy notice says both.
 
+- A pub's own totals are a separate count, not analytics (captain, 24 December
+  2026). `venue_daily_counts` (migration 0325) holds a pub, a London day, a
+  signal and a total. The browser sends the pub in its own message to
+  `/api/events`, under the same off switch, Do Not Track and bot rules. That
+  message never reaches PostHog or our analytics log. Never add a pub id to a
+  product event, and never store who opened which pub.
+
 ## Consequences
 
 Daily unique visitors are estimates. Shared network and browser combinations

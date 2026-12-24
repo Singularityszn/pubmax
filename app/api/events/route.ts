@@ -17,6 +17,7 @@ import { posthogDropsUserAgent, posthogUserAgent } from "@/lib/posthogVisitor.se
 import { clientIp } from "@/lib/supabase";
 import { analyticsReceiptStore } from "@/lib/analyticsReceiptStore";
 import { analyticsDeliveryTokenDigest, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
+import { recordVenueCount } from "@/lib/venueDailyCounts.server";
 import { isTrustedSigningKeyUnavailableError, trustedSigningKey } from "@/lib/trustedSigningKey.server";
 
 export const runtime = "nodejs";
@@ -94,6 +95,12 @@ export async function POST(req: Request): Promise<Response> {
       return noContent();
     }
     if (!body || typeof body !== "object") return noContent();
+
+    // A pub count is its own message. It never reaches the log line or PostHog.
+    if ("venueCount" in body) {
+      if ((body as { analyticsConsent?: unknown }).analyticsConsent === true) await recordVenueCount(body.venueCount);
+      return noContent();
+    }
 
     const { name, props, path, anonymousId, analyticsConsent, deliveryToken, context, platform } = body as {
       name?: unknown;

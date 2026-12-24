@@ -287,6 +287,21 @@ function analyticsBrowserContext(): AnalyticsBrowserContext {
   return context;
 }
 
+/** Fire and forget. The caller has already passed `analyticsCollectionAllowed`. */
+export function sendEventsBeacon(payload: string): void {
+  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+    const blob = new Blob([payload], { type: "application/json" });
+    if (navigator.sendBeacon(ENDPOINT, blob)) return;
+  }
+  // Fallback: keepalive fetch (still fire-and-forget).
+  void fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {});
+}
+
 /**
  * Record a product event. No-ops on the server, under Do-Not-Track, or for an
  * unknown/invalid event name. Never throws.
@@ -331,17 +346,7 @@ export function trackEvent(
       return;
     }
 
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const blob = new Blob([payload], { type: "application/json" });
-      if (navigator.sendBeacon(ENDPOINT, blob)) return;
-    }
-    // Fallback: keepalive fetch (still fire-and-forget).
-    void fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: payload,
-      keepalive: true,
-    }).catch(() => {});
+    sendEventsBeacon(payload);
   } catch {
     /* analytics must never break a flow */
   }

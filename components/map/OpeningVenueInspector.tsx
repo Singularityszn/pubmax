@@ -110,7 +110,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
       popover="auto" role="dialog" aria-labelledby={titleId} suppressHydrationWarning>
       <div className="openingPubBody">
         <VenueHero
-          venue={{ name, address, latitude, longitude, primaryBorough, locality, kind, imageUrl }}
+          venue={{ id, name, address, latitude, longitude, primaryBorough, locality, kind, imageUrl }}
           titleId={titleId}
           directionsAddress={addressInOverview ? null : addressText}
           photoFallback={<PubSignFallback name={name}>{null}</PubSignFallback>}

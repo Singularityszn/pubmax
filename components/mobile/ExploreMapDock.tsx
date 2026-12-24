@@ -17,6 +17,8 @@ export type ExplorePin = {
   onPlan?: () => boolean;
   area?: string;
   id?: string;
+  /** The id of a base-layer pin, which carries no curated `id`. */
+  baseId?: string;
   price?: string;
   open: () => void;
 };
@@ -45,7 +47,7 @@ function PinActions({ pin }: { pin: ExplorePin }) {
   const { onPlan } = pin;
   return (
     <div className="explorePinActions">
-      <VenueDirectionsButton venue={pin} compact />
+      <VenueDirectionsButton venue={{ ...pin, id: pin.id ?? pin.baseId }} compact />
       {onPlan ? <MapPlanAction pin linkedId={pin.linkedId} onPlan={onPlan} /> : null}
     </div>
   );

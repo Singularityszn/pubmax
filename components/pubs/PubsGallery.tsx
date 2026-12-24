@@ -221,6 +221,7 @@ export default function PubsGallery({
                     <a
                       className="pubsMenuLink"
                       data-pub-action="menu"
+                      data-venue-id={pub.id}
                       href={menuUrl}
                       target="_blank"
                       rel="noopener noreferrer"

@@ -265,7 +265,7 @@ async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof u
       {page ? <JsonLd data={venueJsonLd(basePubVenue(pub, page), null, listedPintShown(page.pint ? { ...page.pint, publisher: null } : null, finished))} /> : null}
       <PubMapClickScript />
       <WarmMapWhenIdle href={mapHref} />
-      <BookingClickAnalytics />
+      <BookingClickAnalytics venueId={pub.id} />
       <div className="pubPage__inner">
         <Screen
           as="section"
@@ -589,7 +589,7 @@ async function renderPub(venue: Venue) {
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed, listedPintShown(listedPint, finished))} /> : null}
       <PubMapClickScript />
       <WarmMapWhenIdle href={mapHref} />
-      <BookingClickAnalytics />
+      <BookingClickAnalytics venueId={venue.id} />
       <div className="pubPage__inner pubPage__inner--venue">
         <Screen
           as="section"

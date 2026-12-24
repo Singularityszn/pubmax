@@ -17,7 +17,7 @@ export default function VenueHero({
   venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
   titleId, price, logLink, photoFallback, directionsAddress,
 }: {
-  venue: Pick<Venue, "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
+  venue: Pick<Venue, "id" | "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
   titleId?: string;
   price?: ReactNode;
   logLink?: ReactNode;
