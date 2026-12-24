@@ -4,6 +4,7 @@ import { correctionPrice, drinkField, type BusinessPrices, type SentPrice } from
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
+import { pintDisplayName } from "@/lib/pubPintRows";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 
@@ -19,7 +20,7 @@ export async function readBusinessPrices(venueId: string): Promise<BusinessPrice
   if (detail.status === "found") {
     const updates = await curatedVenuePriceUpdatesFor(detail.venue);
     for (const drink of venueMenuForInspector(detail.venue, updates?.drink)) {
-      const field = drinkField(drink.name, drink.servingSize);
+      const field = drinkField(pintDisplayName(drink.name), drink.servingSize);
       if (!isDemoDrinkProvenance(drink.provenance) && !drinks.has(field)) drinks.set(field, drink.priceGbp);
     }
   }

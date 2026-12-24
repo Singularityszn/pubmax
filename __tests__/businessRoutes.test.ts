@@ -15,11 +15,15 @@ vi.mock("@/lib/venueAliases", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/venueAliases")>(),
   storedVenueIds: async (id: string) => [id],
 }));
-vi.mock("@/lib/venueIndex", () => ({
-  lookupCanonicalVenue: async (id: string) => ["venue-crown", "venue-lamb", "venue-1yd70c7"].includes(id)
-    ? { status: "found", canonicalId: id, venue: { id, name: id === "venue-crown" ? "The Crown" : "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } }
-    : { status: "unknown", canonicalId: id },
-}));
+vi.mock("@/lib/venueIndex", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/venueIndex")>();
+  return {
+    ...actual,
+    lookupCanonicalVenue: async (id: string) => ["venue-crown", "venue-lamb"].includes(id)
+      ? { status: "found", canonicalId: id, venue: { id, name: id === "venue-crown" ? "The Crown" : "The Lamb", borough: "Camden", lat: 51.5, lng: -0.1, kind: "pub" } }
+      : actual.lookupCanonicalVenue(id),
+  };
+});
 
 import { GET as readPrices } from "@/app/api/business/prices/route";
 import { GET as readPubs } from "@/app/api/business/pubs/route";
@@ -159,6 +163,7 @@ describe("Prices a pub sends", () => {
 
     state.caller = "alice";
     const { field } = (await prices()).body.drinks[0];
+    expect(field).toBe("Estrella, pint");
     expect((await send(field, 6.2)).status).toBe(201);
     expect((await prices()).body.sent).toEqual([{ field, price: 6.2, status: "pending" }]);
     const [filed] = await operatorProposalsStore().listCorrectionsForVenue(pub);

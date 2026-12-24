@@ -2,7 +2,7 @@ import type { OperatorProposalStatus } from "@/lib/operatorProposals";
 import { formatGbp } from "@/lib/formatGbp";
 
 /** One drink as the pub reads it. `field` names the drink and its serving, and is how a sent price finds its row. */
-export type BusinessDrink = { field: string; price: number };
+type BusinessDrink = { field: string; price: number };
 /** A price this pub sent, newest first, one for each drink. */
 export type SentPrice = { field: string; price: number; status: OperatorProposalStatus };
 export type BusinessPrices = { drinks: BusinessDrink[]; sent: SentPrice[] };
