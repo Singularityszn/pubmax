@@ -120,10 +120,14 @@ for (const width of [390, 1440]) {
       expect(natural.clipped).toEqual([]);
       await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
       await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
-      const large = await geometry(page);
+      // The receipt and pint line reflow after the root size changes, so read until they settle.
+      let large = natural;
+      await expect(async () => {
+        large = await geometry(page);
+        expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
+        expect(large.clipped).toEqual([]);
+      }).toPass();
       await jsonEvidence(info, "large-text-geometry", large);
-      expect(large.documentWidth).toBeLessThanOrEqual(width + 1);
-      expect(large.clipped).toEqual([]);
       await jsonEvidence(info, "provenance-and-observed-evidence", {
         buildRevisionProvided: process.env.PW_EVIDENCE_BUILD_SHA ?? "UNKNOWN",
         baseURL: info.project.use.baseURL, path: "/routes/victorian-soho?wild=0", width, theme,
