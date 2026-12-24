@@ -973,7 +973,6 @@
   "__tests__/outerLondonDrinkMerge.test.ts": 11,
   "__tests__/outerLondonPriceRefresh.test.ts": 10,
   "__tests__/outerLondonVenueDrinkHarvest.test.ts": 45,
-  "__tests__/outingQuote.test.ts": 130,
   "__tests__/outingSteps.test.ts": 21,
   "__tests__/outingStepsPanel.test.tsx": 123,
   "__tests__/outingStepsSession.test.ts": 347,
