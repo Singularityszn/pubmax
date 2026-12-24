@@ -46,8 +46,13 @@ const matchesAny = (patterns, path) => patterns.some((pattern) => pattern.test(p
  * @typedef {{ path: string, status: "A" | "M" | "D" }} ChangedFile
  */
 
-const SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*(?:<[^;]*?>\s*)?\(\s*)["']([^"'\n]+)["']/g;
+// Whitespace or a comment, as in `import(/* webpackChunkName: "map" */ "./map")`.
+const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/)*`;
+const MOCK_CALL = String.raw`\bvi\.(?:mock|doMock|unmock|doUnmock|importActual|importMock)\s*(?:<[^()]*(?:\([^()]*\)[^()]*)*>\s*)?\(`;
+const SPECIFIER = new RegExp(
+  String.raw`(?:\bfrom|\bimport\s*\(|\bimport|\brequire\s*\(|${MOCK_CALL})${GAP}["'\x60]([^"'\x60\n]+)["'\x60]`,
+  "g",
+);
 // Erased before a test runs, so a type-only import never makes a test depend on a module.
 const TYPE_ONLY_IMPORT =
   /\b(?:import|export)\s+type\s+(?:\{[^{}"';]*\}|\*(?:\s+as\s+[\w$]+)?|[\w$]+)\s*from\s*["'][^"']+["']/g;
@@ -114,7 +119,8 @@ const EVERY_TEST_INPUTS = [
 /**
  * Every test file that could reach these sources, or null when any test could.
  * Vitest makes the final choice from this list. It then reads the modules of these
- * tests only, not of every test. The list may hold too many tests, never too few.
+ * tests only, not of every test. The list may hold too many tests, never too few:
+ * `import.meta.glob` is the one import form it does not follow, and nothing here uses it.
  * @param {string[]} sources
  * @param {Map<string, Set<string>>} importers an importGraph without type-only imports
  * @returns {string[] | null}
