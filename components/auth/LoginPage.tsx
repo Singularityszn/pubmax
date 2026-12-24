@@ -33,7 +33,6 @@ import Screen from "@/components/ui/screen";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { isClerkProductSessionAvailable } from "@/lib/clerkAvailability";
 import { trackEvent } from "@/lib/analytics";
 import {
   ARRIVAL_FROM_PARAM,
@@ -371,7 +370,6 @@ export default function LoginPage({
     loading,
     configured,
     supabaseAuthState,
-    clerkIntegrationConfigured,
     socialProviders,
     socialProvidersResolved,
     signInWithGoogle,
@@ -543,11 +541,6 @@ export default function LoginPage({
     return `/login?${params.toString()}`;
   }, [from]);
 
-  const clerkSessionAvailable = isClerkProductSessionAvailable(
-    user,
-    clerkIntegrationConfigured,
-  );
-  const hasAuthSurface = configured || clerkSessionAvailable;
   // Adding an account is the ONE case where a live session does not get the
   // signed-in card: the person came here to bring a second account onto this
   // device, and telling them they are already in would be answering a question
@@ -560,7 +553,7 @@ export default function LoginPage({
       signedIn: Boolean(user),
       addAccount,
       sessionHinted,
-      hasAuthSurface,
+      hasAuthSurface: configured,
       returning,
     });
   const markedFormReady = useRef(false);
@@ -582,7 +575,7 @@ export default function LoginPage({
   const showWelcomeBack = shouldShowWelcomeBack({
     loading,
     showSignedIn,
-    hasAuthSurface,
+    hasAuthSurface: configured,
     returning,
   });
 
@@ -633,7 +626,7 @@ export default function LoginPage({
           secondary={headSecondary}
         />
 
-        {!hasAuthSurface && !loading ? (
+        {!configured && !loading ? (
           <p className="loginPageNotice" role="status">
             Sign-in is not configured on this build. You can still browse the
             map.

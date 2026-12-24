@@ -214,7 +214,6 @@
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/text-zoom": "^9.0.2",
     "@capgo/capacitor-in-app-review": "9.0.0",
-    "@clerk/nextjs": "^7.15.0",
     "@elevenlabs/react": "^1.26.4",
     "@modelcontextprotocol/ext-apps": "2.1.0",
     "@modelcontextprotocol/sdk": "1.32.2",

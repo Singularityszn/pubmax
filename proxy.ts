@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import type { NextFetchEvent, NextRequest, ProxyConfig } from "next/server";
+import type { NextRequest, ProxyConfig } from "next/server";
 
 import { CHOOSE_CITY_PATH, PLACES_PATH } from "@/lib/cityPickerRoute";
 import { getCity, parseCityId } from "@/lib/cities";
 import { MAP_LIST_PATH, MAP_LIST_SEARCH_PARAM } from "@/lib/mapListRoute";
 import { OUT_PATH, TONIGHT_PATH } from "@/lib/outRoute";
-import { clerkCspSources, isClerkMiddlewareConfigured } from "@/lib/clerkIdentity";
 import {
   CDN_DOCUMENT_INLINE_SCRIPT_SOURCE,
   buildContentSecurityPolicy,
@@ -67,7 +66,7 @@ const CANONICAL_HOST = "pubmaxxing.com";
 //
 // This list is a tracked constant so that adding a route to it is a deliberate
 // diff a reviewer sees, never a side effect of a refactor.
-// `__tests__/clerkProxyCsp.test.ts` pins both halves: these paths carry
+// `__tests__/proxyCsp.test.ts` pins both halves: these paths carry
 // 'unsafe-inline' and no nonce, and the identity/social/admin routes carry a
 // fresh nonce and no 'unsafe-inline'. `__tests__/cdnCachedDocuments.test.ts`
 // holds every listed path to a page file that declares `force-static`.
@@ -255,7 +254,7 @@ function servesApiCaller(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
-/** The PostHog relay (`app/ingest/[...path]`): a caller, never a Clerk consumer. */
+/** The PostHog relay (`app/ingest/[...path]`). */
 function servesIngestRelay(pathname: string): boolean {
   return pathname === "/ingest" || pathname.startsWith("/ingest/");
 }
@@ -326,8 +325,8 @@ function shouldSkipContentSecurityPolicy(request: NextRequest): boolean {
   // are the BROWSER's words for a DOCUMENT fetched ahead of a navigation (a
   // <link rel=prefetch>, or a speculation-rules prerender from app/layout.tsx
   // of `/social`, `/crawls` or `/borough/*`), and that document is the one the
-  // reader is then shown, so it keeps its CSP, Clerk and every redirect and
-  // gate above. A request that asks for HTML is a document whatever else it
+  // reader is then shown, so it keeps its CSP and every redirect and gate
+  // above. A request that asks for HTML is a document whatever else it
   // carries, so even the router header cannot strip the policy off one.
   const routerPrefetch =
     request.headers.has("next-router-prefetch") && !wantsDocument(request);
@@ -364,11 +363,7 @@ function shouldSkipContentSecurityPolicy(request: NextRequest): boolean {
 // still ships from next.config.mjs on `/:path*`; only the CSP moved here so it
 // can be built per-request with the live nonce.
 //
-// This function is NOT the export Next.js runs - `proxy` at the bottom of this
-// file is. Every `/api` caller comes here directly. Other matched requests go
-// through clerkMiddleware(), whose handler calls this function. Keeping the
-// security logic as its own named function lets redirect and CSP tests drive
-// it with no Clerk key or NextFetchEvent.
+// This function is NOT the export Next.js runs - `proxy` below is.
 function isDeploymentCallback(pathname: string): boolean {
   return pathname.startsWith("/api/cron/") || pathname.startsWith("/api/pub-pal/tools/");
 }
@@ -578,7 +573,6 @@ export function securityProxy(request: NextRequest, forgedShareCard = false) {
       ? CDN_DOCUMENT_INLINE_SCRIPT_SOURCE
       : `'nonce-${nonce}'`,
     isDev,
-    clerk: clerkCspSources(),
     supabase: supabaseCspOrigins(),
     devSupabaseConnect: devSupabaseConnectOrigin(process.env, isDev),
   });
@@ -609,61 +603,9 @@ export function securityProxy(request: NextRequest, forgedShareCard = false) {
 
 // A share card page streams before it can call notFound(), so the proxy checks
 // the link's signature first (lib/shareCardPresence.server.ts).
-export async function documentProxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   return securityProxy(request, await servesForgedShareCard(request.nextUrl.pathname));
 }
-
-// THE SHIPPED ENTRY POINT. Clerk's quickstart says to create proxy.ts with
-// `export default clerkMiddleware()`; this file already existed, so Clerk is
-// COMPOSED with it via clerkMiddleware's handler form. Clerk establishes auth
-// context for the requests that can use it, then calls securityProxy.
-//
-// AN /api CALLER NEVER ENTERS clerkMiddleware. Nothing under app/api reads
-// Clerk auth: ownership stays on the Supabase bearer (`lib/authServer.ts`).
-// `servesApiCaller` is the predicate. It sends every `/api` path, including a
-// document-shaped GET, straight to securityProxy, so a Clerk handshake cannot
-// answer before the trailing-slash redirect, the store refusal, or the route.
-// `/ingest`, the PostHog relay, is not a Clerk consumer either, so
-// `servesIngestRelay` sends it to securityProxy the same way. The matcher keeps
-// it off the function entirely on the canonical host; this covers the
-// `*.vercel.app` rule, which still claims it. Documents, `/__clerk` and every
-// other matched path still enter clerkMiddleware. Revisit both predicates when
-// a route first calls `auth()`.
-//
-// WHY A NAMED `proxy` EXPORT AND NOT `export default`:
-// Next.js resolves the userland handler as `mod.proxy || mod.default`
-// (packages/next/src/build/templates/middleware.ts), so the NAMED export wins.
-// Leaving the old `export function proxy` in place beside a default Clerk
-// export would have made Next keep running the un-composed function and Clerk
-// would never have executed, with no error anywhere.
-//
-// WHY THE TERNARY, AND WHY IT NEEDS BOTH KEYS: clerkMiddleware() throws
-// "@clerk/nextjs: Missing secretKey" on EVERY request when CLERK_SECRET_KEY is
-// absent, so gating on the publishable key alone would turn a half-configured
-// deployment into a site-wide 500 on pages that have nothing to do with
-// identity. Verified by running this app with only the publishable key set.
-// Requiring both keys means the worst half-configured case is browser-side
-// Clerk with no server session, and the site itself stays up.
-type ClerkProxyHandler = (request: NextRequest, event: NextFetchEvent) => ReturnType<typeof documentProxy>;
-
-let clerkSecurityProxyPromise: Promise<ClerkProxyHandler> | null = null;
-function loadClerkSecurityProxy(): Promise<ClerkProxyHandler> {
-  return (clerkSecurityProxyPromise ??= import("@clerk/nextjs/server").then(({ clerkMiddleware }) =>
-    clerkMiddleware(async (_auth, request) => documentProxy(request)) as ClerkProxyHandler,
-  ).catch((error: unknown) => {
-    clerkSecurityProxyPromise = null;
-    throw error;
-  }));
-}
-
-export const proxy = isClerkMiddlewareConfigured()
-  ? async (request: NextRequest, event: NextFetchEvent) =>
-      servesApiCaller(request.nextUrl.pathname) ||
-      servesIngestRelay(request.nextUrl.pathname) ||
-      servesImageOptimiser(request.nextUrl.pathname)
-        ? securityProxy(request)
-        : (await loadClerkSecurityProxy())(request, event)
-  : documentProxy;
 
 export const config = {
   matcher: [
@@ -679,11 +621,6 @@ export const config = {
     // `/ingest` path on untouched, and claiming them put a second function
     // invocation in front of every analytics event.
     { source: "/((?!ingest/).+)/" },
-    // Clerk's own frontend API routes. Clerk requires the matcher to cover this
-    // prefix so its handshake and session requests reach the middleware; it is
-    // listed ahead of the general rule below because that rule's `missing`
-    // prefetch clause must never be able to exclude a Clerk request.
-    { source: "/__clerk/:path*" },
     // City rejection must run before rendering, including router prefetches.
     { source: "/map/:city" },
     // The CDN documents are left out of the general rule below. Their policy ships
@@ -719,8 +656,8 @@ export const config = {
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it
-      // must run this function for its CSP, Clerk and redirects. See
-      // shouldSkipContentSecurityPolicy and `__tests__/clerkProxyCsp.test.ts`.
+      // must run this function for its CSP and redirects. See
+      // shouldSkipContentSecurityPolicy and `__tests__/proxyCsp.test.ts`.
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],

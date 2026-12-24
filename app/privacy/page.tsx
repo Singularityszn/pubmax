@@ -775,15 +775,6 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
-            <dt>Clerk</dt>
-            <dd>
-              Optional sign-in for Clerk controls. Clerk keeps its own session
-              and user ID. PUBMAXX joins that ID to a private product account
-              on our server. It does not provide Social access, and it does not
-              turn a Clerk session into a Supabase account.
-            </dd>
-          </div>
-          <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
               We do not send Social photos, videos, text, captions, comments or

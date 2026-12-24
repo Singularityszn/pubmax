@@ -20,27 +20,26 @@ describe("provider identity revision", () => {
     expect(action.same()).toBe(false);
   });
 
-  it("increments only when the combined provider identity changes", () => {
+  it("increments only when the provider identity changes", () => {
     const store = createProviderIdentityRevisionStore();
 
     expect(store.read()).toBe(0);
-    expect(store.set("clerk", "clerk-actor-a")).toBe(1);
-    expect(store.set("clerk", "clerk-actor-a")).toBe(1);
-    expect(store.set("supabase", "supabase-actor-a")).toBe(2);
-    expect(store.set("clerk", "clerk-actor-b")).toBe(3);
-    expect(store.set("clerk", null)).toBe(4);
+    expect(store.set("supabase", "supabase-actor-a")).toBe(1);
+    expect(store.set("supabase", "supabase-actor-a")).toBe(1);
+    expect(store.set("supabase", "supabase-actor-b")).toBe(2);
+    expect(store.set("supabase", null)).toBe(3);
   });
 
-  it("notifies subscribers after either provider changes", () => {
+  it("notifies subscribers after the provider identity changes", () => {
     const store = createProviderIdentityRevisionStore();
     const revisions: number[] = [];
     const unsubscribe = store.subscribe(() => revisions.push(store.read()));
 
-    store.set("clerk", "clerk-actor-a");
     store.set("supabase", "supabase-actor-a");
-    store.set("supabase", "supabase-actor-a");
+    store.set("supabase", "supabase-actor-b");
+    store.set("supabase", "supabase-actor-b");
     unsubscribe();
-    store.set("clerk", null);
+    store.set("supabase", null);
 
     expect(revisions).toEqual([1, 2]);
   });
@@ -113,38 +112,23 @@ describe("provider identity revision", () => {
     expect(store.answeredAccountSignal().aborted).toBe(false);
   });
 
-  it("keeps the answered account binding when a second provider gives its first answer", () => {
-    const store = createProviderIdentityRevisionStore();
-    store.setAuthState("supabase", "authenticated");
-    store.set("supabase", "supabase-actor-a");
-    const started = store.answeredAccountSignal();
-    store.setAuthState("clerk", "authenticated");
-    store.set("clerk", "clerk-actor-a");
-    expect(started.aborted).toBe(false);
-    store.set("clerk", "clerk-actor-b");
-    expect(started.aborted).toBe(true);
-  });
-
   it("publishes provider authentication readiness without exposing provider identity", () => {
     const store = createProviderIdentityRevisionStore();
 
-    expect(store.authState("clerk")).toBe("unresolved");
-    expect(store.setAuthState("clerk", "signed-out")).toBe(1);
-    expect(store.authState("clerk")).toBe("signed-out");
-    expect(store.setAuthState("clerk", "authenticated")).toBe(2);
-    expect(store.authState("clerk")).toBe("authenticated");
+    expect(store.authState("supabase")).toBe("unresolved");
+    expect(store.setAuthState("supabase", "signed-out")).toBe(1);
+    expect(store.authState("supabase")).toBe("signed-out");
+    expect(store.setAuthState("supabase", "authenticated")).toBe(2);
+    expect(store.authState("supabase")).toBe("authenticated");
   });
 
-  it("checks session ownership within its provider without publishing an identity", () => {
+  it("checks session ownership without publishing an identity", () => {
     const store = createProviderIdentityRevisionStore();
     expect(store.ownsSession("supabase", null)).toBe(false);
-    expect(store.ownsSession("supabase", "account-a")).toBe(false);
-    store.set("clerk", "account-a");
     expect(store.ownsSession("supabase", "account-a")).toBe(false);
     store.set("supabase", "account-b");
     expect(store.ownsSession("supabase", "account-a")).toBe(false);
     expect(store.ownsSession("supabase", "account-b")).toBe(true);
-    expect(store.ownsSession("clerk", "account-a")).toBe(true);
     store.set("supabase", null);
     expect(store.ownsSession("supabase", "account-b")).toBe(false);
   });

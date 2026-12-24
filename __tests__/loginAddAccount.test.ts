@@ -37,7 +37,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
     loading: false,
     configured: true,
-    clerkIntegrationConfigured: false,
     socialProviders: { google: true, apple: false , microsoft: false },
     socialProvidersResolved: true,
     signInWithGoogle: vi.fn(async () => ({ error: null })),

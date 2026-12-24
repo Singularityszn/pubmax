@@ -13,8 +13,8 @@ const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 const state = vi.hoisted(() => ({
   identityResolved: true,
   identityUnavailable: false,
-  provider: "clerk" as "clerk" | "supabase" | "signed-out",
-  providerUserId: "clerk-actor-a" as string | null,
+  providerUserId: "account-a" as string | null,
+  userPrecedesAnswer: false,
   hasHandle: true,
   providerAuthState: "authenticated" as
     | "authenticated"
@@ -119,19 +119,17 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
-    // Clerk-backed Social identity has no Supabase session. The component
-    // must use the provider-neutral revision seam for both providers.
     identityResolved: state.identityResolved,
     identityUnavailable: state.identityUnavailable,
     providerAuthState: state.providerAuthState,
     accountRevision: state.accountRevision,
     handle: state.providerUserId && state.hasHandle ? state.handle : null,
     session:
-      state.provider === "supabase" && state.providerUserId
+      (state.providerAuthState === "authenticated" || state.userPrecedesAnswer) && state.providerUserId
         ? { user: { id: state.providerUserId } }
         : null,
     user:
-      state.provider === "supabase" && state.providerUserId
+      (state.providerAuthState === "authenticated" || state.userPrecedesAnswer) && state.providerUserId
         ? { id: state.providerUserId }
         : null,
   }),
@@ -206,8 +204,8 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   state.identityResolved = true;
   state.identityUnavailable = false;
-  state.provider = "clerk";
-  state.providerUserId = "clerk-actor-a";
+  state.providerUserId = "account-a";
+  state.userPrecedesAnswer = false;
   state.hasHandle = true;
   state.providerAuthState = "authenticated";
   state.accountRevision = 1;
@@ -302,8 +300,7 @@ describe("public open-crawl request analytics", () => {
 });
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
   it("does not offer invitation sign-in when a live user precedes the provider answer", async () => {
-    state.provider = "supabase";
-    state.providerUserId = "supabase-actor-a";
+    state.userPrecedesAnswer = true;
     state.providerAuthState = "signed-out";
     state.publicStatus = 404;
     state.privateStatus = 404;
@@ -526,7 +523,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
   });
 
   it("does not request protected crew state for a truly signed-out reader", async () => {
-    state.provider = "signed-out";
     state.providerUserId = null;
     state.providerAuthState = "signed-out";
     state.accountRevision = 2;
@@ -538,7 +534,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
   });
 
   it("offers a signed-out reader a retry when the public crew read fails", async () => {
-    state.provider = "signed-out";
     state.providerUserId = null;
     state.providerAuthState = "signed-out";
     state.accountRevision = 2;
@@ -552,7 +547,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
   });
 
   it("asks a signed-out reader to sign in when no public crew exists", async () => {
-    state.provider = "signed-out";
     state.providerUserId = null;
     state.providerAuthState = "signed-out";
     state.accountRevision = 2;
@@ -576,7 +570,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
   });
 
   it("keeps an unavailable reader neutral", async () => {
-    state.provider = "signed-out";
     state.providerUserId = null;
     state.providerAuthState = "unavailable";
     state.accountRevision = 2;
@@ -593,9 +586,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await settle();
     expect(container.textContent).toContain(PENDING);
 
-    // Clerk account switch: both accounts have no Supabase User ID. The
-    // provider-neutral revision is the real account boundary.
-    state.providerUserId = "clerk-actor-b";
+    state.providerUserId = "account-b";
     state.accountRevision = 2;
     state.privateState = "none";
     await renderCrew();
@@ -604,10 +595,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain(PENDING);
   });
 
-  it("keeps a Supabase provider identity in the same account revision seam", async () => {
-    state.provider = "supabase";
-    state.providerUserId = "supabase-actor-a";
-    state.accountRevision = 3;
+  it("opens the member view for an account that belongs to the crew", async () => {
     state.privateState = "member";
 
     await renderCrew();
@@ -683,7 +671,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     window.history.replaceState({}, "", returnTo!);
     state.providerAuthState = "authenticated";
-    state.providerUserId = "clerk-actor-a";
+    state.providerUserId = "account-a";
     state.hasHandle = true;
     state.accountRevision += 1;
     await act(async () => root.render(createElement(PublicCrewRouteClient, { key: "returned", crewId: CREW_A, invitationId, share })));

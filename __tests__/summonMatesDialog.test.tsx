@@ -146,7 +146,6 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-11-17T18:00:00Z"));
   setProviderIdentity("supabase", "account-a");
-  setProviderIdentity("clerk", null);
 });
 
 afterEach(() => {

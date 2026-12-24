@@ -95,13 +95,13 @@ afterEach(async () => {
 });
 
 async function mount() {
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
 }
 
 describe("a signed-out reader opening the map", () => {
   it("prepares the client when a reader opens the desktop sign-in menu", async () => {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton, { compact: true })));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton, { compact: true })));
     });
     expect(h.loads).toBe(0);
 
@@ -116,7 +116,7 @@ describe("a signed-out reader opening the map", () => {
     let finish!: () => void;
     h.sessionRead = new Promise((resolve) => { finish = () => resolve({ data: { session: null }, error: null }); });
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton)));
     });
     const input = container.querySelector<HTMLInputElement>("input[type=email]")!;
     await act(async () => input.focus());
@@ -134,7 +134,7 @@ describe("a signed-out reader opening the map", () => {
 
   it.each(["Tab", "Escape", "Shift", "ArrowDown"])("does not prepare sign-in while navigating with %s", async (key) => {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton)));
     });
     for (const control of container.querySelectorAll("input[type=email], .authProviders button")) {
       await act(async () => control.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
@@ -145,7 +145,7 @@ describe("a signed-out reader opening the map", () => {
 
   it.each(["Enter", " "])("prepares a provider button on %s activation", async (key) => {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton)));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton)));
     });
     await act(async () => container.querySelector(".authProviders button")!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
     expect(h.loads).toBeGreaterThan(0);
@@ -208,7 +208,7 @@ describe("a signed-out reader opening the map", () => {
     });
     h.emitInitial = false;
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(SignInButton, { compact: true })));
+      root.render(createElement(AuthProvider, null, createElement(SignInButton, { compact: true })));
     });
     expect(h.loads).toBe(0);
     await act(async () => container.querySelector<HTMLButtonElement>(".authCompactTrigger")!.click());
