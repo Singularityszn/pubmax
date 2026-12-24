@@ -115,6 +115,7 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     resetComposer: () => {},
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
+    resendOf: () => null,
     submitDrop: overrides.submitDrop ?? (async () => {}),
     venueSignals: overrides.venueSignals ?? new Map(),
     venueDropStatus: new Map(),
