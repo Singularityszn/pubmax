@@ -86,6 +86,14 @@ export function clearPlanMemberProjectionRead(planId: string): void {
   inFlight.delete(planId);
 }
 
+const ROUTE_CHANGED_EVENT = "pubmax:plan-route-changed";
+
+/** The route changed on this page, so every surface that shows this Plan reads it again. */
+export function announcePlanRouteChanged(planId: string): void {
+  clearPlanMemberProjectionRead(planId);
+  window.dispatchEvent(new CustomEvent(ROUTE_CHANGED_EVENT, { detail: { planId } }));
+}
+
 /** The live capability token for one Plan, or "" while there is none. */
 function usePlanCapabilityToken(planId: string): string {
   const tokenEvent = planCapabilityEvent(planId);
@@ -103,7 +111,8 @@ function usePlanCapabilityToken(planId: string): string {
 }
 
 /**
- * Run `read` at mount, and again whenever the capability changes under it.
+ * Run `read` at mount, and again whenever the capability changes under it or
+ * this page changes the route.
  *
  * `read` is handed an `isActive` probe rather than an AbortSignal because both
  * callers own their own request and only need to know whether their answer is
@@ -117,9 +126,15 @@ export function usePlanMemberRead(
   const viewer = useSyncExternalStore(subscribeProviderIdentityRevision, readSupabaseSessionSignal, readSupabaseSessionSignal);
   useEffect(() => {
     let active = true;
-    read(() => active && !viewer.aborted);
+    const run = () => read(() => active && !viewer.aborted);
+    const onRouteChanged = (event: Event) => {
+      if ((event as CustomEvent<{ planId?: string }>).detail?.planId === planId) run();
+    };
+    run();
+    window.addEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
     return () => {
       active = false;
+      window.removeEventListener(ROUTE_CHANGED_EVENT, onRouteChanged);
     };
   }, [capabilityToken, planId, read, viewer]);
 }

@@ -98,7 +98,8 @@ describe("anchored Plan route editing", () => {
   };
 
   it("regenerates from the saved anchor and its city", () => {
-    expect(planSummaryGenerationBody(anchoredState)).toMatchObject({
+    const fromDatabase = { ...anchoredState, plan: { ...anchoredState.plan, startTime: state.plan.startTime.replace(".000Z", "+00:00") } };
+    expect(planSummaryGenerationBody(fromDatabase)).toMatchObject({
       cityId: "london",
       anchor: {
         venueId: "venue-a",

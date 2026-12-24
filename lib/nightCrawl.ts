@@ -272,13 +272,22 @@ export function nightCrawlNextStop(
   return ordered[safe + 1] ?? null;
 }
 
-/** Glance copy: current stop, optional next name, get-home affordance label. */
+/** On the plan page's address, opens Night mode at once while the night is on. */
+export const NIGHT_MODE_HASH = "#night";
+
+/** Glance copy: the pub just checked in to or the one ahead, the next name, get-home affordance label. */
 export function nightCrawlGlance(input: {
+  /** The last check-in, when the group has not moved on from it. */
+  atName?: string | null;
   currentName: string | null;
   nextName: string | null;
   stopIndex: number;
   stopCount: number;
 }): { currentLine: string; nextLine: string | null; homeLine: string } {
+  const homeLine = "Get me home";
+  if (input.atName) {
+    return { currentLine: `Checked in · ${input.atName}`, nextLine: input.currentName ? `Next · ${input.currentName}` : null, homeLine };
+  }
   const currentLine =
     input.currentName && input.stopCount > 0
       ? `Now · ${input.currentName}`
@@ -287,6 +296,6 @@ export function nightCrawlGlance(input: {
   return {
     currentLine,
     nextLine,
-    homeLine: "Get me home",
+    homeLine,
   };
 }

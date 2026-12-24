@@ -125,6 +125,12 @@ function renderMode(initialState: PlanState = PLAN): ReactElement | null {
   return NightCrawlMode({ planId: PLAN_ID, initialState });
 }
 
+function currentStop(render: ReactElement | null): string | undefined {
+  const heroOf = (element: ReactElement) => (element.props as { hero?: { venueName: string } }).hero;
+  const holder = findElement(render, (element) => Boolean(heroOf(element)));
+  return holder ? heroOf(holder)?.venueName : undefined;
+}
+
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textOf).join("");
@@ -224,7 +230,7 @@ describe("NightCrawlMode failed action reconciliation", () => {
 
     const settledRender = renderMode();
     expect(textOf(settledRender)).toContain("Stop 1 of 2");
-    expect(textOf(settledRender)).toContain("First Arms");
+    expect(currentStop(settledRender)).toBe("First Arms");
     const status = findElement(
       settledRender,
       (element) => (element.props as { role?: string }).role === "status",
@@ -261,7 +267,7 @@ describe("NightCrawlMode failed action reconciliation", () => {
     });
     expect(harness.setActiveCursor).toHaveBeenCalledWith(2);
     expect(harness.activeCursor).toBe(0);
-    expect(textOf(renderMode(threeStops))).toContain("First Arms");
+    expect(currentStop(renderMode(threeStops))).toBe("First Arms");
   });
 });
 

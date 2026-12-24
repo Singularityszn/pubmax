@@ -15,7 +15,7 @@ export function slidingDoorsGenerationBody(state: PlanState, kind: "shorter-walk
     },
     ...(cityId ? { cityId } : {}),
     ...(state.plan.anchorVenueId && state.plan.anchorSource ? {
-      anchor: { venueId: state.plan.anchorVenueId, source: state.plan.anchorSource, acceptedArea: null, startsAt: state.plan.startTime },
+      anchor: { venueId: state.plan.anchorVenueId, source: state.plan.anchorSource, acceptedArea: null, startsAt: new Date(state.plan.startTime).toISOString() },
     } : {}),
   };
 }
@@ -43,4 +43,19 @@ export async function slidingDoorsJson(url: string, init: RequestInit, parentSig
   };
   try { return await Promise.race([read(), deadline]); }
   finally { clearTimeout(timer); parentSignal.removeEventListener("abort", cancel); }
+}
+
+/** Where each pub is. A pub that could not be read is left out. */
+export async function venuePoints(ids: readonly string[], signal: AbortSignal) {
+  const entries = await Promise.all(ids.map(async (id) => {
+    try {
+      const response = await slidingDoorsJson(`/api/venue/${encodeURIComponent(id)}`, {}, signal);
+      if (!response.ok) return null;
+      const body = response.body as { venue?: { longitude?: unknown; latitude?: unknown } };
+      const { longitude, latitude } = body.venue ?? {};
+      return typeof longitude === "number" && typeof latitude === "number" && Number.isFinite(longitude) && Number.isFinite(latitude)
+        ? [id, [longitude, latitude] as const] as const : null;
+    } catch { return null; }
+  }));
+  return { points: new Map(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)), incomplete: entries.some((entry) => entry === null) };
 }

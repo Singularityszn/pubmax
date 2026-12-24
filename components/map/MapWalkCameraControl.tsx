@@ -3,6 +3,8 @@
 import { Crosshair } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
+import NightMapReturn from "@/components/night/NightMapReturn";
+
 export default function MapWalkCameraControl({ onRecenter }: { onRecenter: () => void }) {
   const control = useRef<HTMLDivElement>(null);
 
@@ -31,5 +33,6 @@ export default function MapWalkCameraControl({ onRecenter }: { onRecenter: () =>
       <Crosshair size={14} aria-hidden />
       Show whole walk
     </button>
+    <NightMapReturn />
   </div>;
 }

@@ -329,4 +329,9 @@ describe("nightCrawl glance helpers", () => {
       homeLine: "Get me home",
     });
   });
+
+  it("names the pub just checked in to, then the one ahead", () => {
+    expect(nightCrawlGlance({ atName: "The Southampton Arms", currentName: "The Bull & Last", nextName: "The Pineapple", stopIndex: 1, stopCount: 3 }))
+      .toMatchObject({ currentLine: "Checked in · The Southampton Arms", nextLine: "Next · The Bull & Last" });
+  });
 });
