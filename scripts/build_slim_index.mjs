@@ -715,28 +715,6 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
       ),
     );
 
-  // Stable drink accent for scraped pubs that have no pint-name categories yet,
-  // so map pins match the /pubs gallery drink pictures.
-  const ACCENT_POOL = [
-    "beer",
-    "wine",
-    "cocktail",
-    "whisky",
-    "gin",
-    "rum",
-    "vodka",
-    "shot",
-  ];
-  let drinkCategories = drinkHints.drinkCategories;
-  if (scraped && (!drinkCategories || drinkCategories.length === 0)) {
-    let hash = 2166136261;
-    for (let i = 0; i < venueId.length; i += 1) {
-      hash ^= venueId.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    drinkCategories = [ACCENT_POOL[(hash >>> 0) % ACCENT_POOL.length]];
-  }
-
   return {
     searchText: Array.from(searchParts).join(" "),
     amenities: {
@@ -755,7 +733,9 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
       (price) => price.is_clean_canonical_app_row === true,
     ),
     ...(scraped ? { scraped: true } : {}),
-    ...(drinkCategories.length ? { drinkCategories } : {}),
+    ...(drinkHints.drinkCategories.length
+      ? { drinkCategories: drinkHints.drinkCategories }
+      : {}),
     ...(drinkHints.drinkBrands.length
       ? { drinkBrands: drinkHints.drinkBrands }
       : {}),
@@ -768,7 +748,7 @@ function buildFilterHints(rows, venueId, scrapedIds, drinkSubtypes) {
 // --- build -------------------------------------------------------------------
 
 // Enrichment venue ids (Young's / Nicholson's / Greene King) — stamp scraped
-// + drink accents even when the underlying pint row is already canonical.
+// even when the underlying pint row is already canonical.
 async function readScrapedIds() {
   const scrapedIds = new Set();
   try {
