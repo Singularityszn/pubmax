@@ -18,7 +18,6 @@ import { writePreferredCity } from "@/lib/cityPreference";
 import {
   FIRST_RUN_COMPANIONS,
   claimTourPromptBudget,
-  markTourSeen,
   readFirstRunCompanion,
   releaseTourPromptBudget,
   writeFirstRunCompanion,
@@ -35,7 +34,7 @@ import { venueAreaClaim } from "@/lib/venueTruth";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { nearReturnTo } from "@/lib/nearReturn";
 import {
-  markNativeFirstRunRouted,
+  finishFirstRun,
   readNativeFirstRunPatch,
   readNativeFirstRunStep,
   rememberNativeFirstRunPatch,
@@ -105,12 +104,6 @@ function primaryActionLabel(step: OnboardingStep, answer: Answer, hasBest: boole
   return "Keep this pub";
 }
 
-function finishJourney(): void {
-  if (isNativeApp()) markNativeFirstRunRouted();
-  markTourSeen();
-  releaseTourPromptBudget();
-}
-
 /** The planner and map area a point sits in. A name only, never the point. */
 function nightAreaFor({ lat, lng }: { lat: number; lng: number }) {
   return tryGetNightArea(venueAreaClaim({ latitude: lat, longitude: lng }, getNightAreasForCity("london")).area?.slug)?.slug;
@@ -168,14 +161,7 @@ export default function FirstRunOnboarding({
     };
   }, []);
 
-  // An account made from here ends the journey, so the shell never reopens it.
   const { user, loading: authLoading } = useAuth();
-  const metAsGuest = useRef(false);
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) metAsGuest.current = true;
-    else if (metAsGuest.current) finishJourney();
-  }, [authLoading, user]);
 
   const panel = useRef<HTMLDivElement>(null);
   const previousStep = useRef(step);
@@ -336,7 +322,7 @@ export default function FirstRunOnboarding({
   }
 
   function skipOnboarding() {
-    finishJourney();
+    finishFirstRun();
     trackEvent("tour_complete", { completed: false });
     stepHistory.leave(() => router.replace<string>(skipHref));
   }
@@ -353,7 +339,7 @@ export default function FirstRunOnboarding({
     if (step === "companion") writeFirstRunCompanion(companion);
     // Onboarding and push never overlap. The route generator is the first
     // action allowed to arm the native permission explainer.
-    finishJourney();
+    finishFirstRun();
     trackEvent("tour_complete", { completed: true });
     // The planner opens on the patch and budget the reader just gave.
     const handoff: PlannerHandoff = {
@@ -386,13 +372,13 @@ export default function FirstRunOnboarding({
       setKeepError(VENUE_ACCEPTANCE_STORAGE_ERROR);
       return;
     }
-    finishJourney();
+    finishFirstRun();
     stepHistory.leave(() => router.push<string>(accepted.href));
   }
 
   function exploreMap() {
     const area = origin ? nightAreaFor(origin) : undefined;
-    finishJourney();
+    finishFirstRun();
     trackEvent("tour_complete", { completed: true });
     stepHistory.leave(() => router.push<string>(area ? `/map?to=${area}` : "/map"));
   }

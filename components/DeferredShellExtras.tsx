@@ -21,6 +21,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import CellarNotice from "@/components/CellarNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import NativeBackGesture from "@/components/native/NativeBackGesture";
+import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
 
@@ -108,6 +109,11 @@ export default function DeferredShellExtras() {
     const timer = window.setTimeout(() => setOnlineReady(true), DEFERRED_SHELL_FALLBACK_MS);
     return () => window.clearTimeout(timer);
   }, []);
+
+  const signedIn = Boolean(user);
+  useEffect(() => {
+    if (signedIn) void finishFirstRunJoin();
+  }, [signedIn]);
 
   const outbox = (
     <>

@@ -7,6 +7,7 @@ import { ArrowUpRight, ChevronRight, LocateFixed, MapPin, Navigation, Search, X 
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import { Button } from "@/components/ui/button";
+import { rememberFirstRunJoin } from "@/lib/firstRunJoin";
 import { londonCollageSrc, londonCollageSrcSet, type LondonCollagePhoto } from "@/lib/landingLondonCollage";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { LOCATION_PRIMER } from "@/lib/onboardingFlow";
@@ -105,7 +106,7 @@ export default function FirstRunWelcome({
           <PubmaxxWordmark className="firstRunWelcomeBrand" />
           <button type="button" className="firstRunWelcomeSkip" onClick={onSkip}>Skip</button>
           {joinHref ? (
-            <Link<string> className="firstRunWelcomeGlass" href={joinHref} prefetch={false}>
+            <Link<string> className="firstRunWelcomeGlass" href={joinHref} prefetch={false} onClick={rememberFirstRunJoin}>
               Join free <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           ) : null}

@@ -13,6 +13,7 @@ import { Check, ShieldCheck } from "lucide-react";
 import PixelMascot from "@/components/brand/PixelMascot";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
+import { rememberFirstRunJoin } from "@/lib/firstRunJoin";
 import { FIRST_RUN_COMPANIONS, type FirstRunCompanion } from "@/lib/firstRunTour";
 
 import {
@@ -192,7 +193,7 @@ export function ResultPanel({
       </div>
       {joinHref ? (
         <p className="firstRunJoin">
-          Want to keep this for next time? <Link<string> href={joinHref} prefetch={false}>Join free</Link>
+          Want to keep this for next time? <Link<string> href={joinHref} prefetch={false} onClick={rememberFirstRunJoin}>Join free</Link>
         </p>
       ) : null}
     </>
