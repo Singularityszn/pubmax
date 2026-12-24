@@ -864,42 +864,12 @@ html[data-theme="dark"] .messageBubblePhoto {
   inset: 0;
 }
 
-/* A pub card: name, area, and only the figure this pub is allowed to say. */
-.messageVenueCard {
-  display: block;
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--ink-deep) 12%, transparent);
-  color: inherit;
-  text-decoration: none;
-}
-
-.messageBubbleTheirs .messageVenueCard {
-  background: var(--panel-raised);
-}
-
-.messageVenueCardName {
-  display: block;
-  font-weight: 600;
-  color: inherit;
-}
-
-.messageVenueCardArea,
-.messageVenueCardPrice,
+/* A person or a plan whose lookup could not answer. */
 .messageVenueCardUnresolved {
   display: block;
   font-size: var(--text-xs);
   color: inherit;
   opacity: 0.85;
-}
-
-.messageVenueCardPrice {
-  font-weight: 600;
-  opacity: 1;
-}
-
-.messageBubbleTheirs .messageVenueCardPrice {
-  color: var(--color-text-muted);
 }
 
 /* ── composer ─────────────────────────────────────────────────────────────── */

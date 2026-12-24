@@ -4,6 +4,7 @@ import { Bookmark, ChevronRight, CirclePoundSterling, PencilLine, Share } from "
 import type { Route } from "next";
 import Link from "next/link";
 import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 import { Button } from "@/components/ui/button";
 import type { ListedPub } from "@/lib/cheaperListedPint";
@@ -11,30 +12,10 @@ import type { CheaperNearby } from "@/lib/cheaperNearbyMatch";
 import { formatGbp } from "@/lib/formatGbp";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
-import { buildVenueShareText } from "@/lib/shareArtifacts";
-import { recordShare, shareNightObject } from "@/lib/shareSheet";
-import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { countVenueSignal } from "@/lib/venueCounts";
+import { sendPubHref } from "@/lib/messageVenueId";
+import { sharePubLink } from "@/lib/sharePubLink";
 
 type Pub = Omit<ListedPub, "priceGbp"> & { priceGbp: number | null };
-
-async function sharePub(pub: Pub) {
-  const url = new URL(`/pubs/${encodeURIComponent(pub.id)}`, PRODUCTION_SITE_ORIGIN).href;
-  const outcome = await shareNightObject({
-    title: pub.name, url, surface: "venue",
-    text: buildVenueShareText({ name: pub.name, cheapestPintGbp: pub.priceGbp }),
-  });
-  if (outcome === "shared" || outcome === "whatsapp") countVenueSignal(pub.id, "shared");
-  if (outcome !== "failed") return null;
-  try {
-    await navigator.clipboard.writeText(url);
-    recordShare("venue", "copy");
-    countVenueSignal(pub.id, "shared");
-    return "Pub link copied.";
-  } catch {
-    return "Couldn’t share the link. Copy it from the address bar.";
-  }
-}
 
 async function findCheaper(pub: Pub): Promise<CheaperNearby | "failed" | null> {
   if (pub.priceGbp === null) return null;
@@ -53,14 +34,16 @@ function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; c
 
 /**
  * `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one.
+ * With `sendsMessages` a signed-in tap opens the mate list. Everyone else gets the share sheet.
  * With `listsCheaper` the page already compares the pubs nearby, so a second search never gives a second answer.
  */
-export default function PubPageActions({ pub, listsCheaper = false, logHref, shownPriceGbp }: {
-  pub: Pub; listsCheaper?: boolean; logHref?: Route; shownPriceGbp: Promise<number | null>;
+export default function PubPageActions({ pub, listsCheaper = false, sendsMessages = false, logHref, shownPriceGbp }: {
+  pub: Pub; listsCheaper?: boolean; sendsMessages?: boolean; logHref?: Route; shownPriceGbp: Promise<number | null>;
 }) {
   const visit = useContext(PubVisitContext);
+  const viewerSession = useViewerSession();
   const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
-  const [feedback, share, sharing] = useActionState(async () => sharePub({ ...pub, priceGbp: await shownPriceGbp }), null);
+  const [feedback, share, sharing] = useActionState(async () => sharePubLink({ ...pub, priceGbp: await shownPriceGbp }), null);
   const cheaper = (
     <Button type="button" variant="ghost" size="sm" disabled={searching} onClick={() => startTransition(search)}>
       <span className="pubPage__choice">
@@ -68,6 +51,12 @@ export default function PubPageActions({ pub, listsCheaper = false, logHref, sho
         Find cheaper nearby
       </span>
     </Button>
+  );
+  const sendLabel = (
+    <span className="pubPage__choice">
+      <Share aria-hidden="true" size={ICON_SIZE.control} />
+      Send to mates
+    </span>
   );
   return (
     <div className="pubPage__shortcuts">
@@ -81,12 +70,15 @@ export default function PubPageActions({ pub, listsCheaper = false, logHref, sho
             </span>
           </Button>
         )}
-        <Button type="button" variant="ghost" size="sm" disabled={sharing} onClick={() => startTransition(share)}>
-          <span className="pubPage__choice">
-            <Share aria-hidden="true" size={ICON_SIZE.control} />
-            Send to mates
-          </span>
-        </Button>
+        {sendsMessages && viewerSession.signedIn ? (
+          <Button asChild variant="ghost" size="sm">
+            <Link<string> href={sendPubHref(pub.id)} prefetch={false}>{sendLabel}</Link>
+          </Button>
+        ) : (
+          <Button type="button" variant="ghost" size="sm" disabled={sharing} onClick={() => startTransition(share)}>
+            {sendLabel}
+          </Button>
+        )}
         {logHref && (
           <Button asChild variant="ghost" size="sm">
             <Link<string> href={logHref} prefetch={false}>

@@ -508,6 +508,7 @@ describe("sharing a pub", () => {
         area: "Soho",
         priceGbp: 5.4,
         mapUrl: `/map?sel=${VENUE}`,
+        planUrl: `/plan?build=1&via=pub&add=${VENUE}&addCity=london`,
       },
     });
 

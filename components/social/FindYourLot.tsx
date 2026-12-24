@@ -50,13 +50,16 @@ function avatarInitial(handle: string): string {
   return clean ? clean.slice(0, 1).toUpperCase() : "?";
 }
 
-function FindYourLotBody({
+export function FindYourLotBody({
   compact = false,
+  searchOnly = false,
   query: heldQuery,
   onQueryChange,
 }: {
   myHandle?: string | null;
   compact?: boolean;
+  /** For a page that already shows the viewer's own link. */
+  searchOnly?: boolean;
   /** A page that mounts this lane in more than one place holds the typed
    * handle itself, so the swap between places keeps what was typed. */
   query?: string;
@@ -281,7 +284,7 @@ function FindYourLotBody({
       aria-labelledby="find-lot-title"
     >
       <h2 id="find-lot-title" className="findLot__title">
-        Find your lot
+        {searchOnly ? "Find a mate" : "Find your lot"}
       </h2>
       <p className="findLot__body">
         Follow each other to become mates.
@@ -340,7 +343,7 @@ function FindYourLotBody({
       ) : null}
       {status === "ready" && matches.length === 0 ? (
         <p className="findLot__muted" role="status">
-          {viewer
+          {viewer && !searchOnly
             ? "No claimed handles match that. Check the spelling, or invite them below."
             : "No claimed handles match that. Check the spelling and try another handle."}
         </p>
@@ -375,10 +378,12 @@ function FindYourLotBody({
         </section>
       ) : null}
 
-      {viewer ? <FriendHubInvite key={viewerKey} handle={viewer} /> : viewerSession.signedOut ? (
-        <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
-      ) : viewerSession.signedIn ? <Link className="findLot__claimLink" href="/u/you">Claim a handle to get your link</Link> : null}
-      <StarterPacks compact />
+      {searchOnly ? null : <>
+        {viewer ? <FriendHubInvite key={viewerKey} handle={viewer} /> : viewerSession.signedOut ? (
+          <Link className="findLot__follow" href="/login?from=%2Fsocial">Sign in to get your link</Link>
+        ) : viewerSession.signedIn ? <Link className="findLot__claimLink" href="/u/you">Claim a handle to get your link</Link> : null}
+        <StarterPacks compact />
+      </>}
 
       {notice ? (
         <p className="findLot__error" role="alert">

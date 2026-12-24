@@ -1,6 +1,6 @@
 "use client";
 
-import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays } from "lucide-react";
+import { Send, ChevronLeft, ImageIcon, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -38,6 +38,7 @@ import MessagePollCard from "@/components/messages/MessagePollCard";
 import MessagePollComposer from "@/components/messages/MessagePollComposer";
 import MessageQuickReplies from "@/components/messages/MessageQuickReplies";
 import { MessageBody, ThreadReadRecovery, sameThreadReadKey, assertOlderMessagePage, retainedThreadHead, type ThreadState, type ThreadReadKey, type ThreadHead } from "@/components/messages/MessageThreadRead";
+import MessageThreadIntro from "@/components/messages/MessageThreadIntro";
 import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { useMessageThreadPresence } from "@/components/messages/useMessageThreadPresence";
@@ -56,7 +57,6 @@ import {
   MESSAGE_ATTACH_VENUE_LABEL,
 } from "@/lib/messageAttachments";
 import {
-  GROUP_EMPTY_THREAD_LINE,
   GROUP_LEAVE_CONFIRM_LINE,
   GROUP_LEAVE_CONFIRM_TITLE,
   GROUP_LEAVE_FAILED_LINE,
@@ -1113,7 +1113,7 @@ export default function MessageThread({
               className="composerInput"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Message…"
+              placeholder={!isGroup && threadName ? `Message ${threadName}…` : "Message…"}
               maxLength={MAX_MESSAGE_BODY + 100}
               rows={1}
               aria-label="Message"
@@ -1196,34 +1196,8 @@ export default function MessageThread({
         <ThreadLoading />
       ) : (
         <ul className="threadMessages" ref={listRef}>
-          {timeline.length === 0 ? (
-            <li className="threadEmpty" aria-live="polite">
-              {otherHandle ? (
-                <MessageAvatar
-                  handle={otherHandle}
-                  avatarUrl={card?.avatarUrl}
-                  label={card?.displayName}
-                  size={72}
-                />
-              ) : null}
-              <p className="threadEmptyTitle">
-                {threadName ?? "Nothing here yet."}
-              </p>
-              {acceptsMessages ? (
-                <>
-                  <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
-                  <div className="threadStarters" role="group" aria-label="Start the conversation">
-                    <button type="button" disabled={composerBusy} onClick={() => openPicker("venue")}>
-                      <MapPin size={16} aria-hidden="true" /> Share a pub
-                    </button>
-                    <button type="button" disabled={composerBusy} onClick={() => openPicker("event")}>
-                      <CalendarDays size={16} aria-hidden="true" /> Share a plan
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </li>
-          ) : null}
+          <MessageThreadIntro name={threadName} otherHandle={otherHandle} card={card} isGroup={isGroup}
+            empty={timeline.length === 0} acceptsMessages={acceptsMessages} disabled={composerBusy} onPick={openPicker} />
           {timeline.map((item) => {
             if (item.kind === "day") {
               return (
@@ -1263,7 +1237,7 @@ export default function MessageThread({
                   <div
                     className={[
                       mine ? "messageBubble messageBubbleMine" : "messageBubble messageBubbleTheirs",
-                      (m.attachment?.kind === "photo" || pendingPhoto) && !m.body ? "messageBubblePhoto" : "",
+                      (m.attachment?.kind === "photo" || m.attachment?.kind === "venue" || pendingPhoto) && !m.body ? "messageBubblePhoto" : "",
                     ].filter(Boolean).join(" ")}
                     onClick={() => setRevealedId((current) => (current === m.id ? null : m.id))}
                   >

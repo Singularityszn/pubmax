@@ -3,6 +3,7 @@
 import "./messages.css";
 import "./messagesInboxEmpty.css";
 import "@/components/messages/messageArrivalNotice.css";
+import "@/components/messages/messageMates.css";
 import "@/components/messages/messageNotificationSettings.css";
 import "@/components/messages/messageOnline.css";
 import "@/components/messages/messagePhotos.css";
