@@ -10,7 +10,7 @@ import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { assembleMemberRecap } from "@/lib/planRecapView.server";
-import { cleanKnownRecapWords, recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
+import { cleanRecapRevisions, cleanRecapWriteId, validatePendingPlanRecap } from "@/lib/planRecap";
 import { promotePendingPlanRecapToMemory } from "@/lib/planRecapPromote.server";
 import { pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 
@@ -78,7 +78,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
 
-  const known = [...(cleanKnownRecapWords(raw.known) ?? []), recapWords(recap)];
+  const known = cleanRecapRevisions(raw.known) ?? undefined;
   const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known);
   if (!result.ok) {
     // Park only retryable failures so a conflict/forbidden draft cannot overwrite
@@ -88,7 +88,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       result.error === "completion_unavailable" ||
       result.error === "save_failed"
     ) {
-      await pendingPlanRecapStore().upsert(ownerId, recap, known);
+      await pendingPlanRecapStore().upsert(ownerId, recap, known, cleanRecapWriteId(raw.writeId) ?? undefined);
     }
     if (result.error === "member_forbidden") {
       return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
