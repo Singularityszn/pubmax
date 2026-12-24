@@ -64,7 +64,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
-import { venueStreetLine } from "@/lib/venueDisplay";
+import { venueStreetLine } from "@/lib/venueStreetLine";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import type { SlimVenue } from "@/lib/venuesSlim";
 

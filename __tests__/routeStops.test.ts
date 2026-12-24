@@ -1,4 +1,4 @@
-import { venueStreetLine } from "@/lib/venueDisplay";
+import { venueStreetLine } from "@/lib/venueStreetLine";
 import { describe, expect, it } from "vitest";
 
 import { journeyAddsTransit } from "@/lib/formatJourney";
