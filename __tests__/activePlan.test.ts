@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   ACTIVE_PLAN_KEY,
   clampStopIndex,
@@ -60,23 +61,9 @@ describe("the private meeting shortcut", () => {
 
 type WindowLike = { localStorage: Storage; sessionStorage: Storage };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 function installWindow(): void {
   const w = globalThis as { window?: WindowLike };
-  w.window = { localStorage: makeMemoryStorage(), sessionStorage: makeMemoryStorage() };
+  w.window = { localStorage: memoryStorage(), sessionStorage: memoryStorage() };
   // The lib dispatches DOM events on write; stub so notify() never throws in node.
   (w.window as unknown as { dispatchEvent?: () => boolean }).dispatchEvent = () => true;
 }

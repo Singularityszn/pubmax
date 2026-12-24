@@ -142,7 +142,6 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       expect(lane.posts).toHaveLength(1);
       expect(lane.state()).toMatchObject({ successes: 1, priceSubmitPosts: 0, socialAccessReads: 0 });
       expect(pageErrors).toEqual([]);
-      await page.screenshot({ path: test.info().outputPath("price-logged-without-age.png") });
     });
   });
 }

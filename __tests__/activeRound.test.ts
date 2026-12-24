@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   ACTIVE_ROUND_KEY,
   clearActiveRoundCode,
@@ -9,20 +10,6 @@ import {
 } from "@/lib/activeRound";
 
 type WindowLike = { localStorage: Storage };
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(storage: Storage): void {
   (globalThis as { window?: WindowLike }).window = { localStorage: storage };
@@ -38,7 +25,7 @@ afterEach(() => {
 
 describe("activeRound storage", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("reads empty when unset", () => {
@@ -86,7 +73,7 @@ describe("activeRound storage", () => {
   });
 
   it("returns empty when storage throws", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     vi.spyOn(storage, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });

@@ -18,13 +18,8 @@ const VENUE = 'venue-16pnwmm';
 const DRAFT = `pubmax_pint_drop_draft:${VENUE}`;
 const MISSION = 'pubmaxx:price-mission-dismiss:v1';
 const PLAN = 'pubmax:ask-plan-draft:v1';
-const EVIDENCE = process.env.PUBMAX_TEST_EVIDENCE_DIR;
 
 test.use({ serviceWorkers: 'block' });
-
-async function shot(page: Page, name: string) {
-  if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true });
-}
 
 async function accountSurface(page: Page, account: 'A' | 'B' | null) {
   if (new URL(page.url()).pathname === '/map' && (page.viewportSize()?.width ?? 0) < 768) return;
@@ -105,14 +100,12 @@ test('an unverified pub sheet offers B the mission that A dismissed without remo
   await expect(slot).toBeVisible();
   await slot.getByRole('button', { name: 'Not now', exact: true }).click();
   await expect(slot).toHaveCount(0);
-  await shot(page, 'base-pub-a-dismissed');
   await switchRememberedAccount(page, 'A', 'B');
   if (await page.locator('.authAccountMenu').isVisible()) await page.keyboard.press('Escape');
   expect(await mounted!.evaluate(element => element.isConnected)).toBe(true);
   expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).toBeNull();
   await expect(slot).toBeVisible();
   await expect(slot).toContainText('The Leather Exchange');
-  await shot(page, 'base-pub-b-mission-returned');
 });
 
 async function provider(page: Page, account: 'A' | 'B' | null, event?: string) {
@@ -182,7 +175,6 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     await form.getByRole('button', { name: 'Add note by voice' }).click();
     await page.evaluate(() => (window as HarnessWindow).g13Speech.deliver('A dictated secret'));
     await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story A dictated secret');
-    await shot(page, `${width}-${departure}-a-story`);
     if (departure === 'switch') await switchRememberedAccount(page, 'A', 'B');
     else if (departure === 'provider sign-out') await provider(page, null);
     else {
@@ -208,7 +200,6 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     await expect(story).toHaveValue('');
     await story.fill('B own story');
     await expect.poll(() => page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).form.note, DRAFT)).toBe('B own story');
-    await shot(page, `${width}-${departure}-b-story`);
   });
 }
 
@@ -273,11 +264,9 @@ for (const width of [390, 1440]) {
     expect(await owners()).toEqual({ tab: ACCOUNTS.A.id, device: ACCOUNTS.A.id });
     // Nobody is signed in, so Plan opens empty and the request waits for A.
     for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, null);
-    await shot(page, `signed-out-plan-empty-${width}`);
     await assertPrivateArtifactsGone(page, true);
     await signInAgain(page, auth, 'A');
     await expect(await settledPlan(page, '/plan?describe=1', 'A')).toHaveValue(PLAN_REQUEST);
-    await shot(page, `owner-plan-request-back-${width}`);
     await seedOtherPrivateArtifacts(page);
     await signOutForReal(page, auth);
     await signInAgain(page, auth, 'B');
@@ -299,7 +288,6 @@ for (const width of [390, 1440]) {
     await expect(stops).toHaveCount(3);
     const route = await stops.allTextContents();
     await expect.poll(() => page.evaluate(() => localStorage.getItem('pubmaxx:plan-route-draft:v1'))).not.toBeNull();
-    await shot(page, `route-a-${width}`);
     await page.addInitScript(() => {
       const seen = () => { if (document.querySelector('.planStop__name')) document.documentElement.dataset.sawStop = 'yes'; };
       new MutationObserver(seen).observe(document, { childList: true, subtree: true });
@@ -315,13 +303,12 @@ for (const width of [390, 1440]) {
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain(`"conciergeQuery":"${letter}"`);
     }
     // A did not sign in from this tab, so nothing shows that the visitor was A. The visitor's Plan goes, and A's comes back.
-    async function expectRouteBack(name: string) {
+    async function expectRouteBack() {
       await expect(stops).toHaveText(route);
       await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
       if (await field.count()) await expect(field).toHaveValue('');
       await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
-      await shot(page, `${name}-${width}`);
     }
 
     await test.step('a visitor loads Plan, types and loads it again', async () => {
@@ -330,13 +317,12 @@ for (const width of [390, 1440]) {
         await settledPlan(page, '/plan', null);
         await expectNothingOfA();
         expect(await page.evaluate(() => document.documentElement.dataset.sawStop)).toBeUndefined();
-        await shot(page, `route-signed-out-${width}`);
         await visitorTypes(letter);
       }
       await signInAgain(page, auth, 'A');
       await page.goto('/plan');
       await expectTabOwner(page, 'A');
-      await expectRouteBack('route-back-for-a');
+      await expectRouteBack();
     });
     await test.step('the session ends and returns while Plan stays open', async () => {
       await signOutForReal(page, auth);
@@ -345,7 +331,7 @@ for (const width of [390, 1440]) {
       await addSessionHint(page, page.url(), 'A');
       await auth.signedInAs('A');
       await provider(page, 'A');
-      await expectRouteBack('route-back-open-page');
+      await expectRouteBack();
     });
     await signOutForReal(page, auth);
     await expectNothingOfA();
@@ -354,7 +340,6 @@ for (const width of [390, 1440]) {
     await settledPlan(page, '/plan', 'B');
     await expectNothingOfA();
     expect(await page.evaluate(names => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).split(names[0]!).length, route)).toBe(1);
-    await shot(page, `route-b-${width}`);
   });
 }
 
@@ -382,7 +367,6 @@ for (const width of [390, 1440]) {
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
     await signInForPlan(page, auth);
     await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-    await shot(page, `by-hand-question-${width}`);
     await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
     await expect(question).toHaveCount(0);
     await expect(stops).toHaveText(route);
@@ -419,18 +403,15 @@ for (const planner of ['fails', 'answers'] as const) {
     // A visitor would see the same page, so it says nothing of A's Plan yet.
     await expect(question).toHaveCount(0);
     for (const name of route) await expect(page.locator('body')).not.toContainText(name);
-    await shot(page, `pal-${planner}-before-recovery`);
 
     failing = false;
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-    await shot(page, `pal-${planner}-question`);
     await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
     await expect(stops).toHaveText(route);
     await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
     await expect(stops).toHaveText(route);
     expect(sent).toBe(1);
-    await shot(page, `pal-${planner}-older`);
   });
 }
 
@@ -454,7 +435,6 @@ for (const door of ['/plan', '/today']) {
     await page.goto('/plan');
     await expect(stops).toHaveText(newer);
     await expect(question).toHaveCount(1);
-    await shot(page, `header-${door.slice(1)}`);
     await question.getByRole('button', { name: 'Keep the newest plan', exact: true }).click();
     await expect(question).toHaveCount(0);
     await expect(stops).toHaveText(newer);
@@ -487,13 +467,11 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
     await settledPlan(page, '/plan', null);
     const visitors = await planRoute(page, 'Two pubs in Camden');
     expect(visitors).not.toEqual(own);
-    await shot(page, `visitor-plan-${theme}-${width}`);
     // Nobody has come back, so a reload clears nothing.
     await page.reload();
     await expect(stops).toHaveText(visitors);
 
     const signInTab = await signInFromAnotherTab(page, auth, width);
-    await shot(page, `owner-plan-${theme}-${width}`);
     for (const tab of [page, signInTab]) {
       await expect(tab.locator('.planStop__name')).toHaveText(own);
       await expect(tab.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
@@ -541,7 +519,6 @@ for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'l
     await page.goto('/plan');
     await expectTabOwner(page, 'A');
     await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
-    await shot(page, `discarded-tab-${theme}-${width}`);
     await expect(page.locator('.planStop__name')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
   });
@@ -576,7 +553,6 @@ test('same-account refresh preserves the open story, Plan handoff and skipped mi
   await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story');
   // A refreshed token may add its own push bookkeeping; nothing held may change.
   expect(await page.evaluate(() => ({ ...sessionStorage }))).toMatchObject(before);
-  await shot(page, 'same-account-preserves-story');
 });
 
 test('B sign-in after an expired-session reload clears A persisted drafts before opening the composer', async ({ page }) => {
@@ -600,7 +576,6 @@ test('B sign-in after an expired-session reload clears A persisted drafts before
   await auth.signedInAs('B');
   const form = await openComposer(page, 'B', false);
   await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('');
-  await shot(page, 'reload-recovery-b-clean');
 });
 
 for (const departure of ['switch', 'provider sign-out', 'explicit sign-out'] as const) {
@@ -617,7 +592,6 @@ for (const departure of ['switch', 'provider sign-out', 'explicit sign-out'] as 
     await slot.getByRole('button', { name: 'Not now', exact: true }).click();
     await expect(slot).toHaveCount(0);
     expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).not.toBeNull();
-    await shot(page, `mission-${departure}-a-dismissed`);
     if (departure === 'switch') await switchRememberedAccount(page, 'A', 'B');
     else if (departure === 'provider sign-out') { await provider(page, null); await provider(page, 'B'); }
     else {
@@ -630,6 +604,5 @@ for (const departure of ['switch', 'provider sign-out', 'explicit sign-out'] as 
     expect(await page.evaluate(key => sessionStorage.getItem(key), MISSION)).toBeNull();
     await expect(slot).toBeVisible();
     await expect(slot).toContainText('Prospect of Whitby');
-    await shot(page, `mission-${departure}-b-returned`);
   });
 }

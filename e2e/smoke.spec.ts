@@ -1,19 +1,14 @@
 import { openVenueSecondaryActions } from "./helpers/venueActions";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { holdLondonAfternoon } from "./helpers/themeClock";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // P3.11 smoke suite. High-signal, non-flaky, WebGL-agnostic: nothing here asserts
 // that the MapLibre canvas actually paints (headless boxes have no GPU), only
 // that the observable app scaffolding mounts and the honesty/theme guarantees hold.
-
-// Collect uncaught page errors so a single console-fatal fails the run loudly.
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -230,35 +225,6 @@ test("mobile map shell controls stay inside the coordinated chrome at 390px", as
   // price" to "Prices and places" (see lib/mobileShell.ts).
   await expect(sheet.getByRole("heading", { name: "Prices and places" })).toBeVisible();
 });
-
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey exactly (a
-// tiny, stable, public hash) so this test can deep-link straight to a known
-// seed pub's detail sheet without depending on canvas pin clicks — headless
-// Chromium has no WebGL/GPU, so the MapLibre canvas doesn't reliably paint
-// clickable pins (see the WebGL-agnostic note at the top of this file).
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-// A known seed row from public/data/pint_prices_app_dataset.json ("Arnos
-// Arms") — stable dataset, so this id doesn't drift.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle visible at 390px", async ({
   page,

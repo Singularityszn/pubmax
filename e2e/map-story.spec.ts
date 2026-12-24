@@ -1,8 +1,8 @@
-import type { Page } from "@playwright/test";
-
 import { test, expect } from "./helpers/ownClientIp";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Map story-surface E2E: the band picker DOM overlay (issue #15) and the venue
 // sheet's tab system (VenueInspector), including the "Last Pint" getting-home
@@ -12,12 +12,6 @@ import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 // Style matches e2e/smoke.spec.ts / e2e/social-loop.spec.ts: watchPageErrors on
 // deterministic surfaces, .count()-guarded branches so an empty/filtered state
 // is never a failure, web-first (auto-retrying) assertions, no waitForTimeout.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await installVenuePhotoRead(page, "populated");
@@ -29,32 +23,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (same tiny,
-// stable, public hash used by e2e/smoke.spec.ts) so we can deep-link straight
-// to a known seed pub's detail sheet without depending on canvas pin clicks.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-// A known seed row from public/data/pint_prices_app_dataset.json ("Arnos
-// Arms") — same stable id smoke.spec.ts deep-links to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 const OLD_BELL_ID = "venue-1tu6vof";
 const DOVE_ID = "venue-1p5ftm3";
 const DOVE_PRICE_SOURCE =

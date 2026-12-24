@@ -132,12 +132,6 @@ function isIntentionalProjectGate(file, expression, envConstants = new Set()) {
   if (/^\(*!process\.env\.[A-Z0-9_]+\)*$/.test(compact)) return true;
   const negatedConstant = /^\(*!([A-Za-z_$][\w$]*)\)*$/.exec(compact);
   if (negatedConstant && envConstants.has(negatedConstant[1])) return true;
-  if (
-    path.basename(file) === "screenshots.spec.ts" &&
-    /^(?:!?isDesktop|isDesktop \|\| viewportName !== ["']390["'])$/.test(compact)
-  ) {
-    return true;
-  }
   return false;
 }
 

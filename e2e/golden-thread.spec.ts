@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // Golden Thread E2E (GH #34). A READ-ONLY check that the per-venue price-story
 // block renders on the venue surface when a pub is selected via the non-canvas
@@ -7,12 +8,6 @@ import { test, expect, type Page } from "@playwright/test";
 // watchPageErrors, status-200, a stable selector, and every content assertion
 // guarded so the suite is green on BOTH a populated venue and an empty-data
 // venue (the honest empty state is a valid render, never a failure).
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 // A known seed venue id (lib/pintDropSeeds.ts). Seeds merge into every read
 // path, so this pub carries dataset baseline prices + seeded drops on both the

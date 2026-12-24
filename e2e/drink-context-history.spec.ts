@@ -38,7 +38,6 @@ for (const direction of ["back", "home", "forward"] as const) {
     await expect(names).toHaveCount(5);
     const originalNames = await names.allTextContents();
     await names.first().scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath("original-stops.png") });
     await planner.getByRole("button", { name: "Reverse route", exact: true }).scrollIntoViewIfNeeded();
     const homeBox = await planner.locator(".surfaceNavHome").boundingBox();
     expect(homeBox).not.toBeNull();
@@ -76,16 +75,14 @@ for (const direction of ["back", "home", "forward"] as const) {
     await expect(names).toHaveText([...originalNames].reverse());
     expect(new URL(page.url()).searchParams.get("crawl")).toBeNull();
     await names.first().scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath("reloaded-reversed-stops.png") });
   });
 }
 
-test("1440px canonical Bristol contribution resets an empty query into a cocktail form", async ({ page }, testInfo) => {
+test("1440px canonical Bristol contribution resets an empty query into a cocktail form", async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   await page.goto("/map/bristol?drink=cocktail&q=zzzznonexistentpub&contribute=price");
   await expect(page.getByText("Pick a pub to log a price", { exact: true })).toBeVisible({ timeout: 45_000 });
-  await page.screenshot({ path: testInfo.outputPath("desktop-picker.png") });
   await page.getByRole("button", { name: "Show all pubs", exact: true }).click();
   await expect(page.locator(".logIntentNearbyBtn").first()).toContainText("Cocktail price unknown");
   const nearbyCocktail = page.locator(".logIntentNearbyBtn").first();
@@ -97,10 +94,9 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
   }).toPass({ timeout: 20_000 });
   expect(new URL(page.url()).pathname).toBe("/map/bristol");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("cocktail");
-  await page.screenshot({ path: testInfo.outputPath("desktop-cocktail-form.png") });
 });
 
-test("390px Drink retains Wine through Back Forward Home and reload", async ({ page }, testInfo) => {
+test("390px Drink retains Wine through Back Forward Home and reload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map/manchester");
   const drinkButton = page.getByRole("button", { name: /Drink shown on the map:/ });
@@ -118,17 +114,15 @@ test("390px Drink retains Wine through Back Forward Home and reload", async ({ p
   await expect(drinkSheet).toBeVisible();
   await expect(drinkSheet.getByRole("button", { name: "Wine", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
-  await page.screenshot({ path: testInfo.outputPath("mobile-wine-forward.png") });
   await drinkSheet.locator(".surfaceNavHome").click();
   await expect(drinkSheet).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/map/manchester");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
   await page.reload();
   await expect(drinkButton).toHaveAccessibleName(/Drink shown on the map: Wine$/);
-  await page.screenshot({ path: testInfo.outputPath("mobile-wine-reload.png") });
 });
 
-test("canonical city pathname wins over obsolete city query during a drink edit", async ({ page }, testInfo) => {
+test("canonical city pathname wins over obsolete city query during a drink edit", async ({ page }) => {
   await page.goto("/map/bristol?city=manchester&drink=wine");
   await expect(page.getByRole("button", { name: "Map area: Bristol. Change city", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Drink: Wine", exact: true }).click();
@@ -139,10 +133,9 @@ test("canonical city pathname wins over obsolete city query during a drink edit"
   await page.reload();
   await expect(page.getByRole("button", { name: "Map area: Bristol. Change city", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Drink: Cocktails", exact: true })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("canonical-bristol-reload.png") });
 });
 
-test("390px price venue survives repeated ForwardBack without adding history entries", async ({ page }, testInfo) => {
+test("390px price venue survives repeated ForwardBack without adding history entries", async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -171,5 +164,4 @@ test("390px price venue survives repeated ForwardBack without adding history ent
     expect(new URL(page.url()).pathname).toBe("/map/manchester");
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
   }
-  await page.screenshot({ path: testInfo.outputPath("mobile-price-forward-back.png") });
 });

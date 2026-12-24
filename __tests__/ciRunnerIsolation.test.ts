@@ -104,7 +104,6 @@ describe("dependency install scripts", () => {
 describe("Mac pool browser commands", () => {
   it.each([
     ["--perf-budget", "e2e/performance-budget.spec.ts"],
-    ["--perf-ux", "e2e/ux-lane-perf-verification.spec.ts"],
     ["--perf-gate-z", "e2e/gate-z-performance.spec.ts"],
   ])("runs %s with one worker", (mode, spec) => {
     expect(performanceBrowserArgs(mode)).toEqual([

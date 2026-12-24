@@ -52,7 +52,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
         await expect(tune).toBeFocused();
       });
 
-      test("reveals the actual meal limitation after submitting an outing", async ({ page }, testInfo) => {
+      test("reveals the actual meal limitation after submitting an outing", async ({ page }) => {
         await page.addInitScript(() => {
           localStorage.clear();
           sessionStorage.clear();
@@ -74,14 +74,10 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
           expect(await actual.json()).toMatchObject({ code: "MEAL_CONSTRAINTS_UNSUPPORTED" });
           const limitation = page.getByRole("alert").filter({ hasText: "This route planner cannot verify meal prices" });
           await expect(limitation).toHaveCount(1);
-          try {
-            await expect(limitation).toBeInViewport({ ratio: 1 });
-            await expect(limitation).toBeFocused();
-            await expect(page.locator("#plan-route-status")).toBeEmpty();
-            await expect(page.getByRole("status").filter({ hasText: "This route planner cannot verify meal prices" })).toHaveCount(0);
-          } finally {
-            await page.screenshot({ path: testInfo.outputPath("meal-feedback.png"), fullPage: false });
-          }
+          await expect(limitation).toBeInViewport({ ratio: 1 });
+          await expect(limitation).toBeFocused();
+          await expect(page.locator("#plan-route-status")).toBeEmpty();
+          await expect(page.getByRole("status").filter({ hasText: "This route planner cannot verify meal prices" })).toHaveCount(0);
         }
       });
     });

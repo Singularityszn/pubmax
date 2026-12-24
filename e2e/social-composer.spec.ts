@@ -1,6 +1,4 @@
 import AxeBuilder from "@axe-core/playwright";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -408,21 +406,6 @@ test("owner outbox pages older posts without duplicates and labels approved visi
   await expect(outbox.getByText("Friends", { exact: true })).toBeVisible();
   const loadMore = outbox.getByRole("button", { name: "Load more" });
   expect((await loadMore.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  if (process.env.PW_SOCIAL_COMPOSER_PROOF === "1") {
-    await page.waitForTimeout(1_000);
-    await page.evaluate(() => document.getAnimations().forEach((animation) => animation.cancel()));
-    await page.evaluate(() => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    }));
-    const directory = join(process.cwd(), "artifacts/proof/social-composer");
-    mkdirSync(directory, { recursive: true });
-    await page.screenshot({ animations: "disabled", fullPage: false });
-    await page.screenshot({
-      path: join(directory, "390-light-outbox-load-more-final.png"),
-      animations: "disabled",
-      fullPage: false,
-    });
-  }
   await loadMore.click();
   await expect(loadMore).toHaveAttribute("aria-busy", "true");
   await expect(outbox.getByRole("alert")).toHaveText("Older posts are unavailable right now.");
@@ -431,26 +414,6 @@ test("owner outbox pages older posts without duplicates and labels approved visi
   await expect(outbox.getByText("Private", { exact: true })).toBeVisible();
   await expect(outbox.getByText("Friends first page", { exact: true })).toHaveCount(1);
   await expect(outbox.getByText("Private older post", { exact: true })).toBeVisible();
-  if (process.env.PW_SOCIAL_COMPOSER_PROOF === "1") {
-    // Force Chromium to rebuild its mobile compositor surface after the outbox
-    // grows. Without the resize, a screenshot can retain clipped tiles from the
-    // shorter first-page frame even after layout and animations have settled.
-    await page.setViewportSize({ width: 391, height: 844 });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(1_000);
-    await page.evaluate(() => document.getAnimations().forEach((animation) => animation.cancel()));
-    await page.evaluate(() => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    }));
-    const directory = join(process.cwd(), "artifacts/proof/social-composer");
-    mkdirSync(directory, { recursive: true });
-    await page.screenshot({ animations: "disabled", fullPage: false });
-    await page.screenshot({
-      path: join(directory, "390-light-outbox-pagination-final.png"),
-      animations: "disabled",
-      fullPage: false,
-    });
-  }
   await outbox.getByRole("button", { name: "Edit private post" }).click();
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Private older post");
 });

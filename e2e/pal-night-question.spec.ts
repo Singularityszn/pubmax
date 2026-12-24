@@ -1,14 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // The Pal's evening question on /pal (components/pal/PalNightQuestion.tsx):
 // "Right. Quiet pint, or a big one tonight?", and each answer opens a
-// plan of that shape. Shots land in artifacts/pal-night-question/ (gitignored).
-
-const SHOTS = "artifacts/pal-night-question";
+// plan of that shape.
 
 test("the Pal asks what kind of night it is, and the answer opens that plan", async ({ page }) => {
   test.setTimeout(150_000);
@@ -51,12 +48,6 @@ test("the Pal asks what kind of night it is, and the answer opens that plan", as
     await expect(choice).toBeVisible();
     await expect.poll(async () => (await choice.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
-  await mkdir(SHOTS, { recursive: true });
-  await expect(async () => {
-    await card.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600);
-    await card.screenshot({ path: `${SHOTS}/question-390.png` });
-  }).toPass({ timeout: 30_000 });
 
   await card.getByRole("link", { name: /Big one tonight/ }).click();
   await expect(page).toHaveURL(/\/plan\?query=4\+pubs\+tonight%2C\+lively\+and\+cheap/);
@@ -66,11 +57,6 @@ test("the Pal asks what kind of night it is, and the answer opens that plan", as
   const answered = page.getByTestId("pal-night-question");
   await expect(answered.getByRole("status")).toHaveText("A big one it is. Four lively pubs, on a budget, and mind the last train.", { timeout: 60_000 });
   await expect(answered.getByRole("link", { name: "Open the plan" })).toBeVisible();
-  await expect(async () => {
-    await answered.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600);
-    await answered.screenshot({ path: `${SHOTS}/answered-390.png` });
-  }).toPass({ timeout: 30_000 });
 });
 
 test("once tonight's plan is saved, the Pal hands out the crew link", async ({ page }) => {
@@ -123,14 +109,6 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
   await expect(card.getByRole("status").first()).toHaveText("A big one it is. Four lively pubs, on a budget, and mind the last train.", { timeout: 60_000 });
   const who = card.getByRole("button", { name: "Who's coming?" });
   await expect(who).toBeVisible({ timeout: 30_000 });
-  // The page renders again as the server's Pal and the plan read land.
-  await mkdir(SHOTS, { recursive: true });
-  await expect(async () => {
-    await card.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(600);
-    await card.screenshot({ path: `${SHOTS}/crew-390.png` });
-  }).toPass({ timeout: 30_000 });
-
   await who.click();
   await expect(card).toContainText("Sent. Now they tap Going.");
   const shared = await page.evaluate(() => (window as unknown as { __shared: Array<{ text: string; url: string }> }).__shared);

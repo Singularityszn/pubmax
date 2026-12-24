@@ -5,7 +5,6 @@ import { parseRobotsTxt, robotsAllows } from "@/lib/harvest/robots";
 
 // Route modules can run assertServerEnv() at import scope. Homepage is light
 // but keep the house pattern available if a sibling pulls serverEnv later.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // Layout / page imports pull server-only modules; stub like cityMapMetadata.
 vi.mock("server-only", () => ({}));
 // next/font is not runnable under vitest; stub faces so the root layout can

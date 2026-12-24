@@ -1,10 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
-
 import { signInForPlanner } from "./helpers/authDoubles";
 import { expect, test } from "./helpers/ownClientIp";
 
 const PHONE = { width: 390, height: 844 };
-const SHOTS_DIR = process.env.PAL_OPENVENUE_SHOTS_DIR ?? "";
 
 async function askOnPhone(page: import("@playwright/test").Page, ask: string) {
   await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill(ask);
@@ -53,11 +50,5 @@ test.describe("Pub Pal venue card opens the map sheet", () => {
 
     const inspector = page.locator(".venueInspector");
     await expect(inspector).toBeAttached({ timeout: 60_000 });
-
-    if (SHOTS_DIR) {
-      await mkdir(SHOTS_DIR, { recursive: true });
-      const png = await page.screenshot({ fullPage: false });
-      await writeFile(`${SHOTS_DIR}/pal-card-tap-venue-sheet-390-dark.png`, png);
-    }
   });
 });

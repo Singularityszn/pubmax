@@ -9,8 +9,7 @@ CI refuses a change that goes past it.
 - The rules and the failure table: [`lib/performanceBudgets.ts`](../lib/performanceBudgets.ts)
 - The measuring: [`e2e/performance-budget.spec.ts`](../e2e/performance-budget.spec.ts)
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
-- The UX lane report: [`e2e/ux-lane-perf-verification.spec.ts`](../e2e/ux-lane-perf-verification.spec.ts) owns the arrival route list. It reports LCP, CLS, and decoded JavaScript in a Markdown table for the PR body. A route above its ceiling produces a warning. The job fails if it cannot measure a route.
-- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that); the UX lane report is its own `ux-lane-performance` job in the same workflow, because one 15-minute wall cannot hold two full sweeps
+- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that)
 - A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
@@ -334,8 +333,7 @@ the run.
 
 ### The runner the sweep is taken on, and why it is not the one every other job takes
 
-From 6 to 15 September 2026 the budget job and the UX lane report ran on a
-4 vCPU runner (`avrea-ubuntu-latest-4-vcpu`, then `blacksmith-4vcpu-ubuntu-2404`)
+From 6 to 15 September 2026 the budget job ran on a 4 vCPU runner (`avrea-ubuntu-latest-4-vcpu`, then `blacksmith-4vcpu-ubuntu-2404`)
 while every other job in `.github/workflows/ci.yml` ran on a 2 vCPU label. On
 15 September jobs moved to GitHub-hosted `ubuntu-latest`, a 2 vCPU box on the
 then-private repository. The [CI runbook](CI_RUNBOOK.md#runners) owns the current runner configuration.
@@ -352,10 +350,7 @@ ceilings do not move because the box changed: not one number in
 `perf/route-budgets.json` was re-seeded for the runner size. And the ratchet law
 below still says a ceiling comes DOWN whenever the measured figure sits
 comfortably under it, so a quieter box is a reason to take ceilings down at the
-next sweep, never a place for a route to hide. The two perf jobs stay on the
-same label as each other for the reason the UX lane exists: it reports on this
-method so its figures are comparable to the ceilings, and two figures taken on
-two different boxes are not comparable.
+next sweep, never a place for a route to hide.
 
 The method is tracked rather than remembered. It lives in the `method` block of
 `perf/route-budgets.json`, which `lib/performanceBudgets.ts` types and both perf
@@ -1023,8 +1018,7 @@ never fails again; it had no rule for a crawlable route that was never added.
 
 `/map/{city}` is the one family with no row of its own, and deliberately: `/map`
 is budgeted, and a second ceiling over the same map would be two answers about
-one surface. `e2e/ux-lane-perf-verification.spec.ts` reports `/map/london`
-against `/map`'s own figure with the difference stated.
+one surface.
 
 These ten were seeded on a laptop under the tracked throttle rather than on the
 runner, so their ceilings are set in FAMILY with `/about` and `/pubs` the way

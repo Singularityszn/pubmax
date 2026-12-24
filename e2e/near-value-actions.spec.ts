@@ -1,8 +1,9 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { uiUxChromiumProjectUse } from "@/scripts/lib/uiUxBattleTestBrowser.mjs";
 import { desktopVenueDrawer, expectSoleDesktopDrawer } from "@/e2e/helpers/mapSurfaceDrawers";
 import { expectMobileMapShellReady, mobileMapShellControl } from "@/e2e/helpers/mobileMapShell";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The painted-map shots below need a real WebGL context, so this file launches
 // with the same SwiftShader arguments chromium-gl uses.
@@ -35,12 +36,6 @@ type Theme = (typeof THEMES)[number];
 /** A granted fix at a fixed City of London point, as e2e/map-arrival.spec.ts uses. */
 const GRANTED_FIX = { latitude: 51.515, longitude: -0.09 };
 
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
 async function prepareReader(page: Page, layout: Layout, theme: Theme): Promise<void> {
   await page.setViewportSize({ width: layout.width, height: layout.height });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
@@ -49,8 +44,8 @@ async function prepareReader(page: Page, layout: Layout, theme: Theme): Promise<
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax_onboarding_dismissed", "1");
     localStorage.setItem("pubmax-theme", initialTheme);
-    // Arm pin-reveal before any /map navigation, as e2e/screenshots.spec.ts
-    // does, so a map shot can wait on the product's own ready signal.
+    // Arm pin-reveal before any /map navigation, so
+    // a map shot can wait on the product's own ready signal.
     const revealWindow = window as typeof window & {
       __pubmaxPinRevealTrace?: Array<{ reason: string; generation: number }>;
     };
@@ -129,21 +124,6 @@ async function expectSelectedVenue(page: Page, layout: Layout, name: string): Pr
   return drawer;
 }
 
-/** Shoot the viewport into this test's own output folder and attach it to the report. */
-async function recordShot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
-  await expect
-    .poll(
-      () => page.evaluate(() => document.getAnimations().filter(
-        (animation) => animation.playState === "running" && animation.timeline === document.timeline,
-      ).length),
-      { message: "screenshot surface has finished its visual transitions", timeout: 15_000 },
-    )
-    .toBe(0);
-  const path = testInfo.outputPath(`${name}.png`);
-  await page.screenshot({ path, fullPage: false });
-  await testInfo.attach(name, { path, contentType: "image/png" });
-}
-
 /** The first row's pub name, read off the row the reader is about to press. */
 async function rowName(browse: Locator): Promise<string> {
   const name = (await browse.locator(".nmnCardName").textContent())?.trim() ?? "";
@@ -193,7 +173,7 @@ async function expectBrowseOnly(page: Page): Promise<void> {
 for (const layout of LAYOUTS) {
   for (const theme of THEMES) {
     test.describe(`${layout.name} ${theme}`, () => {
-      test("each /near row says View pub and keeps it apart from Keep for tonight", async ({ page }, testInfo) => {
+      test("each /near row says View pub and keeps it apart from Keep for tonight", async ({ page }) => {
         const errors = watchPageErrors(page);
         await prepareReader(page, layout, theme);
         await openNear(page, theme);
@@ -242,13 +222,12 @@ for (const layout of LAYOUTS) {
         expect(caption!.y + caption!.height).toBeLessThanOrEqual(firstRow!.y + 0.5);
         await expect(rows.first().locator(".nmnCardPriceValue")).toBeInViewport();
         await expect(rows.first().locator(".nmnCardTrust")).toHaveCount(0);
-        await recordShot(page, testInfo, `near-first-answer-${layout.name}-${theme}`);
 
         expect(await storedIntent(page)).toBeNull();
         expect(errors).toEqual([]);
       });
 
-      test("keyboard: Tab goes View pub then Keep, Enter on View pub only browses", async ({ page }, testInfo) => {
+      test("keyboard: Tab goes View pub then Keep, Enter on View pub only browses", async ({ page }) => {
         const errors = watchPageErrors(page);
         await prepareReader(page, layout, theme);
         await openNear(page, theme);
@@ -260,7 +239,6 @@ for (const layout of LAYOUTS) {
         await expect(browse).toBeFocused();
         await page.keyboard.press("Tab");
         await expect(page.locator(".nmnAccept").first()).toBeFocused();
-        await recordShot(page, testInfo, `near-action-keep-focus-${layout.name}-${theme}`);
         await page.keyboard.press("Shift+Tab");
         await expect(browse).toBeFocused();
 

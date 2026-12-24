@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
@@ -9,9 +8,8 @@ import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 // own Pal asks today's price evidence mission in its own words, answering it
 // lands the day's stamp, and the stamp waits in the Pal's book on /pal
 // (components/pal/PalQuestStamps.tsx). The mission and the write are answered
-// here, so the test reads the screens. Shots land in artifacts/pal-quest/.
+// here, so the test reads the screens.
 
-const SHOTS = "artifacts/pal-quest";
 const PAL_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 async function seedQuest(page: Page, palOwner: string) {
@@ -73,8 +71,6 @@ test("the Pal asks today's price quest, stamps it once, and keeps the stamp in i
   await expect(quest).toContainText("No need to buy anything. Read the board or ask at the bar.");
   const slot = page.locator(".pemSlot");
   const pub = (await quest.locator(".palQuestLine").textContent())!.match(/price at (.+)\?$/)![1]!;
-  await mkdir(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/quest-ask-390.png` });
 
   // The quest is answered through the mission's own form, bill and all.
   await slot.getByRole("button", { name: "Log it" }).click();
@@ -86,7 +82,6 @@ test("the Pal asks today's price quest, stamps it once, and keeps the stamp in i
   await expect(quest.locator(".palStamp")).toContainText(pub);
   expect(submitted).toHaveLength(1);
   await page.waitForTimeout(1_200);
-  await page.screenshot({ path: `${SHOTS}/quest-done-390.png` });
 
   // One quest a day: back on /near the same day, the mission is plain.
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -107,7 +102,6 @@ test("the Pal asks today's price quest, stamps it once, and keeps the stamp in i
   await expect(page1.locator(".palPassportMark")).toBeVisible();
   await expect(book).not.toContainText(/\b\d+ stamps?\b|streak|level/i);
   await book.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${SHOTS}/stamp-book-390.png` });
 });
 
 test("another account's stored Pal asks no quest, and the mission stays plain", async ({ page }) => {

@@ -8,8 +8,6 @@ import { storeThemeChoice } from "./helpers/themeClock";
 const DESKTOP = { width: 1440, height: 900 };
 const EDGE_GUTTER = 16;
 const SUBPIXEL_TOLERANCE = 0.5;
-const CAPTURE_DRAWER_EXCHANGE =
-  process.env.PUBMAX_CAPTURE_DESKTOP_EXCHANGE === "1";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -60,7 +58,7 @@ async function stubCityStatus(page: Page) {
 }
 
 for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200]) {
-  test(`${width}px picked walk keeps the camera control clear of area news at ${scale}% text`, async ({ page }, testInfo) => {
+  test(`${width}px picked walk keeps the camera control clear of area news at ${scale}% text`, async ({ page }) => {
     await prepareDesktopMap(page, width);
     await storeThemeChoice(page, "light");
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -102,7 +100,6 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
           return hit && !button.contains(hit) ? [hit.outerHTML.slice(0, 200)] : [];
         });
       })).toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath(`picked-walk-${plannerOpen ? "open" : "closed"}.png`) });
       if (width === 1440 && scale === 100 && !plannerOpen) {
         await expect.poll(async () => (await readCamera(page)).moving).toBe(false);
         const before = (await readCamera(page)).center;
@@ -153,14 +150,6 @@ async function indexedToolbarPubOption(
     await expect(option).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
   return option;
-}
-
-async function captureDrawerExchange(page: Page, name: string) {
-  if (!CAPTURE_DRAWER_EXCHANGE) return;
-  await page.screenshot({
-    path: `artifacts/evidence/desktop-rail-and-banners/drawer-exchange-${name}-firefox-1440.png`,
-    animations: "allow",
-  });
 }
 
 /** One frame of the planner-to-venue exchange, read in a single task so the
@@ -276,7 +265,6 @@ test("1440px planner hands ownership to venue and Back restores composed state",
     toolbar,
     "toolbar before ownership change",
   );
-  await captureDrawerExchange(page, "planner-open");
   // The venue is chosen with a REAL pointer tap, so Playwright checks that a
   // reader can hit the option. The toolbar is read in the page on either side
   // of React's handler: a capture listener on window before the tap, a bubble
@@ -344,7 +332,6 @@ test("1440px planner hands ownership to venue and Back restores composed state",
     expect(midFrame.plannerX).toBeGreaterThan(laneLeft - midFrame.plannerWidth * 0.8);
     // The pub stays in the list column: no pixel of it is painted on the map.
     expect(midFrame.venuePaintedInLane).toBe(0);
-    await captureDrawerExchange(page, "mid-exchange");
   }
 
   await expect(planner).toHaveAttribute("aria-hidden", "true");
@@ -405,7 +392,6 @@ test("1440px planner hands ownership to venue and Back restores composed state",
     expect(midFrame.toolbarX).toBeGreaterThanOrEqual(toolbarOpen.x - SUBPIXEL_TOLERANCE);
   }
   expect(mapAfter).toEqual(mapBefore);
-  await captureDrawerExchange(page, "venue-open");
   await expect(
     venue.getByRole("button", { name: "Back to Plan a night" }),
   ).toBeVisible();
@@ -428,7 +414,6 @@ test("1440px planner hands ownership to venue and Back restores composed state",
   await expect
     .poll(async () => (await renderedBox(planner, "restored planner")).x)
     .toBeCloseTo(laneLeft, 0);
-  await captureDrawerExchange(page, "back-restored-planner");
 });
 
 test("1440px Plan a pub crawl takes ownership from an open venue", async ({

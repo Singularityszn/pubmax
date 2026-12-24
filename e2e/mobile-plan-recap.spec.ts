@@ -1,6 +1,5 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 
 import { expect, test } from "./helpers/ownClientIp";
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
@@ -77,11 +76,6 @@ test("completed Plan recap stays inside 320px viewport and explicit discard surv
     expect(box!.y).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(568);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    if (process.env.PUBMAX_GATE_Z_SHOTS) {
-      const directory = "artifacts/screenshots/the-local-gate-z";
-      await mkdir(directory, { recursive: true });
-      await page.screenshot({ path: `${directory}/private-recap-320x568-light.png` });
-    }
 
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);

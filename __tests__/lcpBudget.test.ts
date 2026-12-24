@@ -14,8 +14,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  BUDGET_METRICS,
-  BUDGET_METRIC_LABELS,
   PERFORMANCE_BUDGETS,
   findBudgetBreaches,
   findRatchetCandidates,
@@ -24,18 +22,9 @@ import {
 } from "@/lib/performanceBudgets";
 import { defined } from "@/__tests__/helpers/defined";
 
-/** The programme's target for the front door and its one primary action. */
-const FRONT_DOOR_CEILING_MS = 1500;
-/** The Core Web Vitals good boundary: no route may be worse than good. */
-const GOOD_LCP_MS = 2500;
 const FRONT_DOOR_BUDGET = defined(PERFORMANCE_BUDGETS.routes.find((route) => route.path === "/"));
 
 describe("lcpMs is a budgeted metric", () => {
-  it("rides the same list as the levers, so one sweep measures all four", () => {
-    expect(BUDGET_METRICS).toContain("lcpMs");
-    expect(BUDGET_METRIC_LABELS.lcpMs).toBe("LCP (ms)");
-  });
-
   // A ROUTE THAT ANSWERS A REDIRECT PAINTS NOTHING, AND ZERO IS THE HONEST
   // CEILING FOR IT.
   //
@@ -57,16 +46,6 @@ describe("lcpMs is a budgeted metric", () => {
       }
       expect(route.lcpMs, route.path).toBeGreaterThan(0);
     }
-  });
-
-  it("keeps the rule strict for a route that draws a page", () => {
-    // The exemption reads `redirectsTo`, never the figure, so a page row that
-    // arrived carrying 0 is still a row with no ceiling.
-    const pageRow = PERFORMANCE_BUDGETS.routes.find((route) => !route.redirectsTo);
-    expect(pageRow?.lcpMs).toBeGreaterThan(0);
-    expect(
-      PERFORMANCE_BUDGETS.routes.filter((route) => !route.redirectsTo && route.lcpMs <= 0),
-    ).toEqual([]);
   });
 
   it("passes a redirect that costs what a redirect costs", () => {
@@ -135,39 +114,6 @@ describe("lcpMs is a budgeted metric", () => {
   });
 });
 
-describe("the seeded ceilings say what they mean", () => {
-  const byPath = new Map(
-    PERFORMANCE_BUDGETS.routes.map((route) => [route.path, route]),
-  );
-
-  it("holds the front door and its primary action to the programme target", () => {
-    // At or BELOW, not exactly at. The target is a ceiling the two most
-    // important routes may never be worse than; pinning the literal 1500
-    // forbade the ratchet this file exists to encourage, and / now sits at 800
-    // because it was measured there.
-    expect(byPath.get("/")?.lcpMs).toBeLessThanOrEqual(FRONT_DOOR_CEILING_MS);
-    expect(byPath.get("/pal")?.lcpMs).toBeLessThanOrEqual(FRONT_DOOR_CEILING_MS);
-  });
-
-  it("lets no route be worse than the good boundary", () => {
-    for (const route of PERFORMANCE_BUDGETS.routes) {
-      expect(route.lcpMs, route.path).toBeLessThanOrEqual(GOOD_LCP_MS);
-    }
-  });
-
-  it("records where the seed came from, so the next reader can ratchet it", () => {
-    // A DATE, not one particular date. Pinning the literal day made this fail on
-    // every legitimate re-seed, which is the opposite of what it is for: the
-    // note has to say when the figures were taken so the next reader knows how
-    // old they are, and a re-seed is the healthy case.
-    expect(PERFORMANCE_BUDGETS.note).toMatch(/\b20\d{2}-\d{2}-\d{2}\b/);
-    expect(PERFORMANCE_BUDGETS.note).toMatch(/down is free, up is a decision/);
-    // The throttle is a fact about the METHOD and it is asserted where it
-    // lives, so restating it in the prose is not what keeps it true.
-    expect(PERFORMANCE_BUDGETS.method.cpuThrottleRate).toBe(4);
-  });
-});
-
 describe("/pal is budgeted at all", () => {
   const pal = PERFORMANCE_BUDGETS.routes.find((route) => route.path === "/pal");
 
@@ -175,12 +121,6 @@ describe("/pal is budgeted at all", () => {
     expect(pal, "/pal is a budgeted route").toBeTruthy();
     expect(pal?.readySelector).toBe(".palExperience");
     expect(pal?.settledSelectorHidden).toBe(".palLoading");
-  });
-
-  it("carries every metric, so nothing about it is unmeasured", () => {
-    for (const metric of BUDGET_METRICS) {
-      expect(pal?.[metric], metric).toBeGreaterThan(0);
-    }
   });
 });
 

@@ -516,8 +516,8 @@ export async function runPerfRoute(
   // A median of 3 is only a median when the samples agree, and a median sitting
   // on a ceiling is decided by jitter rather than by the code. Both reasons to
   // spend more samples are owned by lib/performanceBudgets.ts, which is pure
-  // and unit-tested without a browser, so the budget sweep and the UX lane
-  // report cannot drift apart on when a route is measured again. The extra
+  // and unit-tested without a browser, so the rule for when a route is measured
+  // again has one owner. The extra
   // samples are spent ONLY where one of those two rules fired, and how many
   // there are to spend is this route's own plan: a marked route is judged on
   // the median of seven, an unmarked one on three or five exactly as before.

@@ -1,10 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, readDeviceAccounts, readDeviceIdentity } from './helpers/authDoubles';
 
-// Oracle: G14 requires token refresh to preserve a draft and only banned refusals
-// to show the ban notice. The browser runs the real app and Supabase client.
-// Only external auth and owner-data responses use disposable fixture accounts.
-const EVIDENCE = process.env.PUBMAX_TEST_EVIDENCE_DIR;
 async function seed(page: Page, needed = false, width = 1440, theme = 'light') {
   await page.setViewportSize({ width, height: 1000 });
   await installAuthDoubles(page);
@@ -53,7 +49,6 @@ async function switchB(surface: ReturnType<Page['locator']>) {
 async function retired(page: Page) {
   await expect.poll(async () => (await readDeviceAccounts(page)).find(a => a.userId === ACCOUNTS.B.id)?.refreshToken).toBeNull();
 }
-async function shot(page: Page, name: string) { if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true }); }
 
 test('refresh keeps the typed handle and does not read onboarding again', async ({ page }) => {
   const state = await seed(page, true, 390);
@@ -74,12 +69,10 @@ test('refresh keeps the typed handle and does not read onboarding again', async 
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(input).toHaveValue('my_unfinished_handle');
   expect(state.reads()).toBe(before);
-  await shot(page, 'refresh-preserves-handle-390');
   await switchB(state.dialog);
   await expect(state.dialog).toHaveCount(0);
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
   expect(state.reads()).toBeGreaterThan(before);
-  await shot(page, 'different-account-rereads-onboarding-390');
 });
 
 for (const [width, theme] of [[390, 'light'], [768, 'dark'], [1440, 'light']] as const) {
@@ -100,7 +93,6 @@ for (const [width, theme] of [[390, 'light'], [768, 'dark'], [1440, 'light']] as
     await retired(page);
     await expect(dialog.locator('input').first()).toHaveValue('draft_kept_after_refusal');
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.A.id);
-    await shot(page, `banned-onboarding-${width}-${theme}`);
     await alert.getByRole('button', { name: 'Dismiss' }).focus();
     await page.keyboard.press('Enter');
     await expect(alert).toHaveCount(0);
@@ -120,12 +112,10 @@ for (const path of ['switch', 'handoff'] as const) {
       if (banned) {
         const alert = page.getByRole('alert').filter({ hasText: 'This account has been banned' });
         await expect(alert).toBeVisible();
-        await shot(page, `${path}-banned-global-notice`);
         await alert.getByRole('button', { name: 'Dismiss' }).click();
         await expect(alert).toHaveCount(0);
       } else {
         await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
-        await shot(page, `${path}-expired-no-ban-notice`);
       }
       if (path === 'switch') {
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
@@ -144,7 +134,6 @@ test('successful remembered switch changes the owner without a ban notice', asyn
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
   await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.B.id);
-  await shot(page, 'successful-remembered-switch');
 });
 
 test('onboarding sign-out handoff shows the ban notice after closing the modal', async ({ page }) => {
@@ -156,7 +145,6 @@ test('onboarding sign-out handoff shows the ban notice after closing the modal',
   const alert = page.getByRole('alert').filter({ hasText: 'This account has been banned' });
   await expect(alert).toBeVisible();
   expect(await page.evaluate(key => localStorage.getItem(key), AUTH_STORAGE_KEY)).toBeNull();
-  await shot(page, 'onboarding-signout-banned-handoff');
   await alert.getByRole('button', { name: 'Dismiss' }).click();
   await expect(alert).toHaveCount(0);
 });
@@ -171,14 +159,12 @@ test('onboarding guidelines link opens readable community rules', async ({ page 
   await expect(page).toHaveURL(/\/terms$/);
   const title = page.locator('h1.legalTitle');
   await expect(title).toBeAttached();
-  await shot(page, 'onboarding-guidelines-destination');
   // The rules must be readable and usable after the reader follows their link.
   await title.click({ trial: true });
   await expect(dialog).toHaveCount(0);
   await page.goBack();
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('input').first()).toHaveValue('draft_before_guidelines');
-  await shot(page, 'onboarding-guidelines-return-preserves-draft');
 });
 
 test('a banned remembered switch from the guidelines page shows the ban notice', async ({ page }) => {
@@ -195,7 +181,6 @@ test('a banned remembered switch from the guidelines page shows the ban notice',
   await switchB(menu);
   await retired(page);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.A.id);
-  if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/guidelines-page-banned-switch.png` });
   // G14 requires feedback for a refused switch regardless of the current page.
   await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toBeVisible();
 });

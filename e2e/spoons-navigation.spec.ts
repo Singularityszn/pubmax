@@ -11,7 +11,7 @@ const OPEN_PUBS = parseSpoonsValuePack(JSON.parse(readFileSync("public/data/spoo
 // Spoons lives in the header's More menu. It opens the searchable ranking of
 // recorded costs.
 for (const width of [1440]) {
-  test(`${width}px Spoons from More opens searchable recorded costs`, async ({ page }, testInfo) => {
+  test(`${width}px Spoons from More opens searchable recorded costs`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -37,7 +37,6 @@ for (const width of [1440]) {
     await expect(rows.first()).toContainText("£8.97 total");
     await expect(rows.first()).toContainText("£0.99 total");
     await expect(rows.first()).not.toContainText("Source read 2026-08-30");
-    await page.screenshot({ path: testInfo.outputPath(`spoons-costs-${width}.png`) });
 
     await search.fill("The Kentish Drovers");
     await expect(page.getByText("No pubs match this search.")).toBeVisible();

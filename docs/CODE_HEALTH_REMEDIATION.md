@@ -124,9 +124,8 @@ slug/identity/match functions).
 
 ## Wave E — mobile + desktop UI audit
 
-Screenshot harness extended (`e2e/screenshots.spec.ts`) with a **1280 desktop**
-viewport alongside the existing 390 / 430 mobile passes, light + dark. Run:
-`NEXT_DIST_DIR=.next-prod PW_SCREENSHOTS=1 npx playwright test --project=screenshots`.
+The screenshot harness of the time added a **1280 desktop** viewport alongside
+the 390 / 430 mobile passes, light + dark. `npm run proof:design` replaces it.
 
 **Audit result (390 / 430 / 1280, light + dark):** production build compiled
 successfully against the combined live tree; 39/46 shots captured (the 7 misses

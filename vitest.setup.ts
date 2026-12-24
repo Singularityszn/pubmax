@@ -2,6 +2,8 @@
 
 import { afterEach, beforeEach, vi } from "vitest";
 
+import { memoryStorage } from "./__tests__/helpers/memoryStorage";
+
 vi.mock("server-only", () => ({}));
 
 // NODE'S OWN WEB STORAGE SHADOWS jsdom's, AND ANSWERS undefined.
@@ -18,38 +20,13 @@ vi.mock("server-only", () => ({}));
 // The restore runs ONCE, before any test, and only when jsdom is the
 // environment and its Storage is missing. A suite that deliberately deletes or
 // replaces localStorage still does so; nothing here puts it back.
-function inMemoryWebStorage(): Storage {
-  const items = new Map<string, string>();
-  const storage: Storage = {
-    get length(): number {
-      return items.size;
-    },
-    key(index: number): string | null {
-      return [...items.keys()][index] ?? null;
-    },
-    getItem(key: string): string | null {
-      return items.get(String(key)) ?? null;
-    },
-    setItem(key: string, value: string): void {
-      items.set(String(key), String(value));
-    },
-    removeItem(key: string): void {
-      items.delete(String(key));
-    },
-    clear(): void {
-      items.clear();
-    },
-  };
-  return storage;
-}
-
 if (
   typeof window !== "undefined"
   && typeof window.sessionStorage !== "undefined"
   && typeof window.localStorage === "undefined"
 ) {
   Object.defineProperty(window, "localStorage", {
-    value: inMemoryWebStorage(),
+    value: memoryStorage(),
     configurable: true,
     writable: true,
   });

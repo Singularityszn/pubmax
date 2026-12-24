@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   consumeNightModeEndingHandoff,
   requestNightModeEndingFromFlush,
@@ -10,24 +11,6 @@ import {
 import { PLANNED_NIGHT_STATUSES } from "@/lib/plan";
 
 const PLAN_ID = "11111111-1111-4111-8111-111111111111";
-
-function memoryStorage(): Storage {
-  const rows = new Map<string, string>();
-  return {
-    get length() {
-      return rows.size;
-    },
-    clear: () => rows.clear(),
-    getItem: (key) => rows.get(key) ?? null,
-    key: (index) => [...rows.keys()][index] ?? null,
-    removeItem: (key) => {
-      rows.delete(key);
-    },
-    setItem: (key, value) => {
-      rows.set(key, value);
-    },
-  };
-}
 
 describe("Night Mode ending handoff", () => {
   beforeEach(() => {

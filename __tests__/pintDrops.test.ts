@@ -85,7 +85,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 // route behaviour — the 503 durable-store contract is exercised via the
 // requiresSupabaseStore() flag below — so no-op it here for a deterministic import
 // in every environment.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // A stored drop nudges Realtime in the background, never awaited by the
 // response. The Supabase-configured cases below point at an unreachable stub
 // URL, so the real nudge outlived the file and logged its failure while the

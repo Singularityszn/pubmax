@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signInForPlanner } from "./helpers/authDoubles";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Price-first Spill composer E2E (activation report D2). WebGL-agnostic:
 // the composer is a DOM panel inside VenueInspector, opened by deep-linking to a
@@ -9,39 +11,6 @@ import { signInForPlanner } from "./helpers/authDoubles";
 // extras disclosure. Mirrors e2e/social-loop.spec.ts / e2e/
 // map-story.spec.ts: watchPageErrors, web-first assertions, .count()-guards so an
 // empty/altered seed is never a hard failure, no waitForTimeout.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (the same tiny,
-// stable, public hash e2e/map-story.spec.ts + smoke.spec.ts use) so we can
-// deep-link straight to a known seed pub's detail sheet without a canvas click.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-// A known seed row from public/data/venues_slim.json ("Arnos Arms") — the same
-// stable id smoke.spec.ts deep-links to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 // Open the composer inside the Prices panel and return the panel + form locators.
 async function openComposer(page: Page) {

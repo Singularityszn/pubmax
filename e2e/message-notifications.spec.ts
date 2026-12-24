@@ -82,14 +82,12 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expectLayoutSettled(conversation);
-    await page.screenshot({ path: testInfo.outputPath(`recipient-${width}.png`), fullPage: true });
   }
   await expect(page.getByRole("button", { name: "Message notifications", exact: true })).toBeVisible();
   await page.setViewportSize({ width: testInfo.project.name.includes("iphone") ? 390 : 1440, height: 900 });
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
   await expect(page.getByRole("button", { name: "Turn on message alerts", exact: true })).toBeEnabled();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0);
-  await page.screenshot({ path: testInfo.outputPath("permission-before-tap.png"), fullPage: true });
   await page.getByRole("button", { name: "Turn on message alerts", exact: true }).click();
   await expect(page.getByRole("button", { name: "Turn off alerts on all devices", exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(1);
@@ -97,7 +95,6 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   expect(preferences.preview).toBe(false);
   await page.getByRole("checkbox", { name: /Show the sender/ }).check();
   await expect.poll(() => preferences.preview).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("permission-enabled.png"), fullPage: true });
   for (const theme of ["light", "dark"] as const) {
     if (await page.locator("html").getAttribute("data-theme") !== theme) {
       await (await openHeaderThemeControl(page)).click();
@@ -113,7 +110,6 @@ test("a recipient can choose message alerts without enabling public broadcasts",
         const bounds = element.getBoundingClientRect();
         return bounds.left >= 0 && bounds.right <= innerWidth;
       })).toBe(true);
-      await page.screenshot({ path: testInfo.outputPath(`alerts-${theme}-${width}.png`), scale: "css" });
     }
   }
   const preview = page.getByRole("checkbox", { name: /Show the sender/ });
@@ -125,7 +121,6 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   await expect(page.getByText("Could not confirm your change. Check the setting and try again.", { exact: true })).toBeVisible();
   await expect(preview).toBeChecked();
   await expect(preview).toBeFocused();
-  await page.screenshot({ path: testInfo.outputPath("stalled-save-recovered.png"), scale: "css" });
   await preview.uncheck();
   await expect.poll(() => preferences.preview).toBe(false);
   await expect(page.getByRole("region", { name: "Message alerts", exact: true })).toHaveAttribute("aria-busy", "false");
@@ -144,13 +139,12 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   await expect(page.getByText("Could not confirm your change. Check the setting and try again.", { exact: true })).toBeVisible();
   await expect(activate).toBeVisible();
   expect(preferences.registered).toBe(false);
-  await page.screenshot({ path: testInfo.outputPath("device-activation-not-confirmed.png"), scale: "css" });
   await disable.click();
   await expect.poll(() => preferences.enabled).toBe(false);
 });
 
 for (const stall of ["none", "registration", "tray"] as const) {
-test(`account switching and sign-out recover with ${stall} access`, async ({ page }, testInfo) => {
+test(`account switching and sign-out recover with ${stall} access`, async ({ page }) => {
   await pushRuntime(page);
   const auth = await installAuthDoubles(page);
   let owner = "";
@@ -174,7 +168,6 @@ test(`account switching and sign-out recover with ${stall} access`, async ({ pag
   await expect.poll(() => owner).toBe("B");
   await switchRememberedAccount(page, "B", "A");
   await expect.poll(() => owner).toBe("A");
-  await page.screenshot({ path: testInfo.outputPath("returned-to-account-a.png"), scale: "css" });
   offlineDetach = true;
   await page.evaluate(method => { Object.assign(window, { __hangMessageRegistration: method === "registration", __hangMessageTray: method === "tray" }); }, stall);
   await page.getByRole("button", { name: "Sign out of @karan", exact: true }).click();
@@ -183,13 +176,11 @@ test(`account switching and sign-out recover with ${stall} access`, async ({ pag
   expect(await page.evaluate(() => (window as unknown as { __unsubscribedPush: number }).__unsubscribedPush)).toBe(0);
   await expect.poll(() => owner).toBe("B");
   await page.evaluate(() => { Object.assign(window, { __hangMessageTray: false }); });
-  await page.screenshot({ path: testInfo.outputPath("offline-sign-out-completed.png") });
   await page.getByRole("button", { name: /Account options for Karan M/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true }).or(page.getByRole("link", { name: "Sign in", exact: true })).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pubmax:pending-message-detach") ?? "[]").length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { __unsubscribedPush: number }).__unsubscribedPush)).toBe(0);
-  await page.screenshot({ path: testInfo.outputPath("offline-all-accounts-signed-out.png") });
   await auth.signedInAs(null);
   offlineDetach = false;
   await page.reload();
@@ -205,11 +196,10 @@ test(`account switching and sign-out recover with ${stall} access`, async ({ pag
       (window as unknown as { __closedNotifications: number }).__closedNotifications,
     )).toBeGreaterThan(0);
   }).toPass();
-  await page.screenshot({ path: testInfo.outputPath("account-a-signed-out.png"), scale: "css" });
 });
 }
 
-test("slow detach still closes private notices on a final sign-out", async ({ page }, testInfo) => {
+test("slow detach still closes private notices on a final sign-out", async ({ page }) => {
   await pushRuntime(page, true);
   const auth = await installAuthDoubles(page);
   await seedSignedIn(page, "A");
@@ -229,10 +219,9 @@ test("slow detach still closes private notices on a final sign-out", async ({ pa
   await expect(page.getByRole("button", { name: "Sign in", exact: true }).or(page.getByRole("link", { name: "Sign in", exact: true })).first()).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __closedNotifications: number }).__closedNotifications)).toBeGreaterThan(closedBefore);
   expect(await page.evaluate(() => (window as unknown as { __unsubscribedPush: number }).__unsubscribedPush)).toBe(0);
-  await page.screenshot({ path: testInfo.outputPath("slow-detach-notices-closed.png"), scale: "css" });
 });
 
-test("iPhone setup explains installation and requires a tap before permission", async ({ page }, testInfo) => {
+test("iPhone setup explains installation and requires a tap before permission", async ({ page }) => {
   await pushRuntime(page);
   await page.addInitScript(() => {
     const mode = sessionStorage.getItem("message-install-mode") ?? "browser";
@@ -252,7 +241,6 @@ test("iPhone setup explains installation and requires a tap before permission", 
   await expect(page.getByText(/Add to Home Screen/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn on message alerts", exact: true })).toBeDisabled();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0);
-  await page.screenshot({ path: testInfo.outputPath("iphone-before-install.png") });
   await page.evaluate(() => sessionStorage.setItem("message-install-mode", "installed"));
   await page.reload();
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
@@ -261,14 +249,12 @@ test("iPhone setup explains installation and requires a tap before permission", 
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0);
   await enable.click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(1);
-  await page.screenshot({ path: testInfo.outputPath("iphone-installed-permission-tap.png") });
   await page.evaluate(() => sessionStorage.setItem("message-install-mode", "blocked"));
   await page.reload();
   await page.getByRole("button", { name: "Message notifications", exact: true }).click();
   await expect(page.getByText(/Notifications are blocked/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Turn on message alerts", exact: true })).toBeDisabled();
   expect(await page.evaluate(() => (window as unknown as { __permissionRequests: number }).__permissionRequests)).toBe(0);
-  await page.screenshot({ path: testInfo.outputPath("iphone-denied-permission.png") });
 });
 
 test("a failed account switch restores presence in the same mounted thread", async ({ page }, testInfo) => {
@@ -315,5 +301,4 @@ test("a failed account switch restores presence in the same mounted thread", asy
   await expect(page.locator(".threadMessages")).toHaveAttribute("data-presence-mount", "original");
   expect(actions.some(action => action.action === "presence" && action.conversationId === null)).toBe(true);
   await testInfo.attach("failed-switch-presence.json", { body: Buffer.from(JSON.stringify(actions.map(action => Object.fromEntries(Object.entries(action).filter(([key]) => key !== "token"))), null, 2)), contentType: "application/json" });
-  await page.screenshot({ path: testInfo.outputPath("failed-switch-presence-restored.png"), scale: "css" });
 });

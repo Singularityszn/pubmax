@@ -179,7 +179,6 @@ for (const width of [390, 1440]) {
     const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
     await expectSeparateAnswers(answer);
     await expect(nearest(answer).getByRole("button", { name: /View pub/ })).toBeInViewport();
-    await page.screenshot({ path: testInfo.outputPath(`near-separate-answers-${width}.png`), fullPage: true });
     await nearest(answer).getByRole("button", { name: /View pub/ }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
     await expect(page.getByRole("heading", { name: UNPRICED.name, exact: true })).toBeVisible({ timeout: 30_000 });
@@ -196,12 +195,10 @@ test("phone Map supplies the nearer unpriced pub through its default filters and
   await expectSeparateAnswers(answer);
   await expect(nearest(answer).getByRole("button", { name: /View pub/ })).toBeInViewport();
   await expect(answer.locator(".nmnAccept")).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("map-default-nearest.png") });
   await nearest(answer).getByRole("button", { name: /View pub/ }).tap();
   await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
   const detail = page.getByRole("dialog", { name: UNPRICED.name, exact: true });
   await expect(detail.getByRole("heading", { name: UNPRICED.name, exact: true })).toBeVisible({ timeout: 30_000 });
-  await page.screenshot({ path: testInfo.outputPath("map-selected-nearest.png") });
   await expect(answer).toBeHidden();
   expect(await page.evaluate((key) => sessionStorage.getItem(key), INTENT_KEY)).toBeNull();
   expect(errors).toEqual([]);
@@ -226,7 +223,6 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   await expect(nearest(answer)).not.toContainText(UNPRICED.name);
   await expect(answer.locator(".nmnList > li")).toHaveCount(1);
   await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
-  await page.screenshot({ path: testInfo.outputPath("map-saved-only-nearest.png") });
   await closeSheet(page, answer);
 
   filters = await openFilters(page);
@@ -249,7 +245,6 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
   // A garden is known only for loaded pubs, so the answer claims no more than those.
   await expect(answer.getByText("We've only checked pubs loaded on the map.")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("map-garden-nearest.png") });
   await closeSheet(page, answer);
 
   filters = await openFilters(page);
@@ -263,7 +258,6 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   // The pressed button left the page, so focus stays in the sheet and the new headline is announced.
   await expect(answer.locator(".nmn")).toBeFocused();
   await expect(answer.locator('.nmn > [role="status"]')).toHaveText(await answer.locator(".nmnHeadline").last().innerText());
-  await page.screenshot({ path: testInfo.outputPath("map-cleared-nearest.png") });
   expect(errors).toEqual([]);
 });
 
@@ -288,7 +282,6 @@ test("phone Map includes the known unpriced pub from the committed London index 
   // No price is recorded here, so the card wears the area estimate its pin wears.
   await expect(nearest(answer)).toContainText(/£\d+\.\d{2}/);
   await expect(answer.locator(".nmnList > li").first()).toContainText("£");
-  await page.screenshot({ path: testInfo.outputPath("map-committed-index-nearest.png") });
   await nearest(answer).getByRole("button", { name: /View pub/ }).tap();
   await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
   await expect(page.getByRole("dialog", { name: UNPRICED.name, exact: true })
@@ -301,7 +294,7 @@ test("phone Map includes the known unpriced pub from the committed London index 
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: an area answer can return to the reader's location", async ({ page }, testInfo) => {
+test("nearest boundary: an area answer can return to the reader's location", async ({ page }) => {
   const errors = await prepare(page, 390, { fixtureIndex: false });
   await page.goto("/near");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
@@ -310,13 +303,12 @@ test("nearest boundary: an area answer can return to the reader's location", asy
   await answer.getByRole("button", { name: "Soho", exact: true }).click();
   await expect(answer).toContainText("Cheapest listed around Soho");
   await expect(nearest(answer)).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("near-picked-area.png"), fullPage: true });
   await answer.getByRole("button", { name: "Try my location again", exact: true }).click({ timeout: 15_000 });
   await expect(nearest(answer)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: changed location, denial and recovery keep the answer honest", async ({ page }, testInfo) => {
+test("nearest boundary: changed location, denial and recovery keep the answer honest", async ({ page }) => {
   const errors = await prepare(page, 390);
   await page.goto("/near?locate=1");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
@@ -339,7 +331,6 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expect(answer.locator(".nmnUpdateNote")).toHaveText("Location's off. Still showing your last position.");
   await expect(nearest(answer)).toContainText("Fixture Middle Pub");
-  await page.screenshot({ path: testInfo.outputPath("near-denied-location.png"), fullPage: true });
 
   await cdp.send("Browser.setPermission", {
     permission: { name: "geolocation" }, setting: "granted", origin: new URL(page.url()).origin,
@@ -349,23 +340,21 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   await page.context().setGeolocation(HERE);
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expectSeparateAnswers(answer);
-  await page.screenshot({ path: testInfo.outputPath("near-location-recovered.png"), fullPage: true });
   await cdp.detach();
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: an unavailable browser position uses an area without claiming a nearest pub", async ({ page }, testInfo) => {
+test("nearest boundary: an unavailable browser position uses an area without claiming a nearest pub", async ({ page }) => {
   const errors = await prepare(page, 390);
   await page.context().setGeolocation(null);
   await page.goto("/near?locate=1");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
   await expect(answer.getByRole("button", { name: "Try my location again", exact: true })).toBeVisible();
   await expect(nearest(answer)).toHaveCount(0);
-  await page.screenshot({ path: testInfo.outputPath("near-location-unavailable.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: an all-unpriced list still names a pub without inventing a price", async ({ page }, testInfo) => {
+test("nearest boundary: an all-unpriced list still names a pub without inventing a price", async ({ page }) => {
   const errors = await prepare(page, 390, { rows: [ROWS[1]!] });
   await page.goto("/near?locate=1");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
@@ -375,11 +364,10 @@ test("nearest boundary: an all-unpriced list still names a pub without inventing
   await expect(answer).toContainText("We don't have priced pubs right where you are yet.");
   await expect(nearest(answer).getByRole("link", { name: "OpenStreetMap contributors" }))
     .toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
-  await page.screenshot({ path: testInfo.outputPath("near-all-unpriced.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: closer cafes and members-only pubs cannot beat a public pub", async ({ page }, testInfo) => {
+test("nearest boundary: closer cafes and members-only pubs cannot beat a public pub", async ({ page }) => {
   // The public-pub requirement rejects these two closer doors. Coordinates
   // place the unpriced public pub 22 metres away and the others at zero.
   const errors = await prepare(page, 390, { rows: [
@@ -392,7 +380,6 @@ test("nearest boundary: closer cafes and members-only pubs cannot beat a public 
   await expectSeparateAnswers(answer);
   await expect(answer).not.toContainText("Fixture Cafe");
   await expect(answer).not.toContainText("Fixture Members Only Bar");
-  await page.screenshot({ path: testInfo.outputPath("near-public-pub-only.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -436,7 +423,7 @@ async function openCappedRefreshAnswer(page: Page) {
   return { answer, errors };
 }
 
-test("mounted Map answer keeps the updated location when a saved drink removes the price cap", async ({ page }, testInfo) => {
+test("mounted Map answer keeps the updated location when a saved drink removes the price cap", async ({ page }) => {
   const { answer, errors } = await openCappedRefreshAnswer(page);
   await page.context().setGeolocation({ ...CAMDEN, accuracy: 10 });
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
@@ -456,14 +443,13 @@ test("mounted Map answer keeps the updated location when a saved drink removes t
   await expect(nearest(answer)).toContainText("right here");
   await expect(answer.locator(".nmnList")).toContainText("Camden Doorstep");
   await expect(answer.locator(".nmnList")).not.toContainText("Start Cheap Pub");
-  await page.screenshot({ path: testInfo.outputPath("map-refresh-current-location.png") });
   await cdp.detach();
   expect(errors).toEqual([]);
 });
 
 for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
   const picked = area === "patch" || area === "borough";
-  test(`mounted Map ${area} answer keeps its place when a saved drink changes the pub list`, async ({ page }, testInfo) => {
+  test(`mounted Map ${area} answer keeps its place when a saved drink changes the pub list`, async ({ page }) => {
     const { answer, errors } = await openCappedRefreshAnswer(page);
     // Chromium supplies a real refusal or unavailable fix to the running app.
     const cdp = await page.context().newCDPSession(page);
@@ -509,7 +495,6 @@ for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
     await expect(nearest(answer)).toHaveCount(picked ? 0 : 1);
     await expect(note).toHaveCount(picked ? 0 : 1);
     if (area === "borough") await expect(answer.locator(".nmnList .nmnCardWalk")).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath(`map-refresh-${area}-area.png`) });
     await cdp.detach();
     expect(errors).toEqual([]);
   });
