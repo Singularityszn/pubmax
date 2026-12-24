@@ -22,6 +22,7 @@ import type { NearPriceTrustItem } from "@/lib/nearPriceTrust";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { pintShareMetadata } from "@/lib/pintShare";
 import { readPintCard } from "@/lib/pintShare.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -96,6 +97,18 @@ describe("readPintCard", () => {
     expect(await readPintCard(UNPRICED)).toMatchObject({ venue: { name: "The King and Queen" }, priceGbp: null });
   });
 
+  it("draws a UK pub outside the map cities with its town and listed pint", async () => {
+    const page = [...(await searchPubPages()).values()].find((row) => row.pint && !row.borough)!;
+    const card = await readPintCard(page.id);
+    expect(card.venue).toEqual({ id: page.id, name: page.name, area: page.town });
+    expect(card.priceGbp).toBe(page.pint!.priceGbp);
+  });
+
+  it("follows an old UK id to the pub that it names now", async () => {
+    expect(await readPintCard("venue-uk-n269255191")).toEqual(await readPintCard("venue-sy8k64"));
+    expect((await readPintCard("venue-sy8k64")).venue).not.toBeNull();
+  });
+
   it("answers nothing for an unknown, malformed or unreadable id", async () => {
     const nothing = { venue: null, priceGbp: null };
     expect(await readPintCard("venue-gone")).toEqual(nothing);
@@ -112,7 +125,7 @@ describe("pintShareMetadata", () => {
     expect(lookupVenueDetail).not.toHaveBeenCalled();
     expect(metadata.openGraph).toMatchObject({
       url: "/map?sel=venue-crosse-keys&card=pint",
-      images: [{ url: "/api/pint-card?v=2&venue=venue-crosse-keys", width: 1200, height: 630 }],
+      images: [{ url: "/api/pint-card?v=3&venue=venue-crosse-keys", width: 1200, height: 630 }],
     });
     // The words carry no figure: the card is the one place the pint is drawn.
     expect(JSON.stringify(metadata)).not.toMatch(/£\d/);

@@ -9,7 +9,7 @@ export function infoPageMetadata(
   path: `/${string}`,
   title: string,
   description: string,
-  openGraphImages: NonNullable<Metadata["openGraph"]>["images"] | null = [
+  openGraphImages: NonNullable<Metadata["openGraph"]>["images"] = [
     { url: IMAGE, width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" },
   ],
 ): Metadata {
@@ -23,7 +23,7 @@ export function infoPageMetadata(
       url: `${PRODUCTION_SITE_ORIGIN}${path}`,
       siteName: metadataSiteName(),
       type: "website",
-      images: openGraphImages ?? undefined,
+      images: openGraphImages,
     },
     twitter: { ...preview, card: "summary_large_image", images: [IMAGE] },
   };
