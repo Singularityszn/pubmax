@@ -1,8 +1,10 @@
-import { safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 
 export const TAB_VIEW_KEY = "pubmax:tab-view:v1";
 // A boolean, never coordinates. It outlives a reload so the tab view stays off for the tab.
 const TAB_LOCATION_ASKED_KEY = "pubmax:tab-location-asked:v1";
+/** "1": the next plain map visit opens on London's own view (lib/mapReturnOpening.ts). "0": a location request ended that. */
+export const MAP_OPENS_ON_LONDON_KEY = "pubmax:map-opens-on-london:v1";
 
 /** The document remembers exposure only as a boolean, never as coordinates. */
 export const MAP_LOCATION_EXPOSURE_EVENT = "pubmax:map-location-exposure";
@@ -25,6 +27,10 @@ export function markMapLocationExposure(): void {
   safeStorageRemove(storage, TAB_VIEW_KEY);
   try { storage?.setItem(TAB_LOCATION_ASKED_KEY, "1"); } catch {
     // The document flag still blocks saves until the tab reloads.
+  }
+  try { safeLocalStorage()?.setItem(MAP_OPENS_ON_LONDON_KEY, "0"); } catch {
+    // A full store can still drop the old answer.
+    safeStorageRemove(safeLocalStorage(), MAP_OPENS_ON_LONDON_KEY);
   }
   try { window.dispatchEvent(new Event(MAP_LOCATION_EXPOSURE_EVENT)); } catch {
     // The boolean still prevents a later mount from saving its camera.

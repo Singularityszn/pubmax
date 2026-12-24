@@ -18,6 +18,9 @@ import {
 } from "@/lib/mapOpeningPreview";
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
+import { seedCrawlState } from "@/lib/crawlSeed";
+import { markMapLocationExposure, TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
+import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
 import {
   BASEMAP_DRAWN_EVENT,
   FIRST_PINS_SEEN_KEY,
@@ -32,7 +35,11 @@ function runThemeInit(pathname: string, search = "", native = false) {
     location: { pathname, search, hash: "", replace: () => {} },
     localStorage,
     sessionStorage,
-    matchMedia: () => ({ matches: false }),
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    matchMedia: (query: string) => ({
+      matches: query.includes("portrait") && window.innerHeight >= window.innerWidth,
+    }),
     navigator: { webdriver: false },
   });
 }
@@ -80,10 +87,94 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     expect(document.documentElement.dataset.mapPreview).toBeUndefined();
   });
 
-  it("leaves it off for a returning visitor, whose map does not open on the eager cell", () => {
-    localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
-    runThemeInit("/map");
-    expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+  describe("for a returning visitor", () => {
+    const session = {
+      cityId: "london" as const, viewport: null, cameraProvenance: null, filters: seedCrawlState("").filters,
+      nightArea: null, openSheet: null, selectedVenueId: null, poiHidden: null,
+    };
+    let saveMapSession: typeof import("@/lib/mapReturnOpening").saveMapSession;
+    const leave = (change: Partial<Parameters<typeof saveMapSession>[0]> = {}) => saveMapSession({ ...session, ...change });
+    const forgetLocation = () => {
+      sessionStorage.clear();
+      delete (window as { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
+    };
+    beforeEach(async () => {
+      forgetLocation();
+      vi.resetModules();
+      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
+      vi.stubGlobal("innerWidth", 390);
+      vi.stubGlobal("innerHeight", 844);
+      localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      forgetLocation();
+    });
+
+    it("turns the preview on for a phone whose map opens on London again", () => {
+      leave();
+      runThemeInit("/map");
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
+    });
+
+    it("turns it on again after a new map opens on London, once a refused location request is over", async () => {
+      markMapLocationExposure();
+      forgetLocation();
+      vi.resetModules();
+      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
+      leave();
+      runThemeInit("/map");
+      expect(document.documentElement.dataset.mapPreview).toBe("on");
+    });
+
+    it("keeps the answer withdrawn for other tabs when the location read came before the map's code", async () => {
+      leave({ openSheet: "venue" });
+      const openMap = saveMapSession;
+      markMapLocationExposure();
+      vi.resetModules();
+      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
+      leave();
+      forgetLocation();
+      openMap(session);
+      runThemeInit("/map");
+      expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+    });
+
+    it.each<[string, () => void, string?]>([
+      ["no saved visit", () => {}],
+      ["a saved filter", () => leave({ filters: { ...session.filters, maxPrice: 5 } })],
+      ["a saved area", () => leave({ nightArea: "shoreditch" })],
+      ["a sheet left open", () => leave({ openSheet: "planner" })],
+      ["another city", () => leave({ cityId: "manchester" })],
+      ["a saved camera", () => leave({ viewport: { center: [-0.1, 51.5], zoom: 15, pitch: 0, bearing: 0 } })],
+      ["a visit that read the location", () => { markMapLocationExposure(); leave(); }],
+      ["a location read on another page since", () => { leave(); markMapLocationExposure(); forgetLocation(); }],
+      ["an open map that saves after another tab read the location", () => {
+        leave(); markMapLocationExposure(); forgetLocation(); leave(); leave();
+      }],
+      ["an open map that closes a sheet after another tab read the location", () => {
+        leave(); leave({ openSheet: "venue" }); markMapLocationExposure(); forgetLocation(); leave(); leave();
+      }],
+      ["a session the browser could not keep", () => {
+        leave();
+        const setItem = Storage.prototype.setItem;
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+          if (key === MOBILE_MAP_SESSION_KEY) throw new Error("full");
+          setItem.call(this, key, value);
+        });
+        leave();
+        vi.restoreAllMocks();
+      }],
+      ["a resumed camera", () => { leave(); localStorage.setItem("map-resume:v2:london:view", "{}"); }],
+      ["a view this tab holds", () => { leave(); sessionStorage.setItem(TAB_VIEW_KEY, "{}"); }],
+      ["a shared pub link", () => leave(), "?sel=venue-1"],
+      ["a desktop", () => { leave(); vi.stubGlobal("innerWidth", 1440); }],
+      ["a short wide window", () => { leave(); vi.stubGlobal("innerWidth", 420); vi.stubGlobal("innerHeight", 360); }],
+    ])("leaves it off for %s", (_label, arrange, search = "") => {
+      arrange();
+      runThemeInit("/map", search);
+      expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+    });
   });
 
   it("erases a legacy location before applying the ordinary preview gate", () => {
