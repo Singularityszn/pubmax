@@ -162,42 +162,6 @@
   color: var(--ink-soft);
 }
 
-/* Reserved styling for the optional inflation block in VenuePriceStory. */
-.vpsInflation {
-  margin-top: 12px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-}
-
-.vpsInflationLine {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.vpsInflationLine strong {
-  font-variant-numeric: tabular-nums;
-}
-
-.vpsInflationLine .vpsToday {
-  color: var(--ink);
-}
-
-.vpsInflationMeta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.vpsInflationBy {
-  font-size: var(--text-xs);
-  color: var(--ink-soft);
-}
-
 .vpsFootnote {
   margin: 10px 0 0;
   font-size: var(--text-xs);

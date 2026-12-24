@@ -28,7 +28,6 @@ import { WALKABLE_RADIUS_KM, walkMinutesFromKm, type NearMeCard } from "@/lib/ne
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
-import { appliedPintPriceCap } from "@/lib/pintPriceCaps";
 
 /**
  * The steps in the order a reader meets them. The first is the welcome screen,
@@ -81,8 +80,6 @@ export function readOnboardingPatch(storage?: Storage | null): string | null {
   }
 }
 
-const HANDOFF_KEY = "pubmax:onboarding:planner-handoff:v1";
-
 export type PlannerHandoff = {
   nightArea?: NightAreaSlug;
   patch: { lat: number; lng: number } | null;
@@ -103,77 +100,6 @@ export function onboardingPlanHref(handoff: PlannerHandoff | null): string {
     ...(ceiling === null ? [] : [`maximum £${ceiling} per pint`]),
   ].join(", ");
   return `/plan?${new URLSearchParams({ query, from: "onboarding" })}`;
-}
-
-/** A handoff the planner never opened for is stale after this long. */
-const HANDOFF_MAX_AGE_MS = 10 * 60_000;
-
-/** Optional tab restoration. The journey opens the planner from its current choice. */
-export function writePlannerHandoff(
-  handoff: PlannerHandoff,
-  storage?: Storage | null,
-  now = Date.now(),
-): void {
-  const store = storage ?? safeSessionStorage();
-  if (!store) return;
-  try {
-    store.setItem(HANDOFF_KEY, JSON.stringify({ ...handoff, at: now }));
-  } catch {
-    // Storage full or blocked: the journey still hands over its current choice.
-  }
-}
-
-/** The handoff, or null when none is held or it does not parse. Does not clear it. */
-export function readPlannerHandoff(storage?: Storage | null, now = Date.now()): PlannerHandoff | null {
-  const store = storage ?? safeSessionStorage();
-  if (!store) return null;
-  try {
-    const raw = store.getItem(HANDOFF_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as { patch?: { lat?: unknown; lng?: unknown } | null; budget?: unknown; nightArea?: unknown; at?: unknown };
-    if (typeof value.at !== "number" || now - value.at > HANDOFF_MAX_AGE_MS) return null;
-    const lat = value.patch?.lat;
-    const lng = value.patch?.lng;
-    const area = typeof value.nightArea === "string" ? tryGetNightArea(value.nightArea) : null;
-    return {
-      ...(area ? { nightArea: area.slug } : {}),
-      patch:
-        typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng)
-          ? { lat, lng }
-          : null,
-      budget: isBudgetChoiceId(value.budget) ? value.budget : null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/**
- * What the desktop map takes from a handoff. It has no area picker or Max each
- * field, so the budget becomes the pint price cap and the patch becomes the
- * camera. Either is null when the journey did not give it.
- */
-export function desktopHandoffMoves(handoff: PlannerHandoff): {
-  maxPrice: number | null;
-  center: [number, number] | null;
-} {
-  const ceiling = handoff.budget ? budgetCeiling(handoff.budget) : null;
-  return {
-    // The map applies the shared cap its controls print (lib/pintPriceCaps.ts),
-    // so a £5 budget applies the £5 cap, never a figure no control shows.
-    maxPrice: ceiling === null ? null : appliedPintPriceCap(ceiling),
-    center: handoff.patch ? [handoff.patch.lng, handoff.patch.lat] : null,
-  };
-}
-
-export function clearPlannerHandoff(storage?: Storage | null): void {
-  const store = storage ?? safeSessionStorage();
-  if (!store) return;
-  try {
-    store.removeItem(HANDOFF_KEY);
-  } catch {
-    // Nothing to clear when storage is blocked.
-  }
 }
 
 /** Where the reader's answer is measured from. */

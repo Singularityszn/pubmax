@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { menuBasketItems, quoteMenuBasket } from "@/lib/menuBasket";
+import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
 import type { Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
 
@@ -7,9 +7,9 @@ const testFood: FoodItem = { id: "meal", name: "Synthetic meal", category: "main
 const testDrink: Drink = { id: "soft", name: "Synthetic lemonade", category: "soft-drink", servingSize: "330ml bottle", priceGbp: 5, provenance: { source: "Test menu", licence: "test", observedAt: "2026-08-01", sourceUrl: "https://example.com/menu" } };
 
 describe("admitted menu basket", () => {
-  it("adds selected food and alcohol-free drink amounts while keeping the full cost unknown", () => {
+  it("adds selected food and alcohol-free drink amounts", () => {
     const rows = menuBasketItems("v", [testFood], [testDrink]);
-    expect(quoteMenuBasket("v", rows, { "food:meal": 1, "drink:soft": 1 }, "2026-10-29T12:00:00Z")).toMatchObject({ menuSubtotalPence: 1700, totalPence: null, eligibility: "unknown" });
+    expect(menuBasketSubtotalPence(rows, { "food:meal": 1, "drink:soft": 1 })).toBe(1700);
     expect(rows[0]!.evidence.observedAt).toBe("2026-08-01T00:00:00.000Z");
     expect(rows[0]!.serving).toBeNull();
     expect(rows[1]!.serving).toBe("330ml bottle");
@@ -18,12 +18,19 @@ describe("admitted menu basket", () => {
     expect(menuBasketItems("v", [{ ...testFood, provenance: { ...testFood.provenance, source: "seed" } }], [{ ...testDrink, provenance: { ...testDrink.provenance, lane: "demo" } }])).toEqual([]);
     const rows = menuBasketItems("v", [{ ...testFood, priceGbp: 1.234 }], []);
     expect(rows[0]!.unitPence).toBeNull();
-    expect(quoteMenuBasket("v", rows, { "food:meal": 1 }, "2026-10-29T12:00:00Z").menuSubtotalPence).toBeNull();
+    expect(menuBasketSubtotalPence(rows, { "food:meal": 1 })).toBeNull();
   });
-  it("rejects cross-venue selections and does not substitute a missing serving or date", () => {
+  it("gives no subtotal when any chosen item is unpriced or has no whole quantity", () => {
+    const rows = menuBasketItems("v", [{ ...testFood, priceGbp: 1.234 }], [testDrink]);
+    expect(menuBasketSubtotalPence(rows, { "drink:soft": 2 })).toBe(1000);
+    expect(menuBasketSubtotalPence(rows, { "drink:soft": 2, "food:meal": 1 })).toBeNull();
+    for (const quantity of [0, -1, 1.5, 101, Number.NaN]) {
+      expect(menuBasketSubtotalPence(rows, { "drink:soft": quantity })).toBeNull();
+    }
+  });
+  it("does not substitute a missing serving or date", () => {
     const rows = menuBasketItems("v", [], [{ ...testDrink, servingSize: undefined, provenance: { ...testDrink.provenance, observedAt: null } }]);
     expect(rows[0]).toMatchObject({ serving: null, evidence: { observedAt: null } });
-    expect(quoteMenuBasket("other", rows, { "drink:soft": 1 }, "2026-10-29T12:00:00Z").status).toBe("ineligible");
   });
 });
 
@@ -53,5 +60,5 @@ it("keeps coffee sizes independent when their rating is shared and the menu orde
   const [small, large] = menuBasketItems("v", [], drinks);
   const rows = menuBasketItems("v", [], [...drinks].reverse());
   const quantities = { [small!.id]: 2, [large!.id]: 1 };
-  expect(quoteMenuBasket("v", rows, quantities, "2026-10-29T12:00:00Z").menuSubtotalPence).toBe(1000);
+  expect(menuBasketSubtotalPence(rows, quantities)).toBe(1000);
 });

@@ -163,7 +163,7 @@ describe("the early Describe your night recovery probe", () => {
     "pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2",
     "pubmax:plan-intake:v1", "pubmax:plan-onboarding-alternative:v1",
     "pubmax:ask-plan-draft:v1", "pubmax:planning-intent:v1",
-    "pubmax:onboarding:planner-handoff:v1", "PLAN-recovery",
+    "PLAN-recovery",
   ])("blocks the early button for recovery key %s in either store", (key) => {
     window.history.replaceState(null, "", "/plan");
     for (const storage of [window.localStorage, window.sessionStorage]) {
