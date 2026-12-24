@@ -112,7 +112,7 @@ test("a public crawl shared from Social stays readable signed out", async ({ pag
   await expect(page.getByRole("heading", { name: "Friday in Camden" })).toBeVisible();
 });
 
-test("the Social gate has one action and a way back to Explore", async ({ page }) => {
+test("the Social gate has one action and a way back to log a price", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const response = await page.goto("/feed");
@@ -131,11 +131,11 @@ test("the Social gate has one action and a way back to Explore", async ({ page }
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(1);
   const fits = await main.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
-  const explore = main.getByRole("link", { name: "Explore" });
-  await expectHydrated(explore);
+  const logPrice = main.getByRole("link", { name: "Log a price", exact: true });
+  await expectHydrated(logPrice);
   await expect(async () => {
-    await explore.click();
-    await expect(page).toHaveURL(/\/map$/);
+    await logPrice.click();
+    await expect(page).toHaveURL(/\/map\?log=1$/);
   }).toPass();
   expect(errors).toEqual([]);
 });
