@@ -1,4 +1,4 @@
-// Run the validator against temporary bundled data (E2 of docs/PRD_ALL_DRINKS.md).
+// Run the validator against temporary bundled data.
 import { describe, it, expect, afterAll, afterEach, beforeAll, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import {

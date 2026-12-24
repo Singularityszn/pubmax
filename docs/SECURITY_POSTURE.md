@@ -168,7 +168,7 @@ records the alternatives and their security consequences.
 
 ## Audit Trail
 
-- **Full findings:** [docs/AUDIT_FINDINGS_2026-07-07.md](./AUDIT_FINDINGS_2026-07-07.md)
+- **Full findings:** [docs/AUDIT_FINDINGS_2026-07-07.md](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/AUDIT_FINDINGS_2026-07-07.md)
 - **Hardening phases 0–6:** Detailed status in audit document § "Security hardening plan coverage"
 - **Wave layout:** S1–S5 rolling security + feature hardening; concurrent features (whats-on, journey legs, etc.) in separate feature lanes (A, B)
 

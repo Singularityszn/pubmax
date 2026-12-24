@@ -1,6 +1,6 @@
 name: Drink price refresh
 
-# Weekly permissible-source DRINK price refresh (E2 of docs/PRD_ALL_DRINKS.md).
+# Weekly permissible-source DRINK price refresh.
 # Runs scripts/refresh_drink_prices.mjs, which reads ONLY the first-party
 # chain/venue / open-data sources allowlisted in data/price_sources.json
 # (drinkSources, permissible: true only), validates + writes a versioned

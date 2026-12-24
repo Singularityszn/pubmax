@@ -38,8 +38,6 @@ The apex prints `200`. The `www` host prints `308 https://pubmaxxing.com/map?sel
 
 Follow the [migration apply policy](../supabase/AGENTS.md#traps) for authorisation, the apply path, and independent verification.
 
-`docs/handoffs/FABLE_HANDOFF.md` is not a current ledger. Its latest entry is dated 2026-07-23 and covers migrations only up to roughly `0053`. Do not use it to decide what is applied.
-
 To check the live ledger, compare `supabase/migrations/` against the Supabase dashboard's migration history for the project (Database → Migrations), or run:
 
 ```sh
@@ -518,7 +516,7 @@ Every new drinker signs in with a magic link, so the email sender is on the laun
 
 #### 8.3.1 The freeze
 
-The freeze reuses the method of the round 6 freeze ([`ROUND6_FREEZE_AND_PROOF_2026-10-30.md`](plans/ROUND6_FREEZE_AND_PROOF_2026-10-30.md) section 2). It is agreed, not enforced by a tool. A written list says what may merge. Every defect is a finding in a table, and each finding gets its own pull request. The captain is the only person who merges to `main` while the freeze holds. No branch protection setting changes for it.
+The freeze reuses the method of the round 6 freeze ([`ROUND6_FREEZE_AND_PROOF_2026-10-30.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/plans/ROUND6_FREEZE_AND_PROOF_2026-10-30.md) section 2). It is agreed, not enforced by a tool. A written list says what may merge. Every defect is a finding in a table, and each finding gets its own pull request. The captain is the only person who merges to `main` while the freeze holds. No branch protection setting changes for it.
 
 - **Starts:** Monday 16 November, before the release in 8.3.3. Write the time and the launch head commit (`git rev-parse origin/main`) in the release record (8.3.3).
 - **Ends:** when the captain lifts it. The suggested time is after the Tuesday record (8.5.6) is written and the first 24 hours are quiet.

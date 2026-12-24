@@ -1,6 +1,6 @@
 // scripts/whatson/greeneKingSportParser.mjs
 //
-// Pure parsers for the What's-On SPORT vertical (PRD_WHATS_ON B2).
+// Pure parsers for the What's-On SPORT vertical.
 // No fetching here: every function is a plain transform so the whole module
 // unit-tests offline against saved fixtures (__tests__/fixtures/whats_on/*).
 // Fetch orchestration lives in scripts/whatson/scrape_greene_king_sport.mjs.

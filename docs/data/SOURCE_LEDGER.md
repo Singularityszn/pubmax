@@ -1,7 +1,6 @@
 # Source ledger
 
-Operating ledger for every densification ingest path. Wave S3 of
-[`docs/plans/FIRST_PRINCIPLES_OUTINGS.md`](../plans/FIRST_PRINCIPLES_OUTINGS.md).
+Operating ledger for every densification ingest path.
 
 A source may only write what this table allows. Social listening is research only:
 it may never write into `community_prices`. Private app reverse-engineering is
@@ -14,7 +13,7 @@ refused. Open Pubs may be evaluated against identity; it does not auto-merge int
 |---|---|
 | Scrape X / Instagram / TikTok for prices | ToS, brittle, unverifiable; not a price authority |
 | Reverse Wetherspoons Order & Pay (or any private chain app) | Private backend; first-party web fence only (`lib/wetherspoons.ts`) |
-| Dump WhatPub / Untappd / Tripadvisor catalogues | Proprietary volunteer/commercial IP; not open data |
+| Dump WhatPub / Untappd / Tripadvisor catalogues | Proprietary volunteer/commercial IP; not open data. CAMRA data comes through its API or not at all (owner decision, July 2026) |
 | Social vibes into pin colour or cheapest buckets | Breaks provenance monopoly |
 | Invent prices to fill empty coffee / food / AF views | Empty stays explicit |
 

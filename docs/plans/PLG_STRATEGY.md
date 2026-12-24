@@ -1,9 +1,9 @@
-# docs/plans/cursorplan.md
+# Growth and network plan
 
 > PubMaxxing product-led growth and network monopoly plan.
 > First-principles strategy from shipped product, open PRs, live site review, and PLG / Thiel framing.
 > Status: **READY FOR REVIEW** — build scope deferred until you say what to implement next.
-> Related: [`cursorreview.md`](./cursorreview.md) (post-merge defect ledger), landing acquisition execution on PR [#787](https://github.com/Singularityszn/pubmax/pull/787).
+> Related: landing acquisition execution on PR [#787](https://github.com/Singularityszn/pubmax/pull/787).
 
 ---
 
@@ -18,7 +18,7 @@ The later ideas remain deferred: Fork and rejoin, Pub Radio, The Morning After G
 
 ## Honest answers first
 
-**Are you building something useful?** Yes, for a real pain: London drinkers pay £6–£8 for a pint with no honest, comparable, map-native record. The curated map, community corroboration model ([docs/adr/0010-community-price-trust.md](docs/adr/0010-community-price-trust.md)), plan→invite without an account, and Pint Index are useful. Usefulness is not the same as spontaneous signup or virality.
+**Are you building something useful?** Yes, for a real pain: London drinkers pay £6–£8 for a pint with no honest, comparable, map-native record. The curated map, community corroboration model ([docs/adr/0010-community-price-trust.md](../adr/0010-community-price-trust.md)), plan→invite without an account, and Pint Index are useful. Usefulness is not the same as spontaneous signup or virality.
 
 **Will people naturally sign up?** Not at scale yet. The map and plan work keyless. Signup is mostly a tax for logging prices, claiming a handle, or Social. X works the opposite way: the product *is* the identity graph. PubMaxxing’s aha moment today is “I found a cheaper pint / I sent the night to my mates,” not “I created an account.”
 
@@ -64,17 +64,17 @@ flowchart LR
 | Community prices (2-person corroboration) | Data network effect | Cold-start: uncorroborated prices do not paint pins |
 | ShareBar / WhatsApp builders | Distribution | Sharing is available; not forced at the moment of value |
 | Social / crews / presence / referrals | Identity network | Live by default; `=0` is emergency rollback; referral marks confer nothing; densifies *after* loops A/B work |
-| PostHog funnels ([docs/METRICS_FUNNEL.md](docs/METRICS_FUNNEL.md)) | Measurement | Track invitation response using the [canonical definitions](../analytics/METRICS.md#32-invitation-response-measures), alongside price coverage |
+| PostHog funnels ([docs/METRICS_FUNNEL.md](../METRICS_FUNNEL.md)) | Measurement | Track invitation response using the [canonical definitions](../analytics/METRICS.md#32-invitation-response-measures), alongside price coverage |
 
 **Unknown factors you must treat as risks, not vibes**
 
 1. **Chicken-egg on map paint** — corroboration is correct trust; it slows the visible flywheel.
 2. **WhatsApp is the real social OS** — winning means winning inside WhatsApp threads, not replacing them.
-3. **Ops readiness** — soft launch: Social live by default with an explicit `=0` rollback, CI Actions historically broken (#747), migrations owner-applied, and moderators tracked in the runbook ([docs/SOFT_LAUNCH_RUNBOOK.md](docs/SOFT_LAUNCH_RUNBOOK.md)).
+3. **Ops readiness** — soft launch: Social live by default with an explicit `=0` rollback, CI Actions historically broken (#747), migrations owner-applied, and moderators tracked in the runbook ([docs/SOFT_LAUNCH_RUNBOOK.md](../SOFT_LAUNCH_RUNBOOK.md)).
 4. **Trust decay** — stale or thin prices kill share-worthiness faster than missing Social features.
 5. **Seasonality / weather** — nights out are weekend- and weather-skewed; weekly metrics need daypart awareness.
 6. **Safety / presence** — “who’s out” can feel stalky; keep it lot-scoped and deliberate.
-7. **Spam on handle-free RSVP** — public invite writes need caps (see [cursorreview.md](cursorreview.md) F9–F10).
+7. **Spam on handle-free RSVP** — public invite writes need caps.
 8. **Substitutes** — Google may show prices; Untappd owns check-ins; CAMRA owns real ale. Your wedge is **honest listed price + crawlable night**, not reviews.
 9. **Signup timing** — gate account creation after value, not before.
 10. **City expansion temptation** — multi-city without London density dilutes the monopoly.

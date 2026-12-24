@@ -21,7 +21,7 @@ These have no upstream. They describe this repo's own conventions and point at t
 | --- | --- |
 | `ste` | Simplified Technical English for every message to the captain. The root `AGENTS.md` points here. |
 | `supabase`, `supabase-postgres-best-practices` | The database, auth, RLS and migration stack. |
-| `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-source-wiring`, `maplibre-sprites-icons`, `maplibre-terrain-rendering`, `maplibre-tile-sources`, `maplibre-v6-migration` | The 3-D map. The kept MapLibre skills link to each other, so they stay as a set. |
+| `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-source-wiring`, `maplibre-sprites-icons`, `maplibre-tile-sources`, `maplibre-v6-migration` | The 3-D map. The kept MapLibre skills link to each other. |
 | `capacitor-best-practices`, `capacitor-deep-linking`, `capacitor-apple-review-preflight`, `debugging-capacitor` | The iOS and Android shell and the store review. A kept Capacitor skill may name a sibling (for example `capacitor-security`) that now lives in `~/.agents/skills`. |
 
 ### maplibre/maplibre-agent-skills
@@ -30,13 +30,13 @@ These have no upstream. They describe this repo's own conventions and point at t
 - Commit: `ccc4226a617bb851814e24ff748beeeacac32902` (`main`)
 - Refreshed 29 Oct 2026.
 
-Refreshed: `maplibre-source-wiring`, `maplibre-terrain-rendering`, `maplibre-tile-sources`, `maplibre-v6-migration`.
+Refreshed: `maplibre-source-wiring`, `maplibre-tile-sources`, `maplibre-v6-migration`.
 
 Added, because refreshed skills point at them and this app styles MapLibre maps: `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-sprites-icons`.
 
 See the [local CJK guidance](maplibre-fonts-glyphs/SKILL.md#noto-for-global-maps) for the main app and public map widget.
 
-Left upstream: `maplibre-pmtiles-patterns` (this app does not host PMTiles), `maplibre-mapbox-migration`, `maplibre-running-evals`, and `maplibre-skill-authoring`. Vendored copies do not link to other uninstalled MapLibre skills. PMTiles setup stays on the Protomaps docs already cited in `maplibre-tile-sources`.
+Left upstream: `maplibre-terrain-rendering`, `maplibre-pmtiles-patterns` (this app does not host PMTiles), `maplibre-mapbox-migration`, `maplibre-running-evals`, and `maplibre-skill-authoring`. Vendored copies do not link to other uninstalled MapLibre skills. PMTiles setup stays on the Protomaps docs already cited in `maplibre-tile-sources`.
 
 ### Cap-go/capgo-skills
 

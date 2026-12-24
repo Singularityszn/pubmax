@@ -24,8 +24,7 @@ import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
 import "./about.css";
 
-// /about — the founder story surface (PRD_SEARCH_GROWTH S4.5; Wave S1 of
-// docs/plans/FIRST_PRINCIPLES_OUTINGS.md). One page that triples as: (1) the
+// /about — the founder story surface (PRD_SEARCH_GROWTH S4.5). One page that triples as: (1) the
 // "why PUBMAXX exists" narrative, (2) a press bio + press kit, and (3) an
 // investor link surface. Server component, zero client JS — it renders once
 // from the bundled datasets and the site's design tokens.

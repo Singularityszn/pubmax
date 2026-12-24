@@ -525,16 +525,6 @@
       "observedAt": "2026-06-16"
     },
     {
-      "id": "ilford-price-gap",
-      "area": "ilford",
-      "kind": "gap",
-      "title": "Nobody has logged pint prices in Ilford yet",
-      "detail": "The last-30-day sweep found no per-pub prices for Redbridge, so be the first to drop one.",
-      "sourceUrl": "https://github.com/karanmrn/pubmax/blob/main/docs/research/sweep-east.md",
-      "sourceName": "PUBMAXX research sweep",
-      "observedAt": "2026-07-18"
-    },
-    {
       "id": "heros-return-battersea-opening",
       "area": "battersea",
       "kind": "opening",
@@ -746,26 +736,6 @@
       "sourceName": "instagram.com",
       "observedAt": "2026-07-18",
       "confidence": "social"
-    },
-    {
-      "id": "sutton-price-gap",
-      "area": "sutton",
-      "kind": "gap",
-      "title": "Nobody has logged pint prices in Sutton yet",
-      "detail": "The last-30-day sweep found no Sutton pub prices, so be the first to drop one.",
-      "sourceUrl": "https://github.com/karanmrn/pubmax/blob/main/docs/research/sweep-south.md",
-      "sourceName": "PUBMAXX research sweep",
-      "observedAt": "2026-07-18"
-    },
-    {
-      "id": "purley-price-gap",
-      "area": "purley",
-      "kind": "gap",
-      "title": "Nobody has logged pint prices in Purley yet",
-      "detail": "The last-30-day sweep found no Purley pub prices, so be the first to drop one.",
-      "sourceUrl": "https://github.com/karanmrn/pubmax/blob/main/docs/research/sweep-south.md",
-      "sourceName": "PUBMAXX research sweep",
-      "observedAt": "2026-07-18"
     },
     {
       "id": "camden-barfly-reopen",

@@ -931,7 +931,7 @@ Outside production, missing generated detail files fall back to the raw pint dat
 Production should run `npm run build` / `build:slim` so the index exists.
 `npm run build:venue-details` writes only the two detail files and leaves the
 committed map packs untouched.
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and the [map speed evidence](docs/perf/map-speed-caching-2026-08-28.md).
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ### Map data attribution
 
@@ -969,7 +969,6 @@ time, so a change needs a fresh deployment.
 - **[`docs/WAYFINDER_LIVE_DATA.md`](docs/WAYFINDER_LIVE_DATA.md)** - source, cadence, gate, and staleness policy for every data class.
 - **[`docs/REFERRALS.md`](docs/REFERRALS.md)** - private attribution, qualification, and the mark-of-honour law: a milestone confers recognition, never a capability.
 - **[`data/README.md`](data/README.md)** - pint-price source lineage, app-dataset build, and fail-loud postcode-coordinate decision rules.
-- **`docs/DEMO_DECK.md`** — demo script.
 - **[`data/osm/uk/README.md`](data/osm/uk/README.md)** - UK-wide OSM seed-pack refresh, provenance, dedupe, and runtime shard generation.
 - **[`public/data/price_history/README.md`](public/data/price_history/README.md)** - what earns a row in the hand-curated historical price file, where wave one came from, and what it yielded.
 

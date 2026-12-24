@@ -23,6 +23,8 @@ Facts to start from:
 | Scratch project for drills | `pubmax-pentest`, paused. Resume it, use it, pause it again |
 | Escalation list | [`OPS_FREEZE_RUNBOOK.md`](OPS_FREEZE_RUNBOOK.md) "Escalation list". Fill it in |
 
+The private repository `karanmrn/pubmax-archive` keeps branches, stashes and files that existed only on the old MacBook. Its README has the restore steps.
+
 ## Targets
 
 - **Recovery point objective (RPO), the most data a loss can take: 7 days after successful weekly runs.** The encrypted dump is scheduled for every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed scheduled run alerts through `alert-on-failure.yml` when the webhook is configured. Manual failures do not alert. Until the first run succeeds there is no recovery point. After a failed run, the gap grows until the next successful run. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
