@@ -12,7 +12,7 @@
 import { londonDayKey } from "@/lib/pintContributions";
 import { crawlDay, type PalYearCrawl } from "@/lib/palYear";
 
-export type YearVisit = {
+type YearVisit = {
   day: string;
   venueId: string;
   /** Null when only a crawl recorded the stop: the caller looks the name up. */
@@ -20,7 +20,7 @@ export type YearVisit = {
   /** The usual order the person wrote in their Diary for this pub. */
   usual: string;
 };
-export type YearDrink = { day: string; venueId: string; venueName: string | null; drink: string };
+type YearDrink = { day: string; venueId: string; venueName: string | null; drink: string };
 export type YearMonth = { month: number; visits: number; drinks: number; kept: number; pubIds: string[] };
 export type YearDay = { day: string; visits: YearVisit[]; drinks: YearDrink[] };
 
@@ -140,7 +140,7 @@ export function yearJourney(records: YearRecords): YearJourney {
   };
 }
 
-export const YEAR_CHAPTERS = ["opening", "pubs", "drinks", "months", "timeline"] as const;
+const YEAR_CHAPTERS = ["opening", "pubs", "drinks", "months", "timeline"] as const;
 export type YearChapter = (typeof YEAR_CHAPTERS)[number];
 
 /** The chapters this year can fill. A year with no visit and no logged drink has no story yet. */
