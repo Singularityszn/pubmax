@@ -8,8 +8,8 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 
 /** Longer than the pause between the two writes of the pubs (sourceData.ts), where the map also goes idle. */
 const SETTLE_MS = 400;
-/** A reader can move the map early, so the first settled map is kept, then the fuller ones that follow. */
-const MAX_PICTURES = 3;
+/** Each picture costs a draw and a copy, so a visit keeps one, after the last pubs have come. */
+const KEEP_AFTER_MS = 1_500;
 const MAX_PIXELS = 1_600_000;
 const JPEG_QUALITY = 0.6;
 
@@ -77,17 +77,15 @@ async function encode(canvas: HTMLCanvasElement): Promise<string | null> {
 export function keepLastMapPicture(map: maplibregl.Map, poseOf: () => OpeningCameraPose): void {
   if (window.location.pathname !== "/map" || opensOnDocumentPrices()) return;
   let timer: number | undefined;
-  let taken = 0;
-  let ownDraw = false;
   const canKeep = () =>
     thisMapOpensOnLondon() && !window.location.search && !map.isMoving() && document.visibilityState === "visible" &&
     !document.querySelector(NOT_ON_THE_CANVAS) &&
     !OPENING.has(document.documentElement.dataset.mapPreview) && cameraMatchesPreview(poseOf());
   const draw = () => {
     if (!canKeep()) return;
-    ownDraw = true;
-    taken += 1;
-    if (taken === MAX_PICTURES) map.off("idle", settle);
+    // A software map goes idle before it draws (softwareDraws.ts), which starts the timer again.
+    cancel();
+    map.off("idle", settle);
     const owner = deviceAccountOwner(safeLocalStorage());
     const source = map.getCanvas();
     const scale = Math.min(1, Math.sqrt(MAX_PIXELS / (source.width * source.height)));
@@ -112,17 +110,12 @@ export function keepLastMapPicture(map: maplibregl.Map, poseOf: () => OpeningCam
   const cancel = () => window.clearTimeout(timer);
   const settle = () => {
     cancel();
-    // The draw made for a picture settles too, and shows nothing new.
-    if (ownDraw) {
-      ownDraw = false;
-      return;
-    }
     timer = window.setTimeout(() => {
       if (!canKeep()) return;
       // WebGL drops a frame once it is on screen, so the copy is taken inside a draw.
       map.once("render", draw);
       map.triggerRepaint();
-    }, SETTLE_MS);
+    }, KEEP_AFTER_MS);
   };
   map.on("idle", settle);
   map.on("movestart", cancel);
