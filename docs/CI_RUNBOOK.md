@@ -19,7 +19,7 @@ four names, and all four are jobs in `ci.yml`:
 
 | Required check | Job | What it is |
 | --- | --- | --- |
-| `CI check` | `check` | The aggregate. It needs every other job in `ci.yml` and enforces coverage after the unit shards. |
+| `CI check` | `check` | The aggregate. It needs every other job in `ci.yml`, reads their results and installs nothing. |
 | `RLS session check` | `rls-session` | The RLS session tests. It needs only `Merge queue proof`. |
 | `Security CI check` | `security` | zizmor, the npm audit guard, osv-scanner, gitleaks and Semgrep. It needs only `Merge queue proof`. |
 | `Freshness check` | `freshness` | It detects a data change and then runs the freshness gate. |
@@ -35,8 +35,9 @@ Each check is one job where the work fits in one job (owner decision, 5 Dec
 about ten pull requests open, each job waited 8 to 22 minutes for a runner and
 then ran for 1 to 8 minutes. So small jobs ride in a larger job: `Review scope`
 and `Typecheck (TypeScript 6)` in `Production build`, `Data validation` in
-`Lint and typecheck` and `Coverage` in `CI check`. `RLS session check` and
-`Security CI check` need `Merge queue proof`, so each ends with the same
+`Lint and typecheck`. `Coverage` is a job of its own (24 Dec 2026): it runs
+while the browser jobs finish, so `CI check` has no work left after the last
+job. `RLS session check` and `Security CI check` need `Merge queue proof`, so each ends with the same
 summary step as `CI check`. That step runs after a failed
 step, so the job reports every result.
 
@@ -95,7 +96,7 @@ not run it. When the proof finds no run, or the API call fails, the
 proof-gated jobs run. The freshness gate does not run on a main push.
 `npm run lint:workflows` holds which jobs run for each event.
 
-`CI check` merges coverage after successful unit shards. A focused PR has no
+`Coverage` merges coverage after successful unit shards. A focused PR has no
 shards. Every merge group runs all three and enforces the combined thresholds.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
@@ -421,7 +422,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 ### Timeouts and job shape
 
-Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
+Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `Coverage` (30 minutes). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
 
 Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
@@ -470,7 +471,7 @@ the unit shards build their own data. Before that day the build waited for
 lint, which put the two end to end on the slowest chain, and the suite ran in
 two shards that finished up to 3 minutes apart. Each shard runs
 `npm run coverage -- --without-postgres` on its third of the suite with
-coverage thresholds off and writes a Vitest blob report. `CI check` runs
+coverage thresholds off and writes a Vitest blob report. `Coverage` runs
 after all three shards: it merges the blobs with
 `npx vitest --merge-reports=blob-reports --coverage` and enforces the
 thresholds in `vitest.config.mts` over the whole suite. So CI runs the unit
@@ -698,7 +699,8 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Local Supabase dogfood smoke and Plan journeys | green, steps skipped | runs | runs |
-| CI / CI check (required) | reports | reports | merges coverage, enforces thresholds and reports |
+| CI / Coverage | green, steps skipped | green, steps skipped | merges coverage and enforces the thresholds |
+| CI / CI check (required) | reports | reports | reports |
 | CI / Browser law pins | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
 | CI / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
