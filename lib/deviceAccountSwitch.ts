@@ -34,6 +34,7 @@ import {
   rememberDeviceAccount,
 } from "@/lib/deviceAccountSessions";
 import { discardBody } from "@/lib/responseBody";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
 
 const MINT_TIMEOUT_MS = 10_000;
 
@@ -204,10 +205,6 @@ export function browserDeviceAccountSwitchDeps(): DeviceAccountSwitchDeps {
       try {
         const { withTabSignIn } = await import("@/lib/planPushRegistration");
         return await withTabSignIn(session.access_token, async () => {
-          // Loaded at call time so the live-location watcher rides only the
-          // plan and crew surfaces that use it, never every route's first
-          // chunk (fenced by __tests__/rootShellImportGraph.test.ts).
-          const { stopLiveLocationBeforeAccountDeparture } = await import("@/lib/planLiveLocationShare");
           await stopLiveLocationBeforeAccountDeparture();
           const { error } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
           return { ok: !error };

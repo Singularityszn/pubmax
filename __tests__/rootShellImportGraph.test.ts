@@ -90,9 +90,8 @@ const KEPT_OUT_OF_THE_SHELL = [
   "lib/cultureCrawl.ts",
   // Night areas with their prose and the derived city pack.
   "lib/nightAreas.ts",
-  // Live location sharing for a live plan. The shell reaches it only through a
-  // dynamic import when an account departs (AuthProvider sign-out, a device
-  // account switch); the plan and crew surfaces load it for their own use.
+  // Live location sharing for a live plan. Sign-out reaches it through
+  // lib/liveLocationDeparture.ts, so only the plan and crew surfaces load it.
   "lib/planLiveLocationShare.ts",
   // Account overlays only a signed-in reader can see.
   "components/auth/ArrivalWelcome.tsx",

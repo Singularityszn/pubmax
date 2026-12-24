@@ -60,6 +60,7 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
 import { isUserSignUp } from "@/lib/userSignedUp";
 import {
   authCallbackConfirmationLabel,
@@ -1600,7 +1601,7 @@ export function AuthProvider({
         const marked = leaveBrowserSession();
         forgetDepartedAccounts(departing, scope === "device");
         await releaseMessagePush().catch(() => undefined);
-        await import("@/lib/planLiveLocationShare").then((mod) => mod.stopLiveLocationBeforeAccountDeparture());
+        await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         updateSession(null, "SIGNED_OUT");
         emitDeviceIdentityChanged();

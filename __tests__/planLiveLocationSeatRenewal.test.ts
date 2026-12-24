@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { liveLocationRequest, liveShareSnapshot, reconcileLiveLocationShare, stopLiveLocationBeforeAccountDeparture, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
+import { liveLocationRequest, liveShareSnapshot, reconcileLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 const signedInActionFetch = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
