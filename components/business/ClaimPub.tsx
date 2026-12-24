@@ -8,6 +8,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessPub } from "@/lib/businessPubs";
+import { discardBody } from "@/lib/responseBody";
 import type { OperatorEvidenceKind } from "@/lib/venueOperators";
 
 type FoundPub = { id: string; name: string; area?: string };
@@ -95,7 +96,10 @@ function ProveIt({ pub, onSent, onBack }: { pub: FoundPub; onSent: () => void; o
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ venueId: pub.id, evidenceKind: kind, evidenceNote: note.trim() }),
       }, { requiresIdentity: true });
-      if (response.ok) return onSent();
+      if (response.ok) {
+        discardBody(response);
+        return onSent();
+      }
       setError(errorMessageFrom(await response.json().catch(() => ({})), "We could not send that. Try again."));
     } catch {
       setError("We could not send that. Try again.");
