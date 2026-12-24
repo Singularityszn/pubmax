@@ -47,7 +47,7 @@ export default function MapTopBar({
             </button>
           ) : filters}
         </div>
-        <PalNavButton pathname={pathname} />
+        <PalNavButton pathname={pathname} label="short" />
         {signedIn ? (
           <>
             <SignedInDoors />

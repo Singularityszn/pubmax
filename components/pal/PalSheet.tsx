@@ -1,35 +1,22 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowUp, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
-import { samePathWithQuery } from "@/lib/appLink";
 import { useClientReady } from "@/lib/useClientReady";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { PubPalMascot } from "./PubPalMascot";
+import { PalNightChoices, PalNightField, PalSendButton, sendPalAsk } from "./PalNightAsk";
 import PalSignInGate from "./PalSignInGate";
 import { useOwnPal } from "./useOwnPal";
+import { usePalUsual } from "./usePalUsual";
 import "./palSheet.css";
-
-const PAL_SHEET_ASKS = [
-  "Cheapest pint in Soho",
-  "Guinness in Camden for 4",
-  "3 stops in Borough under £6",
-  "Today's Golden Pint",
-] as const;
-
-const ASK_LIMIT = 500;
-
-function palAskHref(text: string): string {
-  return samePathWithQuery("/pal/chat", new URLSearchParams({ ask: text }).toString());
-}
 
 /**
  * Pal over the current screen. A link to /pal inside the app opens this sheet
@@ -48,10 +35,8 @@ function PalSheetDialog() {
   const clientReady = useClientReady();
   const signedOut = clientReady && viewer.signedOut && !user;
   const unavailable = providerAuthState === "unavailable";
-  const pal = useOwnPal();
   const sheetRef = useRef<HTMLElement>(null);
   const titleId = useId();
-  const [text, setText] = useState("");
   const close = () => router.back();
 
   useFocusTrap(true, sheetRef);
@@ -65,19 +50,6 @@ function PalSheetDialog() {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
-
-  function ask(question: string): void {
-    const trimmed = question.trim();
-    if (!trimmed || trimmed.length > ASK_LIMIT) return;
-    // A full load, so a chat already open under the sheet mounts again and
-    // sends the ask. A soft push would keep its state and drop the ask.
-    window.location.assign(palAskHref(trimmed));
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>): void {
-    event.preventDefault();
-    ask(text);
-  }
 
   return (
     // The trap makes the sheet's siblings inert, so the layer itself takes the
@@ -102,37 +74,33 @@ function PalSheetDialog() {
             {unavailable && <Button onClick={retryIdentity}>Try again</Button>}
           </div>
         ) : (
-          <>
-            <div className="palSheetBody">
-              <div className="palSheetHero">
-                <PubPalMascot species={pal?.appearance.species} size={84} circular priority className="palSheetMascot" />
-                <p className="palSheetBubble">Where are we drinking tonight?</p>
-              </div>
-              <div className="palSheetAsks" role="group" aria-label="Ask Pal one of these">
-                {PAL_SHEET_ASKS.map((question) => (
-                  <Chip key={question} onClick={() => ask(question)}>{question}</Chip>
-                ))}
-              </div>
-              {/* A full document load, so the link reaches the Pal page, not this sheet. */}
-              <a className="palSheetMore" href="/pal">Your Pal&apos;s look and memory</a>
-            </div>
-            <form className="palSheetComposer" onSubmit={submit}>
-              <input
-                aria-label="Ask Pal"
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="Four of us, Soho, 8pm"
-                autoComplete="off"
-                enterKeyHint="send"
-                maxLength={ASK_LIMIT}
-              />
-              <IconButton variant="primary" type="submit" aria-label="Send" disabled={!text.trim()}>
-                <ArrowUp size={20} aria-hidden="true" />
-              </IconButton>
-            </form>
-          </>
+          <PalSheetAsk key={user.id} />
         )}
       </section>
     </div>
+  );
+}
+
+function PalSheetAsk() {
+  const pal = useOwnPal();
+  const { usual, retry } = usePalUsual();
+  const [ask, setAsk] = useState("");
+  return (
+    <>
+      <div className="palSheetBody">
+        <div className="palSheetHero">
+          <PubPalMascot species={pal?.appearance.species} size={84} circular priority className="palSheetMascot" />
+          <p className="palSheetBubble">
+            {pal ? `${pal.name} here. What's the plan?` : "What's the plan?"}
+          </p>
+        </div>
+        <PalNightChoices ask={ask} onAsk={setAsk} usual={usual} onRetry={retry} />
+        {/* A full document load, so the link reaches the Pal page, not this sheet. */}
+        <a className="palSheetMore" href="/pal">Your Pal&apos;s look and memory</a>
+      </div>
+      <div className="palSheetComposer">
+        <PalNightField ask={ask} onAsk={setAsk} onSend={() => sendPalAsk(ask)} action={<PalSendButton ask={ask} />} />
+      </div>
+    </>
   );
 }

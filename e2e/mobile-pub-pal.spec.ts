@@ -20,7 +20,7 @@ const SPECIES_TITLES: Record<(typeof PAL_ONBOARDING_SPECIES)[number], string> = 
 test("route-first Pal chooser shows every companion and restores its five-step draft at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // A signed-out visitor meets "Sign in to ask Pal". The chooser is an account's.
+  // A signed-out visitor meets the sign-in ask. The chooser is an account's.
   await signInForPlanner(page);
   await page.goto("/pal");
 

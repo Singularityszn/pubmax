@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import NavPendingIndicator from "@/components/nav/NavPendingIndicator";
 import { useOwnPal } from "@/components/pal/useOwnPal";
+import { readFirstRunCompanion, subscribeTour } from "@/lib/firstRunTour";
 import { palGenomeFor, palGenomeStyle } from "@/lib/palGenome";
 import { subscribePalMoments } from "@/lib/palMoments";
 import type { PubPal } from "@/lib/pubPal";
-import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
+import { DEFAULT_MASCOT_SPECIES, pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 
 // The Pub Pal's own door in the navigation: one round robin button, the same
 // on every width and in every bar. It opens /pal. It is a door, not a tab
@@ -19,8 +20,9 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // Only a person's OWN stored Pal puts its face in the button: the Pal stored on
 // this device must pass the live ownership check in useOwnPal. Provider
 // sign-out can retain the cache, so its owner stamp alone cannot authorise a
-// portrait. Everyone else sees the Circuit Robin, which palNav.css inlines, so
-// the door costs a stranger no image request. A muted Pal is shown asleep, and
+// portrait. A signed-out person sees the companion they chose on this device.
+// Everyone else sees the Circuit Robin, which palNav.css inlines, so the door
+// costs a stranger no image request. A muted Pal is shown asleep, and
 // a Pal moment (lib/palMoments.ts) makes the face hop once.
 
 const PAL_NAV_HREF = "/pal";
@@ -71,6 +73,15 @@ function usePalForNav(): { pal: PubPal | null; cheering: boolean } {
 }
 
 function PalNavFace({ pal }: { pal: PubPal | null }) {
+  const signedOut = !useAuth().user;
+  const chosen = useSyncExternalStore(subscribeTour, () => readFirstRunCompanion(), () => null);
+  if (!pal && signedOut && chosen && chosen !== DEFAULT_MASCOT_SPECIES) {
+    return (
+      <span className="palNavFace" aria-hidden="true">
+        <PubPalMascot species={chosen} size={38} circular decorative className="palNavFaceImg" />
+      </span>
+    );
+  }
   if (!pal) return <span className="palNavFace palNavFace--mascot" aria-hidden="true" />;
   const genome = palGenomeFor(pal.id, pal.personality);
   return (
@@ -85,20 +96,28 @@ function PalNavFace({ pal }: { pal: PubPal | null }) {
   );
 }
 
-/** The Pal's round door. The host places it; palNav.css owns its look. */
-export function PalNavButton({ pathname, className }: { pathname: string; className?: string }) {
+/**
+ * The Pal's round door. The host places it; palNav.css owns its look. The map
+ * asks for words beside the face: "short" says Pal, "full" says its own name.
+ */
+export function PalNavButton({ pathname, className, label }: {
+  pathname: string;
+  className?: string;
+  label?: "short" | "full";
+}) {
   const { pal, cheering } = usePalForNav();
   const active = palNavActive(pathname);
   return (
     <Link<string>
       href={PAL_NAV_HREF}
       prefetch={false}
-      className={["palDoor navPendingLink", className, active ? "isActive" : "", cheering ? "isCheering" : ""].filter(Boolean).join(" ")}
+      className={["palDoor navPendingLink", label ? "palDoor--labelled" : "", className, active ? "isActive" : "", cheering ? "isCheering" : ""].filter(Boolean).join(" ")}
       aria-label={palNavLabel(pal)}
       aria-current={active ? "page" : undefined}
       title={palNavLabel(pal)}
     >
       <PalNavFace pal={pal} />
+      {label ? <span className="palNavWord">{label === "short" ? "Pal" : pal?.name ?? "Pub Pal"}</span> : null}
       <NavPendingIndicator />
     </Link>
   );

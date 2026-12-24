@@ -4,9 +4,7 @@ import MapDoorLink from "@/components/nav/MapDoorLink";
 import { useClientReady } from "@/lib/useClientReady";
 
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import Link from "next/link";
 import {
-  ArrowRight,
   Download,
   Eye,
   EyeOff,
@@ -40,6 +38,7 @@ import {
   type PubPalMemory,
 } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
+import PalHomeAsk from "./PalHomeAsk";
 import PalOnboardingScreen, { PAL_FIRST_STEP, PAL_SETUP_STEPS, signalCopy } from "./PalOnboardingScreen";
 import PalMeetingAsk from "./PalMeetingAsk";
 import PalNightQuestion from "./PalNightQuestion";
@@ -277,7 +276,7 @@ function PalHomeScreen({
             <PalPrint print={genome.print} />
             <span>{pal.name}&apos;s print. No other Pal has this one.</span>
           </div>
-          <Link className="palPrimary" href="/plan">Plan with {pal.name}<ArrowRight size={16} /></Link>
+          <PalHomeAsk palName={pal.name} memories={memories} />
           <PubPalVoice muted={pal.muted} onStateChange={setPalAnimationState} palName={pal.name} signal={voiceSignal} appearance={pal.appearance} genome={genome} onMemoryChange={onMemoryChange} />
         </div>
       </section>
