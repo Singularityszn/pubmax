@@ -17,8 +17,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+type EditorProps = {
+  onSave: (result: { blob: Blob }) => void;
+  onCancel: () => void;
+  onError: (reason?: "open" | "save") => void;
+};
+type StoredDraft = import("@/lib/momentDraft").MomentDraftV1;
+
+const auth = vi.hoisted(() => ({ user: { id: "host" } as { id: string } | null }));
+const drafts = vi.hoisted(() => ({
+  stored: new Map<string, StoredDraft>(),
+  saves: [] as StoredDraft[],
+  loads: [] as string[],
+  deletes: [] as string[],
+}));
+const editor = vi.hoisted(() => ({ props: null as EditorProps | null }));
+
 vi.mock("server-only", () => ({}));
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/dynamic", () => ({
+  default: () => {
+    const EditorStub = (props: EditorProps) => {
+      editor.props = props;
+      return createElement("div", { "data-editor": "open" });
+    };
+    EditorStub.displayName = "EditorStub";
+    return EditorStub;
+  },
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: () => Promise.resolve(), push: () => undefined, replace: () => undefined }),
   useSearchParams: () => new URLSearchParams(),
@@ -42,10 +67,12 @@ vi.mock("@/components/messages/MessageVenuePicker", () => ({
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "host" }, loading: false }),
+  useAuth: () => ({ user: auth.user, loading: false }),
 }));
 vi.mock("@/components/auth/useViewerSession", () => ({
-  useViewerSession: () => ({ phase: "authenticated", signedIn: true, signedOut: false, unresolved: false }),
+  useViewerSession: () => auth.user
+    ? { phase: "authenticated", signedIn: true, signedOut: false, unresolved: false }
+    : { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false },
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined }));
 vi.mock("@/lib/identityNudge", () => ({ recordMomentNudgeTrigger: () => undefined }));
@@ -56,9 +83,18 @@ vi.mock("@/lib/momentDraft", async () => {
   const actual = await vi.importActual<typeof import("@/lib/momentDraft")>("@/lib/momentDraft");
   return {
     ...actual,
-    loadMomentDraft: async () => null,
-    saveMomentDraft: async () => undefined,
-    deleteMomentDraft: async () => undefined,
+    loadMomentDraft: async (ownerKey: string) => {
+      drafts.loads.push(ownerKey);
+      return drafts.stored.get(ownerKey) ?? null;
+    },
+    saveMomentDraft: async (draft: StoredDraft) => {
+      drafts.saves.push(draft);
+      drafts.stored.set(draft.ownerKey, draft);
+    },
+    deleteMomentDraft: async (ownerKey: string) => {
+      drafts.deletes.push(ownerKey);
+      drafts.stored.delete(ownerKey);
+    },
   };
 });
 
@@ -67,7 +103,7 @@ vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto: (...args: unknown[]) =>
 
 type Call = { url: string; init: RequestInit };
 const calls: Call[] = [];
-let answer: (call: Call) => Response = () => new Response("{}", { status: 500 });
+let answer: (call: Call) => Response | Promise<Response> = () => new Response("{}", { status: 500 });
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: async (url: string, init: RequestInit) => {
     const call = { url, init };
@@ -77,8 +113,33 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import MomentCapture from "@/components/moment/MomentCapture";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { createMomentDraft, type MomentDraftV1 } from "@/lib/momentDraft";
 import { defined } from "@/__tests__/helpers/defined";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
+
+function storedDraft(ownerKey: string, caption: string, photoName?: string): MomentDraftV1 {
+  const draft = createMomentDraft(ownerKey, `draft-${ownerKey}`, "2026-12-24T00:00:00.000Z");
+  return {
+    ...draft,
+    caption,
+    revision: 3,
+    media: photoName ? [{
+      id: `${ownerKey}-photo`,
+      type: "image",
+      name: photoName,
+      mimeType: "image/jpeg",
+      size: 100,
+      blob: jpegFile(photoName),
+      objectUrl: null,
+      width: null,
+      height: null,
+      focalX: 0.5,
+      focalY: 0.5,
+      alt: "",
+    }] : [],
+  };
+}
 
 function textFileNamedJpeg(name = "night.jpg"): File {
   return new File([new TextEncoder().encode("hello, this is text, not a photo")], name, { type: "image/jpeg" });
@@ -88,8 +149,21 @@ function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => { resolve = settle; });
+  return { promise, resolve };
+}
+
+type Fit = { outcome: "fitted"; file: File; attempt: { longEdge: number; quality: number }; attempts: number };
+
+function fittedPhoto(name: string): Fit {
+  return { outcome: "fitted", file: jpegFile(name, 2048), attempt: { longEdge: 2048, quality: 0.86 }, attempts: 1 };
+}
+
 let container: HTMLDivElement;
 let root: Root | null = null;
+let mintedUrls = 0;
 
 async function settle(rounds = 6): Promise<void> {
   for (let index = 0; index < rounds; index += 1) {
@@ -141,17 +215,33 @@ async function save(): Promise<void> {
   await settle(10);
 }
 
+async function switchAccount(userId: string | null): Promise<void> {
+  await act(async () => {
+    auth.user = userId ? { id: userId } : null;
+    setProviderIdentity("supabase", userId);
+    root!.render(createElement(MomentCapture));
+  });
+  await settle();
+}
+
 beforeEach(() => {
+  auth.user = { id: "host" };
+  setProviderIdentity("supabase", auth.user.id);
+  drafts.stored.clear();
+  drafts.saves.length = 0;
+  drafts.loads.length = 0;
+  drafts.deletes.length = 0;
+  editor.props = null;
   shell.native = false;
   shell.pick.mockReset();
   calls.length = 0;
   fitMomentPhoto.mockReset();
+  mintedUrls = 0;
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
   });
-  let counter = 0;
-  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => `blob:preview-${counter++}` });
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => `blob:preview-${mintedUrls++}` });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: () => undefined });
 });
 
@@ -216,8 +306,7 @@ describe("what the composer admits", () => {
 });
 
 describe("two quick selections", () => {
-  type Fit = { outcome: "fitted"; file: File; attempt: { longEdge: number; quality: number }; attempts: number };
-  const fitted = (name: string): Fit => ({ outcome: "fitted", file: jpegFile(name, 2048), attempt: { longEdge: 2048, quality: 0.86 }, attempts: 1 });
+  const fitted = fittedPhoto;
   const saveButton = () => container.querySelector<HTMLButtonElement>("button.momentSave")!;
 
   it("keeps both photos and holds Save until the last one is read", async () => {
@@ -340,5 +429,195 @@ describe("the Moment native picker", () => {
     await expect.poll(() => previews()).toBe(1);
     expect(status()).toBe("Photo added. It's still private.");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("account changes while work is in flight", () => {
+  it("keeps A's delayed selection out of B's restored draft", async () => {
+    const resize = deferred<Fit>();
+    fitMomentPhoto.mockReturnValueOnce(resize.promise);
+    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
+    await mount();
+    await choose(jpegFile("slow.jpg", 8_060_438), jpegFile("quick.jpg"));
+    expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
+
+    await switchAccount("user-b");
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(previews()).toBe(1);
+
+    await act(async () => resize.resolve(fittedPhoto("slow.jpg")));
+    await settle();
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove b-photo.jpg"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Remove slow.jpg"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Remove quick.jpg"]')).toBeNull();
+    await vi.waitFor(() => expect(drafts.saves.some((draft) => draft.ownerKey === "user-b")).toBe(true));
+    expect(drafts.saves.filter((draft) => draft.ownerKey === "user-b")
+      .every((draft) => draft.media.map((item) => item.name).join(",") === "b-photo.jpg")).toBe(true);
+    expect(drafts.stored.get("user-b")?.media.map((item) => item.name)).toEqual(["b-photo.jpg"]);
+  });
+
+  it("drops A's delayed selection after sign out and restores the guest draft", async () => {
+    const resize = deferred<Fit>();
+    fitMomentPhoto.mockReturnValueOnce(resize.promise);
+    drafts.stored.set("host", storedDraft("host", "A private", "a-photo.jpg"));
+    drafts.stored.set("guest", storedDraft("guest", "Guest private", "guest-photo.jpg"));
+    await mount();
+    expect(previews()).toBe(1);
+    await choose(jpegFile("slow.jpg", 8_060_438));
+    expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
+
+    await switchAccount(null);
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove guest-photo.jpg"]')).not.toBeNull();
+
+    await act(async () => resize.resolve(fittedPhoto("slow.jpg")));
+    await settle();
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove slow.jpg"]')).toBeNull();
+    await vi.waitFor(() => expect(drafts.saves.some((draft) => draft.ownerKey === "guest")).toBe(true));
+    expect(drafts.saves.filter((draft) => draft.ownerKey === "guest")
+      .every((draft) => draft.media.map((item) => item.name).join(",") === "guest-photo.jpg")).toBe(true);
+  });
+
+  it("drops A's delayed selection after A switches to B and back to A", async () => {
+    const resize = deferred<Fit>();
+    fitMomentPhoto.mockReturnValueOnce(resize.promise);
+    drafts.stored.set("host", storedDraft("host", "A private", "a-photo.jpg"));
+    await mount();
+    expect(previews()).toBe(1);
+    await choose(jpegFile("slow.jpg", 8_060_438), jpegFile("quick.jpg"));
+    expect(fitMomentPhoto).toHaveBeenCalledTimes(1);
+
+    await switchAccount("user-b");
+    await switchAccount("host");
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(previews()).toBe(1);
+    const savesBefore = drafts.saves.length;
+
+    await act(async () => resize.resolve(fittedPhoto("slow.jpg")));
+    await settle();
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove a-photo.jpg"]')).not.toBeNull();
+    await vi.waitFor(() => expect(drafts.saves.slice(savesBefore).some((draft) => draft.ownerKey === "host")).toBe(true));
+    expect(drafts.saves.slice(savesBefore)
+      .every((draft) => draft.media.map((item) => item.name).join(",") === "a-photo.jpg")).toBe(true);
+  });
+
+  it.each([
+    ["chosen", { outcome: "chosen", file: jpegFile("a-native.jpg") }],
+    ["failed", { outcome: "failed", message: "Selected photo unreadable." }],
+  ])("ignores a delayed native picker %s outcome from the previous account", async (_label, outcome) => {
+    shell.native = true;
+    const picked = deferred<{ outcome: string; file?: File; message?: string }>();
+    shell.pick.mockReturnValueOnce(picked.promise);
+    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
+    await mount();
+    await act(async () => container.querySelector<HTMLLabelElement>(".momentMediaPicker")!.click());
+    expect(shell.pick).toHaveBeenCalledWith("moment");
+
+    await switchAccount("user-b");
+    expect(previews()).toBe(1);
+    await act(async () => picked.resolve(outcome));
+    await settle();
+    expect(previews()).toBe(1);
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(container.querySelector('button[aria-label="Remove a-native.jpg"]')).toBeNull();
+  });
+
+  it("ignores a stale photo editor save and error callback after an account change", async () => {
+    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
+    await mount();
+    await choose(jpegFile("a-edit.jpg"));
+    const edit = container.querySelector<HTMLButtonElement>('button[aria-label="Edit a-edit.jpg"]');
+    await act(async () => edit!.click());
+    expect(editor.props).not.toBeNull();
+
+    await switchAccount("user-b");
+    expect(editor.props).not.toBeNull();
+    expect(container.querySelector("[data-editor]")).toBeNull();
+    const urlsBefore = mintedUrls;
+    const staleEditor = editor.props!;
+    await act(async () => {
+      staleEditor.onSave({ blob: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: "image/jpeg" }) });
+      staleEditor.onError("save");
+      staleEditor.onCancel();
+    });
+    await settle();
+    expect(mintedUrls).toBe(urlsBefore);
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove b-photo.jpg"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-label="Remove a-edit.jpg"]')).toBeNull();
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(container.querySelector("[data-editor]")).toBeNull();
+  });
+
+  it("stops A's save when the Memory response arrives after switching to B", async () => {
+    const created = deferred<Response>();
+    answer = ({ url }) => url === "/api/night-memories"
+      ? created.promise
+      : json({ moment: { id: "late" } }, 201);
+    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
+    await mount();
+    await choose(jpegFile("a-one.jpg"), jpegFile("a-two.jpg"));
+    await save();
+    expect(calls.map((call) => call.url)).toEqual(["/api/night-memories"]);
+
+    await switchAccount("user-b");
+    expect(previews()).toBe(1);
+    await act(async () => created.resolve(json({ memory: { id: "first-memory" } }, 201)));
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.init.signal?.aborted).toBe(true);
+    expect(previews()).toBe(1);
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(container.querySelector(".momentSaved")).toBeNull();
+    expect(drafts.deletes).not.toContain("user-b");
+  });
+
+  it("ignores A's completed Moment response after switching to B", async () => {
+    const moment = deferred<Response>();
+    answer = ({ url }) => url === "/api/night-memories"
+      ? json({ memory: { id: "mem-a" } }, 201)
+      : moment.promise;
+    drafts.stored.set("user-b", storedDraft("user-b", "B private", "b-photo.jpg"));
+    await mount();
+    await choose(jpegFile("a-photo.jpg"));
+    await save();
+    expect(calls.map((call) => call.url)).toEqual([
+      "/api/night-memories",
+      "/api/night-memories/mem-a/moments",
+    ]);
+
+    await switchAccount("user-b");
+    expect(previews()).toBe(1);
+    await act(async () => moment.resolve(json({ moment: { id: "moment-a" } }, 201)));
+    await settle();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]?.init.signal?.aborted).toBe(true);
+    expect(previews()).toBe(1);
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(container.querySelector(".momentSaved")).toBeNull();
+    expect(drafts.deletes).not.toContain("user-b");
+    expect(drafts.stored.get("user-b")?.media.map((item) => item.name)).toEqual(["b-photo.jpg"]);
+  });
+
+  it("hands a guest draft to the signed-in account", async () => {
+    drafts.stored.set("guest", storedDraft("guest", "Guest private", "guest-photo.jpg"));
+    auth.user = null;
+    setProviderIdentity("supabase", null);
+    await mount();
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(previews()).toBe(1);
+
+    await switchAccount("host");
+    expect(status()).toBe("Your unfinished Moment is back.");
+    expect(previews()).toBe(1);
+    expect(container.querySelector('button[aria-label="Remove guest-photo.jpg"]')).not.toBeNull();
+    await vi.waitFor(() => {
+      expect(drafts.stored.get("guest")).toBeUndefined();
+      expect(drafts.stored.get("host")?.media.map((item) => item.name)).toEqual(["guest-photo.jpg"]);
+    });
   });
 });
