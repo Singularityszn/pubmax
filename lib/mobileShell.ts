@@ -13,6 +13,7 @@ export type MapOverlay =
   | "search"
   | "filters"
   | "drink"
+  | "budget"
   | "tfl"
   | "tonight"
   | "layers"
@@ -45,6 +46,7 @@ export const MAP_SHEET_TITLES: Partial<Record<MapSheetKind, string>> = {
   // cocktail map is a different map, and a reader may not have to open a
   // refinement drawer to find out which prices the pins are showing.
   drink: "Drink",
+  budget: "Price per drink",
   tfl: "TfL live",
   tonight: "Tonight",
   layers: "Map controls",
@@ -267,8 +269,9 @@ export function readMobileMapSession(): MobileMapSessionV1 | null {
   }
 }
 
-export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" | "savedAt">): void {
-  if (typeof window === "undefined") return;
+/** Returns whether the browser kept the session. */
+export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" | "savedAt">): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(MOBILE_MAP_SESSION_KEY, JSON.stringify({
       ...value,
@@ -277,8 +280,10 @@ export function writeMobileMapSession(value: Omit<MobileMapSessionV1, "version" 
       version: 1,
       savedAt: new Date().toISOString(),
     } satisfies MobileMapSessionV1));
+    return true;
   } catch {
     // Cross-tab recovery is best-effort in private/quota-constrained browsers.
+    return false;
   }
 }
 

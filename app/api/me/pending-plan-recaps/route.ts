@@ -3,7 +3,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
 import { listNightMemories } from "@/lib/nightMemoryStore";
-import { cleanKnownRecapWords, recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
+import { cleanRecapRevisions, cleanRecapWriteId, validatePendingPlanRecap } from "@/lib/planRecap";
 import {
   cleanPlanRecapClaimItems,
   type PlanRecapClaimChoice,
@@ -122,14 +122,12 @@ export async function PUT(request: Request): Promise<Response> {
       400,
     );
   }
-  // A tab from before `known` existed sends none and keeps its old write.
-  const known = body.known === undefined ? undefined : cleanKnownRecapWords(body.known);
-  if (known === null) {
-    return publicApiError("Add a valid private Plan recap draft.", "INVALID_RECAP", 400);
-  }
+  // A tab from before revisions names none. It can add a draft, but not replace one.
+  const known = cleanRecapRevisions(body.known) ?? [];
+  const writeId = cleanRecapWriteId(body.writeId) ?? undefined;
 
   try {
-    const saved = await pendingPlanRecapStore().upsert(resolved, recap, known);
+    const saved = await pendingPlanRecapStore().upsert(resolved, recap, known, writeId);
     if (saved === "newer") {
       return publicApiError(
         "Another device has newer words for this recap.",
@@ -178,12 +176,21 @@ export async function POST(request: Request): Promise<Response> {
   const action = body.action;
   if (action === "discard") {
     const completionId = typeof body.completionId === "string" ? body.completionId.trim() : "";
-    const known = cleanKnownRecapWords(body.known);
+    const known = cleanRecapRevisions(body.known);
     if (!completionId || completionId.length > 80 || !known) {
       return publicApiError("Name the private recap to discard.", "INVALID_RECAP", 400);
     }
-    const discarded = await pendingPlanRecapStore().remove(resolved, completionId, known);
-    return jsonNoStore({ discarded, private: true });
+    try {
+      const discarded = await pendingPlanRecapStore().remove(resolved, completionId, known);
+      return jsonNoStore({ discarded, private: true });
+    } catch {
+      return publicApiError(
+        "That private recap draft could not be discarded.",
+        "PENDING_RECAP_STORE_UNAVAILABLE",
+        503,
+        { retryable: true },
+      );
+    }
   }
 
   if (action !== "claim") {
@@ -237,7 +244,10 @@ export async function POST(request: Request): Promise<Response> {
         result.error === "completion_unavailable" ||
         result.error === "save_failed"
       ) {
-        await pendingPlanRecapStore().upsert(resolved, item.recap, [recapWords(item.recap)]);
+        await pendingPlanRecapStore().upsert(resolved, item.recap);
+      }
+      if (result.error === "memory_kept") {
+        return publicApiError("Your saved notes have not changed. Open the recap to see your drafts.", "MEMORY_CHANGED", 409);
       }
       if (result.error === "member_forbidden") {
         return publicApiError(

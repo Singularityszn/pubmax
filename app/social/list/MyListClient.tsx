@@ -244,7 +244,7 @@ function Identity({ handle }: { handle: string }) {
 
 function Doors({ handle }: { handle: string }) {
   const doors = [
-    { title: "Pint Passport", line: "See your stamps", href: `${profilePath(handle)}#passport`, icon: Stamp },
+    { title: "Pint Passport", line: "See your stamps", href: `${profilePath(handle)}#passport-been`, icon: Stamp },
     { title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard", icon: Trophy },
     { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints", icon: CalendarHeart },
   ];

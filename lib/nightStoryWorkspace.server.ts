@@ -4,11 +4,13 @@ import {
   hasConfirmedAltText,
   type MomentConsent,
   type MomentConsentStatus,
+  type NightMemory,
   type NightMoment,
   type NightStory,
   type StoryContributor,
 } from "@/lib/nightMemory";
 import { NIGHT_MOMENT_PHOTO_TTL_SECONDS, PUBLIC_RECAP_PHOTO_TTL_SECONDS, signedNightMomentPhotoUrl } from "@/lib/nightMomentMedia";
+import { unprovenPlanMoments } from "@/lib/planMomentProof.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
 export type WorkspaceMoment = Pick<NightMoment, "id" | "kind" | "caption" | "venueId" | "occurredAt"> & {
@@ -26,6 +28,8 @@ export type WorkspaceMoment = Pick<NightMoment, "id" | "kind" | "caption" | "ven
   mediaUrl: string | null;
   altText: string | null;
   altTextConfirmed: boolean;
+  /** A pub that a finished Plan put here, with no proven check-in. It stays private. */
+  unvisited?: true;
 };
 
 type Member = { member: StoryContributor; handle: string | null };
@@ -43,6 +47,7 @@ export async function projectWorkspaceMoments(input: {
   moments: NightMoment[];
   consents: MomentConsent[];
   members: Member[];
+  memory: NightMemory | null;
 }): Promise<WorkspaceMoment[]> {
   const { actorId, story } = input;
   const accepted = new Map(input.members.flatMap(({ member, handle }) =>
@@ -56,6 +61,7 @@ export async function projectWorkspaceMoments(input: {
     );
     return disclosed ? [{ moment, ownedByCaller, consent }] : [];
   });
+  const unproven = await unprovenPlanMoments(story.memoryId, input.memory, visible.map(({ moment }) => moment));
   return Promise.all(visible.map(async ({ moment, ownedByCaller, consent }) => ({
     id: moment.id,
     kind: moment.kind,
@@ -73,5 +79,6 @@ export async function projectWorkspaceMoments(input: {
       : null,
     altText: ownedByCaller ? moment.altText : null,
     altTextConfirmed: hasConfirmedAltText(moment),
+    ...(unproven.has(moment.id) ? { unvisited: true as const } : {}),
   })));
 }

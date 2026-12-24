@@ -278,7 +278,9 @@ for (const viewport of VIEWPORTS) {
     const credit = page.locator(".maplibregl-ctrl-attrib-button");
     const tab = page.getByRole("navigation", { name: "Primary" });
     const canvas = page.locator(".maplibregl-canvas");
-    await expect(dock.getByRole("button")).toHaveCount(1);
+    const shelf = dock.getByRole("list", { name: "Places to compare" });
+    await expect(shelf.getByRole("button").first()).toBeVisible();
+    await expect(dock.getByRole("button", { name: "Closest", exact: true })).toHaveAttribute("aria-pressed", "true");
     const findPubs = dock.getByRole("button", { name: "Find pubs", exact: true });
     await expect(findPubs).toBeVisible();
     await expect(list).toHaveCount(0);

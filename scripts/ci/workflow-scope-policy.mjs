@@ -44,7 +44,7 @@ export function scopePolicy(workflows, check) {
     .filter(([, job]) => job.steps?.some((entry) => entry.name === "Classify the change"))
     .map(([id, job]) => ({ where: `${file} / ${id}`, job })));
   check(".github/workflows", "heavy jobs use one identical change classifier", () => {
-    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / plan-auth", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / rls-session", "ci.yml / unit-tests", "e2e.yml / change-scope"]);
+    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / coverage", "ci.yml / lint-and-types", "ci.yml / plan-auth", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / rls-session", "ci.yml / unit-tests", "e2e.yml / change-scope"]);
     const canonical = gated[0].job.steps.find((entry) => entry.name === "Classify the change").run;
     for (const { where, job } of gated) {
       const classify = job.steps.find((entry) => entry.name === "Classify the change");
@@ -70,7 +70,6 @@ export function scopePolicy(workflows, check) {
           if (where === "e2e.yml / change-scope" || index <= classifier) expected = true;
           // A required check's summary step reports for every scope.
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
-          else if (where === "ci.yml / check" && entry.name === "Reject skipped merge checks") expected = false;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;

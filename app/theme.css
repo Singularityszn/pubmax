@@ -11,6 +11,50 @@ html:not([data-theme="dark"]) {
   color-scheme: light;
 }
 
+/* The desktop cards sit on paper. Keep the inverse surfaces on phones,
+   and leave the night palette and content over photos alone. */
+@media (min-width: 641px) {
+  html:not([data-theme="dark"]) :is(.mapFallback, .messageAttachSheet) {
+    --color-on-inverse: var(--color-text);
+    --color-surface-inverse: var(--color-surface);
+    --sheet-material: var(--color-surface-overlay);
+    --sheet-material-solid: var(--color-surface-overlay);
+  }
+
+  html:not([data-theme="dark"]) .maplibreMap {
+    background: var(--color-surface);
+  }
+
+  html:not([data-theme="dark"]) :is(.messagePlanCard, .boardPoints) {
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+  }
+
+  html:not([data-theme="dark"]) .boardPointsLevel {
+    color: var(--mid-ink);
+  }
+
+  html:not([data-theme="dark"]) .boardPointsTrack span {
+    background: var(--mid-ink);
+  }
+
+  html:not([data-theme="dark"]) :is(.profilePage .profileAvatarFallback, .pairedFace, .myListFace) {
+    background: var(--state-selected-surface);
+    color: var(--state-selected-ink);
+  }
+
+  html:not([data-theme="dark"]) .profilePage .profileHeader:not(.profileHeaderWithCover):not(.profileHeaderLoading) .profileCover {
+    background: var(--state-selected-surface);
+  }
+
+  html:not([data-theme="dark"]) .profilePage .profileCoverDefault {
+    background: linear-gradient(color-mix(in srgb, var(--state-selected-surface) 72%, transparent) 0 100%),
+      center bottom / max(100%, 48rem) auto no-repeat url(/brand/board/horizon.svg);
+    color: var(--color-text);
+  }
+}
+
 /* Crafted theme flip: ease the key surfaces' colours when data-theme changes,
    so light↔dark reads as a fade rather than a hard cut. Scoped to colour-ish
    properties on the main surfaces only (never `all`, never the map canvas).

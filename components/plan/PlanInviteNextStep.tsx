@@ -19,11 +19,12 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // control below used to leave this href pointing at the retired token.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { INVITE_MATES_RETURN_PARAM, ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import PlanChatSend from "@/components/plan/PlanChatSend";
+import PlanInviteMates from "@/components/plan/PlanInviteMates";
 import PlanHostInviteLink, {
   NOT_IN_CREW_LINE,
 } from "@/components/plan/PlanHostInviteLink";
@@ -92,6 +93,7 @@ export default function PlanInviteNextStep({
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
   const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError);
+  const [invitingMates, setInvitingMates] = useState(false);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
   const { state: inviteState, token: inviteToken } = parsePlanInviteTokenSnapshot(
@@ -143,7 +145,7 @@ export default function PlanInviteNextStep({
     void ensurePlanInviteToken(planId);
     // A later visit must recheck the link, even if this visit’s retry is still in flight.
     return () => clearPlanInviteToken(planId);
-  }, [memberToken, planId]);
+  }, [memberToken, planId, accountRevision]);
 
   useEffect(() => {
     const onTop = (event: Event) => {
@@ -180,6 +182,14 @@ export default function PlanInviteNextStep({
     }
   }, [inviteToken, relativeUrl, shareText, requireAccount, userId, planId]);
 
+  const resume = () => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has(INVITE_MATES_RETURN_PARAM)) return openWhatsApp(true);
+    url.searchParams.delete(INVITE_MATES_RETURN_PARAM);
+    window.history.replaceState(window.history.state, "", url);
+    setInvitingMates(true);
+  };
+
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
   // once; the host link component below used to print the same sentence a
@@ -197,11 +207,21 @@ export default function PlanInviteNextStep({
   return (
     <div className="planInviteNext" id="share">
       {dialog}
-      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
+      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={resume} />
       {!closed && signedIn && role === "host" ? (
         <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
           Plan saved. My crawls
         </Link>
+      ) : null}
+      {!closed && role === "host" && inviteToken && memberPlan ? (
+        <PlanInviteMates
+          key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
+          state={memberPlan}
+          inviteToken={inviteToken}
+          link={toAbsoluteUrl(relativeUrl)}
+          open={invitingMates}
+          onOpenChange={setInvitingMates}
+        />
       ) : null}
       {inviteToken ? (
         <a

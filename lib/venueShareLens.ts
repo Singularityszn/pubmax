@@ -21,6 +21,8 @@ export function lensPriceLabel(price: Pick<MapLensPrice, "drinkLabel" | "serving
 export type VenueShareLensInput = {
   experienceLens: MapExperienceLens;
   drinkLensCategory: DrinkCategory | null;
+  /** True when one named beer's own prices own the map, so the pint is not the figure shown. */
+  namedBeer?: boolean;
   /** `encodeDrinkLensSearch` of the map's current filters and drink budget. */
   drinkLensSearch: string;
   /** The lens figure the sheet shows for this venue, or null. */
@@ -43,6 +45,8 @@ export function venueShareLens(input: VenueShareLensInput): VenueShareLens | nul
     query = new URLSearchParams(drinkLensSearch).get("drink") === drinkLensCategory
       ? drinkLensSearch
       : new URLSearchParams({ drink: drinkLensCategory }).toString();
+  } else if (input.namedBeer) {
+    query = drinkLensSearch;
   } else {
     return null;
   }

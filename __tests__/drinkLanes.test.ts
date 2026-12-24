@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyDrinkLane, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForPintBrand, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { decodeCrawl, encodeCrawl } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -77,6 +77,15 @@ describe("storedFiltersFromView", () => {
     const own = { ...stored, query: "soho" };
     const write = { ...own, requireBeerGarden: true };
     expect(storedFiltersFromView(own, write)).toBe(write);
+  });
+});
+
+describe("filtersForPintBrand", () => {
+  it("leaves the drink the map or the search was on and keeps the rest of the search", () => {
+    const cocktails = { ...applyDrinkLane(initialFilters, "cocktail"), topShelfOnly: true, query: "wine soho" };
+    const next = filtersForPintBrand(cocktails, "peroni");
+    expect(next).toEqual({ ...initialFilters, drinkCategory: "beer", drinkBrand: "peroni", query: "soho" });
+    expect(filtersForSearchView(next)).toBe(next);
   });
 });
 

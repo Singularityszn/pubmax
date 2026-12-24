@@ -48,16 +48,29 @@
   var manifestRequestPath = manifestPath + "?v=" + encodeURIComponent(manifestRevision);
   var json = new Map();
   window.__pubmaxMapWarm = { json: json };
+  var activeRevision = manifestRevision;
+  function validManifest(manifest) {
+    return Boolean(manifest && Array.isArray(manifest.shards));
+  }
   var manifestWarm = fetch(manifestRequestPath, { cache: "force-cache" }).then(function (response) {
     if (!response.ok) throw new Error("HTTP " + response.status);
     return response.json().then(function (manifest) {
       if (
-        manifestRevision !== "local" &&
-        (!manifest || manifest.revision !== manifestRevision)
+        manifestRevision === "local" ||
+        (validManifest(manifest) && manifest.revision === manifestRevision)
       ) {
-        throw new Error("stale map manifest");
+        return manifest;
       }
-      return manifest;
+      return fetch(manifestRequestPath, { cache: "no-store" }).then(function (freshResponse) {
+        if (!freshResponse.ok) throw new Error("HTTP " + freshResponse.status);
+        return freshResponse.json().then(function (fresh) {
+          if (!validManifest(fresh) || typeof fresh.revision !== "string" || !fresh.revision.trim()) {
+            throw new Error("stale map manifest");
+          }
+          activeRevision = fresh.revision;
+          return fresh;
+        });
+      });
     });
   });
   json.set(manifestPath, manifestWarm);
@@ -82,6 +95,7 @@
         function settle(value) { resolve(value); }
         try {
           try { window.sessionStorage.removeItem("pubmax:tab-view:v1"); window.sessionStorage.setItem("pubmax:tab-location-asked:v1", "1"); } catch { /* Storage may be blocked. */ }
+          try { window.localStorage.setItem("pubmax:map-opens-on-london:v1", "0"); } catch { /* Storage may be blocked. */ }
           try {
             window.__pubmaxMapLocationExposed = true;
             window.dispatchEvent(new Event("pubmax:map-location-exposure"));
@@ -147,17 +161,17 @@
         var hashed = typeof shard.hash === "string" && /^[a-f0-9]{16}$/.test(shard.hash);
         var shardPath = hashed
           ? shard.url + "?h=" + shard.hash
-          : manifestRevision === "local"
+          : activeRevision === "local"
           ? shard.url
-          : shard.url + "?v=" + encodeURIComponent(manifestRevision);
+          : shard.url + "?v=" + encodeURIComponent(activeRevision);
         var warm = fetch(shardPath, { cache: "force-cache" }).then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json().then(function (payload) {
             if (
               hashed
                 ? !payload || payload.hash !== shard.hash || !Array.isArray(payload.rows)
-                : manifestRevision !== "local" &&
-                  (!payload || payload.revision !== manifestRevision || !Array.isArray(payload.rows))
+                : activeRevision !== "local" &&
+                  (!payload || payload.revision !== activeRevision || !Array.isArray(payload.rows))
             ) {
               throw new Error("stale map shard");
             }

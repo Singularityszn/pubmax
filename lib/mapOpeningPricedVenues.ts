@@ -3,7 +3,7 @@ import { CLUSTER_PRICE_KEY_NONE } from "@/lib/mapClusterSource";
 import { groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, openingMarks, projectAtCamera } from "@/lib/mapOpeningPreview";
 import { openingVenueFeatures } from "@/lib/mapOpeningPreviewDiscs";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
-import { formatPinPriceLabel } from "@/lib/mapGeoJson";
+import { formatPinPriceLabel } from "@/lib/formatGbp";
 import { isPubVenue } from "@/lib/venueKindFilters";
 
 export type OpeningPricedVenue = {

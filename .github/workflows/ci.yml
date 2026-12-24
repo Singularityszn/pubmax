@@ -36,7 +36,7 @@ jobs:
   # docs/CI_RUNBOOK.md owns the merge queue proof policy and its exceptions.
   queue-proof:
     name: Merge queue proof
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1253,27 +1253,21 @@ jobs:
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
 
-  # THE AGGREGATE CHECK (docs/CI_RUNBOOK.md, "The required checks and the
-  # merge queue"). Once the ruleset requires only this check, a job can be
-  # added, split or resharded with no settings change. It needs
-  # every other job in this workflow and is red when any of them failed or was
-  # cancelled. Only a cancelled PR workflow releases its summary.
-  # A job skipped by its own `if` passes.
-  # COVERAGE rides in this job. Each unit shard collects coverage for its
-  # third of the suite into a blob report, and these steps merge the blobs
-  # and enforce the thresholds in vitest.config.mts once the shards passed. A
-  # job of its own added a second wait for a free runner after the shards.
-  check:
-    name: CI check
-    if: *report-active
-    needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
+  # COVERAGE. Each unit shard collects coverage for its third of the suite into
+  # a blob report. This job merges the blobs and enforces the thresholds in
+  # vitest.config.mts. The browser jobs are still running when the shards pass,
+  # so CI check does not wait for an install and a merge after the last job.
+  coverage:
+    name: Coverage
+    needs: [unit-tests]
+    if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
+    # The same machine as the shards, so the blobs name the same paths.
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1289,7 +1283,6 @@ jobs:
       # The job always runs and reports, so a required check never waits on a
       # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
         id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -1308,24 +1301,24 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        if: steps.scope.outputs.scope == 'code'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        if: steps.scope.outputs.scope == 'code'
         timeout-minutes: 5
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Install dependencies
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        if: steps.scope.outputs.scope == 'code'
         run: |
           npm ci
           npm run deps:install-scripts
 
       - name: Download coverage blobs
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        if: steps.scope.outputs.scope == 'code'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: unit-blob-*
@@ -1333,11 +1326,27 @@ jobs:
           merge-multiple: true
 
       - name: Enforce coverage
-        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        if: steps.scope.outputs.scope == 'code'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npx vitest --merge-reports=blob-reports --coverage
 
+  # THE AGGREGATE CHECK (docs/CI_RUNBOOK.md, "The required checks and the
+  # merge queue"). Once the ruleset requires only this check, a job can be
+  # added, split or resharded with no settings change. It needs
+  # every other job in this workflow and is red when any of them failed or was
+  # cancelled. Only a cancelled PR workflow releases its summary.
+  # A job skipped by its own `if` passes.
+  # It only reads results, so it checks out and installs nothing.
+  check:
+    name: CI check
+    if: *report-active
+    needs: [queue-proof, lint-and-types, production-build, unit-tests, coverage, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    steps:
       # A skip is valid on a PR. The queue must run every job except the
       # lookup that checks whether the commit already went through it.
       - name: Reject skipped merge checks

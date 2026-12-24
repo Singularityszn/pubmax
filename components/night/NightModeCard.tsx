@@ -56,6 +56,7 @@ import {
   type LateFoodResultBand,
 } from "@/lib/analyticsEvents";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { captureProviderAccount } from "@/lib/authProviderRevision";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { legKeyFor, readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -98,12 +99,15 @@ import {
   MORNING_REENTRY_VERSION,
 } from "@/lib/morningReentry";
 import {
+  adoptAccountRecap,
+  beginRecapWrite,
   ensurePendingPlanRecap,
-  noteKnownRecapWords,
   readPendingPlanRecap,
+  recapWords,
   resolvePendingPlanRecap,
   subscribePendingPlanRecap,
   writePendingPlanRecap,
+  type AccountPlanRecap,
   type PendingPlanRecap,
 } from "@/lib/planRecap";
 import {
@@ -463,7 +467,7 @@ function NightModeSheet({
   onCollapse: () => void;
 }) {
   const { id, stopIndex } = entry;
-  const { unresolved: sessionUnresolved } = useViewerSession();
+  const { phase: sessionPhase, unresolved: sessionUnresolved } = useViewerSession();
   const [plan, setPlan] = useAccountScopedState<PlanState>();
   const [report, setReport] = useState<PlanGetInReportDTO | null>(null);
   const [routeFetchSettled, setRouteFetchSettled] = useState(false);
@@ -489,6 +493,7 @@ function NightModeSheet({
   const [recapReviewed, setRecapReviewed] = useState(false);
   const [recapSaving, setRecapSaving] = useState(false);
   const recapSavingRef = useRef(false);
+  const recapEditsRef = useRef(0);
   const [recapMessage, setRecapMessage] = useState("");
   // Store the last-train result tagged with the venue it belongs to, so a result
   // from a previous stop is never rendered against the current one (the tag is
@@ -592,7 +597,8 @@ function NightModeSheet({
   // resume from the account copy. Debounced so caption typing stays under the
   // write rate limit. Fail soft: device localStorage remains.
   useEffect(() => {
-    if (!recap) return;
+    // A write that started during a save could land after it and bring the draft back.
+    if (!recap || recapSaving) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void syncPendingPlanRecapToAccount(recap, controller.signal);
@@ -601,7 +607,7 @@ function NightModeSheet({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [recap]);
+  }, [recap, recapSaving, sessionPhase]);
 
   useEffect(() => {
     if (plan?.plan.status !== "completed" && !plan?.ending) return;
@@ -614,34 +620,37 @@ function NightModeSheet({
       setRecapSeeding(true);
       try {
         const before = readPendingPlanRecap(id);
-        let owned: PendingPlanRecap | null = null;
+        const editsBefore = recapEditsRef.current;
+        let owned: AccountPlanRecap | null = null;
         try {
           const ownedResponse = await authedActionFetch("/api/me/pending-plan-recaps", {
             signal: controller.signal,
           }, { requiresIdentity: true });
           if (ownedResponse.ok && !controller.signal.aborted) {
             const ownedBody = (await ownedResponse.json().catch(() => null)) as {
-              drafts?: PendingPlanRecap[];
+              drafts?: AccountPlanRecap[];
             } | null;
             owned = ownedBody?.drafts?.find((draft) => draft.planId === id) ?? null;
+          } else {
+            discardBody(ownedResponse);
           }
         } catch {
           // Signed out or store unavailable: fall through with local only.
         }
         if (controller.signal.aborted) return;
         const local = readPendingPlanRecap(id);
-        const { recap: chosen, discardOwned } = choosePendingPlanRecap({
+        const typedDuringRead = recapEditsRef.current !== editsBefore
+          || (local !== null && (!before || recapWords(local) !== recapWords(before)));
+        const { recap: chosen, discardOwned, adoptOwned } = choosePendingPlanRecap({
           local,
           owned,
-          typedDuringRead: local !== null && local.savedAt !== before?.savedAt,
+          typedDuringRead,
         });
-        if (owned && discardOwned) void discardPendingPlanRecapFromAccount(id, owned.completionId);
+        if (owned && discardOwned) void discardPendingPlanRecapFromAccount(id, owned.completionId, [owned.revision]);
         if (chosen) {
-          if (chosen !== local) {
-            writePendingPlanRecap(chosen);
-            noteKnownRecapWords(chosen, true);
-          }
-          setRecap(chosen);
+          if (owned && adoptOwned) adoptAccountRecap(owned);
+          if (chosen !== local) writePendingPlanRecap(chosen);
+          if (chosen !== local || !typedDuringRead) setRecap(chosen);
           return;
         }
         // The completion is member-only (§4.10), so the read carries the
@@ -652,11 +661,11 @@ function NightModeSheet({
           cache: "no-store",
           signal: controller.signal,
         }, { seat: memberToken });
-        const body = response.ok
-          ? ((await response.json()) as {
-              completion?: PlanCompletionDTO | null;
-            })
-          : null;
+        if (!response.ok || controller.signal.aborted) {
+          discardBody(response);
+          return;
+        }
+        const body = (await response.json()) as { completion?: PlanCompletionDTO | null };
         if (controller.signal.aborted || !body?.completion) return;
         setSavedEnding(body.completion.endingSelection ?? null);
         const existing = readPendingPlanRecap(id);
@@ -901,6 +910,7 @@ function NightModeSheet({
     recapSavingRef.current = true;
     setRecapSaving(true);
     setRecapMessage("");
+    const account = captureProviderAccount();
     try {
       let memberToken = readMemberToken(id);
       if (!memberToken) {
@@ -913,16 +923,19 @@ function NightModeSheet({
         );
         return;
       }
+      if (!account.same()) return;
+      const write = beginRecapWrite(recap);
       const response = await authedActionFetch(`/api/plans/${id}/recap`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ memberToken, recap, known: noteKnownRecapWords(recap) }),
+        body: JSON.stringify({ memberToken, recap, writeId: write.writeId, known: write.known }),
       }, { requiresIdentity: true });
       const body = (await response.json().catch(() => ({}))) as {
         memory?: { id: string };
         error?: string;
         code?: string;
       };
+      if (!account.same()) return;
       if (!response.ok || !body.memory) {
         throw new Error(
           response.status === 401
@@ -930,8 +943,8 @@ function NightModeSheet({
             : errorMessageFrom(body, "Could not save this private Memory."),
         );
       }
-      resolvePendingPlanRecap(recap, "saved");
-      setRecap(null);
+      resolvePendingPlanRecap(recap, "saved", write);
+      setRecap(readPendingPlanRecap(id));
       setRecapOpen(false);
       setRecapMessage("Private Memory saved. Nothing was published.");
       trackEvent("night_memory_created", { source: "completed_plan" });
@@ -1073,7 +1086,6 @@ function NightModeSheet({
                 className="nightCard__quietButton"
                 disabled={recapSaving}
                 onClick={() => {
-                  noteKnownRecapWords(recap);
                   resolvePendingPlanRecap(recap, "discarded");
                   void discardPendingPlanRecapFromAccount(id, recap.completionId);
                   setRecap(null);
@@ -1096,12 +1108,17 @@ function NightModeSheet({
           <p className="nightCard__endingStatus" role="status">
             Pulling your private recap together…
           </p>
-        ) : null}
+        ) : (
+          <Link className="nightCard__endingLink" href={`/plan/${id}/recap`}>
+            <BookOpen size={16} aria-hidden="true" /> See the full recap
+          </Link>
+        )}
         {recapOpen && recap ? (
           <PlanRecapEditor
             recap={recap}
             saving={recapSaving}
             onChange={(next) => {
+              recapEditsRef.current += 1;
               setRecap(next);
               writePendingPlanRecap(next);
             }}
@@ -1110,10 +1127,7 @@ function NightModeSheet({
         ) : null}
         {recapMessage ? (
           <p className="nightCard__endingStatus" role="status">
-            {recapMessage}{" "}
-            {recapMessage.startsWith("Private Memory saved") ? (
-              <Link href="/u/you#night-memories">Open Memories</Link>
-            ) : null}
+            {recapMessage}
           </p>
         ) : null}
       </>

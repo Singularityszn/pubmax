@@ -1,5 +1,6 @@
 import { buildMapVenueListModel, mapVenueListPintAnchor, mapVenueListPintFigure, mapVenueListPintIsObserved, mapVenueListSortPrice, type MapVenueListModel, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
 import type { CoffeePilotListRow } from "@/lib/coffeePilot";
+import { drinkNounInSentence } from "@/lib/drinkBrands";
 import { formatGbp } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -11,7 +12,10 @@ import { venueKindLabel } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
-export type PhoneDrinkListOptions = DrinkListOptions;
+export type PhoneDrinkListOptions = DrinkListOptions & {
+  /** The order the reader sees. Without one, a drink list is cheapest first. */
+  sort?: "nearest" | "cheapest";
+};
 export type PhoneMapVenueListInput = [...Parameters<typeof buildMapVenueListModel>, PhoneDrinkListOptions?, (readonly CoffeePilotListRow[] | null)?];
 
 /**
@@ -67,7 +71,7 @@ export function buildPhoneMapVenueListModel(
   const noCocktailPrices = drinkListOptions?.noun.toLowerCase() === "cocktail" &&
     status === "ready" && lensPrices !== null && !venues.some((venue) => lensPrices.has(venue.id));
   const selectedVenues = noCocktailPrices ? venues : pricedVenues;
-  const effectiveSort = drinkListOptions ? "cheapest" : sortMode;
+  const effectiveSort = drinkListOptions ? drinkListOptions.sort ?? "cheapest" : sortMode;
   const model = buildMapVenueListModel(selectedVenues, center, effectiveSort === "cheapest" ? selectedVenues.length : limit, lensPrices, category, status, effectiveSort, signals, zoneIndex, maxPrice);
   const byId = new Map(venues.map((venue) => [venue.id, venue]));
   const rows = model.rows.map((row) => ({
@@ -104,10 +108,11 @@ export function buildPhoneMapVenueListModel(
     truncated: model.total > limitedRows.length,
     ...(drinkListOptions ? {
       drinkList: !noCocktailPrices,
+      drinkSort: drinkListOptions.sort,
       pintCapPence: lensPrices === null && drinkListOptions.noun === "pint" ? drinkListOptions.maxDrinkPence : null,
       ...(limitedRows.length === 0 ? {
         emptyMessage: status === "ready"
-          ? `No ${drinkListOptions.noun.toLowerCase()} prices in view.`
+          ? `No ${drinkNounInSentence(drinkListOptions.noun)} prices in view.`
           : model.coverageNote ?? "Loading…",
       } : {}),
     } : {}),

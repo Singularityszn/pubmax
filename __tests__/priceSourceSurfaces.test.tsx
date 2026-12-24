@@ -192,6 +192,11 @@ describe("price views omit evidence while preserving their answer", () => {
         text: "The Dog. Flat White for £2.20. On the PUBMAXX map.",
         url: new URL("/map?sel=v&drink=coffee&drinkMax=5.00", window.location.origin).toString(),
       });
+      // A named beer owns the pint map, so the share names that beer and never the pub's cheapest pint.
+      const guinness = venueShareLens({ experienceLens: "all", drinkLensCategory: null, namedBeer: true, lensPrice: null,
+        drinkLensSearch: encodeDrinkLensSearch({ drinkCategory: "beer", drinkBrand: "guinness", drinkSubtype: "", topShelfOnly: false } as Filters, null) });
+      expect(new URLSearchParams(guinness?.query).get("brand")).toBe("guinness");
+      expect(guinness?.price).toBeNull();
     } finally {
       window.history.replaceState(null, "", startPath);
       await act(async () => root.unmount());

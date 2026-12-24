@@ -509,6 +509,11 @@ describe("rename-safe author reads", () => {
     await expect(
       memoryPintDropStore.listVisibleAuthorVenueIds(NEW, { handle: NEW }, null),
     ).resolves.toEqual(["venue-1pfnt71", "venue-eltcmh", "venue-wrpmzq"]);
+    // One pub on one day is one visit, whichever handle logged it.
+    for (const [id, handle] of [["round-old", OLD], ["round-new", NEW]] as const) {
+      authored(id, "venue-eltcmh", handle, "public", "2026-12-26T20:00:00.000Z");
+    }
+    expect((await memoryPintDropStore.listVisibleAuthorHistory(NEW, undefined, null)).badgeVisits.visitsSince).toBe(1);
     // The old handle still names the same account.
     await expect(
       memoryPintDropStore.listVisibleAuthorVenueIds(OLD, { handle: NEW }, null),

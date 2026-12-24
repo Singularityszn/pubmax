@@ -2,6 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// sitemap.test.ts builds every listing. These four snapshots only vary the Pint Index hub.
+vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
+  loadPintPriceLandingVenuesOrThrow: async () => [],
+  loadPintPriceLandingVenues: async () => [],
+}));
+vi.mock("@/lib/listedBeerPrices.server", () => ({ loadBeerPricedVenues: async () => [] }));
+vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleReader: async () => ({ rowsFor: () => [] }) }));
+vi.mock("@/lib/searchPubPages.server", () => ({ searchPubPages: async () => new Map() }));
+vi.mock("@/lib/ukTownPints.server", () => ({ loadTownPages: async () => new Map() }));
+vi.mock("@/lib/cityPintLanding.server", () => ({ loadCityPages: async () => new Map() }));
+vi.mock("@/lib/regionalPubPints.server", () => ({ loadRegionalPubPints: async () => [] }));
+
 import { SEED_BOROUGH_MONTHLY_TARGET } from "@/lib/boroughCoverageStatus";
 import { validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
@@ -156,8 +168,8 @@ describe("/pint-index discovery", () => {
       expect(metadata.description).not.toMatch(/£|16 July 2026/);
     }
     const { default: sitemap } = await import("@/app/sitemap");
-    const urls = (await sitemap()).map((entry) => entry.url);
-    expect(urls).toContain("https://pubmaxxing.com/pint-index");
+    const hub = (await sitemap()).find((entry) => entry.url === "https://pubmaxxing.com/pint-index");
+    expect(hub?.lastModified).toEqual(new Date(snapshot.generatedAt));
   });
 });
 

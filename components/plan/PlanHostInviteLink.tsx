@@ -60,7 +60,7 @@ const INVITE_TOKEN_UNAVAILABLE_LINE = "Couldn’t read your invite link.";
 
 export default function PlanHostInviteLink({ planId }: { planId: string }) {
   const requireAccount = usePlanActionAccount();
-  const { user } = useAuth();
+  const { user, accountRevision } = useAuth();
   const tokenEvent = planCapabilityEvent(planId);
   const capabilitySnapshot = useSyncExternalStore(
     (onChange) => {
@@ -115,7 +115,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
       rotations.current = null;
       watcher.close();
     };
-  }, [memberToken, planId]);
+  }, [memberToken, planId, accountRevision]);
 
   if (!memberToken) {
     const sessionChecked = sessionCheckedPlanId === planId;

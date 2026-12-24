@@ -1,6 +1,6 @@
 import { Share, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { PubSignFallback } from "@/components/wild/PubSign";
+import { PubSignFallbackSlot } from "@/components/wild/PubSignSlot";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -113,7 +113,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
           venue={{ id, name, address, latitude, longitude, primaryBorough, locality, kind, imageUrl }}
           titleId={titleId}
           directionsAddress={addressInOverview ? null : addressText}
-          photoFallback={<PubSignFallback name={name}>{null}</PubSignFallback>}
+          photoFallback={<PubSignFallbackSlot name={name}>{null}</PubSignFallbackSlot>}
           actions={<div className="venueHeroActions">
             <button type="button" aria-label="Close pub details" className={iconButton}
               popoverTarget={panelId} popoverTargetAction="hide"><X size={20} aria-hidden="true" /></button>

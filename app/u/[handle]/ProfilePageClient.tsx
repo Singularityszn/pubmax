@@ -63,6 +63,7 @@ import {
 } from "@/lib/badgeEventOptIn";
 import type { FollowCounts } from "@/lib/followStore";
 import { buildPassport, hasPassportAreas } from "@/lib/passport";
+import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
 import { buildProfileBadgeEventOptions } from "@/lib/profileBadgeEventGate";
 import { discardBody } from "@/lib/responseBody";
 import { revealWhenMounted } from "@/lib/revealWhenMounted";
@@ -156,6 +157,7 @@ type ProfileGeographyRead = {
   key: string;
   drops: PublicDrop[];
   areas: string[];
+  badgeVisits?: BadgeVisits;
 };
 
 const BADGE_EVENT_IDS = BADGE_EVENTS.map((event) => event.id);
@@ -472,8 +474,8 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   const geographyUserId = user?.id ?? "";
   const geographyReadKey = `${accountRevision}:${geographyUserId}:${routeHandle}:${geographyIdentityReady}`;
   const [geographyRead, setGeographyRead] = useState<ProfileGeographyRead | null>(null);
-  const { drops, areas: passportAreas } = geographyRead?.key === geographyReadKey
-    ? geographyRead : { drops: [], areas: [] };
+  const { drops, areas: passportAreas, badgeVisits } = geographyRead?.key === geographyReadKey
+    ? geographyRead : { drops: [], areas: [], badgeVisits: undefined };
   const [state, setState] = useState<LoadState>("loading");
   const [pintsReadAttempt, setPintsReadAttempt] = useState(0);
   const [profileReadAttempt, setProfileReadAttempt] = useState(0);
@@ -636,7 +638,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         if (controller.signal.aborted || accountRevisionRef.current !== requestRevision || !hasPassportAreas(body)) return false;
         const all = body.drops as PublicDrop[];
         const mine = all.filter((d) => normalizeHandle(d.handle) === routeHandle);
-        setGeographyRead({ key: geographyReadKey, drops: mine, areas: body.passportAreas });
+        setGeographyRead({ key: geographyReadKey, drops: mine, areas: body.passportAreas, badgeVisits: badgeVisitsFrom(body) });
         // Tombstone wins over a later drops load: never paint a live profile.
         setState((prev) => (prev === "gone" ? prev : "ready"));
         return true;
@@ -979,14 +981,14 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     following: followStateReady && following,
     followsViewer: followStateReady && followsViewer,
   });
-  const stats = profileStats(drops as ProfileDrop[]);
+  const stats = profileStats(drops as ProfileDrop[], 0, badgeVisits);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const currentCard = profileCardUrl(routeHandle, viewerHandle);
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
   const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
     viewer: {
       ready: identityReadyForSurface, signedIn: Boolean(user), ownsProfile: isOwnProfile,
-      handle: viewerHandle, key: followKey,
+      accountId: user?.id ?? null, key: followKey,
     },
     youRoute: isYouRoute,
     ownStoryCount: ownCrawls.count,
@@ -1047,6 +1049,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   // own and shows the "start yours" CTA.
   const passport = buildPassport(drops as ProfileDrop[], {
     areas: passportAreas,
+    badgeVisits,
     crawls: profileCrawlCount,
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
@@ -1635,7 +1638,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
         ) : null}
 
         {routeHandle && routeHandle !== YOU_SENTINEL ? (
-          <NextBadgeChips handle={routeHandle} drops={drops} showCrawlsWalked={isOwnProfile} />
+          <NextBadgeChips handle={routeHandle} drops={drops} badgeVisits={badgeVisits} showCrawlsWalked={isOwnProfile} />
         ) : null}
 
         {seasonalBadgeSection()}

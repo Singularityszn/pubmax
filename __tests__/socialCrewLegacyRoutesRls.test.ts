@@ -501,9 +501,17 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const { listOwnSavedPlans } = await import("@/lib/savedPlans.server");
 
     await expect(listOwnSavedPlans(host, 0)).resolves.toMatchObject({
-      plans: [{ id: PLAN_ID, title: "Route-backed legacy night" }],
+      plans: [{ id: PLAN_ID, title: "Route-backed legacy night", stopCount: ROUTE.length, stops: ROUTE.map(() => ({ name: expect.any(String) })) }],
       total: 1,
     });
+    const sealed = session!.sql(`
+      insert into public.plan_presentation_settings (plan_id, mystery_enabled) values ('${PLAN_ID}', true)
+      on conflict (plan_id) do update set mystery_enabled = true;
+    `);
+    if (!sealed.ok) throw new Error(`Could not make the plan a mystery: ${sealed.err}`);
+    const mystery = await listOwnSavedPlans(host, 0);
+    expect(mystery?.plans[0]).toMatchObject({ stopCount: ROUTE.length });
+    expect(mystery?.plans[0]?.stops).toHaveLength(1);
     await expect(listOwnSavedPlans(stranger, 0)).resolves.toEqual({ plans: [], total: 0 });
   });
 

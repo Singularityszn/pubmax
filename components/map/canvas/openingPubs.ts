@@ -1,23 +1,72 @@
 import type { GeoJSONSource, Map as LiveMap, MapGeoJSONFeature, MapMouseEvent } from "maplibre-gl";
+import packedOpeningData from "virtual:opening-pubs-data";
 
 import { buildDonutMarkerSvg, clusterLabelText, donutOuterRadius, readMinPriceBand } from "@/lib/donutClusterGeometry";
+import { formatPinPriceLabel } from "@/lib/formatGbp";
 import { lngLatOf } from "@/lib/geo";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
-import { MAP_ICON_SPECS, PILL_BOX, pillIconKey } from "@/lib/mapIcons";
+import { iconId, PILL_BOX, pillIconKey, PUB_ICON_SPECS } from "@/lib/mapPubIcons";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import { markPubmaxTiming, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
-import { rowsFromSlimPayload } from "@/lib/slimPayload";
-import { slimVenuesToPins } from "@/lib/slimPins";
-import { defaultVenueKindVisibility, filterVenuesByKind } from "@/lib/venueKindFilters";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import type { SlimVenue } from "@/lib/venuesSlim";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 import { addSceneLayer } from "./addSceneLayer";
-import { buildPubs } from "./buildScene";
+import { buildPubs } from "./buildPubsScene";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
-import { resolveMissingMapIcon } from "./iconSprite";
 import { installPaintedPinProbe } from "./paintedPinProbe";
-import { iconTokensFor, MAP_ICON_PIXEL_RATIO, MAP_LABEL_FONT, readTokens, type Tokens } from "./tokens";
+import { addDrawnMapIcon, iconTokensFor, MAP_ICON_PIXEL_RATIO, MAP_LABEL_FONT, readTokens, type Tokens } from "./tokens";
+
+const PUB_ICON_BY_ID = new Map(PUB_ICON_SPECS.map((spec) => [iconId(spec.ns, spec.key), spec]));
+
+function unpackOpeningPubs(): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const { icons, kinds, drinkKinds, features } = packedOpeningData;
+  return {
+    type: "FeatureCollection",
+    features: features.map((row) => {
+      const [
+        id,
+        name,
+        lng,
+        lat,
+        bucket,
+        iconIdx,
+        kindIdx,
+        drinkKindIdx,
+        entranceSeed,
+        fairPence,
+        priceLabel,
+        clusterPrice,
+        figureGbp,
+        flags,
+      ] = row;
+      return {
+        type: "Feature",
+        properties: {
+          id,
+          fairPence,
+          name,
+          kind: kinds[kindIdx],
+          bucket,
+          story: Boolean(flags & 1),
+          drops: Boolean(flags & 2),
+          provisional: Boolean(flags & 4),
+          serves: Boolean(flags & 8),
+          drinkKind: drinkKinds[drinkKindIdx],
+          scraped: Boolean(flags & 16),
+          icon: icons[iconIdx],
+          entranceSeed,
+          ...(priceLabel !== null ? { priceLabel } : {}),
+          ...(clusterPrice !== null ? { clusterPrice } : {}),
+          ...(figureGbp !== null ? { figureGbp } : {}),
+          ...(flags & 32 ? { legacyOsmBar: true } : {}),
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [lng, lat],
+        },
+      };
+    }),
+  };
+}
 
 // The existing popover handoff (useEarlyVenueSelection) takes this pub to
 // the full inspector as soon as the app can answer.
@@ -61,7 +110,7 @@ async function cheapestPub(map: LiveMap, properties: GeoJSON.GeoJsonProperties) 
 }
 
 function movingPill(price: string, bucket: number, tokens: Tokens, dark: boolean) {
-  const icon = MAP_ICON_SPECS.find((spec) => spec.ns === "pill" && spec.key === pillIconKey(bucket));
+  const icon = PUB_ICON_BY_ID.get(iconId("pill", pillIconKey(bucket)));
   const canvas = document.createElement("canvas");
   const { width, height } = PILL_BOX;
   canvas.width = width * MAP_ICON_PIXEL_RATIO;
@@ -175,15 +224,14 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
 
 const PRICE_LAYERS = ["cluster-count", "pubs-price-pill"];
 
-// This entry is bundled separately. The document and the app run the same
-// default venue filter, price stack, icon renderer and buildPubs layers.
-export function drawOpeningPubs(
-  map: LiveMap, payload: unknown, dark: boolean, signal: AbortSignal, show: (hold: () => boolean) => void,
+// This entry is bundled separately with precomputed opening features from
+// build_map_opening_pubs.mjs, using the same default filter and price stack.
+export function drawBakedOpeningPubs(
+  map: LiveMap, dark: boolean, signal: AbortSignal, show: (hold: () => boolean) => void,
 ) {
-  const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
-  if (!rows?.length || signal.aborted) return;
-  const venues = filterVenuesByKind(slimVenuesToPins(rows), defaultVenueKindVisibility());
-  const pubsData = pubsToGeoJSON(venues, new Map(), null);
+  if (signal.aborted) return;
+  const pubsData = unpackOpeningPubs();
+  if (!pubsData.features.length || signal.aborted) return;
   const tokens = readTokens();
   const clusters = new Map<number, GeoJSON.GeoJsonProperties>();
   const onClick = ({ point }: MapMouseEvent) => {
@@ -236,8 +284,11 @@ export function drawOpeningPubs(
     map.off("idle", onIdle);
     stop();
   }, { once: true });
+  const iconTokens = iconTokensFor(tokens, dark);
   map.setMissingStyleImageResolver((id) => {
-    if (!map.hasImage(id)) resolveMissingMapIcon(map, id, dark ? "dark" : "light");
+    if (map.hasImage(id)) return;
+    const spec = PUB_ICON_BY_ID.get(id);
+    if (spec) addDrawnMapIcon(map, spec, iconTokens);
   });
   buildPubs({
     map, tokens, dark, pubsData, addLayerOnce: (...args) => addSceneLayer(map, ...args),

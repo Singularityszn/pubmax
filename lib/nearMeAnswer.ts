@@ -106,6 +106,8 @@ export type PricedPoint = {
   anchorLabel?: string;
   cheapestPint?: string;
   measure?: string;
+  /** What the price buys, when it is one named beer and not the pub's cheapest pint. */
+  pintLabel?: string;
 };
 
 export function venueToPricedPoint(venue: Venue): PricedPoint {
@@ -147,6 +149,7 @@ export type NearMeCard = {
   cheapestPrice: number;
   priceSource?: string;
   priceObservedAt?: string;
+  pintLabel?: string;
   /** Great-circle km from the user. Absent in borough-picker mode (no fix). */
   distanceKm?: number;
   /** Walking minutes derived from distanceKm. Absent in borough-picker mode. */
@@ -465,6 +468,7 @@ function toCheapestCard(point: PricedPoint): NearMeCard {
     cheapestPrice: point.cheapestPrice as number,
     priceSource: point.priceSource,
     priceObservedAt: point.priceObservedAt,
+    pintLabel: point.pintLabel,
   };
 }
 
@@ -506,6 +510,55 @@ export type NearGuinnessPrice = readonly [
   observedOn: string | null,
   publisher?: string | null,
 ];
+
+export type PackedNearGuinnessPrices = {
+  readonly s: readonly string[];
+  readonly r: readonly (string | number)[];
+};
+
+export function packNearGuinnessPrices(
+  prices: readonly NearGuinnessPrice[],
+): PackedNearGuinnessPrices {
+  const s: string[] = [];
+  const index = new Map<string, number>();
+  const intern = (value: string | null | undefined): number => {
+    if (value == null) return -1;
+    const hit = index.get(value);
+    if (hit !== undefined) return hit;
+    const next = s.length;
+    s.push(value);
+    index.set(value, next);
+    return next;
+  };
+  const r: (string | number)[] = [];
+  for (const [venueId, priceGbp, observedOn, publisher] of prices) {
+    r.push(venueId, priceGbp, intern(observedOn), intern(publisher));
+  }
+  return { s, r };
+}
+
+export function unpackNearGuinnessPrices(
+  input: readonly NearGuinnessPrice[] | PackedNearGuinnessPrices | undefined,
+): readonly NearGuinnessPrice[] | undefined {
+  if (!input) return undefined;
+  if (Array.isArray(input)) return input;
+  const { s, r } = input as PackedNearGuinnessPrices;
+  const rows: NearGuinnessPrice[] = [];
+  for (let i = 0; i + 3 < r.length; i += 4) {
+    const venueId = r[i];
+    const priceGbp = r[i + 1];
+    const dayIdx = r[i + 2];
+    const pubIdx = r[i + 3];
+    if (typeof venueId !== "string" || typeof priceGbp !== "number") continue;
+    rows.push([
+      venueId,
+      priceGbp,
+      typeof dayIdx === "number" && dayIdx >= 0 ? (s[dayIdx] ?? null) : null,
+      typeof pubIdx === "number" && pubIdx >= 0 ? (s[pubIdx] ?? null) : null,
+    ]);
+  }
+  return rows;
+}
 
 export type NearGuinnessAnswer = {
   id: string;

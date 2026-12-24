@@ -1,5 +1,5 @@
 // Summon your mates to a pub (lib/summonMates.server.ts owns who and how).
-//   GET                                   → { mates: string[] }
+//   GET                                   → { mates: string[], people: { handle, displayName?, avatarUrl? }[] }
 //   POST { venueId, time, mates: [...] }  → { sent: string[], failed: string[] }
 //
 // Both need a verified Social account: signed in, a handle and not
@@ -10,6 +10,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { log } from "@/lib/log";
+import { mateCards } from "@/lib/messageParticipantCards.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -61,7 +62,7 @@ export async function GET(request: Request): Promise<Response> {
   if (await isLimited(key, key, READ_LIMIT, READ_WINDOW_MS, { read: true })) return slowDown();
   try {
     const mates = await summonableMates(access.actor);
-    return jsonNoStore({ mates }, { headers: NO_STORE });
+    return jsonNoStore({ mates, people: await mateCards(mates) }, { headers: NO_STORE });
   } catch (err) {
     log("error", "summon.mates_read_failed", {
       route: "GET /api/summon",
