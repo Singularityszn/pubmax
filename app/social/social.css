@@ -436,14 +436,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   font-size: 16px;
 }
 
-.socialPostMeta__place {
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .socialPostMeta__line > a {
   color: var(--ink);
   font-weight: 600;
@@ -517,12 +509,12 @@ span.socialPostAvatar {
   line-height: var(--leading-normal);
 }
 
-/* The last line of a post: when, and who can see it. */
+/* Under the name: when, where, and who can see it. */
 .socialPostMeta__context {
   display: flex;
   flex-wrap: wrap;
   gap: 0 6px;
-  margin-block: 6px 0;
+  margin: 2px 0 0;
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -1612,12 +1604,6 @@ span.socialPostAvatar {
   }
 }
 
-.socialSharedPost .socialPostCard a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: var(--control-height);
-}
-
 .socialSharedPost > h1,
 .profilePosts > h2 {
   margin: 0;
@@ -1919,52 +1905,6 @@ span.socialPostAvatar {
   font-size: var(--text-xs);
 }
 
-/* Reels are one more circle at the front of the stories row. */
-.socialStoriesLine {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.socialStoriesLine > .socialStories {
-  flex: 1;
-  min-width: 0;
-}
-
-.socialReelsEntry {
-  display: grid;
-  flex: none;
-  justify-items: center;
-  justify-self: start;
-  gap: 4px;
-  width: 60px;
-  padding: 2px 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.socialReelsEntry__ring {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 50px;
-  height: 50px;
-  border: 2px solid var(--color-accent);
-  border-radius: 50%;
-  background: var(--color-surface-raised);
-}
-
-.socialReelsEntry__count {
-  color: var(--color-text-soft);
-  font-variant-numeric: tabular-nums;
-}
-
 /* The lanes are a short chip row, with Refresh as an icon at its end. */
 .socialLaneRow {
   display: flex;
@@ -1974,7 +1914,7 @@ span.socialPostAvatar {
 }
 
 .socialLaneRow .socialLaneNav {
-  flex: 1;
+  flex: 0 1 auto;
   grid-auto-columns: max-content;
   justify-content: start;
   padding: 0;
@@ -1987,178 +1927,55 @@ span.socialPostAvatar {
   border-radius: var(--radius-pill);
 }
 
-/* Reels: full screen, one clip per swipe, white type over a scrim. The
-   viewer is always dark, whatever the page theme, because it is a screen
-   of video. */
-.reels {
-  position: fixed;
-  inset: 0;
-  /* Over the tab bar and the create action, under only the splash. */
-  z-index: calc(var(--z-tabbar) + 10);
-  background: #000;
-  color: #fff;
-}
-
-/* The reel layer while its viewer downloads or after that download failed:
-   the same black stage, with the wait or the retry in its centre. */
-.reels__pendingBody {
-  display: grid;
-  height: 100%;
-  place-items: center;
-  padding: 72px 24px;
-  text-align: center;
-}
-
-.reels__pendingBody [role="alert"] {
-  display: grid;
-  gap: 16px;
-  justify-items: center;
-}
-
-.reels__pendingBody [role="alert"] button {
-  min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid color-mix(in srgb, #fff 70%, transparent);
+/* Reels opens a layer, so it is a button beside the lanes, in the same voice. */
+.socialReelsEntry {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: #fff;
+  color: var(--color-text-muted);
   font: inherit;
+  font-size: var(--text-sm);
   font-weight: 600;
+  line-height: var(--leading-tight);
+  cursor: pointer;
 }
 
-.reels__pendingBody [role="alert"] button:focus-visible {
-  outline: 2px solid var(--river);
-  outline-offset: 2px;
+.socialLaneRow > .socialRefresh {
+  margin-inline-start: auto;
 }
 
-.reels__track {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
+@media (max-width: 640px) {
+  .socialLaneRow { flex-wrap: wrap; gap: 0; }
+  .socialLaneRow .socialLaneNav { gap: 0; }
+  .socialReelsEntry { padding-inline: var(--space-2); }
 }
 
-.reels__slide {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  height: 100dvh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+@media (max-width: 380px) {
+  .socialLaneRow .socialLaneNav a,
+  .socialReelsEntry { padding-inline: 5px; }
 }
 
-.reels__slide video {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-}
-
-.reels__playback {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-area: 1 / 1;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #fff;
-}
-
-.reels__playback svg {
-  box-sizing: content-box;
-  padding: 16px;
-  border-radius: 50%;
-  background: color-mix(in srgb, #000 55%, transparent);
-}
-
-.reels__caption {
-  z-index: 2;
-  grid-area: 1 / 1;
-  align-self: end;
-  display: grid;
-  gap: 4px;
-  max-width: 560px;
-  padding: 48px 16px calc(24px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to top, color-mix(in srgb, #000 78%, transparent), transparent);
-}
-
-.reels__handle,
-.reels__place a {
-  color: #fff;
-  font-weight: 700;
-}
-
-.reels__handle {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  min-height: 44px;
-}
-
-.reels__place {
+.socialAreaTools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: var(--text-sm);
+  align-items: end;
+  gap: 8px;
 }
 
-.reels__place .reviewStars {
-  color: #fff;
-}
+.socialAreaTools > .socialAreaField { flex: 1 1 200px; }
+.socialAreaTools > p { flex: 0 0 100%; margin: 0; color: var(--ink-soft); font-size: var(--text-sm); }
 
-.reels__place .reviewStars__empty {
-  color: color-mix(in srgb, #fff 40%, transparent);
-}
-
-.reels__body {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--text-base);
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.reels__chrome {
-  position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  right: 12px;
-  left: 12px;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-
-.reels__button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 50%;
-  background: color-mix(in srgb, #000 55%, transparent);
-  color: #fff;
-  pointer-events: auto;
-}
-
-.reels__button:focus-visible,
-.reels__playback:focus-visible,
 .socialPostVideo__open:focus-visible,
 .socialReelsEntry:focus-visible {
   outline: 2px solid var(--river);
   outline-offset: 2px;
-}
-
-.reels__playback:focus-visible {
-  outline-offset: -4px;
 }
 
 /* Yours / Your lot's: the house segmented control, a recessed track with the

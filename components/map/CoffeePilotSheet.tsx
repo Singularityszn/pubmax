@@ -2,14 +2,9 @@
 
 import { Coffee, MapPin } from "lucide-react";
 
-import CoffeePintPairings from "@/components/map/CoffeePintPairings";
+import CoffeeChoice from "@/components/map/CoffeeChoice";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import PriceBadge from "@/components/PriceBadge";
-import {
-  coffeePilotDrinkLabel,
-  type CoffeePilotCafe,
-} from "@/lib/coffeePilot";
-import { formatGbp } from "@/lib/formatGbp";
+import type { CoffeePilotCafe } from "@/lib/coffeePilot";
 
 import "./coffeePilotSheet.css";
 
@@ -30,16 +25,7 @@ export default function CoffeePilotSheet({ cafe, onOpenPub }: { cafe: CoffeePilo
         ) : null}
       </div>
 
-      <ul className="coffeePilotPrices">
-        {cafe.prices.map((price) => (
-          <li key={price.drink} className="coffeePilotPrice">
-            <span className="coffeePilotDrink">{coffeePilotDrinkLabel(price.drink)}</span>
-            <PriceBadge className="coffeePilotFigure">{formatGbp(price.priceGbp)}</PriceBadge>
-          </li>
-        ))}
-      </ul>
-
-      {onOpenPub ? <CoffeePintPairings key={cafe.id} cafe={cafe} onOpenPub={onOpenPub} /> : null}
+      <CoffeeChoice key={cafe.id} cafe={cafe} onOpenPub={onOpenPub} />
 
       <p className="coffeePilotSource">
         Cafe location from{" "}

@@ -11,7 +11,7 @@ import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
 
 import { claimPublicHandle, completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
 import { emailedSignInLink } from "./helpers/emailedSignInLink";
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, pickOwnPubs } from "./helpers/planDescribeFirst";
 import { expectHydrated } from "./helpers/streamedPage";
 // Oracle: #2539 and the recorded account-departure decisions. A departing
 // person's unpublished Plan must not survive, while their Pal survives a
@@ -596,6 +596,7 @@ async function askForEmailedLink(page: Page): Promise<string> {
 
 /** Only this tab holds a Plan that was built by hand. A generated route is on the device too. */
 async function buildByHand(page: Page) {
+  await pickOwnPubs(page);
   for (const pub of ['The Black Cap', 'The Dog & Duck']) {
     await page.getByRole('searchbox', { name: 'Find a pub' }).fill(pub);
     await page.getByRole('button', { name: `Add ${pub}`, exact: true }).first().click();
@@ -661,7 +662,7 @@ test("another account's emailed link opened on the guest's device never receives
   await opened.goto(link);
   await opened.getByRole('button', { name: 'Continue', exact: true }).click();
   await finishNewAccount(opened);
-  await expect(opened.getByRole('searchbox', { name: 'Find a pub', exact: true })).toBeVisible();
+  await expect(opened.getByRole('button', { name: 'Choose a pub or area', exact: true })).toBeVisible();
   await shot(opened, 'emailed-other-account-new-tab');
   await expect(opened.locator('.planStop__name')).toHaveCount(0);
   for (const name of names) await expect(opened.locator('body')).not.toContainText(name);

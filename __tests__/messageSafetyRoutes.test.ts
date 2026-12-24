@@ -239,7 +239,7 @@ describe("messaging without an age check", () => {
     });
     const story: SocialStory = {
       id: storyId, authorHandle: "sam", authorName: null, avatarUrl: null,
-      kind: "video", caption: "Friday", venueName: null, durationSeconds: 10,
+      kind: "video", caption: "Friday", venueName: null, venueId: null, durationSeconds: 10,
       state: "approved", createdAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 60_000).toISOString(), owned: false, seen: false,
     };

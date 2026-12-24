@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import HandleAvatar from "@/components/profile/HandleAvatar";
+import { profilePath } from "@/lib/appLink";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { relativeTime } from "@/lib/relativeTime";
 import { discardBody } from "@/lib/responseBody";
@@ -50,7 +53,11 @@ function CommentForm({ postId, parentId, onSent }: {
   const request = useRef<{ body: string; key: string } | null>(null);
   const inFlight = useRef(false);
   const inputId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const label = parentId ? "Write a reply" : "Add a comment";
+  useEffect(() => {
+    if (parentId) input.current?.focus();
+  }, [parentId]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +85,7 @@ function CommentForm({ postId, parentId, onSent }: {
     <>
       <form className="socialPostComments__form" onSubmit={(event) => void send(event)}>
         <label htmlFor={inputId} className="socialPostComments__label">{label}</label>
-        <input id={inputId} value={draft} maxLength={1000} placeholder={label} readOnly={sending}
+        <input ref={input} id={inputId} value={draft} maxLength={1000} placeholder={label} readOnly={sending}
           onChange={(event) => setDraft(event.currentTarget.value)} />
         <button type="submit" disabled={sending || !draft.trim()}>Send</button>
       </form>
@@ -129,12 +136,16 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
   }
 
   return (
-    <li>
-      <strong>@{comment.author.handle}</strong> {comment.body}
+    <li className="socialPostComment">
+      <Link<string> prefetch={false} href={profilePath(comment.author.handle)} className="socialPostComment__face" tabIndex={-1} aria-hidden="true">
+        <HandleAvatar handle={comment.author.handle} size={40} />
+      </Link>
+      <div className="socialPostComment__text">
+      <Link<string> prefetch={false} href={profilePath(comment.author.handle)}>@{comment.author.handle}</Link> {comment.body}
       {time ? <time dateTime={comment.createdAt}>{time}</time> : null}
       <div className="socialPostComments__actions">
         {approved && canReply ? (
-          <button type="button" aria-expanded={threadOpen} aria-controls={threadId} onClick={() => setThreadOpen(!threadOpen)}>Replies</button>
+          <button type="button" aria-expanded={threadOpen} aria-controls={threadId} onClick={() => setThreadOpen(!threadOpen)}>{writable ? "Reply" : "Replies"}</button>
         ) : null}
         {comment.ownedByViewer ? (
           <button type="button" disabled={pending} onClick={() => setConfirmRemove(!confirmRemove)}>Delete</button>
@@ -162,11 +173,12 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
           <CommentThread postId={postId} parentId={comment.id} writable={writable} />
         </div>
       ) : null}
+      </div>
     </li>
   );
 }
 
-function CommentThread({ postId, parentId, writable }: { postId: string; parentId?: string; writable: boolean }) {
+function CommentThread({ postId, parentId, writable, lead }: { postId: string; parentId?: string; writable: boolean; lead?: ReactNode }) {
   const [page, setPage] = useState<CommentPage | null>(null);
   const [error, setError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -208,7 +220,7 @@ function CommentThread({ postId, parentId, writable }: { postId: string; parentI
     }
   }
 
-  return (
+  const thread = (
     <>
       {!page && !error ? <p role="status">{parentId ? "Loading replies…" : "Loading comments…"}</p> : null}
       {error ? (
@@ -232,22 +244,33 @@ function CommentThread({ postId, parentId, writable }: { postId: string; parentI
       {page?.nextCursor && !error ? (
         <button type="button" onClick={() => void loadMore()} disabled={loadingMore}>{parentId ? "More replies" : "More comments"}</button>
       ) : null}
-      {writable && page ? <CommentForm postId={postId} parentId={parentId} onSent={(comment) => {
-        setPage((current) => current && { ...current, items: [comment, ...current.items.filter(({ id }) => id !== comment.id)] });
-      }} /> : null}
+    </>
+  );
+  const form = writable && page ? <CommentForm postId={postId} parentId={parentId} onSent={(comment) => {
+    setPage((current) => current && { ...current, items: [comment, ...current.items.filter(({ id }) => id !== comment.id)] });
+  }} /> : null;
+  if (parentId) return <>{thread}{form}</>;
+  return (
+    <>
+      <div className="socialPostComments__scroll">
+        {lead}
+        {thread}
+        {writable ? null : <p className="socialPostComments__empty">Comments are closed on this post.</p>}
+      </div>
+      {form ? <div className="socialPostComments__pinned">{form}</div> : null}
     </>
   );
 }
 
-export default function SocialPostComments({ postId, id, hidden, writable }: {
+export default function SocialPostComments({ postId, id, writable, lead }: {
   postId: string;
   id: string;
-  hidden: boolean;
   writable: boolean;
+  lead?: ReactNode;
 }) {
   return (
-    <section id={id} className="socialPostComments" aria-label="Comments" hidden={hidden}>
-      <CommentThread key={postId} postId={postId} writable={writable} />
+    <section id={id} className="socialPostComments" aria-label="Comments">
+      <CommentThread key={postId} postId={postId} writable={writable} lead={lead} />
     </section>
   );
 }

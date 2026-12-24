@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { Check, Plus } from "lucide-react";
 
 import MapDoorLink from "@/components/nav/MapDoorLink";
-import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
+import { readFirstRunCompanion } from "@/lib/firstRunTour";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
+import { PalNightChoices, PalNightField } from "./PalNightAsk";
 import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palSignInGate.css";
@@ -22,53 +24,55 @@ function startedQuestion(search: string): string {
   return started.length <= 500 ? started : "";
 }
 
-const EXAMPLE = "Can we do three pubs in Soho for £20 each, with short walks between them?";
 const noSubscription = () => () => {};
 
 /**
- * Pal answers from an account, so a signed-out visitor meets this before any input.
+ * Pal answers from an account. A signed-out visitor writes the night here, and
+ * it waits in the chat as an unsent draft after sign-in.
  * Inside the Pal sheet it is a section of the sheet, and Not now closes the sheet.
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
+  const router = useRouter();
   const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
+  const chosen = useSyncExternalStore(noSubscription, () => readFirstRunCompanion(), () => null);
   const phone = usePhoneLayout();
-  const [exampleSelected, setExampleSelected] = useState(false);
-  const started = startedQuestion(search);
-  const draft = started || (exampleSelected ? EXAMPLE : "");
+  const [typed, setTyped] = useState<string | null>(null);
+  const ask = typed ?? startedQuestion(search);
+  const draft = ask.trim();
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
+  const signInHref = `/login?mode=signin&from=${encodeURIComponent(returnTo)}` as Route;
+  // Back from sign-in finds the words still in the box.
+  const keepDraft = () => {
+    if (!draft) return;
+    window.history.replaceState(null, "", `${window.location.pathname}?${new URLSearchParams({ draft })}`);
+  };
+  const species = chosen ?? DEFAULT_PAL_DRAFT.appearance.species;
   return (
     <Screen
       as={onDismiss ? "div" : "main"}
       id={onDismiss ? undefined : "main"}
       headingLevel={onDismiss ? 2 : 1}
       className="palSignInGate"
-      title="Sign in to ask Pal"
+      title="What's the plan?"
       titleId="pal-sign-in-title"
-      lede="Pal plans a crawl from listed prices."
-      answer={!onDismiss || phone || exampleSelected ? (
-        <div className="palSignInPreview" data-picked={!started && exampleSelected}>
-          {!started ? (
-            <>
-              {!phone ? <p>Try asking</p> : null}
-              <blockquote>“{EXAMPLE}”</blockquote>
-              <Button
-                type="button"
-                variant="secondary"
-                size={phone ? undefined : "sm"}
-                shape="pill"
-                aria-pressed={exampleSelected}
-                onClick={() => setExampleSelected((chosen) => !chosen)}
-              >
-                {exampleSelected ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                {phone ? (exampleSelected ? "Draft selected" : "Use this draft after sign-in") : "Use as a draft after sign-in"}
-              </Button>
-            </>
-          ) : (
-            <p>Your question will open as a draft. You can edit it before sending.</p>
-          )}
+      lede="Say where, how many and what you'd pay. Sign in and Pal plans it from listed prices."
+      answer={
+        <div className="palSignInAsk">
+          <PalNightField
+            ask={ask}
+            onAsk={setTyped}
+            label="Your night"
+            onSend={() => {
+              if (!draft) return;
+              keepDraft();
+              router.push<string>(signInHref);
+            }}
+          />
+          <PalNightChoices ask={ask} onAsk={setTyped} />
+          {draft ? <p role="status">This waits for you after sign-in. You press send.</p> : null}
         </div>
-      ) : null}
-      primary={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>}
+      }
+      primary={<Link<string> prefetch={false} href={signInHref} onClick={keepDraft}>Sign in</Link>}
       primaryShape="pill"
       secondary={onDismiss
         ? <button type="button" onClick={onDismiss}>Not now</button>
@@ -76,8 +80,8 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
     >
       <div className="palSignInGatePortrait">
         {onDismiss
-          ? <PubPalMascot size={phone ? 80 : 128} circular priority />
-          : <PalPortrait appearance={DEFAULT_PAL_DRAFT.appearance} name="Pub Pal" state="noticing" />}
+          ? <PubPalMascot species={species} size={phone ? 80 : 128} circular priority />
+          : <PalPortrait appearance={{ ...DEFAULT_PAL_DRAFT.appearance, species }} name="Pub Pal" state="noticing" />}
       </div>
     </Screen>
   );

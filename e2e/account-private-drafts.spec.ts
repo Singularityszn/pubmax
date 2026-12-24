@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
-import { openPlanSuggestions } from './helpers/planDescribeFirst';
+import { openPlanSuggestions, pickOwnPubs } from './helpers/planDescribeFirst';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
 
 type HarnessWindow = typeof window & {
@@ -241,8 +241,9 @@ async function expectTabOwner(page: Page, account: 'A' | 'B') {
 async function settledPlan(page: Page, path: string, account: 'A' | 'B' | null) {
   await page.goto(path);
   if (account) await expectTabOwner(page, account);
-  else await expect(page.getByRole('link', { name: 'Sign in', exact: true })
-    .or(page.getByRole('button', { name: 'Sign in', exact: true })).first()).toBeVisible();
+  // The phone form covers the site bar, so its Sign in is only attached.
+  else await expect(page.getByRole('link', { name: 'Sign in', exact: true, includeHidden: true })
+    .or(page.getByRole('button', { name: 'Sign in', exact: true, includeHidden: true })).first()).toBeAttached();
   await expect(page.getByRole('heading', { level: 1, name: 'Plan a night' })).toBeVisible();
   await page.waitForLoadState('load');
   await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
@@ -376,7 +377,7 @@ for (const width of [390, 1440]) {
     const route = await planRoute(page, 'Three pubs in Soho');
     await signOutForReal(page, auth);
     await settledPlan(page, '/plan?build=1', null);
-    await page.getByRole('searchbox', { name: 'Find a pub' }).fill('The Black Cap');
+    await (await pickOwnPubs(page)).fill('The Black Cap');
     await page.getByRole('button', { name: 'Add The Black Cap', exact: true }).click();
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
     await signInForPlan(page, auth);

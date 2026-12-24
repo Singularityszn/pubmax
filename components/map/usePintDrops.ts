@@ -20,7 +20,7 @@ import {
   readOptimisticSpills, reconcileOptimisticSpill, revokeOptimisticSpillPhotoPreview,
   shouldOptimisticallyAppearInFeed, upsertOptimisticSpill, writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
-import { startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
+import { pintDropFailureFallback, PINT_DROP_UNCONFIRMED, startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
 import { lastTrainComposeFields } from "@/lib/lastTrainBadge";
 import { filterMapPintDropEntries, type MapPintDropVenue } from "@/lib/mapPintDropPolicy";
 import {
@@ -38,7 +38,9 @@ import {
   type VenueDropRead,
   type VenueDropReadStatus,
 } from "@/lib/venueDropRead";
-import { clearPintDropDraft, writeLastLoggedDrink } from "@/lib/pintDropDraft";
+import { clearPintDropDraft, pintDropDraftToHold, restorePintDropDraft, takeBackPintDropDraft, writeLastLoggedDrink } from "@/lib/pintDropDraft";
+import { appendPintDropStopToActiveRound } from "@/components/map/pintDropRoundStop";
+import { usePintDropResend } from "@/components/map/usePintDropResend";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
 import { notifyCheapPintPingQualified } from "@/lib/cheapPintPingQualifyClient";
@@ -46,10 +48,6 @@ import type { PintDrop, VibeTag } from "@/lib/pintDropShared";
 import {
   captureRoundAppendSnapshot,
   captureRoundRequestIdentity,
-  roundJsonRequest,
-  runRoundMutationForCurrentUser,
-  type RoundAppendSnapshot,
-  type RoundRequestIdentity,
 } from "@/lib/roundRequest";
 import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { proposeWithTagsForDrop, withTagHandlesFor } from "@/components/map/composer/proposeWithTags";
@@ -80,6 +78,7 @@ import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRatin
 import type { RatingValue } from "@/lib/ratings";
 
 const PRICE_FALL_CLOCK_MS = 60_000;
+const PINT_DROP_ALREADY_POSTED = "Your first try did post this Pint Drop. Nothing was sent twice.";
 
 /** What a saved drop could not save beside itself, in the drinker's words. The same send completes it. */
 function unsavedPartLine(
@@ -130,84 +129,11 @@ export type DropMsg = {
   /** The receipt a saved public drop offers to share (lib/pintReceipt.ts). */
   receipt?: ReceiptShare | null;
   accountRevision?: number;
-  retry?: { venueId: string; send: () => Promise<void> };
+  retry?: { venueId: string; send: () => Promise<void>; /** The open composer still holds this post. */ ownsForm: boolean };
 };
 
 const VENUE_DROP_READ_TIMEOUT_MS = 8_000;
 const MAX_VIBE_TAGS = 4; // mirrors the server cap in lib/pintDrops.ts.
-
-/**
- * Best-effort: append this venue as a stop on the open Round. Fail-soft — a
- * miss (closed / network) must never undo a successful drop. Joins first so a
- * viewer who stamped the Round from the page can append without a separate
- * join step, then uses the existing `addStop` action.
- */
-async function appendStopToActiveRound(input: {
-  identity: RoundRequestIdentity;
-  code: string;
-  handle: string;
-  venueId: string;
-  venueName: string;
-  dropRef?: string;
-}): Promise<boolean> {
-  try {
-    const path = `/api/rounds/${encodeURIComponent(input.code)}`;
-    const joinRes = await roundJsonRequest(path, input.identity, {
-      action: "join",
-      handle: input.handle,
-    });
-    // Join may 409 if already a member — still attempt addStop (idempotent join).
-    // Other join failures must not call addStop or pretend the stop landed.
-    if (!joinRes.ok && joinRes.status !== 409) {
-      return false;
-    }
-    const res = await roundJsonRequest(
-      path,
-      input.identity,
-      {
-        action: "addStop",
-        handle: input.handle,
-        venueId: input.venueId,
-        venueName: input.venueName,
-        ...(input.dropRef ? { dropRef: input.dropRef } : {}),
-      },
-    );
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-function pintDropId(value: unknown): string | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const id = (value as { id?: unknown }).id;
-  return typeof id === "string" ? id : undefined;
-}
-
-async function appendPintDropStopToActiveRound(input: {
-  round: RoundAppendSnapshot | null;
-  currentUserId: () => string | null;
-  venueId: string;
-  venueName: string;
-  dropRef?: string;
-}): Promise<boolean> {
-  const round = input.round;
-  if (!round) return false;
-  const completion = await runRoundMutationForCurrentUser(
-    round.identity,
-    input.currentUserId,
-    () =>
-      appendStopToActiveRound({
-        identity: round.identity,
-        code: round.code,
-        handle: round.handle,
-        venueId: input.venueId,
-        venueName: input.venueName,
-        dropRef: input.dropRef,
-      }),
-  );
-  return completion.current && completion.value;
-}
 
 /**
  * The measure fields a write carries, from the composer's own form.
@@ -379,6 +305,9 @@ export function usePintDrops(
   const [venuePhoto, setVenuePhoto] = useState<PhotoSlot | null>(null);
   const [receiptPhoto, setReceiptPhoto] = useState<PhotoSlot | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { find: resendOf, remember, forget, leaveForm, holds } = usePintDropResend({
+    content: { form: dropForm, visibility, vibeTags, rating }, photos: [pintPhoto, venuePhoto, receiptPhoto],
+  });
   const [dropMsg, setDropMsgState] = useState<DropMsg | null>(null);
   // Every message belongs to the account it was written for. One written
   // without an explicit account takes the current one, so a later account
@@ -591,8 +520,9 @@ export function usePintDrops(
   // the optimistic row that is about to render them.
   const resetComposer = useCallback((options?: { keepPreviews?: boolean }) => {
     composerRevision.current += 1;
+    leaveForm();
     setSubmitting(false);
-    setDropMsg((current) => current?.retry ? null : current);
+    setDropMsg((current) => current?.retry?.ownsForm ? null : current);
     const release = (current: PhotoSlot | null) => {
       if (current && !options?.keepPreviews && livePreviewUrls.current.delete(current.previewUrl)) {
         revokeOptimisticSpillPhotoPreview(current.previewUrl);
@@ -616,7 +546,7 @@ export function usePintDrops(
     setVisibility(DEFAULT_VISIBILITY);
     if (pintInputRef.current) pintInputRef.current.value = "";
     if (venueInputRef.current) venueInputRef.current.value = "";
-  }, [setDropMsg]);
+  }, [setDropMsg, leaveForm]);
 
   // A different account does not inherit an unsent draft: its text, price and
   // photos belong to the account that typed and picked them. Deferred out of
@@ -662,7 +592,6 @@ export function usePintDrops(
   ) {
     event.preventDefault();
     if (submitting) return;
-    if (dropMsg?.retry?.venueId === venueId) return dropMsg.retry.send();
     if (
       !spillHasSubmissionEvidence({
         price: dropForm.price,
@@ -673,12 +602,14 @@ export function usePintDrops(
       setDropMsg({ ok: false, text: "Add a price or a passed-down note." });
       return;
     }
-    return submitDropRequest(venueId, options);
+    const resend = resendOf(venueId);
+    return resend?.send ? resend.send() : submitDropRequest(venueId, options, resend?.requestId);
   }
 
   async function submitDropRequest(
     venueId: string,
     options?: { venueName?: string; lastTrainDecision?: LastPintDecision | null },
+    clientRequestId = newOptimisticSpillClientId(),
   ) {
     const submittedAccountRevision = readProviderAccountRevision();
     const submittedAccountSignal = readProviderAccountSignal();
@@ -688,9 +619,10 @@ export function usePintDrops(
       readActiveRoundCode(),
       safeLocalStorage(),
     );
+    const sent = { content: { form: dropForm, visibility, vibeTags, rating }, photos: [pintPhoto, venuePhoto, receiptPhoto] };
+    const heldDraft = pintDropDraftToHold(safeSessionStorage(), venueId, sent.content, clientRequestId, sent.photos.some(Boolean));
     setSubmitting(true);
     setDropMsg(null);
-    const clientRequestId = newOptimisticSpillClientId();
     const submittedAuthor = pintDropAuthorValue({
       accountHandle,
       draftHandle: handle,
@@ -801,7 +733,7 @@ export function usePintDrops(
     };
     setDropsByVenueId((current) => {
       const next = new Map(current);
-      next.set(venueId, [optimisticMapDrop, ...(next.get(venueId) ?? [])]);
+      next.set(venueId, [optimisticMapDrop, ...(next.get(venueId) ?? []).filter((drop) => drop.id !== optimisticMapDrop.id)]);
       return next;
     });
 
@@ -814,8 +746,11 @@ export function usePintDrops(
     const submittedVisibility = visibility;
     const submittedVibeTags = [...vibeTags];
     const submittedRating = rating;
-    const ownsComposer = () => submittedRating === null || composerRevision.current === submittedComposerRevision;
-    if (submittedRating === null) clearPintDropDraft(safeSessionStorage(), venueId);
+    // A rated post keeps its form open until it saves. Once that form closes, it is a post like any other.
+    const inForm = submittedRating !== null;
+    const holdsForm = () => inForm && composerRevision.current === submittedComposerRevision;
+    if (inForm) restorePintDropDraft(safeSessionStorage(), venueId, heldDraft);
+    else clearPintDropDraft(safeSessionStorage(), venueId);
     const local = safeLocalStorage();
     if (local) {
       try {
@@ -825,14 +760,14 @@ export function usePintDrops(
       }
     }
     // The previews stay alive for the optimistic row (review finding NEW-1).
-    const handedOffPreviews = [pintPhoto, venuePhoto, receiptPhoto].flatMap((slot) =>
+    const handedOffPreviews = sent.photos.flatMap((slot) =>
       slot ? [slot.previewUrl] : [],
     );
-    if (submittedRating === null) {
+    const closeForm = () => {
       resetComposer({ keepPreviews: true });
       setComposerOpen(false);
-      setSubmitting(false);
-    }
+    };
+    if (!inForm) closeForm();
     const savingMsg: DropMsg = {
       ok: true,
       text: "Cheers. Saving your Pint Drop…",
@@ -877,13 +812,39 @@ export function usePintDrops(
         updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message));
       }
       setOptimisticRow({ state: "failed", message, uploadProgress: null, canRetry: true, clientRequestId });
-      if (!ownsComposer()) return;
-      setDropMsg({
-        ok: false,
-        text: message,
-        retry: submittedRating !== null ? { venueId, send } : undefined,
-      });
+      restorePintDropDraft(safeSessionStorage(), venueId, heldDraft);
+      if (movedOn()) return;
+      setDropMsg({ ok: false, text: message, retry: { venueId, send: resend, ownsForm: holdsForm() } });
     };
+
+    /** The post is saved. Its form and its draft go, and a newer one stays. */
+    const settleForm = () => {
+      if (holdsForm() && holds(post)) {
+        clearPintDropDraft(safeSessionStorage(), venueId);
+        closeForm();
+      }
+      takeBackPintDropDraft(safeSessionStorage(), venueId, clientRequestId);
+    };
+
+    // The key is on the server with other details, so the first try did arrive.
+    const markAlreadyPosted = () => {
+      if (publishToFeed) updateOptimisticFeedStorage((current) => current.filter((entry) => entry.clientRequestId !== clientRequestId));
+      setDropsByVenueId((current) => new Map(current).set(venueId, (current.get(venueId) ?? []).filter((drop) => drop.id !== optimisticDrop.id)));
+      forget(clientRequestId);
+      settleForm();
+      refreshVenueDrops(venueId);
+      setDropMsg({ ok: true, text: PINT_DROP_ALREADY_POSTED });
+    };
+
+    /** Sends the same post with the same key. A composer that shows this post again closes, as it did the first time. */
+    async function resend() {
+      if (!holdsForm()) {
+        resent = true;
+        if (holds({ ...post, inForm: false })) closeForm();
+      }
+      if (sending) setDropMsg(savingMsg);
+      return send();
+    }
 
     // multipart/form-data — do NOT set Content-Type, the browser adds the boundary.
     body.set("clientRequestId", clientRequestId);
@@ -910,14 +871,20 @@ export function usePintDrops(
       body.set("lastTrainDecision", trainFields.lastTrainDecision);
     }
 
+    const post = { requestId: clientRequestId, venueId, accountRevision: submittedAccountRevision, sent, draft: heldDraft, inForm, resend };
+    // A rated form that closed while its post was out leaves the answer to the row, until a resend asks for it.
+    let resent = false;
+    const movedOn = () => inForm && !resent && !holdsForm();
     let sending = false;
     // The retry closure below reuses this submission.
     if (hasPositivePrice(submittedPrice)) trackEvent("pint_drop_price_attempted");
     let priceContributionTracked = false;
     const send = async () => {
-      if (sending || submittedAccountSignal.aborted || !ownsComposer()) return;
+      if (sending || submittedAccountSignal.aborted) return;
       sending = true;
-      if (submittedRating !== null) setSubmitting(true);
+      remember({ ...post, inForm: holdsForm() });
+      if (holdsForm()) setSubmitting(true);
+      else takeBackPintDropDraft(safeSessionStorage(), venueId, clientRequestId);
       setDropMsg(savingMsg);
       submittedAccountSignal.addEventListener("abort", disposeAbandonedSubmission, { once: true });
       try {
@@ -928,11 +895,12 @@ export function usePintDrops(
           startPintDropSubmission(clientRequestId, submittedAccountRevision),
           response.ok
             ? { type: "succeeded", ...scope, dropId: String(data?.drop?.id ?? "") }
-            : { type: "failed", ...scope, message: errorMessageFrom(data, "Could not save that drop."), canRetry: true },
+            : { type: "failed", ...scope, message: errorMessageFrom(data, pintDropFailureFallback(response.status, "Could not save that drop.")), canRetry: true },
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
-          markFailed(answered.message);
+          if (data?.code === "IDEMPOTENCY_CONFLICT") markAlreadyPosted();
+          else markFailed(answered.message);
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
@@ -961,7 +929,10 @@ export function usePintDrops(
           ]);
           return next;
         });
-        if (!unsaved) handedOffPreviews.forEach(revokePreview);
+        if (!unsaved) {
+          handedOffPreviews.forEach(revokePreview);
+          forget(clientRequestId);
+        }
         void proposeWithTagsForDrop(data.drop, submittedWithHandles);
 
         const venueLabel = options?.venueName ?? unresolvedVenueLabel(venueId);
@@ -972,14 +943,12 @@ export function usePintDrops(
           currentUserId: getCurrentUserId,
           venueId,
           venueName: venueLabel,
-          dropRef: pintDropId(data.drop),
+          drop: data.drop,
         });
-        if (submittedAccountRevision !== readProviderAccountRevision() || !ownsComposer()) return;
-        if (submittedRating !== null && !unsaved) {
-          clearPintDropDraft(safeSessionStorage(), venueId);
-          resetComposer({ keepPreviews: true });
-          setComposerOpen(false);
-        }
+        if (submittedAccountRevision !== readProviderAccountRevision()) return;
+        const moved = movedOn();
+        if (!unsaved) settleForm();
+        if (moved) return;
 
         const links: NonNullable<DropMsg["links"]> = [
           { href: "/social", label: "Open Social" },
@@ -1004,17 +973,17 @@ export function usePintDrops(
           saved: unsaved ? undefined : { requestId: clientRequestId },
           text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
-          retry: unsaved ? { venueId, send } : undefined,
+          retry: unsaved ? { venueId, send: resend, ownsForm: holdsForm() } : undefined,
           links,
           census: isPricedWrite(submittedPrice),
           receipt: receiptShareFromSavedDrop(data.drop, venueLabel),
           accountRevision: submittedAccountRevision,
         });
       } catch {
-        markFailed("Network or storage error. Try again.");
+        markFailed(PINT_DROP_UNCONFIRMED);
       } finally {
         sending = false;
-        if (submittedRating !== null && submittedAccountRevision === readProviderAccountRevision() && ownsComposer()) setSubmitting(false);
+        if (submittedAccountRevision === readProviderAccountRevision() && holdsForm()) setSubmitting(false);
         submittedAccountSignal.removeEventListener("abort", disposeAbandonedSubmission);
       }
     };
@@ -1200,6 +1169,7 @@ export function usePintDrops(
     removePhoto,
     resetComposer,
     submitting,
+    resendOf,
     dropMsg: dropMsg && dropMsg.accountRevision === accountRevision ? dropMsg : null,
     submitDrop,
     reportDrop,

@@ -2,8 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { homeProductDescription } from "@/lib/siteProductCopy";
-import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
-import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
+import { loadHomeCardFigures, type HomeCardFigures } from "@/lib/homeCardFigures.server";
 import {
   OG,
   OG_CACHE_HEADERS,
@@ -21,12 +20,8 @@ import {
 // (/r/<code>) lands on /#referral=…, whose head is the homepage's, so an invite
 // preview IS this image. Two rules follow from that.
 //
-// FIRST, the numbers are read from lib/aboutStats and lib/pricedPubCount.server,
-// the SAME derived figures /about prints. Not a copy of the read: this card used to
-// group the price dataset itself, and because that count did not drop the rows
-// carrying no price it claimed 1,908 pubs tracked beside a chip promising
-// listed prices, while the site's own pages said 953. One claim, one source. A
-// figure typed in here as a literal would rot the day the dataset moved.
+// FIRST, the numbers come from lib/homeCardFigures.server, whose pub count is the
+// landing page's own. A figure typed in here would rot when the dataset moved.
 //
 // SECOND, the brand on it is the site header's wordmark (lib/ogBrand
 // `Wordmark`), never a boxed mark.
@@ -35,28 +30,14 @@ import {
 // filesystem and the Space Grotesk fonts are read from public/fonts, both
 // edge-incompatible.
 
-// The coverage line under the hero. Every entry is a real count or it is
-// absent: a zeroed figure is dropped rather than printed as "0 pubs", which is
-// the same guard the landing footer applies (components/landing/LandingPage
-// footerFacts). London is the flagship, so the cities figure is stated as the
-// capital plus the rest. With no stats (a failed read) the line is empty.
-// The pub count is the ONE priced-pub count /about leads with
-// (lib/pricedPubCount.ts), never the narrower cohort an average is taken over.
-export function homeCardCoverage(stats: AboutStats | null, pricedPubs: number | null = null): string[] {
-  const bits: string[] = [];
-  if (!stats) return bits;
-  if (pricedPubs !== null && pricedPubs > 0) {
-    bits.push(`${pricedPubs.toLocaleString("en-GB")} pubs with a pint price`);
-  }
-  if (stats.pintPricesObserved > 0) {
-    bits.push(
-      `${stats.pintPricesObserved.toLocaleString("en-GB")} prices on record`,
-    );
-  }
-  const otherCities = Math.max(0, stats.citiesCovered - 1);
-  if (otherCities > 0) bits.push(`London + ${otherCities} cities`);
-  else if (stats.citiesCovered > 0) bits.push("London");
-  return bits;
+/** The coverage line under the hero. A failed read leaves it empty. */
+export function homeCardCoverage(figures: HomeCardFigures | null): string[] {
+  if (!figures) return [];
+  return [
+    `${figures.londonPubs.toLocaleString("en-GB")} London pubs with a pint price`,
+    `${figures.ukDrinkPrices.toLocaleString("en-GB")} UK drink prices`,
+    `${figures.cities} cities`,
+  ];
 }
 
 // The card keeps the landing page's h1 and uses the metadata's description.
@@ -77,8 +58,8 @@ const HOME_PALETTE = {
   coral: OG.coral,
 } as const;
 
-export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | null; pricedPubs?: number | null }) {
-  const coverageBits = homeCardCoverage(stats, pricedPubs);
+export function HomeOgCard({ figures }: { figures: HomeCardFigures | null }) {
+  const coverageBits = homeCardCoverage(figures);
 
   return (
     <div
@@ -232,17 +213,13 @@ export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | n
 }
 
 export async function renderHomeOgCard() {
-  const [stats, priced] = await Promise.all([
-    loadAboutStats().catch(() => null),
-    loadPricedPubCount().catch(() => null),
-  ]);
-  const pricedPubs = priced && priced.status !== "degraded" ? priced.count.pricedPubs : null;
+  const figures = await loadHomeCardFigures().catch(() => null);
 
   // A card drawn without its counts must not be held by a CDN or a crawler,
-  // or the preview stays countless or short after the read recovers.
-  return new ImageResponse(<HomeOgCard stats={stats} pricedPubs={pricedPubs} />, {
+  // or the preview stays countless after the read recovers.
+  return new ImageResponse(<HomeOgCard figures={figures} />, {
     ...OG_SIZE,
     fonts: loadOgFonts(),
-    headers: stats && priced?.status === "ready" ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
+    headers: figures ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
   });
 }

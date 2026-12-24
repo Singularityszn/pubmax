@@ -6,6 +6,8 @@ import type { Route } from "next";
 import { priceContributionMapHref } from "@/lib/priceContributionIntent";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { COFFEE_CHOICE_PARAM, coffeeChoiceSlug } from "@/lib/coffeeChoiceParam";
+import type { CoffeePilotDrink } from "@/lib/coffeePilot";
 import { UK_NATIONAL_MAP_HREF } from "@/lib/ukNationalBrowse";
 
 /** Canonical "open this pub on the map" link — `?sel=` selects the venue on load. */
@@ -14,6 +16,14 @@ export function venueMapUrl(id: string): Route {
     cityIdFromVenueId(id),
     `sel=${encodeURIComponent(id)}`,
   );
+}
+
+/**
+ * Opens a coffee pilot cafe with one drink chosen. The cafe opens only while
+ * the coffee lens is on, so the link carries the lens too.
+ */
+export function coffeeCafeMapUrl(id: string, drink: CoffeePilotDrink): Route {
+  return `${venueMapUrl(id)}&drink=coffee&${COFFEE_CHOICE_PARAM}=${coffeeChoiceSlug(drink)}` as Route;
 }
 
 export function venueShareMapUrl(id: string, selectionHint: string): Route {

@@ -39,7 +39,7 @@ export type LondonFoodPlaceLookup =
 let cached: LondonFoodIndexResult | null = null;
 
 function packFilePath(): string {
-  return path.join(process.cwd(), "public", LONDON_FOOD_PACK_PATH.replace(/^\//, ""));
+  return path.join(/* turbopackIgnore: true */ process.cwd(), "public", LONDON_FOOD_PACK_PATH.replace(/^\//, ""));
 }
 
 async function getLondonFoodIndex(): Promise<LondonFoodIndexResult> {

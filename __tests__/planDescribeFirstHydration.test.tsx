@@ -108,10 +108,10 @@ function typeInto(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-// The reader's pre-hydration tap on Suggest pubs opens a popover natively.
+// The reader's pre-hydration tap on Describe your night opens a popover natively.
 // jsdom has no popover, so the test opens it the way the browser reports it.
 function openEarlySuggestions() {
-  const flag = host!.querySelector<HTMLElement>(`#${button("Suggest pubs").getAttribute("popovertarget")}`)!;
+  const flag = host!.querySelector<HTMLElement>(`#${button("Describe your night").getAttribute("popovertarget")}`)!;
   const matches = flag.matches.bind(flag);
   let open = true;
   Object.assign(flag, {
@@ -120,8 +120,7 @@ function openEarlySuggestions() {
   });
 }
 
-function runEarlyProbe() {
-  const script = host!.querySelector<HTMLScriptElement>("button[popovertarget] + script")!;
+function runScript(script: HTMLScriptElement) {
   expect(script).not.toBeNull();
   const currentScript = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
   try {
@@ -131,7 +130,11 @@ function runEarlyProbe() {
   }
 }
 
-describe("the early Suggest pubs recovery probe", () => {
+function runEarlyProbe() {
+  runScript(host!.querySelector<HTMLScriptElement>("button[popovertarget] + script")!);
+}
+
+describe("the early Describe your night recovery probe", () => {
   afterEach(() => {
     window.history.replaceState(null, "", "/");
     window.localStorage.clear();
@@ -152,7 +155,7 @@ describe("the early Suggest pubs recovery probe", () => {
     window.sessionStorage.clear();
     window.localStorage.setItem("theme", "night");
     paint();
-    expect(button("Suggest pubs").getAttribute("popovertarget")).toBe("plan-early-suggest");
+    expect(button("Describe your night").getAttribute("popovertarget")).toBe("plan-early-suggest");
   });
 
   it.each([
@@ -168,7 +171,7 @@ describe("the early Suggest pubs recovery probe", () => {
       window.sessionStorage.clear();
       storage.setItem(key, "{}");
       paint();
-      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
       host!.remove();
       host = null;
     }
@@ -180,7 +183,7 @@ describe("the early Suggest pubs recovery probe", () => {
       window.sessionStorage.clear();
       window.history.replaceState(null, "", `/plan${search}`);
       paint();
-      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
     },
   );
 
@@ -195,7 +198,7 @@ describe("the early Suggest pubs recovery probe", () => {
         ...(mode === "completed" ? { requestIntake: skipRemainingPlanIntake(createPlanIntakeDraft()) } : {}),
       }, "manual", window.sessionStorage).v2).toBe(true);
       paint();
-      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
     },
   );
 
@@ -213,7 +216,7 @@ describe("the early Suggest pubs recovery probe", () => {
     expect(switchOnboardingPlan(window.sessionStorage, blocked, signedIn.accountId)).toBe(false);
     expect(readOnboardingAlternative(window.sessionStorage, signedIn.accountId)?.phase).toBe("pending");
     paint();
-    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
   });
 
   it("blocks early input when a held pub exists before hydration", () => {
@@ -224,7 +227,7 @@ describe("the early Suggest pubs recovery probe", () => {
       displayEvidence: { kind: "directory", observedAt: null },
     })).not.toBeNull();
     paint();
-    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
   });
 
   it("blocks early input when a stored map ask exists before hydration", () => {
@@ -234,14 +237,14 @@ describe("the early Suggest pubs recovery probe", () => {
       createdAt: new Date().toISOString(), origin: "map",
     }));
     paint();
-    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
   });
 
   it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
     "blocks early input when an address request %s exists before hydration", (search) => {
       window.history.replaceState(null, "", `/plan${search}`);
       paint();
-      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
     },
   );
 
@@ -254,7 +257,7 @@ describe("the early Suggest pubs recovery probe", () => {
     });
     try {
       paint();
-      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+      expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
     } finally {
       inaccessible.mockRestore();
     }
@@ -379,15 +382,15 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
 
-    expect(button("Suggest pubs").disabled).toBe(false);
+    expect(button("Describe your night").disabled).toBe(false);
     expect(host.querySelector("#plan-composer")).toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
-    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    expect(button("Describe your night").hasAttribute("popovertarget")).toBe(false);
 
-    await act(async () => button("Suggest pubs").click());
+    await act(async () => button("Describe your night").click());
     expect(field().readOnly).toBe(false);
     expect(button("Plan it").hasAttribute("aria-disabled")).toBe(false);
     await act(async () => typeInto(field(), "Quiet in Clapham for 4"));
@@ -416,7 +419,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
 
-    expect(host.querySelector(".planOwnCrawl__entry")).toBeNull();
+    expect(host.querySelector(".planNight")).toBeNull();
     expect(field()).toBe(painted);
     expect(field().value).toBe("Quiet in Clapham for 4");
     expect(field().form?.id).toBe("plan-composer");
@@ -504,7 +507,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer, { starter }));
     document.body.append(host);
 
-    expect(host.querySelector("[data-plan-entry] .planOwnCrawl__entry")).not.toBeNull();
+    expect(host.querySelector(".planNight")).not.toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer, { starter }));
@@ -512,7 +515,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     expect(errors.mock.calls.filter(([message]) => /hydrat/i.test(String(message)))).toEqual([]);
     errors.mockRestore();
 
-    await act(async () => button("Suggest pubs").click());
+    await act(async () => button("Describe your night").click());
     expect(host.querySelector(".planStarter")?.textContent).toContain("The Old George£3.50");
     await act(async () => button("Plan it").click());
     const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
@@ -537,7 +540,7 @@ describe("PlanComposer's hydration remount", () => {
     host = document.createElement("main");
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
-    const painted = host.querySelector(".planOwnCrawl__entry");
+    const painted = host.querySelector(".planNight");
     runEarlyProbe();
     if (typed) {
       openEarlySuggestions();
@@ -547,7 +550,7 @@ describe("PlanComposer's hydration remount", () => {
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
-    return { painted, live: host.querySelector(".planOwnCrawl__entry, #plan-composer") };
+    return { painted, live: host.querySelector(".planNight, #plan-composer") };
   }
 
   async function reload() {
@@ -577,7 +580,7 @@ describe("PlanComposer's hydration remount", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it("keeps a crawl name typed before hydration", async () => {
+  it("opens the row pressed before hydration", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
     window.localStorage.clear();
@@ -585,12 +588,10 @@ describe("PlanComposer's hydration remount", () => {
     host = document.createElement("main");
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
-    const painted = host.querySelector<HTMLInputElement>("#plan-title")!;
-    expect(painted.readOnly).toBe(false);
-    typeInto(painted, "Friday pints");
+    runScript(host.querySelector<HTMLScriptElement>(".planNight__rows + script")!);
+    host.querySelector<HTMLElement>('[data-night-row="people"]')!.click();
     await act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
-    expect(host.querySelector("#plan-title")).toBe(painted);
-    expect(painted.value).toBe("Friday pints");
+    expect(host.querySelector(".planNight h1")?.textContent).toBe("How many people");
   });
 
   it("keeps the server-painted form when there is nothing to recover", async () => {
@@ -598,7 +599,7 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(painted).not.toBeNull();
     expect(live).toBe(painted);
-    expect(button("Suggest pubs").disabled).toBe(false);
+    expect(button("Describe your night").disabled).toBe(false);
   });
 
   it.each([false, true])("leaves an untouched first visit unsaved across hydration and reload with writes blocked: %s", async (blocked) => {
@@ -608,7 +609,7 @@ describe("PlanComposer's hydration remount", () => {
 
     for (let visit = 0; visit < 2; visit += 1) {
       expect(host!.querySelector("#plan-composer")).toBeNull();
-      expect(button("Suggest pubs").disabled).toBe(false);
+      expect(button("Describe your night").disabled).toBe(false);
       expect(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
       expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toBeNull();
       expect(window.sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBeNull();
@@ -624,7 +625,7 @@ describe("PlanComposer's hydration remount", () => {
   it.each([false, true])("recognises a real stop-count edit after hydration with writes blocked: %s", async (blocked) => {
     if (blocked) blockStorageWrites();
     await hydrateAt("");
-    await act(async () => button("Suggest pubs").click());
+    await act(async () => button("Describe your night").click());
     await act(async () => button("5").click());
 
     expect(button("5").getAttribute("aria-pressed")).toBe("true");
@@ -656,14 +657,14 @@ describe("PlanComposer's hydration remount", () => {
     signedIn.accountId = nextAccount ?? "account-a";
     await act(async () => root!.render(createElement(PlanComposer)));
 
-    expect(host!.querySelector(".planOwnCrawl__entry")).not.toBeNull();
-    await act(async () => button("Suggest pubs").click());
+    expect(host!.querySelector(".planNight")).not.toBeNull();
+    await act(async () => button("Describe your night").click());
     expect(field().value).toBe("");
   });
 
   it("restores a saved description after the probe blocks early input", async () => {
     await hydrateAt("");
-    await act(async () => button("Suggest pubs").click());
+    await act(async () => button("Describe your night").click());
     await act(async () => typeInto(field(), "Quiet pints in Clapham"));
     await act(async () => button("5").click());
     await reload();

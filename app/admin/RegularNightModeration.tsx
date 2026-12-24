@@ -20,6 +20,7 @@ import {
   type ModeratorRegularNightReport,
   type RegularNightReportDecision,
 } from "@/lib/regularNightReports";
+import { NO_BUSY_ROWS, withRow, withoutRow, type BusyRows } from "./busyRows";
 import type { AdminRequest } from "./VenueSubmissionModeration";
 
 function weekdayLabel(weekday: number): string {
@@ -31,7 +32,7 @@ export default function RegularNightModeration({ request }: { request: AdminRequ
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<AdminNotice | null>(null);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
 
   async function load() {
     setLoading(true);
@@ -57,7 +58,7 @@ export default function RegularNightModeration({ request }: { request: AdminRequ
   }
 
   async function decide(row: ModeratorRegularNightReport, status: RegularNightReportDecision) {
-    setPendingId(row.id);
+    setPendingIds(withRow(row.id));
     setNotice(null);
     try {
       const res = await request("/api/admin/regular-nights", {
@@ -79,7 +80,7 @@ export default function RegularNightModeration({ request }: { request: AdminRequ
     } catch {
       setNotice(adminAlert("Could not reach the server."));
     } finally {
-      setPendingId(null);
+      setPendingIds(withoutRow(row.id));
     }
   }
 
@@ -131,7 +132,7 @@ export default function RegularNightModeration({ request }: { request: AdminRequ
                 <button
                   type="button"
                   className="admin-btn"
-                  disabled={pendingId === row.id}
+                  disabled={pendingIds.has(row.id)}
                   onClick={() => void decide(row, "confirmed")}
                 >
                   Confirm
@@ -139,7 +140,7 @@ export default function RegularNightModeration({ request }: { request: AdminRequ
                 <button
                   type="button"
                   className="admin-btn"
-                  disabled={pendingId === row.id}
+                  disabled={pendingIds.has(row.id)}
                   onClick={() => void decide(row, "hidden")}
                 >
                   Hide

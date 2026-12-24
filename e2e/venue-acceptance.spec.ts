@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 import { proofShotPath } from "./helpers/proofShot";
+import { pickOwnPubs } from "./helpers/planDescribeFirst";
 
 const VENUE_ID = "venue-xjf3n0";
 const VENUE_NAME = "Arnos Arms";
@@ -56,8 +57,7 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     acceptedVenueId: VENUE_ID,
   });
   await expect(page.getByRole("heading", { name: "Plan a night" })).toBeVisible();
-  const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
-  await expect(stopNames).toHaveText([VENUE_NAME]);
+  await expect(page.getByRole("button", { name: `Start at ${VENUE_NAME}`, exact: true })).toBeVisible();
   await page.evaluate(() => {
     localStorage.setItem("pubmax-theme", "light");
     document.documentElement.dataset.theme = "light";
@@ -68,7 +68,10 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     document.documentElement.dataset.theme = "dark";
   });
   await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
-  await page.getByRole("searchbox", { name: "Find a pub" }).fill("Ten Bells");
+  const search = await pickOwnPubs(page);
+  const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
+  await expect(stopNames).toHaveText([VENUE_NAME]);
+  await search.fill("Ten Bells");
   await page.getByRole("button", { name: "Add Ten Bells", exact: true }).click();
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
   await page.getByLabel("Name the plan").fill("Crawl from Arnos Arms");

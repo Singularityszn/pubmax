@@ -1,0 +1,291 @@
+/* Reels: full screen, one clip per swipe, white type over a scrim. The
+   viewer is always dark, whatever the page theme, because it is a screen
+   of video. */
+.reels {
+  position: fixed;
+  inset: 0;
+  /* Over the tab bar and the create action, under only the splash. */
+  z-index: calc(var(--z-tabbar) + 10);
+  background: #000;
+  color: #fff;
+}
+
+/* The reel layer while its viewer downloads or after that download failed:
+   the same black stage, with the wait or the retry in its centre. */
+.reels__pendingBody {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.reels__pendingBody [role="alert"] {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.reels__pendingBody [role="alert"] button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, #fff 70%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.reels__pendingBody [role="alert"] button:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+.reels__track {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+}
+
+.reels__slide {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.reels__slide video {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.reels__playback {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.reels__playback svg {
+  box-sizing: content-box;
+  padding: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000 55%, transparent);
+}
+
+.reels__caption {
+  z-index: 2;
+  grid-area: 1 / 1;
+  align-self: end;
+  display: grid;
+  gap: 4px;
+  max-width: 560px;
+  padding: 48px 76px calc(20px + env(safe-area-inset-bottom, 0px)) 16px;
+  background: linear-gradient(to top, color-mix(in srgb, #000 78%, transparent), transparent);
+}
+
+.reels__handle {
+  color: #fff;
+  font-weight: 700;
+}
+
+.reels__handle {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+}
+
+.reels__place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.reels__place .reviewStars {
+  color: #fff;
+}
+
+.reels__place .reviewStars__empty {
+  color: color-mix(in srgb, #fff 40%, transparent);
+}
+
+.reels__body {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-base);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.reels__caption > .socialPubTicket {
+  margin-top: 8px;
+}
+
+/* Cheers, comments, share, save and report run down the thumb side. */
+.reels__actions {
+  position: absolute;
+  right: 8px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+}
+
+.reels__actions .socialPostActions__row {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.reels__actions .socialPostActions__row .socialPostAction {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 52px;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 0;
+  border-radius: var(--radius-lg);
+  background: rgb(0 0 0 / 45%);
+  color: #fff;
+}
+
+.reels__actions .socialPostAction--comment > span {
+  display: none;
+}
+
+.reels__actions .socialPostActions > :not(.socialPostActions__row) {
+  position: absolute;
+  right: 64px;
+  bottom: 0;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 96px));
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  color: var(--ink);
+}
+
+.reels__actions .socialPostActions > [hidden] {
+  display: none;
+}
+
+/* On a wide screen the words keep to the clip and the actions stand beside it. */
+@media (min-width: 900px) {
+  .reels__caption {
+    justify-self: center;
+    box-sizing: border-box;
+    width: max(56.25dvh, 380px);
+    padding-inline: 16px;
+  }
+
+  .reels__actions {
+    right: auto;
+    left: calc(50% + max(28.125dvh, 190px) + 12px);
+  }
+
+  .reels__actions .socialPostActions > :not(.socialPostActions__row) {
+    right: auto;
+    left: 64px;
+  }
+}
+
+.reels__steps {
+  display: none;
+  gap: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reels__steps { display: flex; }
+}
+
+/* The last slide: what there is, and the one way to more. */
+.reels__end {
+  place-content: center;
+  grid-template-rows: auto auto;
+  gap: 16px;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.reels__end h2 {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: var(--text-lg);
+}
+
+.reels__end p { margin: 0; }
+
+.reels__end button {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.reels__end button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.reels__chrome {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  left: 12px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.reels__chrome > .reels__button:first-child {
+  margin-inline-end: auto;
+}
+
+.reels__button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000 55%, transparent);
+  color: #fff;
+  pointer-events: auto;
+}
+
+.reels__button:focus-visible,
+.reels__playback:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
+
+.reels__playback:focus-visible {
+  outline-offset: -4px;
+}

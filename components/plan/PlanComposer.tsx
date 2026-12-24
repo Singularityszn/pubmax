@@ -11,6 +11,7 @@ import {
   FormEvent,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useReducer,
@@ -46,13 +47,17 @@ import { usePlanRecords, useShownPlan, useTabPlanAccount } from "@/components/pl
 import PlanNotReady from "@/components/plan/PlanNotReady";
 import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
 import PlanManualStops from "@/components/plan/PlanManualStops";
-import { PLAN_EARLY_SUGGEST_ID, readPlanEarlyTitle, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { PlanPaintedHold } from "@/components/plan/PlanPubReturn";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PlanManualArrivalNotice from "@/components/plan/PlanManualArrivalNotice";
 import PlanWhen from "@/components/plan/PlanWhen";
+import { serverPlanCreationAttribution, trackPlanLockEvents } from "@/components/plan/planLockEvents";
+import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNightForm";
+import { planNightPlace } from "@/components/plan/planNightPlace";
+import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -62,7 +67,6 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
 import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
@@ -76,7 +80,7 @@ import {
 import { ROUTED_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
 import { discardBody } from "@/lib/responseBody";
-import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
+import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { planAccountProp } from "@/lib/analyticsEvents";
 import { errorShownKindFromStatus, trackErrorShown } from "@/lib/analyticsErrorShown";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -97,10 +101,9 @@ import {
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
 import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, savedPlanOpensRequest, startPlanLink } from "@/components/plan/planLinkRequest";
-import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
-import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
+import { getNightArea, getNightAreasForCity, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
 import { nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
@@ -113,6 +116,7 @@ import {
 } from "@/lib/nightPatches";
 import { cleanDryRoundPrices, dryRoundFromSearch, type DryRoundStopPrices } from "@/lib/dryRound";
 import {
+  offeredPlanPubs,
   planVenueOptions,
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
@@ -367,10 +371,6 @@ export type StoredRouteDraft = {
   planAnchor: GeneratedPlanAnchor | null;
 };
 
-export type ServerPlanCreationAttribution = {
-  created: boolean;
-  grounded: boolean;
-};
 
 export type GeneratedPlanAnchor = {
   venueId: string;
@@ -423,58 +423,6 @@ function routeCheckNotice(confidence: unknown): string {
   return [opening ? "Opening times are not checked." : "", travel ? "Check travel before you go." : ""].filter(Boolean).join(" ");
 }
 
-/** Validate attribution returned by POST /api/plans; never source it from draft storage. */
-export function serverPlanCreationAttribution(value: unknown): ServerPlanCreationAttribution | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as { created?: unknown; grounded?: unknown };
-  if (typeof row.created !== "boolean" || typeof row.grounded !== "boolean") return null;
-  return { created: row.created, grounded: row.grounded };
-}
-
-/** Rebuild the exact props app/api/plans signed into plan_accepted. A Plan with no anchor is a direct Plan. */
-export function planAcceptanceTelemetry(value: unknown, anchor: GeneratedPlanAnchor | null) {
-  if (!serverPlanCreationAttribution(value)?.grounded || anchor?.outcome === "anchor-only") return null;
-  const source: PlanningIntentSource | "direct-plan" = anchor?.source ?? "direct-plan";
-  return { stops: 3, grounded: true, anchored: anchor !== null, routeReady: true, source } as const;
-}
-
-/**
- * The unsigned lock count. It needs the server's attribution and nothing else,
- * and stays inside the one-to-ten band the sanitizer accepts.
- */
-export function crawlLockedTelemetry(value: unknown, stops: number): { stops: number } | null {
-  if (!serverPlanCreationAttribution(value) || !Number.isInteger(stops) || stops < 1 || stops > 10) return null;
-  return { stops };
-}
-
-/** Rebuild the signed one-Stop save event from server attribution and the submitted anchor. */
-export function planDraftSavedTelemetry(
-  value: unknown,
-  anchor: GeneratedPlanAnchor | null,
-  stops: ReadonlyArray<{ venueId: string }>,
-): {
-  stops: 1;
-  grounded: true;
-  anchored: true;
-  routeReady: false;
-  source: PlanningIntentSource;
-} | null {
-  const attribution = serverPlanCreationAttribution(value);
-  if (
-    !attribution?.grounded
-    || anchor?.outcome !== "anchor-only"
-    || stops.length !== 1
-    || stops[0]?.venueId !== anchor.venueId
-  ) return null;
-  return {
-    stops: 1,
-    grounded: true,
-    anchored: true,
-    routeReady: false,
-    source: anchor.source,
-  };
-}
-
 /** A created Plan consumes acceptance only when the accepted Venue remains Stop 1. */
 export function planCreationConsumesPlanningIntent(
   intent: { acceptedVenueId: string } | null,
@@ -518,17 +466,6 @@ function settleConsumedPlanningIntent(stops: ReadonlyArray<{ venueId: string }>,
   if (planCreationConsumesPlanningIntent(readPlanningIntent({ storage, cleanupInvalid: false }), stops)) {
     settlePlanningIntent("plan-created", { storage });
   }
-}
-
-function responseEventToken(
-  value: unknown,
-  key: "planDraftSaved" | "planAccepted" | "meaningfulCoreAction",
-): string | null {
-  if (!value || typeof value !== "object") return null;
-  const tokens = (value as { eventTokens?: unknown }).eventTokens;
-  if (!tokens || typeof tokens !== "object") return null;
-  const token = (tokens as Record<string, unknown>)[key];
-  return typeof token === "string" && token.length <= 2_000 ? token : null;
 }
 
 /** Trust only the generator's explicit server-owned grounding assertion. */
@@ -2036,7 +1973,6 @@ function PlanComposerForm({
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
-  const pendingCoverState = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
   useLayoutEffect(() => {
     const lifetime = new AbortController();
     formLifetime.current = lifetime;
@@ -2125,6 +2061,7 @@ function PlanComposerForm({
   const [venues, setVenues] = useState<PlanVenueOption[]>([]);
   const [zoneIndex, setZoneIndex] = useState<ZonePintIndex | null>(null);
   const [venueIndexRead, setVenueIndexRead] = useState(0);
+  const [findWhenRead, setFindWhenRead] = useState(false);
   const [venueIndexStatus, setVenueIndexStatus] = useState<"reading" | "read" | "failed">("reading");
   const pathname = usePathname();
   const urlAsk = urlPrefill.ask;
@@ -2177,21 +2114,18 @@ function PlanComposerForm({
   // One door, one sheet: a blank start is the builder itself (issue #3913).
   // It becomes the reader's own crawl, and reads the pub list, on first use.
   const building = ownCrawl || showPlanEntry;
+  const [night, setNight] = useState<PlanNightAnswers>(() => ownCrawl && !urlAsk ? {
+    area: recoveredIntent.explicitNightContext?.nightArea ?? null,
+    groupSize: planIntake.answers.groupSize,
+    budgetLimitPence: planIntake.answers.budgetLimitPence,
+    description: conciergeQuery,
+  } : EMPTY_PLAN_NIGHT);
+  const [pickingOwn, setPickingOwn] = useState(ownCrawl && (stops.length > 1 || Boolean(title.trim() && title !== DEFAULT_PLAN_COMPOSER_TITLE)));
   function startOwnCrawl() {
     if (!showPlanEntry || !canPersist) return;
     setTitle("");
     setOwnCrawl(true);
   }
-  // A name typed into the painted form is the reader's first use of the builder.
-  useLayoutEffect(() => {
-    const early = readPlanEarlyTitle(document);
-    if (canPersist || !early) return;
-    pendingDraftSave.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- adopted in the hydration commit, before the live value replaces it
-    setTitle(early.title);
-    if (!early.suggesting) setOwnCrawl(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hydration commit only
-  }, []);
   const askDraftConsumedRef = useRef(false);
   // The crawl an ask drafted, read from the same session draft. takePalDraft
   // owns when a generation spends it and when a failed one gives it back
@@ -2511,6 +2445,7 @@ function PlanComposerForm({
   // submit(), which names what is missing and moves focus to it. Only a request
   // in flight really disables it.
   const lockBusy = submitting || sorting;
+  const nightForm = building && !pickingOwn && stops.length <= 1 && planCityHasAreas(acceptedCityId);
   const venueIndexVisible = composerVisible || Boolean(building && builderArea);
   useEffect(() => {
     if (!venueIndexVisible) return;
@@ -3264,6 +3199,8 @@ function PlanComposerForm({
       firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
       countFollowsCards: intake.answers.stopCountSource === "route-edit",
     }, intake.answers.stopCount ?? null);
+    const startAnchor = handoff?.acceptedAnchor ?? (nightForm && stops[0]?.venueId
+      ? { venueId: stops[0].venueId, source: "map-search" as const, acceptedArea: null, startsAt: null } : null);
     const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
@@ -3287,7 +3224,7 @@ function PlanComposerForm({
       const baseContext = { ...submittedContext };
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
-        pinned ? [pinned] : palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
+        pinned ? [pinned] : palDraftAttempts(palDraft, startAnchor, intake.answers.stopCount ?? null),
         (attempt) => ({ ...buildPlanGenerationIntakeBody(
           // A pinned list sends its own length, never the count an empty card left.
           attempt === pinned ? applyPlanStopCount(intake, null, attempt.context.stopCount, "route-edit").draft : intake,
@@ -3348,6 +3285,7 @@ function PlanComposerForm({
       }
       pendingDraftSave.current = true;
       setStops(suggested);
+      if (nightForm) setOwnCrawl(false);
       setSuccessfulGeneration((generation) => generation + 1);
       setRouteCheckNoticeText(routeCheckNotice(body.planningConfidence));
       setRouteSorted(true);
@@ -3369,6 +3307,8 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
+      const nightTitle = nightForm ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
+      if (nightTitle) setTitle(nightTitle);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
@@ -3521,7 +3461,6 @@ function PlanComposerForm({
     beginActivity("locking");
     setError("");
     try {
-      if (await finishPendingCoverRetry(pendingCoverState, (id) => { clearConsumedComposerDrafts(requestOwner.current); router.push(`/plan/${id}#share`); })) return;
       const exactStartIso = resolveFutureLondonStartIso(
         startTime,
         planIntake.answers.exactStartIso,
@@ -3589,7 +3528,6 @@ function PlanComposerForm({
           }
         }
       }
-      await savePendingPlanCover(planId, pendingCoverState);
       trackEvent("plan_saved", { stops: completeStops.length, grounded, resumed });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
@@ -3987,6 +3925,7 @@ function PlanComposerForm({
 
   function openOwnCrawl() {
     setTitle("");
+    setPickingOwn(true);
     setOwnCrawl(true);
   }
 
@@ -3995,6 +3934,7 @@ function PlanComposerForm({
     setRouteSorted(false);
     setRouteStale(false);
     setCultureOpener(null);
+    setPickingOwn(true);
     setOwnCrawl(true);
   }
 
@@ -4004,12 +3944,57 @@ function PlanComposerForm({
     setSuggestionsOpened(true);
   }
 
-  const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 && planCityHasAreas(acceptedCityId) ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
+  function clearNightMessage() {
+    setError("");
+    setConciergeNote("");
+    setAreaMismatch(null);
+  }
+
+  function changeNight(edit: Partial<PlanNightAnswers>) {
+    clearNightMessage();
+    if (edit.area && stops.length) updateOwnStops([], "");
+    const next = { ...night, ...edit };
+    setNight(next);
+    pendingDraftSave.current = true;
+    setPlanIntake(planNightIntake(next));
+    setConciergeQuery(next.description);
+    setExplicitNightContext((current) => ({ ...current, nightArea: next.area }));
+  }
+
+  function findNightPubs() {
+    startOwnCrawl();
+    clearNightMessage();
+    // The pub list says which area the start pub is in.
+    const waiting = Boolean(stops[0]) && venueIndexStatus === "reading";
+    setFindWhenRead(waiting);
+    if (waiting) return;
+    const nightArea = stops[0] ? venueNightArea(venueById.get(stops[0].venueId), acceptedCityId) : nightStartArea?.slug ?? null;
+    if (stops[0] && !nightArea && !night.description.trim()) {
+      setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
+      return;
+    }
+    submitFromEntry(night.description.trim(), undefined, planNightIntake(night), { nightArea });
+    setExplicitNightContext((current) => ({ ...current, nightArea }));
+  }
+
+  const findNightPubsNow = useEffectEvent(findNightPubs);
+  useEffect(() => {
+    if (findWhenRead && venueIndexStatus !== "reading") void Promise.resolve().then(findNightPubsNow);
+  }, [findWhenRead, venueIndexStatus]);
+
+  const nightAreas = getNightAreasForCity(acceptedCityId);
+  const nightStartArea = stops.length ? undefined : nightAreas.find(({ slug }) => slug === (night.area ?? builderArea));
+  const nightHasStart = nightForm && Boolean(stops.length || nightStartArea);
+  const moreDoor = (
+    <PlanMoreDoor live={canPersist} ask={building && !nightHasStart && stops.length === 0 && planCityHasAreas(acceptedCityId) ? openSuggestions : undefined}>
+      {nightHasStart ? <PlanNightDescription value={night.description} disabled={sorting} onChange={(description) => changeNight({ description })} onSubmit={findNightPubs} /> : null}
+      {more}
+    </PlanMoreDoor>
+  );
+  const nightMessage = error ? <PlanComposerErrorNotice message={error} /> : conciergeNote || areaMismatch ? <p id="plan-route-status" className="planNight__error" role="status">{areaMismatch?.message ?? conciergeNote}</p> : null;
   const perHead = summaryStops.length && summaryStops.every((stop) => routeStopPricePence(stop) !== null) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null;
   const sheet = (
     <PlanCreateSheet
-      askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
-      onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy} needsPub={stops.length === 0} isSaving={submitting}
       saveNote={<>
@@ -4028,7 +4013,7 @@ function PlanComposerForm({
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops} perHead={perHead?.amount}
-          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={builderArea} measured={measured}
+          venues={venues} areaCityId={acceptedCityId} areaPricedCounts={areaPricedCounts} initialArea={night.area ?? builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {
@@ -4042,18 +4027,30 @@ function PlanComposerForm({
   );
 
   return (
-    <div className={building && !readOnly ? "planCreateOverlay" : undefined} inert={readOnly || undefined}>
-    {planCleared ? <GuestPlanCleared /> : null}
+    <div className={building && !readOnly ? `planCreateOverlay${nightForm ? " planCreateOverlay--night" : ""}` : undefined} inert={readOnly || undefined}>
+    {planCleared && !nightForm ? <GuestPlanCleared /> : null}
+    {nightForm ? (
+      <PlanNightForm
+        live={canPersist} busy={sorting || findWhenRead} pub={stops[0] ?? null} areas={nightAreas} answers={{ ...night, area: nightStartArea?.slug ?? null }} startInput={startTime}
+        place={planNightPlace(venueById.get(stops[0]?.venueId ?? ""), summaryStops[0], nightStartArea)} londonStreets={acceptedCityId === "london"}
+        pubs={offeredPlanPubs(venues)} indexStatus={venueIndexStatus} message={sorting ? null : nightMessage} more={moreDoor}
+        notice={<>{planCleared ? <GuestPlanCleared /> : null}{signedOut ? <p>Sign in to save and share.</p> : null}<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice></>}
+        onRetry={() => { setVenueIndexStatus("reading"); setVenueIndexRead((read) => read + 1); }}
+        onUse={startOwnCrawl} onChange={changeNight} onFind={findNightPubs} onTime={(value) => { clearNightMessage(); pickStart(value); }}
+        onPub={(pub) => { changeNight({ area: null }); updateOwnStops([{ key: 1, venueId: pub.id, venueName: pub.name, alternatives: [] }], `Start at ${pub.name}.`); }}
+        onPickOwn={() => { clearNightMessage(); startOwnCrawl(); setPickingOwn(true); }}
+      />
+    ) : null}
     <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
       {saveSignIn}
       {/* The painted describe-first form stays under the sheet, hidden, so
-          Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
+          Describe your night can open it before hydration (planEarlyChoice.ts). */}
       {building ? <>
-        {sheet}
+        {nightForm ? null : sheet}
         {showPlanEntry && !canPersist ? <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" /> : null}
       </> : null}
       {tuneOpen || building ? null : draftSaveNotice}
-      {generationFailed ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
+      {generationFailed && !nightForm ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
       {handoff && !ownCrawl && (
         <AcceptedContextPanel
           handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
@@ -4159,51 +4156,9 @@ function PlanComposerForm({
         </>
       ) : null}
     </form>
-    {moreDoor}
+    {nightForm ? null : moreDoor}
     </div>
   );
-}
-
-// The lock's analytics, in their original order. The server's attribution
-// decides what was created; signed tokens gate the acceptance events.
-function trackPlanLockEvents(
-  body: Parameters<typeof planAcceptanceTelemetry>[0],
-  attribution: NonNullable<ReturnType<typeof serverPlanCreationAttribution>>,
-  planId: string,
-  planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
-  completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
-): void {
-  const acceptanceTelemetry = planAcceptanceTelemetry(body, planAnchor);
-  const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
-  const draftSavedToken = responseEventToken(body, "planDraftSaved");
-  const acceptedToken = responseEventToken(body, "planAccepted");
-  const meaningfulToken = responseEventToken(body, "meaningfulCoreAction");
-  if (draftSavedTelemetry && draftSavedToken) {
-    trackEvent("plan_draft_saved", draftSavedTelemetry, { deliveryToken: draftSavedToken });
-  }
-  // The lock is counted for every plan the server attributed, not only the
-  // ones that carry signed acceptance tokens: those fail closed for a plan
-  // with no grounding proof, such as a hand-built crawl.
-  const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
-  if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
-  if (acceptanceTelemetry && acceptedToken && meaningfulToken) {
-    trackEvent("plan_accepted", acceptanceTelemetry, { deliveryToken: acceptedToken });
-    trackMeaningfulCoreAction("plan_accepted", meaningfulToken);
-  }
-  // lane_to_plan only counts creations with lane provenance (?src=…, set
-  // by lane surfaces such as the W1 Tonight lane). window.location is read
-  // at submit time — not via useSearchParams — so this client component
-  // needs no Suspense boundary on the server-rendered /plan page. Without
-  // a known src the event stays silent: honest zero > invented signal.
-  const laneSource = laneSourceFromSearch(window.location.search);
-  if (attribution.created && laneSource) {
-    trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
-  }
-  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
-  // First high-intent action → arm the signed-out account nudge (self-gates
-  // on auth/cooldown; browsing was never gated). In the native shell this
-  // wins over the push prompt, which defers via isIdentityNudgePending().
-  if (attribution.created) recordPlanNudgeTrigger(planId);
 }
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.

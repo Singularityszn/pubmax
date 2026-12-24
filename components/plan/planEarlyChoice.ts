@@ -84,12 +84,19 @@ export function takePlanEarlySubmit(doc: Document): boolean {
   return owner === (deviceAccountOwner(safeLocalStorage()) ?? "");
 }
 
-/** The crawl name typed into the painted form, and whether suggestions were opened over it. */
-export function readPlanEarlyTitle(doc: Document): { title: string; suggesting: boolean } | null {
-  const title = doc.querySelector<HTMLInputElement>("#plan-title")?.value.slice(0, 80);
-  if (!title) return null;
-  const flag = doc.getElementById(PLAN_EARLY_SUGGEST_ID);
-  return { title, suggesting: Boolean(flag && popoverOpen(flag)) };
+const EARLY_ROW = "data-plan-early-row";
+
+/** Remembers the last form row pressed before the planner code arrives. */
+export const PLAN_EARLY_ROW_SCRIPT = `document.currentScript.closest(".planNight")?.addEventListener("click", (event) => {
+  const row = event.target instanceof Element && event.target.closest("[data-night-row]");
+  if (row) event.currentTarget.setAttribute("${EARLY_ROW}", row.getAttribute("data-night-row"));
+});`;
+
+/** Reads the pressed row once. */
+export function takePlanEarlyRow(form: Element | null): string | null {
+  const row = form?.getAttribute(EARLY_ROW) ?? null;
+  form?.removeAttribute(EARLY_ROW);
+  return row;
 }
 
 function popoverOpen(element: Element): boolean {

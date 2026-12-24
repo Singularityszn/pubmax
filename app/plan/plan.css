@@ -667,11 +667,12 @@
 /* A plan to recover holds the painted form back (PlanPaintedHold). */
 .planPaintedHold:not([hidden]) ~ * { display: none; }
 
-/* Before hydration, Suggest pubs opens this popover natively and the painted
+/* Before hydration, Describe your night opens this popover natively and the painted
    form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
 .planComposer[data-plan-entry] > .planDescribeFirst { display: none; }
-.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry { display: none; }
+.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry,
+.planCreateOverlay--night:has(.planComposer__earlyChoice:popover-open) > .planNight { display: none; }
 .planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planDescribeFirst { display: grid; }
 
 .planOwnCrawl__entry {
@@ -2451,7 +2452,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 
 /* ONE DOOR FOR THE RARE ONES. Import pub list and the price comparison sat
    under every state of the builder as two more controls. They share this
-   disclosure, drawn as the builder's quiet pill. */
+   disclosure. */
 .planMore {
   max-width: var(--content-max);
   margin: var(--space-6) auto 0;
@@ -2459,17 +2460,14 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 .planMore > summary {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--control-height);
-  padding: 0 var(--control-pad-x);
-  border: 1px solid var(--control-secondary-border);
-  border-radius: var(--radius-pill);
-  background: var(--control-secondary-surface);
   color: var(--ink);
-  font-size: var(--control-font-size);
-  font-weight: var(--control-font-weight);
+  font-weight: 600;
   list-style: none;
   cursor: pointer;
 }
+.planMore[open] > summary > svg { rotate: 180deg; }
 .planMore > summary::-webkit-details-marker { display: none; }
 .planMore[open] > summary { margin-bottom: var(--space-2); }
 .planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }

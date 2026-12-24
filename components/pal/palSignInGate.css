@@ -40,35 +40,16 @@ main.palSignInGate {
   }
 }
 
-@media (min-width: 641px) {
-  .palSignInPreview {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    margin-block: var(--space-3);
-  }
+.palSignInAsk {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-2);
+}
 
-  .palSignInPreview p {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--control-font-weight);
-    color: var(--color-text-soft);
-  }
-
-  .palSignInPreview:has([aria-pressed="true"]) blockquote {
-    border-color: var(--state-active-ink);
-    background: var(--state-selected-surface);
-  }
-
-  .palSignInPreview blockquote {
-    margin: 0;
-    padding: var(--space-4) var(--space-5);
-    background: var(--panel-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-    font: 650 var(--text-md)/var(--leading-normal) var(--font-display);
-    text-wrap: pretty;
-  }
+.palSignInAsk > p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
 @media (max-width: 640px) {
@@ -98,52 +79,5 @@ main.palSignInGate {
   .palSheet .palSignInGate .palSignInGatePortrait picture {
     width: 80px;
     height: 80px;
-  }
-
-  .palSignInPreview {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
-    margin-block-start: var(--space-2);
-    padding: var(--space-4);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-raised);
-    color: var(--ink);
-    text-wrap: pretty;
-  }
-
-  .palSignInPreview blockquote {
-    margin: 0;
-    font-size: var(--text-base);
-    font-weight: 570;
-    line-height: var(--leading-snug);
-    letter-spacing: var(--tracking-tight);
-    text-wrap: balance;
-  }
-
-  .palSignInPreview p {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: var(--leading-snug);
-  }
-
-  .palSignInPreview[data-picked="true"] {
-    background: var(--state-selected-surface);
-    border-color: var(--state-selected-ink);
-  }
-}
-
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .palSignInPreview {
-    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
-  }
-  .palSignInPreview[data-picked="true"] svg {
-    animation: palDraftCheck var(--duration-base) var(--ease-out-strong);
-  }
-  @keyframes palDraftCheck {
-    from { opacity: 0; transform: scale(0.75); }
-    to { opacity: 1; transform: scale(1); }
   }
 }

@@ -16,7 +16,7 @@ import {
   memoryVenueOperatorStore,
   supabaseVenueOperatorStore,
 } from "@/lib/venueOperatorsStore";
-import type { OperatorClaimFields, OperatorVerificationState } from "@/lib/venueOperators";
+import type { OperatorClaimFields, OperatorDecision, OperatorVerificationState } from "@/lib/venueOperators";
 
 type Row = Record<string, unknown>;
 
@@ -120,6 +120,13 @@ const fields = (over: Partial<OperatorClaimFields> = {}): OperatorClaimFields =>
   ...over,
 });
 
+const stepsTo: Record<OperatorVerificationState, OperatorDecision[]> = {
+  pending: [],
+  verified: ["verified"],
+  rejected: ["rejected"],
+  revoked: ["verified", "revoked"],
+};
+
 beforeEach(() => {
   db.rows = [];
   db.schemaMiss = false;
@@ -134,6 +141,27 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe.each([
+  ["memory", memoryVenueOperatorStore],
+  ["supabase", supabaseVenueOperatorStore],
+])("a moderator decision (%s)", (_name, store) => {
+  it("does not verify evidence the moderator did not read", async () => {
+    const seen = await store.claim(fields(), Date.parse("2026-11-01T12:00:00.000Z"));
+    const refiled = await store.claim(fields({ evidenceNote: "swapped" }), Date.parse("2026-11-01T12:05:00.000Z"));
+
+    expect(await store.setState(seen.id, "verified", seen.createdAt)).toBe(false);
+    expect(await store.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
+    expect(await store.setState(seen.id, "verified", refiled.createdAt)).toBe(true);
+  });
+
+  it("does not overwrite another moderator's decision", async () => {
+    const claim = await store.claim(fields());
+    expect(await store.setState(claim.id, "rejected", claim.createdAt)).toBe(true);
+    expect(await store.setState(claim.id, "verified", claim.createdAt)).toBe(false);
+    expect((await store.getForAccountVenue("acct-1", "venue-1"))?.verificationState).toBe("rejected");
+  });
+});
+
 describe("memoryVenueOperatorStore", () => {
   it("files a pending claim and reads it back for the account+venue", async () => {
     const dto = await memoryVenueOperatorStore.claim(fields());
@@ -144,7 +172,7 @@ describe("memoryVenueOperatorStore", () => {
 
   it("is idempotent per (account, venue): a re-claim reopens the same row", async () => {
     const first = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(first.id, "rejected", "no proof");
+    await memoryVenueOperatorStore.setState(first.id, "rejected", first.createdAt, "no proof");
     const second = await memoryVenueOperatorStore.claim(
       fields({ evidenceNote: "new evidence" }),
     );
@@ -156,7 +184,7 @@ describe("memoryVenueOperatorStore", () => {
 
   it("never demotes a verified operator who claims again", async () => {
     const first = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(first.id, "verified");
+    await memoryVenueOperatorStore.setState(first.id, "verified", first.createdAt);
     const again = await memoryVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
     expect(again.verificationState).toBe("verified");
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
@@ -166,19 +194,19 @@ describe("memoryVenueOperatorStore", () => {
   it("isVerifiedOperator is false until the owner verifies, then true", async () => {
     const dto = await memoryVenueOperatorStore.claim(fields());
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
-    await memoryVenueOperatorStore.setState(dto.id, "verified");
+    await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
   });
 
   it("a revoked operator is no longer verified", async () => {
     const dto = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(dto.id, "verified");
-    await memoryVenueOperatorStore.setState(dto.id, "revoked");
+    await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
+    await memoryVenueOperatorStore.setState(dto.id, "revoked", dto.createdAt);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
   });
 
   it("setState on an unknown id is false", async () => {
-    expect(await memoryVenueOperatorStore.setState("nope", "verified")).toBe(false);
+    expect(await memoryVenueOperatorStore.setState("nope", "verified", new Date().toISOString())).toBe(false);
   });
 });
 
@@ -186,7 +214,7 @@ describe("supabaseVenueOperatorStore", () => {
   it("lists only verified operator accounts and distinguishes an empty audience", async () => {
     const claim = await supabaseVenueOperatorStore.claim(fields());
     expect(await supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-1")).toEqual([]);
-    await supabaseVenueOperatorStore.setState(claim.id, "verified");
+    await supabaseVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
     expect(await supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-1")).toEqual(["acct-1"]);
     expect(await supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-other")).toEqual([]);
   });
@@ -202,7 +230,10 @@ describe("supabaseVenueOperatorStore", () => {
     for (const store of [supabaseVenueOperatorStore, memoryVenueOperatorStore]) {
       // The two claims date from before the join, when each id was its own pub.
       for (const [venueId, state] of [[PIN, pin], ["venue-1", pub]] as const) {
-        if (state) await store.setState((await store.claim(fields({ venueId }))).id, state);
+        if (!state) continue;
+        const claim = await store.claim(fields({ venueId }));
+        await store.setState(claim.id, "verified", claim.createdAt);
+        if (state === "revoked") await store.setState(claim.id, "revoked", claim.createdAt);
       }
       setVenueAliasesPathForTests(file);
       expect(await store.verifiedOperatorAccountIds("venue-1")).toEqual(audience);
@@ -220,19 +251,19 @@ describe("supabaseVenueOperatorStore", () => {
   it("inserts, reopens on re-claim, and verifies", async () => {
     const first = await supabaseVenueOperatorStore.claim(fields());
     expect(db.rows).toHaveLength(1);
-    await supabaseVenueOperatorStore.setState(first.id, "rejected");
+    await supabaseVenueOperatorStore.setState(first.id, "rejected", first.createdAt);
     // Re-claim the same pair → update in place (no second row), reopened pending.
     const second = await supabaseVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
     expect(db.rows).toHaveLength(1);
     expect(second.id).toBe(first.id);
     expect(second.verificationState).toBe("pending");
-    await supabaseVenueOperatorStore.setState(first.id, "verified");
+    await supabaseVenueOperatorStore.setState(second.id, "verified", second.createdAt);
     expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
   });
 
   it("never demotes a verified operator who claims again", async () => {
     const first = await supabaseVenueOperatorStore.claim(fields());
-    await supabaseVenueOperatorStore.setState(first.id, "verified");
+    await supabaseVenueOperatorStore.setState(first.id, "verified", first.createdAt);
     const again = await supabaseVenueOperatorStore.claim(fields({ evidenceNote: "again" }));
     expect(again.verificationState).toBe("verified");
     expect(db.rows[0]?.verification_state).toBe("verified");
@@ -243,6 +274,7 @@ describe("supabaseVenueOperatorStore", () => {
     "returns the correct claim after an insert conflicts with a %s claim",
     async (state) => {
       const createdAt = "2026-11-01T12:00:00.000Z";
+      const refiledAt = "2026-11-02T12:00:00.000Z";
       let claimId = "";
       let reviewedAt: string | undefined;
       db.beforeInsert = async () => {
@@ -251,11 +283,16 @@ describe("supabaseVenueOperatorStore", () => {
           Date.parse(createdAt),
         );
         claimId = first.id;
-        await supabaseVenueOperatorStore.setState(first.id, state, "Moderator decision");
+        for (const step of stepsTo[state]) {
+          await supabaseVenueOperatorStore.setState(first.id, step, first.createdAt, "Moderator decision");
+        }
         reviewedAt = (await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1"))?.reviewedAt;
       };
 
-      const again = await supabaseVenueOperatorStore.claim(fields({ evidenceNote: "New evidence" }));
+      const again = await supabaseVenueOperatorStore.claim(
+        fields({ evidenceNote: "New evidence" }),
+        Date.parse(refiledAt),
+      );
 
       expect(again).toEqual({
         id: claimId,
@@ -263,7 +300,7 @@ describe("supabaseVenueOperatorStore", () => {
         verificationState: state === "verified" ? "verified" : "pending",
         evidenceKind: state === "verified" ? "phone" : "email-domain",
         evidenceNote: state === "verified" ? "Original evidence" : "New evidence",
-        createdAt,
+        createdAt: state === "verified" ? createdAt : refiledAt,
         reviewedAt: state === "verified" ? reviewedAt : null,
         reviewerNote: state === "verified" ? "Moderator decision" : null,
       });
@@ -310,7 +347,7 @@ describe("supabaseVenueOperatorStore", () => {
     expect(await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).toBeNull();
 
     const seeded = await memoryVenueOperatorStore.claim(fields());
-    await expect(supabaseVenueOperatorStore.setState(seeded.id, "verified")).rejects.toThrow(
+    await expect(supabaseVenueOperatorStore.setState(seeded.id, "verified", seeded.createdAt)).rejects.toThrow(
       /refusing process-memory write fallback.*0048/,
     );
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
@@ -319,7 +356,7 @@ describe("supabaseVenueOperatorStore", () => {
   it("keeps schema-miss reads fail-soft in deployed production", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const seeded = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(seeded.id, "verified");
+    await memoryVenueOperatorStore.setState(seeded.id, "verified", seeded.createdAt);
     db.schemaMiss = true;
 
     expect(await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();

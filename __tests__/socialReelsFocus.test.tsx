@@ -97,6 +97,7 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
       return loaded;
     });
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
   const host = document.createElement("div");
@@ -133,6 +134,7 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
     await act(async () => { retry.click(); });
     expect(document.activeElement).not.toBe(document.body);
     await act(async () => { finish(); await loaded; });
+    expect(layer()!.querySelector("video")).not.toBeNull();
     const close = document.querySelector<HTMLButtonElement>('[aria-label="Close reels"]')!;
     expect(document.activeElement).toBe(close);
     await act(async () => { close.click(); });
@@ -151,6 +153,7 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
     await act(async () => root.unmount());
     host.remove();
     error.mockRestore();
+    play.mockRestore();
     if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
     else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   }

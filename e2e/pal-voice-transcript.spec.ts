@@ -781,7 +781,7 @@ for (const action of ["mute", "delete", "leave", "sign out"] as const) {
       page.once("dialog", dialog => dialog.accept());
       await page.getByRole("button", { name: "Delete Ripley Deletes the Pal and every confirmed memory", exact: true }).click();
     }
-    if (action === "leave") await page.getByRole("link", { name: "Plan with Ripley", exact: true }).click();
+    if (action === "leave") await page.getByRole("link", { name: "Pick the pubs yourself", exact: true }).click();
     if (action === "sign out") {
       hear(socket, "Show me the map");
       await expect(page).toHaveURL(/\/map(?:\?|$)/);

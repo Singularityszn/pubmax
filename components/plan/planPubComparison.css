@@ -6,11 +6,17 @@
   scroll-margin-block-start: calc(var(--topbar-inset, 0px) + var(--site-nav-floating-height, 4rem) + var(--space-3));
 }
 .pubToolsPage > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: var(--control-height);
   padding-block: var(--space-3);
   font-weight: 650;
+  list-style: none;
   cursor: pointer;
 }
+.pubToolsPage > summary::-webkit-details-marker { display: none; }
+.pubToolsPage[open] > summary > svg { rotate: 180deg; }
 .pubComparisonForm, .pubComparisonResults, .pubToolsMethod { margin-block-start: var(--space-8); }
 .pubComparisonOutcome { margin-block: var(--space-4); padding-block: var(--space-4); border-block: 1px solid var(--hairline-strong); }
 .pubComparisonOutcome h3 { margin-block: 0; font-size: var(--text-md); font-weight: 650; }

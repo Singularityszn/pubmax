@@ -118,7 +118,7 @@ export async function seedRealPlanHost(page: Page): Promise<{ userId: string; pa
 
 export async function completeRealPlanHostOnboarding(page: Page, path = "/plan"): Promise<string> {
   await page.goto(path);
-  await expect(page.getByRole("button", { name: /^Account options for / })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Let's get you in", exact: true }).getByText(/^Signed in as /)).toBeVisible();
   return claimPublicHandle(page);
 }
 

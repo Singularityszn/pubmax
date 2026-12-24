@@ -100,15 +100,15 @@ describe("POST /api/venue-operators/claim (moderator verify/reject/revoke)", () 
   it("verifies a pending claim with the admin token", async () => {
     auth.identity = { id: "acct-1", email: null };
     const created = await POST(req({ venueId: "v1", evidenceKind: "document", evidenceNote: "licence" }));
-    const { claim } = (await created.json()) as { claim: { id: string } };
-    const res = await POST(withAdmin(req({ action: "verify", id: claim.id })));
+    const { claim } = (await created.json()) as { claim: { id: string; createdAt: string } };
+    const res = await POST(withAdmin(req({ action: "verify", id: claim.id, createdAt: claim.createdAt })));
     expect(res.status).toBe(200);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "v1")).toBe(true);
   });
 
-  it("404s a moderator action against an unknown id", async () => {
-    const res = await POST(withAdmin(req({ action: "reject", id: "nope" })));
-    expect(res.status).toBe(404);
+  it("409s a moderator action when the claim they read is no longer there", async () => {
+    const res = await POST(withAdmin(req({ action: "reject", id: "nope", createdAt: "2026-11-01T12:00:00.000Z" })));
+    expect(res.status).toBe(409);
   });
 
   it("returns a retryable 503 when a moderator decision cannot persist", async () => {
@@ -116,7 +116,7 @@ describe("POST /api/venue-operators/claim (moderator verify/reject/revoke)", () 
       new Error("durable schema missing in production"),
     );
 
-    const res = await POST(withAdmin(req({ action: "verify", id: "claim-1" })));
+    const res = await POST(withAdmin(req({ action: "verify", id: "claim-1", createdAt: "2026-11-01T12:00:00.000Z" })));
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
   });

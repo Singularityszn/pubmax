@@ -1,5 +1,5 @@
-// Pure landing policy: no fs or React. The homepage offers actions but does
-// not choose a pub or read the reader's location.
+// Pure landing policy: no fs or React. The homepage never reads the reader's
+// location. The budget the reader picks chooses its pubs (lib/landingBudgetPubs.ts).
 // README.md owns the visible layout, labels and location behaviour.
 
 import type { Route } from "next";

@@ -14,6 +14,7 @@ import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
+import { readUkPriceTotals } from "@/lib/buildPack.server";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
 //
@@ -49,6 +50,7 @@ export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
   // zone medians are the published ones, not whatever has loaded so far.
   const { openingLayers, zonePintIndex, boroughBounds } = await londonMapOpening();
+  const priceTotals = readUkPriceTotals();
   const summary = mapPricesReadLineFor("london", zonePintIndex);
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
@@ -71,7 +73,7 @@ export default async function MapPage() {
         strategy="afterInteractive"
       />
       <div className="mapOpeningList"><MapSplitListOpeningHead /></div>
-      <MapOpeningSearch summary={summary} version={mapWarmVersion} venues={openingLayers.earlyVenues} />
+      <MapOpeningSearch summary={summary} version={mapWarmVersion} venues={openingLayers.earlyVenues} priceTotals={priceTotals} />
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
@@ -84,6 +86,7 @@ export default async function MapPage() {
         fairPintPrelude={fairPintArea ? <FairPintPrelude area={fairPintArea} /> : null}
         zonePintIndex={zonePintIndex}
         pricesReadLine={summary}
+        priceTotals={priceTotals}
       />
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}

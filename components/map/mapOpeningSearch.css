@@ -60,7 +60,8 @@
 }
 
 @media (min-width: 641px) {
-  .mapOpeningSearchHint {
+  .mapOpeningSearchHint,
+  .mapOpeningBrowse > [data-uk-price-totals] {
     display: none;
   }
 
@@ -110,6 +111,7 @@ body:has(.mapOpeningSearchPanel:popover-open) .mapSkeletonCopy {
 .mapOpeningBrowse > p {
   margin: var(--space-3);
   font-size: var(--text-sm);
+  text-wrap: balance;
 }
 
 .mapOpeningSearchPanel:has(input:not(:placeholder-shown)) .mapOpeningBrowse {

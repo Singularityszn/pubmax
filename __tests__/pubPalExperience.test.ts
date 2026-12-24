@@ -111,11 +111,11 @@ describe("Pub Pal first meeting and onboarding", () => {
     expect(readPalOnboardingDraft(owner)?.draft.personality).toEqual(personality);
   });
 
-  it("asks a signed-out visitor to sign in before any input", () => {
+  it("lets a signed-out visitor write the night, then sign in", () => {
     const image = container.querySelector<HTMLImageElement>('img[alt="Pub Pal"]');
     expect(image?.src).toContain("/pal/circuit-robin-");
-    expect(container.querySelector("h1")?.textContent).toBe("Sign in to ask Pal");
-    expect(container.querySelector("input, textarea, form")).toBeNull();
+    expect(container.querySelector("h1")?.textContent).toBe("What's the plan?");
+    expect(container.querySelector('textarea[aria-label="Your night"]')).not.toBeNull();
     expect(container.textContent).not.toContain("Meet your Pub Pal");
     const signIn = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Sign in");
     expect(new URL(signIn!.href).searchParams.get("from")).toBe("/pal/chat");

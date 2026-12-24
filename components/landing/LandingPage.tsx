@@ -3,10 +3,11 @@
 import Link from "next/link";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
+import type { LandingBudget } from "@/lib/landingBudgetPubs";
 import type { PourLane } from "@/lib/landingPourData";
 import {
   preferredCityMapHref,
@@ -16,20 +17,22 @@ import {
 import { warmMapRoute } from "@/lib/mapWarmup";
 import { HELLO_MAILTO } from "@/lib/siteContact";
 import { trackEvent } from "@/lib/analytics";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import { socialSurfaceName } from "@/lib/socialLaunch";
 
 import LandingFaq from "./LandingFaq";
 import LandingHero from "./LandingHero";
 import "./landing.css";
-import "./landingMapArt.css";
 
 export default function LandingPage({
   pourLanes,
-  mapArt,
+  priceTotals,
+  budgets,
   socialFriendsLaunchEnabled = true,
 }: {
   pourLanes?: readonly PourLane[];
-  mapArt?: ReactNode;
+  priceTotals?: UkPriceTotals | null;
+  budgets?: readonly LandingBudget[];
   socialFriendsLaunchEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -65,7 +68,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero pourLanes={pourLanes} mapArt={mapArt} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+        <LandingHero pourLanes={pourLanes} priceTotals={priceTotals} budgets={budgets} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
         <LandingFaq />
       </main>
 

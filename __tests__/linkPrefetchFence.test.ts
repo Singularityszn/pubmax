@@ -138,7 +138,6 @@ const PENDING_GUARD: ReadonlyArray<{ file: string }> = [
   { file: "components/messages/MessageVenueCard.tsx" },
   { file: "components/night/MorningReentryCard.tsx" },
   { file: "components/night/NightModeCard.tsx" },
-  { file: "components/pal/PalExperience.tsx" },
   { file: "components/plan/CompletedPlanUsualLot.tsx" },
   { file: "components/plan/InviteMapLink.tsx" },
   { file: "components/plan/MapRouteTransferButton.tsx" },

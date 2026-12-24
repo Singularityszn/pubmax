@@ -13,6 +13,8 @@ export type SocialStory = {
   kind: StoryKind;
   caption: string;
   venueName: string | null;
+  /** Null when the pub has no page to open, or when its id could not be read. */
+  venueId: string | null;
   durationSeconds: number | null;
   state: StoryState;
   createdAt: string;

@@ -97,7 +97,8 @@ test.describe("landing hierarchy", () => {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
       const filledActions = await page.locator("main").evaluate((main) =>
-        [...main.querySelectorAll("a, button")].filter((control) => {
+        // A budget chip is a choice, not an action.
+        [...main.querySelectorAll("a, button:not([aria-pressed])")].filter((control) => {
           const style = getComputedStyle(control);
           return control.getClientRects().length > 0
             && style.visibility === "visible"
@@ -158,6 +159,30 @@ test.describe("landing hierarchy", () => {
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("a budget shows real pubs inside it and opens the map with it", async ({ page }) => {
+    await openLanding(page, { width: 390, height: 844 });
+    const pubs = page.getByRole("list", { name: "Pubs in your budget" }).getByRole("listitem");
+    const map = page.locator(".lpHero [data-primary-action] a");
+
+    for (const budget of [5, 7]) {
+      const chip = page.getByRole("button", { name: `£${budget}.00`, exact: true });
+      if (budget !== 5) {
+        await expect(async () => {
+          await chip.click();
+          await expect(map).toHaveAttribute("href", "/map?max=7.00", { timeout: 1_000 });
+        }).toPass();
+      }
+      await expect(chip).toHaveAttribute("aria-pressed", "true");
+      await expect(pubs).toHaveCount(3);
+      for (const text of await pubs.allInnerTexts()) {
+        const price = Number(/£(\d+\.\d{2})/.exec(text)?.[1]);
+        expect(price).toBeGreaterThan(0);
+        expect(price).toBeLessThanOrEqual(budget);
+      }
+    }
+    await expect(pubs.first().getByRole("link")).toHaveAttribute("href", /^\/map\?sel=venue-/);
   });
 
   // Owner decision 16 Oct 2026: the primary answers in ONE tap for everyone. A
@@ -226,9 +251,11 @@ test.describe("landing hierarchy", () => {
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
+    // An iPhone in Safari, with the browser's own bars open.
+    { width: 390, height: 664 },
     { width: 320, height: 568 },
   ] as const) {
-    test(`hero primary sits above the fold at ${viewport.width}`, async ({ page }) => {
+    test(`hero primary sits above the fold at ${viewport.width}x${viewport.height}`, async ({ page }) => {
       await openLanding(page, viewport);
       await page.evaluate(() => window.scrollTo(0, 0));
 

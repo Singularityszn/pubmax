@@ -1,9 +1,10 @@
 "use client";
 
 import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
-import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { Button } from "@/components/ui/button";
+import SocialCommentsSheet from "@/components/social/SocialCommentsSheet";
 import SocialPostComments from "@/components/social/SocialPostComments";
 import SocialPostShare from "@/components/social/SocialPostShare";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
@@ -16,7 +17,11 @@ type Summary = {
   cheerCount: number;
 };
 
-export type SocialPostReactionActions = { cheer: () => void };
+export type SocialPostReactionActions = { cheer: () => void; openComments: (opener: HTMLElement) => void };
+
+// One post can hold two rows at once: its card and its reel. A change in one shows in the other.
+type SummaryListener = (postId: string, summary: Summary) => void;
+const summaryListeners = new Set<SummaryListener>();
 
 /**
  * The row under a post: Cheers, comments, save and report, the way a photo
@@ -29,11 +34,14 @@ export default function SocialPostActions({
   reactionRef,
   commentsLocked = false,
   shareable = false,
+  thread,
 }: {
   postId: string;
   reactionRef?: Ref<SocialPostReactionActions>;
   commentsLocked?: boolean;
   shareable?: boolean;
+  /** What the comment sheet shows above the comments. */
+  thread?: ReactNode;
 }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [summaryError, setSummaryError] = useState(false);
@@ -49,6 +57,7 @@ export default function SocialPostActions({
   const shareId = useId();
   const reactionInFlight = useRef(false);
   const actionsRef = useRef<HTMLDivElement | null>(null);
+  const commentsOpener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,13 +105,31 @@ export default function SocialPostActions({
     };
   }, [postId, summaryAttempt]);
 
+  useEffect(() => {
+    const listener: SummaryListener = (changedId, changed) => {
+      if (changedId === postId) setSummary(changed);
+    };
+    summaryListeners.add(listener);
+    return () => { summaryListeners.delete(listener); };
+  }, [postId]);
+
+  function publishSummary(changed: Summary) {
+    for (const listener of summaryListeners) listener(postId, changed);
+  }
+
+  function openComments(opener: HTMLElement) {
+    commentsOpener.current = opener;
+    setCommentsMounted(true);
+    setCommentsOpen(true);
+  }
+
   async function setReaction(kind: "cheer" | "save", on: boolean) {
     if (!summary || reactionInFlight.current || (kind === "cheer" ? summary.cheered : summary.saved) === on) return;
     reactionInFlight.current = true;
     setReactionPending(true);
     setNotice(null);
     const previous = summary;
-    setSummary(kind === "cheer"
+    publishSummary(kind === "cheer"
       ? { ...summary, cheered: on, cheerCount: Math.max(0, summary.cheerCount + (on ? 1 : -1)) }
       : { ...summary, saved: on });
     try {
@@ -115,7 +142,7 @@ export default function SocialPostActions({
       discardBody(response);
       if (!response.ok) throw new Error("refused");
     } catch {
-      setSummary(previous);
+      publishSummary(previous);
       setNotice(kind === "cheer" ? "Cheers did not go through. Try again." : "Save did not go through. Try again.");
     } finally {
       reactionInFlight.current = false;
@@ -125,6 +152,7 @@ export default function SocialPostActions({
 
   useImperativeHandle(reactionRef, () => ({
     cheer: () => void setReaction("cheer", true),
+    openComments,
   }));
 
   async function report(reason: SocialReportReason) {
@@ -160,14 +188,11 @@ export default function SocialPostActions({
         </button>
         <button
           type="button"
-          className="socialPostAction socialPostAction--comment socialPostAction--end"
+          className="socialPostAction socialPostAction--comment"
           aria-label="Comment"
+          aria-haspopup="dialog"
           aria-expanded={commentsOpen}
-          aria-controls={commentsId}
-          onClick={() => {
-            setCommentsMounted(true);
-            setCommentsOpen((open) => !open);
-          }}
+          onClick={(event) => openComments(event.currentTarget)}
         >
           <MessageCircle size={20} aria-hidden="true" />
           <span>Comment</span>
@@ -180,7 +205,7 @@ export default function SocialPostActions({
         ) : null}
         <button
           type="button"
-          className="socialPostAction"
+          className="socialPostAction socialPostAction--end"
           aria-pressed={summary?.saved ?? false}
           aria-label={summary?.saved ? "Saved" : "Save"}
           disabled={!summary || reactionPending}
@@ -215,7 +240,11 @@ export default function SocialPostActions({
         </div>
       ) : null}
       {notice ? <p className="socialPostActions__notice" role="status">{notice}</p> : null}
-      {commentsMounted ? <SocialPostComments id={commentsId} postId={postId} hidden={!commentsOpen} writable={!commentsLocked} /> : null}
+      {commentsMounted ? (
+        <SocialCommentsSheet open={commentsOpen} opener={commentsOpener} onClose={() => setCommentsOpen(false)}>
+          <SocialPostComments id={commentsId} postId={postId} writable={!commentsLocked} lead={thread} />
+        </SocialCommentsSheet>
+      ) : null}
       {shareMounted && shareable ? <SocialPostShare id={shareId} postId={postId} hidden={!shareOpen} /> : null}
     </div>
   );

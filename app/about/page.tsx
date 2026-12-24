@@ -9,7 +9,7 @@ import Screen from "@/components/ui/screen";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { loadAboutFigures } from "@/lib/aboutFigures.server";
 import { buildLeagueTable, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady } from "@/lib/pintIndex";
-import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
+import { averageBasePhrase } from "@/lib/pricedPubCount";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
@@ -94,9 +94,9 @@ function roundOfFour(averagePint: number | null): number | null {
 }
 
 export default async function AboutPage() {
-  const [{ stats, pricedPubs }, pintIndexSnapshot, editions] = await Promise.all([
-    // A failed price read prints an unavailable line, never zeros. The priced-pub
-    // count is the same read /pint-index makes, so the two pages print one number.
+  const [{ stats, totals }, pintIndexSnapshot, editions] = await Promise.all([
+    // A failed price read prints an unavailable line, never zeros. The totals are
+    // the ones the landing page and its share card print.
     loadAboutFigures(),
     loadPublicPintIndexSnapshot(),
     loadPintIndexArchive().catch(() => []),
@@ -274,9 +274,12 @@ export default async function AboutPage() {
         {stats ? (
           <>
             <p className="aboutBody">
-              {pricedPubs.status === "degraded" ? null : <>{pricedPubsSentence(pricedPubs.count)}{" "}</>}
-              Our pub price list holds{" "}
-              <Figure>{fmtInt(stats.pintPricesObserved)}</Figure> pint prices.{" "}
+              {totals ? (
+                <>
+                  We list pint prices at <Figure>{fmtInt(totals.londonPubs)}</Figure> London pubs
+                  and <Figure>{fmtInt(totals.ukDrinkPrices)}</Figure> drink prices across the UK.{" "}
+                </>
+              ) : null}
               <Figure>{fmtInt(stats.historicPubsCited)}</Figure> historic pubs carry
               a cited fact, and <Figure>{fmtInt(stats.citiesCovered)}</Figure> UK
               cities are live, London first. Every figure here is counted from the

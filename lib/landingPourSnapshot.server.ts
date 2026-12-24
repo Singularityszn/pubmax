@@ -9,6 +9,7 @@ import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { londonPubsBeyond } from "@/lib/londonBasePubs.server";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -20,12 +21,9 @@ type PintRow = { app_price_id: string; pub_name: string; pint_name: string; pric
 const boroughs = new Map(LONDON_BOROUGH_TILES.map(({ name }) => [name.toLowerCase(), name]));
 const laneForCategory: Record<string, PourLaneId> = { beer: "beer", wine: "wine", cocktail: "cocktail", "alcohol-free": "af", coffee: "coffee" };
 
-async function readTextOrNull(filePath: string): Promise<unknown> {
-  try {
-    return JSON.parse(await readFile(filePath, "utf8"));
-  } catch {
-    return null;
-  }
+/** A failed read throws. The landing then keeps its last good page, never a short count. */
+async function readJson(filePath: string): Promise<unknown> {
+  return JSON.parse(await readFile(filePath, "utf8"));
 }
 
 function exactPence(price: unknown): number | null {
@@ -52,13 +50,15 @@ function cleanDrink(value: string): string | null {
 
 export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
   const [slimData, rawPints, { byVenue }] = await Promise.all([
-    readTextOrNull(path.join(process.cwd(), "public", "data", "venues_slim.json")),
-    readTextOrNull(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json")),
+    readJson(path.join(process.cwd(), "public", "data", "venues_slim.json")),
+    readJson(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json")),
     ukPriceBundleRowsByVenue(),
   ]);
   const slimRows = ((slimData && typeof slimData === "object" && "rows" in slimData && Array.isArray(slimData.rows) ? slimData.rows : []) as SlimVenue[]).filter((venue) => !isVerifiedClosedVenue(venue.id));
   const venues = new Map(slimRows.filter((venue) => typeof venue.id === "string" && typeof venue.name === "string").map((venue) => [venue.id, venue]));
   const venueByPoint = new Map(slimRows.map((venue) => [`${venue.name?.toLowerCase()}|${venue.lat}|${venue.lng}`, venue]));
+  // Without the curated list, the pubs beyond it would read as the whole count.
+  if (slimRows.length) for (const pub of await londonPubsBeyond(slimRows, (id) => byVenue.has(id))) venues.set(pub.id, pub);
   const rows: Record<PourLaneId, SnapshotRow[]> = { beer: [], wine: [], cocktail: [], af: [], coffee: [] };
 
   const recent = recentCheapestPintPrice(new Date().toISOString().slice(0, 10));

@@ -1,0 +1,125 @@
+/* PalNightAsk.tsx: the box a night is written in, and the chips that fill it. */
+.palNightChoices {
+  display: grid;
+  gap: var(--space-5);
+  text-align: start;
+}
+
+.palNightChoiceRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.palNightChoice {
+  max-width: 100%;
+  text-align: start;
+}
+
+/* A saved preference can be a paragraph. The box shows it whole once added. */
+.palNightChoice > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.palNightUsual {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.palNightUsual h3,
+.palNightUsual p {
+  margin: 0;
+}
+
+.palNightUsual h3 {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.palNightUsual p {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+/* The starters and the coffee door share one wrapping row. */
+.palNightStarters {
+  display: contents;
+}
+
+.palNightCoffee {
+  font-size: var(--text-sm);
+}
+
+.palNightRetry {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.palNightField {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.palNightField textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
+  max-height: 9rem;
+  padding: 10px var(--space-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: 22px;
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
+.palNightField textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.palNightField textarea:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The Pal's own page. app/pal/pal.css sizes every heading there. */
+.palHomeAsk {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.palHomeAsk > h2 {
+  font-size: var(--text-xl);
+}
+
+.palHomeAskDoors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.palHomeAskDoors a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+}

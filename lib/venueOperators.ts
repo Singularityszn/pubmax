@@ -14,6 +14,7 @@
 //   pending → rejected   (owner rejects it)
 //   verified → revoked   (a previously-verified operator is stood down)
 // A rejected/revoked account is NOT a verified operator and cannot propose.
+// Filing evidence stamps createdAt, so createdAt names the evidence a decision read.
 
 import { cleanText, readString } from "@/lib/textClean";
 
@@ -25,6 +26,15 @@ const OPERATOR_VERIFICATION_STATES: readonly OperatorVerificationState[] = [
   "rejected",
   "revoked",
 ];
+
+export type OperatorDecision = Exclude<OperatorVerificationState, "pending">;
+
+/** The states each owner decision may start from. */
+export const OPERATOR_DECISION_FROM: Record<OperatorDecision, readonly OperatorVerificationState[]> = {
+  verified: ["pending"],
+  rejected: ["pending"],
+  revoked: ["verified"],
+};
 
 // How the claimant says they can prove they run the pub. The evidence itself is
 // handled OUT OF BAND (owner checks the domain / rings the bar / reads the doc);

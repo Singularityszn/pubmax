@@ -138,6 +138,7 @@ function AccountPintDropComposer({
     submitting,
     dropMsg,
     submitDrop,
+    resendOf,
     venueSignals,
     priceSeed,
   } = state;
@@ -286,6 +287,7 @@ function AccountPintDropComposer({
     );
   }
 
+  const resend = hasSubmissionEvidence ? resendOf(venueId) : null;
   const signedOutGate = authConfigured && !signedIn;
   const handleGate = needsHandleToPost(authConfigured, signedIn, identityReady, author.accountOwned);
   // The account handoff preserves the draft, but cannot carry a file selection.
@@ -305,7 +307,8 @@ function AccountPintDropComposer({
       onSubmit={(event) => {
         if (holdsSubmit(event)) return;
         void submitDrop(event, venueId, { venueName, lastTrainDecision });
-        setTransientVoiceNote(null);
+        // A rated post keeps its form open, and its spoken words must still not be stored.
+        if (rating === null) setTransientVoiceNote(null);
       }}
     >
       <div className="spillComposerIntro">
@@ -365,6 +368,8 @@ function AccountPintDropComposer({
         </label>
       ) : null}
 
+      {resend?.notice ? <p className="spillSignedOutNote" role="status">{resend.notice}</p> : null}
+
       <div className="composerActions">
         {signedOutGate ? (
           <Link
@@ -385,7 +390,7 @@ function AccountPintDropComposer({
         ) : farAsk ? (
           <VenuePriceFarAsk {...farAsk} />
         ) : (
-          <button type="submit" disabled={submitting || Boolean(dropMsg?.retry) || !author.canSubmit || !hasSubmissionEvidence}>
+          <button type="submit" disabled={submitting || Boolean(dropMsg?.retry?.ownsForm && resend) || !author.canSubmit || !hasSubmissionEvidence}>
             <Send size={14} /> {submitting ? SPILL_LOG_ACTION_BUSY_LABEL : SPILL_LOG_ACTION_LABEL}
           </button>
         )}

@@ -1,16 +1,24 @@
 "use client";
 
-import { Ellipsis, MapPin, Pause, Play, Send, Volume2, VolumeX, X } from "lucide-react";
+import { Ellipsis, Heart, MapPin, Pause, Play, Send, Volume2, VolumeX, X } from "lucide-react";
+import type { Route } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type PointerEvent } from "react";
+import { profilePath } from "@/lib/appLink";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { relativeTime } from "@/lib/relativeTime";
 import { SOCIAL_STORIES_PATH, type SocialStory, type StoryAction } from "@/lib/socialStories";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import StoryDialog from "./StoryDialog";
 import StoryPlayback from "./StoryPlayback";
 
 type Panel = "menu" | "viewers" | "delete" | null;
+// Cheers on a story is a chat reply, so it goes once per story and a retry reuses its id.
+const storyCheers = new Map<string, { clientMessageId: string; sent: boolean }>();
+
 type Viewer = { handle: string; seenAt: string };
 
 type StoryViewerProps = {
@@ -36,6 +44,24 @@ export default function StoryViewer(props: StoryViewerProps) {
   </StoryDialog>;
 }
 
+function StoryAuthor({ story, name }: { story: SocialStory; name: string }) {
+  const when = relativeTime(story.createdAt);
+  const author = <>
+    {story.avatarUrl ? <Image unoptimized width={32} height={32} src={story.avatarUrl} alt="" /> : null}
+    <span>{name}{when ? <small>{when}</small> : null}</span>
+  </>;
+  return story.owned ? <span className="storyViewer__author">{author}</span>
+    : <Link<string> prefetch={false} href={profilePath(story.authorHandle)} className="storyViewer__author">{author}</Link>;
+}
+
+function StoryPub({ story }: { story: SocialStory }) {
+  if (!story.venueName) return null;
+  const pub = <><MapPin size={16} aria-hidden="true" /> {story.venueName}</>;
+  return story.venueId
+    ? <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(story.venueId)}` as Route} className="storyViewer__pub">{pub}</Link>
+    : <p className="storyViewer__pub">{pub}</p>;
+}
+
 function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted, onMute, onPrevious, onNext, onClose, onSeen, onRemove }: StoryViewerProps) {
   const [ready, setReady] = useState(false);
   const [mediaError, setMediaError] = useState(false);
@@ -57,6 +83,10 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
   const ignoreClick = useRef(false);
   const operation = useRef<AbortController | null>(null);
   const replyKey = useRef<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cheerKey = `${viewerHandle}:${story.id}`;
+  const [cheered, setCheered] = useState(() => storyCheers.get(cheerKey)?.sent === true);
+  useDismissOnEscape(panel !== null, () => setPanel(null), panelRef);
   const playing = !mediaError && !paused && !holding && !hidden && !panel && !replyFocused && !busy;
   const onAutoplayRefused = useCallback(() => setPaused(true), []);
 
@@ -163,11 +193,26 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
     }
   }
 
+  async function sendCheers() {
+    if (cheered) return;
+    const cheer = storyCheers.get(cheerKey) ?? { clientMessageId: crypto.randomUUID(), sent: false };
+    storyCheers.set(cheerKey, cheer);
+    const sent = await request<{ conversationId: string }>("/api/messages", "Couldn’t send your cheers.", {
+      action: "send", handle: viewerHandle, other: story.authorHandle, body: "Cheers", storyId: story.id,
+      clientMessageId: cheer.clientMessageId,
+    });
+    if (sent) {
+      cheer.sent = true;
+      setCheered(true);
+      setNotice("Cheers sent to chat.");
+    }
+  }
+
   const name = story.owned ? "Your story" : story.authorName || `@${story.authorHandle}`;
   const activeIndex = segments.findIndex(({ id }) => id === story.id);
   return (
       <div className="storyViewer__frame" onKeyDown={(event) => {
-        if (event.target instanceof HTMLInputElement || panel) return;
+        if (event.target instanceof HTMLInputElement || panel || event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.key === "ArrowLeft") onPrevious();
         if (event.key === "ArrowRight") onNext();
       }}>
@@ -192,7 +237,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
             </div>)}
           </div>
           <div className="storyViewer__toolbar">
-            <span className="storyViewer__author">{story.avatarUrl ? <Image unoptimized width={32} height={32} src={story.avatarUrl} alt="" /> : null}{name}</span>
+            <StoryAuthor story={story} name={name} />
             <button type="button" className="storyIcon" aria-label={paused ? "Play story" : "Pause story"}
               onClick={() => setPaused(!paused)}>{paused ? <Play size={20} /> : <Pause size={20} />}</button>
             {story.kind === "video" ? <button type="button" className="storyIcon" aria-label={muted ? "Unmute story" : "Mute story"} onClick={onMute}>
@@ -202,7 +247,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
               onClick={() => setPanel(panel ? null : "menu")}><Ellipsis size={20} /></button>
             <button ref={closeButton} type="button" className="storyIcon" aria-label="Close story" onClick={onClose} data-story-initial-focus><X size={24} /></button>
           </div>
-          {panel ? <div className="storyViewer__panel">
+          {panel ? <div ref={panelRef} className="storyViewer__panel">
             {panel === "menu" && (story.owned ? <>
               <button type="button" onClick={() => void showViewers()}>Who viewed</button>
               <button type="button" onClick={() => setPanel("delete")}>Delete story</button>
@@ -226,16 +271,18 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
         {mediaError || story.state === "rejected" ? <p className="storyViewer__mediaError">Story media is unavailable.</p> : null}
         <footer className="storyViewer__footer">
           {story.state === "pending" ? <p role="status">Only you can see this unpublished story.</p> : null}
-          {story.venueName ? <p className="storyViewer__pub"><MapPin size={16} /> {story.venueName}</p> : null}
           {story.caption ? <p className="storyViewer__caption">{story.caption}</p> : null}
+          <StoryPub story={story} />
           {error ? <p role="alert">{error}</p> : null}
           {notice ? <p role="status">{notice}</p> : null}
-          {!story.owned ? <form className="storyViewer__reply" onSubmit={(event) => void sendReply(event)}>
-            <input aria-label="Reply to story" placeholder="Reply in chat…" maxLength={400} value={reply}
+          {!story.owned ? <div className="storyViewer__respond"><form className="storyViewer__reply" onSubmit={(event) => void sendReply(event)}>
+            <input aria-label="Reply to story" placeholder={`Reply to ${name}…`} maxLength={400} value={reply}
               onFocus={() => setReplyFocused(true)} onBlur={() => setReplyFocused(false)}
               onChange={(event) => { setReply(event.currentTarget.value); replyKey.current = null; setNotice(""); }} />
             <button type="submit" className="storyIcon" aria-label="Send reply" disabled={busy || !reply.trim()}><Send size={20} /></button>
-          </form> : null}
+          </form>
+          <button type="button" className="storyIcon storyViewer__cheer" aria-label={cheered ? "Cheers sent" : "Send cheers in chat"} aria-pressed={cheered} disabled={busy || cheered} onClick={() => void sendCheers()}><Heart size={24} aria-hidden="true" /></button>
+          </div> : null}
         </footer>
       </div>
   );

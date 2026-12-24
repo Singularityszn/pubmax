@@ -1,3 +1,4 @@
+import { COFFEE_CHOICE_PARAM } from "@/lib/coffeeChoiceParam";
 import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 
@@ -24,13 +25,14 @@ export type PubmaxSelectionHistory = {
 // sel is the inspected Venue; accept=1 / src=<source> are the accepted-handoff
 // markers. at=<lat>,<lng> is sel's companion location hint for a UK base pub
 // (see SELECTION_HINT_PARAM). table is the selected pub's table request, and
-// meet is the time a summon link names for it.
+// meet is the time a summon link names for it. coffee is the drink a link
+// chose at the selected cafe.
 // These parameters belong to a specific selection or acceptance arrival.
 // A clean Map entry removes them.
 // Except for a named pub’s beer report, log is an independent map action.
 // Everything else (pubs, mode, plan, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
-const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "offer", PUB_SAVE_PARAM, "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
+const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "offer", PUB_SAVE_PARAM, "pairedPint", COFFEE_CHOICE_PARAM, ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
 export function isPairedPint(
@@ -159,6 +161,7 @@ export function browseSelectionUrl(
   if (params.get("sel") !== venueId) {
     params.delete("offer");
     params.delete(PUB_SAVE_PARAM);
+    params.delete(COFFEE_CHOICE_PARAM);
     clearBrandReport(params);
     for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   }

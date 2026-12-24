@@ -120,10 +120,7 @@
   line-height: var(--leading-snug);
 }
 
-.palSheetAsks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.palSheetBody .palNightChoices {
   margin-top: var(--space-5);
 }
 
@@ -135,28 +132,8 @@
 }
 
 .palSheetComposer {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   padding: var(--space-3) var(--space-5) var(--space-4);
   border-top: 1px solid var(--hairline);
-}
-
-.palSheetComposer input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: 0 var(--space-4);
-  border: 1.5px solid var(--hairline-strong);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-panel);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 16px;
-}
-
-.palSheetComposer input::placeholder {
-  color: var(--color-text-muted);
 }
 
 /* In the sheet the robin leads, then the reason and the one door. */
