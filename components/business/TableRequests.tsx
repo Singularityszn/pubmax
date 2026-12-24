@@ -122,7 +122,7 @@ function RequestRow({ pub, request, onAnswer }: {
           <>
             <p role="status">{SAID[outcome]}</p>
             {outcome === "accepted" || outcome === "declined" ? <Contact pub={pub} request={request} outcome={outcome} /> : null}
-            <button type="button" className="businessLink" onClick={() => setChanging(true)}>Change</button>
+            <button type="button" className="businessLink" aria-label={`Change your answer: ${request.name}`} onClick={() => setChanging(true)}>Change</button>
           </>
         ) : (
           <>
