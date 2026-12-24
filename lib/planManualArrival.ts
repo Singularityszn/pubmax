@@ -18,11 +18,15 @@ export function resolvePlanManualArrival(input: {
   requested: boolean;
   planningIntent: PlanningIntentV1 | null;
   recoveredDraft: StoredPlanDraft | null;
+  recoveredRoute?: boolean;
   handoff: ArrivalHandoff;
 }) {
   const intent = input.requested && input.planningIntent?.source === "map-search"
     ? input.planningIntent : null;
-  const handoffMapArrival = input.requested && input.handoff?.acceptedAnchor?.source === "map-search"
+  // The address keeps `build=1` after the pub is used. A route built from that pub
+  // still carries its map anchor, so a reload must not read it as a new arrival.
+  const arrivalSpent = Boolean(input.recoveredRoute) && input.recoveredDraft?.entryMode !== "manual";
+  const handoffMapArrival = input.requested && !arrivalSpent && input.handoff?.acceptedAnchor?.source === "map-search"
     ? input.handoff : null;
   const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
   const cityId = intent?.cityId ?? handoffMapArrival?.acceptedAnchor?.cityId ?? null;

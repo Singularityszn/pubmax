@@ -71,6 +71,20 @@ describe("parsePlanDraft", () => {
     expect(arrival.draft).toBe(draft);
   });
 
+  it("does not reopen the pub builder over a route already generated from the map pub", () => {
+    const draft = {
+      title: "Clapham", creatorName: "", startTime: "", conciergeQuery: "", cityId: "london" as const,
+      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }, { key: 2, venueId: "venue-b", venueName: "Pub B" }],
+    };
+    const reload = (entryMode?: "manual", recoveredRoute = true) => resolvePlanManualArrival({
+      requested: true, planningIntent: null, recoveredDraft: { ...draft, entryMode }, recoveredRoute,
+      handoff: { heldVenueId: "venue-a", acceptedAnchor: { source: "map-search", cityId: "london" } },
+    }).active;
+    expect(reload()).toBe(false);
+    expect(reload("manual")).toBe(true);
+    expect(reload(undefined, false)).toBe(true);
+  });
+
   it("refuses a Manchester arrival for an older London manual draft", () => {
     const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual" as const,
       stops: [{ key: 1, venueId: "venue-1otcj9u", venueName: "The Hand in Hand" }] };

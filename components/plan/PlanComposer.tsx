@@ -2050,6 +2050,7 @@ function PlanComposerForm({
     requested: urlPrefill.manualCrawl,
     planningIntent: planIntentForCity(readPlanningIntent({ cleanupInvalid: false }), typeof window === "undefined" ? null : explicitPlanCity(window.location.search)),
     recoveredDraft,
+    recoveredRoute: recoveredRouteDraft !== null,
     handoff,
   }));
   useLayoutEffect(() => {
