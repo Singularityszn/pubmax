@@ -15,15 +15,23 @@ export default function DrinkBudgetSheet({ lane, drink, maxPence, readPrices, st
   /** The drink inside a sentence: "pint", "Guinness", "wine". */
   drink: string;
   maxPence: number | null;
-  /** Every comparable price in view, in pence, before a limit. Null when the map cannot count them. */
-  readPrices: () => number[] | null;
+  /**
+   * The comparable prices in view, in pence. `upToPence` is the highest limit they are complete for,
+   * or null when they are complete for every limit. Null when the map cannot count them.
+   */
+  readPrices: () => { prices: number[]; upToPence: number | null } | null;
   status: "idle" | "loading" | "ready" | "partial" | "degraded";
   onRetry?: () => void;
   onChange: (maxPence: number | null) => void;
 }) {
-  const prices = useMemo(() => readPrices(), [readPrices]);
-  const counted = status === "ready" ? prices : null;
-  const count = (limit: number | null) => counted?.filter((price) => limit === null || price <= limit).length ?? 0;
+  const read = useMemo(() => readPrices(), [readPrices]);
+  const counted = status === "ready" ? read : null;
+  const noPrices = counted?.upToPence === null && counted.prices.length === 0;
+  const countLabel = (limit: number | null) => {
+    if (!counted || noPrices || (counted.upToPence !== null && (limit === null || limit > counted.upToPence))) return null;
+    const pubs = counted.prices.filter((price) => limit === null || price <= limit).length;
+    return `${pubs} ${pubs === 1 ? "pub" : "pubs"}`;
+  };
   return (
     <fieldset className="drinkBudgetSheet">
       <legend>Show {drink} prices up to your limit.</legend>
@@ -32,13 +40,13 @@ export default function DrinkBudgetSheet({ lane, drink, maxPence, readPrices, st
           <p role="status">We could not read the {drink} prices just now.</p>
           {onRetry ? <Button type="button" variant="secondary" onClick={onRetry}>Retry</Button> : null}
         </div>
-      ) : status === "ready" && counted?.length === 0 ? <p role="status">No {drink} prices in this view. Move the map to look somewhere else.</p> : null}
+      ) : noPrices ? <p role="status">No {drink} prices in this view. Move the map to look somewhere else.</p> : null}
       {[null, ...drinkBudgetChoices(lane, maxPence)].map((limit) => (
         <label key={limit ?? "any"} className="drinkBudgetRow">
           <input type="radio" name="drink-budget" checked={maxPence === limit} onChange={() => onChange(limit)}
             onClick={() => { if (maxPence === limit) onChange(limit); }} />
           <span className="drinkBudgetFigure">{limit === null ? "Any price" : formatPence(limit)}</span>
-          {counted?.length ? <span className="drinkBudgetCount">{count(limit)} {count(limit) === 1 ? "pub" : "pubs"}</span> : null}
+          {countLabel(limit) ? <span className="drinkBudgetCount">{countLabel(limit)}</span> : null}
         </label>
       ))}
     </fieldset>

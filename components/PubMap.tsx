@@ -1823,9 +1823,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [changeFavoritePint, setFilters, selectMapDrink],
   );
 
-  const changeDrinkBrand = useCallback((brand: string) => {
+  const changeDrinkBrand = useCallback((brand: string, options?: Parameters<typeof filtersForPintBrand>[2]) => {
     selectMapDrink();
-    setFilters((current) => filtersForPintBrand(current, brand));
+    setFilters((current) => filtersForPintBrand(current, brand, options));
   }, [setFilters, selectMapDrink]);
 
   const setViewFilters = useCallback((next: typeof filters) => {
@@ -2724,8 +2724,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const limitedCoverageSearch = arrival.limitedCoverage;
   const searchedBrand = isLondon && activeLensPrices === null && searchView.view.beer ? findBrand(searchView.view.beer.id)?.brand : undefined;
   const compareSearchedBeer = useCallback(() => {
-    if (searchedBrand) compareDrinkRef.current({ brandId: searchedBrand.id, label: searchedBrand.label });
-  }, [searchedBrand]);
+    if (!searchedBrand) return;
+    changeExperienceLens("all");
+    compareDrinkRef.current({ brandId: searchedBrand.id, label: searchedBrand.label });
+  }, [changeExperienceLens, searchedBrand]);
   function mapSearchPropsForCoverage() {
     return {
       cityId,
@@ -3960,7 +3962,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         }}
         filtersContent={renderMobileFiltersPanel()}
         drinkContent={
-          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} onBrand={(brand) => { changeExperienceLens("all"); setFilters((current) => filtersForPintBrand({ ...current, drinkSubtype: "", topShelfOnly: false }, brand)); }}
+          <PhoneDrinkSheet clear={renderClearDrink()} namesBeers={isLondon} filters={filters} onBrand={(brand) => { changeExperienceLens("all"); changeDrinkBrand(brand, { clearRefinements: true }); }}
             spoons={{ on: spoonsValueOn, state: spoonsValueLens, onChange: changeSpoonsValue }} picker={{
               lane: activeDrinkPick.pick, status: drinkIndexStatus, coverage: experienceLens === "all" ? drinkCoverage : undefined,
               twentyBuys: experienceLens === "all", activeMapChip: activeMapDrinkChip(filters), onMapChipChange: changeDrinkChip,

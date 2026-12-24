@@ -242,7 +242,7 @@ export function useLiveMapPins(
     () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById, openedBaseId),
     [experienceLens, openedBaseId, venueById, venueKindVisibility],
   );
-  const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
+  const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint && !namedBeer, venueSignals);
   const waitsOnDrinks = namedServingBudget || namedBeer !== null || experienceLens === "no-alcohol";
   const nearMeRead = useMemo<NearMeFilterRead>(() => {
     if (lastOrdersReading || lastOrdersFailed) return { of: "hours", state: lastOrdersFailed ? "failed" : "reading" };
