@@ -25,9 +25,9 @@ export function browserPolicy(workflows, check) {
   }
   const lawPins = ci["law-pins"];
   if (lawPins) check("ci.yml / law-pins", "full runs keep the browser area filter and report gate", () => {
-    for (const event of ["pull_request", "merge_group", "push", "workflow_dispatch"]) assert.equal(browserJobCondition(lawPins.if, { event }), true, event);
-    assert.equal(browserJobCondition(lawPins.if, { event: "schedule" }), false);
-    assert.equal(browserJobCondition(lawPins.if, { cancelled: true }), false);
+    for (const event of ["merge_group", "push", "workflow_dispatch"]) assert.equal(browserJobCondition(lawPins.if, { event }), true, event);
+    for (const event of ["pull_request", "schedule"]) assert.equal(browserJobCondition(lawPins.if, { event }), false, event);
+    assert.equal(browserJobCondition(lawPins.if, { event: "merge_group", cancelled: true }), false);
     assert.equal(browserJobName(lawPins.name), "Browser law pins (1/2)");
     assert.equal(lawPins["runs-on"], "ubuntu-24.04");
     const area = lawPins.steps.findIndex((entry) => entry.name === "Classify the browser area");

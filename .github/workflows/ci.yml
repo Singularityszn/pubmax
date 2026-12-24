@@ -34,41 +34,18 @@ concurrency:
 
 jobs:
   # docs/CI_RUNBOOK.md owns the merge queue proof policy and its exceptions.
+  # A pull request skips this job, so its checks start without waiting for it.
   queue-proof:
     name: Merge queue proof
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
     outputs:
       passed: ${{ steps.proof.outputs.passed }}
-      focused: ${{ steps.rules.outputs.focused }}
     steps:
-      # Only defer work if GitHub will require it on the actual merge commit.
-      - name: Confirm the merge queue and required checks
-        if: github.event_name == 'pull_request'
-        id: rules
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          focused=false
-          if gh api "repos/$GITHUB_REPOSITORY/rules/branches/main?per_page=100" | jq -e '
-            any(.[]; .type == "merge_queue" and .parameters.grouping_strategy == "ALLGREEN") and
-            ((["CI check", "RLS session check", "Security CI check", "Freshness check"] -
-              [.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
-                | select(.integration_id == 15368) | .context]) == [])
-          ' >/dev/null; then
-            focused=true
-          else
-            echo "::warning::Could not confirm required merge checks. Running normal CI on this PR."
-          fi
-          echo "focused=$focused" >> "$GITHUB_OUTPUT"
-          echo "Focused PR checks: $focused"
-
       - name: Find a green merge queue run of this workflow for this commit
-        if: github.event_name == 'push'
         id: proof
         env:
           GH_TOKEN: ${{ github.token }}
@@ -217,7 +194,7 @@ jobs:
   # Review the diff and run related tests on one runner. The merge queue
   # runs the bridge compiler and builds the commit that will land.
   production-build:
-    name: ${{ needs.queue-proof.outputs.focused == 'true' && 'Review and related tests' || 'Production build' }}
+    name: ${{ github.event_name == 'pull_request' && 'Review and related tests' || 'Production build' }}
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
     # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
@@ -300,13 +277,13 @@ jobs:
         run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs' || needs.queue-proof.outputs.focused == 'true'
+        if: steps.scope.outputs.scope != 'docs' || github.event_name == 'pull_request'
         run: |
           npm ci
           npm run deps:install-scripts
 
       - name: Run related tests
-        if: needs.queue-proof.outputs.focused == 'true'
+        if: github.event_name == 'pull_request'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_RLS_NO_PG: "1"
@@ -318,11 +295,11 @@ jobs:
       # by TypeScript, so a data change runs it too. A main push that a green
       # merge queue run proved skips it.
       - name: Generate the route types
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
         run: npx next typegen
 
       - name: Typecheck (TypeScript 6)
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
@@ -337,12 +314,12 @@ jobs:
       # caches in the repository's 10 GB, such as the nightly Tavily cursor.
       - name: Name the build cache for today
         id: cache-day
-        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
         run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the Next.js build cache
         id: build-cache
-        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .next/cache
@@ -356,7 +333,7 @@ jobs:
       # docs/CI_RUNBOOK.md, "Build cache and type check"). next.config.mjs
       # honours the variable only off Vercel, so a deploy build keeps it.
       - name: Build
-        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
+        if: steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
@@ -379,7 +356,7 @@ jobs:
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/5)
     needs: [queue-proof]
-    if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true' && github.event_name != 'schedule' }}
+    if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request' && github.event_name != 'schedule' }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -918,7 +895,7 @@ jobs:
 
       - name: Run effective RLS session tests
         if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
-        run: npm run test:rls ${{ needs.queue-proof.outputs.focused == 'true' && '-- --focused' || '' }}
+        run: npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}
         env:
           # Fail the job if any test is unexpectedly skipped (binaries present).
           # Vitest still reports intentional skips only when binaries are missing;
@@ -1356,6 +1333,30 @@ jobs:
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
+      # A pull request leaves the heavy checks to the merge queue, so main must
+      # require that queue. Unknown rules fail this required check.
+      - name: Confirm main requires the merge queue
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if rules="$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main?per_page=100")"; then break; fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Could not read the rules of main after 3 tries. Re-run this job."
+              exit 1
+            fi
+            sleep $((attempt * 5))
+          done
+          jq -e '
+            any(.[]; .type == "merge_queue" and .parameters.grouping_strategy == "ALLGREEN") and
+            ((["CI check", "RLS session check", "Security CI check", "Freshness check"] -
+              [.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
+                | select(.integration_id == 15368) | .context]) == [])
+          ' <<< "$rules" > /dev/null ||
+            { echo "::error::main does not require the merge queue and its four checks, so nothing would run the full suite before a merge. Restore the ruleset, then re-run this job."; exit 1; }
+
       # A skip is valid on a PR. The queue must run every job except the
       # lookup that checks whether the commit already went through it.
       - name: Reject skipped merge checks
