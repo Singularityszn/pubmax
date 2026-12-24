@@ -995,7 +995,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   records what a guest drank. Nothing here ranks, colours or orders a venue.
 - **Validation:** `lib/pubRewards.ts` owns the list, the limits and the code's
   shape. `use_pub_visit_code` (0327) uses a code once and spends points under
-  one lock. An unknown code, an expired one and another pub's code get the same
+  one lock. The same check sent again reads its first answer. An unknown code, an expired one and another pub's code get the same
   404. An operator's own visits do not count at their pub.
 - **Rate limit (boundary):** `isLimited` per account: 10 codes a minute and 30
   checks a minute, both failing CLOSED, and 20 reward changes a minute.

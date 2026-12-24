@@ -45,6 +45,11 @@ export function readPubCode(raw: unknown): string | null {
   return code.length === PUB_CODE_LENGTH && [...code].every((letter) => PUB_CODE_ALPHABET.includes(letter)) ? code : null;
 }
 
+/** Names one check of a code, so a check whose answer was lost can be sent again. */
+export function isPubCodeAttempt(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}
+
 export function isPubRewardKind(value: unknown): value is PubRewardKind {
   return typeof value === "string" && Object.hasOwn(PUB_REWARD_LABELS, value);
 }

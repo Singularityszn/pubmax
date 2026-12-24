@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
@@ -21,6 +21,8 @@ function said(result: PubCodeResult): string {
 /** One box for every code a guest shows. A phone camera opens this page with the code already in it. */
 export default function GuestCode({ scanned }: { scanned: string }) {
   const [code, setCode] = useState(scanned);
+  // Kept until the code changes, so trying again after a lost answer reads the same answer.
+  const attempt = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -28,17 +30,19 @@ export default function GuestCode({ scanned }: { scanned: string }) {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
+    attempt.current ??= crypto.randomUUID();
     setAnswer(null);
     try {
       const response = await authedActionFetch("/api/business/code", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, attempt: attempt.current }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { result?: PubCodeResult };
       if (response.ok && body.result) {
         setAnswer({ ok: true, text: said(body.result) });
         setCode("");
+        attempt.current = null;
         // The code is spent, so a reload must not offer it again.
         window.history.replaceState(null, "", window.location.pathname);
       } else setAnswer({ ok: false, text: errorMessageFrom(body, FAILED) });
@@ -54,7 +58,7 @@ export default function GuestCode({ scanned }: { scanned: string }) {
         Guest code
         <input
           value={code}
-          onChange={(event) => setCode(event.target.value)}
+          onChange={(event) => { setCode(event.target.value); attempt.current = null; }}
           required
           maxLength={8}
           autoComplete="off"
