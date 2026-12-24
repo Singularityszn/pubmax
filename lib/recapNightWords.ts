@@ -26,7 +26,7 @@ export function wordsKey(words: NightWords | null): string {
 }
 
 /** `device` words have no proven writer: someone else can have used this browser. */
-export type WordSource = "device" | "account" | "plan";
+type WordSource = "device" | "account" | "plan";
 export type WordChoice = { from: WordSource; words: NightWords };
 
 /** Words that somebody typed and that `held` does not have. Equal words appear once, as the account's own. */
