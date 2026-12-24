@@ -49,6 +49,17 @@ describe("Nearby price results", () => {
     expect(shown.at(-1)).toEqual([7, ["near-dear", "mid", "far"]]);
   });
 
+  it("leaves out bars and non-public venues from the phone landing pubs", () => {
+    const pubs: SlimVenue[] = [
+      { ...base, id: "pub", cheapestPrice: 4 },
+      { ...base, id: "bar", kind: "bar", cheapestPrice: 3.5, lat: 51.511 },
+      { ...base, id: "student", name: "The Three Tuns - LSE Student Union", cheapestPrice: 3, lat: 51.512 },
+      { ...base, id: "restaurant", kind: "restaurant", cheapestPrice: 3.8, lat: 51.513 },
+    ];
+    const shown = landingBudgets(pubs, origin).map(({ pubs: rows }) => rows.map(({ id }) => id));
+    expect(shown.at(-1)).toEqual(["pub"]);
+  });
+
   it("shows only local comparable pints, with the cheapest first and its own evidence", () => {
     const rows = nearbyPints(venues, origin);
     expect(rows.map(({ id }) => id)).toEqual(["five", "seven", "two", "one"]);

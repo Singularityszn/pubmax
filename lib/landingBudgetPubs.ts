@@ -2,6 +2,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import type { NearbyOrigin } from "@/lib/nearbyPints";
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { PINT_PRICE_CAPS_ASCENDING } from "@/lib/pintPriceCaps";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -17,7 +18,7 @@ const PUBS_PER_BUDGET = 3;
 export function landingBudgets(venues: readonly SlimVenue[], origin: NearbyOrigin): LandingBudget[] {
   const priced = venues.flatMap((venue) => {
     const priceGbp = comparablePint(venue);
-    if (priceGbp === null || venue.retired) return [];
+    if (priceGbp === null || venue.retired || !isPublicRankablePub(venue)) return [];
     const { id, name, borough, lat, lng } = venue;
     return [{ distance: haversineKm([origin.lng, origin.lat], [lng, lat]), pub: { id, name, borough, lat, lng, priceGbp } }];
   }).sort((a, b) => a.distance - b.distance || a.pub.id.localeCompare(b.pub.id));
