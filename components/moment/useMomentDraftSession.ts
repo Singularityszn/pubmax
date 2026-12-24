@@ -132,7 +132,8 @@ export function useMomentDraftSession({
   const [begun, setBegun] = useState(ownerKnown);
   if (ownerKnown && !begun) setBegun(true);
   const heldGuest = useRef<MomentDraftV1 | null>(null);
-  const shownDraft = useRef<MomentDraftV1 | null>(null);
+  // The last draft this device is known to hold.
+  const keptDraft = useRef<MomentDraftV1 | null>(null);
   // An edit the autosave has not written yet.
   const unsaved = useRef<MomentDraftV1 | null>(null);
   // Arm the identity nudge once per composer visit, the first time a signed-out
@@ -145,7 +146,7 @@ export function useMomentDraftSession({
   const show = useCallback((stored: MomentDraftV1 | null, line: string, next: Phase) => {
     const shown = stored ? withPreviewUrls({ ...stored, ownerKey }) : createMomentDraft(ownerKey);
     shown.media.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
-    shownDraft.current = shown;
+    keptDraft.current = shown;
     setDraft(shown);
     setMessage(line);
     setPhase(next);
@@ -195,11 +196,11 @@ export function useMomentDraftSession({
 
   useEffect(() => {
     if (locked || !sessionCurrent() || isUntouchedMomentDraft(draft)) return;
-    if (draft !== shownDraft.current) unsaved.current = draft;
+    if (draft !== keptDraft.current) unsaved.current = draft;
     const timer = window.setTimeout(() => {
       if (!sessionCurrent() || latestDraft.current !== draft) return;
       unsaved.current = null;
-      void keepDraft(draft);
+      void keepDraft(draft).then((kept) => { if (kept) keptDraft.current = draft; });
       if (!signedIn && !momentNudgeArmed.current && (draft.caption.trim() || draft.media.length)) {
         momentNudgeArmed.current = true;
         recordMomentNudgeTrigger();
@@ -229,7 +230,10 @@ export function useMomentDraftSession({
     if (busy) return;
     let cancelled = false;
     unsaved.current = null;
-    void keepDraft(latestDraft.current).then((kept) => {
+    // Only new work is written. A sign-in link's own tab may already have
+    // claimed the rest, and writing it again would leave a second copy.
+    const work = latestDraft.current;
+    void (work === keptDraft.current ? Promise.resolve(true) : keepDraft(work)).then((kept) => {
       if (cancelled || !sessionCurrent()) return;
       if (kept) {
         onHandedOver(handoverNotice.current);

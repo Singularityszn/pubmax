@@ -37,7 +37,7 @@ import MomentCapture from "@/components/moment/MomentCapture";
 import { FakeFactory, useIndexedDb } from "@/__tests__/helpers/fakeDraftDb";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { createMomentDraft, loadMomentDraft, saveMomentDraft, type MomentDraftV1 } from "@/lib/momentDraft";
+import { claimGuestMomentDraft, createMomentDraft, loadMomentDraft, saveMomentDraft, type MomentDraftV1 } from "@/lib/momentDraft";
 
 const quota = () => new DOMException("Quota exceeded", "QuotaExceededError");
 const HEAVY = 8_060_438;
@@ -266,4 +266,15 @@ it("keeps words typed just before leaving for the sign-in page", async () => {
   await identify("host");
   await open();
   expect(caption().value).toBe("Last words");
+});
+
+it("does not write the guest copy back after a sign-in link's own tab claimed it", async () => {
+  await saveMomentDraft(stored("guest", "Under the arches", "guest.jpg"));
+  await open();
+  await autosave();
+  await claimGuestMomentDraft("host", (await loadMomentDraft("guest"))!);
+  await identify("host");
+  expect(photos()).toEqual(["guest.jpg"]);
+  expect(button("Bring it back")).toBeUndefined();
+  expect(await loadMomentDraft("guest")).toBeNull();
 });
