@@ -18,14 +18,22 @@ export function resolvePlanManualArrival(input: {
   requested: boolean;
   planningIntent: PlanningIntentV1 | null;
   recoveredDraft: StoredPlanDraft | null;
-  recoveredRoute?: boolean;
+  recoveredRoute?: { stops: readonly { venueId: string }[]; unedited: boolean } | null;
   handoff: ArrivalHandoff;
 }) {
   const intent = input.requested && input.planningIntent?.source === "map-search"
     ? input.planningIntent : null;
   // The address keeps `build=1` after the pub is used. A route built from that pub
   // still carries its map anchor, so a reload must not read it as a new arrival.
-  const arrivalSpent = Boolean(input.recoveredRoute) && input.recoveredDraft?.entryMode !== "manual";
+  const arrivalSpent = Boolean(input.recoveredRoute?.unedited)
+    || Boolean(input.recoveredRoute && input.recoveredDraft?.entryMode !== "manual");
+  const currentStops = arrivalSpent ? input.recoveredRoute?.stops : input.recoveredDraft?.stops;
+  const repeatedNotice = intent && input.recoveredRoute && currentStops?.some((stop) => stop.venueId === intent.acceptedVenueId)
+    ? "That pub is already on your plan. Nothing changed." : null;
+  if (intent && arrivalSpent && repeatedNotice) return {
+    active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null, rejectedIntent: intent, rejectedVenueId: intent.acceptedVenueId,
+    notice: repeatedNotice,
+  };
   const handoffMapArrival = input.requested && !arrivalSpent && input.handoff?.acceptedAnchor?.source === "map-search"
     ? input.handoff : null;
   const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
@@ -60,7 +68,7 @@ export function resolvePlanManualArrival(input: {
       notice: `Your plan already has ${MAX_PLAN_STOP_COUNT} stops. Remove one before adding this pub.`,
     };
   }
-  return { active, acceptedVenueId, cityId, draft, intent, rejectedIntent: null, rejectedVenueId: null, notice: null };
+  return { active, acceptedVenueId, cityId, draft, intent, rejectedIntent: null, rejectedVenueId: repeatedNotice && acceptedVenueId, notice: repeatedNotice };
 }
 
 export function consumePlanManualArrivalIntent(
