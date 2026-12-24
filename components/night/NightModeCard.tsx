@@ -98,8 +98,8 @@ import {
   MORNING_REENTRY_VERSION,
 } from "@/lib/morningReentry";
 import {
-  accountRecapResolvedHere,
   ensurePendingPlanRecap,
+  noteKnownRecapWords,
   readPendingPlanRecap,
   resolvePendingPlanRecap,
   subscribePendingPlanRecap,
@@ -107,9 +107,9 @@ import {
   type PendingPlanRecap,
 } from "@/lib/planRecap";
 import {
+  choosePendingPlanRecap,
   discardPendingPlanRecapFromAccount,
   PENDING_PLAN_RECAP_SYNC_DEBOUNCE_MS,
-  preferFresherPendingPlanRecap,
   syncPendingPlanRecapToAccount,
 } from "@/lib/planRecapSync.client";
 import {
@@ -629,17 +629,18 @@ function NightModeSheet({
           // Signed out or store unavailable: fall through with local only.
         }
         if (controller.signal.aborted) return;
-        // A recap this account discarded or saved here never comes back.
-        if (owned && accountRecapResolvedHere(id, owned.completionId)) {
-          void discardPendingPlanRecapFromAccount(owned.completionId);
-          owned = null;
-        }
-        // Words typed during the wait win, whatever the two clocks say.
         const local = readPendingPlanRecap(id);
-        const typed = local !== null && local.savedAt !== before?.savedAt;
-        const chosen = typed ? local : preferFresherPendingPlanRecap(local, owned);
+        const { recap: chosen, discardOwned } = choosePendingPlanRecap({
+          local,
+          owned,
+          typedDuringRead: local !== null && local.savedAt !== before?.savedAt,
+        });
+        if (owned && discardOwned) void discardPendingPlanRecapFromAccount(id, owned.completionId);
         if (chosen) {
-          if (chosen !== local) writePendingPlanRecap(chosen);
+          if (chosen !== local) {
+            writePendingPlanRecap(chosen);
+            noteKnownRecapWords(chosen, true);
+          }
           setRecap(chosen);
           return;
         }
@@ -915,7 +916,7 @@ function NightModeSheet({
       const response = await authedActionFetch(`/api/plans/${id}/recap`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ memberToken, recap }),
+        body: JSON.stringify({ memberToken, recap, known: noteKnownRecapWords(recap) }),
       }, { requiresIdentity: true });
       const body = (await response.json().catch(() => ({}))) as {
         memory?: { id: string };
@@ -1072,8 +1073,9 @@ function NightModeSheet({
                 className="nightCard__quietButton"
                 disabled={recapSaving}
                 onClick={() => {
+                  noteKnownRecapWords(recap);
                   resolvePendingPlanRecap(recap, "discarded");
-                  void discardPendingPlanRecapFromAccount(recap.completionId);
+                  void discardPendingPlanRecapFromAccount(id, recap.completionId);
                   setRecap(null);
                   setRecapOpen(false);
                 }}

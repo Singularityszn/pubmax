@@ -1,9 +1,12 @@
+import { cyrb53 } from "@/lib/cyrb53";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { cleanEndingSelection, isPlanId, PLAN_STOP_MAX, type CrawlEnding, type EndingSelection, type PlanCompletionDTO } from "@/lib/plan";
 
 const PENDING_PLAN_RECAP_VERSION = 1 as const;
 const KEY_PREFIX = "pubmaxx.pending-plan-recap.v1:";
 const RESOLUTION_PREFIX = "pubmaxx.pending-plan-recap-resolution.v1:";
+const KNOWN_PREFIX = "pubmaxx.pending-plan-recap-known.v1:";
+const KNOWN_WORDS_MAX = 40;
 const CHANGE_EVENT = "pubmaxx:pending-plan-recap";
 
 type PendingPlanRecapStop = {
@@ -122,6 +125,51 @@ export function pendingPlanRecapFromCompletion(
   };
 }
 
+/** Names the words of a recap without holding them. Two phones with the same words agree on it, whatever their clocks say. */
+export function recapWords(recap: Pick<PendingPlanRecap, "title" | "stops">): string {
+  return cyrb53(JSON.stringify([recap.title, ...recap.stops.map((stop) => stop.caption)]))
+    .map((half) => half.toString(16).padStart(8, "0"))
+    .join("");
+}
+
+export function cleanKnownRecapWords(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length > KNOWN_WORDS_MAX) return null;
+  return raw.every((item) => typeof item === "string" && /^[0-9a-f]{16}$/.test(item)) ? raw : null;
+}
+
+/** `words`: every version this device showed or sent. `settled`: the last version that is safe elsewhere. */
+type KnownRecapWords = { words: string[]; settled: string | null };
+
+function knownKey(planId: string, completionId: string): string {
+  return `${KNOWN_PREFIX}${encodeURIComponent(planId)}:${encodeURIComponent(completionId)}`;
+}
+
+export function readKnownRecapWords(planId: string, completionId: string): KnownRecapWords {
+  try {
+    const raw = JSON.parse(localStorageSafe()?.getItem(knownKey(planId, completionId)) ?? "null") as Partial<KnownRecapWords> | null;
+    const words = cleanKnownRecapWords(raw?.words);
+    if (words) return { words, settled: typeof raw?.settled === "string" ? raw.settled : null };
+  } catch {
+    // Unreadable: this device knows nothing, so it removes nothing.
+  }
+  return { words: [], settled: null };
+}
+
+export function noteKnownRecapWords(recap: PendingPlanRecap, settled = false): string[] {
+  const known = readKnownRecapWords(recap.planId, recap.completionId);
+  const current = recapWords(recap);
+  const words = [...known.words.filter((item) => item !== current), current].slice(-KNOWN_WORDS_MAX);
+  try {
+    localStorageSafe()?.setItem(
+      knownKey(recap.planId, recap.completionId),
+      JSON.stringify({ words, settled: settled ? current : known.settled } satisfies KnownRecapWords),
+    );
+  } catch {
+    // Best effort only.
+  }
+  return words;
+}
+
 function readResolution(planId: string, completionId: string): Partial<PendingPlanRecapResolution> | null {
   if (!isPlanId(planId) || !completionId) return null;
   try {
@@ -152,6 +200,7 @@ export function ensurePendingPlanRecap(completion: PlanCompletionDTO, title: str
   if (isPendingPlanRecapResolved(completion.planId, completion.id)) return null;
   const seeded = pendingPlanRecapFromCompletion(completion, title);
   writePendingPlanRecap(seeded);
+  noteKnownRecapWords(seeded, true);
   return seeded;
 }
 
