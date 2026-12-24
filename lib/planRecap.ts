@@ -5,8 +5,8 @@ import { cleanEndingSelection, isPlanId, PLAN_STOP_MAX, type CrawlEnding, type E
 const PENDING_PLAN_RECAP_VERSION = 1 as const;
 const KEY_PREFIX = "pubmaxx.pending-plan-recap.v1:";
 const RESOLUTION_PREFIX = "pubmaxx.pending-plan-recap-resolution.v1:";
-const KNOWN_PREFIX = "pubmaxx.pending-plan-recap-known.v1:";
-const KNOWN_WORDS_MAX = 40;
+const SYNC_PREFIX = "pubmaxx.pending-plan-recap-sync.v1:";
+const REVISIONS_MAX = 40;
 const CHANGE_EVENT = "pubmaxx:pending-plan-recap";
 
 type PendingPlanRecapStop = {
@@ -34,13 +34,14 @@ export type PendingPlanRecap = {
   savedAt: string;
 };
 
+/** The account copy. `revision` names one write of it, so the same words written twice are two revisions. */
+export type AccountPlanRecap = PendingPlanRecap & { revision: string };
+
 type PendingPlanRecapResolution = {
   version: typeof PENDING_PLAN_RECAP_VERSION;
   completionId: string;
   status: "discarded" | "saved";
   resolvedAt: string;
-  /** Members share one completion id, so a marker speaks only for the account that made it. */
-  accountId?: string | null;
 };
 
 function localStorageSafe(): Storage | null {
@@ -125,49 +126,130 @@ export function pendingPlanRecapFromCompletion(
   };
 }
 
-/** Names the words of a recap without holding them. Two phones with the same words agree on it, whatever their clocks say. */
+/** Compares words on one device. It never names an account copy: a later write can hold the same words. */
 export function recapWords(recap: Pick<PendingPlanRecap, "title" | "stops">): string {
   return cyrb53(JSON.stringify([recap.title, ...recap.stops.map((stop) => stop.caption)]))
     .map((half) => half.toString(16).padStart(8, "0"))
     .join("");
 }
 
-export function cleanKnownRecapWords(raw: unknown): string[] | null {
-  if (!Array.isArray(raw) || raw.length > KNOWN_WORDS_MAX) return null;
-  return raw.every((item) => typeof item === "string" && /^[0-9a-f]{16}$/.test(item)) ? raw : null;
+const WRITE_ID = /^[0-9a-f-]{32,36}$/i;
+/** A row from before `writeId` is named by the time the server stored it. */
+const STORED_TIME_REVISION = /^saved:[0-9TZ:.+-]{10,40}$/;
+
+export function cleanRecapWriteId(raw: unknown): string | null {
+  return typeof raw === "string" && WRITE_ID.test(raw) ? raw : null;
 }
 
-/** `words`: every version this device showed or sent. `settled`: the last version that is safe elsewhere. */
-type KnownRecapWords = { words: string[]; settled: string | null };
-
-function knownKey(planId: string, completionId: string): string {
-  return `${KNOWN_PREFIX}${encodeURIComponent(planId)}:${encodeURIComponent(completionId)}`;
+export function cleanRecapRevisions(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length > REVISIONS_MAX) return null;
+  return raw.every((item) => typeof item === "string" && (WRITE_ID.test(item) || STORED_TIME_REVISION.test(item))) ? raw : null;
 }
 
-export function readKnownRecapWords(planId: string, completionId: string): KnownRecapWords {
+/**
+ * What one account did with one recap on this device.
+ * `known`: revisions this device sent or took, oldest first. `resolved`: revisions it discarded or saved.
+ * `settled`: the last words that are safe on the account. `synced`: no later write has started since.
+ */
+type AccountRecapSync = { known: string[]; resolved: string[]; settled: string | null; synced: boolean };
+/** `owner`: the account that last held the device draft. `seed`: words made from the route, so nothing is lost with them. */
+type RecapSync = { owner: string | null; seed: string | null; accounts: Record<string, AccountRecapSync> };
+type RecapRef = Pick<PendingPlanRecap, "planId" | "completionId">;
+
+export function recapAccount(): string | null {
+  return deviceAccountOwner(localStorageSafe());
+}
+
+function syncKey({ planId, completionId }: RecapRef): string {
+  return `${SYNC_PREFIX}${encodeURIComponent(planId)}:${encodeURIComponent(completionId)}`;
+}
+
+function readRecapSync(ref: RecapRef): RecapSync {
+  const sync: RecapSync = { owner: null, seed: null, accounts: {} };
   try {
-    const raw = JSON.parse(localStorageSafe()?.getItem(knownKey(planId, completionId)) ?? "null") as Partial<KnownRecapWords> | null;
-    const words = cleanKnownRecapWords(raw?.words);
-    if (words) return { words, settled: typeof raw?.settled === "string" ? raw.settled : null };
+    const raw = JSON.parse(localStorageSafe()?.getItem(syncKey(ref)) ?? "null") as Partial<RecapSync> | null;
+    if (typeof raw?.owner === "string") sync.owner = raw.owner;
+    if (typeof raw?.seed === "string") sync.seed = raw.seed;
+    for (const [account, item] of Object.entries(raw?.accounts ?? {})) {
+      sync.accounts[account] = {
+        known: cleanRecapRevisions(item?.known) ?? [],
+        resolved: cleanRecapRevisions(item?.resolved) ?? [],
+        settled: typeof item?.settled === "string" ? item.settled : null,
+        synced: item?.synced === true,
+      };
+    }
   } catch {
     // Unreadable: this device knows nothing, so it removes nothing.
   }
-  return { words: [], settled: null };
+  return sync;
 }
 
-export function noteKnownRecapWords(recap: PendingPlanRecap, settled = false): string[] {
-  const known = readKnownRecapWords(recap.planId, recap.completionId);
-  const current = recapWords(recap);
-  const words = [...known.words.filter((item) => item !== current), current].slice(-KNOWN_WORDS_MAX);
+function accountSync(sync: RecapSync, account: string | null): AccountRecapSync {
+  return (account ? sync.accounts[account] : undefined) ?? { known: [], resolved: [], settled: null, synced: false };
+}
+
+function writeRecapSync(ref: RecapRef, sync: RecapSync): void {
   try {
-    localStorageSafe()?.setItem(
-      knownKey(recap.planId, recap.completionId),
-      JSON.stringify({ words, settled: settled ? current : known.settled } satisfies KnownRecapWords),
-    );
+    localStorageSafe()?.setItem(syncKey(ref), JSON.stringify(sync));
   } catch {
     // Best effort only.
   }
-  return words;
+}
+
+function lastRevisions(revisions: string[]): string[] {
+  return [...new Set([...revisions].reverse())].slice(0, REVISIONS_MAX).reverse();
+}
+
+export function readRecapSyncState(ref: RecapRef, account = recapAccount()) {
+  const sync = readRecapSync(ref);
+  return { ...accountSync(sync, account), owner: sync.owner, seed: sync.seed };
+}
+
+export type RecapWrite = { account: string | null; writeId: string; known: string[] };
+
+function newWriteId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/** Names a write before it is sent, because a request that was aborted or lost its answer can still land. */
+export function beginRecapWrite(ref: RecapRef): RecapWrite {
+  const account = recapAccount();
+  const writeId = newWriteId();
+  if (!account) return { account, writeId, known: [] };
+  const sync = readRecapSync(ref);
+  const previous = accountSync(sync, account);
+  const known = lastRevisions([...previous.known, writeId]);
+  sync.accounts[account] = { ...previous, known, synced: false };
+  writeRecapSync(ref, { ...sync, owner: account });
+  return { account, writeId, known };
+}
+
+/** The account holds these words in this revision. A late answer to an earlier write or read changes nothing. */
+function settleRecap(recap: PendingPlanRecap, account: string, revision: string, after: string | undefined): void {
+  const sync = readRecapSync(recap);
+  const previous = accountSync(sync, account);
+  if (previous.known.at(-1) !== after) return;
+  sync.accounts[account] = {
+    ...previous,
+    known: lastRevisions([...previous.known, revision]),
+    settled: recapWords(recap),
+    synced: true,
+  };
+  writeRecapSync(recap, { ...sync, owner: account, seed: null });
+}
+
+export function confirmRecapWrite(recap: PendingPlanRecap, write: RecapWrite, revision: string): void {
+  if (write.account) settleRecap(recap, write.account, revision, write.writeId);
+}
+
+/** This device now shows the words of this account copy. */
+export function adoptAccountRecap(owned: AccountPlanRecap): void {
+  const account = recapAccount();
+  if (!account) return;
+  const latest = accountSync(readRecapSync(owned), account).known;
+  if (latest.includes(owned.revision) && latest.at(-1) !== owned.revision) return;
+  settleRecap(owned, account, owned.revision, latest.at(-1));
 }
 
 function readResolution(planId: string, completionId: string): Partial<PendingPlanRecapResolution> | null {
@@ -188,19 +270,13 @@ export function isPendingPlanRecapResolved(planId: string, completionId: string)
   return readResolution(planId, completionId) !== null;
 }
 
-/** True when the account signed in here is the one that discarded or saved this recap here. */
-export function accountRecapResolvedHere(planId: string, completionId: string): boolean {
-  const accountId = readResolution(planId, completionId)?.accountId;
-  return Boolean(accountId) && accountId === deviceAccountOwner(localStorageSafe());
-}
-
 export function ensurePendingPlanRecap(completion: PlanCompletionDTO, title: string): PendingPlanRecap | null {
   const existing = readPendingPlanRecap(completion.planId);
   if (existing?.completionId === completion.id) return existing;
   if (isPendingPlanRecapResolved(completion.planId, completion.id)) return null;
   const seeded = pendingPlanRecapFromCompletion(completion, title);
   writePendingPlanRecap(seeded);
-  noteKnownRecapWords(seeded, true);
+  writeRecapSync(seeded, { ...readRecapSync(seeded), seed: recapWords(seeded) });
   return seeded;
 }
 
@@ -235,20 +311,38 @@ export function discardPendingPlanRecap(planId: string): void {
   }
 }
 
-export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discarded" | "saved"): void {
+/**
+ * Discarding resolves every revision this account had here. Saving resolves only what `saved` named,
+ * and leaves device words that changed after it was sent.
+ */
+export function resolvePendingPlanRecap(recap: PendingPlanRecap, status: "discarded" | "saved", saved?: RecapWrite): void {
   const { planId, completionId } = recap;
   const storage = localStorageSafe();
-  // The words do not matter here: a recap with an empty title can be discarded too.
+  // The words do not matter to a discard: a recap with an empty title can be discarded too.
   if (!isPlanId(planId) || !completionId || !storage) return;
   try {
+    const account = saved ? saved.account : recapAccount();
+    if (account) {
+      const sync = readRecapSync(recap);
+      const previous = accountSync(sync, account);
+      const revisions = saved?.known ?? previous.known;
+      sync.accounts[account] = {
+        known: previous.known.filter((revision) => !revisions.includes(revision)),
+        resolved: lastRevisions([...previous.resolved, ...revisions]),
+        settled: null,
+        synced: false,
+      };
+      writeRecapSync(recap, sync);
+    }
     storage.setItem(resolutionKey(planId, completionId), JSON.stringify({
       version: PENDING_PLAN_RECAP_VERSION,
       completionId,
       status,
       resolvedAt: new Date().toISOString(),
-      accountId: deviceAccountOwner(storage),
     } satisfies PendingPlanRecapResolution));
-    storage.removeItem(key(planId));
+    const current = readPendingPlanRecap(planId);
+    const changedSince = saved && current && (current.completionId !== completionId || recapWords(current) !== recapWords(recap));
+    if (!changedSince) storage.removeItem(key(planId));
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { planId } }));
   } catch {
     // Best effort only.

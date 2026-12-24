@@ -25,50 +25,38 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
+import { Button } from "@/components/ui/button";
 import { safeMomentReturnTo } from "@/components/nav/navigationModel";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
-import { photoWithoutMetadata } from "@/lib/attachPhotos";
-import { recordMomentNudgeTrigger } from "@/lib/identityNudge";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { pickNativePhoto } from "@/lib/nativeCamera";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { replaceMomentMediaWithEditedBlob } from "@/lib/momentPhotoEditor";
-import { fitMomentPhoto } from "@/lib/momentPhotoFit";
 import {
   keepServerMemoryAfterRefusal,
-  MOMENT_PHOTO_FIT_FAILED_LINE,
-  momentPhotoIntakeDecision,
   momentPhotoStillTooLargeLine,
   momentPickerHint,
-  PHOTO_SNIFF_BYTES,
-  sniffPhotoKind,
 } from "@/lib/momentPhotoIntake";
-import {
-  isLikelyHeic,
-  PROFILE_IMAGE_PICKER_ACCEPT,
-  unreadableImageMessageFor,
-} from "@/lib/profileImagePicker";
+import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import { photoFitsUploadBody } from "@/lib/uploadBodyLimit";
-import {
-  createMomentDraft,
-  deleteMomentDraft,
-  loadMomentDraft,
-  MOMENT_DRAFT_CHANNEL,
-  saveMomentDraft,
-  selectMomentMedia,
-  type MomentDraftV1,
-  type MomentMediaDraft,
-} from "@/lib/momentDraft";
+import { createMomentDraft, type MomentDraftV1, type MomentMediaDraft } from "@/lib/momentDraft";
 
 import MomentImageEditorBoundary from "./MomentImageEditorBoundary";
+import {
+  MOMENT_DRAFT_KEPT_LINE,
+  momentSessionCurrent,
+  useMomentDraftSession,
+  useMomentOwnerSession,
+  type MomentOwnerSession,
+} from "./useMomentDraftSession";
+import { useMomentPhotoIntake } from "./useMomentPhotoIntake";
 import "./moment.css";
 
 /** How long the saved receipt stays on screen before the page returns. */
 const MOMENT_SAVED_RECEIPT_MS = 1600;
-
-const GUEST_OWNER = "guest";
 
 const MomentImageEditor = dynamic(() => import("./MomentImageEditor"), {
   ssr: false,
@@ -91,137 +79,100 @@ function getMobileViewportSnapshot(): boolean {
 type SaveState = "idle" | "saving" | "saved";
 type EditorSession = { mediaId: string; file: File };
 
-function newDraft(ownerKey: string): MomentDraftV1 {
-  return createMomentDraft(ownerKey);
-}
-
-function makeMedia(file: File): MomentMediaDraft {
-  return {
-    id: crypto.randomUUID(),
-    type: "image",
-    name: file.name,
-    mimeType: file.type,
-    size: file.size,
-    blob: file,
-    objectUrl: URL.createObjectURL(file),
-    width: null,
-    height: null,
-    focalX: 0.5,
-    focalY: 0.5,
-    alt: "",
-  };
-}
-
-function withPreviewUrls(draft: MomentDraftV1): MomentDraftV1 {
-  return {
-    ...draft,
-    media: draft.media.map((item) => ({
-      ...item,
-      objectUrl: item.blob ? URL.createObjectURL(item.blob) : null,
-    })),
-  };
-}
+type MomentCaptureSessionProps = {
+  session: MomentOwnerSession;
+  handingOver: boolean;
+  onHandedOver: (notice: string) => void;
+  signedIn: boolean;
+  authLoading: boolean;
+  viewerUnresolved: boolean;
+};
 
 export default function MomentCapture(): React.JSX.Element {
+  const { user, loading } = useAuth();
+  const viewerSession = useViewerSession();
+  const { session, handingOver, onHandedOver } = useMomentOwnerSession(user?.id ?? null);
+  return (
+    <MomentCaptureSession
+      key={`${session.ownerKey}:${session.accountRevision}`}
+      session={session}
+      handingOver={handingOver}
+      onHandedOver={onHandedOver}
+      signedIn={Boolean(user)}
+      authLoading={loading}
+      viewerUnresolved={viewerSession.unresolved}
+    />
+  );
+}
+
+function MomentCaptureSession({
+  session,
+  handingOver,
+  onHandedOver,
+  signedIn,
+  authLoading,
+  viewerUnresolved,
+}: MomentCaptureSessionProps): React.JSX.Element {
+  const { ownerKey, accountRevision } = session;
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = safeMomentReturnTo(searchParams?.get("returnTo"));
   const composerForm = useRef<HTMLFormElement | null>(null);
   const captionField = useRef<HTMLTextAreaElement | null>(null);
-  const { user, loading: authLoading } = useAuth();
-  const viewerSession = useViewerSession();
-  const ownerKey = user?.id ?? GUEST_OWNER;
   const isPhone = useSyncExternalStore(
     subscribeMobileViewport,
     getMobileViewportSnapshot,
     () => false,
   );
-  const [draft, setDraftState] = useState<MomentDraftV1>(() => newDraft(GUEST_OWNER));
+  const [draft, setDraftState] = useState<MomentDraftV1>(() => createMomentDraft(ownerKey));
   // The newest draft, for work that finishes after the render that started it.
   const latestDraft = useRef(draft);
-  const [hydrated, setHydrated] = useState(false);
-  const [message, setMessage] = useState("Your draft stays on this device until you save it.");
+  const [message, setMessage] = useState(MOMENT_DRAFT_KEPT_LINE);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [savedMemoryId, setSavedMemoryId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
-  const [readingPhotos, setReadingPhotos] = useState(false);
   const [editingMediaId, setEditingMediaId] = useState<string | null>(null);
   const [editorSession, setEditorSession] = useState<EditorSession | null>(null);
   const editorSessionRef = useRef<EditorSession | null>(null);
   const editorOpenerRef = useRef<HTMLElement | null>(null);
   const previewUrls = useRef<Set<string>>(new Set());
-  const intake = useRef({ queue: Promise.resolve(), waiting: 0, refusal: "" });
-  // Arm the identity nudge once per composer visit, the first time a signed-out
-  // guest has a Moment draft worth keeping. The server save path requires auth,
-  // so a signed-out capture is always a local draft — exactly when "own your
-  // memories" is honest. The gate (lib/identityNudge.ts) still self-guards.
-  const momentNudgeArmed = useRef(false);
+  const activeRef = useRef(true);
+  const saveAbortRef = useRef<AbortController | null>(null);
+  const receiptTimerRef = useRef<number | null>(null);
+  // Native sheets still open. Their photo is accepted, so a sign-in waits for it.
+  const [nativePicks, setNativePicks] = useState(0);
+  const handoverNotice = useRef("");
 
   const setDraft = useCallback((next: MomentDraftV1) => {
     latestDraft.current = next;
     setDraftState(next);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function restore() {
-      const owned = await loadMomentDraft(ownerKey);
-      const guest = ownerKey !== GUEST_OWNER && !owned ? await loadMomentDraft(GUEST_OWNER) : null;
-      const restored = owned ?? guest;
-      if (cancelled) return;
-      if (restored) {
-        const next = withPreviewUrls({ ...restored, ownerKey });
-        next.media.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
-        setDraft(next);
-        setMessage("Your unfinished Moment is back.");
-        if (guest && ownerKey !== GUEST_OWNER) void deleteMomentDraft(GUEST_OWNER);
-      } else {
-        setDraft(newDraft(ownerKey));
-      }
-      setHydrated(true);
-    }
-    void restore();
-    return () => { cancelled = true; };
-  }, [ownerKey, setDraft]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const timer = window.setTimeout(() => {
-      void saveMomentDraft(draft);
-      if (!user && !momentNudgeArmed.current && (draft.caption.trim() || draft.media.length)) {
-        momentNudgeArmed.current = true;
-        recordMomentNudgeTrigger();
-      }
-      if (typeof BroadcastChannel !== "undefined") {
-        const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
-        channel.postMessage({ ownerKey: draft.ownerKey, revision: draft.revision });
-        channel.close();
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [draft, hydrated, user]);
-
-  useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const channel = new BroadcastChannel(MOMENT_DRAFT_CHANNEL);
-    channel.onmessage = (event: MessageEvent<{ ownerKey?: string; revision?: number }>) => {
-      if (event.data.ownerKey === draft.ownerKey && Number(event.data.revision) > draft.revision) {
-        setMessage("This Moment changed in another tab. Refresh to load the latest draft.");
-      }
-    };
-    return () => channel.close();
-  }, [draft.ownerKey, draft.revision]);
-
-  useEffect(() => () => {
-    previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
-    previewUrls.current.clear();
-  }, []);
-
-  const canSave = useMemo(
-    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !readingPhotos && saveState !== "saving",
-    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, readingPhotos, saveState],
+  const sessionCurrent = useCallback(
+    () => activeRef.current && momentSessionCurrent({ ownerKey, accountRevision }),
+    [accountRevision, ownerKey],
   );
-  const heldStill = saveState === "saving" || undefined;
+
+  // A photo refused while the guest is signing in is told by the next session.
+  function refusePhoto(line: string) {
+    setMessage(line);
+    if (readProviderAccountRevision() !== accountRevision) handoverNotice.current = line;
+  }
+
+  useEffect(() => {
+    activeRef.current = true;
+    const held = previewUrls.current;
+    return () => {
+      activeRef.current = false;
+      saveAbortRef.current?.abort();
+      if (receiptTimerRef.current !== null) {
+        window.clearTimeout(receiptTimerRef.current);
+        receiptTimerRef.current = null;
+      }
+      held.forEach((url) => URL.revokeObjectURL(url));
+      held.clear();
+    };
+  }, []);
 
   // A patch may be a function of the CURRENT draft. Two removals in one tick
   // each read `draft.media` off their own closure and the second overwrote
@@ -239,10 +190,45 @@ export default function MomentCapture(): React.JSX.Element {
     if (saveState === "saved") setSaveState("idle");
   }
 
+  const { readingPhotos, addFiles } = useMomentPhotoIntake({
+    isCurrent: sessionCurrent,
+    draft,
+    latestDraft,
+    previewUrls,
+    update,
+    setMessage,
+    onRefusal: refusePhoto,
+  });
+
+  const { locked, retry, discardDraft, keepNow } = useMomentDraftSession({
+    session,
+    ownerKnown: signedIn || !authLoading,
+    signedIn,
+    handingOver,
+    onHandedOver,
+    busy: readingPhotos || nativePicks > 0 || editorSession !== null,
+    handoverNotice,
+    sessionCurrent,
+    draft,
+    latestDraft,
+    setDraft,
+    previewUrls,
+    setMessage,
+  });
+
+  const canSave = useMemo(
+    () => Boolean(draft.caption.trim() || draft.media.length) && (!draft.venueId || Boolean(draft.venueName)) && !authLoading && !locked && !readingPhotos && saveState !== "saving",
+    [authLoading, draft.caption, draft.media.length, draft.venueId, draft.venueName, locked, readingPhotos, saveState],
+  );
+  const heldStill = saveState === "saving" || locked || undefined;
+  const statusLine = !locked
+    ? message
+    : handingOver ? "Moving this Moment into your account..." : "Getting your Moment ready...";
+
   function chooseMedia(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    addFiles(files);
+    if (!locked) addFiles(files);
   }
 
   // Inside the Capacitor shell the picker label routes through the native
@@ -251,9 +237,16 @@ export default function MomentCapture(): React.JSX.Element {
   async function chooseNativeMedia(event: ReactMouseEvent<HTMLLabelElement>) {
     if (!isNativeApp()) return;
     event.preventDefault();
-    const pick = await pickNativePhoto("moment");
-    if (pick.outcome === "chosen") addFiles([pick.file]);
-    else if (pick.outcome !== "cancelled") setMessage(pick.message);
+    if (locked) return;
+    setNativePicks((open) => open + 1);
+    try {
+      const pick = await pickNativePhoto("moment");
+      if (!sessionCurrent()) return;
+      if (pick.outcome === "chosen") addFiles([pick.file]);
+      else if (pick.outcome !== "cancelled") refusePhoto(pick.message);
+    } finally {
+      setNativePicks((open) => open - 1);
+    }
   }
 
   function onPickerDragEnter(event: ReactDragEvent<HTMLLabelElement>) {
@@ -285,97 +278,12 @@ export default function MomentCapture(): React.JSX.Element {
     event.stopPropagation();
     setDragOver(false);
     const files = Array.from(event.dataTransfer.files ?? []);
-    addFiles(files);
+    if (!locked) addFiles(files);
   }
 
-  // Intake is THREE questions per file (lib/momentPhotoIntake.ts): may it be
-  // opened, may it go up as it is, or must it be fitted under the wire limit
-  // first. A phone photo is routinely 8 MB and the function refuses 4.5 MB
-  // before any handler runs, so the fit is what makes the phone's own photos
-  // saveable; nothing over the limit is ever handed to the request. An
-  // iPhone's HEIC takes the same fit whatever it weighs, and a browser that
-  // cannot decode one says where to go rather than uploading nothing.
-  async function admitFile(file: File): Promise<File | null> {
-    const decision = momentPhotoIntakeDecision({
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      kind: await sniffFile(file),
-    });
-    if (decision.outcome === "refuse") {
-      refusePhotos(decision.message);
-      return null;
-    }
-    if (decision.outcome === "keep") {
-      // The request declares what the bytes are, not what the name said.
-      const bare = await photoWithoutMetadata(file.type === decision.type
-        ? file
-        : new File([file], file.name, { type: decision.type, lastModified: file.lastModified }));
-      if (bare) return bare;
-    }
-    setMessage(decision.outcome === "fit" && decision.reason === "heic" ? "Converting photo..." : "Resizing photo...");
-    const fitted = await fitMomentPhoto(file);
-    if (fitted.outcome === "fitted") return fitted.file;
-    refusePhotos(
-      fitted.outcome === "unreadable"
-        ? unreadableImageMessageFor("moment photo", isLikelyHeic(file))
-        : MOMENT_PHOTO_FIT_FAILED_LINE,
-    );
-    return null;
-  }
-
-  async function sniffFile(file: File): Promise<ReturnType<typeof sniffPhotoKind>> {
-    try {
-      return sniffPhotoKind(new Uint8Array(await file.slice(0, PHOTO_SNIFF_BYTES).arrayBuffer()));
-    } catch {
-      return null;
-    }
-  }
-
-  function refusePhotos(line: string) {
-    intake.current.refusal = line;
-    setMessage(line);
-  }
-
-  // One selection is read at a time, and Save waits for the last of them. The
-  // reason a selection was refused outlives the success of a later one.
-  function addFiles(files: File[]) {
-    if (!files.length) return;
-    const run = intake.current;
-    run.waiting += 1;
-    setReadingPhotos(true);
-    run.queue = run.queue
-      .then(() => readSelection(files))
-      .catch(() => refusePhotos(MOMENT_PHOTO_FIT_FAILED_LINE))
-      .then(() => {
-        run.waiting -= 1;
-        if (run.waiting) return;
-        setReadingPhotos(false);
-        if (run.refusal) setMessage(run.refusal);
-        run.refusal = "";
-      });
-  }
-
-  async function readSelection(files: File[]) {
-    const admitted: File[] = [];
-    for (const file of files) {
-      const ready = await admitFile(file);
-      if (!ready) return;
-      admitted.push(ready);
-    }
-    const incoming = admitted.map(makeMedia);
-    const selection = selectMomentMedia(latestDraft.current.media, incoming);
-    if (selection.error) {
-      incoming.forEach((item) => { if (item.objectUrl) URL.revokeObjectURL(item.objectUrl); });
-      refusePhotos(selection.error);
-      return;
-    }
-    incoming.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
-    update({ media: selection.media, kind: "photo" });
-    setMessage(selection.media.length === 1 ? "Photo added. It's still private." : `${selection.media.length} photos added. They're still private.`);
-  }
-
-  const pickerPrimary = draft.media.length
+  const pickerPrimary = locked
+    ? "Getting ready..."
+    : draft.media.length
     ? "Add another"
     : isPhone
       ? "Add a photo"
@@ -428,6 +336,7 @@ export default function MomentCapture(): React.JSX.Element {
   }
 
   function finishPhotoEdit(session: EditorSession | null, result: { blob: Blob }) {
+    if (!sessionCurrent()) return;
     if (!session || editorSessionRef.current !== session || editingMediaId !== session.mediaId) return;
     const current = draft.media.find((item) => item.id === session.mediaId);
     if (!current) {
@@ -456,6 +365,7 @@ export default function MomentCapture(): React.JSX.Element {
     session: EditorSession | null,
     reason: "open" | "save" = "open",
   ) {
+    if (!sessionCurrent()) return;
     if (!session || editorSessionRef.current !== session || editingMediaId !== session.mediaId) return;
     closePhotoEditor();
     setMessage(
@@ -474,11 +384,14 @@ export default function MomentCapture(): React.JSX.Element {
 
   async function saveMoment(event: FormEvent) {
     event.preventDefault();
-    if (!user) {
+    if (!signedIn) {
       setMessage("Sign in to save this Moment. Your draft will stay here.");
       return;
     }
     if (!canSave) return;
+    const controller = new AbortController();
+    saveAbortRef.current = controller;
+    const stillCurrent = () => sessionCurrent() && !controller.signal.aborted;
     setSaveState("saving");
     setMessage("Saving privately...");
 
@@ -488,10 +401,13 @@ export default function MomentCapture(): React.JSX.Element {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ title: draft.memoryTitle.trim() || "Tonight's Memory", clientRequestId: draft.id }),
+        signal: controller.signal,
       }, { requiresIdentity: true }).catch(() => null);
+      if (!stillCurrent()) return;
       const memoryBody = memoryResponse
         ? await memoryResponse.json().catch(() => ({})) as { memory?: { id: string }; error?: string }
         : {};
+      if (!stillCurrent()) return;
       if (!memoryResponse?.ok || !memoryBody.memory) {
         setSaveState("idle");
         setMessage(
@@ -539,11 +455,14 @@ export default function MomentCapture(): React.JSX.Element {
           method: "POST",
           ...(body instanceof FormData ? {} : { headers: { "content-type": "application/json" } }),
           body,
+          signal: controller.signal,
         }, { requiresIdentity: true },
       ).catch(() => null);
+      if (!stillCurrent()) return;
       const responseBody = response
         ? await response.json().catch(() => ({})) as { error?: string; code?: string }
         : {};
+      if (!stillCurrent()) return;
       if (!response?.ok) {
         const remaining = draft.media.slice(index);
         // A refusal about the photo keeps the Memory, so the re-save after
@@ -559,20 +478,24 @@ export default function MomentCapture(): React.JSX.Element {
       }
     }
 
-    await deleteMomentDraft(ownerKey);
+    await discardDraft();
+    if (!stillCurrent()) return;
     draft.media.forEach((item) => {
       if (item.objectUrl) URL.revokeObjectURL(item.objectUrl);
     });
     previewUrls.current.clear();
     setSavedMemoryId(memoryId);
-    setDraft(newDraft(ownerKey));
     setSaveState("saved");
     setMessage("Moment saved privately. You decide if it becomes a Story.");
     trackEvent("night_moment_saved", { kind: draft.media.length ? "photo" : draft.kind, visibility: "private" });
     // The receipt is the live region above the fields. Leaving on the same
     // tick unmounted it before a reader or a screen reader met it (battle
     // test L09), so the way back waits one beat for the line to land.
-    window.setTimeout(() => router.replace<string>(returnTo), MOMENT_SAVED_RECEIPT_MS);
+    receiptTimerRef.current = window.setTimeout(() => {
+      receiptTimerRef.current = null;
+      if (!sessionCurrent()) return;
+      router.replace<string>(returnTo);
+    }, MOMENT_SAVED_RECEIPT_MS);
   }
 
   return (
@@ -597,7 +520,7 @@ export default function MomentCapture(): React.JSX.Element {
         primary={
           <button
             type="button"
-            disabled={saveState === "saving"}
+            disabled={saveState === "saving" || locked}
             onClick={() => {
               if (canSave) composerForm.current?.requestSubmit();
               else captionField.current?.focus();
@@ -635,7 +558,9 @@ export default function MomentCapture(): React.JSX.Element {
           ref={composerForm}
           className="momentComposer"
           onSubmit={saveMoment}
+          onBlur={keepNow}
           aria-label="Private Moment composer"
+          aria-busy={locked}
         >
           <div className={`momentMediaGrid momentMediaGrid${draft.media.length || 1}`} inert={heldStill}>
             {draft.media.map((item) => (
@@ -693,6 +618,7 @@ export default function MomentCapture(): React.JSX.Element {
                   type="file"
                   accept={PROFILE_IMAGE_PICKER_ACCEPT}
                   multiple
+                  disabled={locked}
                   onChange={chooseMedia}
                 />
               </label>
@@ -730,6 +656,7 @@ export default function MomentCapture(): React.JSX.Element {
               <span>What happened?</span>
               <textarea
                 ref={captionField}
+                disabled={locked}
                 value={draft.caption}
                 onChange={(event) => update({ caption: event.target.value })}
                 maxLength={500}
@@ -740,7 +667,7 @@ export default function MomentCapture(): React.JSX.Element {
             <div className="momentFieldPair">
               <label>
                 <span>Name this night</span>
-                <input value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" />
+                <input disabled={locked} value={draft.memoryTitle} onChange={(event) => update({ memoryTitle: event.target.value })} maxLength={120} placeholder="Friday detour" />
               </label>
               <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name ?? "" })} />
             </div>
@@ -748,17 +675,22 @@ export default function MomentCapture(): React.JSX.Element {
 
           <div className="momentStatus" aria-live="polite">
             <Sparkles size={16} aria-hidden="true" />
-            <span>{message}</span>
+            <span>{statusLine}</span>
           </div>
+          {retry ? (
+            <Button type="button" variant="secondary" className="momentRetry" disabled={saveState === "saving" || readingPhotos || nativePicks > 0} onClick={retry.run}>
+              {retry.label}
+            </Button>
+          ) : null}
 
           {/* The head owns the one filled control. This is the same save, a
               bordered secondary beside the fields it saves, because a phone
               has the keyboard up and the head scrolled away by now. */}
-          {user ? (
+          {signedIn ? (
             <button className="momentSave" type="submit" disabled={!canSave}>
               {saveState === "saving" ? "Saving privately..." : "Save private Moment"}
             </button>
-          ) : viewerSession.unresolved ? null : (
+          ) : viewerUnresolved ? null : (
             <div className="momentSignIn">
               <p>Sign in when you&apos;re ready to keep this Moment across devices.</p>
               <SignInButton />
@@ -773,7 +705,7 @@ export default function MomentCapture(): React.JSX.Element {
               openerRef={editorOpenerRef}
               onSave={(result) => finishPhotoEdit(editorSession, result)}
               onCancel={() => {
-                if (editorSessionRef.current !== editorSession) return;
+                if (!sessionCurrent() || editorSessionRef.current !== editorSession) return;
                 closePhotoEditor();
                 setMessage("Original photo kept.");
               }}
