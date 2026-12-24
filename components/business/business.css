@@ -163,7 +163,7 @@ body:has(.businessApp) {
   width: 100%;
 }
 
-.businessMain :is(.businessClaim, .businessCode, .businessOffers) [role="alert"] {
+.businessMain :is(.businessClaim, .businessCode, .businessOffers, .businessPrices) [role="alert"] {
   color: var(--color-negative);
 }
 
@@ -237,7 +237,7 @@ body:has(.businessApp) {
   font-weight: 650;
 }
 
-.businessOffers ul {
+:is(.businessOffers, .businessPrices) ul {
   padding: 0;
   list-style: none;
 }
@@ -249,19 +249,58 @@ body:has(.businessApp) {
   gap: var(--space-3);
 }
 
-.businessOffers > .businessLink {
+:is(.businessOffers, .businessPrices) > .businessLink {
   justify-self: start;
 }
 
-.businessOffers form {
+:is(.businessOffers, .businessPrices) form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-3);
 }
 
+/* Drink, price, Change. A new price and what became of it take the full line below. */
+.businessPrices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 3.75rem;
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.businessPrices li > :is(p, form) {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-3);
+}
+
+.businessPrices li > button {
+  grid-column: 3;
+  justify-content: flex-end;
+}
+
+.businessPrices li > form {
+  padding-block: var(--space-2) var(--space-6);
+}
+
+.businessPrices li > span::first-letter {
+  text-transform: uppercase;
+}
+
+.businessPrices strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.businessPrices form > p {
+  flex-basis: 100%;
+}
+
+.businessField .businessPriceInput {
+  width: 7rem;
+}
+
 .businessRequests section,
 .businessOffers,
+.businessPrices,
 .businessWeek {
   display: grid;
   align-content: start;
