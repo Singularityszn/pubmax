@@ -12,7 +12,7 @@ mod alert;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use tauri::{
-    menu::{CheckMenuItem, Menu, Submenu},
+    menu::{CheckMenuItem, Menu, MenuItem, Submenu},
     utils::config::BackgroundThrottlingPolicy,
     webview::NewWindowResponse,
     AppHandle, Manager, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -163,9 +163,17 @@ fn add_menu(app: &AppHandle) -> tauri::Result<()> {
     let on = app.autolaunch().is_enabled().unwrap_or(false);
     let start = CheckMenuItem::with_id(app, "start", "Open when this computer starts", true, on, None::<&str>)?;
     let menu = Menu::default(app)?;
+    // The account page has no link back here.
+    let home = MenuItem::with_id(app, "home", "Your pub", true, Some("CmdOrCtrl+1"))?;
+    menu.append(&Submenu::with_items(app, "Go", true, &[&home])?)?;
     menu.append(&Submenu::with_items(app, "Settings", true, &[&start])?)?;
     app.set_menu(menu)?;
     app.on_menu_event(move |app, event| {
+        if event.id() == "home" {
+            if let (Some(window), Ok(url)) = (app.get_webview_window("main"), page().parse()) {
+                let _ = window.navigate(url);
+            }
+        }
         if event.id() == "start" {
             let launcher = app.autolaunch();
             let _ = if launcher.is_enabled().unwrap_or(false) { launcher.disable() } else { launcher.enable() };

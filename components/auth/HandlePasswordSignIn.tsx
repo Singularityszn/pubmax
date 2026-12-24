@@ -227,6 +227,8 @@ export default function HandlePasswordSignIn({
         <Button
           type="submit"
           variant={alone ? "primary" : "secondary"}
+          size={alone ? "large" : "default"}
+          shape={alone ? "pill" : "default"}
           data-testid="e2e-login-submit"
           disabled={busy || disabled}
         >
