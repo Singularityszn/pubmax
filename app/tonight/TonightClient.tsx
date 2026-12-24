@@ -42,6 +42,8 @@ import OfferFinder from "./LazyOfferFinder";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import VibesPoster from "@/components/plan/VibesPoster";
+import type { VibesWalk } from "@/lib/vibesWalks";
+import VibesWalks from "./VibesWalks";
 import VibesNightRow from "./VibesNightRow";
 import VibesNightsWait, { useNightsWait } from "./VibesNightsWait";
 import { VibesCrawlRow, VibesListingRow } from "./VibesPickRow";
@@ -91,6 +93,11 @@ function planHref(destination: TonightDestination | null) {
   return typeof destination === "string" ? `/plan?city=${encodeURIComponent(destination)}` as Route : destinationPlanHref(destination);
 }
 
+/** The walks are all in central London, so another destination keeps its own start. */
+function walksFor(destination: TonightDestination | null, walks: VibesWalk[]): VibesWalk[] {
+  return destination === null || destination === "london" ? walks : [];
+}
+
 function groupPicks(picks: LocatedTonightPick[], destination: TonightDestination | null, now: number) {
   const groups = new Map<string, LocatedTonightPick[]>();
   for (const pick of picks) {
@@ -120,7 +127,15 @@ function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolea
   return picks.some((pick) => pick.crawl && pick.distanceKm === null) ? null : false;
 }
 
-function FirstNight({ destination, signedOut }: { destination: TonightDestination | null; signedOut: boolean }) {
+function FirstNight({ destination, signedOut, walks }: { destination: TonightDestination | null; signedOut: boolean; walks: VibesWalk[] }) {
+  const signIn = signedOut ? <p className="vibesSignIn">Got an invite? <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p> : null;
+  if (walks.length) return <>
+    <VibesWalks walks={walks} primary />
+    <div className="vibesOwnPlan">
+      <Button asChild variant="secondary"><PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a night</PendingLink></Button>
+      {signIn}
+    </div>
+  </>;
   const area = destination && (typeof destination === "string" || destination.kind === "area") ? destinationName(destination) : null;
   return (
     <div className="vibesFirstNight">
@@ -131,7 +146,7 @@ function FirstNight({ destination, signedOut }: { destination: TonightDestinatio
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
           <PendingLink href={planHref(destination)}>Plan a night <ArrowRight size={18} aria-hidden="true" /></PendingLink>
         </Button>
-        {signedOut ? <p className="vibesSignIn">Got an invite? <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p> : null}
+        {signIn}
       </div>
     </div>
   );
@@ -178,7 +193,8 @@ function latestShows(rows: WhatsOnRow[]) {
   return Array.from(shows.values());
 }
 
-function YourNights({ nights, full, past, now, mates, destination }: {
+function YourNights({ nights, full, past, now, mates, destination, walks }: {
+  walks: VibesWalk[];
   destination: TonightDestination | null;
   nights: ReturnType<typeof useVibesNights>;
   full: boolean;
@@ -212,7 +228,7 @@ function YourNights({ nights, full, past, now, mates, destination }: {
           </div>
         ) : null}
       </header>
-      {showStart ? <FirstNight destination={destination} signedOut={signedOut} />
+      {showStart ? <FirstNight destination={destination} signedOut={signedOut} walks={walks} />
         : signedOut ? <p className="vibesEmpty"><Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p>
         : loading ? <VibesNightsWait count={wait.count || (past ? 0 : 1)} height={wait.height} emptyLine={emptyLine} past={past} />
         : past && !visibleNights.length && !failed ? <p className="vibesEmpty">{emptyLine}</p> : null}
@@ -228,6 +244,7 @@ function YourNights({ nights, full, past, now, mates, destination }: {
           {nights.status === "error" ? "Couldn’t load your nights." : "Couldn’t check your crews."} <Button variant="ghost" onClick={nights.retry}>Try again</Button>
         </p>
       ) : null}
+      {!showStart && !full && !past && !loading ? <VibesWalks walks={walks} primary={false} /> : null}
       {full ? <Link className="vibesBack" href="/tonight" prefetch={false}>Back to Vibes</Link> : null}
     </section>
   );
@@ -299,10 +316,10 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
         </section>);
 }
 
-export default function TonightClient({ city, to, initialListings, zoneIndex = null, full = false, past = false }: {
+export default function TonightClient({ city, to, initialListings, zoneIndex = null, walks = [], full = false, past = false }: {
   city?: string | null;
   to?: string | null;
-  initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
+  initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; walks?: VibesWalk[]; full?: boolean; past?: boolean }) {
   const auth = useAuth();
   const destination = useTonightDestinationIntent({ city, to });
   const [tag, setTag] = useState<OpenCrawlTag | null>(null);
@@ -366,7 +383,7 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
     <SiteNav active="tonight" />
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
-      <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} />
+      <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} walks={walksFor(destination, walks)} />
       <PickedForYou retainedFields={<>
         {city && <input type="hidden" name="city" value={city} />}
         {to && <input type="hidden" name="to" value={to} />}

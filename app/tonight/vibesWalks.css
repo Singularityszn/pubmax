@@ -1,0 +1,35 @@
+.vibesWalks { display: grid; gap: var(--space-3); }
+.vibesNightsList + .vibesWalks { margin-top: var(--space-4); }
+.vibesWalkTabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(6em, 1fr)); gap: var(--space-2); }
+.vibesWalkTabs > * { justify-content: center; }
+.vibesWalk { display: grid; gap: var(--space-2); }
+.vibesWalkPoster {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 268px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--ink-deep);
+}
+.vibesWalkWords { position: relative; z-index: 1; width: 100%; min-width: 0; padding: var(--space-12) var(--space-5) var(--space-5); background: linear-gradient(transparent, color-mix(in srgb, var(--ink-deep) 72%, transparent) var(--space-12), color-mix(in srgb, var(--ink-deep) 88%, transparent)); color: white; overflow-wrap: anywhere; }
+.vibesWalkWords p { margin: var(--space-2) 0 0; line-height: var(--leading-snug); }
+.vibesWalkWords .vibesWalkArea { width: fit-content; margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--paper); color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+.vibesWalkWords h3 { margin: 0; font: 700 var(--text-3xl)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-tight); }
+.vibesWalkStops { list-style: none; margin: 0; padding: 0; }
+.vibesWalkStops li + li { border-top: 1px solid var(--line); }
+.vibesWalkStops a { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: inherit; text-decoration: none; }
+.vibesWalkStops a > svg { flex-shrink: 0; color: var(--muted); }
+.vibesWalkNumber { display: grid; place-items: center; flex-shrink: 0; width: 1.75em; height: 1.75em; border-radius: var(--radius-pill); background: var(--panel); font-size: var(--text-sm); font-weight: 700; }
+.vibesWalkThumb { position: relative; flex-shrink: 0; width: 48px; height: 48px; border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.vibesWalkPub { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vibesWalkPub > * { display: block; }
+.vibesWalkPub > span { margin-top: var(--space-1); color: var(--ink-soft); font-size: var(--text-sm); }
+.vibesWalkActions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.vibesOwnPlan { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.vibesOwnPlan .vibesSignIn { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); text-align: center; }
+
+@media (min-width: 768px) {
+  .vibesWalkTabs { grid-template-columns: repeat(3, max-content); }
+  .vibesWalk { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-6); }
+}
