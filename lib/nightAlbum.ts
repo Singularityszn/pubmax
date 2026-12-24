@@ -14,7 +14,7 @@ export type AlbumPhoto = {
   venueId: string | null;
   venueName: string | null;
   mine: boolean;
-  /** Approved, so everyone in this night can see it. */
+  /** Somebody other than its owner can see it. */
   shown: boolean;
 };
 
@@ -26,6 +26,15 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 export function failureLine(cause: unknown, fallback: string): string {
   const known = cause instanceof Error && !(cause instanceof TypeError) && cause.message;
   return offlineOrMessage(known || fallback);
+}
+
+/**
+ * A draft shows a photo to the night once its owner approves it. A published
+ * Story shows what it published, and a host's own photo needs no approval there.
+ */
+function isShown({ story }: StoryWorkspace, { id, consent }: StoryWorkspace["moments"][number]): boolean {
+  if (story.status === "draft") return consent === "approved";
+  return consent !== "withdrawn" && Boolean(story.publishedMomentIds?.includes(id));
 }
 
 /** Everyone who accepted, you first, each with the photos this viewer may see. */
@@ -46,7 +55,7 @@ export function albumPeople(workspace: StoryWorkspace): AlbumPerson[] {
       venueId: moment.venueId,
       venueName: moment.venueName,
       mine: moment.ownedByCaller,
-      shown: moment.consent === "approved",
+      shown: isShown(workspace, moment),
     });
   }
   return [...people.values()];
@@ -54,10 +63,10 @@ export function albumPeople(workspace: StoryWorkspace): AlbumPerson[] {
 
 export type AlbumPlace = { id: string; name: string };
 
-/** The pubs on these photos, once each. A pub with no known name is left out. */
-export function albumPlaces(photos: readonly AlbumPhoto[]): AlbumPlace[] {
+/** The pubs this night recorded, once each. A pub with no known name is left out. */
+export function albumPlaces(moments: StoryWorkspace["moments"]): AlbumPlace[] {
   const places = new Map<string, AlbumPlace>();
-  for (const { venueId, venueName } of photos) {
+  for (const { venueId, venueName } of moments) {
     if (venueId && venueName) places.set(venueId, { id: venueId, name: venueName });
   }
   return [...places.values()];

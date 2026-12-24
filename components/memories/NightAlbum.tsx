@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
-import { albumPeople, type AlbumPhoto, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
+import { albumPeople, albumPlaces, type AlbumPhoto, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 
 import { type AlbumUpload, OwnPhotos, PeoplePhotos, PhotoViewer } from "./AlbumViews";
@@ -175,7 +175,7 @@ export default function NightAlbum({ storyId, title, onClose }: { storyId: strin
         </div>
       ) : view.name === "share" && draft ? (
         <ShareNight
-          photos={mine} mates={people.filter((person) => !person.mine).map((person) => person.name)}
+          photos={mine} places={albumPlaces(workspace.moments)} mates={people.filter((person) => !person.mine).map((person) => person.name)}
           draft={draft} onDraft={setDraft} onBusy={setSharing} onDone={() => { setDraft(null); setView({ name: "gather" }); }}
         />
       ) : photo ? (

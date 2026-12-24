@@ -4,12 +4,13 @@ import { ImageOff, LockKeyhole, MapPin, Send } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
+import OptionalVenueField from "@/components/messages/OptionalVenueField";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { attachPhotos } from "@/lib/attachPhotos";
 import { authedActionJson } from "@/lib/authedFetch";
-import { albumPlaces, type AlbumPhoto, failureLine } from "@/lib/nightAlbum";
+import { type AlbumPhoto, type AlbumPlace, failureLine } from "@/lib/nightAlbum";
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import { SOCIAL_STORIES_PATH, SOCIAL_STORY_CAPTION_MAX } from "@/lib/socialStories";
@@ -25,6 +26,8 @@ export type ShareDraft = {
   caption: string;
   altText: string;
   venueId: string;
+  /** The name of a pub found by search, when the night recorded none. */
+  venueName?: string;
   tags: string[];
   to: "feed" | "story";
   audience: Audience;
@@ -91,9 +94,11 @@ async function send(draft: ShareDraft, photo: AlbumPhoto, signal: AbortSignal): 
   if (!response.ok) throw new Error(errorMessageFrom(body, "That did not go up. Your words are still here."));
 }
 
-export default function ShareNight({ photos, mates, draft, onDraft, onBusy, onDone }: {
+export default function ShareNight({ photos, places, mates, draft, onDraft, onBusy, onDone }: {
   /** The viewer's own photos. Somebody else's is never theirs to post. */
   photos: AlbumPhoto[];
+  /** The pubs this night recorded, by anyone. */
+  places: AlbumPlace[];
   mates: string[];
   draft: ShareDraft;
   onDraft: (draft: ShareDraft) => void;
@@ -107,7 +112,6 @@ export default function ShareNight({ photos, mates, draft, onDraft, onBusy, onDo
   const audienceLine = useId();
   const ready = photos.filter((photo) => photo.url);
   const photo = ready.find((item) => item.id === draft.photoId);
-  const places = albumPlaces(photos);
   const story = draft.to === "story";
   const captionMax = story ? SOCIAL_STORY_CAPTION_MAX : POST_CAPTION_MAX;
   const tooLong = draft.caption.length > captionMax;
@@ -183,6 +187,10 @@ export default function ShareNight({ photos, mates, draft, onDraft, onBusy, onDo
           <span>Caption{tooLong ? <small role="alert">{draft.caption.length - captionMax} letters too long for a {story ? "story" : "post"}</small> : null}</span>
           <textarea rows={2} value={draft.caption} aria-invalid={tooLong || undefined} placeholder="How was the night?" onChange={(event) => update({ caption: event.currentTarget.value })} />
         </label>
+        {places.length ? null : (
+          <OptionalVenueField venueId={draft.venueId} venueName={draft.venueName} disabled={busy}
+            onChange={(venue) => update({ venueId: venue?.id ?? "", venueName: venue?.name })} />
+        )}
         <div className="shareNight__row" role="group" aria-label="Share to">
           <strong>Share to</strong>
           <span>
