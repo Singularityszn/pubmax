@@ -32,6 +32,13 @@ it.each([
   expect(rankTonightPicks(picks, null, [], null, Date.parse(now)).map((pick) => pick.key)).toEqual([future, started]);
 });
 
+it("keeps an event that is on now tonight ahead of later days", () => {
+  const row = { id: "event", placeName: "Arena", kind: "event" as const, title: "Show", source: { label: "Ticketmaster", url: "https://example.test" }, observedAt: "2026-12-12T12:00:00Z", confidence: "listed" as const };
+  const [run, started, upcoming, tomorrow] = ["2026-12-10T19:00:00Z", "2026-12-12T19:00:00Z", "2026-12-12T22:00:00Z", "2026-12-13T19:00:00Z"];
+  const picks = [tomorrow, started, run, upcoming].map((at) => ({ key: at, at, mate: false, listing: { ...row, startsAt: at } }));
+  expect(rankTonightPicks(picks, null, [], null, Date.parse("2026-12-12T21:00:00Z")).map((pick) => pick.key)).toEqual([upcoming, run, started, tomorrow]);
+});
+
 it("orders calendar days before mates and distance within each day", () => {
   const listing = { id: "listing", placeName: "The pub", kind: "music" as const, title: "Music", source: { label: "The pub", url: "https://example.test" }, observedAt: "2026-12-10T12:00:00Z", confidence: "listed" as const };
   const picks = [
@@ -40,7 +47,7 @@ it("orders calendar days before mates and distance within each day", () => {
     { key: "tonight-near", at: "2026-12-10T20:00:00Z", mate: false, listing: { ...listing, venueId: "near" } },
   ];
   const venues = [{ id: "far", lat: 51.55, lng: -0.1 }, { id: "near", lat: 51.46, lng: -0.14 }];
-  expect(rankTonightPicks(picks, [-0.14, 51.46], venues).map((pick) => pick.key))
+  expect(rankTonightPicks(picks, [-0.14, 51.46], venues, null, Date.parse("2026-12-10T12:00:00Z")).map((pick) => pick.key))
     .toEqual(["tonight-near", "tonight-far", "tomorrow-mate"]);
 });
 

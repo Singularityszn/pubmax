@@ -4,6 +4,7 @@ import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { isValidIso, type WhatsOnRow } from "@/lib/whatsOn";
 import { listingHasStarted } from "@/lib/listingTiming";
+import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import { attachPintBefore } from "@/lib/out/venueMatch";
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
@@ -28,7 +29,7 @@ export async function loadVibesListing(
     candidate.id === listingId && (at
       ? candidate.startsAt && Date.parse(candidate.startsAt) === Date.parse(at)
       : !candidate.startsAt && candidate.startsDate === on);
-  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(now).then((rows) => rows.find(sameOccurrence));
+  const row = answer.rows.find(sameOccurrence) ?? await loadVibesOutRows(at ?? `${on}T12:00:00Z`, now).then((rows) => rows.find(sameOccurrence));
   if (!row) return null;
   const venue = row.venueId ? await getVenueDetail(row.venueId) : null;
   let price = venue ? mapVenueListPriceEvidence(venue, null, null, null)?.priceGbp ?? null : null;
@@ -54,8 +55,12 @@ export async function loadVibesListing(
   };
 }
 
-async function loadVibesOutRows(now: number): Promise<WhatsOnRow[]> {
-  const out = await loadTodayOutAnswer(now);
+async function loadVibesOutRows(occurrence: string, now: number): Promise<WhatsOnRow[]> {
+  const at = Date.parse(occurrence);
+  if (!Number.isFinite(at)) return [];
+  const daysAhead = (londonNightServiceDate(at).getTime() - londonNightServiceDate(now).getTime()) / 86_400_000;
+  // A run that began on an earlier day and is still on is in tonight's feed.
+  const out = await loadTodayOutAnswer(now, daysAhead <= 0 ? "today" : daysAhead === 1 ? "tomorrow" : "weekend");
   return mergeTonightListingRows([], out.body?.events ?? [], now, "empty");
 }
 
