@@ -461,6 +461,7 @@
   display: grid;
   gap: var(--space-3);
   width: 100%;
+  margin-bottom: var(--space-3);
   text-align: start;
 }
 .recapWords[hidden] {

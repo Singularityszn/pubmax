@@ -86,8 +86,8 @@ export function RecapWordsLeftOut({ blank, memory, choices, busy, onChoose }: Pr
       </button>
       <div className="recapWords" id={panel} hidden={!open}>
         {fromDevice(choices) ? <p>Someone else who used this browser may have typed the notes on this device.</p> : null}
-        <section className="recapWords__choice">
-          <h3>In your Memory now</h3>
+        <section className="recapWords__choice" aria-labelledby={`${panel}-now`}>
+          <h3 id={`${panel}-now`}>In your Memory now</h3>
           <Words blank={blank} words={memory} />
         </section>
         {choices.map((choice) => (

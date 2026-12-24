@@ -65,7 +65,8 @@ async function save(blank: PendingPlanRecap, words: NightWords, how: object, sig
 export async function keepNight(blank: PendingPlanRecap, words: NightWords, signal: AbortSignal): Promise<KeptNight> {
   const { kept, existing } = await save(blank, words, { onlyIfAbsent: true }, signal);
   if (!existing) trackEvent("night_memory_created", { source: "completed_plan" });
-  return kept;
+  // Another tab can still be writing its pubs, so look once more before the page says they are missing.
+  return existing && !kept.words ? readKept(blank.planId, signal) : kept;
 }
 
 /** Puts these words in the Memory in place of `shown`, the words the person just read there. */
