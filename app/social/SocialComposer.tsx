@@ -28,7 +28,9 @@ import {
   SOCIAL_VIDEO_MAX_SECONDS,
   SOCIAL_VIDEO_SIZE_ERROR,
 } from "@/lib/socialPostVideos";
-import ExtraPhotosEditor, { type ExtraPhotoDraft, uploadExtraPhotos } from "@/components/social/ExtraPhotosEditor";
+import ExtraPhotosEditor, {
+  ComposerFields, type ExtraPhotoDraft, type ExtraPhotoUpload, inExtraSlots, type UnsentPostPhotos, withExtraPhotos,
+} from "@/components/social/ExtraPhotosEditor";
 import ReviewStars from "@/components/social/ReviewStars";
 
 import { changedTagHandles, postTagHandles, rebasedTagHandles } from "./composerTags";
@@ -308,21 +310,8 @@ async function prepareNewPostMedia(input: {
 }
 
 /** Only a new post with a first photo sends photos 2 to 4. */
-function newPostPhotoDrafts(editing: boolean, photo: File | null, drafts: ExtraPhotoDraft[]): ExtraPhotoDraft[] {
-  return !editing && photo ? drafts : [];
-}
-
-/** Photos 2 to 4 go up after the post exists, one request each. */
-async function withExtraPhotos(
-  post: SocialPostDTO | undefined,
-  drafts: ExtraPhotoDraft[],
-): Promise<{ post: SocialPostDTO | undefined; notice: string | null }> {
-  if (!post || drafts.length === 0) return { post, notice: null };
-  const { uploaded, failed } = await uploadExtraPhotos(post.id, drafts);
-  return {
-    post: uploaded.length > 0 ? { ...post, extraPhotos: uploaded } : post,
-    notice: failed === 0 ? null : `Your post is up, but ${failed === 1 ? "one photo" : `${failed} photos`} did not upload.`,
-  };
+function newPostPhotoDrafts(editing: boolean, photo: File | null, drafts: ExtraPhotoDraft[]): ExtraPhotoUpload[] {
+  return !editing && photo ? inExtraSlots(drafts) : [];
 }
 
 /** What only a new post carries: the pub's score, the uploaded video and a hidden name. */
@@ -515,6 +504,7 @@ export default function SocialComposer({
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<ExtraPhotoDraft[]>([]);
+  const [unsentPhotos, setUnsentPhotos] = useState<UnsentPostPhotos | null>(null);
   const [draftReady, setDraftReady] = useState(false);
   // The pending debounced write of the draft. Clear draft cancels it first,
   // or a write scheduled before the clear lands after it and restores the text.
@@ -581,6 +571,9 @@ export default function SocialComposer({
     await saveSocialDraftPhoto(draftKey, null).catch(() => undefined);
     setDraft(initialDraft(initialPostRef.current));
     setPhoto(null);
+    setVideo(null);
+    stagedVideoRef.current = null;
+    setExtraPhotos([]);
     setRemovePhoto(false);
     setFeedback(null);
     setConflict(false);
@@ -798,6 +791,7 @@ export default function SocialComposer({
     setFeedback("error" in media ? media.error : null);
     if ("error" in media) {
       setBusy(false);
+      setOpen(true);
       return;
     }
     stagedVideoRef.current = media.video;
@@ -869,9 +863,9 @@ export default function SocialComposer({
       stagedVideoRef.current = null;
       setExtraPhotos([]);
       setRemovePhoto(false);
-      setFeedbackIsStatus(Boolean(finished.notice));
-      setFeedback(finished.notice);
-      if (!finished.notice) closeComposer();
+      setUnsentPhotos(finished.unsent);
+      // Closed or not while it sent, the composer is where a failed photo is sent again.
+      setOpen(Boolean(finished.unsent));
       onSaved(finished.post);
     } catch (cause) {
       if (isAbortError(cause)) return;
@@ -881,9 +875,19 @@ export default function SocialComposer({
             : "Couldn't save that post.")
       );
       setFeedbackIsStatus(false);
+      setOpen(true);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function resendPhotos({ post: sentTo, photos }: UnsentPostPhotos) {
+    setBusy(true);
+    const finished = await withExtraPhotos(sentTo, photos);
+    setBusy(false);
+    setUnsentPhotos(finished.unsent);
+    setOpen(Boolean(finished.unsent));
+    onSaved(finished.post);
   }
 
   const { attachedPhoto, editingVideo, needsBody } = composerMedia(draft, photo, video, basePost, removePhoto);
@@ -937,7 +941,7 @@ export default function SocialComposer({
               <button
                 type="button"
                 disabled={
-                  busy ||
+                  busy || Boolean(unsentPhotos) ||
                   (needsBody && !draft.body.trim()) ||
                   Boolean(attachedPhoto && !draft.altText.trim())
                 }
@@ -963,86 +967,91 @@ export default function SocialComposer({
               </div>
             ) : null}
 
-            {hasDraftChanges ? (
-              <button
-                type="button"
-                className="socialClearDraft"
-                onClick={() => void clearDraft()}
-              >
-                Clear draft
-              </button>
-            ) : null}
+            <ComposerFields
+              busy={busy} unsent={unsentPhotos} onRetry={(unsent) => void resendPhotos(unsent)}
+              onLeaveOut={() => { setUnsentPhotos(null); closeComposer(); }}
+            >
+              {hasDraftChanges ? (
+                <button
+                  type="button"
+                  className="socialClearDraft"
+                  onClick={() => void clearDraft()}
+                >
+                  Clear draft
+                </button>
+              ) : null}
 
-            <AudienceField draft={draft} nameHidden={nameHidden} onDraft={setDraft} />
+              <AudienceField draft={draft} nameHidden={nameHidden} onDraft={setDraft} />
 
-            <label className="socialComposerBody">
-              Write post
-              <textarea
-                ref={bodyRef}
-                maxLength={2000}
-                placeholder="A pub worth the walk? A photo worth keeping?"
-                value={draft.body}
-                onChange={(event) =>
-                  setDraft({ ...draft, body: event.currentTarget.value })
-                }
+              <label className="socialComposerBody">
+                Write post
+                <textarea
+                  ref={bodyRef}
+                  maxLength={2000}
+                  placeholder="A pub worth the walk? A photo worth keeping?"
+                  value={draft.body}
+                  onChange={(event) =>
+                    setDraft({ ...draft, body: event.currentTarget.value })
+                  }
+                />
+              </label>
+              <p className="socialComposerCount"><span>{draft.body.length}</span> / 2000</p>
+              <PostPrompts editing={editing} ready={draftReady} body={draft.body} onChoose={(body) => {
+                setDraft((current) => ({ ...current, body }));
+                bodyRef.current?.focus();
+              }} />
+
+              <MediaEditors
+                editing={editing} video={video} videoPreviewUrl={videoPreviewUrl} videoDuration={videoDuration}
+                hasPhoto={Boolean(photo)} onVideo={chooseVideo} onDuration={setVideoDuration}
+                extraPhotos={extraPhotos} onExtraPhotos={setExtraPhotos}
+                photoEditor={editingVideo ? null : (
+                  <PhotoEditor
+                    post={basePost} draft={draft} photo={photo} previewSource={previewSource}
+                    removePhoto={removePhoto} fileInputRef={fileInputRef} onDraft={setDraft}
+                    onPhoto={(nextPhoto) => { setPhoto(nextPhoto); setRemovePhoto(false); }}
+                    onClearSelected={clearSelectedPhoto}
+                    onToggleExisting={() => setRemovePhoto((value) => !value)}
+                  />
+                )}
               />
-            </label>
-            <p className="socialComposerCount"><span>{draft.body.length}</span> / 2000</p>
-            <PostPrompts editing={editing} ready={draftReady} body={draft.body} onChoose={(body) => {
-              setDraft((current) => ({ ...current, body }));
-              bodyRef.current?.focus();
-            }} />
 
-            <MediaEditors
-              editing={editing} video={video} videoPreviewUrl={videoPreviewUrl} videoDuration={videoDuration}
-              hasPhoto={Boolean(photo)} onVideo={chooseVideo} onDuration={setVideoDuration}
-              extraPhotos={extraPhotos} onExtraPhotos={setExtraPhotos}
-              photoEditor={editingVideo ? null : (
-                <PhotoEditor
-                  post={basePost} draft={draft} photo={photo} previewSource={previewSource}
-                  removePhoto={removePhoto} fileInputRef={fileInputRef} onDraft={setDraft}
-                  onPhoto={(nextPhoto) => { setPhoto(nextPhoto); setRemovePhoto(false); }}
-                  onClearSelected={clearSelectedPhoto}
-                  onToggleExisting={() => setRemovePhoto((value) => !value)}
-                />
-              )}
-            />
+              <label>
+                Area
+                <select
+                  value={draft.area}
+                  onChange={(event) =>
+                    setDraft({ ...draft, area: event.currentTarget.value })
+                  }
+                >
+                  <option value="">None</option>
+                  {nightAreasByCity().map((group) => (
+                    <optgroup key={group.cityId} label={getCity(group.cityId).displayName}>
+                      {group.areas.map((area) => (
+                        <option key={area.slug} value={area.slug}>
+                          {area.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
 
-            <label>
-              Area
-              <select
-                value={draft.area}
-                onChange={(event) =>
-                  setDraft({ ...draft, area: event.currentTarget.value })
-                }
-              >
-                <option value="">None</option>
-                {nightAreasByCity().map((group) => (
-                  <optgroup key={group.cityId} label={getCity(group.cityId).displayName}>
-                    {group.areas.map((area) => (
-                      <option key={area.slug} value={area.slug}>
-                        {area.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
+              <PlaceFields
+                editing={editing} nameHidden={nameHidden} draft={draft} onDraft={setDraft}
+                venueEditor={(
+                  <VenueEditor
+                    draft={draft} results={venueResults} activeIndex={activeVenueIndex}
+                    listId={venueListId} announcement={venueAnnouncement} onDraft={setDraft}
+                    onActiveIndex={setActiveVenueIndex}
+                    onClearResults={() => { setVenueResults([]); setActiveVenueIndex(-1); }}
+                    onSelect={selectVenue}
+                  />
+                )}
+              />
 
-            <PlaceFields
-              editing={editing} nameHidden={nameHidden} draft={draft} onDraft={setDraft}
-              venueEditor={(
-                <VenueEditor
-                  draft={draft} results={venueResults} activeIndex={activeVenueIndex}
-                  listId={venueListId} announcement={venueAnnouncement} onDraft={setDraft}
-                  onActiveIndex={setActiveVenueIndex}
-                  onClearResults={() => { setVenueResults([]); setActiveVenueIndex(-1); }}
-                  onSelect={selectVenue}
-                />
-              )}
-            />
-
-            <PolicyFields draft={draft} canTag onDraft={setDraft} />
+              <PolicyFields draft={draft} canTag onDraft={setDraft} />
+            </ComposerFields>
 
             {concurrent ? (
               <p className="socialComposerConcurrent" role="status">
