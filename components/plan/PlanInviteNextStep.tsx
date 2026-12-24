@@ -215,7 +215,7 @@ export default function PlanInviteNextStep({
       ) : null}
       {!closed && role === "host" && inviteToken && memberPlan ? (
         <PlanInviteMates
-          key={`${userId ?? "guest"}:${planId}`}
+          key={`${userId ?? "guest"}:${planId}:${inviteToken}`}
           state={memberPlan}
           inviteToken={inviteToken}
           link={toAbsoluteUrl(relativeUrl)}

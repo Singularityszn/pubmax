@@ -80,6 +80,7 @@ vi.mock("@/lib/authedFetch", async (original) => ({
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+import { MessageBody } from "@/components/messages/MessageThreadRead";
 import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
@@ -316,6 +317,7 @@ describe("inviting particular mates", () => {
   const night = { plan: { id: PLAN, title: "One quick pint", startTime: "2099-01-09T19:30:00Z", status: "draft" }, stops: [{ position: 0, venueId: "venue-1f5ygjb", venueName: "The Crown" }], crew: [], actions: [] };
   const sends: Array<{ other: string; body: string; clientMessageId: string }> = [];
   let failTom = true;
+  let answer: (sent: { other: string; clientMessageId: string }) => Response;
 
   async function renderMember() {
     await act(async () => root.unmount());
@@ -332,6 +334,7 @@ describe("inviting particular mates", () => {
   beforeEach(() => {
     sends.length = 0;
     failTom = true;
+    answer = (sent) => sent.other === "tom" && failTom ? Response.json({}, { status: 503 }) : Response.json({}, { status: 201 });
     viewer.state = "authenticated";
     HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
     HTMLDialogElement.prototype.close = function close() { this.open = false; };
@@ -341,7 +344,7 @@ describe("inviting particular mates", () => {
       if (input.endsWith("/rsvp")) return Response.json({ summary: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } });
       const sent = JSON.parse(String(init?.body));
       sends.push(sent);
-      return sent.other === "tom" && failTom ? Response.json({}, { status: 503 }) : Response.json({}, { status: 201 });
+      return answer(sent);
     }));
   });
 
@@ -362,6 +365,73 @@ describe("inviting particular mates", () => {
     await vi.waitFor(() => expect(container.textContent).toContain("Invited @tom."));
     expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom", "tom"]);
     expect(sends[2]!.clientMessageId).toBe(sends[1]!.clientMessageId);
+  });
+
+  async function inviteTom(name = "Invite @tom") {
+    await press("Invite mates");
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+    await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
+    await press(name);
+    await vi.waitFor(() => expect(container.querySelector("dialog button[aria-busy=true]")).toBeNull());
+  }
+
+  it("gives the mate a link that opens this invite", async () => {
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    await act(async () => root.render(createElement(MessageBody, { body: sends[0]!.body })));
+    const link = container.querySelector("a");
+    expect(link?.textContent).toBe("Open invite");
+    expect(link?.getAttribute("href")).toBe(`/invite/${TOKEN}`);
+    expect(container.textContent).toBe("One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? Open invite");
+  });
+
+  it("reuses the key after a lost answer and a reload, and never across accounts or links", async () => {
+    answer = () => { throw new TypeError("Failed to fetch"); };
+    await renderMember();
+    await inviteTom();
+    expect(container.textContent).toContain("Couldn\u2019t invite @tom.");
+    await renderMember();
+    await inviteTom();
+    expect(sends[1]!.clientMessageId).toBe(sends[0]!.clientMessageId);
+    expect(sends[0]!.clientMessageId).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+
+    viewer.user = { id: "another-host" };
+    await renderMember();
+    await inviteTom();
+    viewer.user = { id: "host" };
+    await renderMember();
+    await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
+    await inviteTom();
+    expect(new Set(sends.map((sent) => sent.clientMessageId)).size).toBe(3);
+  });
+
+  it("sends a new message when the mate's earlier invite was unsent", async () => {
+    answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
+    await renderMember();
+    await inviteTom();
+    expect(sends).toHaveLength(2);
+    expect(sends[1]!.clientMessageId).not.toBe(sends[0]!.clientMessageId);
+    expect(container.textContent).toContain("Invited @tom.");
+  });
+
+  it("offers every mate again once a new link retires the one they hold", async () => {
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(2);
+    await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+  });
+
+  it("writes the invite from the plan as it stands when the sheet opens", async () => {
+    await renderMember();
+    const moved = { ...night, plan: { ...night.plan, startTime: "2099-01-09T20:30:00Z" } };
+    const before = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => String(input).startsWith("/api/plans/") ? Response.json(moved) : before(input, init));
+    failTom = false;
+    await inviteTom();
+    expect(sends[0]!.body).toContain("Friday 9 January at 8:30pm");
   });
 
   it("comes back from sign-in to the sheet, with nothing sent", async () => {

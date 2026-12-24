@@ -9,17 +9,19 @@ import { useAuth } from "@/components/auth/authContext";
 import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { NightFact, NightSheet } from "@/components/plan/nightScreen";
+import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
+import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionFetch, signedInActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { displayHandle } from "@/lib/handleDisplay";
-import { INVITE_TEXT_MAX, invitedNight, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
-import { newMessageClientId } from "@/lib/messageComposer";
+import { INVITE_TEXT_MAX, invitedNight, inviteMessageId, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
 import { openExternalTab } from "@/lib/openExternalTab";
 import type { PlanState } from "@/lib/plan";
 import { isPlanInviteRsvpSummary, type PlanInviteRsvpSummary } from "@/lib/planInvite";
+import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeSessionStorage } from "@/lib/safeStorage";
@@ -33,9 +35,11 @@ import "./planInviteMates.css";
 const InviteQr = dynamic(() => import("@/components/social/AddLinkQr"), { ssr: false });
 
 const REPLIES_EVERY_MS = 15_000;
+const LATEST_PLAN_WAIT_MS = 5_000;
 
 type Mates = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; handles: string[] };
-type Sends = { invited: ReadonlySet<string>; keys: Map<string, string> };
+/** How often one invite can be taken back and sent again before it counts as missed. */
+const INVITE_REPLACEMENTS = 10;
 
 type InviteProps = { state: PlanState; inviteToken: string; link: string };
 
@@ -46,7 +50,7 @@ export default function PlanInviteMates({ state, inviteToken, link, open, onOpen
 }) {
   const [blocked, setBlocked] = useState("");
   // Kept here, so closing the sheet never invites the same mate twice.
-  const [sends, setSends] = useState<Sends>(() => ({ invited: new Set(), keys: new Map() }));
+  const [invited, setInvited] = useState<ReadonlySet<string>>(() => new Set());
   const night = invitedNight(state);
   const { requireAccount, dialog } = usePlanActionSignIn("send", setBlocked, false, { title: night.title, detail: `${night.when}. ${night.where}` });
   const { user } = useAuth();
@@ -65,8 +69,8 @@ export default function PlanInviteMates({ state, inviteToken, link, open, onOpen
       {blocked ? <p className="planInviteNext__error" role="status">{blocked}</p> : null}
       {open && user ? (
         <InviteSheet
-          state={state} inviteToken={inviteToken} link={link} sends={sends}
-          onInvited={(handle) => setSends((now) => ({ ...now, invited: new Set(now.invited).add(handle) }))}
+          state={state} inviteToken={inviteToken} link={link} invited={invited}
+          onInvited={(handle) => setInvited((now) => new Set(now).add(handle))}
           onClose={() => onOpenChange(false)}
         />
       ) : null}
@@ -93,6 +97,51 @@ function useMates(): [Mates, () => void] {
   return [mates, () => { setMates({ kind: "loading" }); setAttempt((value) => value + 1); }];
 }
 
+/** The plan as it stands now: the page's copy can be older than the host's last edit. */
+function useLatestPlan(held: PlanState): { state: PlanState; checked: boolean } {
+  const [latest, setLatest] = useState<PlanState | null>(null);
+  const [checked, setChecked] = useState(false);
+  const planId = held.plan.id;
+  useEffect(() => {
+    let live = true;
+    // A read that never answers must not hold the invite back.
+    const deadline = setTimeout(() => setChecked(true), LATEST_PLAN_WAIT_MS);
+    void readPlanMemberResult(planId, "refresh").then((result) => {
+      if (!live) return;
+      const body = result.state === "received" && !isPlanPreviewProjection(result.body) ? canonicalStateFromBody(result.body) : null;
+      if (body?.plan.id === planId) setLatest(body);
+      setChecked(true);
+    });
+    return () => { live = false; clearTimeout(deadline); };
+  }, [planId]);
+  return { state: latest ?? held, checked };
+}
+
+/** True when the mate holds this invite, sent now or by an earlier try whose answer was lost. */
+async function sendInvite({ hostId, handle, mate, inviteToken, body, signal }: {
+  hostId: string; handle: string | null; mate: string; inviteToken: string; body: string; signal: AbortSignal;
+}): Promise<boolean> {
+  let unsentId = "";
+  try {
+    for (let tries = 0; tries < INVITE_REPLACEMENTS; tries += 1) {
+      const clientMessageId = await inviteMessageId(hostId, inviteToken, mate, unsentId);
+      const response = await authedActionFetch("/api/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "send", handle, other: mate, body, clientMessageId }),
+        signal,
+      }, { requiresIdentity: true });
+      if (!response.ok) { discardBody(response); return false; }
+      const { message } = await response.json().catch(() => ({})) as { message?: { id: string; unsent?: true } };
+      if (!message?.unsent) return true;
+      unsentId = message.id;
+    }
+  } catch {
+    // The caller counts it as missed.
+  }
+  return false;
+}
+
 /** Who has replied, read again while the sheet is on screen. A failed read keeps the last answer. */
 function useReplies(inviteToken: string): PlanInviteRsvpSummary | null {
   const [replies, setReplies] = useState<PlanInviteRsvpSummary | null>(null);
@@ -116,14 +165,16 @@ function useReplies(inviteToken: string): PlanInviteRsvpSummary | null {
   return replies;
 }
 
-function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: InviteProps & {
-  sends: Sends;
+function InviteSheet({ state: held, inviteToken, link, invited, onInvited, onClose }: InviteProps & {
+  invited: ReadonlySet<string>;
   onInvited: (handle: string) => void;
   onClose: () => void;
 }) {
   const { user, handle } = useAuth();
+  const { state, checked } = useLatestPlan(held);
   const night = invitedNight(state);
-  const [text, setText] = useState(night.text);
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed ?? night.text;
   const [view, setView] = useState<"mates" | "link">("mates");
   const [mates, retryMates] = useMates();
   const replies = useReplies(inviteToken);
@@ -142,7 +193,7 @@ function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: In
   }
 
   async function invite() {
-    if (busy || !picked.length) return;
+    if (busy || !checked || !picked.length || !user) return;
     const account = readProviderAccountSignal();
     setBusy(true);
     setSaid("");
@@ -150,22 +201,7 @@ function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: In
     const sent: string[] = [];
     const missed: string[] = [];
     for (const mate of picked) {
-      // A retry after a lost answer reuses the key, so a mate gets one message.
-      const clientMessageId = sends.keys.get(mate) ?? newMessageClientId();
-      sends.keys.set(mate, clientMessageId);
-      let ok = false;
-      try {
-        const response = await authedActionFetch("/api/messages", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "send", handle, other: mate, body: `${message} ${link}`, clientMessageId }),
-          signal: account,
-        }, { requiresIdentity: true });
-        discardBody(response);
-        ok = response.ok;
-      } catch {
-        // Counted as missed below.
-      }
+      const ok = await sendInvite({ hostId: user.id, handle, mate, inviteToken, body: `${message} ${link}`, signal: account });
       if (account.aborted) return;
       if (ok) { sent.push(mate); onInvited(mate); } else missed.push(mate);
       // Closing the sheet stops the mates who have not been asked yet.
@@ -226,7 +262,7 @@ function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: In
       </> : <>
         {outcome}
         {mates.kind === "ready" && mates.handles.length ? (
-          <Button size="large" shape="pill" disabled={busy || !picked.length} aria-busy={busy} onClick={() => void invite()}>
+          <Button size="large" shape="pill" disabled={busy || !checked || !picked.length} aria-busy={busy} onClick={() => void invite()}>
             {busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose mates"}
           </Button>
         ) : (
@@ -247,11 +283,11 @@ function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: In
       <Replies replies={replies} />
       <label className="nightSheet__field">
         Your message
-        <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setText(event.target.value)} />
+        <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setTyped(event.target.value)} />
       </label>
       {view === "mates" ? <>
         <NightFact icon={QrCode} title="QR code or invite link" detail="Share at the table or in a chat" onClick={() => show("link")} />
-        <MateList mates={mates} picked={picked} invited={sends.invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
+        <MateList mates={mates} picked={picked} invited={invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
       </> : null}
     </NightSheet>
   );

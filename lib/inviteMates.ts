@@ -29,6 +29,19 @@ export function mateNames(handles: readonly string[]): string {
   return handles.length > 2 ? `${handles.length} mates` : handles.map(displayHandle).join(" and ");
 }
 
+/**
+ * The message id for one host asking one mate through one invite link. It is
+ * worked out, not stored, so a retry after a lost answer, a reload or an account
+ * switch finds the message already sent. `unsentId` names an invite the host took
+ * back, so the next one is a new message.
+ */
+export async function inviteMessageId(hostId: string, inviteToken: string, mate: string, unsentId = ""): Promise<string> {
+  const text = JSON.stringify(["invite-mate", hostId, inviteToken, mate, unsentId]);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const askEvent = (planId: string) => `pubmax:invite-mates:${planId}`;
 
 /** True when the page can invite right now. False leaves the caller's own link to work. */
