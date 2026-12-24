@@ -153,10 +153,12 @@ describe("build scripts", () => {
       },
     }));
     cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
+    cpSync(path.join(ROOT, "scripts/next-build.sh"), path.join(root, "scripts/next-build.sh"));
 
     cpSync(path.join(ROOT, "scripts/build-data.mjs"), path.join(root, "scripts/build-data.mjs"));
 
-    const result = spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8" });
+    // CI skips the machine-wide build lock, which another worktree may hold.
+    const result = spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
     if (result.error) throw result.error;
     expect(result.status, result.stderr).toBe(0);
     const order = readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n");

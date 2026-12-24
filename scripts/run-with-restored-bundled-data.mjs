@@ -2,6 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { totalmem } from "node:os";
 import { basename, resolve } from "node:path";
 
 import {
@@ -54,8 +55,7 @@ function mappedVerificationEnvironment() {
   const env = Object.fromEntries(names.flatMap(name => process.env[name] === undefined ? [] : [[name, process.env[name]]]));
   // Bound mapped verification at its actual spawn, independently of the
   // coding parent's login profile. Preserve smaller heaps, cap larger ones,
-  // and never forward arbitrary preloads or env-file options. One Vitest
-  // worker applies even when its command line requests a larger pool.
+  // and never forward arbitrary preloads or env-file options.
   const options = ((process.env.NODE_OPTIONS ?? "").match(/(?:[^ "]+|"(?:\\[\s\S]|[^"\\])*")+/g) ?? [])
     .map(option => option.replace(/"((?:\\[\s\S]|[^"\\])*)"/g,
       (_, quoted) => quoted.replace(/\\([\s\S])/g, "$1")));
@@ -66,7 +66,11 @@ function mappedVerificationEnvironment() {
   }
   const heap = Math.min(inheritedHeap, 2048);
   env.NODE_OPTIONS = `--max-old-space-size=${heap}`;
-  env.VITEST_MAX_WORKERS = "1";
+  // One worker for each 16 GB of memory, up to the four in vitest.config.mts.
+  // This overrides the command line. A smaller inherited request is kept.
+  const workers = Math.max(1, Math.min(4, Math.floor(totalmem() / 16 / 1024 ** 3)));
+  const requested = Number(process.env.VITEST_MAX_WORKERS);
+  env.VITEST_MAX_WORKERS = String(requested >= 1 ? Math.min(Math.floor(requested), workers) : workers);
   return env;
 }
 
