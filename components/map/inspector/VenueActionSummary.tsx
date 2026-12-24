@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
+import { drinkNounInSentence } from "@/lib/drinkBrands";
 import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
@@ -37,7 +38,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
     const other = lane ? cheapestOtherDrinkPrice(communityRows, lane, pintGbp) : null;
     return (
       <span className="venueActionLensAbsent" data-lens-price-absent="">
-        <strong>{drinkLensUnknownSentence(noun?.toLowerCase() ?? "drink", status)}</strong>
+        <strong>{drinkLensUnknownSentence(noun ? drinkNounInSentence(noun) : "drink", status)}</strong>
         {other ? (
           <small>
             {other.label} {formatPrice(other.priceGbp)}
@@ -53,7 +54,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {price && (price.drinkLabel || !compact) ? <small>{lensPriceLabel(price)}</small> : !price ? <small>{drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+      {price && (price.drinkLabel || !compact) ? <small>{lensPriceLabel(price)}</small> : !price ? <small>{drinkLensUnknownRowLabel(noun ? drinkNounInSentence(noun) : "this view", status)}</small> : null}
     </span>
   );
 }

@@ -1265,7 +1265,7 @@ function matchesDrinkCategory(venue: Venue, drinkCategory: string): boolean {
   return haystackMatchesCategory(venueDrinkHaystack(venue), category);
 }
 
-function matchesDrinkBrand(venue: Venue, drinkBrand: string): boolean {
+export function matchesDrinkBrand(venue: Venue, drinkBrand: string): boolean {
   const needle = drinkBrand.trim();
   if (!needle) return true;
   const hit = findBrand(needle);

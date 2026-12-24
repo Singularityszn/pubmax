@@ -56,7 +56,8 @@ export function comparableLensPrice(price: MapLensPrice, venue: Venue): number |
   if (price.category !== "beer") return price.priceGbp;
   return comparablePint({
     cheapestPrice: price.priceGbp,
-    priceSource: price.source === "community" ? "Corroborated community price" : price.sourceUrl,
+    priceSource: price.source === "community" ? "Corroborated community price"
+      : price.sourceUrl ?? (price.source === "listed-menu" ? "Listed menu price" : undefined),
     anchorLabel: price.source === "sourced-anchor" ? venue.anchorLabel : undefined,
   });
 }

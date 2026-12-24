@@ -1120,7 +1120,7 @@ export default function VenueOverviewTab({
       {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
       </>
     );
-  const pubPintView = restingPintView && pub;
+  const pubPintView = restingPintView && pub && !lensPriceShown;
   const areaCompare = pubPintView ? (
     <VenueAreaPriceCompare
       priceGbp={comparedPintGbp}

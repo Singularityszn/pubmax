@@ -1,0 +1,107 @@
+.mapCompareShelf {
+  container: map-compare / inline-size;
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background: var(--glass-fill-dense);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  color: var(--ink);
+}
+
+.mapCompareControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.mapCompareSort {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.mapCompareSort::-webkit-scrollbar { display: none; }
+
+.mapCompareList {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mapCompareRows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mapCompareRows li + li { border-top: 1px solid var(--line); }
+
+.mapCompareRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mapCompareRow .mapVenueThumbnail { width: 44px; }
+
+.mapCompareInfo { flex: 1; min-width: 0; }
+
+.mapCompareRow strong,
+.mapCompareRow small { display: block; }
+
+.mapCompareInfo strong,
+.mapCompareInfo small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mapCompareRow small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mapComparePrice { flex: none; text-align: end; }
+
+.mapComparePrice strong {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A short phone keeps the map: the chosen order's own pub is enough. */
+@media (max-height: 640px) {
+  .mapCompareRows li + li { display: none; }
+}
+
+@container map-compare (max-width: 20rem) {
+  .mapCompareRow .mapVenueThumbnail,
+  .mapCompareList svg { display: none; }
+}

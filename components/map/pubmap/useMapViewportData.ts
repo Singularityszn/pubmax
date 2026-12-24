@@ -114,6 +114,8 @@ export function useMapViewportData(
   const pubsLoadedWithin = useCallback((lat: number, lng: number, km: number) =>
     slimLoaderRef.current?.coverageComplete(boundsForRadius(lat, lng, km)) === true, []);
 
+  const pubsInViewDelivered = useCallback((bounds: MapBounds) => slimLoaderRef.current?.rowsDelivered(bounds) === true, []);
+
   const mergeSlimVenues = useCallback((rows: SlimVenue[]) => {
     if (rows.length === 0) return;
     liveShardRowsCommittedRef.current = true;
@@ -571,7 +573,7 @@ export function useMapViewportData(
 
   return {
     slimLoaderRef, slimLoaderGenerationRef, liveShardLoadStatusRef, initialShardReady, recoveryView,
-    completeCountSlugs, refreshCountCoverage, pubsLoadedWithin, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
+    completeCountSlugs, refreshCountCoverage, pubsLoadedWithin, pubsInViewDelivered, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
     mapCanvasAvailabilityState, mapCanvasUnavailable, secondaryStreamsHeld, viewShardsLanding,
     handleMapCanvasConstructed, handleMapCanvasModuleFailed, retryMapCanvas, mapRecoverySlow,
     handleMapBoundsChange, handleVisibleVenueIdsChange, mapLoadingActive,

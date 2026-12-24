@@ -46,6 +46,7 @@ import {
 } from "@/lib/mapVenueList";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
+import { drinkNounInSentence } from "@/lib/drinkBrands";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
 import type { Venue } from "@/lib/venues";
@@ -426,7 +427,7 @@ export default function MapSplitList({
   const liveHeldIsStale = shownView !== null && shownView.key !== liveKey;
   const liveOrder = listOrderLabel(drinkList && lensPrices !== null ? "cheapest" : sort, reader);
   const liveCoverageNote =
-    lensPrices !== null ? drinkLensCoverageNote(lensNoun?.toLowerCase() ?? "this view", lensStatus) : null;
+    lensPrices !== null ? drinkLensCoverageNote(lensNoun ? drinkNounInSentence(lensNoun) : "this view", lensStatus) : null;
   const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
   const {
     displayed: pointerView,
@@ -740,7 +741,7 @@ export default function MapSplitList({
               {ukBaseStatus === "unavailable"
                 ? "Unlisted pubs could not load. Try the map again."
                 : drinkList && lensPrices !== null
-                  ? lensStatus === "ready" ? `No ${lensNoun?.toLowerCase() ?? "drink"} prices in view.` : (coverageNote ?? "Loading…")
+                  ? lensStatus === "ready" ? `No ${lensNoun ? drinkNounInSentence(lensNoun) : "drink"} prices in view.` : (coverageNote ?? "Loading…")
                 : "No places in view. Move the map to look somewhere else."}
             </p>
           )

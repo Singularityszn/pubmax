@@ -3,6 +3,7 @@
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { provisionalPintDropVenueIds } from "@/lib/venues";
+import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapFiltersNeedVenueFacts, withForcedVenue } from "@/lib/filterMapVenues";
 import type { NearMeFilterRead, NearMeFilters } from "@/lib/nearMeFilteredPints";
 import { openNowStatesForVenues } from "@/lib/openNow";
@@ -59,7 +60,7 @@ export function useLiveMapPins(
     nearbyMapResult, pinFavoritePint: favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
     activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
-    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices, drinkIndexStatus,
+    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices, drinkIndexStatus, namedBeer, phoneListOrigin,
   } = inputs;
   const {
     recoveryView, mapRecoverySlow,
@@ -157,10 +158,10 @@ export function useLiveMapPins(
   const effectiveMapFilters = useMemo(
     () =>
       filtersForDrinkPriceLens(
-        filtersForExperienceLens(filters, experienceLens),
+        filtersForExperienceLens(namedBeer ? { ...filters, drinkBrand: "", maxPrice: NO_PINT_PRICE_CAP } : filters, experienceLens),
         mapDrinkLensCategory,
       ),
-    [experienceLens, filters, mapDrinkLensCategory],
+    [experienceLens, filters, mapDrinkLensCategory, namedBeer],
   );
   const openNowStateById = useMemo(() => {
     if (!wetherspoonsDirectoryPubs || !filters.openNow) return null;
@@ -242,7 +243,7 @@ export function useLiveMapPins(
     [experienceLens, openedBaseId, venueById, venueKindVisibility],
   );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
-  const waitsOnDrinks = namedServingBudget || experienceLens === "no-alcohol";
+  const waitsOnDrinks = namedServingBudget || namedBeer !== null || experienceLens === "no-alcohol";
   const nearMeRead = useMemo<NearMeFilterRead>(() => {
     if (lastOrdersReading || lastOrdersFailed) return { of: "hours", state: lastOrdersFailed ? "failed" : "reading" };
     if (!waitsOnDrinks || drinkIndexStatus === "ready" || drinkIndexStatus === "partial") return null;
@@ -254,16 +255,16 @@ export function useLiveMapPins(
     experienceLens,
     noAlcoholPrices: noAlcoholLensPrices,
     priceBand: priceBanded.choice,
-    needsLoadedFacts: namedServingBudget || mapFiltersNeedVenueFacts(effectiveMapFilters),
+    needsLoadedFacts: namedServingBudget || namedBeer !== null || mapFiltersNeedVenueFacts(effectiveMapFilters),
     openNow: effectiveMapFilters.openNow,
     maxPrice: effectiveMapFilters.maxPrice,
     savedIds: savedOnly ? savedIds : null,
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  }), [effectiveMapFilters, experienceLens, namedBeer, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
   // The list answers one place and one set of filters. When either changes, its pubs leave the map until it
   // answers again. A closed sheet changes neither, so the pub the reader just picked out stays drawn.
-  const nearMeAsked = JSON.stringify([nearbyMapResult?.location, mapPinFilters(effectiveMapFilters), experienceLens, mapDrinkLensCategory,
+  const nearMeAsked = JSON.stringify([namedBeer?.id, nearbyMapResult?.location, mapPinFilters(effectiveMapFilters), experienceLens, mapDrinkLensCategory,
     activeBudgetPence, priceBanded.choice, lastOrdersIds !== null, savedOnly, venueKindVisibility.pub]);
   const [nearMeListedFor, setNearMeListedFor] = useState(nearMeAsked);
   if (nearMeListedFor !== nearMeAsked) {
@@ -291,15 +292,20 @@ export function useLiveMapPins(
   // The name a heading wears is not always the name a sentence wants: the
   // no-alcohol lens is titled with a negative, and "no no-alcohol price
   // logged" hides the one fact that is about the pub.
-  const activeLensNoun = activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
+  const activeLensNoun = namedBeer?.label ?? activeLensNounFor(mapDrinkLensCategory, experienceLens, filters.drinkSubtype);
   const { inView: cityVenuesInView, listed: mapVenueListVenues } = useMapVenueListVenues({ cityId, venues: kindVisibleMapVenues, visible: visibleVenueState, stalled: mapRecoverySlow, recoveryCentre: recoveryView.center, centre: mapViewport.center });
+  const phoneDrinkList = useMemo(() => {
+    const options = namedBeer ? { maxDrinkPence: activeBudgetPence, noun: namedBeer.label, status: namedBeer.status }
+      : drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, listLensStatus);
+    return options && { ...options, sort: mapListSortMode };
+  }, [activeBudgetPence, activeLensNoun, activeMapDrinkLane, experienceLens, listLensStatus, mapListSortMode, namedBeer]);
   const mapVenueListInput = useMemo<PhoneMapVenueListInput>(
-    () => [mapVenueListVenues, mapViewport.center, undefined, activeLensPrices,
+    () => [mapVenueListVenues, phoneListOrigin, undefined, activeLensPrices,
       activeLensNoun ?? undefined, listLensStatus, mapListSortMode, venueSignals,
-      zoneIndex, effectiveMapFilters.maxPrice, drinkListOptionsFor(activeMapDrinkLane, experienceLens, activeBudgetPence, activeLensNoun, listLensStatus), coffeeRowsInView],
+      zoneIndex, effectiveMapFilters.maxPrice, phoneDrinkList, coffeeRowsInView],
     [activeLensNoun, activeLensPrices, coffeeRowsInView, listLensStatus, mapListSortMode,
-      activeBudgetPence, activeMapDrinkLane, effectiveMapFilters.maxPrice, experienceLens,
-      mapVenueListVenues, mapViewport.center, venueSignals, zoneIndex],
+      effectiveMapFilters.maxPrice, phoneDrinkList,
+      mapVenueListVenues, phoneListOrigin, venueSignals, zoneIndex],
   );
   const [explorePin, setExplorePin] = useState<ExplorePin>();
   const [renderedBasePubs, setRenderedBasePubs] = useState<UkBasePub[]>([]);
@@ -309,7 +315,7 @@ export function useLiveMapPins(
   const [residentUkBasePubs, setResidentUkBasePubs] = useState<UkBasePub[]>([]);
   const mapListBaseStatus = listBaseStatus(ukBaseStatus, (coffeeInView ?? cityVenuesInView).length, (coffeeRowsInView ?? mapVenueListVenues).length);
   // An area states its lowest listed pint. It cannot say which of its pubs pass any other filter.
-  const priceAreasApply = !savedOnly && !effectiveMapFilters.openNow && !priceBanded.narrowed && !mapFiltersNeedVenueFacts(effectiveMapFilters);
+  const priceAreasApply = !savedOnly && !namedBeer && !effectiveMapFilters.openNow && !priceBanded.narrowed && !mapFiltersNeedVenueFacts(effectiveMapFilters);
   const hiddenOverview = ukBaseStatus === "zoom_required" && baseKindFilter?.hidesOverview ? {
     kinds: hiddenVenueKinds(venueKindVisibility, experienceLens),
     onShow: () => {
