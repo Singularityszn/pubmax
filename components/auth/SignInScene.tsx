@@ -1,3 +1,5 @@
+import "./signInScene.css";
+
 const PUBS = [
   { x: 18, lift: 0, name: "PUB", tone: "coral" },
   { x: 124, lift: 12, name: "INN", tone: "green" },
