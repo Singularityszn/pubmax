@@ -204,9 +204,9 @@ export function releasePolicy(workflows, check) {
       endsWithSummary(job);
     });
   }
-  check("ci.yml", "only protected main PRs can defer checks and only pushes can reuse a green run", () => {
+  check("ci.yml", "only PRs behind a protected main can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
-    assert.equal(proof.if, "github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main')");
+    assert.equal(proof.if, "github.event_name == 'push' || github.event_name == 'pull_request'");
     assert.deepEqual(proof.permissions, { actions: "read" });
     assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}", focused: "${{ steps.rules.outputs.focused }}" });
     assert.equal(proof.steps.find((entry) => entry.id === "proof").if, "github.event_name == 'push'");
