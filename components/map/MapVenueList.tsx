@@ -162,6 +162,7 @@ export default function MapVenueList({
   loaded,
   venueDataFailed = false,
   onRetryVenueData,
+  onRetryPrices,
   mapUnavailable = false,
   onSelectVenue,
   onSelectUkBasePub,
@@ -196,6 +197,8 @@ export default function MapVenueList({
   venueDataFailed?: boolean;
   /** Asks the owner to read the venue index again. */
   onRetryVenueData?: () => void;
+  /** Set only after the drink's price read failed: reads those prices again. */
+  onRetryPrices?: () => void;
   mapUnavailable?: boolean;
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
@@ -406,6 +409,8 @@ export default function MapVenueList({
       : zoomRequired || (pintCapped && ukBaseStatus !== "ready") ? defaultEmptyMessage
       : model.emptyMessage ?? defaultEmptyMessage;
 
+  const pricesFailed = total === 0 && model.drinkList && onRetryPrices !== undefined && !(venueDataFailed && onRetryVenueData);
+
   const resetList = (keepPointer = false) => {
     releaseRows();
     releaseInspection();
@@ -446,7 +451,7 @@ export default function MapVenueList({
             </div>
           ) : null}
 
-          {model.coverageNote ? (
+          {model.coverageNote && !pricesFailed ? (
             <p className="mapVenueListCoverage" role="status">
               {model.coverageNote}
             </p>
@@ -463,10 +468,16 @@ export default function MapVenueList({
               <Button type="button" variant="secondary" onClick={onRetryVenueData}>Retry</Button>
             </div>
           ) : null}
+          {pricesFailed && emptyMessage !== null ? (
+            <div className="mapVenueListEmpty mapVenueListFailed">
+              <p>{emptyMessage}</p>
+              <Button type="button" variant="secondary" onClick={onRetryPrices}>Retry</Button>
+            </div>
+          ) : null}
           {areas.length > 0 ? (
             <MapPriceAreas areas={areas} onSelect={(area) => { closeList(); onSelectPriceArea?.(area); }} />
           ) : total === 0 ? (
-            emptyMessage === null || (venueDataFailed && onRetryVenueData) ? null : <p className="mapVenueListEmpty">
+            emptyMessage === null || pricesFailed || (venueDataFailed && onRetryVenueData) ? null : <p className="mapVenueListEmpty">
               {emptyMessage}
             </p>
           ) : (

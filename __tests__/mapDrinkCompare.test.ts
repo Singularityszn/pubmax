@@ -31,11 +31,11 @@ describe("the pubs a phone map compares", () => {
 
   it("compares a cafe with a pub on a coffee map, and keeps to the limit", () => {
     const flatWhite = { venueId: "a", category: "coffee", categoryLabel: "Coffee", drinkLabel: "Flat White", servingSize: null, priceGbp: 4, source: "listed-menu" } satisfies MapLensPrice;
-    const cafe = { id: "cafe", name: "cafe", lng: -0.11, lat: 51.5, priceGbp: 3.5, drink: "Flat white" } as const;
+    const cafe = { id: "cafe", name: "cafe", lng: -0.11, lat: 51.5, priceGbp: 3.5, drink: "flat white" } as const;
     const coffee = (cafes: CoffeePilotListRow[], maxPence: number | null) => drinkCompareRows({ venues: [pub("a")], cafes, origin: [-0.1, 51.5],
       lensPrices: new Map([["a", flatWhite]]), signals: null, zoneIndex: null, maxPence, pintLabel: "Pint" });
     expect(drinkComparePair(coffee([cafe], null), "nearest").map(({ id, note }) => [id, note])).toEqual([["a", "Closest"], ["cafe", "£0.50 less"]]);
-    expect(drinkComparePair(coffee([{ ...cafe, drink: "Latte" }], null), "nearest")[1]?.note).toBe("Lowest price");
+    expect(drinkComparePair(coffee([{ ...cafe, drink: "latte" }], null), "nearest")[1]?.note).toBe("Lowest price");
     expect(coffee([cafe], 350).map(({ id }) => id)).toEqual(["cafe"]);
   });
 

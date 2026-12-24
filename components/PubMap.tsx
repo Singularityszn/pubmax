@@ -2989,7 +2989,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onSurfaceClose: syncLandedCrawlContext,
     landedEntry: landedWalkEntry,
   });
-  const { compareDrink, ...phoneCompare } = usePhoneCompare(model, { base: ukBasePubListModel, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
+  const { compareDrink, onRetryPrices, ...phoneCompare } = usePhoneCompare(model, { base: ukBasePubListModel, pinsRevealed, onOverlay: changeMapOverlay, onHome: mapSurfaceTrail.home, onVenue: selectVenue, onBasePub: handleUkBasePubClick, onPrefetch: prefetchVenueDetail });
   const pairedPint = isPairedPint(coffeePilotLensOn, searchParams, selectedVenueId, mapSurfaceTrail.pairedPintVenueId);
   const {
     rejectSelection: rejectMapSelection,
@@ -4066,7 +4066,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         detailOpen={detailOpen} map={liveMap} viewLanding={viewShardsLanding}
         loaded={ukNationalBrowse || (loaded && loadedCityId === cityId && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed}
-        onRetryVenueData={reloadVenueIndex}
+        onRetryVenueData={reloadVenueIndex} onRetryPrices={onRetryPrices}
         mapUnavailable={mapCanvasErrored || mapCanvasUnavailable}
         onSelectVenue={selectVenue}
         onSelectUkBasePub={handleUkBasePubClick}
@@ -4092,7 +4092,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={namedBeer !== null || usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
-        venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
+        venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} onRetryPrices={onRetryPrices} viewLanding={viewShardsLanding}
         detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap} onOpeningFromListRow={mapSurfaceTrail.openingFromListRow}
         onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
         tonight={renderDesktopTonightLane()}

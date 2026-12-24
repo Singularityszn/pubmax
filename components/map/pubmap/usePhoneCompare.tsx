@@ -4,26 +4,23 @@ import { useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { ChevronDown } from "lucide-react";
 
+import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import type { CompareDrink } from "@/components/map/VenueCompareDrink";
 import type { MapCompare } from "@/components/mobile/MapCompareShelf";
 import { Chip } from "@/components/ui/chip";
 import { budgetLabel } from "@/lib/drinkBudgetChoices";
 import { filterMapVenues } from "@/lib/filterMapVenues";
 import { drinkCompareRows } from "@/lib/mapDrinkCompare";
-import { buildUkBasePubListModel, type UkBasePubListModel } from "@/lib/mapVenueList";
+import { buildUkBasePubListModel, projectedItemIdsInViewport, type UkBasePubListModel } from "@/lib/mapVenueList";
 import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { MapOverlay } from "@/lib/mobileShell";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapPinFilters } from "@/lib/pubMap";
-import type { MapBounds } from "@/lib/slimShards";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { filterVenuesByKind } from "@/lib/venueKindFilters";
 import type { LiveMapModel } from "./useLiveMap";
 
 const DrinkBudgetSheet = dynamic(() => import("@/components/map/DrinkBudgetSheet"), { ssr: false });
-
-const inBounds = (bounds: MapBounds, lng: number, lat: number) =>
-  lng >= bounds.west && lng <= bounds.east && lat >= bounds.south && lat <= bounds.north;
 
 /** The drink discovery controls: the price limit and the two pubs the map compares. */
 export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOverlay, onHome, onVenue, onBasePub, onPrefetch }: {
@@ -36,6 +33,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   onPrefetch: (id: string) => void;
 }) {
   const { cityId } = model;
+  const { liveMap } = model.session;
   const { pubsInViewDelivered } = model.viewport;
   const {
     experienceLens, namedBeer, filters, mapBounds, savedOnly, venueKindVisibility, budgetLane, activeBudgetPence,
@@ -62,16 +60,22 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const countable = pintsOnly && mapBounds !== null && !savedOnly && !nearbyMapResultForView && !priceBanded.narrowed
     && !filters.openNow && !filters.lastOrders;
   const readPrices = useCallback(() => {
-    if (!countable || !mapBounds || !pubsInViewDelivered(mapBounds)) return null;
+    if (!countable || !liveMap || !mapBounds || !pubsInViewDelivered(mapBounds)) return null;
+    // The list's own membership. The bounds of a tilted map also hold pubs that are off the screen.
+    const { clientWidth: width, clientHeight: height } = liveMap.getContainer();
+    const inView = <T extends { id: string }>(items: readonly T[], lngLat: (item: T) => [number, number]) => {
+      const ids = new Set(projectedItemIdsInViewport(items, (item) => liveMap.project(lngLat(item)), { width, height }));
+      return items.filter((item) => ids.has(item.id));
+    };
     const uncapped = filterMapVenues(venues, { ...mapPinFilters(effectiveMapFilters), maxPrice: NO_PINT_PRICE_CAP },
       (id) => Boolean(venueSignals.get(id)?.hasPintDrops), undefined, venueSignals);
     return drinkCompareRows({
-      venues: filterVenuesByKind(uncapped, venueKindVisibility).filter((venue) => inBounds(mapBounds, venue.longitude, venue.latitude)),
-      baseRows: activeBudgetPence === null && !refined
-        ? buildUkBasePubListModel(residentUkBasePubs.filter((pub) => inBounds(mapBounds, pub.lng, pub.lat)), null).rows : [],
+      venues: inView(filterVenuesByKind(uncapped, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
+      baseRows: activeBudgetPence === null && !refined && liveMap.getZoom() >= PIN_MIN_ZOOM
+        ? buildUkBasePubListModel(inView(residentUkBasePubs, (pub) => [pub.lng, pub.lat]), null).rows : [],
       origin: [0, 0], lensPrices: namedBeer?.prices ?? null, signals: venueSignals, zoneIndex, maxPence: null, pintLabel,
     }).map((row) => Math.round(row.priceGbp * 100));
-  }, [activeBudgetPence, countable, effectiveMapFilters, mapBounds, namedBeer, pintLabel, pubsInViewDelivered, refined, residentUkBasePubs, venueKindVisibility, venueSignals, venues, zoneIndex]);
+  }, [activeBudgetPence, countable, effectiveMapFilters, liveMap, mapBounds, namedBeer, pintLabel, pubsInViewDelivered, refined, residentUkBasePubs, venueKindVisibility, venueSignals, venues, zoneIndex]);
 
   const priced = experienceLens === "all" && !spoonsValueLane;
   const limited = priced && budgetLane !== null && (budgetLane === "beer" || cityId === "london");
@@ -95,14 +99,17 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     onHome();
   }, [onHome, setDrinkMaxPence, setFilters]);
 
+  const priceStatus = namedBeer?.status ?? budgetReadStatus;
+  const retryPrices = namedBeer?.retry ?? retryListedPrices;
   return {
     compareDrink,
+    onRetryPrices: priceStatus === "degraded" ? retryPrices : undefined,
     shell: {
       compare,
       budgetPence: activeBudgetPence,
       budgetContent: limited && budgetLane ? (
         <DrinkBudgetSheet lane={budgetLane} drink={drink} maxPence={activeBudgetPence} readPrices={readPrices}
-          status={namedBeer?.status ?? budgetReadStatus} onRetry={namedBeer?.retry ?? retryListedPrices} onChange={setBudget} />
+          status={priceStatus} onRetry={retryPrices} onChange={setBudget} />
       ) : undefined,
     },
     listBudget: limited ? (

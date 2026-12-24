@@ -289,6 +289,7 @@ export default function MapSplitList({
   loaded,
   venueDataFailed = false,
   onRetryVenueData,
+  onRetryPrices,
   viewLanding,
   detailOpen = false,
   filterState,
@@ -329,6 +330,8 @@ export default function MapSplitList({
   venueDataFailed?: boolean;
   /** Asks the owner to read the venue index again. */
   onRetryVenueData?: () => void;
+  /** Set only after the drink's price read failed: reads those prices again. */
+  onRetryPrices?: () => void;
   /** The view's own shards are still on their way, so the venues in view are a partial set. */
   viewLanding: boolean;
   detailOpen?: boolean;
@@ -581,13 +584,14 @@ export default function MapSplitList({
   };
 
   const busy = !rowsSettled(loaded, viewLanding, settled === live, groups === liveGroups);
-  const readFailed = (line: string) => (
+  const readFailed = (line: string, onRetry = onRetryVenueData) => (
     <div className="mapSplitListEmpty mapSplitListFailed">
       <p>{line}</p>
-      {onRetryVenueData ? <Button type="button" variant="secondary" onClick={onRetryVenueData}>Retry</Button> : null}
+      {onRetry ? <Button type="button" variant="secondary" onClick={onRetry}>Retry</Button> : null}
     </div>
   );
   const total = groups.total;
+  const pricesFailed = total === 0 && drinkList && onRetryPrices !== undefined;
   const emptyState = total === 0 ? emptyListState(venueDataFailed, loaded, !busy, ukBaseStatus) : null;
   const areas = useMapPriceAreas(map, emptyState === "zoom" && onSelectPriceArea !== undefined);
   const status = areas.length > 0 ? mapPriceAreasStatus(areas.length) : listStatusLine(total, emptyState, shownView !== null, order);
@@ -724,7 +728,7 @@ export default function MapSplitList({
             Show pubs in this view
           </button>
         ) : null}
-        {coverageNote ? (
+        {coverageNote && !pricesFailed ? (
           <p className="mapSplitListNote" role="status">{coverageNote}</p>
         ) : null}
       </header>
@@ -736,6 +740,8 @@ export default function MapSplitList({
         {total === 0 ? (
           emptyState === "zoom" ? (onSelectPriceArea && areas.length > 0 ? <MapPriceAreas areas={areas} onSelect={onSelectPriceArea} /> : null) : emptyState === "awaiting" ? null : emptyState === "failed" ? (
             readFailed(VENUE_LIST_READ_FAILED.line)
+          ) : pricesFailed && coverageNote ? (
+            readFailed(coverageNote, onRetryPrices)
           ) : (
             <p className="mapSplitListEmpty">
               {ukBaseStatus === "unavailable"

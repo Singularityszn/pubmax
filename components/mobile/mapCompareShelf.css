@@ -12,8 +12,10 @@
   color: var(--ink);
 }
 
+/* Large text moves Find pubs to its own line, so both orders stay readable. */
 .mapCompareControls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
