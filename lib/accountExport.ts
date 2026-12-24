@@ -42,6 +42,7 @@ import type { VisitReportDTO } from "@/lib/visitReports";
 import type { DiaryEntryDTO } from "@/lib/diary";
 import type { KitchenReportOwnerFields } from "@/lib/kitchenReports";
 import type { RegularNightReportOwnerFields } from "@/lib/regularNightReports";
+import type { PubVisitRecord } from "@/lib/pubRewardsStore";
 import type { TableRequestOwnerFields } from "@/lib/tableRequests";
 import type { VenueCorrectionOwnerFields } from "@/lib/venueCorrections";
 import type { VenueSubmissionFileKind, VenueSubmissionPublicFields } from "@/lib/venueSubmissions";
@@ -333,6 +334,8 @@ export type AccountExport = {
   kitchenReports: AccountExportLane<KitchenReportOwnerFields>;
   /** "Ask the pub for a table" requests the account sent: its own name, crew, day, time, note and the contact it gave, and whether the email to the pub went. Nothing about the operator. */
   tableRequests: AccountExportLane<TableRequestOwnerFields>;
+  /** Visits a pub confirmed, each with its London day, and rewards the pub gave. */
+  pubVisits: AccountExportLane<PubVisitRecord>;
   crewRemovalCorrections: AccountExportLane<AccountExportCrewRemovalCorrection>;
   crewAttendance: AccountExportLane<AccountExportCrewAttendance>;
   crewSeeAgain: AccountExportLane<SeeAgainOwnRecord>;
@@ -372,6 +375,7 @@ export const ACCOUNT_EXPORT_LANES = [
   "regularNightReports",
   "kitchenReports",
   "tableRequests",
+  "pubVisits",
   "crewRemovalCorrections",
   "crewAttendance",
   "crewSeeAgain",

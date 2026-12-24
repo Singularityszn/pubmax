@@ -136,6 +136,7 @@ import {
   type TableRequestOwnerFields,
 } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
+import { pubRewardsStore, type PubVisitRecord } from "@/lib/pubRewardsStore";
 import type { WantedDTO } from "@/lib/wanted";
 import { wantedStore } from "@/lib/wantedStore";
 
@@ -218,6 +219,7 @@ export type AccountExportDeps = {
   crewSeeAgainConnections(userId: string, limit: number): Promise<SeeAgainConnectionExportRead>;
   pubListNightDrafts(userId: string, limit: number): Promise<PubListNightDraft[]>;
   leagues(userId: string): Promise<LeagueExportRecord[]>;
+  pubVisits(userId: string): Promise<PubVisitRecord[]>;
   nearbyVisits(userId: string): Promise<NearbyVisit[]>;
   socialLinks(userId: string): Promise<PublicSocialConnection[]>;
   nightProfile(userId: string): Promise<NightProfile | null>;
@@ -307,6 +309,7 @@ function storeDeps(): AccountExportDeps {
     crewSeeAgainConnections: (userId, limit) => createCrewSeeAgainStore().visibleForUser(userId, limit),
     pubListNightDrafts: listPubListNightDrafts,
     leagues: (userId) => leagueStore().exportFor(userId),
+    pubVisits: (userId) => pubRewardsStore().listForAccount(userId),
     nearbyVisits: (userId) => nearbyVisitStore().list(userId),
     async socialLinks(userId) {
       return (await socialConnectionStore().list(userId)).map(publicSocialConnection);
@@ -876,6 +879,7 @@ export async function buildAccountExport(
     items: await deps.socialLinks(userId),
   }));
 
+  const pubVisits = await lane<PubVisitRecord>(async () => ({ degraded: false, items: await deps.pubVisits(userId) }));
   const nearbyVisits = await lane<NearbyVisit>(async () => ({ degraded: false, items: await deps.nearbyVisits(userId) }));
 
   const leagues = await lane<LeagueExportRecord>(async () => ({
@@ -932,6 +936,7 @@ export async function buildAccountExport(
     crewSeeAgainConnections,
     pubListNightDrafts,
     leagues,
+    pubVisits,
     nearbyVisits,
     socialLinks,
     nightProfile,

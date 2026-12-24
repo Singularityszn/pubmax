@@ -5232,6 +5232,140 @@ export type Database = {
         };
         Relationships: [];
       };
+      pub_reward_uses: {
+        Row: {
+          id: string;
+          user_id: string;
+          venue_id: string;
+          reward_id: string;
+          visits: number;
+          used_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          venue_id: string;
+          reward_id: string;
+          visits: number;
+          used_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          venue_id?: string;
+          reward_id?: string;
+          visits?: number;
+          used_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_reward_uses_reward_id_fkey";
+            columns: ["reward_id"];
+            isOneToOne: false;
+            referencedRelation: "pub_rewards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_reward_uses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_rewards: {
+        Row: {
+          id: string;
+          venue_id: string;
+          kind: string;
+          visits: number;
+          created_at: string;
+          ended_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          venue_id: string;
+          kind: string;
+          visits: number;
+          created_at?: string;
+          ended_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          venue_id?: string;
+          kind?: string;
+          visits?: number;
+          created_at?: string;
+          ended_at?: string | null;
+        };
+        Relationships: [];
+      };
+      pub_visit_codes: {
+        Row: {
+          user_id: string;
+          venue_id: string;
+          code: string;
+          reward_id: string | null;
+          expires_at: string;
+        };
+        Insert: {
+          user_id: string;
+          venue_id: string;
+          code: string;
+          reward_id?: string | null;
+          expires_at: string;
+        };
+        Update: {
+          user_id?: string;
+          venue_id?: string;
+          code?: string;
+          reward_id?: string | null;
+          expires_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_visit_codes_reward_id_fkey";
+            columns: ["reward_id"];
+            isOneToOne: false;
+            referencedRelation: "pub_rewards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pub_visit_codes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pub_visits: {
+        Row: {
+          user_id: string;
+          venue_id: string;
+          visit_day: string;
+        };
+        Insert: {
+          user_id: string;
+          venue_id: string;
+          visit_day: string;
+        };
+        Update: {
+          user_id?: string;
+          venue_id?: string;
+          visit_day?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pub_visits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       push_tokens: {
         Row: {
           token: string;
@@ -12754,6 +12888,17 @@ export type Database = {
           p_rsvp_ceiling: number | null;
         };
         Returns: Json;
+      };
+      use_pub_visit_code: {
+        Args: {
+          p_code: string | null;
+          p_venue_ids: string[] | null;
+        };
+        Returns: {
+          outcome: string;
+          visits: number;
+          kind: string;
+        }[];
       };
       write_add_link_invite: {
         Args: {

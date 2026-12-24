@@ -35,6 +35,18 @@ Only `posthog_reader` reads `analytics_export` (migration 0323). It holds no oth
 
 A row holds a pub, a London day, a signal and a total (migration 0325). It holds no account, visitor, address or device. `venueDailyCountsMigrationEffective.test.ts` checks the route, the grants, the retention and the rollback.
 
+## Pub visits and rewards
+
+| Operation | The guest | That pub's verified operator | Any other account or anonymous | Service role |
+| --- | --- | --- | --- | --- |
+| Read what a pub gives | Allowed by route | Allowed by route | Allowed by route | Allowed |
+| Read a guest's visits | Own total only | One total, when the guest shows a code | Denied | Allowed |
+| Make a code | Own only, by route | Denied at their own pub | Denied | Insert or replace |
+| Confirm a visit or give a reward | Denied | By route, with a live code | Denied | `use_pub_visit_code` only |
+| Add or remove a reward | Denied | Own pub, by route | Denied | Allowed |
+
+Migration 0327 gives browser roles no grant on its four tables. The operator never sees who a guest is. Visits, codes and rewards given leave with the account. `pubRewardsMigrationEffective.test.ts` checks the rules, the races and the rollback.
+
 ## Mutual add links
 
 The owner creates and revokes invite capabilities through the existing follow route. Bulk revocation needs no token. A recipient can accept a live capability unless either account blocks the other. Private owners can consent through a capability. An own link opens management. Self-follow remains prohibited.

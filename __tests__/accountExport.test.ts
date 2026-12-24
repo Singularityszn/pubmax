@@ -398,7 +398,7 @@ function fakeDeps(overrides: Partial<AccountExportDeps> = {}): AccountExportDeps
     crewSeeAgainConnections: async () => ({ status: "ready" as const, records: [] }),
     pubListNightDrafts: async () => [],
     leagues: async () => [],
-    nearbyVisits: async () => [],
+    pubVisits: async () => [], nearbyVisits: async () => [],
     venueSubmissions: async (userId) => ({
       status: "ready" as const,
       submissions: userId === USER ? [venueSubmissionRow] : [],
@@ -461,7 +461,7 @@ describe("buildAccountExport", () => {
       "pintDrops", "visitReports", "crowdReports", "socialPosts", "wallPhotos", "coverPhotos",
       "checkIns", "follows", "savedPubs", "wanted", "diary", "pubRankings", "venueSubmissions",
       "venueCorrections", "regularNightReports", "kitchenReports", "tableRequests",
-      "crewRemovalCorrections", "crewAttendance", "crewSeeAgain", "crewSeeAgainConnections", "pubListNightDrafts", "leagues", "nearbyVisits", "socialLinks", "nightProfile", "priceAlert", "messages",
+      "crewRemovalCorrections", "crewAttendance", "crewSeeAgain", "crewSeeAgainConnections", "pubListNightDrafts", "leagues", "pubVisits", "nearbyVisits", "socialLinks", "nightProfile", "priceAlert", "messages",
     ].sort());
     for (const lane of ACCOUNT_EXPORT_LANES) expect(document[lane].status).toBe("complete");
 
@@ -803,7 +803,7 @@ describe("buildAccountExport", () => {
       crewSeeAgain: { crewSeeAgain: async () => ({ status: "degraded" as const, records: [] }) },
       crewAttendance: { crewAttendance: async () => ({ status: "degraded" as const, records: [] }) },
       leagues: { leagues: async () => { throw new Error("leagues unreadable"); } },
-      nearbyVisits: { nearbyVisits: async () => { throw new Error("nearby visits unreadable"); } },
+      pubVisits: { pubVisits: async () => { throw new Error("pub visits unreadable"); } }, nearbyVisits: { nearbyVisits: async () => { throw new Error("nearby visits unreadable"); } },
     } satisfies Record<string, Partial<AccountExportDeps>>;
 
     for (const [lane, override] of Object.entries(lanesUnderTest)) {

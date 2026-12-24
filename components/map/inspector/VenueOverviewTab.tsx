@@ -93,6 +93,7 @@ import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
+import PubRewards from "@/components/pubs/PubRewards";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 import { cuisineTagsForVenue } from "@/lib/cuisineTags";
@@ -1301,6 +1302,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
+      {isPubVenueKind(venue.kind) ? <PubRewards venueId={venue.id} heading="h3" /> : null}
       <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
         <p className="venueAddress">{readableVenueAddress(venue.address)}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot

@@ -408,6 +408,14 @@ export default function PrivacyPage() {
             don&rsquo;t count towards points, districts or challenges.
           </li>
           <li>
+            <strong>Rewards at a pub:</strong>{" "}when you show your code at
+            the bar and the pub confirms it, we keep your account ID, the pub
+            and the day, and any reward the pub gave you. We don&rsquo;t ask
+            for your location. The pub sees how many visits you have there and
+            never your name. Your data download includes this, and deleting
+            your account deletes it.
+          </li>
+          <li>
             <strong>What&rsquo;s on:</strong>{" "}sharing location on the map
             rounds your point to three decimal places, roughly 70 to
             110 metres in London, before sending it to our
