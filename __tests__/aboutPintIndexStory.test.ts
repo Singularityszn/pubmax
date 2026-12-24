@@ -35,6 +35,8 @@ vi.mock("@/lib/aboutStats", () => ({
   loadAboutStats: async () => fixtures.stats,
 }));
 
+vi.mock("@/lib/homeCardFigures.server", () => ({ loadHomeCardFigures: async () => null }));
+
 vi.mock("@/lib/publicPintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshot: async () => fixtures.snapshot,
 }));
