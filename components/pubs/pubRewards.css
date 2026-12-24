@@ -1,0 +1,54 @@
+/* What a pub gives for visits, on the venue sheet and the pub's own page. */
+
+.pubRewards {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  color: var(--color-text);
+}
+
+.pubRewards :is(h2, h3, ul, p) {
+  margin: 0;
+}
+
+.pubRewards :is(h2, h3) {
+  font-size: var(--text-base);
+}
+
+.pubRewards ul {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.pubRewards p {
+  color: var(--color-text-soft);
+}
+
+.pubRewardsActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pubRewardsCode {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: center;
+}
+
+.pubRewardsCode svg {
+  width: min(15rem, 100%);
+  border-radius: var(--radius);
+}
+
+.pubRewards strong {
+  color: var(--color-text);
+  font-family: var(--font-data);
+  font-size: var(--text-2xl);
+  letter-spacing: 0.08em;
+}

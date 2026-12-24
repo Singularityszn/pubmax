@@ -121,7 +121,7 @@ describe("a pub's two weeks", () => {
   const came = { current: 0, previous: 0 };
 
   it("compares seven London days with the seven before them", () => {
-    const { figures, opens } = summariseBusiness({ rows, since: "2026-10-01", wanted, planned, came, now });
+    const { figures, opens } = summariseBusiness({ rows, since: "2026-10-01", wanted, planned, came, visits: came, now });
     expect(figures.find(({ key }) => key === "opened")).toEqual({ key: "opened", total: 7, previous: 6 });
     expect(opens.map(({ day }) => day)).toHaveLength(new Set(opens.map(({ day }) => day)).size);
     expect(opens[0]).toEqual({ day: "2026-10-13", total: 1 });
@@ -129,7 +129,7 @@ describe("a pub's two weeks", () => {
   });
 
   it("never shows a day before counting began as a quiet day", () => {
-    const { figures, opens } = summariseBusiness({ rows: rows.slice(0, 2), since: "2026-10-20", wanted, planned, came, now });
+    const { figures, opens } = summariseBusiness({ rows: rows.slice(0, 2), since: "2026-10-20", wanted, planned, came, visits: came, now });
     expect(figures.find(({ key }) => key === "opened")?.previous).toBeNull();
     expect(opens.slice(0, 7).every(({ total }) => total === null)).toBe(true);
     expect(opens[8]?.total).toBe(0);

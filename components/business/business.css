@@ -172,8 +172,9 @@ body:has(.businessApp) {
 }
 
 .businessField input,
+.businessField select,
 .businessHead select {
-  min-height: 48px;
+  min-height: 52px;
   padding-inline: var(--space-3);
   border: 1px solid var(--color-border-input);
   border-radius: var(--radius);
@@ -188,7 +189,7 @@ body:has(.businessApp) {
   width: 100%;
 }
 
-.businessClaim [role="alert"] {
+.businessMain :is(.businessClaim, .businessCode, .businessOffers) [role="alert"] {
   color: var(--color-negative);
 }
 
@@ -219,6 +220,7 @@ body:has(.businessApp) {
   max-width: 100%;
 }
 
+.businessGuests,
 .businessRequests {
   display: grid;
   align-content: start;
@@ -226,7 +228,73 @@ body:has(.businessApp) {
   min-width: 0;
 }
 
+/* The code box is the one thing used with a guest waiting, so it comes first. */
+
+.businessCode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.businessCode label {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
+.businessCode input {
+  font-family: var(--font-data);
+  font-size: var(--text-xl);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.businessCode p {
+  flex-basis: 100%;
+}
+
+.businessCode p:empty {
+  display: none;
+}
+
+.businessMain .businessCode [data-ok] {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: 650;
+}
+
+.businessOffers ul {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.businessOffers li {
+  min-height: 58px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.businessOffers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.businessOffers > .businessLink {
+  justify-self: start;
+}
+
+.businessOffers form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
 .businessRequests section,
+.businessOffers,
 .businessWeek {
   display: grid;
   align-content: start;
@@ -408,7 +476,7 @@ button.businessLink {
 }
 
 @media (max-width: 640px) {
-  .businessActions {
+  :is(.businessCode, .businessActions) {
     display: grid;
     align-items: stretch;
   }
@@ -435,7 +503,7 @@ button.businessLink {
     column-gap: var(--space-12);
   }
 
-  .businessHead {
+  :is(.businessHead, .businessCode) {
     grid-column: 1 / -1;
   }
 }

@@ -32,7 +32,7 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import "./planInviteMates.css";
 
-const InviteQr = dynamic(() => import("@/components/social/AddLinkQr"), { ssr: false });
+const InviteQr = dynamic(() => import("@/components/ui/qr-code"), { ssr: false });
 
 const REPLIES_EVERY_MS = 15_000;
 const LATEST_PLAN_WAIT_MS = 5_000;
