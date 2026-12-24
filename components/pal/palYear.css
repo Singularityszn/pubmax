@@ -4,7 +4,7 @@
 .palYear {
   width: min(84rem, 100%);
   margin: 0 auto;
-  padding: 20px;
+  padding: 12px 12px 20px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
@@ -12,20 +12,15 @@
   /* /year-in-pints lands here (useYearDoor.ts): keep clear of the top edge. */
   scroll-margin-top: var(--space-6);
 }
-.palYearHead h2:focus {
-  outline: none;
-}
 .palYearHead {
+  margin-top: 24px;
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.palYearHead h2 {
+.palYearHead h3 {
   margin: 0;
-  font-size: var(--text-xl);
-}
-.palYearHead .palEyebrow {
-  margin: 0;
+  font-size: var(--text-lg);
 }
 .palYearStamp {
   flex: 0 0 auto;
@@ -87,7 +82,7 @@
   margin: 0;
   font-size: var(--text-md);
 }
-.palYearNote {
+.palYear .palYearNote {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: var(--text-sm);

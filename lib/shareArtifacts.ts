@@ -245,6 +245,7 @@ export type YearInPintsShareInput = {
   // "My 2026 so far" / "My 2026 in pints" (yearShareHeading).
   heading: string;
   // Only the counts the person ticked; an unticked count is undefined.
+  pubs?: number;
   nights?: number;
   stops?: number;
   prices?: number;
@@ -252,6 +253,7 @@ export type YearInPintsShareInput = {
 
 export function buildYearInPintsShareText(input: YearInPintsShareInput): string {
   const parts: string[] = [];
+  if (input.pubs) parts.push(`${countNoun(input.pubs, "pub")} visited`);
   if (input.nights) parts.push(`${countNoun(input.nights, "night")} out`);
   if (input.stops) parts.push(`${countNoun(input.stops, "stop")} walked`);
   if (input.prices) parts.push(`${countNoun(input.prices, "price")} mapped`);

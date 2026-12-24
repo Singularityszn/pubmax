@@ -10,14 +10,14 @@
 import { MONTHS, dayLabel, type PalYearFacts } from "@/lib/palYear";
 
 /** One line of the year a person may tick, in the order the card reads them. */
-export const YEAR_SHARE_PARTS = ["nights", "month", "stops", "favourite", "first", "prices"] as const;
+export const YEAR_SHARE_PARTS = ["pubs", "nights", "month", "stops", "favourite", "first", "prices"] as const;
 export type YearSharePart = (typeof YEAR_SHARE_PARTS)[number];
 
 /**
  * Ticked until the person unticks them: the counts. A line that names a pub
  * or a day says where and when someone drinks, so it waits for a tick.
  */
-export const DEFAULT_YEAR_SHARE_PARTS: readonly YearSharePart[] = ["nights", "month", "stops", "prices"];
+export const DEFAULT_YEAR_SHARE_PARTS: readonly YearSharePart[] = ["pubs", "nights", "month", "stops", "prices"];
 
 /** The first year the wrap reads back. */
 const FIRST_YEAR_IN_PINTS = 2026;
@@ -26,6 +26,8 @@ export type YearShare = {
   year: number;
   /** The month (1 to 12) the year was read up to. Before 12 it is the year so far. */
   through: number;
+  /** Different pubs with a recorded visit. */
+  pubs?: number;
   nights?: number;
   /** The busiest month, 1 to 12. */
   month?: number;
@@ -41,6 +43,7 @@ export type YearShare = {
 // know names no pub.
 const VENUE_ID = /^[a-z0-9][a-z0-9-]{1,110}$/;
 const MAX_NIGHTS = 366;
+const MAX_PUBS = 5000;
 const MAX_STOPS = 5000;
 const MAX_PRICES = 100_000;
 const MAX_BOROUGHS = 33;
@@ -56,6 +59,8 @@ function monthOf(day: string): number {
 export function yearShareOffer(facts: PalYearFacts, venueNames: Readonly<Record<string, string>>): YearSharePart[] {
   return YEAR_SHARE_PARTS.filter((part) => {
     switch (part) {
+      case "pubs":
+        return facts.pubsVisited > 0;
       case "nights":
         return facts.nightsKept > 0;
       case "month":
@@ -87,6 +92,7 @@ export function yearShareFrom(
   const selected = new Set(yearShareOffer(facts, venueNames).filter((part) => parts.has(part)));
   const sameYear = today.startsWith(`${facts.year}-`);
   const share: YearShare = { year: facts.year, through: sameYear ? monthOf(today) : 12 };
+  if (selected.has("pubs")) share.pubs = facts.pubsVisited;
   if (selected.has("nights")) share.nights = facts.nightsKept;
   if (selected.has("month") && facts.busiestMonth) {
     share.month = MONTHS.indexOf(facts.busiestMonth as (typeof MONTHS)[number]) + 1;
@@ -108,6 +114,8 @@ function hasLines(share: YearShare): boolean {
 
 function yearSharePartPresent(share: YearShare, part: YearSharePart): boolean {
   switch (part) {
+    case "pubs":
+      return share.pubs !== undefined;
     case "nights":
       return share.nights !== undefined;
     case "month":
@@ -127,6 +135,7 @@ function yearSharePartPresent(share: YearShare, part: YearSharePart): boolean {
 export function yearShareQuery(share: YearShare): string {
   const params = new URLSearchParams();
   params.set("to", String(share.through));
+  if (share.pubs !== undefined) params.set("v", String(share.pubs));
   if (share.nights !== undefined) params.set("n", String(share.nights));
   if (share.month !== undefined) params.set("m", String(share.month));
   if (share.stops !== undefined) params.set("s", String(share.stops));
@@ -193,6 +202,8 @@ export function parseYearShare(yearRaw: string | null | undefined, params: Param
   if (through === undefined) return null;
 
   const share: YearShare = { year, through };
+  const pubs = intParam(params, "v", 1, MAX_PUBS);
+  if (pubs !== undefined) share.pubs = pubs;
   const nights = intParam(params, "n", 1, MAX_NIGHTS);
   if (nights !== undefined) share.nights = nights;
   const month = intParam(params, "m", 1, through);
@@ -234,6 +245,8 @@ export function yearShareLine(
   venueNames: Readonly<Record<string, string>>,
 ): string | null {
   switch (part) {
+    case "pubs":
+      return share.pubs !== undefined ? `${count(share.pubs, "pub visited", "pubs visited")}.` : null;
     case "nights":
       return share.nights !== undefined ? `${count(share.nights, "night out", "nights out")}.` : null;
     case "month":

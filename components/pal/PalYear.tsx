@@ -1,133 +1,96 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import PalPrint from "@/components/pal/PalPrint";
 import PalYearShare from "@/components/pal/PalYearShare";
 import { YEAR_DOOR_ID, useYearDoor } from "@/components/pal/useYearDoor";
+import { Button } from "@/components/ui/button";
 import YearGlass from "@/components/year/YearGlass";
-import { readProgress } from "@/lib/crawlCompletion";
-import { getAccessToken } from "@/lib/authClient";
-import { readNightsKept } from "@/lib/nightsKept";
-import { londonDayKey } from "@/lib/pintContributions";
-import { palYearFacts, palYearLines, type PalYearFacts } from "@/lib/palYear";
-import { discardBody } from "@/lib/responseBody";
-import { safeLocalStorage } from "@/lib/safeStorage";
-import { isYearInPintsSeason } from "@/lib/yearInPints";
+import YearIntro from "@/components/year/YearIntro";
+import { useYearRecords } from "@/components/year/useYearRecords";
+import { palYearLines } from "@/lib/palYear";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { yearShareOffer } from "@/lib/yearInPints";
 import "./palYear.css";
 
-// "Your year so far" on /pal: the person's own Pal reads their year back to
-// them, one fact a line (lib/palYear.ts). It is free forever and never a
-// score. The nights and crawls are read from this device; the prices mapped
-// come from the person's own public stats; at most two pub names are looked
-// up so a line can name a pub, and a name that does not arrive is left out.
-// In December it is read as the Year in Pints. "Share my year" under it
-// (PalYearShare.tsx) sends only the lines the person ticks. /year-in-pints
-// lands here (useYearDoor.ts): once the year has loaded, the page settles on
-// this section and keyboard focus moves to its heading.
+// The Year in Pints on /pal. The intro opens the story (components/year/
+// YearStory.tsx). Under it the person's own Pal reads the year back, one fact
+// a line (lib/palYear.ts), beside the glass of days. It is free forever and
+// never a score. "Share my year" (PalYearShare.tsx) sends only the lines the
+// person ticks. /year-in-pints lands here (useYearDoor.ts): once the year has
+// loaded, the page settles on this section and keyboard focus moves to its
+// heading.
 
-async function venueName(venueId: string, signal: AbortSignal): Promise<string | null> {
-  try {
-    const response = await fetch(`/api/venue/${encodeURIComponent(venueId)}`, { signal });
-    if (!response.ok) {
-      discardBody(response);
-      return null;
-    }
-    const body = (await response.json()) as { venue?: { name?: unknown } };
-    return typeof body.venue?.name === "string" && body.venue.name.trim() ? body.venue.name.trim() : null;
-  } catch {
-    return null;
-  }
-}
+const loadStory = () => import("@/components/year/YearStory");
+const YearStory = dynamic(loadStory, { ssr: false });
 
-async function contributions(handle: string, year: number, signal: AbortSignal): Promise<{ pricesMapped: number; boroughs: number } | null> {
-  try {
-    const token = await getAccessToken();
-    const response = await fetch(`/api/pint-drops/stats?handle=${encodeURIComponent(handle)}&year=${year}`, {
-      signal,
-      headers: token ? { authorization: `Bearer ${token}` } : {},
-    });
-    if (!response.ok) {
-      discardBody(response);
-      return null;
-    }
-    const body = (await response.json()) as { stats?: { pintsMapped?: unknown; byBorough?: unknown } };
-    const priced = typeof body.stats?.pintsMapped === "number" ? body.stats.pintsMapped : 0;
-    const boroughs = Array.isArray(body.stats?.byBorough) ? body.stats.byBorough.length : 0;
-    return { pricesMapped: priced, boroughs };
-  } catch {
-    return null;
-  }
-}
-
-export default function PalYear({ palName, print }: { palName: string; print: readonly boolean[] }) {
-  const handle = useViewerHandle();
-  const [facts, setFacts] = useState<PalYearFacts | null>(null);
-  const [today, setToday] = useState("");
-  const [names, setNames] = useState<Record<string, string>>({});
+export default function PalYear({ palName, print, readsAccount }: {
+  palName: string;
+  print: readonly boolean[];
+  /** The owner lets their Pal read their diary and drops (palTasteAllowed). */
+  readsAccount: boolean;
+}) {
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const { read, retry } = useYearRecords({ near, readsAccount, storyOpen: playing });
   const door = useYearDoor();
   const arrived = useRef(false);
+  const toShare = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const storage = safeLocalStorage();
-    const day = londonDayKey(new Date());
-    const year = Number(day.slice(0, 4));
-    const nightsKeptDays = readNightsKept(storage).days;
-    const crawls = Object.values(readProgress(storage).crawls);
-    void (async () => {
-      const mapped = handle ? await contributions(handle, year, controller.signal) : null;
-      if (controller.signal.aborted) return;
-      const next = palYearFacts({ year, nightsKeptDays, crawls, contributions: mapped });
-      setFacts(next);
-      setToday(day);
-      const ids = [next.favourite?.venueId, next.firstNight?.firstStopVenueId].filter((id): id is string => Boolean(id));
-      const found: Record<string, string> = {};
-      for (const id of new Set(ids)) {
-        const name = await venueName(id, controller.signal);
-        if (controller.signal.aborted) return;
-        if (name) found[id] = name;
-      }
-      setNames(found);
-    })();
-    return () => controller.abort();
-  }, [handle]);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const shareRef = useRef<HTMLButtonElement>(null);
+  const loaded = read !== null;
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!facts || !door || !section || arrived.current) return;
+    if (!loaded || !section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      setNear(true);
+      // Fetched ahead, so the tap opens the story and never waits. The tap retries a failed fetch.
+      void loadStory().catch(() => {});
+      observer.disconnect();
+    }, { rootMargin: "400px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [loaded]);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!loaded || !door || !section || arrived.current) return;
     arrived.current = true;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    section.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     headingRef.current?.focus({ preventScroll: true });
     // The ink edge that marks the arrival (palYear.css) plays once.
     section.dataset.arrived = "";
-  }, [facts, door]);
+  }, [loaded, door]);
 
-  if (!facts) return null;
-  const lines = palYearLines(facts, names);
+  const close = useCallback(() => setPlaying(false), []);
+  const returnFocus = useCallback(() => {
+    if (!toShare.current) return playRef.current;
+    toShare.current = false;
+    shareRef.current?.scrollIntoView({ block: "center" });
+    return shareRef.current;
+  }, []);
+
+  if (!read) return null;
+  const lines = palYearLines(read.facts, read.names);
+  const canShare = yearShareOffer(read.facts, read.names).length > 0;
   return (
-    <section
-      ref={sectionRef}
-      id={YEAR_DOOR_ID}
-      className="palYear"
-      aria-labelledby="pal-year-title"
-      data-testid="pal-year"
-    >
+    <section ref={sectionRef} id={YEAR_DOOR_ID} className="palYear" aria-labelledby="pal-year-title" data-testid="pal-year">
+      <YearIntro read={read} titleId="pal-year-title" titleRef={headingRef} playRef={playRef} onPlay={() => setPlaying(true)} />
       <div className="palYearHead">
         <span className="palYearStamp" aria-hidden="true">
           <PalPrint print={print} />
         </span>
-        <div>
-          <p className="palEyebrow">{facts.year}</p>
-          <h2 id="pal-year-title" ref={headingRef} tabIndex={-1}>{isYearInPintsSeason(today) ? "Your Year in Pints" : "Your year so far"}</h2>
-        </div>
+        <h3>{palName} kept count</h3>
       </div>
       <div className="palYearBody">
-        <YearGlass year={facts.year} through={Number(today.slice(5, 7))} nights={facts.nightsKept} />
+        <YearGlass year={read.facts.year} through={read.journey.through} nights={read.facts.nightsKept} />
         <div className="palYearRead">
           {lines.length > 0 ? (
             <ol className="palYearLines">
@@ -138,10 +101,28 @@ export default function PalYear({ palName, print }: { palName: string; print: re
           ) : (
             <p className="palYearEmpty">Our year starts with your first night out. {palName} will keep it here.</p>
           )}
-          <p className="palYearNote">Read from this device and your own mapped prices. Only you see it until you share it.</p>
-          <PalYearShare facts={facts} names={names} today={today} />
+          {read.missing ? (
+            <div className="palYearNote" role="status">
+              Some of your diary or logged drinks didn&apos;t load, so these counts are short.{" "}
+              <Button type="button" variant="ghost" size="sm" onClick={retry}>Try again</Button>
+            </div>
+          ) : null}
+          <p className="palYearNote">
+            {readsAccount
+              ? "Read from this device, your diary and the prices you logged. Only you see it until you share it."
+              : "Taste read is off, so your diary and logged drinks stay out. Only you see it until you share it."}
+          </p>
+          <PalYearShare facts={read.facts} names={read.names} today={read.today} open={sharing} onOpenChange={setSharing} openerRef={shareRef} />
         </div>
       </div>
+      {playing ? (
+        <YearStory
+          read={read}
+          onClose={close}
+          onShare={canShare ? () => { toShare.current = true; setSharing(true); setPlaying(false); } : undefined}
+          returnFocus={returnFocus}
+        />
+      ) : null}
     </section>
   );
 }
