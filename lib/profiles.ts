@@ -10,8 +10,8 @@ import {
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
-import { londonDayKey } from "@/lib/londonHour";
 import { normalizeHandle } from "@/lib/profileHandle";
+import { badgeVisitTally, type BadgeVisits } from "@/lib/visitBadges";
 
 // A profile drop is the public Pint Drop DTO shape, kept loose so this module
 // never depends on the store's internal types. Only the fields the profile
@@ -246,6 +246,8 @@ export type ProfileStats = {
   // with a non-empty era or anecdote/heritage provenance.
   memoriesPosted: number;
   boroughs?: string[];
+  /** Counted over the complete history, which outlives the capped timeline. */
+  badgeVisits?: BadgeVisits;
 };
 
 /**
@@ -338,6 +340,7 @@ function pintPriceOf(drop: ProfileDrop): number | null {
 export function profileStats(
   drops: readonly ProfileDrop[] | null | undefined,
   crawlsPosted?: number | null,
+  badgeVisits?: BadgeVisits,
 ): ProfileStats {
   const list = Array.isArray(drops) ? drops : [];
 
@@ -372,6 +375,7 @@ export function profileStats(
     memoriesPosted,
   };
   if (boroughs.length) stats.boroughs = boroughs;
+  if (badgeVisits) stats.badgeVisits = badgeVisits;
   return stats;
 }
 
@@ -379,57 +383,38 @@ export function profileStats(
 const REGULAR_THRESHOLD = 25;
 const LOCAL_LEGEND_THRESHOLD = 100;
 
-/**
- * Midnight in London on 25 December 2026. Before it these two badges counted
- * pints, and one earned that way is kept. A fixed date, so it never moves.
- */
-const VISITS_COUNT_FROM = Date.parse("2026-12-25T00:00:00Z");
-const VISITS_COUNT_FROM_LABEL = "25 December 2026";
-
 // Under this price a pint is a genuine bargain worth a badge. Strictly under —
 // £4.00 exactly is not "under £4", so it does NOT earn Cheap Legend.
 const CHEAP_LEGEND_MAX_GBP = 4;
 
-function hasPrice(drop: ProfileDrop): boolean {
-  // A checked menu keeps its prices in a list, with no single price of its own.
-  return isPositivePrice(drop.priceGbp) || (Array.isArray(drop.menuPrices) && drop.menuPrices.length > 0);
-}
-
-type VisitCount = {
-  /** Pub and London day pairs with a price. */
+type VisitLadder = {
+  /** Every priced pub visit. */
   visits: number;
   /** Pints logged before the change, the count the old badges read. */
-  oldPints: number;
+  pintsBefore: number;
   /** The badge threshold those pints had reached: 0, 25 or 100. */
   kept: number;
   /** Where the ladder stands: a kept badge is a floor under old visits, never added to them. */
   total: number;
 };
 
-function countVisits(drops: readonly ProfileDrop[]): VisitCount {
-  const before = new Set<string>();
-  const since = new Set<string>();
-  let oldPints = 0;
-  for (const drop of drops) {
-    const at = typeof drop.createdAt === "string" ? Date.parse(drop.createdAt) : Number.NaN;
-    if (!Number.isFinite(at)) continue;
-    const old = at < VISITS_COUNT_FROM;
-    if (old && measureIsPint(drop.measure)) oldPints += 1;
-    const venueId = typeof drop.venueId === "string" ? drop.venueId.trim() : "";
-    if (venueId && hasPrice(drop)) (old ? before : since).add(`${venueId}|${londonDayKey(at)}`);
-  }
-  const kept = [LOCAL_LEGEND_THRESHOLD, REGULAR_THRESHOLD].find((threshold) => oldPints >= threshold) ?? 0;
+/** The complete history when the read carried it, else the drops in hand. */
+function visitLadder(drops: readonly ProfileDrop[], complete?: BadgeVisits): VisitLadder {
+  const tally = badgeVisitTally();
+  if (!complete) tally.add(drops);
+  const { pintsBefore, visitsBefore, visitsSince } = complete ?? tally.result();
+  const kept = [LOCAL_LEGEND_THRESHOLD, REGULAR_THRESHOLD].find((threshold) => pintsBefore >= threshold) ?? 0;
   return {
-    visits: before.size + since.size,
-    oldPints,
+    visits: visitsBefore + visitsSince,
+    pintsBefore,
     kept,
-    total: Math.max(kept, before.size) + since.size,
+    total: Math.max(kept, visitsBefore) + visitsSince,
   };
 }
 
-function visitBadgeDescription(count: VisitCount, threshold: number): string {
-  if (count.oldPints >= threshold && count.visits < threshold) {
-    return `Logged ${threshold}+ pints before ${VISITS_COUNT_FROM_LABEL}.`;
+function visitBadgeDescription(count: VisitLadder, threshold: number): string {
+  if (count.pintsBefore >= threshold && count.visits < threshold) {
+    return `Logged ${threshold}+ pints before 25 December 2026.`;
   }
   if (count.total >= threshold && count.visits < threshold) {
     return `Reached ${threshold}: ${count.kept} from Regular, the rest from priced pub visits.`;
@@ -437,7 +422,7 @@ function visitBadgeDescription(count: VisitCount, threshold: number): string {
   return `Logged prices on ${threshold} pub visits.`;
 }
 
-function visitBadgeProgress(count: VisitCount, threshold: number, badge: string) {
+function visitBadgeProgress(count: VisitLadder, threshold: number, badge: string) {
   const current = Math.min(count.total, threshold);
   return {
     current,
@@ -466,7 +451,7 @@ export function computeBadges(
 ): Badge[] {
   const list = Array.isArray(drops) ? drops : [];
   const pints = stats.pintsLogged;
-  const count = countVisits(list);
+  const count = visitLadder(list, stats.badgeVisits);
 
   const cheapLegend = list.some((d) => {
     const price = pintPriceOf(d);
@@ -540,7 +525,7 @@ export function nextBadgeProgress(
     typeof stats.pintsLogged === "number" && Number.isFinite(stats.pintsLogged) && stats.pintsLogged > 0
       ? Math.floor(stats.pintsLogged)
       : 0;
-  const count = countVisits(Array.isArray(drops) ? drops : []);
+  const count = visitLadder(Array.isArray(drops) ? drops : [], stats.badgeVisits);
 
   // Per-badge quest shape: the threshold plus honest copy for the chip.
   const quests: Record<string, { current: number; target: number; label: string }> = {

@@ -12,10 +12,11 @@ import { discoveryBadgeCollection } from "@/lib/points";
 import { computeBadges, nextBadgeProgress, normalizeHandle, profileStats, type Badge } from "@/lib/profiles";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
 import ShareBadge from "./ShareBadge";
 import "./boardBadges.css";
 
-type Collection = { drops: Parameters<typeof profileStats>[0]; areas: string[] };
+type Collection = { drops: Parameters<typeof profileStats>[0]; areas: string[]; badgeVisits?: BadgeVisits };
 const artwork = ["first-pint", "price-scout", "pub-explorer", "cheap-legend", "across-town", "regular", "heritage-walker", "local-legend"];
 
 export function useBoardBadges(handle: string | undefined, points: OwnerPointsRead) {
@@ -41,7 +42,7 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
         if (signal.aborted) return;
         if (!hasPassportAreas(body)) { setSource(null); return; }
         const drops = body.drops.filter(drop => normalizeHandle(drop.handle) === handle);
-        setSource({ drops, areas: body.passportAreas });
+        setSource({ drops, areas: body.passportAreas, badgeVisits: badgeVisitsFrom(body) });
         try { setPin(safeLocalStorage()?.getItem(key) ?? undefined); } catch { /* Storage is optional. */ }
       })
       .catch(() => { if (!signal.aborted) setSource(null); });
@@ -57,7 +58,7 @@ export function useBoardBadges(handle: string | undefined, points: OwnerPointsRe
     } catch { /* Keep the pin for this visit. */ }
   }
 
-  const stats = source && profileStats(source.drops);
+  const stats = source && profileStats(source.drops, 0, source.badgeVisits);
   const items = source && stats && points.body && key ? [
     ...computeBadges(source.drops, stats),
     ...discoveryBadgeCollection(points.body.lines, source.areas),

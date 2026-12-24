@@ -98,7 +98,7 @@ function seed(index: number, overrides: Partial<PintDrop> = {}): PintDrop {
     id: drop.id, handle: drop.handle, venue_id: drop.venueId,
     status: drop.status, visibility: drop.visibility, created_at: drop.createdAt,
     author_retired_at: drop.authorRetiredAt,
-    price_gbp: drop.priceGbp,
+    price_gbp: drop.priceGbp, measure: drop.measure,
   });
   return drop;
 }
@@ -216,6 +216,26 @@ for (const [name, store] of [["memory", memoryPintDropStore], ["Supabase", supab
       expect(await store.listVisibleAuthorVenueIds(author, { handle: "local_follower", followingHandles: new Set([author]) }))
         .toEqual(["venue-eltcmh"]);
       expect(await store.listVisibleAuthorVenueIds(author, undefined, "manchester")).toEqual(["venue-mcr-local"]);
+    });
+
+    it("counts badge visits over the whole history, once per pub per London day on every page", async () => {
+      const OLD = "2026-12-24T23:59:59.999Z", NEW = "2026-12-25T00:00:00.000Z";
+      const coffee = { priceGbp: 3, drink: "Coffee", measure: "other" as const };
+      // The ids sort old rows and new rounds into every page.
+      for (let i = 0; i < 1200; i++) seed(i, i % 12 === 0 ? { createdAt: OLD } : { createdAt: NEW, ...coffee });
+      seed(1200, { createdAt: NEW, ...coffee, venueId: "venue-wrpmzq", visibility: "friends" });
+      seed(1201, { createdAt: OLD, priceGbp: 4, venueId: "venue-1pfnt71", visibility: "anonymous" });
+      seed(1202, { createdAt: NEW, ...coffee, venueId: "venue-hidden", status: "hidden" });
+      seed(1203, { createdAt: NEW, ...coffee, venueId: "venue-legacy", visibility: "legacy" });
+      seed(1204, { createdAt: NEW, ...coffee, venueId: "venue-other", handle: "other" });
+
+      const read = async (viewer?: ViewerContext) => (await store.listVisibleAuthorHistory(author, viewer)).badgeVisits;
+      expect(await read()).toEqual({ pintsBefore: 100, visitsBefore: 0, visitsSince: 1 });
+      expect(await read({ handle: "local_friend", mutualHandles: new Set([author]) }))
+        .toEqual({ pintsBefore: 100, visitsBefore: 0, visitsSince: 2 });
+      // An author's own feed holds their anonymous drops, so their own badges count them.
+      expect(await read({ handle: author })).toEqual({ pintsBefore: 101, visitsBefore: 1, visitsSince: 2 });
+      expect(await store.listVisible(undefined, undefined, author)).toHaveLength(500);
     });
 
     it("withholds a withdrawn author's history from strangers but preserves the owner's read", async () => {
