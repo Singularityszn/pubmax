@@ -459,7 +459,8 @@ describe("pint receipts on venue pages", () => {
     });
     try {
       const metadata = await pubMetadata({ params: Promise.resolve({ id: "merged-small-beer" }) });
-      const images = imageUrl ? [{ url: imageUrl, alt: "Small Beer" }] : [];
+      const images = imageUrl ? [{ url: imageUrl, alt: "Small Beer" }]
+        : [{ url: "/api/pint-card?v=3&venue=venue-19mn6ss", width: 1200, height: 630, alt: "Small Beer" }];
       expect(metadata.alternates?.canonical).toBe("/pubs/venue-19mn6ss");
       expect(metadata.openGraph).toMatchObject({
         title: "Small Beer · PUBMAXX",

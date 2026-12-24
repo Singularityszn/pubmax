@@ -23,6 +23,12 @@ export type PromotePlanRecapResult =
   | { ok: true; memory: NightMemory; moments: NightMoment[]; existing?: boolean }
   | { ok: false; error: PromotePlanRecapError };
 
+/** A tab from before revisions names none. Its save spends the draft only if that draft already held the saved words. */
+async function revisionHoldingWords(ownerId: string, recap: PendingPlanRecap): Promise<string[]> {
+  const stored = await pendingPlanRecapStore().getByCompletion(ownerId, recap.completionId).catch(() => null);
+  return stored && recapWords(stored) === recapWords(recap) ? [stored.revision] : [];
+}
+
 /**
  * Shared Plan → private Night Memory promotion. The Plan recap route and the
  * account claim path both use this so membership, canonical route matching, and
@@ -63,6 +69,7 @@ export async function promotePendingPlanRecapToMemory(
     ));
   if (!matchesCanonical) return { ok: false, error: "conflict" };
 
+  const spent = known?.length ? known : await revisionHoldingWords(ownerId, recap);
   const saved = await createNightMemoryFromPlanRecap(ownerId, {
     ...recap,
     ending: completion.ending,
@@ -79,7 +86,7 @@ export async function promotePendingPlanRecapToMemory(
   // These words are not in the Memory, so the account keeps its draft.
   if (saved.existing || !saved.moments.length) return { ok: true, ...saved };
 
-  // The saved words are spent. Newer words from another device stay on the account.
-  await pendingPlanRecapStore().remove(ownerId, recap.completionId, known ?? [recapWords(recap)]);
+  // The saved revisions are spent. A later revision from another device stays on the account.
+  await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);
   return { ok: true, memory: saved.memory, moments: saved.moments };
 }
