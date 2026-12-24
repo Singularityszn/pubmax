@@ -25,9 +25,9 @@ const blank = pendingPlanRecapFromCompletion({
   routeSnapshot: [{ position: 0, venueId: "venue-one", venueName: "The Ship" }],
 } as PlanCompletionDTO, "Saturday");
 
-beforeEach(() => { localStorage.clear(); sent.recaps = []; });
+beforeEach(() => { localStorage.clear(); sent.recaps = []; sent.drafts = []; });
 
-it("keeps the words this account typed, and never the words another account left on the device", async () => {
+it("sends this account's own words, and never the words another account left on the device", async () => {
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "first");
   writePendingPlanRecap({ ...blank, title: "First person's words" });
 
@@ -37,6 +37,7 @@ it("keeps the words this account typed, and never the words another account left
   expect(readPendingPlanRecap(blank.planId)?.title).toBe("First person's words");
 
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "first");
+  sent.drafts = [{ ...blank, title: "First person's words" }];
   await keepNight(blank, new AbortController().signal);
   expect(sent.recaps.at(-1)?.title).toBe("First person's words");
   expect(readPendingPlanRecap(blank.planId)).toBeNull();

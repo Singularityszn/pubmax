@@ -3,13 +3,11 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
 import type { KeptNight } from "@/lib/planKeptNight.server";
 import {
-  noteKnownRecapWords,
-  pendingPlanRecapIsSomebodyElses,
   readPendingPlanRecap,
+  recapWords,
   resolvePendingPlanRecap,
   type PendingPlanRecap,
 } from "@/lib/planRecap";
-import { choosePendingPlanRecap } from "@/lib/planRecapSync.client";
 import {
   fetchPlanSeat,
   parsePlanCapabilitySnapshot,
@@ -27,19 +25,24 @@ async function memberToken(planId: string): Promise<string> {
   return token;
 }
 
-/** The words this account already typed for the night. This only reads: it removes no copy and writes none. */
-async function typedRecap(blank: PendingPlanRecap, signal: AbortSignal): Promise<PendingPlanRecap | null> {
+/**
+ * The words this account already typed for the night, from its own account copy.
+ * The device copy can hold another account's words, so it is never sent.
+ */
+async function typedRecap(blank: PendingPlanRecap, signal: AbortSignal): Promise<PendingPlanRecap | undefined> {
   const { response, body } = await authedActionJson<{ drafts?: PendingPlanRecap[] }>(
     "/api/me/pending-plan-recaps", { cache: "no-store", signal }, { requiresIdentity: true },
   );
-  if (!response.ok) throw new Error(CHECK_FAILED);
-  const ofThisNight = (draft: PendingPlanRecap | null | undefined) =>
-    draft?.planId === blank.planId && draft.completionId === blank.completionId ? draft : null;
-  return choosePendingPlanRecap({
-    local: pendingPlanRecapIsSomebodyElses(blank.planId) ? null : ofThisNight(readPendingPlanRecap(blank.planId)),
-    owned: body.drafts?.map(ofThisNight).find(Boolean) ?? null,
-    typedDuringRead: false,
-  }).recap;
+  if (!response.ok || !body.drafts) throw new Error(CHECK_FAILED);
+  return body.drafts.find((draft) => draft.planId === blank.planId && draft.completionId === blank.completionId);
+}
+
+/** Clears the device copy only when it holds nothing that the Memory does not. */
+function clearSameWords(recap: PendingPlanRecap): void {
+  const local = readPendingPlanRecap(recap.planId);
+  if (local?.completionId === recap.completionId && recapWords(local) === recapWords(recap)) {
+    resolvePendingPlanRecap(local, "saved");
+  }
 }
 
 /**
@@ -54,7 +57,7 @@ export async function keepNight(blank: PendingPlanRecap, signal: AbortSignal): P
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ memberToken: token, recap, known: noteKnownRecapWords(recap), onlyIfAbsent: true }),
+      body: JSON.stringify({ memberToken: token, recap, onlyIfAbsent: true }),
       signal,
     },
     { requiresIdentity: true },
@@ -62,7 +65,7 @@ export async function keepNight(blank: PendingPlanRecap, signal: AbortSignal): P
   if (!response.ok || !body.memory) throw new Error(errorMessageFrom(body, "Could not save this private Memory."));
   // Words that did not go into the Memory stay where they are.
   if (!body.existing) {
-    if (!pendingPlanRecapIsSomebodyElses(blank.planId)) resolvePendingPlanRecap(recap, "saved");
+    clearSameWords(recap);
     trackEvent("night_memory_created", { source: "completed_plan" });
   }
   return body.memory.id;

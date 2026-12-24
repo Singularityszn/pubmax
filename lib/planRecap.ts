@@ -6,7 +6,6 @@ const PENDING_PLAN_RECAP_VERSION = 1 as const;
 const KEY_PREFIX = "pubmaxx.pending-plan-recap.v1:";
 const RESOLUTION_PREFIX = "pubmaxx.pending-plan-recap-resolution.v1:";
 const KNOWN_PREFIX = "pubmaxx.pending-plan-recap-known.v1:";
-const WRITER_PREFIX = "pubmaxx.pending-plan-recap-writer.v1:";
 const KNOWN_WORDS_MAX = 40;
 const CHANGE_EVENT = "pubmaxx:pending-plan-recap";
 
@@ -205,21 +204,6 @@ export function ensurePendingPlanRecap(completion: PlanCompletionDTO, title: str
   return seeded;
 }
 
-function writerKey(planId: string): string {
-  return `${WRITER_PREFIX}${encodeURIComponent(planId)}`;
-}
-
-/** The draft here holds the words of another account that used this device. */
-export function pendingPlanRecapIsSomebodyElses(planId: string): boolean {
-  const storage = localStorageSafe();
-  try {
-    const writer = storage?.getItem(writerKey(planId));
-    return Boolean(writer) && writer !== deviceAccountOwner(storage);
-  } catch {
-    return true;
-  }
-}
-
 export function readPendingPlanRecap(planId: string): PendingPlanRecap | null {
   if (!isPlanId(planId)) return null;
   try {
@@ -234,7 +218,6 @@ export function writePendingPlanRecap(recap: PendingPlanRecap): void {
   const storage = localStorageSafe();
   if (!safe || !storage) return;
   try {
-    storage.setItem(writerKey(safe.planId), deviceAccountOwner(storage) ?? "");
     storage.setItem(key(safe.planId), JSON.stringify(safe));
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { planId: safe.planId } }));
   } catch {

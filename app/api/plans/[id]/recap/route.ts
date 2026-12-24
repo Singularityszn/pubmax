@@ -83,7 +83,6 @@ export async function POST(request: Request, context: Context): Promise<Response
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
-
   if (raw.onlyIfAbsent === true) {
     const kept = await readKeptNight(ownerId, recap.completionId);
     if (!kept) return error("We could not check your Memories, so nothing was saved.", "MEMORY_LOOKUP_UNAVAILABLE", 503, true);
