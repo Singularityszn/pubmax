@@ -1,4 +1,4 @@
-import type { PlanNightPlace } from "@/components/plan/PlanNightMap";
+import type { PlanNightPlace } from "@/components/map/PlanNightMap";
 import { formatPence } from "@/lib/formatGbp";
 import type { NightArea } from "@/lib/nightAreas";
 import { routeStopPricePence } from "@/lib/planRouteView";

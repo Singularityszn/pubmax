@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
-import type { PlanNightPlace } from "@/components/plan/PlanNightMap";
+import type { PlanNightPlace } from "@/components/map/PlanNightMap";
 import { PLAN_EARLY_ROW_SCRIPT, takePlanEarlyRow } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -20,7 +20,7 @@ import { planDayChoices, planTimeChoices } from "@/lib/planWhen";
 
 import "./planNightForm.css";
 
-const PlanNightMap = dynamic(() => import("@/components/plan/PlanNightMap"), { ssr: false });
+const PlanNightMap = dynamic(() => import("@/components/map/PlanNightMap"), { ssr: false });
 
 const ROWS = ["start", "time", "people", "budget"] as const;
 type Row = (typeof ROWS)[number];

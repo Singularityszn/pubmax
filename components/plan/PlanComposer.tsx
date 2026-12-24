@@ -4034,7 +4034,7 @@ function PlanComposerForm({
         live={canPersist} busy={sorting || findWhenRead} pub={stops[0] ?? null} areas={nightAreas} answers={{ ...night, area: nightStartArea?.slug ?? null }} startInput={startTime}
         place={planNightPlace(venueById.get(stops[0]?.venueId ?? ""), summaryStops[0], nightStartArea)} londonStreets={acceptedCityId === "london"}
         pubs={offeredPlanPubs(venues)} indexStatus={venueIndexStatus} message={sorting ? null : nightMessage} more={moreDoor}
-        notice={<>{planCleared ? <GuestPlanCleared /> : null}<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice></>}
+        notice={<>{planCleared ? <GuestPlanCleared /> : null}{signedOut ? <p>Sign in to save and share.</p> : null}<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice></>}
         onRetry={() => { setVenueIndexStatus("reading"); setVenueIndexRead((read) => read + 1); }}
         onUse={startOwnCrawl} onChange={changeNight} onFind={findNightPubs} onTime={(value) => { clearNightMessage(); pickStart(value); }}
         onPub={(pub) => { changeNight({ area: null }); updateOwnStops([{ key: 1, venueId: pub.id, venueName: pub.name, alternatives: [] }], `Start at ${pub.name}.`); }}
