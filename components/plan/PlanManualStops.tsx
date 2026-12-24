@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
@@ -48,6 +48,7 @@ export default function PlanManualStops({
   const offered = useMemo(() => offeredPlanPubs(venues), [venues]);
   const finder = useRef<HTMLDivElement>(null);
   const routeRef = useRef<HTMLFieldSetElement>(null);
+  const tappedAt = useRef<{ button: HTMLElement; top: number } | null>(null);
   const focusFinder = () => finder.current?.querySelector("input")?.focus();
   useEffect(() => { if (swapVenueId) focusFinder(); }, [swapVenueId]);
   const replacement = stops.find((stop) => stop.key === replacementKey);
@@ -82,7 +83,16 @@ export default function PlanManualStops({
     onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`);
   }
 
-  function toggle(pub: PlanVenueOption) {
+  // The route grows above the area's pubs, so the pub just tapped keeps its place on screen.
+  useLayoutEffect(() => {
+    const held = tappedAt.current;
+    tappedAt.current = null;
+    const scroller = held?.button.closest(".planCreateOverlay");
+    if (held && scroller) scroller.scrollTop += held.button.getBoundingClientRect().top - held.top;
+  }, [stops]);
+
+  function toggle(pub: PlanVenueOption, tapped?: HTMLElement) {
+    tappedAt.current = tapped ? { button: tapped, top: tapped.getBoundingClientRect().top } : null;
     const stop = stops.find((item) => item.venueId === pub.id);
     if (stop) remove(stop.key);
     else choose(pub);
