@@ -1,5 +1,7 @@
 import "server-only";
 
+import { recapMomentId } from "@/lib/nightMemoryFirstKeep.server";
+import { wordsOf } from "@/lib/recapNightWords";
 import { createNightMemoryFromPlanRecap } from "@/lib/nightMemoryStore";
 import type { NightMemory, NightMoment } from "@/lib/nightMemory";
 import type { PendingPlanRecap } from "@/lib/planRecap";
@@ -17,6 +19,7 @@ type PromotePlanRecapError =
   | "not_completed"
   | "completion_unavailable"
   | "conflict"
+  | "memory_kept"
   | "save_failed";
 
 export type PromotePlanRecapResult =
@@ -39,7 +42,7 @@ export async function promotePendingPlanRecapToMemory(
   rawRecap: PendingPlanRecap,
   memberToken: string,
   known?: string[],
-  onlyIfAbsent = false,
+  mode: "claim" | "keep" | { repairMemoryId: string } = "claim",
 ): Promise<PromotePlanRecapResult> {
   const recap = validatePendingPlanRecap(rawRecap);
   if (!ownerId || !recap || !memberToken) return { ok: false, error: "invalid" };
@@ -81,10 +84,20 @@ export async function promotePendingPlanRecapToMemory(
       position: index,
       caption: recap.stops[index]?.caption ?? "",
     })),
-  }, onlyIfAbsent);
+  }, typeof mode === "object" ? mode.repairMemoryId : undefined);
+  if (saved === "changed") return { ok: false, error: "memory_kept" };
   if (!saved) return { ok: false, error: "save_failed" };
-  // These words are not in the Memory, so the account keeps its draft.
-  if (saved.existing || !saved.moments.length) return { ok: true, ...saved };
+  // The recap page shows alternate drafts. Older clients discard theirs on any success.
+  if (saved.existing && mode !== "claim") return { ok: true, ...saved };
+  const words = wordsOf(recap);
+  const captions = new Map(saved.moments.map((moment) => [moment.id, moment.caption]));
+  const matches = saved.memory.title === words.title && words.captions.every(
+    (caption, index) => captions.get(recapMomentId(saved.memory.id, index)) === caption,
+  );
+  if (!matches) {
+    if (mode === "keep") return { ok: true, ...saved };
+    return { ok: false, error: saved.existing ? "memory_kept" : "save_failed" };
+  }
 
   // The saved revisions are spent. A later revision from another device stays on the account.
   await pendingPlanRecapStore().remove(ownerId, recap.completionId, spent);

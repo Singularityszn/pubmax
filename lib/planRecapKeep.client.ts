@@ -41,13 +41,19 @@ export async function readKept(planId: string, signal: AbortSignal): Promise<Kep
   return kept;
 }
 
-async function save(blank: PendingPlanRecap, words: NightWords, how: object, signal: AbortSignal) {
+/** A first save keeps one private Memory. Repair can only add the pubs to that same Memory. */
+export async function keepNight(
+  blank: PendingPlanRecap,
+  words: NightWords,
+  signal: AbortSignal,
+  repairMemoryId?: string,
+): Promise<KeptNight> {
   const { response, body } = await authedActionJson<{ kept?: KeptNight | null; existing?: boolean }>(
     `/api/plans/${blank.planId}/recap`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ memberToken: await memberToken(blank.planId), recap: withWords(blank, words), ...how }),
+      body: JSON.stringify({ memberToken: await memberToken(blank.planId), recap: withWords(blank, words), onlyIfAbsent: true, repairMemoryId }),
       signal,
     },
     { requiresIdentity: true },
@@ -59,24 +65,9 @@ async function save(blank: PendingPlanRecap, words: NightWords, how: object, sig
   if (local?.completionId === blank.completionId && wordsKey(wordsOf(local)) === wordsKey(body.kept.words)) {
     resolvePendingPlanRecap(local, "saved");
   }
-  return { kept: body.kept, existing: body.existing === true };
-}
-
-/**
- * Saves the night as one private Memory and answers what the account now holds.
- * Nothing is posted. A Memory that is already there keeps its own words, so read
- * `words` in the answer. Throws the sentence to show.
- */
-export async function keepNight(blank: PendingPlanRecap, words: NightWords, signal: AbortSignal): Promise<KeptNight> {
-  const { kept, existing } = await save(blank, words, { onlyIfAbsent: true }, signal);
-  if (!existing) trackEvent("night_memory_created", { source: "completed_plan" });
-  // Another tab can still be writing its pubs, so look once more before the page says they are missing.
-  return existing && !kept.words ? readKept(blank.planId, signal) : kept;
-}
-
-/** Puts these words in the Memory in place of `shown`, the words the person just read there. */
-export async function replaceNightWords(blank: PendingPlanRecap, words: NightWords, shown: NightWords | null, signal: AbortSignal): Promise<KeptNight> {
-  return (await save(blank, words, { replaces: wordsKey(shown) }, signal)).kept;
+  if (!body.existing) trackEvent("night_memory_created", { source: "completed_plan" });
+  // Another tab can still be writing the pubs.
+  return body.existing && !body.kept.words ? readKept(blank.planId, signal) : body.kept;
 }
 
 /** Makes the private photo album of a kept night. */

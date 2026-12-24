@@ -9,8 +9,8 @@ import type { PendingPlanRecap } from "@/lib/planRecap";
 import type { NightWords, WordChoice, WordSource } from "@/lib/recapNightWords";
 
 const HEADING: Record<WordSource, string> = {
-  device: "On this device",
-  account: "Saved to your account",
+  device: "Draft on this device",
+  account: "Account draft",
   plan: "No notes",
 };
 
@@ -23,11 +23,11 @@ type Props = {
 
 /** The night's name and what was typed at each pub. */
 function Words({ blank, words }: { blank: PendingPlanRecap; words: NightWords }) {
-  const notes = blank.stops.map((stop, index) => ({ pub: stop.venueName, note: words.captions[index] })).filter((item) => item.note);
+  const notes = blank.stops.map((stop, index) => ({ index, pub: stop.venueName, note: words.captions[index] })).filter((item) => item.note);
   return (
     <dl className="recapWords__list">
       <div><dt>Name</dt><dd>{words.title || blank.title}</dd></div>
-      {notes.map((item) => <div key={item.pub}><dt>{item.pub}</dt><dd>{item.note}</dd></div>)}
+      {notes.map((item) => <div key={item.index}><dt>{item.pub}</dt><dd>{item.note}</dd></div>)}
       {notes.length ? null : <div><dt>Notes</dt><dd>None</dd></div>}
     </dl>
   );
@@ -63,16 +63,20 @@ export function RecapWordChoice({ blank, choices, busy, onChoose, onCancel }: Pr
   );
 }
 
-/** Notes that are not in the kept Memory, with a way to put them there. */
-export function RecapWordsLeftOut({ blank, memory, choices, busy, onChoose }: Props & { memory: NightWords | null }) {
+/** Saved notes and drafts stay separate. Only a Memory with no pubs can be repaired. */
+export function RecapWordsLeftOut({ blank, memory, choices, busy, onRepair }: Omit<Props, "onChoose"> & {
+  memory: NightWords | null;
+  onRepair: (words: NightWords) => void;
+}) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   if (!memory) {
     return (
       <div className="recapWords">
-        <NightNote icon={PenLine}>Your Memory was made, but its pubs and notes did not save.</NightNote>
+        <NightNote icon={PenLine}>Your Memory has no pubs yet. Adding them keeps its saved name.</NightNote>
+        {fromDevice(choices) ? <p>Someone else may have written the draft on this device.</p> : null}
         {choices.map((choice) => (
-          <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onChoose}
+          <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onRepair}
             action={choice.from === "plan" ? "Add the pubs to my Memory" : "Add the pubs and these notes"} />
         ))}
       </div>
@@ -80,18 +84,21 @@ export function RecapWordsLeftOut({ blank, memory, choices, busy, onChoose }: Pr
   }
   return (
     <>
-      <NightNote icon={PenLine}>Some notes for this night are not in your Memory.</NightNote>
+      <NightNote icon={PenLine}>You have other notes for this night.</NightNote>
       <button type="button" className="nightAction" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
         {open ? "Hide the notes" : "See the notes"}
       </button>
       <div className="recapWords" id={panel} hidden={!open}>
-        {fromDevice(choices) ? <p>Someone else who used this browser may have typed the notes on this device.</p> : null}
+        {fromDevice(choices) ? <p>Someone else may have written the draft on this device.</p> : null}
         <section className="recapWords__choice" aria-labelledby={`${panel}-now`}>
-          <h3 id={`${panel}-now`}>In your Memory now</h3>
+          <h3 id={`${panel}-now`}>Saved in Memories</h3>
           <Words blank={blank} words={memory} />
         </section>
         {choices.map((choice) => (
-          <Choice key={choice.from} blank={blank} choice={choice} busy={busy} onChoose={onChoose} action="Replace my Memory’s notes with these" />
+          <section key={choice.from} className="recapWords__choice" aria-labelledby={`${panel}-${choice.from}`}>
+            <h3 id={`${panel}-${choice.from}`}>{HEADING[choice.from]}</h3>
+            <Words blank={blank} words={choice.words} />
+          </section>
         ))}
       </div>
     </>

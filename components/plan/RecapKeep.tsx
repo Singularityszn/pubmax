@@ -14,7 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import { type AlbumPlace, failureLine } from "@/lib/nightAlbum";
 import type { KeptNight } from "@/lib/planKeptNight.server";
 import { subscribePendingPlanRecap, type PendingPlanRecap } from "@/lib/planRecap";
-import { deviceWords, keepNight, makeAlbum, readKept, replaceNightWords } from "@/lib/planRecapKeep.client";
+import { deviceWords, keepNight, makeAlbum, readKept } from "@/lib/planRecapKeep.client";
 import { firstWordChoices, wordsLeftOut, type NightWords } from "@/lib/recapNightWords";
 
 const PASSPORT = "/u/you#passport";
@@ -68,7 +68,7 @@ function useDeviceWords(blank: PendingPlanRecap): NightWords | null {
 function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; kept: KeptNight; places: AlbumPlace[] }) {
   const [kept, setKept] = useState(loaded);
   const [album, setAlbum] = useState<"photos" | "share" | null>(null);
-  const [work, setWork] = useState<Work | "words" | null>(null);
+  const [work, setWork] = useState<Work | "repair" | null>(null);
   /** What the person wanted when the page had to ask which words to keep. */
   const [asked, setAsked] = useState<Work | null>(null);
   const [problem, setProblem] = useState("");
@@ -82,7 +82,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     return () => controller.abort();
   }, []);
 
-  async function attempt(next: Work | "words", job: (signal: AbortSignal) => Promise<void>) {
+  async function attempt(next: Work | "repair", job: (signal: AbortSignal) => Promise<void>) {
     if (running.current) return;
     const { signal } = left.current;
     running.current = true;
@@ -122,16 +122,12 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
     setAlbum(next);
   });
 
-  const replace = (words: NightWords) => attempt("words", async (signal) => {
-    try {
-      const now = await replaceNightWords(blank, words, kept.words, signal);
-      if (!signal.aborted) setKept(now);
-    } catch (cause) {
-      // The Memory can have changed in another tab. Show what it holds now.
-      const now = await readKept(blank.planId, signal).catch(() => null);
-      if (now && !signal.aborted) setKept(now);
-      throw cause;
-    }
+  const repair = (words: NightWords) => attempt("repair", async (signal) => {
+    if (!kept.memoryId || kept.words) return;
+    const now = await keepNight(blank, words, signal, kept.memoryId);
+    if (signal.aborted) return;
+    setKept(now);
+    if (!now.words) setProblem("We couldn’t add the pubs. Try again.");
   });
 
   const failed = problem ? <p className="nightNote" role="alert">{problem}</p> : null;
@@ -159,7 +155,7 @@ function MemberKeep({ blank, kept: loaded, places }: { blank: PendingPlanRecap; 
       {kept.memoryId ? (
         <>
           {kept.words ? <p className="nightNote" role="status">Kept in your private Memories. Nothing was posted.</p> : null}
-          {leftOut.length ? <RecapWordsLeftOut blank={blank} memory={kept.words} choices={leftOut} busy={work !== null} onChoose={(words) => void replace(words)} /> : null}
+          {leftOut.length ? <RecapWordsLeftOut blank={blank} memory={kept.words} choices={leftOut} busy={work !== null} onRepair={(words) => void repair(words)} /> : null}
           {failed}
           <Button asChild size="large" shape="pill" data-primary-action="">
             <Link<string> href={PASSPORT as Route} prefetch={false}><BookOpen size={20} aria-hidden="true" />Open Pint Passport</Link>

@@ -184,43 +184,39 @@ export async function createNightMemory(
  * Trusted server-only promotion of a validated, capability-bound Plan recap.
  * Generic Memory creation deliberately cannot set planCompletionId; callers
  * must pass through the Plan recap route which verifies both auth and member
- * capability against the canonical completion first. With `onlyIfAbsent`, a
- * Memory that is already there keeps its own words.
+ * capability against the canonical completion first.
  */
 export async function createNightMemoryFromPlanRecap(
   ownerId: string,
   recap: PendingPlanRecap,
-  onlyIfAbsent = false,
-): Promise<{ memory: NightMemory; moments: NightMoment[]; existing?: boolean } | null> {
+  repairMemoryId?: string,
+): Promise<{ memory: NightMemory; moments: NightMoment[]; existing: boolean } | "changed" | null> {
   const title = cleanText(recap.title, 120);
   if (!ownerId || !title || !recap.completionId || recap.stops.length < 1) return null;
-  const timestamp = now();
-  let memory: NightMemory | null = null;
-
   if (!isSupabaseConfigured()) {
-    memory = [...memories.values()].find(
+    const held = [...memories.values()].find(
       (item) => item.ownerId === ownerId && item.planCompletionId === recap.completionId,
-    ) ?? null;
-    if (memory && onlyIfAbsent) return { memory, moments: [], existing: true };
-    if (memory) {
-      memory = { ...memory, title, updatedAt: timestamp };
-    } else {
-      memory = {
-        id: randomUUID(),
-        ownerId,
-        title,
-        planCompletionId: recap.completionId,
-        visibility: "private",
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      };
+    );
+    if (repairMemoryId !== undefined && held?.id !== repairMemoryId) return "changed";
+    if (held && (!repairMemoryId || recap.stops.some((stop) => moments.has(recapMomentId(held.id, stop.position))))) {
+      return { memory: held, moments: await listNightMoments(ownerId, held.id), existing: true };
     }
-    memories.set(memory.id, memory);
+    const timestamp = now();
+    const memory: NightMemory = held ?? {
+      id: randomUUID(),
+      ownerId,
+      title,
+      planCompletionId: recap.completionId,
+      visibility: "private",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    if (!held) memories.set(memory.id, memory);
     const seeded = recap.stops.map((stop) => {
-      const id = recapMomentId(memory!.id, stop.position);
+      const id = recapMomentId(memory.id, stop.position);
       const moment: NightMoment = {
         id,
-        memoryId: memory!.id,
+        memoryId: memory.id,
         ownerId,
         kind: "venue",
         caption: cleanText(stop.caption, 500),
@@ -232,44 +228,32 @@ export async function createNightMemoryFromPlanRecap(
         // Plan-recap stops carry no photo, so they never need alt text.
         altText: null,
         altTextConfirmedAt: null,
-        createdAt: moments.get(id)?.createdAt ?? timestamp,
+        createdAt: timestamp,
       };
       moments.set(id, moment);
       return moment;
     });
-    return { memory, moments: seeded };
+    return { memory, moments: seeded, existing: !!held };
   }
 
+  const first = await insertFirstRecapMemory(ownerId, recap, repairMemoryId);
+  if (!first || first === "changed") return first;
   const admin = requireSupabaseAdmin();
-  const first = onlyIfAbsent ? await insertFirstRecapMemory(ownerId, recap) : null;
-  if (onlyIfAbsent && !first) return null;
-  const promoted = first ? { data: first.memoryId, error: null } : await admin.rpc("create_plan_recap_atomic", {
-    p_owner_id: ownerId,
-    p_completion_id: recap.completionId,
-    p_title: title,
-    p_completed_at: recap.completedAt,
-    p_stops: recap.stops.map((stop) => ({
-      position: stop.position,
-      venueId: stop.venueId,
-      caption: cleanText(stop.caption, 500),
-    })),
-  });
-  if (promoted.error || typeof promoted.data !== "string") return null;
   const memoryRead = await admin.from("night_memories")
     .select("*")
-    .eq("id", promoted.data)
+    .eq("id", first.memoryId)
+    .eq("owner_id", ownerId)
     .single();
   const momentsRead = await admin.from("night_moments")
     .select("*")
-    .eq("memory_id", promoted.data)
+    .eq("memory_id", first.memoryId)
     .eq("owner_id", ownerId)
     .order("created_at");
   if (memoryRead.error || !memoryRead.data || momentsRead.error || !momentsRead.data) return null;
-  memory = memoryFromRow(memoryRead.data as Record<string, unknown>);
   return {
-    memory,
+    memory: memoryFromRow(memoryRead.data as Record<string, unknown>),
     moments: momentsRead.data.map((row) => momentFromRow(row as Record<string, unknown>)),
-    existing: first?.existing,
+    existing: first.existing,
   };
 }
 

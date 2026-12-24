@@ -9,7 +9,6 @@ import { readKeptNight } from "@/lib/planKeptNight.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
-import { wordsKey } from "@/lib/recapNightWords";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { assembleMemberRecap } from "@/lib/planRecapView.server";
 import { cleanRecapRevisions, cleanRecapWriteId, validatePendingPlanRecap } from "@/lib/planRecap";
@@ -84,20 +83,16 @@ export async function POST(request: Request, context: Context): Promise<Response
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
-  // The recap page saves once, or replaces the words it showed. The night card always saves.
+  const unchanged = () => error("Your saved notes have not changed. Open the recap to see your drafts.", "MEMORY_CHANGED", 409);
+  if ("replaces" in raw) return unchanged();
   const onlyIfAbsent = raw.onlyIfAbsent === true;
-  const readKept = () => readKeptNight(ownerId, recap.completionId, recap.stops.length);
-  if (typeof raw.replaces === "string") {
-    const kept = await readKept();
-    if (!kept) return error("We could not check your Memories, so nothing was saved.", "MEMORY_LOOKUP_UNAVAILABLE", 503, true);
-    if (!kept.memoryId || wordsKey(kept.words) !== raw.replaces) {
-      return error("Your Memory changed since you read it, so nothing was saved. Read it again.", "MEMORY_CHANGED", 409);
-    }
-  }
-
+  const mode = onlyIfAbsent && typeof raw.repairMemoryId === "string"
+    ? { repairMemoryId: raw.repairMemoryId }
+    : onlyIfAbsent ? "keep" : "claim";
   const known = cleanRecapRevisions(raw.known) ?? undefined;
-  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known, onlyIfAbsent);
+  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known, mode);
   if (!result.ok) {
+    if (result.error === "memory_kept") return unchanged();
     // Park only retryable failures so a conflict/forbidden draft cannot overwrite
     // a good account copy. Device localStorage remains the other hold.
     if (
@@ -140,7 +135,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     );
   }
 
-  const kept = onlyIfAbsent || typeof raw.replaces === "string" ? { kept: await readKept() } : {};
+  const kept = onlyIfAbsent ? { kept: await readKeptNight(ownerId, recap.completionId, recap.stops.length) } : {};
   if (result.existing) return jsonNoStore({ memory: result.memory, existing: true, ...kept, private: true }, { status: 200 });
   return jsonNoStore({ memory: result.memory, moments: result.moments, ...kept, private: true }, { status: 201 });
 }

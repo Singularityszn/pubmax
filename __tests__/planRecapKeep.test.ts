@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 import type { NightWords } from "@/lib/recapNightWords";
 
-const server = vi.hoisted(() => ({ holds: null as object | null, sent: [] as { recap: { title: string }; replaces?: string }[] }));
+const server = vi.hoisted(() => ({ holds: null as object | null, sent: [] as { recap: { title: string }; onlyIfAbsent: true }[] }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionJson: async (_url: string, init: RequestInit) => {
     server.sent.push(JSON.parse(String(init.body)));

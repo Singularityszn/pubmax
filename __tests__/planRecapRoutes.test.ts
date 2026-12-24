@@ -24,7 +24,7 @@ vi.mock("@/lib/authServer", () => ({
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { POST as CONFIRM_STORY } from "@/app/api/night-stories/[id]/publish-confirmations/route";
 import { POST as PROPOSE_STORY } from "@/app/api/night-stories/[id]/publish-proposals/route";
-import { __resetNightMemoryStore, addStoryMoment, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments, readPublishedRecapSource } from "@/lib/nightMemoryStore";
+import { __resetNightMemoryStore, addStoryMoment, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments, readPublishedRecapSource, removeNightMoment } from "@/lib/nightMemoryStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
@@ -274,7 +274,7 @@ describe("completed Plan recap promotion", () => {
     expect(read.status === "found" && read.source.moments.map((moment) => moment.id).sort()).toEqual([...allowed].sort());
   });
 
-  it("lets the first of two tabs keep the night, and replaces its words only when the tab saw them", async () => {
+  it("keeps the first save and the other draft when two tabs try to replace the same notes", async () => {
     const { plan, memberToken, completion } = await completedPlan();
     const id = plan.plan.id;
     const typed = pendingPlanRecapFromCompletion(completion, "Saturday");
@@ -299,9 +299,21 @@ describe("completed Plan recap promotion", () => {
       draft: wordsOf(other),
     });
 
-    expect(await post(other, { replaces: wordsKey(wordsOf(other)) })).toMatchObject({ status: 409, body: { code: "MEMORY_CHANGED" } });
-    const replaced = await post(other, { replaces: wordsKey(wordsOf(typed)) });
-    expect(replaced.body.kept).toMatchObject({ memoryId: first.body.memory.id, words: wordsOf(other), draft: null });
+    const replaces = wordsKey(wordsOf(typed));
+    const phone = { ...other, title: "Different title" };
+    const attempts = await Promise.all([post(other, { replaces }), post(phone, { replaces }), post(other, {})]);
+    expect(attempts.map((reply) => reply.status)).toEqual([409, 409, 409]);
+    const held = { memoryId: first.body.memory.id, words: wordsOf(typed), draft: wordsOf(other) };
+    const retry = await post(phone, { onlyIfAbsent: true, repairMemoryId: first.body.memory.id });
+    expect(retry.body.kept).toEqual(expect.objectContaining(held));
+
+    // A failed second write leaves just the title. Two repairs can only add a single set of pubs.
+    for (const moment of first.body.moments) await removeNightMoment("user-1", moment.id);
+    const repair = { onlyIfAbsent: true, repairMemoryId: first.body.memory.id };
+    const stale = await post(other, { ...repair, repairMemoryId: "wrong" });
+    expect(stale.status).toBe(409);
+    const repairs = await Promise.all([post(typed, repair), post(phone, repair)]);
+    for (const reply of repairs) expect(reply.body.kept).toMatchObject(held);
     expect(await listNightMemories("user-1")).toHaveLength(1);
   });
 

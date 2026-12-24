@@ -246,6 +246,9 @@ export async function POST(request: Request): Promise<Response> {
       ) {
         await pendingPlanRecapStore().upsert(resolved, item.recap);
       }
+      if (result.error === "memory_kept") {
+        return publicApiError("Your saved notes have not changed. Open the recap to see your drafts.", "MEMORY_CHANGED", 409);
+      }
       if (result.error === "member_forbidden") {
         return publicApiError(
           "That Plan member capability cannot bring this recap.",
