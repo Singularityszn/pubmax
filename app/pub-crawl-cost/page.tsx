@@ -1,11 +1,10 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import Kicker from "@/components/ui/kicker";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
 import { formatPence } from "@/lib/formatGbp";
 import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
@@ -25,23 +24,7 @@ const PAGE_TITLE = "Pub crawl cost calculator";
 const PAGE_DESCRIPTION =
   "Plan a London pub crawl budget. Enter the price of a drink and the number of stops to see your share, the group total and the cost of a round.";
 
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  alternates: { canonical: "/pub-crawl-cost" },
-  openGraph: {
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    url: `${SITE_URL}/pub-crawl-cost`,
-    siteName: metadataSiteName(),
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-  },
-};
+export const metadata = infoPageMetadata("/pub-crawl-cost", PAGE_TITLE, PAGE_DESCRIPTION);
 
 async function priceSuggestion(): Promise<PriceSuggestion | null> {
   const snapshot = await loadPublicPintIndexSnapshotOrThrow();

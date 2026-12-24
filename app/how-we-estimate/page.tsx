@@ -11,7 +11,7 @@ const PAGE_TITLE = "How prices work";
 const PAGE_DESCRIPTION =
   "See pub prices and compare the same drink across pubs.";
 
-export const metadata: Metadata = infoPageMetadata("/how-we-estimate", PAGE_TITLE, PAGE_DESCRIPTION, null);
+export const metadata: Metadata = infoPageMetadata("/how-we-estimate", PAGE_TITLE, PAGE_DESCRIPTION);
 
 export default function HowWeEstimatePage() {
   return (

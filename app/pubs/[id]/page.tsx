@@ -59,7 +59,7 @@ import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
-import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
+import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -412,6 +412,11 @@ function requestsPintCard(query: Awaited<PageProps["searchParams"]>, id: string)
   return !!pintShareCardVenue(typeof card === "string" ? card : null, id);
 }
 
+/** The share picture of a pub with no photo: its name, area and listed pint. */
+function pintCardImage({ id, name }: { id: string; name: string }) {
+  return { url: pintShareCardImageUrl(id), width: 1200, height: 630, alt: name };
+}
+
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
@@ -432,13 +437,17 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       return {
         title, description,
         alternates: { canonical },
-        openGraph: { title, description, type: "website", url: canonical },
-        twitter: { card: "summary", title, description },
+        openGraph: { title, description, type: "website", url: canonical, images: [pintCardImage(read.pub)] },
+        twitter: { card: "summary_large_image", title, description },
       };
     }
+    const { name: title } = read.pub;
+    const images = [pintCardImage(read.pub)];
     return {
-      title: read.pub.name,
+      title,
       alternates: { canonical },
+      openGraph: { title, type: "website", url: canonical, images },
+      twitter: { card: "summary_large_image", title, images },
       robots: { index: false, follow: true },
     };
   }
@@ -466,13 +475,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
   const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
-  const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
+  const images = [venue.imageUrl ? { url: venue.imageUrl, alt: venue.name } : pintCardImage(venue)];
   return {
     title: `${branch} | ${subject}`,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
-    twitter: { card: images.length ? "summary_large_image" : "summary", title: cardTitle, description, images },
+    twitter: { card: "summary_large_image", title: cardTitle, description, images },
   };
 }
 
