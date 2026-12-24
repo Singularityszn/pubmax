@@ -170,6 +170,10 @@ function MomentCaptureSession({
     [accountRevision, ownerKey],
   );
 
+  // An accepted photo outlives the page being left, never the account changing.
+  const photoCurrent = () => sessionCurrent()
+    || (!activeRef.current && readProviderAccountRevision() === accountRevision);
+
   // A photo refused while the guest is signing in is told by the next session.
   function refusePhoto(line: string) {
     setMessage(line);
@@ -208,16 +212,20 @@ function MomentCaptureSession({
   }
 
   const { readingPhotos, addFiles } = useMomentPhotoIntake({
-    isCurrent: sessionCurrent,
+    isCurrent: photoCurrent,
     latestDraft,
     previewUrls,
     makeMedia,
-    onMedia: (media) => update({ media, kind: "photo" }),
+    onMedia: (media) => {
+      const before = latestDraft.current;
+      update({ media, kind: "photo" });
+      if (!activeRef.current) void keepLate(before);
+    },
     setMessage,
     onRefusal: refusePhoto,
   });
 
-  const { locked, retry, discardDraft } = useMomentDraftSession({
+  const { locked, retry, discardDraft, keepLate } = useMomentDraftSession({
     session,
     ownerKnown: signedIn || !authLoading,
     signedIn,
@@ -258,7 +266,7 @@ function MomentCaptureSession({
     setNativePicks((open) => open + 1);
     try {
       const pick = await pickNativePhoto("moment");
-      if (!sessionCurrent()) return;
+      if (!photoCurrent()) return;
       if (pick.outcome === "chosen") addFiles([pick.file]);
       else if (pick.outcome !== "cancelled") refusePhoto(pick.message);
     } finally {
@@ -709,7 +717,7 @@ function MomentCaptureSession({
           ) : viewerUnresolved ? null : (
             <div className="momentSignIn">
               <p>Sign in when you&apos;re ready to keep this Moment across devices.</p>
-              {/* On a phone Sign in leaves this page, and an unread photo with it. */}
+              {/* A provider button leaves for its own site, and an unread photo with it. */}
               <div className="momentSignInDoor" inert={readingPhotos}><SignInButton /></div>
             </div>
           )}

@@ -127,11 +127,10 @@ export function useMomentPhotoIntake({
       .then(() => readSelection(files))
       .catch(() => refusePhotos(MOMENT_PHOTO_FIT_FAILED_LINE))
       .then(() => {
-        if (!isCurrent()) return;
         run.waiting -= 1;
         if (run.waiting) return;
         setReadingPhotos(false);
-        if (run.refusal) setMessage(run.refusal);
+        if (run.refusal && isCurrent()) setMessage(run.refusal);
         run.refusal = "";
       });
   }

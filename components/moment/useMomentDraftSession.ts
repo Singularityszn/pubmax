@@ -125,6 +125,8 @@ export function useMomentDraftSession({
   locked: boolean;
   retry: { label: string; run: () => void } | null;
   discardDraft: () => Promise<void>;
+  /** Stores a photo that landed with the page no longer on screen. */
+  keepLate: (before: MomentDraftV1) => Promise<void>;
 } {
   const { ownerKey, notice } = session;
   const [phase, setPhase] = useState<Phase>("restoring");
@@ -217,9 +219,20 @@ export function useMomentDraftSession({
   // On a phone Sign in is a page of its own, so leaving must not wait for the
   // autosave. A changed account saves nothing here.
   useEffect(() => () => {
-    if (unsaved.current && momentSessionCurrent(session)) void keepDraft(unsaved.current);
+    const work = unsaved.current;
     unsaved.current = null;
+    if (!work || !momentSessionCurrent(session)) return;
+    void keepDraft(work).then((kept) => { if (kept) keptDraft.current = work; });
   }, [session]);
+
+  // A photo can finish after its page is left or hidden, with no autosave
+  // running. It joins the stored draft only while that is the one it was for.
+  const keepLate = useCallback(async (before: MomentDraftV1) => {
+    const work = latestDraft.current;
+    const stored = await loadMomentDraft(ownerKey);
+    const same = stored ? stored.id === before.id && stored.revision === before.revision : isUntouchedMomentDraft(before);
+    if (same && await keepDraft(work)) keptDraft.current = work;
+  }, [latestDraft, ownerKey]);
 
   useEffect(() => {
     if (!handingOver || phase === "handoverFailed") return;
@@ -280,5 +293,5 @@ export function useMomentDraftSession({
   if (phase === "claimHeld") retry = { label: "Bring it back", run: () => void bringBack() };
   else if (phase === "handoverFailed" && handingOver) retry = { label: "Try again", run: () => setPhase("ready") };
 
-  return { locked, retry, discardDraft };
+  return { locked, retry, discardDraft, keepLate };
 }
