@@ -89,6 +89,7 @@ export default function ReportPerson({
   const viewer = normalizeHandle(authHandle ?? "") || normalizeHandle(viewerHandle ?? "");
   const people = [...new Set(handles.map((handle) => normalizeHandle(handle)).filter(Boolean))]
     .filter((handle) => handle !== viewer);
+  const [opened, setOpened] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -130,7 +131,12 @@ export default function ReportPerson({
   }
 
   return (
-    <details className="reportPerson">
+    <details
+      className="reportPerson"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true);
+      }}
+    >
       <summary className="pressable">
         {person ? `Report ${displayHandle(person)}` : "Report someone"}
         <ChevronDown size={16} aria-hidden="true" />
@@ -183,13 +189,17 @@ export default function ReportPerson({
                   }}
                 >
                   {candidate.coverUrl ? (
-                    <ProfileCoverImage
-                      src={candidate.coverUrl}
-                      alt=""
-                      className="reportPerson__cover"
-                      width={72}
-                      height={24}
-                    />
+                    // A closed <details> still mounts its children, and each
+                    // cover downloads at full size when it mounts.
+                    opened ? (
+                      <ProfileCoverImage
+                        src={candidate.coverUrl}
+                        alt=""
+                        className="reportPerson__cover"
+                        width={72}
+                        height={24}
+                      />
+                    ) : <span className="reportPerson__cover" aria-hidden="true" />
                   ) : null}
                   {candidate.label}
                 </button>

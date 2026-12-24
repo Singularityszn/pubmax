@@ -13,7 +13,9 @@ const authedActionFetch = vi.hoisted(() => vi.fn());
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => auth.value }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch }));
-vi.mock("@/components/profile/ProfileCoverImage", () => ({ default: () => null }));
+vi.mock("@/components/profile/ProfileCoverImage", () => ({
+  default: ({ src }: { src: string }) => createElement("i", { "data-cover": src }),
+}));
 
 import ReportPerson from "@/components/social/ReportPerson";
 
@@ -85,6 +87,14 @@ describe("Report this person", () => {
       coverUrl: "/api/cover/p1/gen-1",
       coverUrls: ["/api/cover/p1/gen-1", "/api/cover/p1/gen-2"],
     });
+    // Each cover downloads at full size, so none loads until the control opens.
+    expect(host.querySelectorAll("[data-cover]")).toHaveLength(0);
+    const details = host.querySelector("details")!;
+    await act(async () => {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+    });
+    expect(host.querySelectorAll("[data-cover]")).toHaveLength(2);
     await click("Profile photo");
     await click("Spam");
     await click("Cover photo 2");
