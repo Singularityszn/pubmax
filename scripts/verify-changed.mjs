@@ -170,7 +170,8 @@ function relatedTests(tests, prTests = false) {
     args: [
       "related",
       "--run",
-      "--maxWorkers=2",
+      // Two on a shared laptop. A CI runner has four cores and no other work.
+      `--maxWorkers=${prTests ? 4 : 2}`,
       // The last reporter keeps late parts cold, and the disk cache would warm them again.
       "--fsModuleCache=false",
       ...["default", ...(process.env.GITHUB_ACTIONS === "true" ? ["github-actions"] : []), "./scripts/ci/coldLateImports.mjs"]
