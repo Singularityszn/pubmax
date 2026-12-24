@@ -87,7 +87,7 @@ export default function PubOffers({ venueId, rewards, onChange }: {
               {PUB_REWARD_VISITS.map((count) => <option key={count} value={count}>{count} visits</option>)}
             </select>
           </label>
-          <Button type="submit" variant="secondary" size="large" disabled={saving}>Add reward</Button>
+          <Button shape="pill" type="submit" variant="secondary" size="large" disabled={saving}>Add reward</Button>
         </form>
       )}
       {error ? <p role="alert">{error}</p> : null}
