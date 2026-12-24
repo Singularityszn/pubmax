@@ -27,7 +27,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, planIntakePatchCity } from "@/lib/planDestinationCity";
 import PlanRequestQuestion, { PlanInterruptedSwitch, PlanSwitchOffer } from "@/components/plan/PlanRequestQuestion";
-import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit } from "@/components/plan/generatedRouteFeedback";
+import { changedAnswers, editsTheArea, generatedRouteFeedback, NO_NIGHT_EDITS, noteNightEdit, type RouteNightLink } from "@/components/plan/generatedRouteFeedback";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
@@ -2081,7 +2081,9 @@ function PlanComposerForm({
   const pendingDraftSave = useRef(false);
   const replacingStoredDrafts = useRef(protectStoredDrafts);
   // What the reader changed since the last request, so its response cannot undo a newer choice.
-  const nightEdits = useRef(NO_NIGHT_EDITS);
+  const routeNightLink = useRef<RouteNightLink>({
+    edits: NO_NIGHT_EDITS, routeFits: Boolean(recoveredRouteDraft && (recoveredRouteDraft.approvalRanOut || !recoveredRouteDraft.routeStale)),
+  });
   const requestOwner = useRef(acceptedOwner);
   const ownerAccountId = useRef(user?.id);
   useLayoutEffect(() => {
@@ -2218,7 +2220,6 @@ function PlanComposerForm({
   const recoveredStopsNeedRefresh = !recoveredRouteDraft && Boolean(recoveredDraft?.stops.length)
     && (!provisionalRequest || !heldVenueId || recoveredDraft?.routeReference === null);
   const [routeStale, setRouteStale] = useState(!ownCrawl && (routeDraftFields.routeStale || recoveredStopsNeedRefresh));
-  const approvalRanOut = useRef(Boolean(recoveredRouteDraft?.approvalRanOut));
   // A route that came back stale, or that Lock found unchecked, says so until fresh. Any other stale is an edit.
   const [staleUnchecked, setStaleUnchecked] = useState(routeStale);
   if (staleUnchecked && !routeStale) setStaleUnchecked(false);
@@ -2228,7 +2229,7 @@ function PlanComposerForm({
   const [routeStatus, setRouteStatus] = useState(ownCrawl ? "" : routeDraftFields.routeStatus);
   const adoptFreshAsk = useCallback((query: string) => {
     pendingDraftSave.current = true;
-    noteNightEdit(nightEdits);
+    noteNightEdit(routeNightLink);
     routeSaveRevoked.current = true;
     setRouteStale(routeSorted);
     setGroundingProof(null);
@@ -2752,7 +2753,7 @@ function PlanComposerForm({
     if (areaChanged) {
       pendingDraftSave.current = true;
       const nightArea = next.answers.area ? nightAreaForPlanIntakePatch(next.answers.area) : null;
-      noteNightEdit(nightEdits, { nightArea, areaFocus: focusForArea(nightArea, next.answers.area) });
+      noteNightEdit(routeNightLink, { nightArea, areaFocus: focusForArea(nightArea, next.answers.area) });
       if (editedStep === "area") choosePlanCity(planIntakePatchCity(next.answers.area));
       setExplicitNightContext((current) => {
         const rest = { ...current };
@@ -2767,7 +2768,7 @@ function PlanComposerForm({
       : applyPlanStopCount(next, nightContext, next.answers.stopCount, next.answers.stopCountSource);
     const answersChanged = areaChanged || JSON.stringify(planIntakeHandoff(planIntake))
       !== JSON.stringify(planIntakeHandoff(reconciled.draft));
-    if (answersChanged) noteNightEdit(nightEdits, { ...changedAnswers(planIntake, next), ...(reconciled.context ? { stopCount: reconciled.context.stopCount } : {}) });
+    if (answersChanged) noteNightEdit(routeNightLink, { ...changedAnswers(planIntake, next), ...(reconciled.context ? { stopCount: reconciled.context.stopCount } : {}) });
     if (answersChanged && nightContext) {
       setRouteStale(true);
       setRouteStatus("Route needs refreshing after those planning details changed.");
@@ -2863,7 +2864,7 @@ function PlanComposerForm({
   function updatePlanStartTime(value: string) {
     if (value !== startTime) {
       pendingDraftSave.current = true;
-      if (nightContext || activityRef.current === "generating") noteNightEdit(nightEdits);
+      if (nightContext || activityRef.current === "generating") noteNightEdit(routeNightLink);
     }
     setStartTime(value);
     if (planIntake.answers.timeWindow) {
@@ -2872,7 +2873,7 @@ function PlanComposerForm({
       const option = PLAN_TIME_WINDOWS.find((candidate) => candidate.id === next.answers.timeWindow);
       if (next.answers.timeWindow !== planIntake.answers.timeWindow && londonDateTimeInputToIso(value, new Date())) {
         const daypart = option?.daypart ?? "daytime";
-        noteNightEdit(nightEdits, { daypart });
+        noteNightEdit(routeNightLink, { daypart });
         setExplicitNightContext((current) => ({ ...current, daypart }));
         setNightContext((current) => current && { ...current, daypart });
       }
@@ -2931,7 +2932,7 @@ function PlanComposerForm({
     setCreateOperationKey(mutation.createOperationKey);
     setPlanAnchor(mutation.planAnchor);
     setRouteStale(mutation.routeStale);
-    if (stopIdentitiesChanged && mutation.routeStale) noteNightEdit(nightEdits);
+    if (stopIdentitiesChanged && mutation.routeStale) noteNightEdit(routeNightLink);
     // Removing or adding a Stop IS a request for a shorter or longer night, so
     // the asked-for count follows the route the drinker now has. Without this
     // the count stayed at what was generated, Lock it in went quietly dead on
@@ -3000,8 +3001,8 @@ function PlanComposerForm({
       clearUnnamedHeldStop(first.key, 0);
       return;
     }
-    // A route with only its approval gone is the drinker's own again. Any other stale route still needs a refresh.
-    const freed = approvalRanOut.current && nightEdits.current === NO_NIGHT_EDITS;
+    // A route that still fits the night is the drinker's own again. Any other stale route needs a refresh.
+    const freed = routeNightLink.current.routeFits;
     if (freed && canPersist && routeSorted && first?.venueId === heldVenueId && ownsAcceptance(requestOwner.current)) setRouteStale(false);
     dropAcceptance();
     setRouteStatus(releasedAcceptanceStatus({ venueName: acceptedVenueName }));
@@ -3113,7 +3114,7 @@ function PlanComposerForm({
     // A picked area is the whole area, so a place named earlier inside it no longer narrows it.
     const patch = nightAreaHasFocus(edit.nightArea) && edit.areaFocus === undefined ? { ...edit, areaFocus: null } : edit;
     if (patch.nightArea !== undefined) setAreaMismatch(null);
-    noteNightEdit(nightEdits, patch);
+    noteNightEdit(routeNightLink, patch);
     if (patch.nightArea !== undefined) choosePlanCity(patch.nightArea ? getNightArea(patch.nightArea).cityId : null);
     pendingDraftSave.current = true;
     const next = { ...editableContext, ...patch };
@@ -3251,8 +3252,7 @@ function PlanComposerForm({
     if (signal.aborted) return;
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return;
-    nightEdits.current = NO_NIGHT_EDITS;
-    approvalRanOut.current = false;
+    routeNightLink.current.edits = NO_NIGHT_EDITS;
     const { query, intake, submittedContext } = request;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
@@ -3269,6 +3269,7 @@ function PlanComposerForm({
     if (startHasPassed(submittedStart)) {
       submittedStart = nextEvening();
       setStartTime(submittedStart);
+      routeNightLink.current.routeFits = false;
     }
     beginActivity("generating");
     setError("");
@@ -3363,12 +3364,13 @@ function PlanComposerForm({
         generatedAnchor,
         suggested,
         refreshed: routeSorted,
-        edits: nightEdits.current,
+        edits: routeNightLink.current.edits,
       });
-      if (reconciled) setNightContext({ ...reconciled, ...nightEdits.current });
+      if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
+      routeNightLink.current.routeFits = !superseded;
       setStaleUnchecked(false);
       setGroundingProof(!superseded && typeof body.groundingProof === "string" ? body.groundingProof : null);
       setCreateOperationKey(!superseded && typeof body.operationKey === "string" ? body.operationKey : null);
@@ -3398,7 +3400,7 @@ function PlanComposerForm({
       givePalDraftBack(requestOwner.current);
       const message = caught instanceof Error ? caught.message : "PUBMAXX could not sort this one.";
       if (areaMismatchMessage) {
-        if (editsTheArea(nightEdits.current)) {
+        if (editsTheArea(routeNightLink.current.edits)) {
           if (!routeSorted) setRouteStatus("");
           return;
         }
@@ -3481,7 +3483,7 @@ function PlanComposerForm({
       setCreateOperationKey(null);
       setRouteStale(true);
       setStaleUnchecked(refusal.cause === "unchecked");
-      approvalRanOut.current = refusal.cause === "unchecked";
+      if (refusal.cause === "changed") routeNightLink.current.routeFits = false;
       setRouteStatus(refusal.routeStatus);
     }
     const mapped = hydratedHandoff || status === 409 ? composerLockErrorFromResponse(status) : null;
