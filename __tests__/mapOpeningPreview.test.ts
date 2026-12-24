@@ -5,7 +5,8 @@ import { Supercluster } from "@maplibre/geojson-vt";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CLUSTER_MAX_ZOOM, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { formatPinPriceLabel } from "@/lib/formatGbp";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { getCity } from "@/lib/cities";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import {

@@ -7,6 +7,7 @@ import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { haversineKm } from "@/lib/haversine";
 import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
+import { onLiveLocationDeparture } from "@/lib/liveLocationDeparture";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
 import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
@@ -414,7 +415,7 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
   return (await deletion).clone();
 }
 
-export async function stopLiveLocationBeforeAccountDeparture(): Promise<void> {
+async function stopOwnedLiveLocation(): Promise<void> {
   const ownerSignal = readProviderAccountSignal();
   const seats = [...snapshots.values()]
     .filter((snapshot) => snapshot.ownerSignal === ownerSignal && snapshot.seat &&
@@ -422,3 +423,5 @@ export async function stopLiveLocationBeforeAccountDeparture(): Promise<void> {
     .map((snapshot) => snapshot.seat!);
   await Promise.allSettled(seats.map((seat) => stopLiveLocationShare(seat, { departing: true })));
 }
+
+onLiveLocationDeparture(stopOwnedLiveLocation);

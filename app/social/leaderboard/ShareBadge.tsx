@@ -7,7 +7,7 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { MatesBoardRow } from "@/lib/matesBoard";
-import { boardFaces } from "./boardFaces";
+import { boardFaceImage, boardFaces } from "./boardFaces";
 import { newMessageClientId } from "@/lib/messageComposer";
 import { messageSendPayload } from "@/lib/messageSendAttempt";
 import { postMessage } from "@/lib/postMessage";
@@ -101,7 +101,7 @@ export default function ShareBadge({ item, mates, handle, owner, onCancel }: Pro
       ) : (
         <div className="badgeRecipients" aria-label="Choose a mate" role="group">
           {mates.map(mate => <button type="button" key={mate.handle} onClick={() => setRecipient(mate.handle)}>
-            <span className="podiumFace" style={{ backgroundImage: `url(/brand/board/mate-${faces.get(mate.handle)}.svg)` }} />
+            <span className="podiumFace" style={{ backgroundImage: boardFaceImage(faces.get(mate.handle)) }} />
             <span>@{mate.handle}</span>
           </button>)}
         </div>

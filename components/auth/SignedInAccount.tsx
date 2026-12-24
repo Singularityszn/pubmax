@@ -55,7 +55,7 @@ type AccountRow = { href: Route; icon: LucideIcon; title: string; note?: string 
 /** Only pages that exist. Each page asks for a handle or an entry itself. */
 function accountRows(profile: string): AccountRow[] {
   return [
-    { href: `${profile}#passport` as Route, icon: Stamp, title: "Pint Passport" },
+    { href: `${profile}#passport-been` as Route, icon: Stamp, title: "Pint Passport" },
     { href: "/social/list", icon: ListOrdered, title: "My pubs", note: "Rank your visits and plan the next one" },
     { href: "/social", icon: UsersRound, title: "Find your mates" },
     { href: "/pal", icon: Sparkles, title: "Pub Pal" },

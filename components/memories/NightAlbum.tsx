@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
-import { albumPeople, albumPlaces, type AlbumPhoto, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
+import { albumPeople, albumPlaces, type AlbumPhoto, type AlbumPlace, failureLine, plural, type StoryWorkspace } from "@/lib/nightAlbum";
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 
 import { type AlbumUpload, OwnPhotos, PeoplePhotos, PhotoViewer } from "./AlbumViews";
@@ -20,7 +20,17 @@ type View = { name: "gather" | "people" | "share" } | { name: "photo"; id: strin
 
 const LOAD_FAILED = "These photos could not be loaded.";
 
-export default function NightAlbum({ storyId, title, onClose }: { storyId: string; title: string; onClose: () => void }) {
+export type NightAlbumProps = {
+  storyId: string;
+  title: string;
+  /** Pubs the crew checked in to, when the opener knows them. A mate's album can hide them from you. */
+  places?: AlbumPlace[];
+  /** Opens on the share form when the viewer has a photo of their own. */
+  startSharing?: boolean;
+  onClose: () => void;
+};
+
+export default function NightAlbum({ storyId, title, places, startSharing = false, onClose }: NightAlbumProps) {
   const [workspace, setWorkspace] = useState<StoryWorkspace | null>(null);
   const [view, setView] = useState<View>({ name: "gather" });
   const [gathered, setGathered] = useState(false);
@@ -54,12 +64,18 @@ export default function NightAlbum({ storyId, title, onClose }: { storyId: strin
     const controller = new AbortController();
     closed.current = controller;
     read(controller.signal).then((next) => {
-      if (!controller.signal.aborted) setWorkspace(next);
+      if (controller.signal.aborted) return;
+      setWorkspace(next);
+      if (!startSharing) return;
+      const own = albumPeople(next)[0]?.photos.find((item) => item.url);
+      if (!own) return setMessage("Add a photo of yours first. Then you can share the night.");
+      setDraft(newShareDraft(title, own));
+      setView({ name: "share" });
     }, (cause) => {
       if (!controller.signal.aborted) setMessage(failureLine(cause, LOAD_FAILED));
     });
     return () => controller.abort();
-  }, [read]);
+  }, [read, startSharing, title]);
 
   const people = useMemo(() => workspace ? albumPeople(workspace) : [], [workspace]);
   const photos = people.flatMap((person) => person.photos);
@@ -175,7 +191,7 @@ export default function NightAlbum({ storyId, title, onClose }: { storyId: strin
         </div>
       ) : view.name === "share" && draft ? (
         <ShareNight
-          photos={mine} places={albumPlaces(workspace.moments)} mates={people.filter((person) => !person.mine).map((person) => person.name)}
+          photos={mine} places={albumPlaces(workspace.moments, places)} mates={people.filter((person) => !person.mine).map((person) => person.name)}
           draft={draft} onDraft={setDraft} onBusy={setSharing} onDone={() => { setDraft(null); setView({ name: "gather" }); }}
         />
       ) : photo ? (

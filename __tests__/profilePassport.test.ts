@@ -17,6 +17,7 @@ import {
   type BeenSighting,
   type RankedVenue,
 } from "@/lib/profilePassport";
+import { stampPlace, stampPlaces, stampPubName, stampStreet } from "@/lib/passportStamps";
 
 describe("aggregateBeen", () => {
   it("folds the diary, drops and plans into one row per pub, newest day first", () => {
@@ -188,5 +189,32 @@ describe("compareBeen", () => {
       onlyYou: [mitre],
       onlyThem: [grapes],
     });
+  });
+});
+
+describe("the place on a stamp", () => {
+  it("names the pub's own city, and names none for a pub no city holds", () => {
+    expect(stampPlace("venue-1yd70c7")).toEqual({ name: "London", code: "LDN" });
+    expect(stampPlace("venue-mcr-iy010v")).toEqual({ name: "Manchester", code: "MCR" });
+    expect(stampPlace("venue-uk-n251829660")).toBeNull();
+    expect(stampPubName({ venueId: "venue-lds-abc12", venueName: "" })).toBe("A pub in Leeds");
+    expect(stampPubName({ venueId: "venue-uk-n251829660", venueName: " " })).toBe("A pub");
+    expect(stampPlaces(["venue-1yd70c7", "venue-mcr-iy010v"])).toBe("2 cities");
+    expect(stampPlaces(["venue-1yd70c7", "venue-uk-n251829660"])).toBeNull();
+  });
+
+  it("prints the house number and its street together, never a number alone", () => {
+    expect([
+      ["28a, 28b Jamestown Rd, London NW1 7BY, UK", "The Ice Wharf"],
+      ["224, Camden High Street, London, NW1 8QR", "The Pub"],
+      ["39-41, Katharine Street, Croydon, CR0 1NX", "The Pub"],
+      ["Unit 23, Westmoreland Place, Bromley BR1 1DS, UK", "The Pub"],
+      ["The Pub, 307 Ballards Ln, London N12 8LY, UK", "The Pub"],
+      ["66 Acton St, London WC1X 9NB", "The Pub"],
+      ["762-764, London N12 9QH", "The Pub"],
+    ].map(([address, name]) => stampStreet(address, name!))).toEqual([
+      "28a, 28b Jamestown Rd", "224 Camden High Street", "39-41 Katharine Street", "Unit 23, Westmoreland Place",
+      "307 Ballards Ln", "66 Acton St", "",
+    ]);
   });
 });

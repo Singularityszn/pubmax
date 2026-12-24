@@ -14,8 +14,8 @@ const SHARE_CARD_PATH = /^\/u\/([^/]+)\/(been|boroughs|top-ten)\/([^/]+)$/;
 type Verify = (token: unknown, handle: string) => unknown;
 
 const verifiers: Record<"been" | "boroughs" | "top-ten", () => Promise<Verify>> = {
-  been: async () => (await import("@/lib/beenCardShare.server")).verifyBeenCardShare,
-  boroughs: async () => (await import("@/lib/boroughBingoShare.server")).verifyBoroughBingoShare,
+  been: async () => (await import("@/lib/beenCardShareVerify.server")).verifyBeenCardShare,
+  boroughs: async () => (await import("@/lib/boroughBingoShareVerify.server")).verifyBoroughBingoShare,
   "top-ten": async () => (await import("@/lib/passportTopTenShare.server")).verifyTopTenShare,
 };
 

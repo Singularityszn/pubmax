@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 
 import NearPageClient from "@/components/nearme/NearPageClient";
 import { regionalNearAreas } from "@/lib/nearAreas.server";
+import { packNearDrinkLanes } from "@/lib/nearCheapestAnything";
 import { loadNearDrinkLanes } from "@/lib/nearCheapestAnything.server";
 import { loadNearGuinnessPrices } from "@/lib/nearGuinness.server";
+import { packNearGuinnessPrices } from "@/lib/nearMeAnswer";
 import { loadPintRouletteFacts } from "@/lib/pintRouletteFacts.server";
 
 // The instant-answer surface (Cycle 3, Lane 1): geolocate → the cheapest good
@@ -44,8 +46,8 @@ export default async function NearPage() {
   return (
     <NearPageClient
       areas={regionalNearAreas()}
-      guinnessPrices={guinnessPrices}
-      drinkLanes={drinkLanes}
+      guinnessPrices={packNearGuinnessPrices(guinnessPrices)}
+      drinkLanes={packNearDrinkLanes(drinkLanes)}
       rouletteFacts={rouletteFacts}
     />
   );

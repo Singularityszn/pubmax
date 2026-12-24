@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Pagination from "@/components/listing/Pagination";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import PriceBadge from "@/components/PriceBadge";
 
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { BoroughPubListRow } from "./boroughPubRows.server";
+import { unpackBoroughPubRows, type BoroughPubDisplayRow, type PackedBoroughPubRows } from "./boroughPubRowPack";
 
-function BoroughPubRow({ pub, index }: { pub: BoroughPubListRow; index: number }) {
+function BoroughPubRow({ pub, index }: { pub: BoroughPubDisplayRow; index: number }) {
   const { evidence, price } = pub;
   return (
     <RowListItem
@@ -32,16 +33,28 @@ function BoroughPubRow({ pub, index }: { pub: BoroughPubListRow; index: number }
   );
 }
 
-export default function BoroughPubList({ pubs, name }: { pubs: BoroughPubListRow[]; name: string }) {
+export default function BoroughPubList({
+  pubs,
+  packed,
+  name,
+}: {
+  pubs?: readonly BoroughPubListRow[];
+  packed?: PackedBoroughPubRows;
+  name: string;
+}) {
   const [page, setPage] = useState(1);
   const resultsRef = useRef<HTMLDivElement>(null);
-  const totalPages = Math.ceil(pubs.length / 24);
+  const rows = useMemo<readonly BoroughPubDisplayRow[]>(
+    () => (pubs ?? (packed ? unpackBoroughPubRows(packed) : [])),
+    [pubs, packed],
+  );
+  const totalPages = Math.ceil(rows.length / 24);
   const current = Math.min(page, Math.max(totalPages, 1));
   const offset = (current - 1) * 24;
   return <>
     <div ref={resultsRef} tabIndex={-1}>
       <RowList label={`Pubs in ${name}, cheapest pint first`} className="boroughRows boroughPubRows listingRead">
-        {pubs.slice(offset, offset + 24).map((pub, index) => <BoroughPubRow key={pub.id} pub={pub} index={offset + index} />)}
+        {rows.slice(offset, offset + 24).map((pub, index) => <BoroughPubRow key={pub.id} pub={pub} index={offset + index} />)}
       </RowList>
     </div>
     <Pagination page={current} totalPages={totalPages} label="Pub pages" onPageChange={setPage} resultsRef={resultsRef} />

@@ -13,6 +13,7 @@ export type MapOverlay =
   | "search"
   | "filters"
   | "drink"
+  | "budget"
   | "tfl"
   | "tonight"
   | "layers"
@@ -45,6 +46,7 @@ export const MAP_SHEET_TITLES: Partial<Record<MapSheetKind, string>> = {
   // cocktail map is a different map, and a reader may not have to open a
   // refinement drawer to find out which prices the pins are showing.
   drink: "Drink",
+  budget: "Price per drink",
   tfl: "TfL live",
   tonight: "Tonight",
   layers: "Map controls",

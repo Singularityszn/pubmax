@@ -63,3 +63,20 @@ export function resolveSupabaseConfig(
 
   return { url: cleanUrl, key: cleanKey };
 }
+
+export function resolveServerSupabaseConfig(): SupabaseConfig | null {
+  const isVercelProduction = process.env.VERCEL_ENV === "production";
+  return resolveSupabaseConfig(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      requireHttps: isVercelProduction,
+      expectedKeyRole: "secret",
+      allowUnknownKeyRole: !isVercelProduction,
+    },
+  );
+}
+
+export function isServerSupabaseConfigured(): boolean {
+  return resolveServerSupabaseConfig() !== null;
+}

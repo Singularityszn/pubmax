@@ -215,6 +215,11 @@ export function brandMatchNeedles(brand: DrinkBrand): string[] {
   return out;
 }
 
+/** A drink's name inside a sentence. A beer keeps the capital its label carries. */
+export function drinkNounInSentence(noun: string): string {
+  return [...DRINK_BRANDS.beer, ...BEERS].some((beer) => beer.label === noun) ? noun : noun.toLowerCase();
+}
+
 /** True when haystack contains any brand needle as a word-ish token. */
 export function haystackMatchesBrand(haystack: string, brand: DrinkBrand): boolean {
   const ownText = (text: string) => withoutOtherBeers(normalizeDrinkHaystack(text), brand.id);
