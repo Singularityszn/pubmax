@@ -126,6 +126,26 @@ export function socialPubComparisonNeighbours(session: SocialPubComparison): { a
   };
 }
 
+/** Two pubs that sit next to each other in one band, the better placed first. */
+export type SocialPubPair = { higher: SocialPubRankingEntry; lower: SocialPubRankingEntry };
+
+/** Every pair worth asking about again. A pair never crosses a band, so a pick cannot change how a visit went. */
+export function socialPubPairs(entries: readonly SocialPubRankingEntry[]): SocialPubPair[] {
+  const ordered = [...entries].sort((a, b) => a.place - b.place);
+  return ordered.flatMap((higher, index) => {
+    const lower = ordered[index + 1];
+    return lower && lower.band === higher.band ? [{ higher, lower }] : [];
+  });
+}
+
+/** The write that moves the lower pub above the higher one. */
+export function socialPubPairMove(entries: readonly SocialPubRankingEntry[], { higher, lower }: SocialPubPair): {
+  venueId: string; band: SocialPubBand; aboveVenueId: string | null; belowVenueId: string;
+} {
+  const above = entries.find((entry) => entry.band === higher.band && entry.place === higher.place - 1);
+  return { venueId: lower.venueId, band: lower.band, aboveVenueId: above?.venueId ?? null, belowVenueId: higher.venueId };
+}
+
 /** Invalid data is unavailable, never an authoritative empty list. */
 export function socialPubRankingPayload(body: unknown): SocialPubRankingEntry[] | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;

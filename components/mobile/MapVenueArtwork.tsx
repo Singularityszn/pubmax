@@ -4,7 +4,7 @@ import { pubSignSpec } from "@/lib/wildPubSign";
 
 import "@/components/wild/pubSign.css";
 
-export default function MapVenueArtwork({ name, imageUrl }: { name: string; imageUrl?: string }) {
+export default function MapVenueArtwork({ name, imageUrl, sizes = "56px" }: { name: string; imageUrl?: string; sizes?: string }) {
   const sign = pubSignSpec(name);
   const letters = authAvatarInitials(sign.lines.join(" "));
   const fallback = (
@@ -12,6 +12,6 @@ export default function MapVenueArtwork({ name, imageUrl }: { name: string; imag
   );
   return imageUrl ? (
     <VenueImage sources={[{ url: imageUrl, provenance: "chain" }]} alt="" credit="icon"
-      fill frame="cover" fit="cover" sizes="56px" maxWidth={384} unavailableFallback={fallback} />
+      fill frame="cover" fit="cover" sizes={sizes} maxWidth={384} unavailableFallback={fallback} />
   ) : fallback;
 }

@@ -1,0 +1,140 @@
+/* A mate's shared pubs on their profile, and the two lists side by side
+   (/u/[handle]/compare). Figures in the data face, one coral: the meet button. */
+
+.pairedFaces {
+  display: inline-flex;
+  flex: none;
+}
+
+.pairedFace {
+  --paired-face: 40px;
+  display: grid;
+  place-items: center;
+  width: var(--paired-face);
+  height: var(--paired-face);
+  border: 2px solid var(--color-surface-raised);
+  border-radius: 50%;
+  background: var(--ink-deep);
+  color: var(--color-on-inverse);
+  font-family: var(--font-display);
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.pairedFaces--large .pairedFace {
+  --paired-face: 88px;
+  border-width: 4px;
+  font-size: var(--text-xl);
+}
+
+.pairedFace + .pairedFace {
+  margin-inline-start: calc(var(--paired-face) * -0.28);
+}
+
+.matePubs,
+.pubCompare {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.compareDoor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.compareDoorWords {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.compareDoorWords span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.compareDoor:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .compareDoor:hover {
+    background: var(--color-surface-panel);
+  }
+}
+
+.matePubsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.matePubsHead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text);
+  text-underline-offset: 3px;
+}
+
+.matePubs h2,
+.pubCompare h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.pubCompare {
+  gap: var(--space-8);
+  width: min(720px, 100%);
+  margin-inline: auto;
+}
+
+.pubCompare p {
+  margin: 0;
+}
+
+.pubCompareHead {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.pubCompareHead h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+
+.pubCompareWho,
+.pubCompareNote {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.pubCompareNote a {
+  color: var(--color-text);
+}
+
+.pubCompareMeet {
+  position: sticky;
+  bottom: max(var(--space-4), var(--chrome-bottom-clearance));
+  z-index: 2;
+  display: grid;
+}

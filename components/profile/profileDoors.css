@@ -1,0 +1,52 @@
+/* The ways on from your own profile. One column on a phone, two on a desk. */
+
+.profileDoors .rowListLead {
+  inline-size: 40px;
+  block-size: 40px;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+}
+
+.profileDoors .rowListTrailing {
+  color: var(--color-text-muted);
+}
+
+.profileDoorsMap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  margin-top: var(--space-3);
+  border: 1px solid var(--control-secondary-border);
+  border-radius: var(--control-radius);
+  background: var(--control-secondary-surface);
+  color: var(--color-text);
+  font-size: var(--control-font-size);
+  font-weight: var(--control-font-weight);
+  text-decoration: none;
+}
+
+.profileDoorsMap:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .profileDoors .rowList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+  }
+
+  .profileDoors .rowListItem:nth-child(2) {
+    border-top: 0;
+  }
+
+  .profileDoorsMap {
+    width: fit-content;
+    padding-inline: var(--control-pad-x);
+  }
+}

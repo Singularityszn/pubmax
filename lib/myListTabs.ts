@@ -19,3 +19,6 @@ export function isMyListTab(value: unknown): value is MyListTab {
 export function myListPath(tab: MyListTab): Route {
   return (tab === "been" ? "/social/list" : `/social/list?tab=${tab}`) as Route;
 }
+
+/** My list asking you to pick between two pubs you ranked. */
+export const RANK_TWO_PATH = "/social/list?rank=1" as Route;

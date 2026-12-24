@@ -1,19 +1,29 @@
 "use client";
 
+import { CalendarHeart, ChevronRight, Stamp, Trophy, UserPlus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
+import HandleAvatar from "@/components/profile/HandleAvatar";
+import { usePassportRead, type PassportBeenRead } from "@/components/profile/PassportData";
+import PubRow from "@/components/pubs/PubRow";
 import { PubRobin } from "@/components/social/PubStreetArt";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
+import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { RowList, RowListItem } from "@/components/ui/row-list";
+import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { MY_LIST_TABS, myListPath, type MyListTab } from "@/lib/myListTabs";
+import { ICON_SIZE } from "@/lib/iconScale";
+import { MY_LIST_TABS, myListPath, RANK_TWO_PATH, type MyListTab } from "@/lib/myListTabs";
+import { passportDayLabel, type BeenVenue } from "@/lib/profilePassport";
 import { discardBody } from "@/lib/responseBody";
 import { fetchSavedForHandle, type SavedPubDTO } from "@/lib/savedPubs";
 import { BUILT_IN_LIST_TYPES } from "@/lib/savedListPolicy";
@@ -22,11 +32,21 @@ import type { SocialCrewListItemDTO } from "@/lib/socialCrew";
 import { CREW_ROLE_LABEL, crewPath, crewStartsCaption, parseCrewListPage } from "@/lib/socialCrewsUi";
 import {
   SOCIAL_PUB_BAND_LABEL,
+  socialPubPairs,
   socialPubRankingPayload,
   type SocialPubRankingEntry,
 } from "@/lib/socialPubRankings";
+import type { ZonePintIndex } from "@/lib/zones";
+
+import RankTwoPubs from "./RankTwoPubs";
 
 import "./myList.css";
+
+const ComparePubFlow = lazyPanel(
+  () => import("@/components/social/ComparePubFlow"),
+  "The ranking did not open.",
+  <p className="myListNote" role="status">Opening your ranking…</p>,
+);
 
 const WANT_TO_VISIT = BUILT_IN_LIST_TYPES[0];
 
@@ -69,7 +89,13 @@ function useTabRead<K extends MyListTab>(tab: K, handle: string | null) {
     return () => controller.abort();
   }, [handle, key, tab]);
   const read: Read<Lists[K]> = result?.key === key ? result.read : { status: "loading" };
-  return { read, retry: () => setAttempt((value) => value + 1) };
+  return {
+    read,
+    retry: () => setAttempt((value) => value + 1),
+    /** Shows a list a save just answered with. A late answer for another account changes nothing. */
+    replace: (items: Lists[K]) =>
+      setResult((current) => (current?.key === key ? { key, read: { status: "ready", items } } : current)),
+  };
 }
 
 function RobinEmpty({ title, line, action }: { title: string; line: string; action: ReactNode }) {
@@ -83,33 +109,68 @@ function RobinEmpty({ title, line, action }: { title: string; line: string; acti
   );
 }
 
-function Been({ items }: { items: SocialPubRankingEntry[] }) {
-  if (!items.length) {
+type VenueToRank = { id: string; name: string };
+
+function Been({ items, unranked, zoneIndex, onRank }: {
+  items: SocialPubRankingEntry[];
+  unranked: BeenVenue[];
+  zoneIndex: ZonePintIndex | null;
+  onRank: (venue: VenueToRank | null) => void;
+}) {
+  if (!items.length && !unranked.length) {
     return (
       <RobinEmpty
         title="Nothing ranked yet"
         line="Rank a pub after you’ve been, and your list sorts itself."
-        action={<Link prefetch={false} href="/social">Rank a pub</Link>}
+        action={<Button type="button" variant="secondary" onClick={() => onRank(null)}>Rank a pub</Button>}
       />
     );
   }
   return (
-    <RowList label="Pubs you ranked">
-      {items.map((entry) => (
-        <RowListItem
-          key={entry.venueId}
-          href={`/pubs/${encodeURIComponent(entry.venueId)}` as Route}
-          lead={<span className="myListPlace">{entry.place}</span>}
-          title={entry.venueName ?? "A pub"}
-          meta={SOCIAL_PUB_BAND_LABEL[entry.band]}
-          trailing={<span className="myListScore" aria-label={`${entry.score.toFixed(1)} out of 10`}>{entry.score.toFixed(1)}</span>}
-        />
-      ))}
-    </RowList>
+    <>
+      {items.length ? (
+        <RowList label="Pubs you ranked">
+          {items.map((entry) => (
+            <PubRow
+              key={entry.venueId}
+              venueId={entry.venueId}
+              name={entry.venueName ?? "A pub"}
+              place={entry.place}
+              line={SOCIAL_PUB_BAND_LABEL[entry.band]}
+              zoneIndex={zoneIndex}
+            />
+          ))}
+        </RowList>
+      ) : null}
+      {unranked.length ? (
+        <section aria-labelledby="my-list-unranked">
+          <h2 id="my-list-unranked" className="myListHeading">Been, not ranked yet</h2>
+          <RowList label="Pubs you have been to and not ranked">
+            {unranked.map((venue) => {
+              const name = venue.venueName || "A pub";
+              return (
+                <PubRow
+                  key={venue.venueId}
+                  venueId={venue.venueId}
+                  name={name}
+                  line={venue.lastDate ? passportDayLabel(venue.lastDate) : undefined}
+                  zoneIndex={zoneIndex}
+                  action={
+                    <Button type="button" variant="secondary" size="sm" aria-label={`Rank ${name}`} onClick={() => onRank({ id: venue.venueId, name })}>
+                      Rank
+                    </Button>
+                  }
+                />
+              );
+            })}
+          </RowList>
+        </section>
+      ) : null}
+    </>
   );
 }
 
-function WantToTry({ items, handle }: { items: SavedPubDTO[]; handle: string }) {
+function WantToTry({ items, handle, zoneIndex }: { items: SavedPubDTO[]; handle: string; zoneIndex: ZonePintIndex | null }) {
   if (!items.length) {
     return (
       <RobinEmpty
@@ -123,7 +184,7 @@ function WantToTry({ items, handle }: { items: SavedPubDTO[]; handle: string }) 
     <>
       <RowList label={WANT_TO_VISIT}>
         {items.map((entry) => (
-          <RowListItem key={entry.venueId} href={entry.venueMapUrl as Route} title={entry.venueName} meta={entry.note} />
+          <PubRow key={entry.venueId} venueId={entry.venueId} name={entry.venueName} href={entry.venueMapUrl} line={entry.note} zoneIndex={zoneIndex} />
         ))}
       </RowList>
       {handle ? (
@@ -162,37 +223,146 @@ function Crawls({ items }: { items: SocialCrewListItemDTO[] }) {
 
 const SUBJECT: Record<MyListTab, string> = { been: "your ranked pubs", want: "your Want to Visit list", crawls: "your crawls" };
 
-function TabBody({ tab, handle }: { tab: MyListTab; handle: string | null }) {
-  const { read, retry } = useTabRead(tab, handle);
-  if (read.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
-  if (read.status === "unavailable") return <ReadUnavailable subject={SUBJECT[tab]} onRetry={retry} />;
-  if (tab === "been") return <Been items={read.items as Lists["been"]} />;
-  if (tab === "want") return <WantToTry items={read.items as Lists["want"]} handle={handle ?? ""} />;
-  return <Crawls items={read.items as Lists["crawls"]} />;
+function Identity({ handle }: { handle: string }) {
+  const card = usePublicProfileCard(handle);
+  const invite = `/add/${encodeURIComponent(handle)}` as Route;
+  return (
+    <header className="myListIdentity">
+      <Link<string> prefetch={false} href={profilePath(handle)} className="myListPerson">
+        <HandleAvatar handle={handle} displayName={card?.displayName} avatarUrl={card?.avatarUrl} className="myListFace" size={56} eager />
+        <span>
+          <strong>{card?.displayName ?? `@${handle}`}</strong>
+          {card?.displayName ? <span>@{handle}</span> : null}
+        </span>
+      </Link>
+      <Link<string> prefetch={false} href={invite} className="myListAdd" aria-label="Invite your mates">
+        <UserPlus size={ICON_SIZE.control} aria-hidden="true" />
+      </Link>
+    </header>
+  );
 }
 
-export default function MyListClient({ tab }: { tab: MyListTab }) {
+function Doors({ handle }: { handle: string }) {
+  const doors = [
+    { title: "Pint Passport", line: "See your stamps", href: `${profilePath(handle)}#passport`, icon: Stamp },
+    { title: "Leaderboard", line: "You and your mates", href: "/social/leaderboard", icon: Trophy },
+    { title: "Year in Pints", line: "Your year so far", href: "/pal#year-in-pints", icon: CalendarHeart },
+  ];
+  return (
+    <nav aria-label="More of yours" className="myListDoors">
+      <RowList>
+        {doors.map(({ title, line, href, icon: Icon }) => (
+          <RowListItem
+            key={title}
+            href={href as Route}
+            lead={<Icon size={ICON_SIZE.control} aria-hidden="true" />}
+            title={title}
+            meta={line}
+            trailing={<ChevronRight size={ICON_SIZE.inline} aria-hidden="true" />}
+          />
+        ))}
+      </RowList>
+    </nav>
+  );
+}
+
+function useMyLists(tab: MyListTab, handle: string | null) {
+  const been = useTabRead("been", handle);
+  const want = useTabRead("want", handle);
+  const crawls = useTabRead("crawls", tab === "crawls" ? handle : null);
+  const passport = usePassportRead<PassportBeenRead>("been", handle ?? "", Boolean(handle));
+  const ranked = been.read.status === "ready" ? been.read.items : null;
+  const rankedIds = new Set(ranked?.map((entry) => entry.venueId));
+  const unranked = ranked ? (passport.body?.venues ?? []).filter((venue) => !rankedIds.has(venue.venueId)) : [];
+  // A count is printed only when every list behind it answered.
+  const counts: Partial<Record<MyListTab, number>> = {
+    been: ranked && passport.body ? ranked.length + unranked.length : undefined,
+    want: want.read.status === "ready" ? want.read.items.length : undefined,
+  };
+  return { been, want, crawls, passport, ranked, unranked, counts };
+}
+
+export default function MyListClient({ tab, ranking = false, zoneIndex = null }: {
+  tab: MyListTab;
+  ranking?: boolean;
+  zoneIndex?: ZonePintIndex | null;
+}) {
   const handle = useViewerHandle();
+  const { accountRevision } = useAuth();
+  const { been, want, crawls, passport, ranked, unranked, counts } = useMyLists(tab, handle);
+  const [flow, setFlow] = useState<{ venue: VenueToRank | null } | null>(null);
+
+  function body() {
+    const current = tab === "been" ? been : tab === "want" ? want : crawls;
+    if (current.read.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
+    if (current.read.status === "unavailable") return <ReadUnavailable subject={SUBJECT[tab]} onRetry={current.retry} />;
+    if (tab === "want") return <WantToTry items={current.read.items as Lists["want"]} handle={handle ?? ""} zoneIndex={zoneIndex} />;
+    if (tab === "crawls") return <Crawls items={current.read.items as Lists["crawls"]} />;
+    const entries = current.read.items as Lists["been"];
+    if (ranking) return <RankTwoPubs key={accountRevision} entries={entries} onSaved={been.replace} onLost={been.retry} />;
+    if (!entries.length && passport.status === "loading") return <p className="myListNote" role="status">Reading your list.</p>;
+    return (
+      <>
+        <Been items={entries} unranked={unranked} zoneIndex={zoneIndex} onRank={(venue) => setFlow({ venue })} />
+        {passport.status === "unavailable" ? <ReadUnavailable subject="the rest of your Been list" onRetry={passport.retry} /> : null}
+      </>
+    );
+  }
+
+  function primary() {
+    if (ranking || tab === "crawls") return null;
+    if (tab === "want") {
+      return want.read.status === "ready" && want.read.items.length ? (
+        <Button asChild size="large" data-primary-action=""><MapDoorLink>Find a pub</MapDoorLink></Button>
+      ) : null;
+    }
+    if (!ranked?.length) return null;
+    return socialPubPairs(ranked).length ? (
+      <Button asChild size="large" data-primary-action=""><Link<string> prefetch={false} href={RANK_TWO_PATH}>Rank two pubs</Link></Button>
+    ) : (
+      <Button type="button" size="large" data-primary-action="" onClick={() => setFlow({ venue: null })}>Rank a pub</Button>
+    );
+  }
+  const action = primary();
+
   return (
     <div className="myListShell">
       <SiteNav />
       <main id="main" className="myList" aria-labelledby="my-list-title">
         <SocialSectionTabs active="list" />
         <h1 id="my-list-title" className="myListTitle">My list</h1>
-        <nav className="myListTabs" aria-label="My list">
-          {MY_LIST_TABS.map((item) => (
-            <Link<string>
-              key={item.id}
-              prefetch={false}
-              href={myListPath(item.id)}
-              aria-current={item.id === tab ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <TabBody tab={tab} handle={handle} />
+        {handle && !ranking ? <Identity handle={handle} /> : null}
+        {ranking ? null : (
+          <nav className="myListTabs" aria-label="My list">
+            {MY_LIST_TABS.map((item) => (
+              <Link<string>
+                key={item.id}
+                prefetch={false}
+                href={myListPath(item.id)}
+                aria-current={item.id === tab ? "page" : undefined}
+              >
+                {item.label}
+                {counts[item.id] !== undefined ? <span className="myListCount">{counts[item.id]}</span> : null}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {body()}
+        {handle && !ranking ? <Doors handle={handle} /> : null}
+        {action ? <div className="myListPrimary">{action}</div> : null}
       </main>
+      {flow && ranked ? (
+        <ComparePubFlow
+          key={accountRevision}
+          entries={ranked}
+          startVenue={flow.venue}
+          onSaved={been.replace}
+          onClose={(refresh) => {
+            setFlow(null);
+            if (refresh) void refresh.then(been.retry, been.retry);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
