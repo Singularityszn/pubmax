@@ -372,7 +372,7 @@ export function openingTurnBearing(camera: OpeningCameraPose, from: OpeningCamer
 export const MAP_OPENING_PREVIEW_TURN_EVENT = "pubmax:opening-preview-turn";
 
 /** The opening camera, or the opening camera turned as far as the arrival turn turns it. */
-function sameCamera(camera: MapOpeningFrame["camera"]): boolean {
+export function cameraMatchesPreview(camera: OpeningCameraPose): boolean {
   return openingTurnBearing(camera, MAP_OPENING_PREVIEW_CAMERA) !== null;
 }
 
@@ -406,7 +406,7 @@ export const MAP_OPENING_PREVIEW_DONE_MARK = "pubmax:opening-preview-done";
  * under the discs is still the ground the map draws, though the discs are not.
  */
 export function frameCameraMatchesPreview(frame: MapOpeningFrame): boolean {
-  return sameCamera(frame.camera);
+  return cameraMatchesPreview(frame.camera);
 }
 
 /**
@@ -421,7 +421,7 @@ export function frameMatchesPreview(
   frame: MapOpeningFrame,
   preview: readonly OpeningDiscClaim[],
 ): boolean {
-  if (!sameCamera(frame.camera)) return false;
+  if (!cameraMatchesPreview(frame.camera)) return false;
   if (frame.features.length === 0) return true;
   const live = openingDiscClaims(frame.features);
   if (live.length !== preview.length) return false;

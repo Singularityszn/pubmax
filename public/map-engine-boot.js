@@ -39,6 +39,15 @@
     document.addEventListener("DOMContentLoaded", begin, { once: true });
   }
 
+  if (root.dataset.mapPreview === "last") {
+    var last = window.__pubmaxLastMap.picture;
+    document.querySelector(".mapLastPicture")?.append(last);
+    last.decode().then(function () { performance.mark("pubmax:last-map-shown"); }).catch(function () {});
+    // If the app never starts, the loading line must say so. A picture alone looks like a working map.
+    setTimeout(function () {
+      if (root.dataset.mapPreview === "last" && !document.querySelector(".maplibregl-canvas")) root.dataset.mapPreview = "done";
+    }, 8000);
+  }
   if (root.dataset.mapPreview !== "on") return warmEngine();
   if (root.dataset.mapGround !== "on" || location.search) return afterPrices(warmEngine);
 

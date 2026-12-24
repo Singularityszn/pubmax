@@ -204,6 +204,28 @@ test.describe("the document's opening prices", () => {
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
   });
 
+  test("show the last map on a return desktop visit until the live map has drawn", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await installDeterministicMapBasemap(page);
+    await page.goto("/map");
+    await page.waitForFunction(() => localStorage.getItem("pubmax:last-map-picture:v1") !== null);
+
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto("/map", { waitUntil: "commit" });
+      await expect(page.locator(".mapLastPicture img")).toBeVisible();
+    } finally {
+      app.resolve();
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-map-preview", "done");
+    await expect(page.locator(".mapLastPicture")).toBeHidden();
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  });
+
   test("opens a London pub before the app loads and keeps its Prices tab when the app takes over", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);

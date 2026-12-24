@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LAST_MAP_PICTURE_KEY, saveLastMapPicture, type LastMapPicture } from "@/lib/lastMapPicture";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -61,6 +62,7 @@ beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.mapPreview;
   delete document.documentElement.dataset.mapPreviewDiscs;
+  delete (window as { __pubmaxLastMap?: unknown }).__pubmaxLastMap;
   delete document.documentElement.dataset.faceHold;
   delete document.documentElement.dataset.mapSearch;
   performance.clearMarks();
@@ -187,6 +189,47 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       arrange();
       runThemeInit("/map", search);
       expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+    });
+
+    describe("with a picture of the last map", () => {
+      const keep = (change: Partial<LastMapPicture> = {}) => saveLastMapPicture({
+        at: Date.now(), w: 1440, h: 900, theme: "light", box: [0, 0, 1440, 900], bearing: 0,
+        src: "data:image/jpeg;base64,AA==", ...change,
+      });
+      beforeEach(() => {
+        vi.stubGlobal("innerWidth", 1440);
+        vi.stubGlobal("innerHeight", 900);
+        localStorage.setItem("pubmax-theme", "light");
+      });
+
+      it("shows it on a desktop that opens on London again", () => {
+        leave();
+        keep();
+        runThemeInit("/map");
+        expect(document.documentElement.dataset.mapPreview).toBe("last");
+      });
+
+      it("keeps the prices a tap can open on an upright phone", () => {
+        vi.stubGlobal("innerWidth", 390);
+        vi.stubGlobal("innerHeight", 844);
+        leave();
+        keep({ w: 390, h: 844 });
+        runThemeInit("/map");
+        expect(document.documentElement.dataset.mapPreview).toBe("on");
+      });
+
+      it.each<[string, () => void]>([
+        ["a location read since", () => { keep(); markMapLocationExposure(); forgetLocation(); }],
+        ["another screen size", () => keep({ w: 1280 })],
+        ["another theme", () => keep({ theme: "dark" })],
+        ["a picture over 14 days old", () => keep({ at: Date.now() - 15 * 24 * 60 * 60 * 1000 })],
+        ["a damaged picture", () => localStorage.setItem(LAST_MAP_PICTURE_KEY, "{")],
+      ])("leaves it off for %s", (_label, arrange) => {
+        leave();
+        arrange();
+        runThemeInit("/map");
+        expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+      });
     });
   });
 

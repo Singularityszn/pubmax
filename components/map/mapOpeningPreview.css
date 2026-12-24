@@ -170,6 +170,56 @@ html[data-theme="dark"] .mapOpeningGroundPicture {
   }
 }
 
+/* THE LAST MAP: the picture this browser kept of the same opening map
+   (lib/lastMapPicture.ts), under the map stage like the ground above. */
+.mapLastPicture {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mapLastPicture img {
+  position: absolute;
+  max-width: none;
+}
+
+html[data-map-preview="last"] .mapLastPicture {
+  display: block;
+}
+
+html[data-map-preview="last"] :is(.mapSkeleton, .mapLoading) {
+  background: transparent;
+}
+
+html[data-map-preview="last"] .mapCanvasWrap .maplibregl-canvas-container {
+  opacity: 0;
+}
+
+html[data-map-preview="last"] :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) {
+  background: transparent !important;
+}
+
+/* The picture already shows the pubs, so the loading line has nothing to say
+   until the wait is long. Then it stands on its own paper over the pins. */
+html[data-map-preview="last"] :is(.mapSkeleton, .mapLoading) > * {
+  opacity: 0;
+}
+
+html[data-map-preview="last"] .mapLoading > .mapLoadingCopy:has(.mapLoadingSlow) {
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--panel-raised);
+  opacity: 1;
+}
+
+html[data-map-preview="last"] .mapLoading .pintLoaderFill,
+html[data-map-preview="last"] .mapLoading .pintLoaderBubble {
+  animation: none;
+}
+
 .mapOpeningPreviewCamera {
   position: absolute;
   inset: 0;
@@ -284,7 +334,7 @@ html[data-map-boot] .mapSkeleton {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
 }
 
-html[data-map-preview="on"] .mapLoading {
+html:is([data-map-preview="on"], [data-map-preview="last"]) .mapLoading {
   align-content: end;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
 }
