@@ -3,7 +3,8 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
-import { addStoryMoment } from "@/lib/nightMemoryStore";
+import { acceptedStoryMemoryId, addStoryMoment } from "@/lib/nightMemoryStore";
+import { saveMomentFromRequest } from "@/lib/nightMomentIntake.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 
 type Context = { params: Promise<{ id: string }> };
@@ -20,17 +21,17 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   const actorId = await callerUserId(request);
   if (!actorId) return publicApiError("Sign in to contribute a Night Moment.", "UNAUTHENTICATED", 401);
-  let body: unknown;
-  try { body = await request.json(); } catch {
-    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
-  }
   const { id } = await context.params;
-  let moment: Awaited<ReturnType<typeof addStoryMoment>>;
+  let memoryId: string | null;
   try {
-    moment = await addStoryMoment(actorId, id, body);
+    memoryId = await acceptedStoryMemoryId(actorId, id);
   } catch {
     return publicApiError("That Moment could not be saved. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
+  const moment = memoryId
+    ? await saveMomentFromRequest(request, actorId, memoryId, (body, photo) => addStoryMoment(actorId, id, body, photo))
+    : null;
+  if (moment instanceof Response) return moment;
   return moment
     ? jsonNoStore({ moment }, { status: 201 })
     : publicApiError("Accept the Story invitation before contributing.", "FORBIDDEN", 403);

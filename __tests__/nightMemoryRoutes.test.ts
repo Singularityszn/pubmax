@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const uploadState = vi.hoisted(() => ({ failure: null as Error | null, calls: 0 }));
+const uploadState = vi.hoisted(() => ({ failure: null as Error | null, calls: 0, key: null as string | null }));
 const storeCalls = vi.hoisted(() => ({
   createMemory: 0,
   addMoment: 0,
@@ -20,8 +20,10 @@ vi.mock("@/lib/nightMomentMedia", async (importOriginal) => {
     uploadNightMomentPhoto: async (...args: Parameters<typeof actual.uploadNightMomentPhoto>) => {
       uploadState.calls += 1;
       if (uploadState.failure) throw uploadState.failure;
+      if (uploadState.key) return uploadState.key;
       return actual.uploadNightMomentPhoto(...args);
     },
+    signedNightMomentPhotoUrl: async (key: string | null) => key ? `signed:${key}` : null,
   };
 });
 
@@ -107,6 +109,7 @@ describe("Night Memory HTTP contract", () => {
     __resetMemoryProfiles();
     uploadState.failure = null;
     uploadState.calls = 0;
+    uploadState.key = null;
     storeCalls.createMemory = 0;
     storeCalls.addMoment = 0;
     storeCalls.listMemories = 0;
@@ -288,6 +291,38 @@ describe("Night Memory HTTP contract", () => {
       error: "Photo must be a JPEG, PNG, or WebP image.",
       retryable: false,
     });
+  });
+
+  it("takes a Story photo only from an accepted member, and shows it to others only after approval", async () => {
+    await profileStore().createOwned("guestx", "guest");
+    const { memory } = await (await CREATE_MEMORY(auth("/api/night-memories", { title: "Friday orbit" }))).json();
+    const { story } = await (await CREATE_STORY(auth("/api/night-stories", { memoryId: memory.id, title: "Friday orbit" }))).json();
+    const path = `/api/night-stories/${story.id}`;
+    const send = async () => {
+      const form = new FormData();
+      form.set("photo", await validJpegFile());
+      return ADD_STORY_MOMENT(new Request(`http://localhost${path}/moments`, {
+        method: "POST", headers: { authorization: "Bearer guest" }, body: form,
+      }), ctx(story.id));
+    };
+    const hostSees = async () => (await (await GET_STORY_WORKSPACE(auth(`${path}/workspace`), ctx(story.id))).json()).moments;
+    uploadState.key = "night-moments/guest/photo.webp";
+
+    await INVITE_CONTRIBUTOR(auth(`${path}/contributors`, { handle: "guestx", role: "contributor" }), ctx(story.id));
+    expect((await send()).status).toBe(403);
+    expect(uploadState.calls).toBe(0);
+
+    await ACCEPT_CONTRIBUTOR(auth(`${path}/contributors`, {}, "guest"), ctx(story.id));
+    const added = await send();
+    expect(added.status).toBe(201);
+    const { moment } = await added.json();
+    expect(await hostSees()).toEqual([]);
+
+    await SET_STORY_CONSENT(auth(`${path}/consents`, { momentId: moment.id, status: "approved" }, "guest"), ctx(story.id));
+    expect(await hostSees()).toMatchObject([{ ownerHandle: "guestx", mediaUrl: "signed:night-moments/guest/photo.webp", altText: null }]);
+
+    await SET_STORY_CONSENT(auth(`${path}/consents`, { momentId: moment.id, status: "withdrawn" }, "guest"), ctx(story.id));
+    expect(await hostSees()).toEqual([]);
   });
 
   it("does not accept a client-supplied Plan completion link without an ownership binding", async () => {
