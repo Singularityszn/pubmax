@@ -6,6 +6,7 @@ import type { PlanState } from "@/lib/plan";
 
 import InviteReplyForm from "@/components/plan/InviteReplyForm";
 import InviteReplySummary, { InviteFace } from "@/components/plan/InviteReplySummary";
+import KeepNightSheet from "@/components/plan/KeepNightSheet";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
@@ -372,6 +373,7 @@ export default function PlanInviteRsvp({
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
   const [sentReply, setSentReply] = useState<Reply | null>(null);
   const [changing, setChanging] = useState(false);
+  const [offerAccount, setOfferAccount] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -502,6 +504,8 @@ export default function PlanInviteRsvp({
           setRsvp(summary);
           setSentReply({ status: chosen, name: isGuest ? name : null });
           setChanging(false);
+          // Asked once, after the reply is safely in. It never stands in the way of replying.
+          setOfferAccount(isGuest && !kept && chosen !== "declined");
           setMissingReplayNotice(false);
           if (chosen === "declined") keepDeviceRsvp(planId, deviceStorage(), "declined");
           else if (row) keepDeviceRsvp(planId, deviceStorage(), row.id);
@@ -598,6 +602,13 @@ export default function PlanInviteRsvp({
     setUnsavedReply(null);
   }
 
+  const keepAsGuest = () => {
+    setOfferAccount(false);
+    heading.current?.focus();
+    // A closing dialog restores focus to the opener it replaced after this handler.
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => heading.current?.focus());
+  };
+
   return (
     <div className="inviteRsvp" data-awaiting-reply={reply || isHost ? undefined : ""}>
       <header>
@@ -653,6 +664,9 @@ export default function PlanInviteRsvp({
       ) : null}
       {isGuest && coming ? (
         <button type="button" className="inviteRsvp__textButton" onClick={openAccountDoor}>Create an account to vote on the plan</button>
+      ) : null}
+      {offerAccount && isGuest && coming ? (
+        <KeepNightSheet title={title} reply={replyHeading(answered)} onAccount={openAccountDoor} onClose={keepAsGuest} />
       ) : null}
     </div>
   );

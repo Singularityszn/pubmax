@@ -1,0 +1,311 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { ArrowLeft, MessageCircle, QrCode } from "lucide-react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+
+import { useAuth } from "@/components/auth/authContext";
+import { InviteFace, repliesLine } from "@/components/plan/InviteReplySummary";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { NightFact, NightSheet } from "@/components/plan/nightScreen";
+import HandleAvatar from "@/components/profile/HandleAvatar";
+import { Button } from "@/components/ui/button";
+import { trackEvent } from "@/lib/analytics";
+import { authedActionFetch, signedInActionFetch } from "@/lib/authedFetch";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { displayHandle } from "@/lib/handleDisplay";
+import { INVITE_TEXT_MAX, invitedNight, mateNames, onAskToInviteMates } from "@/lib/inviteMates";
+import { newMessageClientId } from "@/lib/messageComposer";
+import { openExternalTab } from "@/lib/openExternalTab";
+import type { PlanState } from "@/lib/plan";
+import { isPlanInviteRsvpSummary, type PlanInviteRsvpSummary } from "@/lib/planInvite";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { discardBody } from "@/lib/responseBody";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { whatsappShareHref } from "@/lib/shareArtifacts";
+import { recordShare } from "@/lib/shareSheet";
+import { SUMMON_MAX_MATES } from "@/lib/summonMates";
+import { venueMapUrl } from "@/lib/venueMapUrl";
+
+import "./planInviteMates.css";
+
+const InviteQr = dynamic(() => import("@/components/social/AddLinkQr"), { ssr: false });
+
+const REPLIES_EVERY_MS = 15_000;
+
+type Mates = { kind: "loading" } | { kind: "failed" } | { kind: "ready"; handles: string[] };
+type Sends = { invited: ReadonlySet<string>; keys: Map<string, string> };
+
+type InviteProps = { state: PlanState; inviteToken: string; link: string };
+
+/** The host asks particular mates to this night. Nothing is sent until they press "Invite" with names on it. */
+export default function PlanInviteMates({ state, inviteToken, link, open, onOpenChange }: InviteProps & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [blocked, setBlocked] = useState("");
+  // Kept here, so closing the sheet never invites the same mate twice.
+  const [sends, setSends] = useState<Sends>(() => ({ invited: new Set(), keys: new Map() }));
+  const night = invitedNight(state);
+  const { requireAccount, dialog } = usePlanActionSignIn("send", setBlocked, false, { title: night.title, detail: `${night.when}. ${night.where}` });
+  const { user } = useAuth();
+
+  const start = () => {
+    setBlocked("");
+    if (requireAccount()) onOpenChange(true);
+  };
+  const startFromCard = useEffectEvent(start);
+  useEffect(() => onAskToInviteMates(state.plan.id, () => startFromCard()), [state.plan.id]);
+
+  return (
+    <>
+      {dialog}
+      <Button type="button" variant="secondary" size="large" onClick={start}>Invite mates</Button>
+      {blocked ? <p className="planInviteNext__error" role="status">{blocked}</p> : null}
+      {open && user ? (
+        <InviteSheet
+          state={state} inviteToken={inviteToken} link={link} sends={sends}
+          onInvited={(handle) => setSends((now) => ({ ...now, invited: new Set(now.invited).add(handle) }))}
+          onClose={() => onOpenChange(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function useMates(): [Mates, () => void] {
+  const [mates, setMates] = useState<Mates>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    void signedInActionFetch("/api/summon", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response) throw new Error("mates");
+        if (!response.ok) { discardBody(response); throw new Error("mates"); }
+        const { mates: handles } = await response.json() as { mates?: unknown };
+        if (!Array.isArray(handles)) throw new Error("mates");
+        if (!controller.signal.aborted) setMates({ kind: "ready", handles: handles.filter((handle): handle is string => typeof handle === "string") });
+      })
+      .catch(() => { if (!controller.signal.aborted) setMates({ kind: "failed" }); });
+    return () => controller.abort();
+  }, [attempt]);
+  return [mates, () => { setMates({ kind: "loading" }); setAttempt((value) => value + 1); }];
+}
+
+/** Who has replied, read again while the sheet is on screen. A failed read keeps the last answer. */
+function useReplies(inviteToken: string): PlanInviteRsvpSummary | null {
+  const [replies, setReplies] = useState<PlanInviteRsvpSummary | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const read = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const response = await fetch(`/api/invite/${encodeURIComponent(inviteToken)}/rsvp`, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return discardBody(response);
+        const { summary } = await response.json() as { summary?: unknown };
+        if (!controller.signal.aborted && isPlanInviteRsvpSummary(summary)) setReplies(summary);
+      } catch {
+        // The next read asks again.
+      }
+    };
+    void read();
+    const timer = setInterval(() => void read(), REPLIES_EVERY_MS);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [inviteToken]);
+  return replies;
+}
+
+function InviteSheet({ state, inviteToken, link, sends, onInvited, onClose }: InviteProps & {
+  sends: Sends;
+  onInvited: (handle: string) => void;
+  onClose: () => void;
+}) {
+  const { user, handle } = useAuth();
+  const night = invitedNight(state);
+  const [text, setText] = useState(night.text);
+  const [view, setView] = useState<"mates" | "link">("mates");
+  const [mates, retryMates] = useMates();
+  const replies = useReplies(inviteToken);
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  const [problem, setProblem] = useState("");
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
+
+  const message = text.trim() || night.text;
+  const shared = useCallback(() => finishPlanActionShare(safeSessionStorage(), user?.id, state.plan.id), [user?.id, state.plan.id]);
+
+  function toggle(mate: string) {
+    setPicked((now) => now.includes(mate) ? now.filter((other) => other !== mate) : [...now, mate]);
+  }
+
+  async function invite() {
+    if (busy || !picked.length) return;
+    const account = readProviderAccountSignal();
+    setBusy(true);
+    setSaid("");
+    setProblem("");
+    const sent: string[] = [];
+    const missed: string[] = [];
+    for (const mate of picked) {
+      // A retry after a lost answer reuses the key, so a mate gets one message.
+      const clientMessageId = sends.keys.get(mate) ?? newMessageClientId();
+      sends.keys.set(mate, clientMessageId);
+      let ok = false;
+      try {
+        const response = await authedActionFetch("/api/messages", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "send", handle, other: mate, body: `${message} ${link}`, clientMessageId }),
+          signal: account,
+        }, { requiresIdentity: true });
+        discardBody(response);
+        ok = response.ok;
+      } catch {
+        // Counted as missed below.
+      }
+      if (account.aborted) return;
+      if (ok) { sent.push(mate); onInvited(mate); } else missed.push(mate);
+      // Closing the sheet stops the mates who have not been asked yet.
+      if (!live.current) break;
+    }
+    if (sent.length) {
+      trackEvent("plan_invite_sent", { channel: "message" });
+      shared();
+    }
+    if (!live.current) return;
+    setPicked(missed);
+    setBusy(false);
+    if (sent.length) setSaid(`Invited ${mateNames(sent)}.`);
+    if (missed.length) setProblem(`Couldn’t invite ${mateNames(missed)}. Try again, or send them the link.`);
+  }
+
+  function whatsapp() {
+    setProblem("");
+    if (!openExternalTab(whatsappShareHref(message, link))) return setProblem("WhatsApp didn’t open. Copy the invite instead.");
+    recordShare("plan", "whatsapp");
+    trackEvent("plan_invite_sent", { channel: "whatsapp" });
+    shared();
+    setSaid("Pick who gets it in WhatsApp.");
+  }
+
+  async function copy() {
+    setProblem("");
+    try {
+      await navigator.clipboard.writeText(`${message} ${link}`);
+    } catch {
+      return setProblem("Couldn’t copy the invite. Try again.");
+    }
+    recordShare("plan", "copy");
+    trackEvent("plan_invite_link_copied");
+    shared();
+    setSaid("Invite copied.");
+  }
+
+  function show(next: "mates" | "link") {
+    setSaid("");
+    setProblem("");
+    setView(next);
+  }
+
+  const outcome = <>
+    {said ? <p className="nightNote" role="status">{said}</p> : null}
+    {problem ? <p role="alert">{problem}</p> : null}
+  </>;
+
+  return (
+    <NightSheet
+      title={view === "link" ? "Scan for the plan" : "Invite mates"}
+      onClose={onClose}
+      actions={view === "link" ? <>
+        {outcome}
+        <Button size="large" shape="pill" onClick={whatsapp}><MessageCircle size={20} aria-hidden="true" />Share on WhatsApp</Button>
+        <button type="button" className="nightAction" onClick={() => void copy()}>Copy message and link</button>
+      </> : <>
+        {outcome}
+        {mates.kind === "ready" && mates.handles.length ? (
+          <Button size="large" shape="pill" disabled={busy || !picked.length} aria-busy={busy} onClick={() => void invite()}>
+            {busy ? "Inviting…" : picked.length ? `Invite ${mateNames(picked)}` : "Choose mates"}
+          </Button>
+        ) : (
+          <Button size="large" shape="pill" onClick={() => show("link")}>Show QR code and link</Button>
+        )}
+      </>}
+    >
+      {view === "link" ? <>
+        <button type="button" className="nightAction inviteMates__back" onClick={() => show("mates")}><ArrowLeft size={18} aria-hidden="true" />Back to mates</button>
+        <div className="inviteMates__qr"><InviteQr url={link} label="QR code for your invite link" /></div>
+      </> : null}
+      <div className="nightSheet__card">
+        <strong>{night.title}</strong>
+        <p>{night.when}</p>
+        <p className="nightScreen__soft">{night.where}</p>
+        {night.mapVenueId ? <Link<string> className="nightAction inviteMates__map" href={venueMapUrl(night.mapVenueId)} prefetch={false}>See the meeting pub on the map</Link> : null}
+      </div>
+      <Replies replies={replies} />
+      <label className="nightSheet__field">
+        Your message
+        <textarea rows={3} maxLength={INVITE_TEXT_MAX} value={text} disabled={busy} onChange={(event) => setText(event.target.value)} />
+      </label>
+      {view === "mates" ? <>
+        <NightFact icon={QrCode} title="QR code or invite link" detail="Share at the table or in a chat" onClick={() => show("link")} />
+        <MateList mates={mates} picked={picked} invited={sends.invited} busy={busy} onToggle={toggle} onRetry={retryMates} />
+      </> : null}
+    </NightSheet>
+  );
+}
+
+function Replies({ replies }: { replies: PlanInviteRsvpSummary | null }) {
+  if (!replies) return null;
+  const { guests, counts } = replies;
+  if (!guests.length) return <p className="inviteMates__replies"><strong>Just you so far</strong><span>Replies show up here.</span></p>;
+  return (
+    <div className="inviteMates__replies" role="group" aria-label="Replies">
+      <strong aria-live="polite">{repliesLine(counts)}</strong>
+      <ul className="nightSheet__list">
+        {guests.map((guest, index) => (
+          <li key={guest.id} className="inviteMates__row">
+            <InviteFace order={guests.length - 1 - index} />
+            <span>{guest.displayName}</span>
+            <small>{guest.status === "going" ? "Going" : "Maybe"}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MateList({ mates, picked, invited, busy, onToggle, onRetry }: {
+  mates: Mates; picked: readonly string[]; invited: ReadonlySet<string>; busy: boolean;
+  onToggle: (mate: string) => void; onRetry: () => void;
+}) {
+  if (mates.kind === "loading") return <p className="nightScreen__soft" role="status">Finding your mates…</p>;
+  if (mates.kind === "failed") {
+    return <div><p role="status">Couldn’t load your mates.</p><button type="button" className="nightAction" onClick={onRetry}>Try again</button></div>;
+  }
+  if (!mates.handles.length) return <p className="nightScreen__soft">No mates here yet. Mates are people you follow who follow you back. A link works for anyone.</p>;
+  return (
+    <fieldset className="inviteMates__mates" disabled={busy}>
+      <legend>Your mates</legend>
+      <ul className="nightSheet__list">
+        {mates.handles.map((mate) => (
+          <li key={mate}>
+            <label className="inviteMates__row">
+              <HandleAvatar handle={mate} className="inviteMates__avatar" />
+              <span>{displayHandle(mate)}</span>
+              {invited.has(mate) ? <small>Invited</small> : (
+                <input
+                  type="checkbox" checked={picked.includes(mate)}
+                  disabled={!picked.includes(mate) && picked.length >= SUMMON_MAX_MATES}
+                  onChange={() => onToggle(mate)}
+                />
+              )}
+            </label>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}

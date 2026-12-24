@@ -1,6 +1,6 @@
 "use client";
 
-// Your add link as a QR code, for a mate across the table to scan.
+// A link as a QR code, for a mate across the table to scan. It is drawn here, so no link leaves the device.
 
 import { encode } from "uqr";
 
@@ -28,7 +28,7 @@ function modulePath(rows: readonly (readonly boolean[])[]): string {
   return path;
 }
 
-export default function AddLinkQr({ url }: { url: string }) {
+export default function AddLinkQr({ url, label = "QR code for your add link" }: { url: string; label?: string }) {
   const { data, size } = encode(url, { ecc: "M", border: 0 });
   const box = size + QUIET * 2;
   return (
@@ -36,7 +36,7 @@ export default function AddLinkQr({ url }: { url: string }) {
       className="confirmFollowQr"
       viewBox={`0 0 ${box} ${box}`}
       role="img"
-      aria-label="QR code for your add link"
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <rect width={box} height={box} fill={PLATE} />
