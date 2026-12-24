@@ -10,6 +10,7 @@ import {
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
 import { withWords, wordsKey, wordsOf, type NightWords } from "@/lib/recapNightWords";
+import { discardBody } from "@/lib/responseBody";
 
 const CHECK_FAILED = "We could not check your Memories, so nothing was saved.";
 const ALBUM_FAILED = "The photos could not be opened. Try again.";
@@ -31,7 +32,11 @@ export function deviceWords(blank: PendingPlanRecap): NightWords | null {
 /** What this account holds of the night now. Another tab can have changed it since the page opened. */
 export async function readKept(planId: string, signal: AbortSignal): Promise<KeptNight> {
   const read = await fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal });
-  const kept = read.ok ? (await read.json() as { kept?: KeptNight | null }).kept : null;
+  if (!read.ok) {
+    discardBody(read);
+    throw new Error(CHECK_FAILED);
+  }
+  const { kept } = await read.json() as { kept?: KeptNight | null };
   if (!kept) throw new Error(CHECK_FAILED);
   return kept;
 }
