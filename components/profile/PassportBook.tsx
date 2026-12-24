@@ -22,6 +22,8 @@ import "./passportStamps.css";
 
 const STAMP_HASH = "#passport-been";
 const ALL_HASH = "#passport-visits";
+/** A link from another page to the whole passport, such as a finished night's recap, opens the stamps. */
+const ARRIVAL_HASHES = [STAMP_HASH, ALL_HASH, "#passport"];
 /** The crawl map takes at most seven stops. */
 const MAP_STOPS = 7;
 const GALLERY_PAGE = 24;
@@ -260,7 +262,7 @@ export default function PassportBook({ venues, isOwner, onRank }: {
     shownView.current = view;
     if (before === view) return;
     // The list arrives after the browser's own jump to a linked hash.
-    if (before === null && window.location.hash !== STAMP_HASH && window.location.hash !== ALL_HASH) return;
+    if (before === null && !ARRIVAL_HASHES.includes(window.location.hash)) return;
     const target = view === "stamp" && before === "all" ? document.getElementById("passport-stamp") : title.current;
     target?.focus({ preventScroll: true });
     book.current?.scrollIntoView({ block: "start" });

@@ -11,12 +11,14 @@ import type { discoveryBadges } from "@/lib/points";
 import { formatCheapestPint, formatStatCount } from "@/lib/profiles";
 import { buildPassportShareText } from "@/lib/shareArtifacts";
 
+import { usePassportRead, type PassportBeenRead } from "./PassportData";
+
 import "./discoveryBadges.css";
 
 // The Pint Passport (user story 29): a collectible field-guide "passport page"
 // that renders a handle's already-computed stats + badges as stamped identity.
-// Prop-driven and stateless — the page aggregates the data (lib/passport
-// buildPassport) and hands it here. The same component renders the FIRST-RUN
+// The page aggregates the data (lib/passport buildPassport) and hands it here. The
+// owner's stamps come from the shared Been read. The same component renders the FIRST-RUN
 // empty state (story 30): when `data.isEmpty`, the stat faces read zero and a
 // "start your passport" call-to-action block is shown instead of a bare card.
 //
@@ -72,6 +74,12 @@ export default function PintPassport({
     isEmpty,
   } = data;
 
+  // A visit needs no logged pint, so a passport with stamps in it is not blank.
+  const been = usePassportRead<PassportBeenRead>("been", handle, Boolean(isOwn) && handle !== "you");
+  const stamps = isOwn ? been.body?.count ?? 0 : 0;
+  const mayHoldStamps = Boolean(isOwn) && handle !== "you" &&
+    (stamps > 0 || been.status === "loading" || been.status === "unavailable");
+
   const shareUrl = `/u/${encodeURIComponent(handle)}`;
   const discovery = isOwn && ownerBadges ? ownerBadges : [];
   const cityVisited = boroughs.includes("City of London");
@@ -108,7 +116,7 @@ export default function PintPassport({
         </span>
       </header>
 
-      {isEmpty && discovery.length === 0 ? (
+      {isEmpty && discovery.length === 0 && !mayHoldStamps ? (
         <div className="passportFirstRun">
           <p className="passportFirstRunLead">
             {isOwn
@@ -152,7 +160,7 @@ export default function PintPassport({
       </div>
       )}
 
-      {isOwn && handle !== "you" && !isEmpty ? (
+      {stamps > 0 ? (
         <a className="passportCta" href="#passport-been">See your stamps</a>
       ) : null}
 

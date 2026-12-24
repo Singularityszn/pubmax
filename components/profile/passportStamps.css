@@ -116,7 +116,7 @@
 .passportPrintStreet {
   display: block;
   min-height: 15cqi;
-  padding: 2cqi 34% 2cqi 1cqi;
+  padding: 2cqi 26% 2cqi 1cqi;
   font-family: var(--font-body);
   font-size: var(--text-xs);
   font-weight: 700;
