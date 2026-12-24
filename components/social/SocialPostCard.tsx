@@ -1,19 +1,20 @@
 "use client";
 
-import { Heart } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { Fragment, useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import { Fragment, useRef, type ReactNode, type Ref } from "react";
 
-import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
-import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
+import SocialPostMedia, { socialPostHasMedia } from "@/components/social/SocialPostMedia";
+import SocialPostThreadLead from "@/components/social/SocialPostThreadLead";
+import SocialPubTicket from "@/components/social/SocialPubTicket";
 import { profilePath } from "@/lib/appLink";
-import { formatGbp } from "@/lib/formatGbp";
-import { getNightArea } from "@/lib/nightAreas";
-import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { tryGetNightArea, type NightArea } from "@/lib/nightAreas";
 import { relativeTime } from "@/lib/relativeTime";
 import {
   HIDDEN_NAME_AUTHOR_LABEL,
@@ -40,8 +41,10 @@ import "./socialPostCard.css";
 // loading the whole Social page. Editing is the page's business, so the
 // composer rides in through `editor` and this card never imports it.
 //
-// THE ORDER IS FIXED: who scored which pub, the picture, the words, the
-// reactions, then the time. A score shows once, in the disc beside the name.
+// THE ORDER IS FIXED: who, when and where, the picture with its pub ticket,
+// the reactions, the words, then the ways on. A post with no picture puts its
+// words and ticket above the reactions. A score shows once: on the picture, or
+// beside the name when there is none.
 //
 // A HASHTAG IS A WAY IN: each one links to the Across-town lane filtered to it.
 
@@ -55,79 +58,6 @@ export type SocialPostCardPost = Pick<
   SocialPostDTO,
   "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
-
-/** The post's media: a carousel, one photo, or a reel, edge to edge. */
-function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
-  post: SocialPostCardPost;
-  onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void;
-  onPhotoCheer?: () => void;
-}) {
-  const [burst, setBurst] = useState(0);
-  const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
-  const mediaHeld = post.moderationState !== undefined && post.moderationState !== "approved";
-  const photoHeld = mediaHeld || (post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved");
-  const onPhotoClick: MouseEventHandler<HTMLImageElement> | undefined = onPhotoCheer ? (event) => {
-    if (event.detail === 0) return;
-    const tap = { image: event.currentTarget, time: event.timeStamp, x: event.clientX, y: event.clientY };
-    const previous = firstTap.current;
-    if (previous?.image === tap.image && tap.time - previous.time <= 300 &&
-      Math.hypot(tap.x - previous.x, tap.y - previous.y) <= 24) {
-      firstTap.current = null;
-      setBurst((value) => value + 1);
-      onPhotoCheer();
-    } else {
-      firstTap.current = tap;
-    }
-  } : undefined;
-  const photos = [
-    ...(post.photo ? [{ key: post.photo.mediaId, src: photoHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText, held: photoHeld }] : []),
-    ...(post.extraPhotos ?? []).map((extra) => ({
-      key: extra.mediaId,
-      src: extra.url,
-      altText: extra.altText,
-      held: extra.moderationState !== "approved",
-    })),
-  ];
-
-  const video = post.video && !mediaHeld ? post.video : null;
-
-  return (
-    <>
-      {photos.length > 0 || video ? <div className="socialPostVisual">
-        {/* Safari does not put a scroll box in the tab order, so a strip that scrolls takes focus itself. */}
-        <ul
-          className="socialPostStrip"
-          aria-label={photos.length > 1 ? `${photos.length} photos` : undefined}
-          tabIndex={photos.length + (video ? 1 : 0) > 1 ? 0 : undefined}
-        >
-          {video ? (
-            <li className="socialPostStrip__tile socialPostStrip__tile--video">
-              <SocialPostVideoPlayer video={video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
-            </li>
-          ) : null}
-          {photos.map((photo) => (
-            <li key={photo.key} className="socialPostStrip__tile">
-              {!photo.src ? <SocialMediaReview tile /> : (
-                // eslint-disable-next-line @next/next/no-img-element -- private signed delivery route.
-                <img
-                  src={photo.src}
-                  alt={photo.altText}
-                  loading="lazy"
-                  decoding="async"
-                  className={onPhotoCheer ? "socialPostPhoto--cheer" : undefined}
-                  onClick={onPhotoClick}
-                />
-              )}
-              {photo.src && photo.held ? <span className="socialPostStrip__held">Only you can see this unpublished photo.</span> : null}
-            </li>
-          ))}
-        </ul>
-      {burst > 0 ? <Heart key={burst} className="socialPostHeartBurst" aria-hidden="true" onAnimationEnd={() => setBurst(0)} /> : null}
-      </div> : null}
-      {post.video && mediaHeld ? <SocialMediaReview kind="Video" /> : null}
-    </>
-  );
-}
 
 /**
  * A disclosure, not a control: the lane rule that let this post in, read back
@@ -169,20 +99,21 @@ function PostActionRow({ post, interactive, reactionRef }: {
 }) {
   return interactive ? (
     <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
-      shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")} />
+      shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")}
+      thread={<SocialPostThreadLead post={post} />} />
   ) : null;
 }
 
-export default function SocialPostCard({ post, lane, editor = null, interactive = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
-  const reactionRef = useRef<SocialPostReactionActions>(null);
-  const area = post.area ? getNightArea(post.area) : null;
-  const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
-  const venueName = exactVenueId ? post.venueName ?? null : null;
-  const pintPrice = post.pintPrice;
-  const review = exactVenueId && post.review ? post.review : null;
+/** Who posted, about which pub and with whom, then when, where and who can see it. */
+function PostHeader({ post, area, venueId, venueName, score }: {
+  post: SocialPostCardPost;
+  area: NightArea | null;
+  venueId: string | null;
+  venueName: string | null;
+  score: ReactNode;
+}) {
   const when = relativeTime(post.createdAt);
   const mates = [...new Set([...(post.tags ?? []), ...(post.photo?.tags ?? [])].map((tag) => tag.handle))];
-  const price = pintPrice && exactVenueId ? pintPrice : null;
   const audience = { friends: "Mutual friends", private: "Only you", public: "Public" }[post.visibility];
   const avatar = (
     <HandleAvatar
@@ -194,82 +125,96 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
     />
   );
   return (
-    <article className="socialPostCard" data-has-media={post.photo || post.video ? "true" : undefined}>
-      <header className="socialPostMeta">
-        {post.author.handle ? (
-          // The name beside the face is the same link for a screen reader.
-          <Link<string> prefetch={false} href={profilePath(post.author.handle)} className="socialPostAvatarLink" tabIndex={-1} aria-hidden="true">
-            {avatar}
-          </Link>
-        ) : avatar}
-        <div className="socialPostMeta__who">
-          <p className="socialPostMeta__line">
-            <strong>
-              {post.author.handle ? (
-                <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
-                  @{post.author.handle}
-                </Link>
-              ) : HIDDEN_NAME_AUTHOR_LABEL}
-            </strong>
-            {exactVenueId && venueName ? (
-              <>
-                {review ? " ranked " : " at "}
-                <strong>
-                  <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>{venueName}</Link>
-                </strong>
-              </>
-            ) : null}
-            {mates.length > 0 ? (
-              <>
-                {" with "}
-                {mates.map((handle, index) => (
-                  <Fragment key={handle}>
-                    {index > 0 ? (index === mates.length - 1 ? " and " : ", ") : null}
-                    <strong><Link<string> data-pressable prefetch={false} href={profilePath(handle)}>@{handle}</Link></strong>
-                  </Fragment>
-                ))}
-              </>
-            ) : null}
-          </p>
-          {post.nameHidden ? (
-            <span className="socialPostMeta__hidden">
-              {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
-            </span>
+    <header className="socialPostMeta">
+      {post.author.handle ? (
+        // The name beside the face is the same link for a screen reader.
+        <Link<string> prefetch={false} href={profilePath(post.author.handle)} className="socialPostAvatarLink" tabIndex={-1} aria-hidden="true">
+          {avatar}
+        </Link>
+      ) : avatar}
+      <div className="socialPostMeta__who">
+        <p className="socialPostMeta__line">
+          <strong>
+            {post.author.handle ? (
+              <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
+                @{post.author.handle}
+              </Link>
+            ) : HIDDEN_NAME_AUTHOR_LABEL}
+          </strong>
+          {venueId && venueName ? (
+            <>
+              {post.review ? " ranked " : " at "}
+              <strong>
+                <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>{venueName}</Link>
+              </strong>
+            </>
           ) : null}
-          {area || price ? (
-            <span className="socialPostMeta__place">
-              {area ? area.name : null}
-              {area && price ? <span aria-hidden="true"> · </span> : null}
-              {price && exactVenueId ? (
-                <PriceBadge
-                  size="compact"
-                  className="socialPostMeta__price"
-                  band={price.estimated ? null : priceBand(price.priceGbp, priceBandAreaForVenue(exactVenueId))}
-                >
-                  {formatGbp(price.priceGbp)}
-                </PriceBadge>
-              ) : null}
-            </span>
+          {mates.length > 0 ? (
+            <>
+              {" with "}
+              {mates.map((handle, index) => (
+                <Fragment key={handle}>
+                  {index > 0 ? (index === mates.length - 1 ? " and " : ", ") : null}
+                  <strong><Link<string> data-pressable prefetch={false} href={profilePath(handle)}>@{handle}</Link></strong>
+                </Fragment>
+              ))}
+            </>
           ) : null}
-        </div>
-        {review ? (
-          <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
-            {formatSocialReviewRating(review.rating)}
+        </p>
+        {post.nameHidden ? (
+          <span className="socialPostMeta__hidden">
+            {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
           </span>
         ) : null}
-      </header>
+        <p className="socialPostMeta__context">
+          {when ? <time dateTime={post.createdAt}>{when}</time> : null}
+          {area ? <span>{area.name}</span> : null}
+          <span className="socialPostAudience">{audience}</span>
+          {post.editedAt ? <span className="socialPostEdited">Edited</span> : null}
+        </p>
+      </div>
+      {score}
+    </header>
+  );
+}
+
+export default function SocialPostCard({ post, lane, editor = null, interactive = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+  const reactionRef = useRef<SocialPostReactionActions>(null);
+  const area = tryGetNightArea(post.area);
+  const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
+  const venueName = exactVenueId ? post.venueName ?? null : null;
+  const review = exactVenueId && post.review ? post.review : null;
+  const hasMedia = socialPostHasMedia(post);
+  const planHref = exactVenueId && !isNationalBaseVenueId(exactVenueId)
+    ? cityAwareMapPath(cityIdFromVenueId(exactVenueId), new URLSearchParams({ mode: "build", plan: "1", pubs: exactVenueId })) : null;
+  const score = review ? (
+    <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
+      {formatSocialReviewRating(review.rating)}
+    </span>
+  ) : null;
+  const ticket = exactVenueId && venueName ? <SocialPubTicket post={post} onMedia={hasMedia} /> : null;
+  const words = (
+    <>
+      {post.body ? <p className="socialPostBody">{review ? <><b>Notes:</b> {post.body}</> : post.body}</p> : null}
+      <PostTags hashtags={post.hashtags} />
+    </>
+  );
+  const actions = <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />;
+  return (
+    <article className="socialPostCard" data-has-media={hasMedia ? "true" : undefined}>
+      <PostHeader post={post} area={area} venueId={exactVenueId} venueName={venueName} score={hasMedia ? null : score} />
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
       ) : null}
-      <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
-      {post.body ? <p className="socialPostBody">{review ? <><b>Notes:</b> {post.body}</> : post.body}</p> : null}
-      <PostTags hashtags={post.hashtags} />
-      <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />
-      <p className="socialPostMeta__context">
-        {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-        <span className="socialPostAudience">{audience}</span>
-        {post.editedAt ? <span className="socialPostEdited">Edited</span> : null}
-      </p>
+      <SocialPostMedia post={post} score={score} ticket={ticket} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
+      {post.video && post.moderationState !== undefined && post.moderationState !== "approved" ? <SocialMediaReview kind="Video" /> : null}
+      {hasMedia ? <>{actions}{words}</> : <>{words}{ticket}{actions}</>}
+      {interactive ? (
+        <div className="socialPostOnward">
+          <button type="button" aria-haspopup="dialog" onClick={(event) => reactionRef.current?.openComments(event.currentTarget)}>View comments</button>
+          {planHref ? <Link<string> prefetch={false} href={planHref}><CalendarPlus size={18} aria-hidden="true" /> Plan here</Link> : null}
+        </div>
+      ) : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}
     </article>

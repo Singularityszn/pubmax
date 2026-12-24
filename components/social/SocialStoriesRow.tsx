@@ -8,8 +8,9 @@ import { authedActionJson } from "@/lib/authedFetch";
 import { SOCIAL_STORIES_PATH, type SocialStory } from "@/lib/socialStories";
 import "./socialStories.css";
 
-const StoryComposer = dynamic(() => import("./StoryComposer"));
-const StoryViewer = dynamic(() => import("./StoryViewer"));
+// Without a loading state of its own, a download would blank the whole row.
+const StoryComposer = dynamic(() => import("./StoryComposer"), { loading: () => null });
+const StoryViewer = dynamic(() => import("./StoryViewer"), { loading: () => null });
 
 function groupStories(stories: SocialStory[]) {
   const groups = new Map<string, SocialStory[]>();
@@ -28,7 +29,7 @@ function groupStories(stories: SocialStory[]) {
 
 type View = { id: string; order: string[] };
 
-export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: string }) {
+export default function SocialStoriesRow({ viewerHandle, onPostToFeed }: { viewerHandle: string; onPostToFeed?: () => void }) {
   const [stories, setStories] = useState<SocialStory[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -85,6 +86,7 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
   }, [stories]);
 
   const groups = useMemo(() => groupStories(stories), [stories]);
+  const ownStory = stories.some(({ owned }) => owned);
   const active = view ? stories.find(({ id }) => id === view.id) : undefined;
   const segments = active ? groups.find(({ first }) => first.authorHandle === active.authorHandle)?.items ?? [] : [];
   const order = view?.order.filter((id) => stories.some((story) => id === story.id)) ?? [];
@@ -111,17 +113,17 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
     }
   }
 
-  // A failed read shows no row, and the row reads again when the reader comes
-  // back to the tab. An open composer stays mounted, so a draft is never lost.
+  // An open composer stays mounted through a failed read, so a draft is never lost.
   if (!loaded && !failed) return null;
-  if (failed && !composing) return null;
   return (
     <section aria-label="Stories" className="socialStories">
-      {failed ? null : (
+      {failed ? (
+        <p className="socialStories__failed" role="status">Stories could not load. <button type="button" onClick={() => void refresh()}>Try again</button></p>
+      ) : (
         <ul className="socialStories__rings">
-          <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
+          <li><button ref={fallback} type="button" className="socialStories__ring" aria-label={`${ownStory ? "Add story" : "Your night"}, create a story`} onClick={() => setComposing(true)}>
             <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
-            <span>Add story</span>
+            <span>{ownStory ? "Add story" : "Your night"}</span>
           </button></li>
           {groups.map(({ first, startId, unread }) => {
             const name = first.owned ? "Your story" : first.authorName || first.authorHandle;
@@ -139,7 +141,8 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
         </ul>
       )}
       {notice ? <p className="sr-only" role="status">{notice}</p> : null}
-      {composing ? <StoryComposer onClose={() => setComposing(false)} onPublish={(story) => {
+      {composing ? <StoryComposer onClose={() => setComposing(false)}
+        onPostToFeed={onPostToFeed ? () => { setComposing(false); requestAnimationFrame(onPostToFeed); } : undefined} onPublish={(story) => {
         read.current?.abort();
         setStories((items) => [story, ...items.filter(({ id }) => id !== story.id)]);
         setNotice("Story posted.");

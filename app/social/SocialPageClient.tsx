@@ -3,13 +3,12 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Play, RefreshCw } from "lucide-react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { RefreshCw } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import FoundersWallLink from "@/components/founding/FoundersWallLink";
-import IntentLink from "@/components/nav/IntentLink";
 import MapDoorLink from "@/components/nav/MapDoorLink";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
@@ -61,6 +60,7 @@ import { londonDayKey } from "@/lib/londonHour";
 
 import "./social.css";
 import PintDropRecovery from "./PintDropRecovery";
+import SocialFeedLanes from "./SocialFeedLanes";
 import SocialFeedLead, { SocialTonight } from "./SocialFeedLead";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -287,45 +287,6 @@ export function SocialPostCard({ post, lane, canEdit = false, draftScope, onEdit
   );
 }
 
-function PostsControls({
-  state,
-  refresh,
-}: {
-  state: Extract<SocialShellState, { tab: "posts" }>;
-  refresh?: ReactNode;
-}) {
-  return (
-    <>
-      <div className="socialLaneRow">
-      <nav className="socialLaneNav" aria-label="Post lanes">
-        <IntentLink
-          href="/social"
-          aria-current={state.feed === "following" ? "page" : undefined}
-        >
-          Following
-        </IntentLink>
-        <IntentLink
-          href="/social?feed=nearby"
-          aria-current={state.feed === "nearby" ? "page" : undefined}
-        >
-          Nearby
-        </IntentLink>
-        <IntentLink
-          href="/social?feed=discover"
-          aria-current={state.feed === "discover" ? "page" : undefined}
-        >
-          Across town
-        </IntentLink>
-      </nav>
-      {refresh}
-      </div>
-      {state.feed === "nearby" ? (
-        <SocialAreaField area={state.area} />
-      ) : null}
-    </>
-  );
-}
-
 const ACTIVITY_LABEL: Record<SocialActivityItem["kind"], string> = {
   cheer: "Cheers",
   comment: "comment",
@@ -424,8 +385,8 @@ function SocialPageAccountState({
   const [posts, setPosts] = useState<SocialPostDTO[]>([]);
   const postsRef = useRef(posts);
   useLayoutEffect(() => { postsRef.current = posts; }, [posts]);
-  const [reelStart, setReelStart] = useState<{ postId: string; opener: HTMLButtonElement } | null>(null);
-  const openReel = (postId: string, opener: HTMLButtonElement) => setReelStart({ postId, opener });
+  const [reelStart, setReelStart] = useState<{ postId: string | null; opener: HTMLButtonElement } | null>(null);
+  const openReel = (postId: string | null, opener: HTMLButtonElement) => setReelStart({ postId, opener });
   const reelPosts = useMemo(() => posts.filter((post) => post.video), [posts]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -878,20 +839,15 @@ function SocialPageAccountState({
     ? socialHandleClaimHref("/social")
     : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
-  // The head stays short on a phone: reels ride in the stories row and Refresh
-  // is an icon on the lanes row, so the first post shows above the dock.
+  // The head stays short on a phone: Reels and the Refresh icon ride the lanes
+  // row, so the first post shows above the dock.
   const storiesShown = Boolean(showViewerCards && viewerHandle);
-  const reelsEntry = reelPosts.length > 0 ? (
-    <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
-      <span className="socialReelsEntry__ring" aria-hidden="true"><Play size={20} /></span>
-      <span>Reels <span className="socialReelsEntry__count">{reelPosts.length}</span></span>
-    </button>
-  ) : null;
   const refreshButton = loadedPages > 0 ? (
     <Button type="button" variant="ghost" size="icon" className="socialRefresh" disabled={refreshing || loadingMore} onClick={requestExplicitFeedRefresh}>
       <RefreshCw size={18} aria-hidden="true" /><span className="srOnly">Refresh posts</span>
     </Button>
   ) : null;
+  const openFeedComposer = () => document.querySelector<HTMLButtonElement>(".socialAskRow button")?.click();
   const composeReady = showPostsControls && draftScope !== null;
   // Verified posts carry the compose door in the Feed lead's ask row.
   const compose: ReactElement | undefined = !showPostsControls ? undefined : composeReady ? (
@@ -921,13 +877,16 @@ function SocialPageAccountState({
       <p>{initialState.feed === "following" ? "Posts from people you follow. Newest first." : initialState.feed === "nearby" ? "Public posts tagged in this area. Newest first." : activeTag ? `Public posts tagged #${activeTag}. Newest first.` : "Public posts from across town. Newest first."}</p>
     </header>
   ) : null;
-  const emptyFeedState = initialState.tab === "posts" ? (
-    <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : "No posts here yet."} action={
-      initialState.feed === "following"
-        ? <Link prefetch={false} href="/social?feed=discover">See posts across town</Link>
-        : <Link prefetch={false} href="/social">Back to Following</Link>
-    } />
-  ) : null;
+  const emptyFeedState = initialState.tab !== "posts" ? null : initialState.feed === "following" ? (
+    <EmptyState title="Quiet round your lot" action={<Link prefetch={false} href="/social?feed=discover">See posts across town</Link>}>
+      Follow a mate and their posts land here.
+    </EmptyState>
+  ) : (
+    <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : initialState.feed === "nearby" ? "Nobody has posted from here yet" : "No public posts yet"}
+      action={<Link prefetch={false} href="/social">Back to Following</Link>}>
+      {initialState.feed === "nearby" ? "Try the next area along, or post the first one." : null}
+    </EmptyState>
+  );
 
   // Until the account answers, the posts tab has no feed to lay beside a rail,
   // so the page is one reading column centred with the head.
@@ -953,7 +912,7 @@ function SocialPageAccountState({
           as="section"
           title={!isPosts ? "Pubs and pints" : friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <div className="socialStoriesLine">{reelsEntry}<SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} /></div> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -997,9 +956,14 @@ function SocialPageAccountState({
             {identityRecovery}
             {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
             {isPosts && friendsLaunchEnabled && publicFeed && !showPostsControls && !checkingPosts ? <SocialPublicPanels feed={publicFeed} /> : null}
-            {showPostsControls ? <PostsControls state={initialState} refresh={refreshButton} /> : null}
+            {showPostsControls && initialState.tab === "posts" ? (
+              <>
+                <SocialFeedLanes feed={initialState.feed} refresh={refreshButton} onOpenReels={feedHref ? (opener) => openReel(null, opener) : undefined} />
+                {initialState.feed === "nearby" ? <SocialAreaField area={initialState.area} /> : null}
+              </>
+            ) : null}
             {checkingPosts && initialState.tab === "posts" ? (
-              <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>
+              <SampleSkeleton label="Loading post lanes"><SocialFeedLanes feed={initialState.feed} /></SampleSkeleton>
             ) : null}
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
@@ -1044,7 +1008,7 @@ function SocialPageAccountState({
             </>
           ) : !feedHref ? (
             <section className="socialFeed" role="status">
-              <EmptyState title="Choose a nearby area." />
+              <EmptyState title="Choose a nearby area.">Posts tagged there show up here, newest first.</EmptyState>
             </section>
           ) : (
             <>
@@ -1060,9 +1024,8 @@ function SocialPageAccountState({
               aria-busy={feedStatus === "loading" || loadingMore || refreshing}
             >
               {feedHeading}
-              {loadedPages > 0 && (newPostsWaiting || !showPostsControls || (!storiesShown && reelsEntry)) ? <div className="socialFeedControls">
+              {loadedPages > 0 && (newPostsWaiting || !showPostsControls) ? <div className="socialFeedControls">
                 {newPostsWaiting ? <p className="socialFeedNewPosts" role="status">New posts are waiting. Refresh to see them.</p> : null}
-                {storiesShown ? null : reelsEntry}
                 {showPostsControls ? null : refreshButton}
               </div> : null}
               <p
@@ -1121,7 +1084,6 @@ function SocialPageAccountState({
                       onEdited={acceptPostEdit} />
                     </Fragment>
                   ))}
-                  {reelStart ? <ReelsViewer posts={reelPosts} startPostId={reelStart.postId} opener={reelStart.opener} onClose={() => setReelStart(null)} /> : null}
                 </div>
               )}
               {moreFailed ? <p className="socialFeedInlineError" role="alert">Couldn&rsquo;t load more posts.</p> : null}
@@ -1136,7 +1098,11 @@ function SocialPageAccountState({
                   {loadingMore ? "Loading…" : moreFailed ? "Try again" : "Load more"}
                 </Button>
               ) : null}
-            </section> : null}
+            </section> : <div className="socialFeedEmpty">{emptyFeedState}</div>}
+            {reelStart ? (
+              <ReelsViewer posts={reelPosts} startPostId={reelStart.postId} opener={reelStart.opener} onClose={() => setReelStart(null)}
+                more={{ loading: loadingMore || !feedAnswered, failed: moreFailed, load: nextCursor ? () => void loadMore() : null }} />
+            ) : null}
             {showViewerCards && initialState.feed === "following" ? <MatesActivity /> : null}
             </>
           )}

@@ -660,7 +660,7 @@ it("keeps posts after a failed next page and reads new posts on focus without a 
   expect([...host.querySelectorAll(".socialPostCard")].map(card => card.textContent)).toEqual(["New post", "First post"]);
 });
 
-it.each(["following", "discover"] as const)("hides an empty %s feed and keeps filters and crew tools", async (feedLane) => {
+it.each(["following", "discover"] as const)("says why an empty %s feed is empty and keeps filters and crew tools", async (feedLane) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   transport.request.mockImplementation(async (href: string) => new Response(JSON.stringify(
     href === "/api/social/access"
@@ -690,7 +690,8 @@ it.each(["following", "discover"] as const)("hides an empty %s feed and keeps fi
   expect(crews).not.toBeUndefined();
   // The top bar owns Messages, Pal and Plan. The Feed repeats none of them.
   expect(host.querySelector('a[href="/messages"], a[href="/pal"], a[href="/plan"]')).toBeNull();
-  expect(host.textContent).not.toContain("No posts here yet.");
+  expect(host.querySelector(".socialFeedColumn .emptyStateTitle")?.textContent)
+    .toBe(feedLane === "following" ? "Quiet round your lot" : "No public posts tagged #guinness yet.");
   expect(host.querySelectorAll(".socialPostCard")).toHaveLength(0);
 });
 

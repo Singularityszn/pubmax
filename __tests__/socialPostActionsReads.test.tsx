@@ -114,6 +114,27 @@ it("cheers a photo on a double tap and removes the cheer only through the button
   expect(cheer.textContent).toBe("Cheers 3");
 });
 
+it("keeps an unsent comment and returns focus when Escape closes the sheet", async () => {
+  transport.read.mockImplementation(async (url: string) =>
+    url.includes("view=comments") ? Response.json({ items: [], nextCursor: null }) : summary());
+  await act(async () => root.render(createElement(SocialPostActions, { postId: "post-1" })));
+  const opener = host.querySelector<HTMLButtonElement>('[aria-label="Comment"]')!;
+  opener.focus();
+  await act(async () => opener.click());
+  const sheet = document.querySelector<HTMLElement>(".socialCommentsSheet")!;
+  const field = sheet.querySelector("input")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "See you there");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+  expect(sheet.hidden).toBe(true);
+  expect(document.activeElement).toBe(opener);
+  await act(async () => opener.click());
+  expect(sheet.hidden).toBe(false);
+  expect(sheet.querySelector("input")!.value).toBe("See you there");
+});
+
 const heldPhotoPost: SocialPostDTO = {
   id: "11111111-1111-4111-8111-111111111111", kind: "standard", visibility: "private",
   body: "My pub photo", area: null, hashtags: [], nameHidden: false,

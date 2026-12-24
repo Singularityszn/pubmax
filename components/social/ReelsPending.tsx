@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
+import "./reels.css";
+
 /**
  * The reel layer while its viewer downloads, or after that download failed.
  * It opens where the reader asked for the reel, full screen, so the wait and

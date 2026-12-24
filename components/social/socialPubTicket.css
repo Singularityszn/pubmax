@@ -1,0 +1,61 @@
+/* The pub on a post, a reel or a comment sheet: one link to the pub's own page. */
+.socialPubTicket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  color: var(--ink);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.socialPubTicket[data-on-media] {
+  border-color: transparent;
+}
+
+.socialPubTicket__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.socialPubTicket__text b,
+.socialPubTicket__text small {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.socialPubTicket__text b {
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.socialPubTicket__text small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.socialPubTicket__go {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--panel-raised);
+}
+
+.socialPubTicket:focus-visible {
+  outline: 2px solid var(--river);
+  outline-offset: 2px;
+}
