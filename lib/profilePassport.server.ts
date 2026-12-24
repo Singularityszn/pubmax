@@ -42,6 +42,7 @@ import {
   type RankedVenue,
   type TasteFact,
 } from "@/lib/profilePassport";
+import { readOwnPlanVisits } from "@/lib/planVisits.server";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfileRecord, type ProfileStore } from "@/lib/profileStore";
 import { isLiveMutualOrThrow } from "@/lib/socialMutual.server";
@@ -51,7 +52,6 @@ import { selectStore } from "@/lib/storeBackend";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { savedPubsStore } from "@/lib/savedPubsStore";
-import { requireSupabaseAdmin } from "@/lib/supabase";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
 import { wantedStore } from "@/lib/wantedStore";
@@ -574,97 +574,6 @@ type PlanSightingsReader = (ownerUserId: string) => Promise<BeenSighting[]>;
 // forgets its plans on restart.
 const memoryPlanSightings: PlanSightingsReader = async () => [];
 
-/** Where a finished plan has a check-in, the same rule as its recap. A planned stop alone is not a visit. */
-async function checkedInStops(
-  db: ReturnType<typeof requireSupabaseAdmin>,
-  completions: ReadonlyArray<{ plan_id: string; route_revision: number | null; qualifying_arrival_stop_position: number | null }>,
-): Promise<(stop: { plan_id: string; position: number; venue_id: string }) => boolean> {
-  const revision = new Map(completions.map((row) => [row.plan_id, row.route_revision ?? 1]));
-  const places = new Set<string>();
-  for (const row of completions) {
-    if (row.qualifying_arrival_stop_position !== null) places.add(`${row.plan_id}:${row.qualifying_arrival_stop_position}`);
-  }
-  let after: string | undefined;
-  for (;;) {
-    let query = db.from("plan_actions").select("id, plan_id, stop_position, venue_id, route_revision")
-      .in("plan_id", [...revision.keys()]).eq("type", "arrived").order("id", { ascending: true }).limit(500);
-    if (after) query = query.gt("id", after);
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    if (!data?.length) break;
-    for (const row of data) {
-      // The route can change during a night, so a check-in counts only for the pub it was made at.
-      if (row.venue_id) places.add(`${row.plan_id}:${row.stop_position}:${row.venue_id}`);
-      else if ((row.route_revision ?? 1) === revision.get(row.plan_id)) places.add(`${row.plan_id}:${row.stop_position}`);
-    }
-    const nextId = data[data.length - 1]!.id;
-    if (!nextId || (after && nextId <= after)) throw new Error("Owner plan check-ins did not advance");
-    after = nextId;
-  }
-  return (stop) => places.has(`${stop.plan_id}:${stop.position}`) || places.has(`${stop.plan_id}:${stop.position}:${stop.venue_id}`);
-}
-
-const supabasePlanSightings: PlanSightingsReader = async (ownerUserId) => {
-  const db = requireSupabaseAdmin();
-  const planIds = new Set<string>();
-  let afterSeat: string | undefined;
-  for (;;) {
-    let query = db.from("plan_crew_members").select("id, plan_id")
-      .eq("user_id", ownerUserId).order("id", { ascending: true }).limit(500);
-    if (afterSeat) query = query.gt("id", afterSeat);
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    if (!data?.length) break;
-    for (const row of data) planIds.add(row.plan_id);
-    const nextId = data[data.length - 1]!.id;
-    if (!nextId || (afterSeat && nextId <= afterSeat)) throw new Error("Owner plan seats did not advance");
-    afterSeat = nextId;
-  }
-  let afterPlan: string | undefined;
-  for (;;) {
-    let query = db.from("plans").select("id")
-      .eq("owner_user_id", ownerUserId).order("id", { ascending: true }).limit(500);
-    if (afterPlan) query = query.gt("id", afterPlan);
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    if (!data?.length) break;
-    for (const row of data) planIds.add(row.id);
-    const nextId = data[data.length - 1]!.id;
-    if (!nextId || (afterPlan && nextId <= afterPlan)) throw new Error("Owner plans did not advance");
-    afterPlan = nextId;
-  }
-  const sightings: BeenSighting[] = [];
-  const ids = [...planIds];
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const done = await db.from("plan_completions")
-      .select("plan_id, completed_at, route_revision, qualifying_arrival_stop_position", { count: "exact" }).in("plan_id", ids.slice(offset, offset + 100));
-    if (done.error) throw new Error(done.error.message);
-    if (!done.data || done.count !== done.data.length) throw new Error("Incomplete plan completions");
-    const completedAt = new Map(done.data.map((row) => [row.plan_id, row.completed_at]));
-    if (!completedAt.size) continue;
-    const checkedIn = await checkedInStops(db, done.data);
-    let afterStop: number | undefined;
-    for (;;) {
-      let query = db.from("plan_stops").select("id, plan_id, venue_id, venue_name, position")
-        .in("plan_id", [...completedAt.keys()]).order("id", { ascending: true }).limit(500);
-      if (afterStop !== undefined) query = query.gt("id", afterStop);
-      const { data, error } = await query;
-      if (error) throw new Error(error.message);
-      if (!data?.length) break;
-      sightings.push(...data.filter(checkedIn).map((row) => ({
-        venueId: row.venue_id,
-        venueName: row.venue_name ?? "",
-        date: passportDay(completedAt.get(row.plan_id) ?? ""),
-        source: "plan" as const,
-      })));
-      const nextId = data[data.length - 1]!.id;
-      if (afterStop !== undefined && nextId <= afterStop) throw new Error("Owner plan stops did not advance");
-      afterStop = nextId;
-    }
-  }
-  return sightings;
-};
-
 async function venueFacts(venueId: string): Promise<PassportVenueFacts | null> {
   const venue = await resolveStoredVenue(venueId);
   if (!venue) return null;
@@ -712,7 +621,7 @@ export function defaultPassportDeps(): PassportDeps {
         .filter((drop) => normalizeHandle(drop.handle ?? "") === key && drop.venueId)
         .map((drop) => ({ venueId: drop.venueId, drink: drop.drink ?? "", createdAt: drop.createdAt }));
     },
-    plans: (ownerUserId) => selectStore(memoryPlanSightings, supabasePlanSightings)(ownerUserId),
+    plans: (ownerUserId) => selectStore(memoryPlanSightings, readOwnPlanVisits)(ownerUserId),
     async wanted(profileId) {
       const result = await wantedStore().listOpenForOwner(`profile:${profileId}`);
       if (result.status === "degraded") throw new Error("wanted degraded");

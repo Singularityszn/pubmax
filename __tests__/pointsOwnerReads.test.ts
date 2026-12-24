@@ -107,40 +107,76 @@ describe("complete server owner reads for points", () => {
     await expect(ratingsStore().countDrinkReviews("new_reviewer")).rejects.toThrow("page unavailable");
   });
 
-  it("includes the checked-in stops of owned and joined completed plans beyond 200, once each", async () => {
-    database.tables.plan_crew_members = Array.from({ length: 201 }, (_, i) => ({
-      id: id(i), user_id: "owner", plan_id: `joined-${id(i)}`,
-    }));
-    database.tables.plans = [
-      { id: "joined-00000000", owner_user_id: "owner" },
-      { id: "owned", owner_user_id: "owner" },
-      { id: "pending", owner_user_id: "owner" },
-      { id: "other", owner_user_id: "other" },
-    ];
-    database.tables.plan_completions = [
-      ...Array.from({ length: 201 }, (_, i) => ({ id: id(i), plan_id: `joined-${id(i)}`, completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: 0 })),
-      { id: "owned", plan_id: "owned", completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: null },
-      { id: "other", plan_id: "other", completed_at: "2026-11-01T12:00:00Z", route_revision: 2, qualifying_arrival_stop_position: 0 },
-    ];
-    database.tables.plan_stops = database.tables.plan_completions.flatMap((plan, i) =>
-      Array.from({ length: 3 }, (_, j) => ({
-        id: i * 3 + j, plan_id: plan.plan_id, venue_id: `pub-${i}-${j}`, venue_name: "A pub", position: j,
-      })),
-    );
-    const arrived = { type: "arrived", route_revision: 2 };
-    database.tables.plan_actions = [
-      ...Array.from({ length: 201 }, (_, i) => ({ ...arrived, id: id(i), plan_id: `joined-${id(i)}`, stop_position: 1, venue_id: `pub-${i}-1` })),
-      { ...arrived, id: id(201), plan_id: "owned", stop_position: 0, venue_id: null },
-      { ...arrived, id: id(202), plan_id: "owned", stop_position: 1, venue_id: "pub-swapped-out" },
-      { ...arrived, id: id(203), plan_id: "owned", stop_position: 1, venue_id: null, route_revision: 1 },
-      { ...arrived, id: id(204), plan_id: "owned", stop_position: 2, venue_id: "pub-201-2", type: "skipped" },
-    ];
-    const sightings = await defaultPassportDeps().plans("owner");
-    expect(sightings).toHaveLength(403);
-    expect(new Set(sightings.map((row) => row.venueId)).size).toBe(403);
-    expect(sightings.filter((row) => row.venueId.startsWith("pub-200-")).map((row) => row.venueId)).toEqual(["pub-200-0", "pub-200-1"]);
-    expect(sightings.filter((row) => row.venueId.startsWith("pub-201-")).map((row) => row.venueId)).toEqual(["pub-201-0"]);
-    expect(sightings.some((row) => row.venueId === "pub-202-0")).toBe(false);
+  describe("a person's own plan visits", () => {
+    const route = (...venues: string[]) => venues.map((venueId, position) => ({ venueId, venueName: `The ${venueId}`, position }));
+    const plan = (planId: string, revision: number, ...venues: string[]) => ({
+      plan_id: planId, completed_at: "2026-11-02T12:00:00Z", route_revision: revision,
+      route_snapshot: route(...venues), qualifying_arrival_stop_position: 0,
+    });
+    let next = 0;
+    const arrival = (planId: string, seat: string | null, position: number, extra: Record<string, unknown> = {}) => ({
+      id: id(next++), plan_id: planId, actor_member_id: seat, type: "arrived", stop_position: position,
+      venue_id: null, route_revision: null, created_at: "2026-11-01T20:00:00Z", ...extra,
+    });
+    const visits = async (user: string) => (await defaultPassportDeps().plans(user)).map((row) => `${row.venueId} ${row.date}`);
+
+    it("counts only the person who checked in, on the day they did", async () => {
+      database.tables.plans = [{ id: "night", owner_user_id: "host" }];
+      database.tables.plan_crew_members = [
+        { id: "seat-host", plan_id: "night", user_id: "host" },
+        { id: "seat-mate", plan_id: "night", user_id: "mate" },
+      ];
+      database.tables.plan_completions = [plan("night", 2, "swan", "crown", "anchor")];
+      database.tables.plan_actions = [
+        arrival("night", "seat-mate", 0, { venue_id: "swan", route_revision: 2 }),
+        arrival("night", "seat-mate", 1, { venue_id: "crown", route_revision: 2, type: "skipped" }),
+        arrival("night", null, 2, { venue_id: "anchor", route_revision: 2 }),
+      ];
+      expect(await visits("mate")).toEqual(["swan 2026-11-01"]);
+      expect(await visits("host")).toEqual([]);
+    });
+
+    it("keeps an old check-in only where the route it was made on is proved", async () => {
+      const plans = ["never-edited", "accepted", "beaconed", "unknown"];
+      database.tables.plan_crew_members = plans.map((planId) => ({ id: `seat-${planId}`, plan_id: planId, user_id: "owner" }));
+      database.tables.plan_completions = [
+        plan("never-edited", 1, "swan"),
+        plan("accepted", 3, "crown", "anchor"),
+        plan("beaconed", 2, "bell", "plough"),
+        plan("unknown", 2, "replacement"),
+      ];
+      database.tables.plan_route_proposals = [
+        { id: id(0), plan_id: "accepted", status: "accepted", expected_route_revision: 1, decided_at: "2026-11-01T18:00:00Z" },
+        { id: id(1), plan_id: "accepted", status: "accepted", expected_route_revision: 2, decided_at: "2026-11-01T20:30:00Z" },
+        { id: id(2), plan_id: "unknown", status: "rejected", expected_route_revision: 1, decided_at: "2026-11-01T18:00:00Z" },
+      ];
+      database.tables.plan_actions = [
+        arrival("never-edited", "seat-never-edited", 0),
+        arrival("accepted", "seat-accepted", 0),
+        arrival("accepted", "seat-accepted", 1, { created_at: "2026-11-01T21:00:00Z" }),
+        arrival("beaconed", "seat-mate", 0, { venue_id: "bell", route_revision: 2 }),
+        arrival("beaconed", "seat-beaconed", 1, { created_at: "2026-11-01T21:00:00Z" }),
+        arrival("unknown", "seat-unknown", 0),
+      ];
+      expect((await visits("owner")).sort()).toEqual(["anchor 2026-11-01", "plough 2026-11-01", "swan 2026-11-01"]);
+    });
+
+    it("leaves a swapped-out pub's visit with that pub", async () => {
+      database.tables.plan_crew_members = [{ id: "seat", plan_id: "night", user_id: "owner" }];
+      database.tables.plan_completions = [plan("night", 2, "replacement")];
+      database.tables.plan_actions = [arrival("night", "seat", 0, { venue_id: "swapped-out", route_revision: 1 })];
+      expect(await visits("owner")).toEqual(["swapped-out 2026-11-01"]);
+    });
+
+    it("reads every page of seats and check-ins, and fails on a missing page", async () => {
+      const plans = Array.from({ length: 201 }, (_, i) => `plan-${id(i)}`);
+      database.tables.plan_crew_members = plans.map((planId, i) => ({ id: id(i), plan_id: planId, user_id: "owner" }));
+      database.tables.plan_completions = plans.map((planId, i) => plan(planId, 1, `a-${i}`, `b-${i}`, `c-${i}`));
+      database.tables.plan_actions = plans.flatMap((planId, i) => [0, 1, 2].map((position) => arrival(planId, id(i), position)));
+      expect(new Set(await visits("owner")).size).toBe(603);
+      database.failAfterPage = true;
+      await expect(visits("owner")).rejects.toThrow("page unavailable");
+    });
   });
 
   it("returns every diary entry and refuses a partial diary as ready", async () => {
