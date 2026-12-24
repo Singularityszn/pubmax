@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
-import { ACCOUNTS, AUTH_STORAGE_KEY, accessJwt, installAuthDoubles, seedSignedIn as seedFixtureSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
+import { ACCOUNTS, AUTH_STORAGE_KEY, accessJwt, installAuthDoubles, readDeviceAccounts, seedSignedIn as seedFixtureSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -292,10 +292,14 @@ test("a failed account switch restores presence in the same mounted thread", asy
     return route.fulfill({ json: body.action === "presence-start" ? { activityId: actions.length } : body.action === "presence" ? { ok: true, applied: true } : { ok: true, enabled: true, preview: false, muted: false, bound: true, sessionId } });
   });
   await seedSignedIn(page, "A");
+  // The row is found by handle, which lands after the session. Signing B in first would abort A's handle read.
+  await expect.poll(async () => (await readDeviceAccounts(page)).find(row => row.userId === ACCOUNTS.A.id)?.handle).toBe(ACCOUNTS.A.handle);
   await seedSignedIn(page, "B");
   await auth.signedInAs("B");
   await page.goto(`/messages/${THREAD}`);
   await expect.poll(() => actions.some(action => action.action === "presence" && action.conversationId === THREAD)).toBe(true);
+  // The loading placeholder is also a .threadMessages list. Mark the real thread.
+  await expect(page.getByText("Nothing here yet.", { exact: true })).toBeVisible();
   await page.locator(".threadMessages").evaluate(element => element.setAttribute("data-presence-mount", "original"));
   await page.route("https://pubmaxx-e2e.supabase.co/auth/v1/token?**", async route => {
     if (route.request().postDataJSON().refresh_token === ACCOUNTS.A.refreshToken) await route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, json: { message: "Synthetic account switch outage" } });
