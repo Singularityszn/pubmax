@@ -2,6 +2,7 @@
 
 import GuestCode from "@/components/business/GuestCode";
 import PubOffers from "@/components/business/PubOffers";
+import PubPrices from "@/components/business/PubPrices";
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import TableRequests from "@/components/business/TableRequests";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export default function BusinessToday({ pub, pubs, scanned, onChoose }: {
       <div className="businessGuests">
         <TableRequests pub={pub} />
         {offers.data ? <PubOffers venueId={pub.venueId} rewards={offers.data.rewards} onChange={offers.refresh} /> : null}
+        <PubPrices venueId={pub.venueId} />
       </div>
       <section className="businessWeek" aria-labelledby="business-week">
         <h2 id="business-week">Last 7 days</h2>

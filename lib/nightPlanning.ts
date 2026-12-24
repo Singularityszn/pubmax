@@ -355,7 +355,9 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
 export function cleanNightContext(value: unknown): NightContext | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
-  if (!isNightAreaSlug(row.nightArea) || !isDaypart(row.daypart)) return null;
+  // A hand-picked Plan can name a drink without choosing a route area.
+  if (row.nightArea !== null && !isNightAreaSlug(row.nightArea)) return null;
+  if (!isDaypart(row.daypart)) return null;
   if (!isPartyType(row.partyType)) return null;
   if (!isBudget(row.budget)) return null;
   const drinkServing = planServing(row.drinkServing);

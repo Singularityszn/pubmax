@@ -25,6 +25,7 @@ import { isBusinessPath } from "@/lib/businessRoute";
 import { finishFirstRunJoin } from "@/lib/firstRunJoin";
 import { firstRunTourRequested, subscribeFirstRunTourRequest } from "@/lib/firstRunTourRequest";
 import { isNativeApp } from "@/lib/nativePlatform";
+import { nightModeEndingRequested, subscribeNightModeEndingRequest } from "@/lib/nightModeEndingRequest";
 
 // A part whose file does not load, such as on a page opened without signal,
 // shows nothing. An error here would replace the whole page.
@@ -86,6 +87,7 @@ export default function DeferredShellExtras() {
   const { user } = useAuth();
   const pathname = usePathname();
   const tourRequested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
+  const endingRequested = useSyncExternalStore(subscribeNightModeEndingRequest, nightModeEndingRequested, () => false);
 
   useEffect(() => {
     const release = () => setReady(true);
@@ -131,9 +133,9 @@ export default function DeferredShellExtras() {
   return (
     <>
       {outbox}
+      {ready || endingRequested ? <NightModeCard /> : null}
       {ready ? (
         <>
-          <NightModeCard />
           <MorningReentryCard />
           <PubPalSummon />
         </>

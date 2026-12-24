@@ -165,4 +165,13 @@ test("host sends the invite first after Lock and meets Night mode on the next vi
   // now, so their next visit to the plan opens on Night mode.
   await page.goto(page.url().replace(/#share$/, ""));
   await expect(nightMode).toBeVisible();
+
+  const arrive = nightMode.getByRole("button", { name: /We are here/ });
+  await arrive.click();
+  await expect(nightMode.getByText("Stop 2 of 3", { exact: true })).toBeVisible();
+  await nightMode.getByRole("button", { name: /Skip it/ }).click();
+  await expect(nightMode.getByText("Stop 3 of 3", { exact: true })).toBeVisible();
+  await arrive.click();
+  await expect(nightMode).toBeHidden();
+  await expect(page.getByRole("group", { name: "Choose how to finish" })).toBeVisible();
 });
