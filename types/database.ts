@@ -5308,6 +5308,8 @@ export type Database = {
           code: string;
           reward_id: string | null;
           expires_at: string;
+          attempt: string | null;
+          answer: Json | null;
         };
         Insert: {
           user_id: string;
@@ -5315,6 +5317,8 @@ export type Database = {
           code: string;
           reward_id?: string | null;
           expires_at: string;
+          attempt?: string | null;
+          answer?: Json | null;
         };
         Update: {
           user_id?: string;
@@ -5322,6 +5326,8 @@ export type Database = {
           code?: string;
           reward_id?: string | null;
           expires_at?: string;
+          attempt?: string | null;
+          answer?: Json | null;
         };
         Relationships: [
           {
@@ -12893,6 +12899,7 @@ export type Database = {
         Args: {
           p_code: string | null;
           p_venue_ids: string[] | null;
+          p_attempt: string | null;
         };
         Returns: {
           outcome: string;

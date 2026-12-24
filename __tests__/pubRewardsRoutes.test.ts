@@ -28,6 +28,7 @@ import { __resetPubRewards } from "@/lib/pubRewardsStore";
 import { __resetVenueOperators, venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 const PUB = "venue-crown";
+const [FIRST, SECOND] = ["a3270000-0000-4000-8000-00000000000a", "a3270000-0000-4000-8000-00000000000b"];
 type Route = (request: Request) => Promise<Response>;
 async function send(route: Route, caller: string | null, body: unknown) {
   state.caller = caller;
@@ -77,12 +78,13 @@ it("counts a guest's visit once, for that pub alone, and keeps who they are from
   expect((await send(makeCode, "guest", { venueId: PUB, rewardId: reward.id })).status).toBe(409);
   const { code } = (await send(makeCode, "guest", { venueId: PUB })).body;
   expect(await read("guest")).toMatchObject({ visits: 0, waiting: true });
-  const wrong = await send(useCode, "rival", { code });
-  const unknown = await send(useCode, "landlord", { code: "ZZZZZZ" });
+  const wrong = await send(useCode, "rival", { code, attempt: FIRST });
+  const unknown = await send(useCode, "landlord", { code: "ZZZZZZ", attempt: FIRST });
   expect(wrong).toEqual(unknown);
   expect(wrong.status).toBe(404);
-  const used = await send(useCode, "landlord", { code: `${code.slice(0, 3)} ${code.slice(3)}`.toLowerCase() });
+  const used = await send(useCode, "landlord", { code: `${code.slice(0, 3)} ${code.slice(3)}`.toLowerCase(), attempt: FIRST });
   expect(used.body).toEqual({ result: { outcome: "visit", visits: 1, kind: null } });
-  expect((await send(useCode, "landlord", { code })).status).toBe(404);
+  expect((await send(useCode, "landlord", { code, attempt: SECOND })).status).toBe(404);
+  expect((await send(useCode, "landlord", { code, attempt: FIRST })).body).toEqual(used.body);
   expect(await read("guest")).toMatchObject({ visits: 1, waiting: false });
 });

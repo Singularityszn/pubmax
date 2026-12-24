@@ -52,9 +52,9 @@ export async function GET(request: Request): Promise<Response> {
     const { rewards } = await offered(venueId);
     const identity = rewards.length > 0 ? await callerAuthIdentity(request) : null;
     const store = pubRewardsStore();
-    const [visits, waiting] = identity
-      ? await Promise.all([store.balance(identity.id, venueId), store.codeWaiting(identity.id, venueId)])
-      : [null, false];
+    // The code first: a guest who reads that it was used must also read what it changed.
+    const waiting = identity ? await store.codeWaiting(identity.id, venueId) : false;
+    const visits = identity ? await store.balance(identity.id, venueId) : null;
     return jsonNoStore({ rewards, visits, waiting } satisfies PubGuestRewards);
   } catch (error) {
     return unavailable(error);

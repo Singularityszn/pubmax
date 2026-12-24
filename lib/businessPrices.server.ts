@@ -19,7 +19,8 @@ export async function readBusinessPrices(venueId: string): Promise<BusinessPrice
   const drinks = new Map<string, number>();
   if (detail.status === "found") {
     const updates = await curatedVenuePriceUpdatesFor(detail.venue);
-    for (const drink of venueMenuForInspector(detail.venue, updates?.drink)) {
+    if (!updates) throw new Error("menu updates unavailable");
+    for (const drink of venueMenuForInspector(detail.venue, updates.drink)) {
       const field = drinkField(pintDisplayName(drink.name), drink.servingSize);
       if (!isDemoDrinkProvenance(drink.provenance) && !drinks.has(field)) drinks.set(field, drink.priceGbp);
     }

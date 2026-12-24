@@ -38,10 +38,10 @@ export type PubRewardsStore = {
   /** A new code. It replaces the account's last one at this pub. */
   issueCode(userId: string, venueId: string, rewardId: string | null, now?: number): Promise<IssuedCode>;
   codeWaiting(userId: string, venueId: string, now?: number): Promise<boolean>;
-  /** The pub a live code is for, or null. */
-  codeVenue(code: string, now?: number): Promise<string | null>;
-  /** Null when the code is not good at this pub. */
-  useCode(code: string, venueId: string, now?: number): Promise<PubCodeResult | null>;
+  /** The pub a code was made for, or null. `useCode` decides whether it still works. */
+  codeVenue(code: string): Promise<string | null>;
+  /** Null when the code is not good at this pub. The same `attempt` again reads its first answer and spends nothing. */
+  useCode(code: string, venueId: string, attempt: string, now?: number): Promise<PubCodeResult | null>;
   listForAccount(userId: string): Promise<PubVisitRecord[]>;
 };
 
@@ -53,7 +53,7 @@ const byVisits = (a: PubReward, b: PubReward) => a.visits - b.visits;
 
 // ── Memory ───────────────────────────────────────────────────────────────────
 type HeldReward = PubReward & { venueId: string; ended: boolean };
-type HeldCode = { userId: string; venueId: string; code: string; rewardId: string | null; expiresAt: number };
+type HeldCode = { userId: string; venueId: string; code: string; rewardId: string | null; expiresAt: number; attempt?: string; answer?: PubCodeResult };
 const held = {
   rewards: [] as HeldReward[],
   visits: [] as { userId: string; venueId: string; day: string }[],
@@ -93,25 +93,29 @@ const memoryStore: PubRewardsStore = {
     return { code, expiresAt: new Date(expiresAt).toISOString() };
   },
   async codeWaiting(userId, venueId, now = Date.now()) {
-    return held.codes.some((row) => row.userId === userId && row.venueId === venueId && row.expiresAt > now);
+    return held.codes.some((row) => row.userId === userId && row.venueId === venueId && !row.attempt && row.expiresAt > now);
   },
-  async codeVenue(code, now = Date.now()) {
-    return held.codes.find((row) => row.code === code && row.expiresAt > now)?.venueId ?? null;
+  async codeVenue(code) {
+    return held.codes.find((row) => row.code === code)?.venueId ?? null;
   },
-  async useCode(code, venueId, now = Date.now()) {
+  async useCode(code, venueId, attempt, now = Date.now()) {
     const ids = await storedVenueIds(venueId);
-    const shown = held.codes.find((row) => row.code === code && ids.includes(row.venueId) && row.expiresAt > now);
-    if (!shown) return null;
-    held.codes = held.codes.filter((row) => row !== shown);
+    const shown = held.codes.find((row) => row.code === code && ids.includes(row.venueId));
+    if (shown?.attempt === attempt) return shown.answer ?? null;
+    if (!shown || shown.attempt || shown.expiresAt <= now) return null;
+    shown.attempt = attempt;
     const day = londonDayKey(now);
     const already = held.visits.some((row) => row.userId === shown.userId && ids.includes(row.venueId) && row.day === day);
     if (!already) held.visits.push({ userId: shown.userId, venueId: shown.venueId, day });
     const visits = await memoryStore.balance(shown.userId, venueId);
-    if (shown.rewardId === null) return { outcome: already ? "already" : "visit", visits, kind: null };
     const reward = held.rewards.find((row) => row.id === shown.rewardId && !row.ended);
-    if (!reward || visits < reward.visits) return { outcome: "no_reward", visits, kind: null };
-    held.uses.push({ userId: shown.userId, venueId: shown.venueId, visits: reward.visits, kind: reward.kind, at: new Date(now).toISOString() });
-    return { outcome: "reward", visits: visits - reward.visits, kind: reward.kind };
+    if (shown.rewardId === null) shown.answer = { outcome: already ? "already" : "visit", visits, kind: null };
+    else if (!reward || visits < reward.visits) shown.answer = { outcome: "no_reward", visits, kind: null };
+    else {
+      held.uses.push({ userId: shown.userId, venueId: shown.venueId, visits: reward.visits, kind: reward.kind, at: new Date(now).toISOString() });
+      shown.answer = { outcome: "reward", visits: visits - reward.visits, kind: reward.kind };
+    }
+    return shown.answer;
   },
   async listForAccount(userId) {
     return [
@@ -167,7 +171,10 @@ const durableStore: PubRewardsStore = {
     for (let draw = 0; draw < 3; draw += 1) {
       const code = newCode();
       const { error } = await admin().from("pub_visit_codes")
-        .upsert({ user_id: userId, venue_id: venueId, code, reward_id: rewardId, expires_at: expiresAt }, { onConflict: "user_id,venue_id" });
+        .upsert(
+          { user_id: userId, venue_id: venueId, code, reward_id: rewardId, expires_at: expiresAt, attempt: null, answer: null },
+          { onConflict: "user_id,venue_id" },
+        );
       if (!error) return { code, expiresAt };
       if (!isUniqueViolation(error)) throw new Error(error.message);
     }
@@ -175,15 +182,14 @@ const durableStore: PubRewardsStore = {
   },
   async codeWaiting(userId, venueId, now = Date.now()) {
     return rows(await admin().from("pub_visit_codes").select("code").eq("user_id", userId).eq("venue_id", venueId)
-      .gt("expires_at", new Date(now).toISOString())).length > 0;
+      .is("attempt", null).gt("expires_at", new Date(now).toISOString())).length > 0;
   },
-  async codeVenue(code, now = Date.now()) {
-    return rows(await admin().from("pub_visit_codes").select("venue_id").eq("code", code)
-      .gt("expires_at", new Date(now).toISOString()))[0]?.venue_id ?? null;
+  async codeVenue(code) {
+    return rows(await admin().from("pub_visit_codes").select("venue_id").eq("code", code))[0]?.venue_id ?? null;
   },
-  async useCode(code, venueId) {
+  async useCode(code, venueId, attempt) {
     const row = rows<{ outcome: string; visits: number; kind: string | null }>(
-      await admin().rpc("use_pub_visit_code", { p_code: code, p_venue_ids: await storedVenueIds(venueId) }))[0];
+      await admin().rpc("use_pub_visit_code", { p_code: code, p_venue_ids: await storedVenueIds(venueId), p_attempt: attempt }))[0];
     if (!row) return null;
     const { outcome, visits, kind } = row;
     if (outcome === "reward" && isPubRewardKind(kind)) return { outcome, visits, kind };
