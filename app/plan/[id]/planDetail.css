@@ -54,8 +54,8 @@
 }
 
 .planDetailScreen ~ .planPage__grid .planRouteMiniMap__attrib {
-  right: var(--space-2);
-  bottom: var(--space-2);
+  top: 0;
+  right: 0;
 }
 
 @media (max-width: 900px) {
