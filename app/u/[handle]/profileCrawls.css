@@ -193,6 +193,14 @@ html[data-theme="dark"] .profilePage .savedNightCard {
   margin-top: var(--space-3);
 }
 
+.savedNightsSpentPress {
+  position: fixed;
+  z-index: var(--z-float);
+  width: 80px;
+  height: 80px;
+  translate: -50% -50%;
+}
+
 .profilePage .savedNightsEmpty {
   margin: var(--space-2) 0 0;
   color: var(--color-text-soft);

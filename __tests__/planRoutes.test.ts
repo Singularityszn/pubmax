@@ -98,7 +98,6 @@ beforeEach(() => {
 
 describe("Plan public HTTP contract", () => {
   const LISTED_ROUTE = {
-    titled: true,
     stopCount: 2,
     stops: ["Arnos Arms", "Prospect of Whitby"].map((name) => ({ name, point: [expect.any(Number), expect.any(Number)], photo: null })),
   };

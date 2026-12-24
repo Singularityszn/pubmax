@@ -986,7 +986,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
     viewer: {
       ready: identityReadyForSurface, signedIn: Boolean(user), ownsProfile: isOwnProfile,
-      handle: viewerHandle, key: followKey,
+      accountId: user?.id ?? null, key: followKey,
     },
     youRoute: isYouRoute,
     ownStoryCount: ownCrawls.count,

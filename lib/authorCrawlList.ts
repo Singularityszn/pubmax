@@ -20,14 +20,23 @@ type SavedPlanStop = {
   photo: string | null;
 };
 export type SavedPlanSummary = Pick<PlanDTO, "id" | "title" | "startTime"> & {
-  /** False while the title is one the app wrote. */
-  titled: boolean;
   /** Every stop on the route. `stops` holds only the first while mystery envelopes are on. */
   stopCount: number;
   stops: SavedPlanStop[];
 };
 export type SavedPlanPage = { plans: SavedPlanSummary[]; total: number };
 export const SAVED_PLAN_PAGE_SIZE = 10;
+
+type SentPlan = Pick<SavedPlanSummary, "id" | "title" | "startTime"> & Partial<SavedPlanSummary>;
+
+/** A server from before this release sends a row without its stops, so the row claims none. */
+export function readSavedPlanPage(body: { plans?: SentPlan[]; total?: number } | null): SavedPlanPage | null {
+  if (!Array.isArray(body?.plans) || typeof body.total !== "number" || !Number.isSafeInteger(body.total)) return null;
+  return {
+    total: body.total,
+    plans: body.plans.map((plan) => ({ ...plan, stopCount: plan.stopCount ?? 0, stops: plan.stops ?? [] })),
+  };
+}
 
 export const AUTHOR_CRAWL_LIST_DEFAULT_LIMIT = 10;
 export const AUTHOR_CRAWL_LIST_MAX_LIMIT = 25;

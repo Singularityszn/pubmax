@@ -501,7 +501,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const { listOwnSavedPlans } = await import("@/lib/savedPlans.server");
 
     await expect(listOwnSavedPlans(host, 0)).resolves.toMatchObject({
-      plans: [{ id: PLAN_ID, title: "Route-backed legacy night", titled: true, stopCount: ROUTE.length, stops: ROUTE.map(() => ({ name: expect.any(String) })) }],
+      plans: [{ id: PLAN_ID, title: "Route-backed legacy night", stopCount: ROUTE.length, stops: ROUTE.map(() => ({ name: expect.any(String) })) }],
       total: 1,
     });
     const sealed = session!.sql(`

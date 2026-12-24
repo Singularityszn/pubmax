@@ -1,9 +1,8 @@
 import "server-only";
 
 import { SAVED_PLAN_PAGE_SIZE, type SavedPlanPage } from "@/lib/authorCrawlList";
-import { DEFAULT_PLAN_COMPOSER_TITLE, PLANNED_NIGHT_STATUSES, type PlanStopDTO } from "@/lib/plan";
+import { PLANNED_NIGHT_STATUSES, type PlanStopDTO } from "@/lib/plan";
 import { memoryPlans, type MemoryPlan } from "@/lib/planMemory.server";
-import { DEFAULT_PLAN_SHORTLIST_TITLE } from "@/lib/planShortlist";
 import { mysteryPlanIds } from "@/lib/planPresentationStore";
 import { planStopPlaces } from "@/lib/planStopPlaces.server";
 import { isPlanTerminal } from "@/lib/planTerminal";
@@ -12,8 +11,6 @@ import { requireSupabaseAdmin } from "@/lib/supabase";
 
 const OPEN_PLAN_STATUSES = PLANNED_NIGHT_STATUSES.filter((status) => !isPlanTerminal(status));
 const CREW_SEAT = "plan_crew_members!plan_crew_members_plan_id_fkey!inner(id)";
-
-const APP_TITLES: ReadonlySet<string> = new Set([DEFAULT_PLAN_COMPOSER_TITLE, DEFAULT_PLAN_SHORTLIST_TITLE]);
 
 type RouteStop = Pick<PlanStopDTO, "venueId" | "venueName" | "position">;
 type PlanListEntry = { id: string; title: string; startTime: string };
@@ -120,7 +117,6 @@ async function withRoutes({ plans, total, routes }: PlanListPage): Promise<Saved
       const stops = shown.get(plan.id) ?? [];
       return {
         ...plan,
-        titled: !APP_TITLES.has(plan.title),
         stopCount: routes.get(plan.id)?.length ?? 0,
         stops: stops.map(({ venueId, venueName }) => ({
           name: venueName, point: places.get(venueId)?.point ?? null, photo: places.get(venueId)?.photo ?? null,

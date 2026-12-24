@@ -1,8 +1,11 @@
 import type { SavedPlanSummary } from "@/lib/authorCrawlList";
+import { isDefaultPlanTitle } from "@/lib/planTitles";
 
 type NightDate = { day: string; month: string; time: string; line: string; long: string };
 
 const LONDON = "Europe/London";
+/** The no-break space keeps the dot on the line it ends. */
+const DOT = "\u00a0· ";
 
 function yearIn(time: number): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, year: "numeric" }).format(time);
@@ -37,7 +40,7 @@ type SavedNight = {
   name: string;
   /** The date, time and stop count, less any part the name already says. */
   when: string;
-  /** The route under a title the person wrote. */
+  /** The route under a title that stays. */
   route: string | null;
   date: NightDate | null;
   /** The route's own shape, only when every stop has a place. */
@@ -47,20 +50,21 @@ type SavedNight = {
 };
 
 /**
- * What one saved crawl says about itself. A title the person wrote stays. One
- * the app wrote gives way to the route, then to the date.
+ * What one saved crawl says about itself. A known default title gives way to
+ * the route, then to the date. Every other title stays.
  */
 export function savedNight(plan: SavedPlanSummary, now: number): SavedNight {
   const route = routeName(plan);
   const date = nightDate(plan.startTime, now);
   const points = plan.stops.flatMap(({ point }) => point ? [point] : []);
   const photos = plan.stops.flatMap(({ photo }) => photo ? [photo] : []);
-  const stops = plan.stopCount > 0 ? `${plan.stopCount} ${plan.stopCount === 1 ? "stop" : "stops"}` : null;
-  const named = plan.titled ? plan.title : route;
+  const stops = plan.stopCount > 0 ? `${plan.stopCount}\u00a0${plan.stopCount === 1 ? "stop" : "stops"}` : null;
+  const titled = !isDefaultPlanTitle(plan.title);
+  const named = titled ? plan.title : route;
   return {
     name: named ?? date?.long ?? plan.title,
-    when: [named ? date?.line : null, date?.time ?? "Time to be confirmed", stops].filter(Boolean).join(" · "),
-    route: plan.titled ? route : null,
+    when: [named ? date?.line : null, date?.time ?? "Time to be confirmed", stops].filter(Boolean).join(DOT),
+    route: titled ? route : null,
     date,
     shape: points.length > 1 && points.length === plan.stopCount ? points : null,
     photos: photos.length > 1 ? [photos[0]!, photos[photos.length - 1]!] : photos,
