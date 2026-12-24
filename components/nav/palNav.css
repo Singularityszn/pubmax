@@ -33,6 +33,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Signed in, a narrow phone needs that room for Search beside the account doors. */
+@media (max-width: 374px) {
+  .palDoor--short:not(:has(+ .mapTopSignIn)) {
+    display: grid;
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .palDoor--short:not(:has(+ .mapTopSignIn)) .palNavWord {
+    display: none;
+  }
+}
 /* The site bar has room for the Pal's name only on a wide screen. */
 @media (max-width: 1279px) {
   .palDoor--full .palNavWord {
