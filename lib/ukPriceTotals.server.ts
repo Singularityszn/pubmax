@@ -9,7 +9,7 @@ import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 /** Listed prices we hold across the UK. An estimate is not one, and a closed pub has none. */
 export type UkPriceTotals = { pints: number; otherDrinks: number };
 
-/** Cider has no category of its own, so a stated pint filed as "other" is one. A pint of cola is not. */
+/** Cider is filed as "other". A serving that says only "Draught" is a pint, for cider as for beer. A pint of cola is not. */
 function isPintPrice(row: UkPriceBundleRow): boolean {
   if (row.category === "beer") return isLivePintBundleRow(row);
   return (row.category === "other" || row.category === "alcohol-free") && isPintServingField(row.servingSize);

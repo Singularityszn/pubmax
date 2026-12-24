@@ -23,6 +23,7 @@ describe("how many prices we list", () => {
     hold("ready", [
       row("beer", "Guinness", "pint"),
       row("other", "Thatchers Gold", "pint"),
+      row("other", "Magners Original", "Draught"),
       row("alcohol-free", "Lucky Saint", "pint"),
       row("beer", "Guinness", "half"),
       row("beer", "Peroni", "330ml"),
@@ -31,7 +32,7 @@ describe("how many prices we list", () => {
       row("wine", "Merlot", "175ml"),
       row("beer", "Pale Ale", "pint", { standing: "estimate", lane: "estimate", sourceUrl: null }),
     ]);
-    await expect(countUkPrices()).resolves.toEqual({ pints: 3, otherDrinks: 5 });
+    await expect(countUkPrices()).resolves.toEqual({ pints: 4, otherDrinks: 5 });
   });
 
   it("refuses a short count when the prices could not be read", async () => {
