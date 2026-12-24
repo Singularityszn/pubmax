@@ -31,6 +31,11 @@ export function nativePlatform(): "ios" | "android" | null {
   return platform === "ios" || platform === "android" ? platform : null;
 }
 
+/** True inside PubMaxx for Business on macOS and Windows (desktop/). The shell sets this global before any page script. */
+export function isDesktopApp(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
 /** Where an analytics event came from. A closed, coarse vocabulary, never an identity. */
 export type AppPlatform = "web" | "ios" | "android";
 

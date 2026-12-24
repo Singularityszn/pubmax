@@ -81,10 +81,11 @@
 # Design evidence and handoff documents are kept in GitHub, not deployed.
 /docs/
 
-# The native shells are built by Xcode and Gradle, never by the web build, and
-# they are the two largest directories in the tree after node_modules.
+# The native shells are built by Xcode, Gradle and Cargo, never by the web build,
+# and they are the largest directories in the tree after node_modules.
 /ios/
 /android/
+/desktop/
 
 # The rest of the agent and browser-harness output.
 /.claude/

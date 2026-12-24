@@ -371,13 +371,13 @@ jobs:
 
   # The unit shards start at once, beside lint and the production build: they
   # build their own slim data and read nothing those jobs make. Each of the
-  # three shards (captain, 2 Nov 2026) collects coverage for its third of the
+  # five shards (three until 24 Dec 2026) collects coverage for its share of the
   # suite into a blob report, and the Coverage job merges the blobs and
-  # enforces the thresholds in vitest.config.mts. A shard's own third cannot
+  # enforces the thresholds in vitest.config.mts. A shard's own share cannot
   # meet them, so the shards turn thresholds off and the merge holds the
   # whole-suite gate.
   unit-tests:
-    name: Unit tests (${{ matrix.shard }}/3)
+    name: Unit tests (${{ matrix.shard }}/5)
     needs: [queue-proof]
     if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true' && github.event_name != 'schedule' }}
     runs-on: >-
@@ -387,7 +387,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -457,7 +457,7 @@ jobs:
         run: >-
           npm run coverage --
           --without-postgres
-          --shard=${{ matrix.shard }}/3
+          --shard=${{ matrix.shard }}/5
           --coverage.thresholds.statements=0
           --coverage.thresholds.branches=0
           --coverage.thresholds.functions=0
@@ -578,11 +578,15 @@ jobs:
           retention-days: 7
 
   plan-auth:
-    name: Local Supabase Plan journeys
+    name: Local Supabase Plan journeys (${{ matrix.shard }}/2)
     needs: [queue-proof]
     if: *full-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
@@ -641,12 +645,12 @@ jobs:
         run: google-chrome --version
       - name: Run real Plan host and guest journeys
         if: steps.scope.outputs.scope != 'docs'
-        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --plan-production
+        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --plan-production --shard=${{ matrix.shard }}/2
       - name: Upload failure evidence
         if: failure() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: plan-auth-${{ github.run_id }}
+          name: plan-auth-${{ matrix.shard }}-${{ github.run_id }}
           path: test-results/plan-auth
           retention-days: 7
 
@@ -654,7 +658,7 @@ jobs:
   # pin fails the merge. They run in every merge group and on a main push
   # that no green merge queue run proved.
   law-pins:
-    name: Browser law pins
+    name: Browser law pins (${{ matrix.shard }}/2)
     needs: [queue-proof]
     if: *full-checks
     # docs/CI_RUNBOOK.md owns runner selection and queue policy.
@@ -663,6 +667,10 @@ jobs:
     # 7px at 320px to Linux glyph widths, so it runs with the layout pins.
     runs-on: ubuntu-24.04
     timeout-minutes: 46
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     # Each hosted runner is its own machine, so browser jobs are not queued
     # behind one another. One worker stays: four killed the single production
     # server, and that cap is what the law pins were proved with.
@@ -767,6 +775,7 @@ jobs:
           e2e/log-intent-doors.spec.ts
           --project=chromium
           --workers=1
+          --shard=${{ matrix.shard }}/2
 
       # A skipped browser test is a lane nobody proved, so the law pins are held
       # to zero UNARGUED skips. scripts/assert-no-conditional-e2e-skips.mjs
@@ -784,7 +793,7 @@ jobs:
         if: ${{ failure() && steps.area.outputs.run == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-law-pins-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          name: browser-law-pins-${{ matrix.shard }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             playwright-law-pins.json
             test-results/**/trace.zip
@@ -1253,7 +1262,7 @@ jobs:
           node scripts/check_freshness.mjs --artifacts-only
           node scripts/check-production-store-freshness.mjs
 
-  # COVERAGE. Each unit shard collects coverage for its third of the suite into
+  # COVERAGE. Each unit shard collects coverage for its share of the suite into
   # a blob report. This job merges the blobs and enforces the thresholds in
   # vitest.config.mts. The browser jobs are still running when the shards pass,
   # so CI check does not wait for an install and a merge after the last job.

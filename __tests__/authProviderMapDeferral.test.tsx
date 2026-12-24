@@ -22,7 +22,7 @@ vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/AccountOnboarding", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => null, isNativeApp: () => false }));
+vi.mock("@/lib/nativePlatform", () => ({ isDesktopApp: () => false, nativePlatform: () => null, isNativeApp: () => false }));
 vi.mock("@/lib/authClient", async (original) => {
   const browser = async () => {
     h.loads += 1;
