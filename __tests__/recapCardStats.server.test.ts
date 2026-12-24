@@ -41,15 +41,6 @@ vi.mock("@/lib/pintDropsStore", () => ({
   }),
 }));
 
-vi.mock("@/lib/profileStore", () => ({
-  profileStore: () => ({
-    getByUserId: vi.fn(async (userId: string) => {
-      state.profileReads.push(userId);
-      return state.profileByUserId.get(userId) ?? null;
-    }),
-  }),
-}));
-
 import { recapCardStats } from "@/lib/recapCardStats.server";
 
 const story: PublicNightStory = {

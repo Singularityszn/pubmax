@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/venueIndex", () => ({ readCityVenueIndex: vi.fn() }));
 vi.mock("@/lib/ukBaseIndex", () => ({ lookupUkBasePubs: vi.fn() }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({ ukPriceBundleReader: vi.fn() }));

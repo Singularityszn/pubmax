@@ -39,12 +39,6 @@ vi.mock("@/lib/palMapAsk", async (original) => ({
   palPubAskVenue: () => new Promise((resolve) => { lookup.resolve = resolve; }),
   palMapAskTarget: () => null,
 }));
-vi.mock("@elevenlabs/react", () => ({
-  ConversationProvider: ({ children }: { children: ReactNode }) => children,
-  useConversationControls: () => ({ startSession: vi.fn(), endSession: vi.fn(), sendUserMessage: vi.fn() }),
-  useConversationMode: () => ({ isListening: false, isSpeaking: false }),
-  useConversationStatus: () => ({ status: "disconnected" }),
-}));
 
 function SignedIn({ children }: { children: ReactNode }) {
   const value = useAuth();

@@ -15,11 +15,6 @@ import { encodeStops, WALK_ROUTE_RATE_LIMIT, type LngLat, type WalkLegDistance }
 // import would throw — mock it to a no-op, exactly like every sibling route test
 // (see __tests__/opsFreeze.test.ts). Pin the supabase seam to unconfigured so
 // walkRouteStore() selects the process-memory backend the cache tests rely on.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 
 const requestWalkLeg = vi.hoisted(() => vi.fn());
 const orsApiKey = vi.hoisted(() => vi.fn<() => string | null>(() => null));

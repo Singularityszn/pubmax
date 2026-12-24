@@ -9,10 +9,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const removedKeys: string[] = [];
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/authServer", () => {
   const bearer = (request: Request) =>
     request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;

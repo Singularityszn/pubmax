@@ -15,8 +15,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 type Recorded = {
   table: string;
   op: "select" | "update" | "insert" | "upsert";

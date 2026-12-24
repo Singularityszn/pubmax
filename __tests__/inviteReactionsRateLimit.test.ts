@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/planInviteRsvpAccount.server", () => ({
   inviteRsvpAccount: async (request: Request) => ({ account: { submitterHash: request.headers.get("x-account") ?? "reader", displayName: "@guest" } }),
 }));

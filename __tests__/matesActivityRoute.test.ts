@@ -10,7 +10,6 @@ const routeState = vi.hoisted(() => ({
   limited: false,
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async () => routeState.access,
 }));

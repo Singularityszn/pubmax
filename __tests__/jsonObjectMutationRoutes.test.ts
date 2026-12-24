@@ -31,10 +31,6 @@ vi.mock("@/lib/serverEnv", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/serverEnv")>();
   return { ...actual, assertServerEnv: () => {} };
 });
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 vi.mock("@/lib/adminAuth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/adminAuth")>();
   return { ...actual, isModerator: () => true };

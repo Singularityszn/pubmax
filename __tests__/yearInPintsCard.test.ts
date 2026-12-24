@@ -10,10 +10,6 @@ const { lookupCanonicalVenue, lookupRetiredIndexedVenue } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/venueIndex", () => ({ lookupCanonicalVenue, lookupRetiredIndexedVenue }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 
 import { GET } from "@/app/api/year-card/route";
 import { generateMetadata } from "@/app/year-in-pints/[year]/page";

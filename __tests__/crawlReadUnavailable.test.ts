@@ -1,8 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ error: true }));
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (original) => ({
   ...await original<typeof import("@/lib/supabase")>(),
   isSupabaseConfigured: () => true,

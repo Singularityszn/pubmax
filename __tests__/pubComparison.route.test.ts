@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({ catalogue: vi.fn(), compare: vi.fn(), seed: vi.fn(), nearby: vi.fn(), third: vi.fn(), limited: vi.fn() }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: reads.limited }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "127.0.0.1", hashIp: () => "test-hash" }));
 vi.mock("@/lib/pubComparison.server", () => ({

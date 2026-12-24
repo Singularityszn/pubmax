@@ -77,14 +77,6 @@ vi.mock("@/lib/pubPalStore", () => ({
     : { ok: true as const, value: voiceState.palPresent ? voiceState.pal : null },
 }));
 
-vi.mock("@/lib/privateIdentityStore", () => ({
-  privateIdentityStore: () => ({
-    read: async () => {
-      return voiceState.dateOfBirth ? { dateOfBirth: voiceState.dateOfBirth } : null;
-    },
-  }),
-}));
-
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => voiceState.configured,
   requireSupabaseAdmin: () => ({

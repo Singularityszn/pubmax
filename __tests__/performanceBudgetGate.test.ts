@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { parseFragment } from "parse5";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 const request = vi.hoisted(() => ({ nonce: undefined as string | undefined }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: () => request.nonce }) }));
 vi.mock("next/font/google", () => ({

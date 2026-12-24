@@ -10,7 +10,6 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/landing/DesktopPourHero", () => ({
   default: () => null,
 }));
-vi.mock("server-only", () => ({}));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",

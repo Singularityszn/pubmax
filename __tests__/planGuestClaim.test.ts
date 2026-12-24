@@ -20,8 +20,6 @@ const isLimitedMock = vi.hoisted(() => vi.fn(async (...args: [
   return false;
 }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return {

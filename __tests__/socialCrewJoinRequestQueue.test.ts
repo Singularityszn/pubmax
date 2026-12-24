@@ -3,8 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 import * as socialCrewsUi from "@/lib/socialCrewsUi";
 import {
   createSocialCrewStore,

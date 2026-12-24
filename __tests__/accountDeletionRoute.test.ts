@@ -24,7 +24,6 @@ vi.mock("@/lib/profileStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/profileStore")>();
   return { ...actual, profileStore: () => actual.memoryProfileStore };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 // The bearer seam. `userId` is the account the token NAMES; `unavailable` is a
 // verification we could not run at all. The route asks `verifyCallerAuth` with

@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 // A STRANGER IS NEVER SENT TO A MEMBERS-ONLY DOOR (launch plan P0 #1). Every
 // door that builds a night other people may walk (plan generation and its swap
 // options, and "Host this on a date") leaves out a bar whose
@@ -11,7 +9,6 @@ vi.mock("server-only", () => ({}));
 
 const { isLimitedMock } = vi.hoisted(() => ({ isLimitedMock: vi.fn(async () => false) }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/public/data/weather/latest.json", () => ({
   default: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", observations: [] },
 }));

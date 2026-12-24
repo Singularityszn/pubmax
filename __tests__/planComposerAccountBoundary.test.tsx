@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { finishPlanActionShare } from "@/lib/planSignIn";
-vi.mock("server-only", () => ({}));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     createElement("a", { href, className }, children),

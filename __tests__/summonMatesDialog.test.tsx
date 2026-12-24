@@ -28,9 +28,6 @@ const state = vi.hoisted(() => ({
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({ identityResolved: state.identityResolved }),
 }));
-vi.mock("@/lib/authClient", () => ({
-  getAccessToken: async () => "test-token",
-}));
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({
     phase: state.phase,

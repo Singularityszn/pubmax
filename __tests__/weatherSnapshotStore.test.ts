@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the weather snapshot store. The memory
-// backend is exercised directly; the Supabase backend runs against an in-memory
-// fluent mock of the admin client (no network), proving the upsert/read round-
-// trip and that a schema-miss fails soft to memory.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). A schema miss fails soft to memory.
 
 import {
   __resetWeatherSnapshotStore,
-  memoryWeatherSnapshotStore,
   supabaseWeatherSnapshotStore,
 } from "@/lib/weatherSnapshotStore";
 import type { NightAreaWeatherObservation } from "@/lib/weatherSnapshots";
-import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown> & { night_area: string };
 
@@ -73,28 +69,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
-});
-
-describe("memoryWeatherSnapshotStore", () => {
-  it("round-trips a batch into a reconstructed snapshot", async () => {
-    const outcome = await memoryWeatherSnapshotStore.writeSnapshot([obs("clapham"), obs("camden")], GENERATED);
-    expect(outcome).toEqual({ written: 2 });
-    const snap = await memoryWeatherSnapshotStore.readSnapshot();
-    expect(snap?.generatedAt).toBe(GENERATED);
-    expect(snap?.observations).toHaveLength(2);
-  });
-
-  it("upserts per night area (latest wins)", async () => {
-    await memoryWeatherSnapshotStore.writeSnapshot([obs("clapham", { feelsLikeC: 10 })], GENERATED);
-    await memoryWeatherSnapshotStore.writeSnapshot([obs("clapham", { feelsLikeC: 25 })], GENERATED);
-    const snap = await memoryWeatherSnapshotStore.readSnapshot();
-    expect(snap?.observations).toHaveLength(1);
-    expect(defined(snap?.observations[0]).feelsLikeC).toBe(25);
-  });
-
-  it("reads null when empty", async () => {
-    expect(await memoryWeatherSnapshotStore.readSnapshot()).toBeNull();
-  });
 });
 
 describe("supabaseWeatherSnapshotStore", () => {

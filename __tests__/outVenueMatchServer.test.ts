@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const venueState = vi.hoisted(() => ({
   read: vi.fn(),
 }));

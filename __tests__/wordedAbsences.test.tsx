@@ -14,7 +14,6 @@ import { describe, expect, it, vi } from "vitest";
 
 // The real plan store reads this stand-in database, so each test starts from what the database said.
 const database = vi.hoisted(() => ({ answer: { data: null, error: null } as { data: null; error: { message: string } | null } }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/supabase", async (original) => {
   const query = { select: () => query, eq: () => query, is: () => query, maybeSingle: async () => database.answer };

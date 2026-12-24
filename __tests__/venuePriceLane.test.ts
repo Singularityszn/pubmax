@@ -36,8 +36,6 @@ import { computeZonePintIndex, MIN_PRICED_VENUES } from "@/lib/zones";
 
 const boroughData = vi.hoisted(() => ({ venues: [] as Venue[] }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => boroughData.venues,
 }));

@@ -16,8 +16,6 @@ import { resolve } from "node:path";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const bucket = vi.hoisted(() => ({
   objects: new Map<string, Buffer>(),
   downloadError: null as { message: string } | null,

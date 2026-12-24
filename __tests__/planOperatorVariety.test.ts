@@ -7,9 +7,7 @@
 // the person who asks for one, and never turns a route into a refusal to get
 // variety.
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import {
   selectAnchoredGroundedPlanRoute,

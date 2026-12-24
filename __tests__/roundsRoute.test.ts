@@ -32,7 +32,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
     }),
   };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 const venueLookupState = vi.hoisted(() => ({ unavailable: false }));
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async (id: string) => {

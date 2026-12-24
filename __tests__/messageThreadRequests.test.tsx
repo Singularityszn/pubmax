@@ -91,7 +91,6 @@ vi.mock("@/components/messages/MessagePhoto", () => ({
 }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessageAvatar", () => ({ default: () => null }));
-vi.mock("@/lib/keyboardInset", () => ({ useKeyboardInset: () => 0 }));
 vi.mock("@/lib/authClient", () => ({
   getAccessToken: async () => authState.current.user?.id ?? null,
 }));

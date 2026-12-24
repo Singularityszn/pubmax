@@ -14,9 +14,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({
   invalidateContributionAuth: vi.fn(),
 }) }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => "alice" }));
-vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: true, signedOut: false }) }));
-vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/nativeHaptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => true }));

@@ -10,10 +10,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * nobody), plus the two refusals that keep another person's work out of a
  * delete.
  */
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/authServer", () => ({
   verifyCallerAuth: async (request: Request) => {
     const id = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");

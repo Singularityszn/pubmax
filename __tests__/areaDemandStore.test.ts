@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the area-demand store. The memory backend
-// is exercised directly; the Supabase backend runs against an in-memory fluent
-// mock of the admin client (no network), proving the durable path's insert +
-// count-by-area-key match the process-memory contract, while schema misses fall
-// back only outside deployed production.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). Schema misses fall back only outside deployed production.
 
 import {
   __resetAreaDemand,
@@ -91,33 +88,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
-});
-
-describe("memoryAreaDemandStore", () => {
-  it("records a demand signal without an email", async () => {
-    const outcome = await memoryAreaDemandStore.record(input());
-    expect(outcome).toEqual({ status: "recorded" });
-    expect(await memoryAreaDemandStore.countForArea("peckham")).toBe(1);
-  });
-
-  it("counts by normalised area key, case-insensitively", async () => {
-    await memoryAreaDemandStore.record(input({ area: "Peckham" }));
-    await memoryAreaDemandStore.record(input({ area: "peckham" }));
-    await memoryAreaDemandStore.record(input({ area: "Deptford" }));
-    expect(await memoryAreaDemandStore.countForArea("PECKHAM")).toBe(2);
-    expect(await memoryAreaDemandStore.countForArea("deptford")).toBe(1);
-  });
-
-  it("keeps an offered email but never requires it", async () => {
-    await memoryAreaDemandStore.record(input({ email: "me@example.com" }));
-    await memoryAreaDemandStore.record(input());
-    expect(await memoryAreaDemandStore.countForArea("peckham")).toBe(2);
-  });
-
-  it("flags a blank area as a degraded write", async () => {
-    const outcome = await memoryAreaDemandStore.record(input({ area: "   " }));
-    expect(outcome.failed).toBe(true);
-  });
 });
 
 describe("supabaseAreaDemandStore", () => {

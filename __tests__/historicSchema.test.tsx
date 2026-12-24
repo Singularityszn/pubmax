@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as bundle from "@/lib/ukPriceBundle.server";
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 // A record that cites two different articles, as an unreconciled cache entry would.
 vi.mock("@/lib/historic", async (importOriginal) => {

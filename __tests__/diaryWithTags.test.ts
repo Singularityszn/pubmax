@@ -6,11 +6,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // on the entry, each @handle proposed through the With tag store in the name
 // of the session's own Social account) and "Your usual here" on an edit.
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const state = vi.hoisted(() => ({
   identity: { ok: true as const, accountId: "acct-alice", actor: "profile:alice", handle: "alice" },
   social: { ok: true, actor: { accountId: "acct-alice", profileId: "social-alice", handle: "alice" } } as

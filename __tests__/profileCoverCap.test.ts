@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 const { supabaseConfigured, coverAdminRef } = vi.hoisted(() => ({
   supabaseConfigured: { value: false },
   coverAdminRef: { client: null as unknown },

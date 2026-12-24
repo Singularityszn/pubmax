@@ -10,10 +10,6 @@ const native = vi.hoisted(() => ({
   removeDeliveredNotifications: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/nativePush", () => ({ registerNativePushWithPermissionRequest: native.register, clearDeliveredNativeMessagePush: native.clear }));
-vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
-  getDeliveredNotifications: native.getDeliveredNotifications,
-  removeDeliveredNotifications: native.removeDeliveredNotifications,
-} }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: (_provider: string, userId: string) => account.active === userId, readProviderAccountSignal: () => new AbortController().signal }));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), authedActionFetch: async (_url: string, init: RequestInit) => {
   if (init?.method === "POST") { account.posts.push(JSON.parse(String(init.body))); if (account.subscribe) return account.subscribe(init.signal); account.owner = account.enabled ? account.active : ""; return Response.json({ ok: true, bound: account.enabled, sessionId: "22222222-2222-4222-8222-222222222222" }); }

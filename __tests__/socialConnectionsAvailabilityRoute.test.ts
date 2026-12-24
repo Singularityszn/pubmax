@@ -1,14 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async (request: Request) =>
     request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null,
 }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 
 import { GET } from "@/app/api/social-connections/route";
 import { POST } from "@/app/api/social-connections/[provider]/route";

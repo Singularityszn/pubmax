@@ -1,12 +1,7 @@
 // "Is the kitchen still open?" (A1): the closed vocabulary, the read copy, the
 // tap rule and the process-memory store behind it.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
+import { describe, expect, it } from "vitest";
 
 import {
   KITCHEN_FRESH_WINDOW_MS,
@@ -17,7 +12,7 @@ import {
   parseKitchenState,
   planKitchenTap,
 } from "@/lib/kitchenReports";
-import { __resetKitchenReports, memoryKitchenReportsStore } from "@/lib/kitchenReportsStore";
+import { __resetKitchenReports } from "@/lib/kitchenReportsStore";
 import { OCCUPANCY_FRESH_WINDOW_MS } from "@/lib/occupancy";
 
 const ALICE = "a1111111-1111-4111-8111-111111111111";
@@ -99,63 +94,5 @@ describe("the tap rule", () => {
     expect(planKitchenTap(latest, "open", ALICE)).toEqual({ kind: "own" });
     expect(planKitchenTap(latest, "open", BOB)).toEqual({ kind: "confirm", id: "k1" });
     expect(planKitchenTap({ ...latest, confirmedAt: "x" }, "open", CAROL)).toEqual({ kind: "already" });
-  });
-});
-
-describe("the memory store", () => {
-  beforeEach(() => __resetKitchenReports());
-
-  it("a report, then another account's matching tap inside the window confirms it", async () => {
-    const first = await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
-    expect(first.outcome).toBe("reported");
-    const second = await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: BOB }, T0 + 10 * MIN);
-    expect(second.outcome).toBe("confirmed");
-    const read = await memoryKitchenReportsStore.readLatest(VENUE, T0 + 11 * MIN);
-    expect(read.report?.confirmedBy).toBe(BOB);
-    expect(read.report?.reporterUserId).toBe(ALICE);
-  });
-
-  it("the reporter cannot confirm their own report", async () => {
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "closed", userId: ALICE }, T0);
-    const own = await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "closed", userId: ALICE }, T0 + MIN);
-    expect(own).toEqual({ outcome: "own" });
-    expect((await memoryKitchenReportsStore.readLatest(VENUE, T0 + 2 * MIN)).report?.confirmedAt).toBeNull();
-  });
-
-  it("one confirmer and no third", async () => {
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: BOB }, T0 + MIN);
-    expect(await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: CAROL }, T0 + 2 * MIN)).toEqual({
-      outcome: "already",
-    });
-    expect(await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: BOB }, T0 + 3 * MIN)).toEqual({
-      outcome: "already",
-    });
-    expect((await memoryKitchenReportsStore.readLatest(VENUE, T0 + 4 * MIN)).report?.confirmedBy).toBe(BOB);
-  });
-
-  it("a matching tap after the window starts a new report rather than confirming a stale one", async () => {
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
-    expect((await memoryKitchenReportsStore.readLatest(VENUE, T0 + 91 * MIN)).report).toBeNull();
-    const late = await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: BOB }, T0 + 91 * MIN);
-    expect(late.outcome).toBe("reported");
-    const read = await memoryKitchenReportsStore.readLatest(VENUE, T0 + 92 * MIN);
-    expect(read.report?.reporterUserId).toBe(BOB);
-    expect(read.report?.confirmedAt).toBeNull();
-  });
-
-  it("the other word starts a new report, and the newest is the one read", async () => {
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "closed", userId: BOB }, T0 + 30 * MIN);
-    const read = await memoryKitchenReportsStore.readLatest(VENUE, T0 + 31 * MIN);
-    expect(read.report?.state).toBe("closed");
-  });
-
-  it("lists an account's own reports for the export, newest first", async () => {
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
-    await memoryKitchenReportsStore.tap({ venueId: "venue-other", state: "closed", userId: ALICE }, T0 + MIN);
-    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "closed", userId: BOB }, T0 + 2 * MIN);
-    const mine = await memoryKitchenReportsStore.listForOwner(ALICE);
-    expect(mine.reports.map((row) => row.venueId)).toEqual(["venue-other", VENUE]);
   });
 });

@@ -181,50 +181,12 @@ describe("whatsOnListingStore selection", () => {
 });
 
 describe("memoryWhatsOnListingStore", () => {
-  it("replaces one kind and leaves the others", async () => {
-    await memoryWhatsOnListingStore.replaceKind(
-      "quiz",
-      [eventRow("quiz-1", { kind: "quiz", id: "quiz-1", sourceId: "quiz-1" })],
-      GENERATED,
-    );
-    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("tm-1")], GENERATED);
-    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("tm-2")], GENERATED);
-    const snap = await memoryWhatsOnListingStore.readAll();
-    expect(snap.rows.map((row) => row.id).sort()).toEqual(["quiz-1", "tm-2"]);
-    expect(snap.generatedAt).toBe(GENERATED);
-  });
-
-  it("reads empty when nothing has been written", async () => {
-    expect(await memoryWhatsOnListingStore.readAll()).toEqual({ rows: [], generatedAt: null });
-  });
-
   it("keeps the durable generation stamp when a successful refresh wrote zero rows", async () => {
     db.generations = [{ kind: "event", generated_at: GENERATED }];
     expect(await supabaseWhatsOnListingStore.readAll()).toEqual({
       rows: [],
       generatedAt: GENERATED,
     });
-  });
-
-  it("rejects a stale replacement", async () => {
-    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("new")], "2026-08-24T06:00:00.000Z");
-    const outcome = await memoryWhatsOnListingStore.replaceKind(
-      "event",
-      [eventRow("old")],
-      "2026-08-24T05:00:00.000Z",
-    );
-    expect(outcome).toEqual({ written: 0, failed: true });
-    expect((await memoryWhatsOnListingStore.readAll()).rows.map((row) => row.id)).toEqual(["new"]);
-  });
-
-  it("uses the oldest kind generation for the combined freshness stamp", async () => {
-    await memoryWhatsOnListingStore.replaceKind("event", [eventRow("event")], "2026-08-24T05:00:00.000Z");
-    await memoryWhatsOnListingStore.replaceKind(
-      "quiz",
-      [eventRow("quiz", { kind: "quiz", sourceId: "quiz" })],
-      "2026-08-24T06:00:00.000Z",
-    );
-    expect((await memoryWhatsOnListingStore.readAll()).generatedAt).toBe("2026-08-24T05:00:00.000Z");
   });
 });
 

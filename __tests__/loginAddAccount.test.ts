@@ -29,10 +29,6 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-}));
-
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
     loading: false,

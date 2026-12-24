@@ -7,7 +7,6 @@ const discovery = vi.hoisted(() => ({
 vi.mock("@/lib/creatorListDiscoveryRoute.server", () => ({
   handleCreatorListDiscoveryRequest: discovery.handle,
 }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: vi.fn() }));
 
 import { GET } from "@/app/api/creator-lists/route";
 

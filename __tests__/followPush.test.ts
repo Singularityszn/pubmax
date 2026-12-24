@@ -14,10 +14,6 @@ vi.mock("next/server", async (importOriginal) => ({ ...await importOriginal<type
 vi.mock("@/lib/pushProvider", () => ({ selectPushProvider: (platform: string) => ({
   send: (tokens: string[], payload: unknown) => send(platform, tokens, payload),
 }) }));
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-}));
 
 const session = "10000000-0000-4000-8000-000000000001";
 

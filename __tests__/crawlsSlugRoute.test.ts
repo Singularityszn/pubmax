@@ -10,7 +10,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 // The caller's VERIFIED uid, the one thing a body handle can never assert.
 // Both destructive verbs now refuse without one (bugbot F1), so every case

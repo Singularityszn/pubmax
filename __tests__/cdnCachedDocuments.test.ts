@@ -1,9 +1,7 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { securityProxy } from "@/proxy";
-
-vi.mock("server-only", () => ({}));
 
 type RouteModule = { dynamic?: string; revalidate?: number | false };
 // A constant document reads nothing at request time, so it stays static until

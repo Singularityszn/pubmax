@@ -12,8 +12,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const limitState = vi.hoisted(() => ({ limited: false, unavailable: false }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -51,16 +49,6 @@ vi.mock("@/lib/contributionIdentity.server", () => ({
 }));
 
 const dobState = vi.hoisted(() => ({ dateOfBirth: "1990-05-04" as string | null }));
-vi.mock("@/lib/privateIdentityStore", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/privateIdentityStore")>();
-  return {
-    ...actual,
-    privateIdentityStore: () => ({
-      read: async () =>
-        dobState.dateOfBirth ? { dateOfBirth: dobState.dateOfBirth } : null,
-    }),
-  };
-});
 
 const moderatorState = vi.hoisted(() => ({ moderator: false }));
 vi.mock("@/lib/adminAuth", async (importOriginal) => {
