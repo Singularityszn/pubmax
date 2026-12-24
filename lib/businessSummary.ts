@@ -3,13 +3,13 @@ import { londonDayKey } from "@/lib/londonHour";
 import type { VenueSignal } from "@/lib/venueSignals";
 
 /** The two windows a pub compares: these seven London days and the seven before them. */
-export const BUSINESS_WINDOW_DAYS = 7;
+const BUSINESS_WINDOW_DAYS = 7;
 
 export type VenueCountRow = { day: string; signal: VenueSignal; total: number };
 type Pair = { current: number; previous: number };
 
 export type BusinessFigureKey = VenueSignal | "wanted" | "planned";
-export type BusinessFigure = {
+type BusinessFigure = {
   key: BusinessFigureKey;
   total: number;
   /** Null when we were not counting for the whole earlier week. */
@@ -24,7 +24,7 @@ export type BusinessSummary = {
 };
 
 /** Move a calendar label in UTC, so British clock changes cannot skip or repeat a date. */
-export function shiftDay(day: string, offset: number): string {
+function shiftDay(day: string, offset: number): string {
   return new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
 }
 
