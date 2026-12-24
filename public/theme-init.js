@@ -170,7 +170,8 @@
     }
     document.documentElement.dataset.mapPreview = "on";
     // The two pictures of the opening streets, and the screens each one covers (lib/mapOpeningSnapshot.ts).
-    var wide = window.innerWidth > 640 && window.innerWidth <= 1920 && window.innerHeight <= 1000;
+    // A phone held sideways is short. It can turn upright before the app takes a wide map over.
+    var wide = window.innerWidth > 640 && window.innerWidth <= 1920 && window.innerHeight >= 500 && window.innerHeight <= 1000;
     if (phone || wide) {
       document.documentElement.dataset.mapGround = wide ? "wide" : "on";
       var urls = document.currentScript?.dataset;

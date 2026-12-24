@@ -33,7 +33,7 @@ export const MAP_OPENING_SNAPSHOT_MAX_VIEWPORT = { width: 440, height: 960 } as 
 
 /**
  * The largest map a tablet or computer can open over the wide picture: a
- * 1920px window less the list beside the map, by any height up to 1000px. A
+ * 1920px window less the list beside the map, 500px to 1000px high. A
  * larger window opens on paper, because covering it would cost every other
  * visit the extra bytes. public/theme-init.js repeats the window's limits.
  */

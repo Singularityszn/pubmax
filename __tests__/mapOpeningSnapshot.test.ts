@@ -193,7 +193,7 @@ describe("where the picture may show", () => {
     // numbers, and the stylesheet keeps it to portrait.
     expect(init).toContain(`window.innerWidth <= ${width} && window.innerHeight <= ${height}`);
     // A 1920px window gives its first 440px to the list beside the map.
-    expect(init).toContain(`window.innerWidth <= ${MAP_OPENING_WIDE_MAX_MAP.width + 440} && window.innerHeight <= ${MAP_OPENING_WIDE_MAX_MAP.height}`);
+    expect(init).toContain(`window.innerWidth <= ${MAP_OPENING_WIDE_MAX_MAP.width + 440} && window.innerHeight >= 500 && window.innerHeight <= ${MAP_OPENING_WIDE_MAX_MAP.height}`);
     expect(css).toContain("@media (orientation: portrait)");
     // Shown only while the preview is on, on a screen the picture covers, and
     // only where the document carries a picture at all.

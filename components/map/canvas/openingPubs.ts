@@ -141,6 +141,7 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
   map.redraw();
   context.drawImage(canvas, 0, 0);
   const layer = document.createElement("div");
+  layer.className = "mapHeldPrices";
   layer.style.cssText = "position:absolute;inset:0;pointer-events:none";
   still.style.cssText = "width:100%;height:100%";
   layer.append(still);
