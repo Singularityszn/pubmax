@@ -28,11 +28,13 @@ describe("how many prices we list", () => {
       row("beer", "Guinness", "half"),
       row("beer", "Peroni", "330ml"),
       row("other", "Thatchers Gold", "half"),
+      row("other", "CARLSBERG SHANDY", "pint"),
+      row("other", "Baileys", "pint"),
       row("soft-drink", "Lemonade", "pint"),
       row("wine", "Merlot", "175ml"),
       row("beer", "Pale Ale", "pint", { standing: "estimate", lane: "estimate", sourceUrl: null }),
     ]);
-    await expect(countUkPrices()).resolves.toEqual({ pints: 4, otherDrinks: 5 });
+    await expect(countUkPrices()).resolves.toEqual({ pints: 4, otherDrinks: 7 });
   });
 
   it("refuses a short count when the prices could not be read", async () => {
