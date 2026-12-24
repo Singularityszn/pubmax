@@ -1,6 +1,6 @@
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { parseConciergeIntent } from "@/lib/concierge/intent";
-import type { ConciergeVenue } from "@/lib/concierge/rank";
+import type { ConciergeIntent, ConciergeVenue } from "@/lib/concierge/rank";
 import { formatGbp } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 
@@ -12,9 +12,9 @@ export function withinPlace(place: { lat: number; lng: number }, venue: Concierg
 }
 
 /** "near me" reads as an area called "me", so a reader's ask keeps no area. */
-export async function askIntent(query: string, nearReader: boolean): ReturnType<typeof parseConciergeIntent> {
-  const parsed = await parseConciergeIntent(query, { skipModel: true });
-  return nearReader ? { ...parsed, intent: { ...parsed.intent, area: undefined } } : parsed;
+export function askIntent(query: string, nearReader: boolean): ConciergeIntent {
+  const intent = parseConciergeIntent(query);
+  return nearReader ? { ...intent, area: undefined } : intent;
 }
 
 export const WITHIN_READER_WALK = "within a 20 minute walk of you";

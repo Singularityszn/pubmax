@@ -172,7 +172,6 @@
     "eval:pal": "node --conditions=react-server --import tsx scripts/pal-eval.mjs",
     "eval:pal:live": "node --conditions=react-server --import tsx scripts/pal-eval.mjs --live --write-scoreboard",
     "eval:pal:memory": "node --conditions=react-server --import tsx scripts/pal-memory-eval.mjs",
-    "eval:pal:memory:live": "node --conditions=react-server --import tsx scripts/pal-memory-eval.mjs --live",
     "report:calibration": "node scripts/calibration_report.mjs",
     "growth:fiver": "node --conditions=react-server --import tsx scripts/fiver-pint-pilot.tsx",
     "report:area-pilot": "node scripts/score-area-pilot.mjs",

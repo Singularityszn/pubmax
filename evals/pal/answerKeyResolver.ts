@@ -118,14 +118,14 @@ async function firstSearchVenue(
     if (!venue) throw new Error(`Missing geographic reference venue: ${geographicVenueId}`);
     return { venueId: venue.id, price: venue.cheapestPrice };
   }
-  const parsed = await parseConciergeIntent(query, { skipModel: true });
+  const intent = parseConciergeIntent(query);
   const required = PAL_EVAL_REQUIRED_FACT[caseId];
   const rowsById = required ? new Map((await getPricedVenues()).map((venue) => [venue.id, venue.prices])) : null;
   const eligible = required ? venues.filter((venue) => required(rowsById?.get(venue.id) ?? [], now)) : venues;
-  const ranked = rankConciergeVenues(eligible, parsed.intent, {
+  const ranked = rankConciergeVenues(eligible, intent, {
     limit: 1,
     now,
-    areaCircle: areaCircleForAsk(cityId as "london", parsed.intent.area),
+    areaCircle: areaCircleForAsk(cityId as "london", intent.area),
   });
   const venue = ranked[0]?.venue;
   if (!venue) return null;
