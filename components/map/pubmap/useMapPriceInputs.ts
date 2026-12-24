@@ -36,6 +36,8 @@ import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { withCityCameraAttitude, type MapViewportSnapshot, type NearbyMapResult } from "@/lib/mobileShell";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
 import { drinkIndexStatusFor, mapDrinkLensSelection } from "@/lib/pubMap";
+import { usesDrinkPriceList } from "@/lib/mapDrinkList";
+import { useNamedBeerLens } from "@/components/map/pubmap/useNamedBeerLens";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
 import { readSavedVenueIds, currentSearch, useMapLogRequest, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
@@ -224,8 +226,7 @@ export function useMapPriceInputs(
   // From 1024px the list beside the map IS the venue list (MapSplitList), so
   // the floating List view never opens over the map there.
   const mapListOpen = floatingMapListOpen(mapListOpenRequested, railViewport);
-  const [mapListSortMode, setMapListSortMode] =
-    useState<MapVenueListSortMode>("nearest");
+  const [chosenListSort, setMapListSortMode] = useState<MapVenueListSortMode | null>(null);
   const [visibleVenueState, setVisibleVenueState] = useState<{
     cityId: CityId;
     curatedVenueIds: string[];
@@ -358,8 +359,13 @@ export function useMapPriceInputs(
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
-  const drinkIndexStatus = combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
+  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
+  const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
+  const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
+  // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.
+  const mapListSortMode = chosenListSort ?? (mobileViewport && (namedBeer || usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)) ? "cheapest" : "nearest");
+  // "Closest" means closest to the reader. Until the phone knows where that is, it is the middle of the map.
+  const phoneListOrigin = useMemo<[number, number]>(() => mobileViewport && userLocation ? [userLocation.lng, userLocation.lat] : mapViewport.center, [mapViewport.center, mobileViewport, userLocation]);
   // The coffee lens lists the same capped cafes its pins draw, and calls no list empty before the pilot answers.
   const coffeeInView = useMemo(() => coffeePilotLensOn ? coffeePilotCafesInView(coffeePilot.listRows, mapBounds) : null, [coffeePilotLensOn, coffeePilot.listRows, mapBounds]);
   const coffeeRowsInView = useMemo(() => coffeeInView && withinReachOfCentre(coffeeInView, mapViewport.center, (cafe) => [cafe.lng, cafe.lat]), [coffeeInView, mapViewport.center]);
@@ -377,7 +383,7 @@ export function useMapPriceInputs(
 
   // A beer named in the search box is the question, so the stored favourite
   // stops deciding which pins stay lit until the box is cleared.
-  const pinFavoritePint = readMapSearchView(filters.query).beer ? null : favoritePint;
+  const pinFavoritePint = namedBeer || readMapSearchView(filters.query).beer ? null : favoritePint;
 
   return {
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
@@ -397,6 +403,6 @@ export function useMapPriceInputs(
     loadDrinkCategoryIndex, mapDrinkLensCategory, activeMapDrinkLane, coffeePilotLensOn, coffeePilot,
     retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices,
     filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, clearBudget, drinkIndexStatus,
-    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices,
+    coffeeInView, coffeeRowsInView, listLensStatus, noAlcoholLensPrices, namedBeer, phoneListOrigin,
   };
 }

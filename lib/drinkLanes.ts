@@ -180,13 +180,23 @@ export function applyDrinkLane(
   };
 }
 
-/** A pint brand implies the pint lane, including when the map was at rest. */
-export function filtersForPintBrand(current: Filters, drinkBrand: string): Filters {
+/**
+ * A pint brand implies the pint lane, including when the map was at rest. It
+ * leaves another lane as a lane switch does, and the drink words in the search
+ * go, because they would put their own lane back over the brand.
+ */
+export function filtersForPintBrand(
+  current: Filters,
+  drinkBrand: string,
+  options?: { clearRefinements?: boolean },
+): Filters {
+  const pints = applyDrinkLane(current, DEFAULT_DRINK_LANE, options);
   return {
-    ...current,
+    ...pints,
+    query: withoutSearchDrinkWords(current.query),
     drinkCategory: DEFAULT_DRINK_LANE,
     drinkBrand,
-    drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? current.drinkSubtype : "",
+    drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? pints.drinkSubtype : "",
   };
 }
 

@@ -1,3 +1,4 @@
+import { drinkNounInSentence } from "@/lib/drinkBrands";
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
@@ -77,6 +78,8 @@ export type MapVenueListModel = {
   shown: number;
   /** True when the cap hid some of the on-map venues. */
   truncated: boolean;
+  /** The order of a drink list whose reader can choose one. */
+  drinkSort?: MapVenueListSortMode;
   /** The phone model applies exact drink-price membership and cheapest order. */
   drinkList?: boolean;
   nonPintLens?: boolean;
@@ -94,7 +97,7 @@ export type MapVenueListModel = {
   coverageNote: string | null;
 };
 
-type UkBasePubListRow = {
+export type UkBasePubListRow = {
   id: string;
   name: string;
   priceLabel: string;
@@ -300,7 +303,7 @@ export function buildMapVenueListModel(
   const baseRows = buildLogNearbyCandidates(venues, venues.length, origin);
   const venueById = new Map(venues.map((item) => [item.id, item]));
   const lanes = lensPrices === null ? new Map(venues.map((item) => [item.id, mapVenuePintLane(item, venueSignals, zoneIndex)])) : null;
-  const drinkNoun = lensCategoryLabel.toLowerCase();
+  const drinkNoun = drinkNounInSentence(lensCategoryLabel);
   // A row is read on its own, so its unknown wording carries the finding too -
   // the note below is not always heard beside it.
   const unknownLabel = drinkLensUnknownSentence(drinkNoun, lensStatus);

@@ -12,7 +12,9 @@ import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type Ma
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { formatGbp } from "@/lib/formatGbp";
+import { budgetLabel } from "@/lib/drinkBudgetChoices";
 
+import type { MapCompare } from "./MapCompareShelf";
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
 import { MapChipRow } from "./MapChipRow";
 import MapTopBar from "./MapTopBar";
@@ -29,6 +31,7 @@ import MobileMapSearch from "./MobileMapSearch";
 const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [
   "filters",
   "drink",
+  "budget",
   "tfl",
   "tonight",
   "layers",
@@ -69,6 +72,7 @@ function openableSheetKind(kind: MapSheetKind | null, pickerReady: boolean): Map
 const FULL_HEIGHT_SHEETS: readonly MapSheetKind[] = [
   "moment",
   "drink",
+  "budget",
   "layers",
   "near-me",
   "choose-area",
@@ -102,7 +106,7 @@ export default function MobileMapShell({
   openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, hiddenKinds, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onList, listOpen = false, budgetChip,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onList, listOpen = false, budgetContent, budgetPence = null, compare,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -141,7 +145,11 @@ export default function MobileMapShell({
   /** Opens the current map's venue list. */
   onList: () => void;
   listOpen?: boolean;
-  budgetChip?: React.ReactNode;
+  /** The Price per drink sheet. Without one the drink on the map has no price limit. */
+  budgetContent?: React.ReactNode;
+  budgetPence?: number | null;
+  /** The pubs in view the resting map compares. Null leaves the plain pub list door. */
+  compare?: MapCompare | null;
   experienceFilterLabel?: "no-alcohol view" | "food view";
   /** #329 zone lens counts as a filters refinement (its mobile home is the filters sheet). */
   zoneActive?: boolean;
@@ -266,6 +274,7 @@ export default function MobileMapShell({
   const sheetContent = sheetBodyFor(sheetKind, {
     filters: filtersContent,
     drink: drinkContent,
+    budget: budgetContent,
     tfl: tflContent,
     tonight: tonightContent,
     layers: layersContent,
@@ -310,7 +319,13 @@ export default function MobileMapShell({
                   <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               )}
-              {budgetChip}
+              {budgetContent && !limitedCoverage ? (
+                <ExploreFilter label={`Price per drink: ${budgetLabel(budgetPence)}`}
+                  expanded={overlay === "budget"} pressed={budgetPence !== null} onClick={() => set("budget")}>
+                  <span>{budgetLabel(budgetPence)}</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </ExploreFilter>
+              ) : null}
               {activeQuery ? filtersButton : null}
               <DestinationMapChip cityLabel={cityLabel} overlay={overlay} onOpen={set} />
               {limitedCoverage ? null : (
@@ -329,6 +344,7 @@ export default function MobileMapShell({
         onLocate={onNearMe}
         listOpen={listOpen}
         onList={onList}
+        compare={compare}
         pin={pin}
         onDismissPin={onDismissPin}
         rouletteControl={rouletteControl}
