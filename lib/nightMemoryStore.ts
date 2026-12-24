@@ -27,6 +27,7 @@ import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { profileStore } from "@/lib/profileStore";
 import type { PendingPlanRecap } from "@/lib/planRecap";
 import { redactPublicStoryFields, redactStoryView, type DepartedContributor } from "@/lib/storyRedaction";
+import { unprovenPlanMoments } from "@/lib/planMomentProof.server";
 import { projectWorkspaceMoments, type WorkspaceMoment } from "@/lib/nightStoryWorkspace.server";
 import { cleanText } from "@/lib/textClean";
 
@@ -1140,7 +1141,7 @@ export async function getNightStoryWorkspaceResult(actorId: string, storyId: str
       story: safeNightStory(story),
       moments: await projectWorkspaceMoments({
         actorId, story, moments: storyMoments, consents: storyConsents,
-        completionId: (await getMemory(story.memoryId))?.planCompletionId,
+        memory: await getMemory(story.memoryId),
         members: memberProfiles.map(({ member, profile }) => ({ member, handle: profile?.handle ?? null })),
       }),
       contributors: memberProfiles.map(({ member, profile }) => ({
@@ -1375,22 +1376,7 @@ export async function proposeNightStoryPublication(
   const momentIds = Array.isArray(input.momentIds)
     ? [...new Set(input.momentIds.filter((value): value is string => typeof value === "string" && value.length > 0))].slice(0, 100)
     : [];
-  const [story, members, storyConsents] = await Promise.all([
-    getStoryRaw(storyId),
-    getContributors(storyId),
-    getConsents(storyId),
-  ]);
-  if (!story || !visibility || momentIds.length === 0 || !canEditNightStory(actorId, members)) return null;
-  const selected = await Promise.all(momentIds.map(getMoment));
-  if (selected.some((moment) => !moment || moment.memoryId !== story.memoryId)) return null;
-  const canPublishAll = selected.every((moment) =>
-    moment && (moment.ownerId === actorId || hasPublicationConsent(moment.ownerId, moment.id, storyConsents)),
-  );
-  if (!canPublishAll) return null;
-  // Accessibility gate (5.6): a photo Moment cannot be published until its author
-  // has confirmed alt text. Blocks here at the single publish choke; the route
-  // surfaces WHICH photo via findPublishAltTextGap. Private saves never reach this.
-  if (selected.some((moment) => moment && momentNeedsAltTextConfirmation(moment))) return null;
+  if (!visibility || momentIds.length === 0 || !(await canPublishMoments(actorId, storyId, momentIds))) return null;
   const confirmationToken = randomBytes(32).toString("hex");
   const proposal: NightStoryPublicationProposal = {
     id: randomUUID(),
@@ -1453,9 +1439,8 @@ export async function confirmNightStoryPublication(
     !tokenMatches(confirmationToken, proposal.tokenHash)
   ) return null;
 
-  // Re-evaluate consent at confirmation time so a withdrawal after proposal wins.
-  const refreshed = await proposeEligibility(actorId, storyId, proposal.momentIds);
-  if (!refreshed) return null;
+  // Asked again at confirmation time, so a withdrawal or a lost proof after the proposal wins.
+  if (!(await canPublishMoments(actorId, storyId, proposal.momentIds))) return null;
   const publishedAt = now();
   if (!isSupabaseConfigured()) {
     const story = stories.get(storyId);
@@ -1482,7 +1467,13 @@ export async function confirmNightStoryPublication(
   return getStoryRaw(storyId);
 }
 
-async function proposeEligibility(actorId: string, storyId: string, momentIds: string[]): Promise<boolean> {
+/**
+ * The one rule for what a Story may publish, asked at propose and at confirm:
+ * the caller edits the Story, every owner approves, every photo has the
+ * description its author confirmed (5.6; the route names WHICH photo through
+ * findPublishAltTextGap), and every pub from a Plan has a proven check-in.
+ */
+async function canPublishMoments(actorId: string, storyId: string, momentIds: string[]): Promise<boolean> {
   const [story, members, storyConsents] = await Promise.all([
     getStoryRaw(storyId),
     getContributors(storyId),
@@ -1490,13 +1481,13 @@ async function proposeEligibility(actorId: string, storyId: string, momentIds: s
   ]);
   if (!story || !canEditNightStory(actorId, members)) return false;
   const selected = await Promise.all(momentIds.map(getMoment));
-  // Re-check consent AND the alt-text gate at confirmation time — a description
-  // cleared or a consent withdrawn between proposal and confirm must lose.
-  return selected.every((moment) =>
+  const publishable = selected.filter((moment): moment is NightMoment =>
     Boolean(moment && moment.memoryId === story.memoryId &&
       (moment.ownerId === actorId || hasPublicationConsent(moment.ownerId, moment.id, storyConsents)) &&
       !momentNeedsAltTextConfirmation(moment)),
   );
+  if (publishable.length !== momentIds.length) return false;
+  return !(await unprovenPlanMoments(story.memoryId, await getMemory(story.memoryId), publishable)).size;
 }
 
 /**

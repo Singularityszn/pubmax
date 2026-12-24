@@ -76,6 +76,20 @@ export function albumPlaces(moments: StoryWorkspace["moments"], visited?: AlbumP
   return [...places.values()];
 }
 
+/**
+ * What the publication chooser lists, and the planned pubs that it keeps private.
+ * One that an older Story already published stays listed, so its owner can see it.
+ */
+export function publicationChoices(workspace: StoryWorkspace | null, selectedIds: string[]): { offered: StoryWorkspace["moments"]; chosenIds: string[]; held: string[] } {
+  const moments = workspace?.moments ?? [];
+  const offered = moments.filter((moment) => !moment.unvisited || workspace?.story.publishedMomentIds?.includes(moment.id));
+  return {
+    offered,
+    chosenIds: offered.flatMap(({ id }) => selectedIds.includes(id) ? [id] : []),
+    held: moments.flatMap((moment) => offered.includes(moment) ? [] : [moment.venueName ?? "a planned pub"]),
+  };
+}
+
 export type TilePlace = { from: [x: number, y: number, turn: number, scale: number]; to: [x: number, y: number] };
 
 /** Where one photo sits before and after the gather, as percentages of the stage. */

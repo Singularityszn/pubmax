@@ -12,7 +12,7 @@ import MapDoorLink from "@/components/nav/MapDoorLink";
 import { trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import type { StoryWorkspace } from "@/lib/nightAlbum";
+import { publicationChoices, type StoryWorkspace } from "@/lib/nightAlbum";
 import type { NightMomentKind } from "@/lib/nightMemory";
 import {
   readMemoryStudioDraft, subscribeMemoryStudioDraft,
@@ -498,8 +498,10 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     }
   }
 
+  const { offered, chosenIds, held } = publicationChoices(workspace, selectedMomentIds);
+
   async function proposePublication() {
-    if (!workspace || selectedMomentIds.length === 0) return;
+    if (!workspace || chosenIds.length === 0) return;
     setSaving(true);
     setMessage("");
     const storyId = workspace.story.id;
@@ -508,17 +510,17 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       const response = await authedActionFetch(`/api/night-stories/${encodeURIComponent(storyId)}/publish-proposals`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ momentIds: selectedMomentIds, visibility: publishVisibility }),
+        body: JSON.stringify({ momentIds: chosenIds, visibility: publishVisibility }),
       }, { requiresIdentity: true });
       const body = await response.json().catch(() => ({})) as { proposal?: { id: string }; confirmationToken?: string; error?: string };
-      if (!response.ok || !body.proposal || !body.confirmationToken) throw new Error(errorMessageFrom(body, "Every selected Moment needs current owner approval."));
+      if (!response.ok || !body.proposal || !body.confirmationToken) throw new Error(errorMessageFrom(body, "That publication proposal could not be created."));
       if (selectedStoryIdRef.current !== storyId || previewRevisionRef.current !== revision) return;
       setConfirmation({
         storyId,
         proposalId: body.proposal.id,
         confirmationToken: body.confirmationToken,
         visibility: publishVisibility,
-        momentCount: selectedMomentIds.length,
+        momentCount: chosenIds.length,
         revision,
       });
       setMessage("Publication proposal is ready. Review the exact audience and confirm separately.");
@@ -541,8 +543,8 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
       const body = await response.json().catch(() => ({})) as { story?: Story; error?: string };
       if (!response.ok || !body.story) throw new Error(errorMessageFrom(body, "That Story could not be published."));
       setConfirmation(null);
-      trackEvent("night_story_published", { contributors: workspace.contributors.length, moments: selectedMomentIds.length });
-      trackEvent("story_published", { visibility: publishVisibility, contributors: workspace.contributors.length, moments: selectedMomentIds.length });
+      trackEvent("night_story_published", { contributors: workspace.contributors.length, moments: chosenIds.length });
+      trackEvent("story_published", { visibility: publishVisibility, contributors: workspace.contributors.length, moments: chosenIds.length });
       trackMeaningfulCoreAction("story_published");
       if (!await refreshWorkspace(workspace.story.id)) return;
       setMessage("Story published. Its recap page is linked below. Your private Memory stays private.");
@@ -756,16 +758,16 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
           ) : null}
 
           <div className="memoryStoryReview__moments">
-            <div><strong>Choose approved Moments</strong><span>{selectedMomentIds.length} selected</span></div>
-            {workspace.moments.length ? (
+            <div><strong>Choose approved Moments</strong><span>{chosenIds.length} selected</span></div>
+            {offered.length ? (
               <ul>
-                {workspace.moments.map((moment) => {
+                {offered.map((moment) => {
                   const canSelect = moment.ownedByCaller || moment.consent === "approved";
                   return (
                     <li key={moment.id}>
                       <label>
                         {workspace.caller.canEdit ? <input type="checkbox" checked={selectedMomentIds.includes(moment.id)} disabled={!canSelect || workspace.story.status !== "draft" || saving} onChange={(event) => { invalidatePublication(); setSelectedMomentIds((current) => event.target.checked ? [...new Set([...current, moment.id])] : current.filter((id) => id !== moment.id)); }} /> : null}
-                        <span><strong>{moment.caption || moment.venueId || moment.kind}</strong><small>{moment.ownedByCaller ? "Your private Moment" : moment.consent === "approved" ? "Contributor approved" : "Waiting for contributor approval"}</small></span>
+                        <span><strong>{moment.caption || moment.venueName || MOMENT_KIND_LABELS[moment.kind]}</strong><small>{moment.ownedByCaller ? "Your private Moment" : moment.consent === "approved" ? "Contributor approved" : "Waiting for contributor approval"}</small></span>
                       </label>
                       {moment.ownedByCaller && workspace.story.status === "draft" ? (
                         <Button variant="secondary" type="button" disabled={saving} onClick={() => void setMomentConsent(moment.id, moment.consent === "approved" ? "withdrawn" : "approved")}>
@@ -802,6 +804,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
                 })}
               </ul>
             ) : <p>{workspace.caller.canEdit ? "Add a private Moment before shaping this Story." : "Add your first private Moment above, then choose whether to approve it."}</p>}
+            {held.map((pub, index) => <p key={index}>{pub} stays private. We can’t confirm a check-in there.</p>)}
           </div>
 
           {workspace.story.status === "draft" && workspace.caller.canEdit ? (
@@ -812,7 +815,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
               </form>
               <div className="memoryStoryReview__publish">
                 <label><span>Audience</span><select value={publishVisibility} disabled={saving} onChange={(event) => { setPublishVisibility(event.target.value as "public" | "unlisted"); invalidatePublication(); }}><option value="unlisted">Anyone with the link</option><option value="public">Public recap page</option></select></label>
-                <Button variant="secondary" type="button" disabled={saving || selectedMomentIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review publication</Button>
+                <Button variant="secondary" type="button" disabled={saving || chosenIds.length === 0} onClick={() => void proposePublication()}><Eye size={16} aria-hidden="true" />Review publication</Button>
               </div>
             </div>
           ) : null}

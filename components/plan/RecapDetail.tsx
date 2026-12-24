@@ -21,6 +21,7 @@ import type { PendingPlanRecap } from "@/lib/planRecap";
 import type { RecapNight } from "@/lib/recapNight";
 import type { RecapView } from "@/lib/recapView";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
+import { discardBody } from "@/lib/responseBody";
 
 type MemberRecap =
   | { visibility: "member"; completed: false; stopCount: number }
@@ -71,8 +72,10 @@ function ViewerRecap({ planId }: { planId: string }) {
     const controller = new AbortController();
     fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
-        if (response.status === 404) return { kind: "missing" } as const;
-        if (!response.ok) return { kind: "unavailable" } as const;
+        if (!response.ok) {
+          discardBody(response);
+          return { kind: response.status === 404 ? "missing" : "unavailable" } as const;
+        }
         const body = await response.json() as RecapResponse;
         if (body.visibility === "member") return { kind: "member", recap: body } as const;
         if (body.visibility === "preview") return { kind: "preview" } as const;

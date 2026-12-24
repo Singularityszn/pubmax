@@ -22,7 +22,9 @@ vi.mock("@/lib/authServer", () => ({
 }));
 
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
-import { __resetNightMemoryStore, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
+import { POST as CONFIRM_STORY } from "@/app/api/night-stories/[id]/publish-confirmations/route";
+import { POST as PROPOSE_STORY } from "@/app/api/night-stories/[id]/publish-proposals/route";
+import { __resetNightMemoryStore, addStoryMoment, createNightStory, getNightStoryWorkspace, listNightMemories, listNightMoments, readPublishedRecapSource } from "@/lib/nightMemoryStore";
 import { memoryPlans } from "@/lib/planMemory.server";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
@@ -234,6 +236,42 @@ describe("completed Plan recap promotion", () => {
     const album = await createNightStory("user-1", { memoryId: saved.memory.id, title: "Swapped" });
     const workspace = await getNightStoryWorkspace("user-1", album!.id);
     expect(workspace!.moments.filter((moment) => !moment.unvisited).map((moment) => moment.venueId)).toEqual(["moved"]);
+  });
+
+  it("publishes a planned pub only with a proven check-in, at propose and again at confirm", async () => {
+    const { completion, memberToken } = await completedPlan();
+    const saved = await promotePendingPlanRecapToMemory("user-1", pendingPlanRecapFromCompletion(completion, "Thursday"), memberToken);
+    if (!saved.ok) throw new Error("save fixture failed");
+    const story = await createNightStory("user-1", { memoryId: saved.memory.id, title: "Thursday" });
+    const id = story!.id;
+    const photo = await addStoryMoment("user-1", id, { kind: "photo", caption: "At the bar", venueId: "venue-b", altText: "Two pints" }, { mediaObjectKey: "user-1/bar.jpg" });
+    const quote = await addStoryMoment("user-1", id, { kind: "quote", caption: "One more" });
+    const send = async (route: typeof PROPOSE_STORY, body: object) => {
+      const response = await route(new Request("http://localhost/api/night-stories", {
+        method: "POST", headers: { "content-type": "application/json", "x-test-user": "user-1" }, body: JSON.stringify(body),
+      }), ctx(id));
+      return { status: response.status, body: await response.json() };
+    };
+    const propose = (momentIds: string[]) => send(PROPOSE_STORY, { momentIds, visibility: "public" });
+    const planned = saved.moments.map((moment) => moment.id);
+    const [visited, unvisited] = planned;
+
+    expect((await propose([...planned, photo!.id, quote!.id])).status).toBe(409);
+    expect((await propose([unvisited!])).status).toBe(409);
+    const allowed = [visited!, photo!.id, quote!.id];
+    const offer = await propose(allowed);
+    expect(offer.status).toBe(201);
+    const token = { proposalId: offer.body.proposal.id, confirmationToken: offer.body.confirmationToken };
+
+    completionRead.fails = true;
+    const [stale, unproven, notes] = [await send(CONFIRM_STORY, token), await propose([visited!]), await propose([photo!.id, quote!.id])];
+    completionRead.fails = false;
+    expect([stale.status, unproven.status, notes.status]).toEqual([409, 409, 201]);
+    expect(await readPublishedRecapSource(id)).toEqual({ status: "absent" });
+
+    expect((await send(CONFIRM_STORY, token)).status).toBe(200);
+    const read = await readPublishedRecapSource(id);
+    expect(read.status === "found" && read.source.moments.map((moment) => moment.id).sort()).toEqual([...allowed].sort());
   });
 
   it("lets the first of two tabs keep the night, and replaces its words only when the tab saw them", async () => {
