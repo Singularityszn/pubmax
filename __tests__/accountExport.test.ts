@@ -331,7 +331,7 @@ const ownTableRequest: TableRequest = {
   note: "A birthday, nothing loud.",
   contactKind: "email",
   contactValue: "owl@example.com",
-  delivery: "emailed",
+  outcome: null, delivery: "emailed",
   revision: 0,
   createdAt: "2026-11-02T18:00:00.000Z",
   deliveredAt: "2026-11-02T18:00:01.000Z",
@@ -555,7 +555,7 @@ describe("buildAccountExport", () => {
         note: "A birthday, nothing loud.",
         contactKind: "email",
         contactValue: "owl@example.com",
-        status: "emailed",
+        status: "emailed", outcome: null,
         createdAt: "2026-11-02T18:00:00.000Z",
       },
     ]);

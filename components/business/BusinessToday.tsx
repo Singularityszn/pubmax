@@ -9,6 +9,7 @@ import type { BusinessFigureKey, BusinessSummary } from "@/lib/businessSummary";
 const REFRESH_MS = 60_000;
 
 const FIGURE_LABELS: Record<BusinessFigureKey, string> = {
+  came: "Guests who came",
   opened: "Looked at your pub",
   directions: "Asked for directions",
   wanted: "Want to visit",
@@ -48,7 +49,7 @@ export default function BusinessToday({ pub, pubs, onChoose }: {
           </label>
         ) : null}
       </header>
-      <TableRequests venueId={pub.venueId} />
+      <TableRequests pub={pub} />
       <section className="businessWeek" aria-labelledby="business-week">
         <h2 id="business-week">Last 7 days</h2>
         {data ? <Week summary={data.summary} /> : failed ? null : <p role="status">Loading your figures…</p>}
@@ -64,8 +65,9 @@ export default function BusinessToday({ pub, pubs, onChoose }: {
 }
 
 function Week({ summary }: { summary: BusinessSummary }) {
-  const figures = ALWAYS_SHOWN.map((key) => summary.figures.find((figure) => figure.key === key)!)
-    .concat(summary.figures.filter((figure) => !ALWAYS_SHOWN.includes(figure.key) && figure.total > 0));
+  const figures = summary.figures.filter((figure) => figure.key === "came" && figure.total > 0)
+    .concat(ALWAYS_SHOWN.map((key) => summary.figures.find((figure) => figure.key === key)!))
+    .concat(summary.figures.filter((figure) => figure.key !== "came" && !ALWAYS_SHOWN.includes(figure.key) && figure.total > 0));
   return (
     <>
       <dl className="businessFigures">

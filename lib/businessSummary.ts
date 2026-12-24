@@ -8,7 +8,7 @@ const BUSINESS_WINDOW_DAYS = 7;
 export type VenueCountRow = { day: string; signal: VenueSignal; total: number };
 type Pair = { current: number; previous: number };
 
-export type BusinessFigureKey = VenueSignal | "wanted" | "planned";
+export type BusinessFigureKey = VenueSignal | "wanted" | "planned" | "came";
 type BusinessFigure = {
   key: BusinessFigureKey;
   total: number;
@@ -45,9 +45,10 @@ export function summariseBusiness(input: {
   since: string | null;
   wanted: Pair;
   planned: Pair;
+  came: Pair;
   now: number;
 }): BusinessSummary {
-  const { rows, since, wanted, planned, now } = input;
+  const { rows, since, wanted, planned, came, now } = input;
   const window = businessWindow(now);
   const compared = since !== null && since <= window.previous;
   const sum = (signal: VenueSignal, from: string, until: string) => rows
@@ -64,6 +65,7 @@ export function summariseBusiness(input: {
       ...signals,
       { key: "wanted", total: wanted.current, previous: wanted.previous },
       { key: "planned", total: planned.current, previous: planned.previous },
+      { key: "came", total: came.current, previous: came.previous },
     ],
     opens: Array.from({ length: 2 * BUSINESS_WINDOW_DAYS }, (_, index) => {
       const day = shiftDay(window.previous, index);
