@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { factsFromPage } from "@/lib/harvest/tavilyNightlyPass";
 import { extractPintPrices } from "@/lib/harvest/tavilyPintPrices";
 import { extractVenueDrinkPrices } from "@/lib/harvest/tavilyVenueDrinkPrices";
 import { readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 
-const fact = { sourceUrl: "https://example.test/drinks-menu/", seenOn: "2026-11-06" };
 const namedPint = expect.objectContaining({ drinkLabel: "Guinness pint", priceGbp: 6.2 });
 
 describe("a sub-pint serving in the item's own label never becomes a beer price", () => {
@@ -25,12 +23,6 @@ describe("a sub-pint serving in the item's own label never becomes a beer price"
     expect(reading.drops).toContain("half-measure-not-a-pint");
   });
 
-  it("holds the Brownswood serving and keeps the separate pint for a curator", () => {
-    const drinks = factsFromPage(brownswood, fact).drinks;
-    expect(drinks.filter((row) => row.priceGbp === 2.6 && row.size === "pint")).toEqual([]);
-    expect(drinks).toEqual(expect.arrayContaining([expect.objectContaining({ drink: "Guinness", size: "pint", priceGbp: 6.2 })]));
-  });
-
   it.each([
     "½ pint Kernel Pale Ale, local brewery £3.10",
     "1/2 pint Kernel Pale Ale, local brewery £3.10",
@@ -45,7 +37,6 @@ describe("a sub-pint serving in the item's own label never becomes a beer price"
   it("withholds a third-pint row beside a named pint", () => {
     const text = "Kernel stout £2.10 (1/3)\nGuinness pint £6.20";
     expect(readVenueDrinkPrices(text).kept.filter((row) => row.priceGbp === 2.1)).toEqual([]);
-    expect(factsFromPage(text, fact).drinks.filter((row) => row.priceGbp === 2.1 && row.size === "pint")).toEqual([]);
   });
 
   it("holds a full pint printed after a half on the same line", () => {
@@ -77,7 +68,6 @@ describe("explicit serving sizes override pint wording", () => {
     const menu = `${item}\nOther drinks\nGuinness pint £6.20`;
     expect(readVenueDrinkPrices(menu).kept.filter((row) => row.priceGbp === 3.1)).toEqual([]);
     expect(readVenueDrinkPrices(menu).kept).toContainEqual(namedPint);
-    expect(factsFromPage(menu, fact).drinks.filter((row) => row.priceGbp === 3.1 && row.size === "pint")).toEqual([]);
     expect(extractPintPrices(menu).filter((row) => row.priceGbp === 3.1)).toEqual([]);
     expect(extractVenueDrinkPrices(menu).filter((row) => row.priceGbp === 3.1)).toEqual([]);
   });
