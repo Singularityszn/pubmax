@@ -201,10 +201,6 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
     return true;
   }
 
-  function closeAlbum() {
-    invalidatePublication(); void refreshWorkspace().catch((cause: Error) => setMessage(cause.message));
-  }
-
   function update(patch: Partial<MemoryStudioDraft>) {
     setDraft((current) => ({ ...current, ...patch }));
   }
@@ -739,7 +735,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
             <span className="memoryStoryReview__privacy"><LockKeyhole size={16} aria-hidden="true" />{workspace.story.status === "draft" ? "Private until confirmed" : `Published · ${workspace.story.visibility}`}</span>
           </div>
 
-          <NightAlbumDoor storyId={workspace.story.id} title={workspace.story.title} onClosed={closeAlbum} />
+          <NightAlbumDoor storyId={workspace.story.id} title={workspace.story.title} onClosed={() => { invalidatePublication(); void refreshWorkspace().catch((cause: Error) => setMessage(cause.message)); }} />
           <form className="memoryStoryReview__copy" onSubmit={saveStoryPreview}>
             <label><span>Story title</span><input value={workspace.story.title} maxLength={120} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setWorkspace((current) => current ? { ...current, story: { ...current.story, title: event.target.value } } : current); }} required /></label>
             <label><span>Opening line</span><textarea value={workspace.story.summary} maxLength={500} rows={3} disabled={workspace.story.status !== "draft" || !workspace.caller.canEdit || saving} onChange={(event) => { invalidatePublication(); setWorkspace((current) => current ? { ...current, story: { ...current.story, summary: event.target.value } } : current); }} /></label>
