@@ -12,7 +12,20 @@ import type { PlanDTO } from "@/lib/plan";
 export const PROFILE_CRAWLS_SECTION = "crawl-stories";
 export const MY_CRAWLS_PATH = `/u/you#${PROFILE_CRAWLS_SECTION}` as Route;
 
-type SavedPlanSummary = Pick<PlanDTO, "id" | "title" | "startTime">;
+type SavedPlanStop = {
+  name: string;
+  /** [lng, lat], or null when no listing places the stop. */
+  point: [number, number] | null;
+  /** The pub's own listed photo as a proxy URL, or null. */
+  photo: string | null;
+};
+export type SavedPlanSummary = Pick<PlanDTO, "id" | "title" | "startTime"> & {
+  /** False while the title is one the app wrote. */
+  titled: boolean;
+  /** Every stop on the route. `stops` holds only the first while mystery envelopes are on. */
+  stopCount: number;
+  stops: SavedPlanStop[];
+};
 export type SavedPlanPage = { plans: SavedPlanSummary[]; total: number };
 export const SAVED_PLAN_PAGE_SIZE = 10;
 

@@ -1,18 +1,27 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import RouteThumbnail from "@/components/crawls/RouteThumbnail";
+import { Button } from "@/components/ui/button";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import {
   PROFILE_CRAWLS_SECTION,
   SAVED_PLAN_PAGE_SIZE,
   ownUnlistedCrawlsLabel,
   type SavedPlanPage,
+  type SavedPlanSummary,
 } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
-import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { discardBody } from "@/lib/responseBody";
+import { savedNight } from "@/lib/savedNight";
+import { venueImageLoader } from "@/lib/venueImages";
+import "./profileCrawls.css";
+
+const thumbnailLoader = venueImageLoader(384);
 
 function useProfileSavedPlans(ownerKey: string | null, retry: number) {
   const [position, setPosition] = useState<{ ownerKey: string; offset: number } | null>(null);
@@ -48,7 +57,9 @@ function useProfileSavedPlans(ownerKey: string | null, retry: number) {
   }, [ownerKey, offset, retry]);
 
   return {
-    page, offset, unavailable: page === null, total: ownedRead?.page?.total ?? null,
+    // The rows on screen stay until the next page answers.
+    page: page ?? (page === undefined ? ownedRead?.page ?? undefined : null),
+    loading: page === undefined, offset, unavailable: page === null, total: ownedRead?.page?.total ?? null,
     goTo: (offset: number) => {
       if (ownerKey !== null) setPosition({ ownerKey, offset });
     },
@@ -94,24 +105,27 @@ type CrawlStoryPage = {
 function CrawlStoryList({ page, moreLabel }: { page: CrawlStoryPage; moreLabel: string }) {
   return <>
     {page.rows.length > 0 ? (
-      <ul className="profileCrawlList">
+      <ul className="savedNights">
         {page.rows.map((crawl) => (
-          <li key={crawl.slug} className="profileCrawlRow">
-            <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`}>{crawl.title}</Link>
-            {typeof crawl.stops === "number" ? (
-              <span className="profileCrawlStops">
-                {crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}
+          <li key={crawl.slug} className="savedNight">
+            <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`} className="savedNightLink savedNightLink--plain">
+              <span className="savedNightText">
+                <span className="savedNightName">{crawl.title}</span>
+                {typeof crawl.stops === "number" ? (
+                  <span className="savedNightWhen">{crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}</span>
+                ) : null}
               </span>
-            ) : null}
+              <ChevronRight className="savedNightGo" size={18} aria-hidden="true" />
+            </Link>
           </li>
         ))}
       </ul>
     ) : null}
     {page.hasMore ? (
       page.widen ? (
-        <button type="button" className="profileCrawlMore" onClick={page.widen}>{moreLabel}</button>
+        <div className="savedNightsPager"><Button type="button" variant="secondary" onClick={page.widen}>{moreLabel}</Button></div>
       ) : page.total !== null ? (
-        <p className="profileEmpty">And {page.total - page.rows.length} more.</p>
+        <p className="savedNightsEmpty">And {page.total - page.rows.length} more.</p>
       ) : null
     ) : null}
   </>;
@@ -123,41 +137,103 @@ function scrollToCrawlsOnMount(section: HTMLElement | null) {
   }
 }
 
+/** The night's own pub photos. Without one, its route. Without that, its date. */
+function SavedNightArt({ night }: { night: ReturnType<typeof savedNight> }) {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const cards = night.photos.filter((photo) => !failed.includes(photo)).map((photo) => (
+    <span key={photo} className="savedNightCard">
+      <Image src={photo} alt="" width={48} height={56} loader={thumbnailLoader} draggable={false}
+        onError={() => setFailed((held) => [...held, photo])} />
+    </span>
+  ));
+  if (cards.length === 0 && night.shape) {
+    cards.push(<span key="route" className="savedNightCard"><RouteThumbnail points={night.shape} className="savedNightRoute" /></span>);
+  }
+  if (cards.length === 0 && night.date) {
+    cards.push(
+      <span key="date" className="savedNightCard savedNightDate">
+        <span className="savedNightDay">{night.date.day}</span>
+        <span className="savedNightMonth">{night.date.month}</span>
+      </span>,
+    );
+  }
+  return <span className="savedNightArt" aria-hidden="true">{cards}</span>;
+}
+
+function SavedNightRow({ plan, now }: { plan: SavedPlanSummary; now: number }) {
+  const night = savedNight(plan, now);
+  return (
+    <li className="savedNight">
+      <Link href={`/plan/${plan.id}`} prefetch={false} className="savedNightLink">
+        <SavedNightArt night={night} />
+        <span className="savedNightText">
+          <span className="savedNightName">{night.name}</span>
+          {night.route ? <span className="savedNightVia">{night.route}</span> : null}
+          <time className="savedNightWhen" dateTime={plan.startTime}>{night.when}</time>
+        </span>
+        <ChevronRight className="savedNightGo" size={18} aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
+function SavedNights({ saved, now, onPage }: { saved: ReturnType<typeof useProfileSavedPlans>; now: number; onPage: () => void }) {
+  const { page, offset, loading } = saved;
+  const turning = useRef(false);
+  const goTo = (next: number) => {
+    turning.current = true;
+    saved.goTo(next);
+  };
+  // Scrolling on the tap itself would put a night under the second tap of a double tap.
+  useEffect(() => {
+    if (loading || !turning.current) return;
+    turning.current = false;
+    onPage();
+  }, [loading, onPage]);
+  return <>
+    {page?.plans.length === 0 && offset === 0 ? <p className="savedNightsEmpty">Plans you make or join show up here.</p> : null}
+    {page && page.plans.length > 0 ? (
+      <ul className="savedNights" aria-labelledby="crawlStoriesHeading" aria-busy={loading}>
+        {page.plans.map((plan) => <SavedNightRow key={plan.id} plan={plan} now={now} />)}
+      </ul>
+    ) : null}
+    {offset > 0 || (page && offset + SAVED_PLAN_PAGE_SIZE < page.total) ? (
+      <div className="savedNightsPager">
+        {offset > 0 ? (
+          <Button type="button" variant="secondary" disabled={loading} onClick={() => goTo(offset - SAVED_PLAN_PAGE_SIZE)}>Newer plans</Button>
+        ) : null}
+        {page && offset + SAVED_PLAN_PAGE_SIZE < page.total ? (
+          <Button type="button" variant="secondary" disabled={loading} onClick={() => goTo(offset + SAVED_PLAN_PAGE_SIZE)}>Older plans</Button>
+        ) : null}
+      </div>
+    ) : null}
+  </>;
+}
+
 export function ProfileCrawls({ saved, authored, unlisted, retry }: {
   saved: ReturnType<typeof useProfileSavedPlans>;
   authored: CrawlStoryPage;
   unlisted: CrawlStoryPage | null;
   retry: () => void;
 }) {
-  const { page, offset } = saved;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [now] = useState(() => Date.now());
+  const toHeading = useCallback(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+  }, []);
+  const own = saved.page !== undefined;
+  const total = saved.total ?? 0;
+  const hasStories = authored.rows.length > 0 || (unlisted?.rows.length ?? 0) > 0;
   return (
     <section id={PROFILE_CRAWLS_SECTION} ref={scrollToCrawlsOnMount} className="profileDropsSection" aria-labelledby="crawlStoriesHeading">
-      <h2 id="crawlStoriesHeading" className="profileSectionHeading">Crawls</h2>
+      <div className="savedNightsHead">
+        <h2 id="crawlStoriesHeading" ref={heading} tabIndex={-1} className="profileSectionHeading">{own ? "My crawls" : "Crawls"}</h2>
+        {total > 1 ? <span className="savedNightsCount">{total}<span className="sr-only"> saved plans</span></span> : null}
+      </div>
       {saved.unavailable ? <ReadUnavailable subject="your crawls" onRetry={retry} /> : null}
-      {page ? (
-        <>
-          <h3 id="my-crawls-heading" className="profileSectionHeading">My crawls</h3>
-          {page.plans.length === 0 && offset === 0 ? <p className="profileEmpty">Plans you make or join show up here.</p> : null}
-          {page.plans.length > 0 || offset > 0 ? (
-            <>
-              <ul className="profileCrawlList" aria-labelledby="my-crawls-heading">
-                {page.plans.map((plan) => (
-                  <li key={plan.id} className="profileCrawlRow">
-                    <Link href={`/plan/${plan.id}`} prefetch={false}>{plan.title}</Link>
-                    <time className="profileCrawlStops" dateTime={plan.startTime}>{formatPlanStartLabel(plan.startTime)}</time>
-                  </li>
-                ))}
-              </ul>
-              {offset > 0 ? (
-                <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset - SAVED_PLAN_PAGE_SIZE)}>Newer plans</button>
-              ) : null}
-              {offset + SAVED_PLAN_PAGE_SIZE < page.total ? (
-                <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset + SAVED_PLAN_PAGE_SIZE)}>Older plans</button>
-              ) : null}
-            </>
-          ) : null}
-        </>
-      ) : null}
+      <SavedNights saved={saved} now={now} onPage={toHeading} />
+      {total > 0 && hasStories ? <h3 className="savedNightsSubheading">Published</h3> : null}
       {authored.unavailable ? <ReadUnavailable subject="public crawls" onRetry={retry} /> : null}
       {unlisted?.unavailable ? <ReadUnavailable subject="your unlisted crawls" onRetry={retry} /> : null}
       <CrawlStoryList page={authored} moreLabel="Show more crawls" />

@@ -422,7 +422,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   When you reopen an invite in the same browser, a notice reports a change to the meeting pub, start time, or both. The notice requires a previous visit and available browser storage. Check the current meeting details even if no notice appears.
 
-  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
+  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Each crawl shows its date, its stop count and the pubs it runs between. A name you gave it stays. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Choose **Going**, **Maybe** or **Can't go**, add your first name and choose **RSVP**. You do not need an account to reply. Voting, changing the plan and messaging need one. If you sign in later in the same browser and reply, that reply replaces the one under your first name.
 
