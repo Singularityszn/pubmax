@@ -12,6 +12,15 @@ export function composerRouteStaleForSave(input: {
   return routeStale || Boolean(ownCrawl && recoveredRouteDraft?.routeStale && !groundingProof && !createOperationKey);
 }
 
+/** Every material edit clears the proof or marks the route stale, so a live proof over the same stops is an unedited route. */
+export function isUneditedRoute(
+  route: { stops: readonly { venueId: string }[]; routeStale: boolean; groundingProof: string | null; createOperationKey: string | null } | null,
+  draft: StoredPlanDraft | null,
+): boolean {
+  return Boolean(route && !route.routeStale && route.groundingProof && route.createOperationKey
+    && (!draft || (draft.stops.length === route.stops.length && draft.stops.every((stop, index) => stop.venueId === route.stops[index]?.venueId))));
+}
+
 export function composerEntryMode(ownCrawl: boolean, wizardChosen: boolean): Pick<StoredPlanDraft, "entryMode"> {
   if (ownCrawl) return { entryMode: "manual" };
   return wizardChosen ? { entryMode: "wizard" } : {};

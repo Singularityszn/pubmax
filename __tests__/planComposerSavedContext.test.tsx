@@ -62,6 +62,7 @@ vi.mock("@/lib/analyticsErrorShown", async (importOriginal) => {
 });
 
 import PlanComposer from "@/components/plan/PlanComposer";
+import { writePlanDraftEnvelope } from "@/lib/planDraft";
 import { writePlanningIntent } from "@/lib/planningIntent";
 
 const PLAN_ID = "21cd142b-122f-4b38-9260-b056d9e55e17";
@@ -275,4 +276,53 @@ it("says a reopened draft is back, and Start over clears it", async () => {
   expect(document.querySelector(".planDraftBack")).toBeNull();
   expect(document.body.textContent).not.toContain("The George");
   expect(document.body.textContent).not.toContain("The Anchor");
+});
+
+it.each(["remove", "time", "time before Edit stops", "start"] as const)("restores a map route after a %s edit without a false save failure", async (edit) => {
+  const proof = `${btoa(JSON.stringify({ expiresAt: Date.now() + 3600000 }))}.signature`;
+  localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify({
+    ...JSON.parse(localStorage.getItem("pubmaxx:plan-route-draft:v1")!),
+    stops: STOPS.map((stop) => ({ ...stop, reason: "Close by." })),
+    planAnchor: { venueId: "pub-a", source: "map-search", outcome: "route" },
+    groundingProof: proof, createOperationKey: "create-map-route",
+  }));
+  const { savedAt } = JSON.parse(localStorage.getItem("pubmaxx:plan-route-draft:v1")!);
+  writePlanDraftEnvelope({
+    title: "Tonight in Clapham", creatorName: "", conciergeQuery: "", cityId: "london",
+    startTime: `${new Date().getUTCFullYear() + 1}-01-04T19:00`,
+    stops: STOPS.map((stop, index) => ({ key: index + 1, ...stop })),
+    routeReference: { savedAt, operationKey: "create-map-route" },
+    acceptedAnchor: { venueId: "pub-a", source: "map-search", cityId: "london", acceptedArea: null, startsAt: null, expiresAt: new Date(Date.now() + 3600000).toISOString() },
+  }, "planning-intent", sessionStorage, Date.parse(savedAt));
+  window.history.replaceState(null, "", "/plan?build=1");
+  host = document.createElement("div");
+  document.body.append(host);
+  const open = async () => {
+    if (root) await act(async () => { root?.unmount(); });
+    await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+    await settle();
+  };
+  const stored = () => ({
+    route: JSON.parse(localStorage.getItem("pubmaxx:plan-route-draft:v1")!),
+    draft: JSON.parse(sessionStorage.getItem("pubmax:plan-draft:v2")!).draft,
+  });
+  await open();
+  if (edit === "start") await press(buttonByText("Release this pub")!);
+  const setTime = () => typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
+  if (edit === "time before Edit stops") await setTime();
+  await press(buttonByText("Edit stops")!);
+  if (edit === "remove") await press(document.querySelector<HTMLElement>('[aria-label="Remove The George"]')!);
+  if (edit === "start") await press(document.querySelector<HTMLElement>('[aria-label="Remove The Anchor"]')!);
+  if (edit === "time") await setTime();
+  const ids = { remove: ["pub-a", "pub-b"], time: ["pub-a", "pub-b", "pub-c"], "time before Edit stops": ["pub-a", "pub-b", "pub-c"], start: ["pub-b", "pub-c"] }[edit];
+  for (let reload = 0; reload < 3; reload += 1) {
+    if (reload) await open();
+    const { route, draft } = stored();
+    expect(document.body.textContent).not.toContain("could not be saved");
+    expect(draft.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(ids);
+    expect(draft.acceptedAnchor?.venueId).toBe(edit === "start" ? undefined : "pub-a");
+    expect(route.planAnchor?.venueId).toBe(edit === "start" ? undefined : "pub-a");
+    expect(Boolean(route.groundingProof) && !route.routeStale).toBe(false);
+    expect(route.nightContext?.nightArea).toBe("clapham");
+  }
 });
