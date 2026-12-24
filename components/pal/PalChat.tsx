@@ -1006,8 +1006,8 @@ function PalChatBody({ owner }: { owner: string }) {
                 {drafts.map((draft) => (
                   <PalDraft
                     key={draft.id}
-                    draft={draft}
-                    cards={answer.cards}
+                    draft={draft} cards={answer.cards}
+                    conversation={() => ({ asks: priorAsksRef.current, threadId: conversationRef.current.id })}
                     owner={owner}
                     knownVenueIds={knownVenueIds}
                     tablePartySize={tablePartySize}

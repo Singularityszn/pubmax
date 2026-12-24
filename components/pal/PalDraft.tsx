@@ -15,7 +15,7 @@ import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
 import { formatGbp } from "@/lib/formatGbp";
 import type { PalCard } from "@/lib/palChat";
 import { palDraftStops, palDraftSummary, undoPalDraft } from "@/lib/palDraft";
-import { requestPalDraftSwap } from "@/lib/palDraftSwap";
+import { requestPalDraftSwap, type PalDraftConversation } from "@/lib/palDraftSwap";
 import { resolvePalVenueOpenTarget } from "@/lib/palOpenVenue";
 import { planPalRouteHandoffHref } from "@/lib/planOccasion";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
@@ -49,10 +49,12 @@ function SummaryLine({ draft, stops }: { draft: AskDraftProposal; stops: readonl
  * on screen, and a swap that fails or finds nothing leaves them alone.
  */
 export default function PalDraft({
-  draft, cards, owner, knownVenueIds, tablePartySize, tableVenueIds, onRevise, onDismiss,
+  draft, cards, conversation, owner, knownVenueIds, tablePartySize, tableVenueIds, onRevise, onDismiss,
 }: {
   draft: AskDraftProposal;
   cards: readonly PalCard[];
+  /** Read at the tap, so a question asked after the draft counts. */
+  conversation: () => PalDraftConversation;
   owner: string;
   knownVenueIds: ReadonlySet<string> | null;
   tablePartySize: number | null;
@@ -75,7 +77,7 @@ export default function PalDraft({
     requestRef.current = controller;
     setSwapping(stopIndex);
     setNotice(null);
-    const result = await requestPalDraftSwap({ ...draft, stops }, stopIndex, DEFAULT_CITY_ID, controller.signal);
+    const result = await requestPalDraftSwap({ ...draft, stops }, stopIndex, DEFAULT_CITY_ID, conversation(), controller.signal);
     if (result === null) return;
     requestRef.current = null;
     setSwapping(null);

@@ -16,6 +16,7 @@ import type { AskDraftProposal } from "@/lib/ask/types";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { palDraftAttempts, palPlanDraftFor } from "@/lib/palPlanHandoff";
+import { withinPlace } from "@/lib/ask/nearestPicks";
 import { undoPalDraft, swapPalDraft } from "@/lib/palDraft";
 
 const ASK = "3 pubs with my mates in Covent Garden";
@@ -65,6 +66,25 @@ describe("one stop of a Pal draft", () => {
     const gone = await post({ swap: { stopIds: ["venue-gone", ...stopIds.slice(1)], stopIndex: 1 } });
     expect(gone).toMatchObject({ status: 200, draft: undefined, answer: expect.stringContaining("no longer listed") });
     expect((await post({ swap: { stopIds, stopIndex: 3 } })).status).toBe(400);
+  });
+
+  it("keeps every swap of a near-me draft near the reader, and keeps the draft when it cannot see them", async () => {
+    const query = "3 pubs with my mates near me";
+    const near = { lat: 51.507, lng: -0.13 };
+    const { draft } = await post({ query, near });
+    expect(draft).toMatchObject({ kind: "draft_plan", query });
+    const { stopIds } = draft!;
+    const venues = await loadConciergeVenues("london");
+    const avoidIds: string[] = [];
+    for (let swaps = 0; swaps < 8; swaps += 1) {
+      const next = (await post({ query: draft!.query, near, swap: { stopIds, stopIndex: 2, avoidIds } })).draft;
+      if (!next) break;
+      expect(withinPlace(near, venues.find((venue) => venue.id === next.stopIds[2])!)).toBe(true);
+      avoidIds.push(next.stopIds[2]!);
+    }
+    expect(avoidIds.length).toBeGreaterThan(0);
+    expect(await post({ query: draft!.query, swap: { stopIds, stopIndex: 2 } }))
+      .toMatchObject({ status: 200, draft: undefined, answer: expect.stringContaining("can't see where you are") });
   });
 
   it("gives a stop no price when a price source could not be read", async () => {

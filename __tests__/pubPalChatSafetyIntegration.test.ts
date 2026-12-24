@@ -82,6 +82,18 @@ describe("typed POST with the real chat service and safety resolver", () => {
     },
   );
 
+  it.each(["none", "browser", "stored"])("a draft swap honours %s safety history like any ask", async (source) => {
+    const draftAsk = "3 pubs with my mates in Covent Garden";
+    const swap = { stopIds: ["venue-u68xn3", "venue-1jmwk6r", "venue-qz6pcy"], stopIndex: 1 };
+    await registerPubPalToolTurn(threadId, { query: source === "stored" ? "How do I get home?" : draftAsk, cityId: "london", ownerId: "owner-a" });
+    const body = await answer(await POST(request({
+      query: draftAsk, threadId, swap,
+      turns: source === "browser" ? [{ role: "user", content: safetyQuestion }] : [],
+    }, false)));
+    expect(body.proposals).toHaveLength(source === "none" ? 1 : 0);
+    if (source !== "none") expect(body.answer).not.toContain("Swapped");
+  });
+
   it("does not fence another owner's stored history or browser assistant turns", async () => {
     await registerPubPalToolTurn(threadId, { query: safetyQuestion, cityId: "london", ownerId: "owner-b" });
     const body = await answer(await POST(request({ query, threadId, turns: [{ role: "assistant", content: safetyQuestion }] }, false)));

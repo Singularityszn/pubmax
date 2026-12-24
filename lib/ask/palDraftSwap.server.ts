@@ -4,9 +4,9 @@ import "server-only";
 // keep their ids and order, the new route passes the draft's own walking rule,
 // and no model takes part.
 
-import { askIntent } from "@/lib/ask/nearestPicks";
+import { askIntent, withinPlace } from "@/lib/ask/nearestPicks";
 import { draftPlanArea, draftStops } from "@/lib/ask/palDraftStops.server";
-import { needsReaderPlace } from "@/lib/ask/readerPlace";
+import { needsReaderPlace, READER_PLACE_UNKNOWN } from "@/lib/ask/readerPlace";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import { rankedNote, requirementNote } from "@/lib/ask/tools";
 import type { AskToolContext } from "@/lib/ask/toolContract";
@@ -29,8 +29,10 @@ export async function swapDraftStop(
   if (route.length !== stopIds.length) {
     return { answer: "A pub in this draft is no longer listed. Ask me for a new one.", proposals: [] };
   }
-  const nearReader = needsReaderPlace(ctx.query);
-  const { intent } = await askIntent(ctx.query, nearReader);
+  const asksNearReader = needsReaderPlace(ctx.query);
+  const reader = asksNearReader ? ctx.nearReader : undefined;
+  if (asksNearReader && !reader) return { answer: READER_PLACE_UNKNOWN, proposals: [] };
+  const { intent } = await askIntent(ctx.query, Boolean(reader));
   const requirements = venueRequirementsInText(ctx.query);
   const context = await requirementContext(requirements, ctx, ctx.query);
   const proofs = new Map<string, RequirementProof[]>();
@@ -38,6 +40,7 @@ export async function swapDraftStop(
   const withStop = (venue: ConciergeVenue) => route.map((stop, index) => (index === stopIndex ? venue : stop));
   const candidates = venues.filter((venue) => {
     if (taken.has(venue.id) || isNonPublicVenue(venue) || straightLineWalkableKm(withStop(venue)) === null) return false;
+    if (reader && !withinPlace(reader, venue)) return false;
     const proof = requirementProofs(venue, requirements, context);
     if (proof) proofs.set(venue.id, proof);
     return proof !== null;
@@ -45,7 +48,7 @@ export async function swapDraftStop(
   const noteFor = (row: { venue: ConciergeVenue; reasons: string[]; nearAreaNote?: string }) => requirements.length
     ? requirementNote(row, requirements, proofs.get(row.venue.id) ?? [], context.now)
     : rankedNote(row);
-  const area = nearReader ? { intent, areaCircle: undefined } : crawlArea(ctx.cityId, intent, ctx.query, venues);
+  const area = reader ? { intent, areaCircle: undefined } : crawlArea(ctx.cityId, intent, ctx.query, venues);
   const [pick] = rankConciergeVenues(candidates, area.intent, { limit: 1, areaCircle: area.areaCircle, now: ctx.now });
   const out = route[stopIndex]!;
   if (!pick) {

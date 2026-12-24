@@ -316,10 +316,10 @@ async function keylessTurn(
   }
 }
 
-/** One stop of a draft swapped from the listed pubs. No model, no spend and no write. */
-async function swapTurn(swap: PalDraftSwapRequest, query: string, cityId: unknown): Promise<Response> {
+/** One stop of a draft swapped from the listed pubs, after the safety fence. No model picks it and nothing is written. */
+async function swapTurn(swap: PalDraftSwapRequest, { query, cityId, near }: Pick<PalElevenLabsChatInput, "query" | "cityId" | "near">): Promise<Response> {
   try {
-    const swapped = await swapDraftStop(swap, { cityId: resolveAskCityId(cityId), query, skipModel: true });
+    const swapped = await swapDraftStop(swap, { cityId: resolveAskCityId(cityId), query, skipModel: true, ...(near ? { nearReader: near } : {}) });
     return jsonNoStore({ ...swapped, cards: [], sources: [], status: "ready", toolsUsed: ["propose_plan"] });
   } catch (error) {
     console.error("pub-pal-chat.swap_error", error);
@@ -381,7 +381,6 @@ async function handlePost(request: Request): Promise<Response> {
   };
   // Current and browser safety requests must still answer when stored history is unavailable.
   let fence = configured ? regexFenceIntent(query, turns) : await resolvePubPalFenceIntent(query, turns);
-  if (swap && !fence.fenced) return swapTurn(swap, query, record.cityId);
   let context: PalElevenLabsChatContext | undefined;
   if (configured && !fence.fenced) {
     try {
@@ -397,6 +396,7 @@ async function handlePost(request: Request): Promise<Response> {
       cards: [], proposals: [], sources: [], toolsUsed: [], status: "ready", conversationId: "",
     });
   }
+  if (swap) return swapTurn(swap, turn);
 
   let committingOpening: Response | undefined;
   try {
