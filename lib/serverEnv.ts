@@ -20,7 +20,7 @@ import "server-only";
 // Production target enforces durable-store + secret requirements.
 
 import { publicApiError } from "@/lib/apiError";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isServerSupabaseConfigured } from "@/lib/supabaseConfig";
 import { isDeployedProduction, isProductionBuildPhase } from "@/lib/deploymentEnv";
 
 /** Dev default for RATE_LIMIT_SALT — must not be used in production. */
@@ -95,7 +95,7 @@ export function assertProductionSecrets(): void {
 function serverEnvFailureMessage(): string | null {
   if (!isDeployedProduction()) return null;
   if (shouldSkipProductionEnvAssertions()) return null;
-  if (!isSupabaseConfigured()) {
+  if (!isServerSupabaseConfigured()) {
     return (
       "FATAL: Supabase is not configured in production " +
       "(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required). " +

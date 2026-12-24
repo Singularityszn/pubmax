@@ -71,6 +71,28 @@ describe("parsePlanDraft", () => {
     expect(arrival.draft).toBe(draft);
   });
 
+  it("does not reopen the pub builder over a route already generated from the map pub", () => {
+    const draft = {
+      title: "Clapham", creatorName: "", startTime: "", conciergeQuery: "", cityId: "london" as const,
+      stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }, { key: 2, venueId: "venue-b", venueName: "Pub B" }],
+    };
+    const arrive = (entryMode: "manual" | undefined, unedited: boolean, acceptedVenueId?: string) => resolvePlanManualArrival({
+      requested: true, recoveredDraft: { ...draft, entryMode }, recoveredRoute: { stops: draft.stops, unedited },
+      planningIntent: acceptedVenueId ? { version: 1, source: "map-search", cityId: "london", acceptedVenueId,
+        acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+        acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z" } : null,
+      handoff: { heldVenueId: "venue-a", acceptedAnchor: { source: "map-search", cityId: "london" } },
+    });
+    expect(arrive(undefined, true).active).toBe(false);
+    expect(arrive("manual", true).active).toBe(false);
+    expect(arrive("manual", false).active).toBe(true);
+    const repeated = arrive("manual", true, "venue-b");
+    expect(repeated).toMatchObject({ active: false, intent: null, rejectedVenueId: "venue-b", notice: "That pub is already on your plan. Nothing changed." });
+    expect(repeated.draft?.stops).toEqual(draft.stops);
+    expect(arrive("manual", false, "venue-b")).toMatchObject({ active: true, notice: repeated.notice });
+    expect(arrive("manual", true, "venue-c")).toMatchObject({ active: true, notice: null });
+  });
+
   it("refuses a Manchester arrival for an older London manual draft", () => {
     const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual" as const,
       stops: [{ key: 1, venueId: "venue-1otcj9u", venueName: "The Hand in Hand" }] };

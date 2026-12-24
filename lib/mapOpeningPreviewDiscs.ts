@@ -6,7 +6,8 @@
 // loader (lib/mapOpeningPreview.server.ts) hands it the shipped file.
 
 import { CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { formatPinPriceLabel } from "@/lib/formatGbp";
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import {
   groundOffsetPx,
   MAP_OPENING_PREVIEW_CAMERA,

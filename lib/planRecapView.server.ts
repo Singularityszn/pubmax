@@ -9,10 +9,12 @@ import "server-only";
 
 import { formatGbp } from "@/lib/formatGbp";
 import { pintDropsStore } from "@/lib/pintDropsStore";
+import { loadInviteStops } from "@/lib/planInvitePreview.server";
+import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/planRecap";
 import { planCompletionResult, planStore } from "@/lib/planStore";
+import { recapNight, type RecapNight } from "@/lib/recapNight";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 import {
-  buildRecapShareText,
   composeRecapFromCompletion,
   type RecapPint,
   type RecapView,
@@ -63,7 +65,7 @@ async function resolveFinalPint(
 
 type RecapAssembly =
   | { completed: false; stopCount: number }
-  | { completed: true; stopCount: number; view: RecapView; shareText: string; pintUnread?: true };
+  | { completed: true; stopCount: number; view: RecapView; night: RecapNight; blank: PendingPlanRecap; pintUnread?: true };
 
 /**
  * Three-way, for the same reason `planStore.read` is: a read we could not RUN
@@ -98,12 +100,10 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
   const canonicalStops = completion.routeSnapshot.slice().sort((left, right) => left.position - right.position);
   const venueNames = new Map(canonicalStops.map((stop) => [stop.venueId, stop.venueName] as const));
   const fallbackVenueId = canonicalStops.at(-1)?.venueId ?? null;
-  const { pints, lastTrain, pintUnread } = await resolveFinalPint(
-    completion.finalPintDropId,
-    completion.terminalVenueId,
-    fallbackVenueId,
-    venueNames,
-  );
+  const [{ pints, lastTrain, pintUnread }, venues] = await Promise.all([
+    resolveFinalPint(completion.finalPintDropId, completion.terminalVenueId, fallbackVenueId, venueNames),
+    loadInviteStops(canonicalStops),
+  ]);
 
   const view = composeRecapFromCompletion({
     title: state.plan.title,
@@ -115,14 +115,8 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
     lastTrain,
   });
 
-  const shareText = buildRecapShareText({
-    title: view.title,
-    stopCount: view.stats.stopCount,
-    totalGbp: view.stats.totalGbp,
-  });
-
   return {
     status: "ready",
-    assembly: { completed: true, stopCount: canonicalStops.length, view, shareText, ...(pintUnread ? { pintUnread } : {}) },
+    assembly: { completed: true, stopCount: canonicalStops.length, view, night: recapNight(state, completion, venues), blank: pendingPlanRecapFromCompletion(completion, state.plan.title), ...(pintUnread ? { pintUnread } : {}) },
   };
 }

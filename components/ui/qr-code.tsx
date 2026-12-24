@@ -1,6 +1,6 @@
 "use client";
 
-// A link as a QR code, for a phone across the table or the bar to scan.
+// A link as a QR code, for a phone across the table or the bar to scan. It is drawn here, so no link leaves the device.
 
 import { encode } from "uqr";
 

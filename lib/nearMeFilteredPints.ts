@@ -22,6 +22,8 @@ export type NearMeFilters = {
   experienceLens: MapExperienceLens;
   noAlcoholPrices: ReadonlyMap<string, MapLensPrice>;
   priceBand: MapPriceBandChoice | null;
+  /** The one beer whose own prices the pins print, or null. */
+  namedBeer?: { label: string; prices: ReadonlyMap<string, MapLensPrice> } | null;
   /** True while a filter needs a fact that only a loaded pub carries. */
   needsLoadedFacts: boolean;
   /** Open now hides only pubs known to be closed. */
@@ -49,6 +51,18 @@ export function nearMeMatchingPubs(filters: NearMeFilters, signals: NearMeSignal
   if (!filters.pubsShown) return [];
   const pubs = filterVenuesForExperienceLens(filters.matching, filters.experienceLens, filters.noAlcoholPrices).filter(isPubVenue);
   return filterVenuesByPriceBand(pubs, filters.priceBand ?? "all", (venue) => pintPinBucket(venue, signals.get(venue.id)));
+}
+
+/** The pub at the price its pin prints: the named beer's own, or none. */
+export function pointForNamedBeer(point: PricedPoint, namedBeer: NearMeFilters["namedBeer"]): PricedPoint {
+  if (!namedBeer) return point;
+  const price = namedBeer.prices.get(point.id);
+  const { id, name, address, locality, lat, lng, borough, kind } = point;
+  return {
+    id, name, address, locality, lat, lng, borough, kind,
+    cheapestPrice: price?.priceGbp ?? null,
+    ...(price ? { priceSource: price.source, pintLabel: `${namedBeer.label} pint` } : {}),
+  };
 }
 
 /**

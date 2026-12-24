@@ -1,8 +1,8 @@
+import { formatPinPriceLabel } from "@/lib/formatGbp";
 import { describe, expect, it } from "vitest";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
 
 import {
-  formatPinPriceLabel,
   priceBucket,
   pubsToGeoJSON,
   routeLegTimes,

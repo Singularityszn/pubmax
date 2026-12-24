@@ -59,7 +59,7 @@ import PlanNightForm, { PlanNightDescription } from "@/components/plan/PlanNight
 import { planNightPlace } from "@/components/plan/planNightPlace";
 import { EMPTY_PLAN_NIGHT, planNightIntake, planNightTitle, type PlanNightAnswers } from "@/lib/planNight";
 import PourLine from "@/components/plan/PourLine";
-import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
+import { composerEntryMode, composerRouteStaleForSave, isUneditedRoute, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
@@ -145,6 +145,7 @@ import {
   type PlanStopCountSource,
 } from "@/lib/planStopCount";
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
+import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
@@ -1869,7 +1870,16 @@ type ComposerRouteDraftFields = {
 
 function initialComposerRouteDraft(
   recoveredRouteDraft: StoredRouteDraft | null,
+  arrivalStops: DraftStop[] | null,
 ): ComposerRouteDraftFields {
+  // A pub that arrives from the map changes the route, so the old checks do not carry over.
+  if (recoveredRouteDraft && arrivalStops && composerStopIdentity(arrivalStops) !== composerStopIdentity(recoveredRouteDraft.stops)) {
+    const { planAnchor } = recoveredRouteDraft;
+    return initialComposerRouteDraft({
+      ...recoveredRouteDraft, groundingProof: null, createOperationKey: null,
+      planAnchor: planAnchor?.venueId === arrivalStops[0]?.venueId ? planAnchor : null,
+    }, null);
+  }
   return {
     nightContext: recoveredRouteDraft?.nightContext ?? null,
     routeNight: recoveredRouteDraft?.routeNight ?? null,
@@ -2046,10 +2056,12 @@ function PlanComposerForm({
   const recoveredRequestCreator = recoveredDraft?.creatorName ?? draftFields.creatorName;
   const recoveredRequestStart = recoveredDraft?.startTime ?? initialStartTime;
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
+  const uneditedRoute = isUneditedRoute(recoveredRouteDraft, recoveredDraft);
   const [manualArrival] = useState(() => resolvePlanManualArrival({
     requested: urlPrefill.manualCrawl,
     planningIntent: planIntentForCity(readPlanningIntent({ cleanupInvalid: false }), typeof window === "undefined" ? null : explicitPlanCity(window.location.search)),
     recoveredDraft,
+    recoveredRoute: recoveredRouteDraft && { stops: recoveredRouteDraft.stops, unedited: uneditedRoute },
     handoff,
   }));
   useLayoutEffect(() => {
@@ -2103,7 +2115,7 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState((manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk));
+  const [ownCrawl, setOwnCrawl] = useState((manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk && !uneditedRoute));
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -2147,7 +2159,7 @@ function PlanComposerForm({
   // A recovered route draft IS a route, so it seeds this true.
   const [routeSorted, setRouteSorted] = useState(!ownCrawl && Boolean(recoveredRouteDraft));
   const routeSaveRevoked = useRef(Boolean(urlAsk));
-  const routeDraftFields = initialComposerRouteDraft(recoveredRouteDraft);
+  const routeDraftFields = initialComposerRouteDraft(recoveredRouteDraft, manualMapArrival ? stops : null);
   const [nightContext, setNightContext] = useState<NightContext | null>(routeDraftFields.nightContext);
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
   const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(urlAsk ? {} : recoveredExplicitNightContext);
@@ -2816,6 +2828,10 @@ function PlanComposerForm({
     }
     if (nightContext) {
       setRouteStale(true);
+      if (ownCrawl && value !== startTime) {
+        setGroundingProof(null);
+        setCreateOperationKey(null);
+      }
       setRouteStatus("Route needs refreshing after the exact start time changed.");
     }
   }
@@ -3033,6 +3049,7 @@ function PlanComposerForm({
 
   function updateOwnStops(next: DraftStop[], message: string) {
     if (activityRef.current !== "idle") return;
+    if (groundingProof && composerStopIdentity(next) === composerStopIdentity(stops)) return setRouteStatus(message);
     pendingDraftSave.current = true;
     if (manualMapArrival && heldVenueId && next[0]?.venueId !== heldVenueId) dropAcceptance();
     startOwnCrawl();
@@ -3679,7 +3696,7 @@ function PlanComposerForm({
             onClick={() => {
               if (activityRef.current === "locking") return;
               pendingDraftSave.current = true;
-              setTitle("Usual lot · tonight");
+              setTitle(USUAL_LOT_PLAN_TITLE);
               setConciergeNote(`Re-invite ${usualLot.names.join(", ")} after you lock it in.`);
             }}
           >
@@ -3932,6 +3949,10 @@ function PlanComposerForm({
   function editGeneratedStops() {
     pendingDraftSave.current = true;
     setRouteSorted(false);
+    if (routeStale) {
+      setGroundingProof(null);
+      setCreateOperationKey(null);
+    }
     setRouteStale(false);
     setCultureOpener(null);
     setPickingOwn(true);
@@ -4049,11 +4070,11 @@ function PlanComposerForm({
         {nightForm ? null : sheet}
         {showPlanEntry && !canPersist ? <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" /> : null}
       </> : null}
-      {tuneOpen || building ? null : draftSaveNotice}
+      {building ? null : <PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{tuneOpen ? null : draftSaveNotice}</PlanManualArrivalNotice>}
       {generationFailed && !nightForm ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
       {handoff && !ownCrawl && (
         <AcceptedContextPanel
-          handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
+          handoff={eventResolved || manualArrival.notice ? { ...handoff, conflicts: handoff.conflicts.filter(
             (conflict) => conflict.code !== "intent-preserved-existing",
           ) } : handoff}
           eventActions={eventConflict && eventIntent?.source === "tonight" ? <PlanEventChoice

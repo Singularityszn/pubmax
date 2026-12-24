@@ -108,7 +108,8 @@ test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-
   await preparePage(page);
   await page.route((url) => url.pathname === "/api/plans", (route) => route.fulfill({
     json: {
-      plans: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z" }],
+      plans: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z",
+        stopCount: STORED.length, stops: STORED.map(({ venueName }) => ({ name: venueName, point: null, photo: null })) }],
       total: 1,
     },
   }));

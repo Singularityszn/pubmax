@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from './helpers/realPlanAuth';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
+import type { PlanState } from '../lib/plan';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
@@ -247,9 +248,7 @@ test('a mounted crawl celebration retires on an account switch', async ({ page }
   await shot(page,'celebration-account-b');
 });
 
-// Only a signed-in account can create a Plan, and the e2e doubles cannot sign
-// in to the server. So A and B are genuine disposable accounts on the real Plan
-// auth lane, and only the recap read is faked.
+// The real Plan seat belongs to A even when B takes over the same browser.
 test('a mounted private recap postcard retires on an account switch', { tag: '@disposable-plan-auth' }, async ({ page, browser, baseURL, ownClientIp }) => {
   const otherContext=await browser.newContext({baseURL,serviceWorkers:'block',extraHTTPHeaders:{'x-real-ip':ownClientIp}});
   const hosts: Awaited<ReturnType<typeof seedRealPlanHost>>[]=[];
@@ -275,13 +274,41 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
       return {userId:account.user.id,refreshToken:account.refresh_token,email:account.user.email,handle:handle as string};
     })});
     await page.route('**/api/pub-pal',route=>route.request().method()==='GET'?route.fulfill({json:{pal:palA}}):route.fallback());
-    const creation=await page.request.post('/api/plans',{headers:{'idempotency-key':crypto.randomUUID(),authorization:`Bearer ${hosts[0].accessToken}`},data:{title:'Privacy test night',creatorName:'Disposable host',startTime:new Date().toISOString(),stops:STOPS.map(venueId=>({venueId,venueName:venueId}))}});
+    const headers = { 'x-real-ip': ownClientIp };
+    const creation = await page.request.post('/api/plans', {
+      headers: { ...headers, 'idempotency-key': crypto.randomUUID(), authorization: `Bearer ${hosts[0].accessToken}` },
+      data: {
+        title: 'Privacy test night', creatorName: 'Disposable host', startTime: new Date().toISOString(),
+        stops: STOPS.map(venueId => ({ venueId, venueName: venueId })),
+      },
+    });
     expect(creation.status()).toBe(201);
-    const id=(await creation.json()).plan.plan.id;
-    await page.route(`**/api/plans/${id}/recap`,route=>route.fulfill({json:{visibility:'member',completed:true,stopCount:3,shareText:'Privacy test night',view:{title:'Privacy test night',completedAt:new Date().toISOString(),route:STOPS.map((venueId,position)=>({venueId,position,venueName:venueId,caption:null})),pints:[],photos:[],ending:null,guardian:null,closingLine:'A night kept.',stats:{stopCount:3,pintCount:0,totalGbp:null,cheapestPintGbp:null}}}}));
+    const { plan, memberToken } = await creation.json() as { plan: PlanState; memberToken: string };
+    const id = plan.plan.id;
+    // A postcard needs two checked-in pubs. Leave the last planned stop unvisited.
+    for (const stopPosition of [0, 1]) {
+      const arrival = await page.request.post(`/api/plans/${id}/actions`, {
+        headers: { ...headers, 'idempotency-key': crypto.randomUUID() },
+        data: { memberToken, type: 'arrived', stopPosition },
+      });
+      expect(arrival.ok()).toBe(true);
+    }
+    const completion = await page.request.post(`/api/plans/${id}/complete`, {
+      headers,
+      data: {
+        memberToken, expectedRouteRevision: 1, ending: 'get_home',
+        endingSelection: {
+          kind: 'get_home', optionId: 'transport:nearest-station',
+          evidenceSnapshot: { label: 'Nearest station', confidence: 'unknown' },
+        },
+      },
+    });
+    expect(completion.ok()).toBe(true);
     await page.goto(`/plan/${id}/recap`);
     const postcard=page.getByTestId('pal-postcard');
     await expect(page.getByRole('heading',{name:'A postcard from Ripley',exact:true})).toBeVisible();
+    const visited = plan.stops.slice(0, 2).map(stop => stop.venueName);
+    await expect(postcard.getByRole('img', { name: `The route: ${visited.join(', then ')}.`, exact: true })).toBeVisible();
     await postcard.scrollIntoViewIfNeeded();
     await shot(page,'postcard-account-a');
     await page.getByRole('button',{name:`Account options for @${handleA}`,exact:true}).click();
@@ -290,6 +317,8 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
     await menu.locator('.authSwitcherRow').filter({has:page.getByText(`@${handleB}`,{exact:true})}).click();
     await expect(page.getByRole('button',{name:`Account options for @${handleB}`,exact:true})).toBeVisible();
     await expect(postcard).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Private recap', exact: true })).toBeVisible();
+    await expect(page.getByText('Privacy test night', { exact: false })).toHaveCount(0);
     await shot(page,'postcard-account-b');
   } finally {
     await otherContext.close();

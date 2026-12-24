@@ -16,7 +16,7 @@ export default function PlanManualArrivalNotice({ arrival, children, owner }: {
   owner: RefObject<ComposerRequestOwner | null>;
 }) {
   useEffect(() => {
-    if (!ownsAcceptance(owner.current)) return;
+    if (!arrival.rejectedIntent || !ownsAcceptance(owner.current)) return;
     consumePlanManualArrivalIntent(arrival.rejectedIntent, composerAcceptanceStorage(safeSessionStorage(), owner.current, "session"));
   }, [arrival.rejectedIntent, owner]);
 

@@ -1,6 +1,5 @@
 import { wireFairPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import type * as maplibregl from "maplibre-gl";
-import { viewportPricePillLabel } from "@/components/map/canvas/pricePillLabel";
 import { ROUTE_STOP_NAME_ANCHOR_OFFSET } from "@/lib/routeStopLabel";
 import { ROUTE_STOP_DISC_RADIUS, ROUTE_STOP_DISC_STROKE } from "@/lib/routeStopDiscs";
 import {
@@ -12,62 +11,61 @@ import { TRANSPORT_CATEGORIES, type PoiCategory } from "@/lib/pois";
 import {
   COFFEE_PILOT_ICON_KEY,
   iconId,
-  PILL_ICON_KEY_PREFIX,
   ROUTE_TIME_ICON_KEY,
-  SELECTED_PILL_ICON_KEY_PREFIX,
   UK_BASE_ICON_KEY,
   venuePinIconKey,
 } from "@/lib/mapIcons";
 import { LONDON_RESTAURANT_MIN_ZOOM } from "@/lib/londonRestaurants";
 import { USER_LOCATION_ACCURACY_RADIUS_PX } from "@/lib/mapReaderPosition";
-import {
-  DONUT_CASING_PX,
-  DONUT_FIGURE_MAX_LENGTH,
-  donutFigureFontSize,
-  DONUT_OUTER_RADIUS_LARGE,
-  DONUT_OUTER_RADIUS_SMALL,
-  DONUT_RING_PX,
-  DONUT_SMALL_FROM_ZOOM,
-} from "@/lib/donutClusterGeometry";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import {
   type Tokens,
   withAlpha,
   DASH_SEQ,
-  GLOW_BASE_STROKE_OPACITY,
-  GLOW_BASE_STROKE_WIDTH,
-  GLOW_SELECTED_STROKE_WIDTH,
   iconTokensFor,
   OSM_ATTRIBUTION,
 } from "./tokens";
 import { registerSceneIconImages } from "./iconSprite";
-import { rememberInitialPubs } from "./sourceData";
-import { PIN_MIN_ZOOM, pubClusterMaxZoom } from "./pinZoom";
+import { PIN_MIN_ZOOM } from "./pinZoom";
 import {
   AMBIENT_CATEGORIES,
   poiFilter,
   transportFilter,
   TRANSPORT_ICON_MATCH,
   TUBE_LINE_OFFSET_EXPR,
-  selectedPinFilter,
-  selectedPinIconSizeExpr,
-  pubIconOpacityExpr,
-  pinSortKeyExpr,
   UK_BASE_SORT_KEY_EXPR,
-  pinPriceLabelExpr,
-  pricePillFilter,
-  PRICE_PILL_MIN_ZOOM,
-  selectedPricePillFilter,
-  CLUSTER_COUNT_BADGE_FILTER,
-  CLUSTER_COUNT_CAPTION_EXPR,
-  CLUSTER_FIGURE_EXPR,
-  CLUSTER_PRICE_KEY_PROPERTY,
-  clusterLabelExpr,
-  PIN_ICON_SIZE_EXPR,
   PIN_PRICE_LABEL_MIN_ZOOM,
-  SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "./filters";
-import { CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
+import {
+  buildPubs,
+  PIN_PRICE_LABEL_HALO_WIDTH,
+  PIN_PRICE_LABEL_OFFSET_EM,
+  PIN_PRICE_LABEL_PADDING,
+  PIN_PRICE_LABEL_SIZE_EXPR,
+  PIN_PRICE_PILL_FIT_PADDING,
+  PIN_PRICE_PILL_TEXT_SIZE_EXPR,
+  provisionalBadgePaint,
+  SELECTED_PRICE_PILL_TEXT_SIZE_EXPR,
+} from "./buildPubsScene";
+export {
+  buildPubs,
+  CLUSTER_CASING_PX,
+  CLUSTER_COLLISION_PADDING,
+  CLUSTER_DISC_SMALL_FROM_ZOOM,
+  CLUSTER_FILL_OPACITY,
+  CLUSTER_LABEL_HALF_HEIGHT_EM,
+  CLUSTER_MAX_RADIUS_PX,
+  CLUSTER_MIN_RADIUS_PX,
+  CLUSTER_RING_PX,
+  CLUSTER_STROKE_OPACITY,
+  CONFIRMED_BADGE_STROKE_PX,
+  PIN_HALO_ENVELOPE_PX,
+  PIN_PRICE_LABEL_PADDING,
+  PROVISIONAL_BADGE_OFFSET_PX,
+  PROVISIONAL_BADGE_RADIUS_MAX_PX,
+  SELECTED_PRICE_PILL_SCALE,
+  clusterCaptionTopPx,
+} from "./buildPubsScene";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
@@ -94,12 +92,6 @@ import { buildUkBaseSelectedPill, ukBaseRingFilter } from "./ukBaseSelectedPin";
 // venue (selection flies to `max(zoom, 14)`), so a selected pub is always a
 // real pin and never hidden inside a cluster.
 export { PIN_MIN_ZOOM } from "./pinZoom";
-
-// The features the GL cluster disc and its count draw. Desktop donuts read the
-// same set and swap these layers' filter rather than their visibility: below
-// PIN_MIN_ZOOM they are the only layers on the `pubs` source, and MapLibre
-// unloads a source whose every layer is hidden.
-export const CLUSTER_FILTER: maplibregl.FilterSpecification = ["has", "point_count"];
 
 // The UK-wide unpriced base layer (lib/ukBasePubs.ts) shares PIN_MIN_ZOOM's
 // floor and nothing else. It is deliberately NOT part of the `pubs` source:
@@ -202,174 +194,6 @@ const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   PIN_PRICE_LABEL_MIN_ZOOM,
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
 ];
-
-// A cluster disc is one size per zoom band, not one per count: it answers
-// "where is the cheap pint", so its figure is the price and the count is the
-// small caption under it. 44px up to the last whole zoom the source clusters
-// below the street band, 36px from CLUSTER_DISC_SMALL_FROM_ZOOM on, where the
-// discs thin out and a smaller one keeps the street under it readable. These
-// are the OUTER radii, casing included.
-export const CLUSTER_MAX_RADIUS_PX = DONUT_OUTER_RADIUS_LARGE;
-export const CLUSTER_MIN_RADIUS_PX = DONUT_OUTER_RADIUS_SMALL;
-export const CLUSTER_DISC_SMALL_FROM_ZOOM = DONUT_SMALL_FROM_ZOOM;
-// The hairline of ink round the outside, so the disc edges against every
-// basemap tone whatever its band ring is, and the ring that sits inside it.
-export const CLUSTER_CASING_PX = DONUT_CASING_PX;
-export const CLUSTER_RING_PX = DONUT_RING_PX;
-/** The disc figure's text size in px on a disc this size: the donut's own fit
- *  rule, stepped on the figure's length so a long price stays inside the ring. */
-const clusterFigureSizeExpr = (outer: number): maplibregl.ExpressionSpecification => {
-  const stops: number[] = [];
-  for (let length = 2; length <= DONUT_FIGURE_MAX_LENGTH; length++) {
-    stops.push(length, donutFigureFontSize(length, outer));
-  }
-  return ["step", ["length", CLUSTER_FIGURE_EXPR], donutFigureFontSize(1, outer), ...stops];
-};
-/** The count caption's text size in px, which is also the em its offset is in. */
-const CLUSTER_COUNT_BADGE_SIZE_PX = 10;
-
-// `clusters` / `cluster-count` resting paint. Named because the entrance ramp
-// (PubMapCanvas) fades from 0 up to exactly these values and must restore them.
-export const CLUSTER_FILL_OPACITY = 0.98;
-export const CLUSTER_STROKE_OPACITY = 1;
-
-// Collision padding, in pixels, added around the cluster count's text box. A
-// circle layer contributes NOTHING to MapLibre's collision index, so without
-// this the disc is invisible to placement and neighbouring labels (landmark
-// names, basemap POIs) happily land on top of it. Padding the figure's box out
-// from its half-height to the widest disc's outer radius makes the whole
-// marker reserve its space, even when the longest figure has stepped down.
-// Every disc's label is one line, so the half height it is padded from is one
-// line's, at MapLibre's 1.2em line height.
-export const CLUSTER_LABEL_HALF_HEIGHT_EM = 1.2 / 2;
-/** How far below a disc's centre its count caption starts: just past the
- *  box its own figure reserves, so the caption collides with its neighbours
- *  and never with its own disc. */
-export function clusterCaptionTopPx(outer: number): number {
-  const ownBox =
-    CLUSTER_LABEL_HALF_HEIGHT_EM * donutFigureFontSize(1, outer) + CLUSTER_COLLISION_PADDING;
-  return Math.max(outer + 2, Math.ceil(ownBox) + 1);
-}
-export const CLUSTER_COLLISION_PADDING =
-  CLUSTER_MAX_RADIUS_PX -
-  CLUSTER_LABEL_HALF_HEIGHT_EM * donutFigureFontSize(DONUT_FIGURE_MAX_LENGTH, CLUSTER_MAX_RADIUS_PX);
-
-// The provisional-report badge: the small dot that rides at a pin's upper right
-// when someone has logged tonight's pint price there and it is still one report
-// short of moving the map (components/map/communityPriceSignals.ts).
-//
-// Why a dot and not a colour: pin FILL is the price-band system (≤£5.50 /
-// ≤£7 / >£7 / unpriced) and a ring is already spoken for twice over
-// (Pint Drops river, What's-On accent). A badge is the one form
-// left that adds a fact without editing any of those - it says "someone was
-// here", never "the price is this".
-//
-// Why it costs the collision index nothing: offset + radius keep the badge
-// inside the ≤15px halo envelope `pubs-point`'s `icon-padding: 6` already
-// clears, so the badge changes what a pin LOOKS like and not which pins get
-// placed. __tests__/mapSymbolCollision.test.ts pins that.
-export const PROVISIONAL_BADGE_OFFSET_PX: [number, number] = [6.5, -8.5];
-const PROVISIONAL_BADGE_RADIUS_MIN_PX = 3.2;
-export const PROVISIONAL_BADGE_RADIUS_MAX_PX = 4.2;
-/** The widest ring any pin wears (what's-on, at z15) — the envelope to stay in. */
-export const PIN_HALO_ENVELOPE_PX = 15;
-
-function provisionalBadgePaint(
-  tokens: Tokens,
-  dark: boolean,
-  opacity: number | maplibregl.ExpressionSpecification,
-) {
-  return {
-    "circle-color": tokens.riverBright,
-    "circle-radius": [
-      "interpolate",
-      ["linear"],
-      ["zoom"],
-      PIN_MIN_ZOOM,
-      PROVISIONAL_BADGE_RADIUS_MIN_PX,
-      15,
-      PROVISIONAL_BADGE_RADIUS_MAX_PX,
-    ] as maplibregl.ExpressionSpecification,
-    "circle-translate": PROVISIONAL_BADGE_OFFSET_PX,
-    "circle-stroke-color": dark ? tokens.inkDeep : tokens.paper,
-    "circle-stroke-width": 1.4,
-    "circle-opacity": opacity,
-    "circle-stroke-opacity": opacity,
-  };
-}
-
-/** The confirmed badge's paint: the provisional dot's geometry, hollowed out. */
-export const CONFIRMED_BADGE_STROKE_PX = 1.6;
-function confirmedBadgePaint(
-  tokens: Tokens,
-  dark: boolean,
-  opacity: number | maplibregl.ExpressionSpecification,
-) {
-  const dot = provisionalBadgePaint(tokens, dark, opacity);
-  return {
-    ...dot,
-    "circle-color": dot["circle-stroke-color"],
-    "circle-stroke-color": tokens.riverBright,
-    "circle-stroke-width": CONFIRMED_BADGE_STROKE_PX,
-  };
-}
-
-// The price tag: the figure a curated pin prints under its glyph from
-// PIN_PRICE_LABEL_MIN_ZOOM (see ./filters, which owns the zoom gate and the
-// text expressions). It is the one thing on a pin that is NOT free of the
-// density contract - the badge above buys its exemption by hiding inside the
-// icon's padding, but a number outside the glyph has to be a real symbol in
-// MapLibre's collision index or a dense street turns to smear. So the label
-// takes the ordinary deal every other label on this map takes: it collides, it
-// is `text-optional`, and where it cannot fit it is dropped and its pin stays.
-//
-// Sizes/offsets in ems of the label's own text-size, tuned so the tag hangs
-// just clear of the glass silhouette's foot (the glyph bottom sits at ~0.32 of
-// the icon box below centre) at every zoom the label draws at, on both the
-// standard pin and the 1.28× selected one.
-const PIN_PRICE_LABEL_SIZE_EXPR: maplibregl.ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  PIN_PRICE_LABEL_MIN_ZOOM,
-  9.5,
-  16.5,
-  11,
-];
-const PIN_PRICE_LABEL_OFFSET_EM: [number, number] = [0, 1.2];
-const SELECTED_PIN_PRICE_LABEL_OFFSET_EM: [number, number] = [0, 1.45];
-/** Collision padding around the tag's own box, in px. */
-export const PIN_PRICE_LABEL_PADDING = 4;
-/** The plaque halo behind a pin tag, shared by the curated and base layers. */
-const PIN_PRICE_LABEL_HALO_WIDTH = 2.1;
-
-// The pill's text, in px. 12 from the first zoom it draws to street zoom, 13 by
-// street level. Never under 12: the pill's nine-slice is drawn for a 12px
-// figure, and a smaller one would shrink its fixed ends and their pips.
-const PIN_PRICE_PILL_TEXT_SIZE_EXPR: maplibregl.ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  PIN_PRICE_LABEL_MIN_ZOOM,
-  12,
-  16.5,
-  13,
-];
-// The selected pub's pill is one step larger: the scale half of "this is the
-// one you are on", where the ink body is the other half.
-export const SELECTED_PRICE_PILL_SCALE = 1.15;
-const SELECTED_PRICE_PILL_TEXT_SIZE_EXPR: maplibregl.ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["zoom"],
-  PIN_PRICE_LABEL_MIN_ZOOM,
-  12 * SELECTED_PRICE_PILL_SCALE,
-  16.5,
-  13 * SELECTED_PRICE_PILL_SCALE,
-];
-// [top, right, bottom, left] px added round the text's rectangle on top of the
-// image's own content box.
-const PIN_PRICE_PILL_FIT_PADDING: [number, number, number, number] = [1, 0, 1, 0];
 
 // The crawl route's width, in px, as a maps app draws directions: thick enough
 // to read as the way to go at a glance, and wider as the reader leans in. The
@@ -1378,582 +1202,6 @@ function buildUserLocation(ctx: SceneCtx) {
       // a pin it may be sitting on.
       "circle-stroke-color": tokens.paper,
       "circle-stroke-width": 2.5,
-    },
-  });
-}
-
-export function buildPubs(ctx: Pick<SceneCtx,
-  "map" | "tokens" | "dark" | "textFont" | "addLayerOnce" | "pubsData" | "bandMemberIds" | "bandColor" | "selectedId"
->) {
-  const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
-  const pillLabel = viewportPricePillLabel(map);
-  // --- Pubs: clustered GeoJSON source + designed data-driven layers.
-  if (!map.getSource("pubs")) {
-    map.addSource("pubs", {
-      type: "geojson",
-      data: pubsData,
-      cluster: true,
-      // Mobile-first density: aggregate nearby venues into fewer, calmer
-      // clusters, wide enough apart that two discs never touch on a phone.
-      clusterRadius: CLUSTER_RADIUS_PX,
-      // Clustering survives past the pin floor on purpose — see the
-      // PIN_MIN_ZOOM / CLUSTER_MAX_ZOOM note at the top of this file. A dense
-      // pocket keeps its disc through z13 while roomier pubs already resolve
-      // to their own pins, which is what keeps a UK-wide source legible.
-      clusterMaxZoom: pubClusterMaxZoom(pubsData),
-      // M5 — per-cluster price-band mix for the donut markers
-      // (components/map/canvas/donutClusters.ts). b0..b3 mirror priceBucket()
-      // in lib/mapGeoJson.ts: cheap / average / expensive / no price, in the same
-      // order and colours as the legend and the pin fill. The cuts are
-      // lib/priceBand.ts's city terciles, DERIVED into
-      // public/data/price_bands/thresholds.json and never typed here, so this
-      // comment names the bands rather than restating a figure that moves
-      // every time the prices are rebuilt. Accumulated by supercluster itself,
-      // so no client-side aggregation pass is needed.
-      // s0..s3 are the SAME count over the Spoons value lens's own band
-      // (`spoonsBucket`, stamped by lib/mapGeoJson.ts and absent while the lens is
-      // off), because a donut wearing units bands under a note about price
-      // bands is the map key defect drawn as a ring. Both sets accumulate here
-      // because `clusterProperties` is create-time only: which one the donut
-      // reads is decided per cluster in donutClusters.ts, from the counts
-      // themselves.
-      generateId: true,
-      clusterProperties: {
-        minFairPence: ["min", ["coalesce", ["get", "fairPence"], 2147483647]],
-        b0: ["+", ["case", ["==", ["get", "bucket"], 0], 1, 0]],
-        b1: ["+", ["case", ["==", ["get", "bucket"], 1], 1, 0]],
-        b2: ["+", ["case", ["==", ["get", "bucket"], 2], 1, 0]],
-        b3: ["+", ["case", ["==", ["get", "bucket"], 3], 1, 0]],
-        s0: ["+", ["case", ["==", ["get", "spoonsBucket"], 0], 1, 0]],
-        s1: ["+", ["case", ["==", ["get", "spoonsBucket"], 1], 1, 0]],
-        s2: ["+", ["case", ["==", ["get", "spoonsBucket"], 2], 1, 0]],
-        s3: ["+", ["case", ["==", ["get", "spoonsBucket"], 3], 1, 0]],
-        // The cheapest sayable price inside the cluster, which is the figure
-        // its disc prints. `clusterPrice` is stamped by lib/mapGeoJson.ts only where
-        // the pin itself would print the same number, and a pub that says
-        // nothing contributes CLUSTER_PRICE_NONE so the `min` has a value to
-        // start from; a cluster still at that figure prints its count.
-        minPrice: ["min", ["coalesce", ["get", "clusterPrice"], CLUSTER_PRICE_NONE]],
-        // The same cheapest figure with its own pub's band in the last digit
-        // (filters.ts, CLUSTER_PRICE_KEY_PROPERTY), so the figure can wear the
-        // ink of ITS band and never the colour of the crowd round it.
-        minPriceKey: CLUSTER_PRICE_KEY_PROPERTY,
-      },
-    });
-    rememberInitialPubs(map, pubsData);
-  }
-  // No scraped-provenance halo. It drew a coral ring on every scraped pin,
-  // and because a circle layer never joins the symbol collision index, dense
-  // streets kept the ring after the glyph was dropped — dozens of empty coral
-  // circles that read as render bugs and wore the selection ring's colour
-  // (design judgement 2026-08-01, finding 2.9). Scrape provenance still
-  // travels on the feature (`scraped`) and on the venue sheet's source rows;
-  // it was never a fact a reader needed painted on the street.
-  // Pint-Drops ring: a river-toned glow + a crisp outline so community
-  // activity reads at a glance without muddying the price fill under it.
-  addLayerOnce({
-    id: "pubs-drops-halo",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: ["all", ["!", ["has", "point_count"]], ["get", "drops"]],
-    paint: {
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 7, 15, 12],
-      "circle-stroke-color": tokens.riverBright,
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1, 15, 1.6],
-      "circle-stroke-opacity": 0.7,
-      "circle-blur": 0.15,
-    },
-  });
-  // W1 What's-On tonight badge: a crisp accent ring on pins with a venueId-
-  // joined quiz/sport/deal/music row on tonight (feature prop `whatsOn` = hero
-  // kind). Colour reads the kind; timed heroes (quiz/deal/music) get a slightly
-  // stronger ring than the untimed "screens live sport" attribute badge. Pure
-  // property-driven layer on the EXISTING pubs source — no new source, frozen
-  // canvas honoured.
-  addLayerOnce({
-    id: "pubs-whatson-badge",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: ["all", ["!", ["has", "point_count"]], ["has", "whatsOn"]],
-    paint: {
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 15],
-      "circle-stroke-color": [
-        "match",
-        ["get", "whatsOn"],
-        "quiz", tokens.amber,
-        "sport", tokens.riverBright,
-        "deal", tokens.brassBright,
-        "music", tokens.river,
-        // An unknown hero kind falls back to the muted neutral, never coral:
-        // coral rings are the selection ring's own mark (finding 2.1).
-        tokens.muted,
-      ] as maplibregl.ExpressionSpecification,
-      "circle-stroke-width": [
-        "interpolate",
-        ["linear"],
-        ["zoom"],
-        11,
-        ["case", ["get", "whatsOnTimed"], 1.8, 1.3],
-        15,
-        ["case", ["get", "whatsOnTimed"], 2.8, 2.1],
-      ],
-      "circle-stroke-opacity": dark ? 0.9 : 0.85,
-      "circle-blur": 0.08,
-    },
-  });
-  // Story-band member halo (issue #15): while a band is active, its member
-  // pubs get a token-tinted ring so they read as "part of this walk" — an
-  // EMPHASIS only. The price fill under it (pubs-point) is untouched, so the
-  // band never fights the price-colour system. Filter is set from a ref so
-  // it survives theme rebuilds; empty id list = nothing drawn.
-  addLayerOnce({
-    id: "band-members-halo",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: [
-      "all",
-      ["!", ["has", "point_count"]],
-      ["in", ["get", "id"], ["literal", bandMemberIds]],
-    ],
-    paint: {
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 8.5, 15, 14],
-      "circle-stroke-color": bandColor,
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 11, 1.6, 15, 2.4],
-      "circle-stroke-opacity": dark ? 0.85 : 0.8,
-      "circle-blur": 0.1,
-    },
-  });
-  addLayerOnce({
-    id: "pubs-point",
-    type: "symbol",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: ["!", ["has", "point_count"]],
-    layout: {
-      "icon-image": ["get", "icon"],
-      // M7 — the static baseline size. During the once-only entrance ramp
-      // (PubMapCanvas, right after settleSceneReady) this gets temporarily
-      // overridden per-frame by pinEntranceIconSizeExpr, then restored here.
-      "icon-size": PIN_ICON_SIZE_EXPR,
-      // Pins collide like every other symbol on this map: where two drink
-      // silhouettes cannot both fit, one is dropped rather than smeared over
-      // the other. `icon-allow-overlap: true` (the old value) is what let a
-      // dense street render as a solid mass of half-hidden glyphs and would
-      // make any large curated city source unreadable at street zoom.
-      "icon-allow-overlap": false,
-      "icon-ignore-placement": false,
-      // Padding covers the widest halo ring a pin can wear (drops /
-      // what's-on badges, radius ≤ 15px at z15) so those rings stay clear of
-      // the neighbouring pin too.
-      "icon-padding": 6,
-      // Placement priority when pins compete: the selected pin first (it is the
-      // one the user is looking at), then story pins, then priced pins, then
-      // the rest. Lower sort key = placed first = survives.
-      "symbol-sort-key": pinSortKeyExpr(selectedId),
-      // THE PRICE TAG. The one thing a price map has to do, and until now this
-      // map only did it in the venue sheet: a pin said "somewhere between £5.50
-      // and £7" in colour and made you tap to learn which. Empty string below
-      // PIN_PRICE_LABEL_MIN_ZOOM and on any pub with no sourced figure, so an
-      // unpriced pin (and the whole overview) is unchanged.
-      "text-field": pinPriceLabelExpr(selectedId),
-      "text-font": textFont,
-      "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
-      // Hangs off the foot of the glass rather than floating beside it, so a
-      // row of pins reads as a row of price tags and never as loose labels
-      // whose pin you have to guess at.
-      "text-anchor": "top",
-      "text-offset": PIN_PRICE_LABEL_OFFSET_EM,
-      "text-letter-spacing": 0.01,
-      "text-rotate": tokens.priceStampTiltDeg,
-      "text-rotation-alignment": "viewport",
-      // The label takes the same deal every other label here takes: it collides
-      // (no allow-overlap escape hatch - that is what made a dense street a
-      // smear before pins started colliding), and `text-optional` is what makes
-      // the yielding order right: where the tag will not fit, the TAG goes and
-      // the pin stays. A pin without its price is still a pub; a price without
-      // its pin is noise.
-      "text-allow-overlap": false,
-      "text-ignore-placement": false,
-      "text-optional": true,
-      "text-padding": PIN_PRICE_LABEL_PADDING,
-    },
-    paint: {
-      // M1 selection spotlight: non-selected pins dim to SELECTION_DIM_OPACITY
-      // once a venue is selected; the selected pin always reads at full
-      // opacity. Eased (not snapped) via icon-opacity-transition.
-      "icon-opacity": pubIconOpacityExpr(selectedId),
-      "icon-opacity-transition": { duration: 250, delay: 0 },
-      // Same brass-plaque ink, surface, and press tilt as PriceBadge. The halo
-      // is MapLibre's compact plaque surface, preserving collision behaviour
-      // without introducing a second free-floating layer.
-      "text-color": tokens.pricePlaqueInk,
-      "text-halo-color": tokens.pricePlaqueSurface,
-      "text-halo-width": PIN_PRICE_LABEL_HALO_WIDTH,
-      "text-halo-blur": 0.2,
-      // The tag belongs to its pin, so it dims with it - same expression the
-      // icon and the provisional badge wear. Without it, a pub the
-      // favourite-pint lens filtered out would still shout its price.
-      "text-opacity": pubIconOpacityExpr(selectedId),
-      "text-opacity-transition": { duration: 250, delay: 0 },
-    },
-  });
-  // THE PRICE PILL. From PRICE_PILL_MIN_ZOOM, the pin floor, a priced pub's
-  // mark is its price on a quiet pill: a raised-panel body, the figure in ink,
-  // the band as the pill's outline and as one, two or three pips at its left
-  // end, so colour is never the only thing saying the band (lib/mapIcons.ts,
-  // the pill section). It is the pin ABOVE the glass in the layer stack, so
-  // MapLibre places it first; the glass (and the tag hung under it) then
-  // collide with the pill that stands on the very same point and drop, and
-  // where the pill finds no room the glass places as it always did. A pub is
-  // therefore never lost to make its price fit, which is the rule the tag on
-  // `pubs-point` was written to keep.
-  //
-  // Same collision deal as every other symbol (nothing here ignores
-  // placement), same priority as the glass (pinSortKeyExpr), same dimming
-  // (pubIconOpacityExpr). The selected pub is filtered out: it is drawn once,
-  // inverted, on `pubs-price-pill-selected`.
-  addLayerOnce({
-    id: "pubs-price-pill",
-    type: "symbol",
-    source: "pubs",
-    minzoom: PRICE_PILL_MIN_ZOOM,
-    filter: pricePillFilter(selectedId, bandMemberIds),
-    layout: {
-      "icon-image": [
-        "concat",
-        iconId("pill", PILL_ICON_KEY_PREFIX),
-        ["to-string", ["coalesce", ["get", "spoonsBucket"], ["get", "bucket"]]],
-      ],
-      "icon-text-fit": "both",
-      // The pill's own nine-slice already holds the padding (its content box
-      // is inset past the pips and 5px top and bottom), so this only trues the
-      // height up to 26px.
-      "icon-text-fit-padding": PIN_PRICE_PILL_FIT_PADDING,
-      "icon-allow-overlap": false,
-      "icon-ignore-placement": false,
-      "icon-padding": 2,
-      "symbol-sort-key": pinSortKeyExpr(selectedId),
-      "text-field": pillLabel,
-      "text-font": textFont,
-      "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
-      "text-letter-spacing": 0.01,
-      "text-allow-overlap": false,
-      "text-ignore-placement": false,
-      "text-padding": 0,
-    },
-    paint: {
-      "icon-opacity": pubIconOpacityExpr(selectedId),
-      "icon-opacity-transition": { duration: 250, delay: 0 },
-      // Ink, a constant: the figure is the claim and wears no band, exactly as
-      // the cluster's "from" and count do. The band is the pill's outline.
-      "text-color": tokens.ink,
-      "text-opacity": pubIconOpacityExpr(selectedId),
-      "text-opacity-transition": { duration: 250, delay: 0 },
-    },
-  });
-  // The selected pin, drawn again on its own layer with overlap allowed —
-  // `icon-allow-overlap` is data-constant in the style spec, so the base layer
-  // above cannot exempt one feature. This layer carries exactly one feature
-  // (selectedPinFilter) and keeps `icon-ignore-placement: false`, so its box
-  // still reserves space in the collision index: neighbouring symbols yield to
-  // the selected pin, and every other pin keeps colliding as before.
-  addLayerOnce({
-    id: "pubs-point-selected",
-    type: "symbol",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: selectedPinFilter(selectedId),
-    layout: {
-      "icon-image": ["get", "icon"],
-      "icon-size": selectedPinIconSizeExpr(selectedId),
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": false,
-      "icon-padding": 6,
-      // The selected pub's price tag. `pubs-point` leaves a hole for exactly
-      // this feature (pinPriceLabelExpr), so the figure is drawn once - here,
-      // pushed a little further down to clear the 1.28× glyph.
-      //
-      // The ICON's overlap exemption deliberately does not extend to the text:
-      // the tag still collides and is still optional, so selecting a pub can
-      // never stamp a number over a neighbour's. Selection already answers the
-      // price in full in the venue sheet; the tag is a bonus, not the source.
-      "text-field": SELECTED_PIN_PRICE_LABEL_EXPR,
-      "text-font": textFont,
-      "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
-      "text-anchor": "top",
-      "text-offset": SELECTED_PIN_PRICE_LABEL_OFFSET_EM,
-      "text-letter-spacing": 0.01,
-      "text-rotate": tokens.priceStampTiltDeg,
-      "text-rotation-alignment": "viewport",
-      "text-allow-overlap": false,
-      "text-ignore-placement": false,
-      "text-optional": true,
-      "text-padding": PIN_PRICE_LABEL_PADDING,
-    },
-    paint: {
-      "icon-opacity": 1,
-      // The selected pub's tag is the one INVERTED figure on the map: paper on
-      // ink, where every other tag is ink on paper. This layer only draws a
-      // selected pub that is not a pill (a mark rides its glass), and the
-      // inversion is what says "this is the one you are on".
-      "text-color": dark ? tokens.inkDeep : tokens.paper,
-      "text-halo-color": dark ? tokens.ink : tokens.inkDeep,
-      "text-halo-width": PIN_PRICE_LABEL_HALO_WIDTH,
-      "text-halo-blur": 0.2,
-      "text-opacity": 1,
-    },
-  });
-  // THE SELECTED PILL. A selected pub that would be a pill stays a pill and is
-  // inverted: an ink body with its figure in paper and its band pips, one size
-  // up (SELECTED_PRICE_PILL_SCALE). Ink, never coral: a selection is not an
-  // action (docs/DESIGN_SYSTEM.md, "Coral is spent twice"). It carries the one
-  // feature selectedPricePillFilter names, and it may overlap like the selected
-  // glass may, figure and all, because a pill's figure sits inside its own
-  // pill on its own pub and cannot be read as a neighbour's price; dropping it
-  // would drop the selected pub. `*-ignore-placement` stays false, so its box
-  // still reserves its space and the pins round it yield to it.
-  addLayerOnce({
-    id: "pubs-price-pill-selected",
-    type: "symbol",
-    source: "pubs",
-    minzoom: PRICE_PILL_MIN_ZOOM,
-    filter: selectedPricePillFilter(selectedId),
-    layout: {
-      "icon-image": [
-        "concat",
-        iconId("pill", SELECTED_PILL_ICON_KEY_PREFIX),
-        ["to-string", ["coalesce", ["get", "spoonsBucket"], ["get", "bucket"]]],
-      ],
-      "icon-text-fit": "both",
-      "icon-text-fit-padding": PIN_PRICE_PILL_FIT_PADDING,
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": false,
-      "icon-padding": 2,
-      "text-field": pillLabel,
-      "text-font": textFont,
-      "text-size": SELECTED_PRICE_PILL_TEXT_SIZE_EXPR,
-      "text-letter-spacing": 0.01,
-      "text-allow-overlap": true,
-      "text-ignore-placement": false,
-      "text-padding": 0,
-    },
-    paint: {
-      "icon-opacity": 1,
-      "text-color": dark ? tokens.inkDeep : tokens.paper,
-      "text-opacity": 1,
-    },
-  });
-  // Selected pin that is not a pill: a double INK ring — a soft outer wash plus
-  // a crisp inner edge — that lifts the choice above every other pin. Ink, never
-  // coral: a selection reads in ink (docs/DESIGN_SYSTEM.md, "Coral is spent
-  // twice"). M1 adds a breathing pulse (stroke-opacity + stroke-width), driven
-  // every frame by the existing RAF loop in PubMapCanvas — paint transitions
-  // are disabled here (duration 0) so the manual per-frame writes aren't
-  // smoothed/lagged. The rings are drawn round a 28px glass, so a selected pill
-  // wears none (selectedPinFilter).
-  addLayerOnce({
-    id: "pubs-selected-glow",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: selectedPinFilter(selectedId),
-    paint: {
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 15],
-      "circle-stroke-color": tokens.ink,
-      "circle-stroke-width": selectedId ? GLOW_SELECTED_STROKE_WIDTH : GLOW_BASE_STROKE_WIDTH,
-      "circle-stroke-opacity": GLOW_BASE_STROKE_OPACITY,
-      "circle-stroke-width-transition": { duration: 0, delay: 0 },
-      "circle-stroke-opacity-transition": { duration: 0, delay: 0 },
-      "circle-blur": 0.22,
-    },
-  });
-  addLayerOnce({
-    id: "pubs-selected",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: selectedPinFilter(selectedId),
-    paint: {
-      "circle-color": "rgba(0,0,0,0)",
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 8, 15, 11],
-      "circle-stroke-color": tokens.ink,
-      "circle-stroke-width": 2.2,
-      "circle-stroke-opacity": 0.98,
-    },
-  });
-  // The provisional-report badge, drawn LAST of the per-pin layers so it reads
-  // over the glass silhouette, over the enlarged selected pin and over the
-  // ink selection rings — a badge that a ring can hide is not a badge.
-  //
-  // River-toned, because that is this map's community lane (the Pint Drops halo
-  // is the same family): the badge means "a drinker has been here", and it is
-  // deliberately NOT any price-band colour, so it can never be misread as this
-  // pub's price. The paper/ink rim is what keeps it legible where it lands on
-  // the glyph itself.
-  addLayerOnce({
-    id: "pubs-provisional-badge",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: ["all", ["!", ["has", "point_count"]], ["get", "provisional"]],
-    paint: provisionalBadgePaint(
-      tokens,
-      dark,
-      // The badge belongs to its pin, so it dims with it — the same expression
-      // pubs-point wears. Without this a provisional dot would stay bright on a
-      // pub the favourite-pint lens filtered out, or pop out of the M1
-      // selection spotlight while its own pin receded.
-      pubIconOpacityExpr(selectedId),
-    ),
-  });
-  // The confirmed badge: the SAME berth, radius and river tone as the
-  // provisional dot, drawn HOLLOW. Captain's law (5 Sept 2026): colour on a pin
-  // encodes the price band alone, so a trust state may change the badge or the
-  // shape and never the colour. A filled dot says one drinker logged this and
-  // the map is still waiting; a ring says a second independent drinker agreed
-  // and the server minted the confirmation (lib/pintTrust.ts through
-  // lib/mapGeoJson.ts's `standing`). Neither is a price-band colour, and neither
-  // grows the pin's footprint, so the density contract is untouched.
-  addLayerOnce({
-    id: "pubs-confirmed-badge",
-    type: "circle",
-    source: "pubs",
-    minzoom: PIN_MIN_ZOOM,
-    filter: [
-      "all",
-      ["!", ["has", "point_count"]],
-      ["==", ["get", "standing"], "confirmed"],
-    ],
-    paint: confirmedBadgePaint(tokens, dark, pubIconOpacityExpr(selectedId)),
-  });
-  // A cluster is a neutral paper disc that reads "from" its cheapest price, in
-  // that price's band ink, with the count under it.
-  const discRadius = (outer: number) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
-  const clusterRadiusByZoom = (casing: boolean): maplibregl.ExpressionSpecification => [
-    "step",
-    ["zoom"],
-    casing ? CLUSTER_MAX_RADIUS_PX : discRadius(CLUSTER_MAX_RADIUS_PX),
-    CLUSTER_DISC_SMALL_FROM_ZOOM,
-    casing ? CLUSTER_MIN_RADIUS_PX : discRadius(CLUSTER_MIN_RADIUS_PX),
-  ];
-  addLayerOnce({
-    id: "clusters-casing",
-    type: "circle",
-    source: "pubs",
-    filter: CLUSTER_FILTER,
-    paint: {
-      "circle-color": dark ? tokens.ink : tokens.inkDeep,
-      "circle-radius": clusterRadiusByZoom(true),
-      "circle-opacity": CLUSTER_FILL_OPACITY,
-      "circle-opacity-transition": { duration: 0, delay: 0 },
-    },
-  });
-  addLayerOnce({
-    id: "clusters",
-    type: "circle",
-    source: "pubs",
-    filter: CLUSTER_FILTER,
-    paint: {
-      // The GL disc. Desktop normally replaces these circles with DOM discs
-      // drawn to the same design (donutClusters.ts); phones and large cluster
-      // sets keep this layer. The ring is NEUTRAL, the `--line` hairline, and
-      // carries no band. Radius does not carry density: the count is under it.
-      "circle-color": tokens.panelRaised,
-      "circle-stroke-color": tokens.line,
-      "circle-stroke-width": CLUSTER_RING_PX,
-      "circle-stroke-opacity": CLUSTER_STROKE_OPACITY,
-      "circle-radius": clusterRadiusByZoom(false),
-      "circle-opacity": CLUSTER_FILL_OPACITY,
-      // The entrance ramp fades these in from 0 (PubMapCanvas); a transition
-      // here would fight those per-frame writes exactly like the pin ramp's.
-      "circle-opacity-transition": { duration: 0, delay: 0 },
-      "circle-stroke-opacity-transition": { duration: 0, delay: 0 },
-    },
-  });
-  // Added BEFORE the figure layer on purpose: MapLibre places the higher
-  // layer first, so with this one under it every figure is already in the
-  // collision index when a caption asks for room, and the caption gives way.
-  // The count, as a bare number just under the disc, once the disc is wearing
-  // a price: the figure stays the claim and the count reads after it, as on the
-  // desktop disc. A disc with no price prints its count in the middle instead
-  // and wears nothing here.
-  // Just clear of the disc's own reserved box (the figure pads out to the
-  // rim), so the caption collides with its NEIGHBOURS and never its own disc.
-  const captionOffset = (outer: number): [number, number] => [
-    0,
-    Number((clusterCaptionTopPx(outer) / CLUSTER_COUNT_BADGE_SIZE_PX).toFixed(3)),
-  ];
-  addLayerOnce({
-    id: "cluster-count-badge",
-    type: "symbol",
-    source: "pubs",
-    filter: CLUSTER_COUNT_BADGE_FILTER,
-    layout: {
-      "text-field": CLUSTER_COUNT_CAPTION_EXPR,
-      "text-font": textFont,
-      "text-size": CLUSTER_COUNT_BADGE_SIZE_PX,
-      "text-anchor": "top",
-      "text-offset": [
-        "step",
-        ["zoom"],
-        ["literal", captionOffset(CLUSTER_MAX_RADIUS_PX)],
-        CLUSTER_DISC_SMALL_FROM_ZOOM,
-        ["literal", captionOffset(CLUSTER_MIN_RADIUS_PX)],
-      ] as unknown as maplibregl.ExpressionSpecification,
-      // Where a neighbouring disc stands in the way the caption drops: the
-      // figure is the claim and the count may give way to it, never cover it.
-      "text-allow-overlap": false,
-      "text-padding": 0,
-      "text-ignore-placement": false,
-    },
-    paint: {
-      "text-color": dark ? tokens.ink : tokens.inkDeep,
-      "text-halo-color": tokens.panelRaised,
-      "text-halo-width": 2,
-      "text-opacity": 1,
-      "text-opacity-transition": { duration: 0, delay: 0 },
-    },
-  });
-  addLayerOnce({
-    id: "cluster-count",
-    type: "symbol",
-    source: "pubs",
-    filter: CLUSTER_FILTER,
-    layout: {
-      "text-field": clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
-      "text-font": textFont,
-      "text-size": [
-        "step",
-        ["zoom"],
-        clusterFigureSizeExpr(CLUSTER_MAX_RADIUS_PX),
-        CLUSTER_DISC_SMALL_FROM_ZOOM,
-        clusterFigureSizeExpr(CLUSTER_MIN_RADIUS_PX),
-      ],
-      "text-letter-spacing": 0.01,
-      // A disc without its number is worse than a tight fit, so the figure
-      // always draws - but it is NOT invisible to placement: its padded box
-      // (CLUSTER_COLLISION_PADDING reaches the disc edge) is what makes every
-      // other label on the map, ours and the basemap's, keep off the disc.
-      "text-allow-overlap": true,
-      "text-ignore-placement": false,
-      "text-padding": CLUSTER_COLLISION_PADDING,
-      // The cheaper disc wins a contested spot. A disc with no price sorts
-      // last, because a count is the weaker answer to this map's question.
-      "symbol-sort-key": ["coalesce", ["get", "minPrice"], CLUSTER_PRICE_NONE],
-    },
-    paint: {
-      "text-color": dark ? tokens.ink : tokens.inkDeep,
-      "text-halo-color": withAlpha(tokens.panelRaised, 0.75),
-      "text-halo-width": 1,
-      "text-opacity": 1,
-      "text-opacity-transition": { duration: 0, delay: 0 },
     },
   });
 }

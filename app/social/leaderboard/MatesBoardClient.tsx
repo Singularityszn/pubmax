@@ -45,7 +45,6 @@ function nf(value: number): string {
 
 function Board({ board, read }: { board: MatesBoardAnswer; read: OwnerPointsRead }) {
   const copy = board.crewTitle ? CREW_BOARD_COPY : MATES_BOARD_COPY;
-  const hasMates = board.rows.some((row) => !row.self);
   return (
     <>
       <BoardChart board={board} read={read} list={rows => (
@@ -57,7 +56,7 @@ function Board({ board, read }: { board: MatesBoardAnswer; read: OwnerPointsRead
               className={row.self ? "matesBoardRow matesBoardRow--you" : "matesBoardRow"}
               lead={
                 <>
-                  <span className="matesBoardPlace">{row.place}</span>
+                  <span className="matesBoardPlace">{rows.some(({ total }) => total > 0) ? row.place : null}</span>
                   <HandleAvatar handle={row.handle} size={36} className="matesBoardAvatar" />
                 </>
               }
@@ -73,11 +72,6 @@ function Board({ board, read }: { board: MatesBoardAnswer; read: OwnerPointsRead
           ))}
         </RowList>
       )} />
-      {!hasMates ? (
-        <EmptyState title={copy.noMatesTitle} action={board.crewTitle ? undefined : <Link prefetch={false} href="/social">Find your lot</Link>}>
-          {copy.noMatesBody}
-        </EmptyState>
-      ) : null}
       {board.capped ? <p className="matesBoardNote">{copy.capped}</p> : null}
       {board.status === "degraded" ? (
         <p className="matesBoardNote" role="status">

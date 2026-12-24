@@ -64,6 +64,81 @@ export type NearDrinkRow = readonly [
 
 export type NearDrinkLanes = Partial<Record<NearDrinkLaneId, readonly NearDrinkRow[]>>;
 
+/**
+ * Compact string-table encoding for RSC serialization of NearDrinkLanes so
+ * repeated venue IDs, dates, publishers, labels and measures are sent once.
+ */
+export type PackedNearDrinkLanes = {
+  readonly s: readonly string[];
+  readonly l: Partial<Record<NearDrinkLaneId, readonly number[]>>;
+};
+
+export function packNearDrinkLanes(lanes: NearDrinkLanes): PackedNearDrinkLanes {
+  const s: string[] = [];
+  const index = new Map<string, number>();
+  const intern = (value: string | null): number => {
+    if (value === null) return -1;
+    const hit = index.get(value);
+    if (hit !== undefined) return hit;
+    const next = s.length;
+    s.push(value);
+    index.set(value, next);
+    return next;
+  };
+  const l: Partial<Record<NearDrinkLaneId, number[]>> = {};
+  for (const lane of Object.keys(lanes) as NearDrinkLaneId[]) {
+    const rows = lanes[lane];
+    if (!rows) continue;
+    const flat: number[] = [];
+    for (const [venueId, priceGbp, observedOn, publisher, drinkLabel, measure] of rows) {
+      flat.push(
+        intern(venueId),
+        priceGbp,
+        intern(observedOn),
+        intern(publisher),
+        intern(drinkLabel),
+        intern(measure),
+      );
+    }
+    l[lane] = flat;
+  }
+  return { s, l };
+}
+
+export function unpackNearDrinkLanes(
+  input: NearDrinkLanes | PackedNearDrinkLanes | undefined,
+): NearDrinkLanes | undefined {
+  if (!input) return undefined;
+  if (!("s" in input && Array.isArray(input.s) && "l" in input && input.l && typeof input.l === "object")) {
+    return input as NearDrinkLanes;
+  }
+  const { s, l } = input as PackedNearDrinkLanes;
+  const str = (i: number | undefined): string | null =>
+    typeof i === "number" && i >= 0 ? (s[i] ?? null) : null;
+  const lanes: NearDrinkLanes = {};
+  for (const lane of Object.keys(l) as NearDrinkLaneId[]) {
+    const flat = l[lane];
+    if (!flat) continue;
+    const rows: NearDrinkRow[] = [];
+    for (let i = 0; i + 5 < flat.length; i += 6) {
+      const venueIdx = flat[i];
+      const priceGbp = flat[i + 1];
+      const venueId = typeof venueIdx === "number" ? s[venueIdx] : undefined;
+      if (typeof venueId !== "string" || typeof priceGbp !== "number") continue;
+      rows.push([
+        venueId,
+        priceGbp,
+        str(flat[i + 2]),
+        str(flat[i + 3]),
+        str(flat[i + 4]),
+        str(flat[i + 5]) as DrinkMeasure | null,
+      ]);
+    }
+    lanes[lane] = rows;
+  }
+  return lanes;
+}
+
 /** The slim-index fields a chip answer reads. SlimVenue satisfies it. */
 export type NearDrinkPoint = {
   id: string;
@@ -171,7 +246,9 @@ export function cheapestDrinksNearby(
   for (const row of rows) {
     const [id, price] = row;
     if (typeof id !== "string" || typeof price !== "number" || !Number.isFinite(price) || price <= 0) continue;
-    byVenue.set(id, [...(byVenue.get(id) ?? []), row]);
+    const list = byVenue.get(id);
+    if (list) list.push(row);
+    else byVenue.set(id, [row]);
   }
 
   const best = new Map<DrinkMeasure, { answer: NearDrinkAnswer; km: number }>();
