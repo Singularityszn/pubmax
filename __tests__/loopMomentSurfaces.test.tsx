@@ -304,7 +304,7 @@ describe("a food read that has not answered, or that failed", () => {
 
       answer = [];
       await at("23:00");
-      await tap("Discard local recap");
+      await tap("Discard recap");
       expect(finished()).toBe(saved);
     });
   });

@@ -99,6 +99,7 @@ import {
 } from "@/lib/morningReentry";
 import {
   ensurePendingPlanRecap,
+  noteKnownRecapWords,
   readPendingPlanRecap,
   resolvePendingPlanRecap,
   subscribePendingPlanRecap,
@@ -106,8 +107,9 @@ import {
   type PendingPlanRecap,
 } from "@/lib/planRecap";
 import {
+  choosePendingPlanRecap,
+  discardPendingPlanRecapFromAccount,
   PENDING_PLAN_RECAP_SYNC_DEBOUNCE_MS,
-  preferFresherPendingPlanRecap,
   syncPendingPlanRecapToAccount,
 } from "@/lib/planRecapSync.client";
 import {
@@ -611,7 +613,7 @@ function NightModeSheet({
     void (async () => {
       setRecapSeeding(true);
       try {
-        const local = readPendingPlanRecap(id);
+        const before = readPendingPlanRecap(id);
         let owned: PendingPlanRecap | null = null;
         try {
           const ownedResponse = await authedActionFetch("/api/me/pending-plan-recaps", {
@@ -626,9 +628,19 @@ function NightModeSheet({
         } catch {
           // Signed out or store unavailable: fall through with local only.
         }
-        const chosen = preferFresherPendingPlanRecap(local, owned);
+        if (controller.signal.aborted) return;
+        const local = readPendingPlanRecap(id);
+        const { recap: chosen, discardOwned } = choosePendingPlanRecap({
+          local,
+          owned,
+          typedDuringRead: local !== null && local.savedAt !== before?.savedAt,
+        });
+        if (owned && discardOwned) void discardPendingPlanRecapFromAccount(id, owned.completionId);
         if (chosen) {
-          if (chosen !== local) writePendingPlanRecap(chosen);
+          if (chosen !== local) {
+            writePendingPlanRecap(chosen);
+            noteKnownRecapWords(chosen, true);
+          }
           setRecap(chosen);
           return;
         }
@@ -904,7 +916,7 @@ function NightModeSheet({
       const response = await authedActionFetch(`/api/plans/${id}/recap`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ memberToken, recap }),
+        body: JSON.stringify({ memberToken, recap, known: noteKnownRecapWords(recap) }),
       }, { requiresIdentity: true });
       const body = (await response.json().catch(() => ({}))) as {
         memory?: { id: string };
@@ -1059,14 +1071,16 @@ function NightModeSheet({
               <button
                 type="button"
                 className="nightCard__quietButton"
+                disabled={recapSaving}
                 onClick={() => {
+                  noteKnownRecapWords(recap);
                   resolvePendingPlanRecap(recap, "discarded");
+                  void discardPendingPlanRecapFromAccount(id, recap.completionId);
                   setRecap(null);
                   setRecapOpen(false);
                 }}
               >
-                <Trash2 size={16} aria-hidden="true" /> Discard local
-                recap
+                <Trash2 size={16} aria-hidden="true" /> Discard recap
               </button>
               {/* The crafted morning-after recap page — the full memory, laid out. */}
               <Link
@@ -1586,6 +1600,7 @@ function PlanRecapEditor({
           value={recap.title}
           maxLength={120}
           required
+          readOnly={saving}
           onChange={(event) =>
             onChange({ ...recap, title: event.target.value })
           }
@@ -1599,6 +1614,7 @@ function PlanRecapEditor({
               value={stop.caption}
               maxLength={500}
               rows={2}
+              readOnly={saving}
               placeholder="Add an optional private caption"
               aria-label={`Private caption for ${stop.venueName}`}
               onChange={(event) =>
