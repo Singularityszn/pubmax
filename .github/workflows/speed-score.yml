@@ -1,8 +1,9 @@
 name: Speed score
 
 # Compares the Lighthouse score of a pull request with its base on one runner,
-# and fails on a drop larger than the measured noise. It is not a required
-# check. docs/PERFORMANCE_BUDGETS.md, "The speed score", owns the method.
+# and fails on a drop larger than the measured noise. One job builds each side
+# once and scores all four pages. It is not a required check.
+# docs/PERFORMANCE_BUDGETS.md, "The speed score", owns the method.
 
 on:
   pull_request:
@@ -33,13 +34,11 @@ concurrency:
 
 jobs:
   compare:
-    name: Speed score (${{ matrix.page }})
+    name: Speed score
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        page: [home, map, plan, pub]
+    # One round of the four pages takes about 13 minutes and a slowdown is measured
+    # twice. A dispatch runs four rounds.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
     env:
       # A pull request is checked out as its merge commit, so the first parent is the base.
       BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'HEAD' }}
@@ -74,6 +73,5 @@ jobs:
 
       - name: Compare the scores
         env:
-          PAGE: ${{ matrix.page }}
           ROUNDS: ${{ github.event_name == 'pull_request' && '1' || '4' }}
-        run: node scripts/speed-score.mjs compare "$BASE_DIR" . --page "$PAGE" --rounds "$ROUNDS"
+        run: node scripts/speed-score.mjs compare "$BASE_DIR" . --rounds "$ROUNDS"

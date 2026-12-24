@@ -10,6 +10,7 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { loadAboutFigures } from "@/lib/aboutFigures.server";
 import { buildLeagueTable, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady } from "@/lib/pintIndex";
 import { averageBasePhrase } from "@/lib/pricedPubCount";
+import { PUB_LIST_BASE } from "@/lib/pubListBase";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
@@ -162,10 +163,10 @@ export default async function AboutPage() {
         </p>
         {round !== null && stats ? (
           <p className="aboutBody">
-            We checked the lowest listed pint price at{" "}
-            {fmtInt(stats.pubsTracked)} London {stats.pubsTracked === 1 ? "pub" : "pubs"}.
-            On average, a round of four comes to{" "}
-            <Figure>{fmtGbp(round)}</Figure>. The map shows where you can pay less.
+            Take the lowest listed pint price at {fmtInt(stats.pubsTracked)}{" "}
+            {stats.pubsTracked === 1 ? "pub" : "pubs"} in {PUB_LIST_BASE}, and a round of four
+            comes to <Figure>{fmtGbp(round)}</Figure> on average.{" "}
+            The map shows where you can pay less.
           </p>
         ) : null}
         <p className="aboutBody">

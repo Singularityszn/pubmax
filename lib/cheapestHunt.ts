@@ -95,6 +95,7 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { CITIES, enabledCityContainingPoint, listEnabledCities, type CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { isComparablePintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
@@ -471,6 +472,11 @@ export function huntNeedsPubName(rows: readonly UkPriceBundleRow[]): boolean {
   return pints.length > 0 && !pints.some((row) => row.name?.trim());
 }
 
+/** A curated London pub shows its reviewed name. The price row's own name still does the branch check. */
+function huntShownName(venueId: string, name: string): string {
+  return isNationalBaseVenueId(venueId) || cityIdFromVenueId(venueId) ? name : cleanVenueName(name, venueId);
+}
+
 function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
@@ -510,7 +516,7 @@ function bundlePubPints(
     ) as Route;
     pints.push({
       venueId,
-      pubName,
+      pubName: huntShownName(venueId, pubName),
       cityId: place.cityId,
       placeName: place.placeName,
       ...figure,

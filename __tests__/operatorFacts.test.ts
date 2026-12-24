@@ -149,10 +149,12 @@ describe("operator fact reading rules", () => {
         fact({ id: "next-week", onDate: "2026-11-08", publishedAt: "2026-10-30T10:00:00.000Z" }),
         fact({ id: "last-week", onDate: "2026-10-25" }),
         fact({ id: "withdrawn", withdrawnAt: "2026-10-31T12:00:00.000Z" }),
+        fact({ id: "old-price", kind: "correction", field: "Guinness, pint", onDate: null, publishedAt: "2026-09-02T10:00:00.000Z" }),
+        fact({ id: "new-price", kind: "correction", field: "Guinness, pint", onDate: null, publishedAt: "2026-09-20T10:00:00.000Z" }),
       ],
       NOW,
     );
-    expect(shown.map((f) => f.id)).toEqual(["tonight", "next-week", "standing"]);
+    expect(shown.map((f) => f.id)).toEqual(["tonight", "next-week", "standing", "new-price"]);
   });
 
   it("gives Tonight only events and offers dated for this London service day", () => {

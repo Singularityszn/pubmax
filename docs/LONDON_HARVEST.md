@@ -1,15 +1,11 @@
 # London harvest
 
 A Firecrawl-backed refresh that keeps London pub data fresh from **first-party
-pages only**. The durable and scheduled passes share the chain-deal parsers:
+pages only**. A person runs it, because the files need review before they ship:
 
-| Half | Command | Reads | Writes |
+| Pass | Command | Reads | Writes |
 |---|---|---|---|
 | Durable pass | `npm run harvest:run` | Chain deals by default. Venue events with `--events`, pub facts with `--facts`, or all lanes with `--all` | the What's-On files, the pub-facts artifact, the run report |
-| Scheduled pass | `GET /api/cron/harvest-refresh` (weekly, `vercel.json`) | Chain deals only, through [`runHarvestBatch`](../lib/harvestRefresh.server.ts) | nothing. It reports to the function log |
-
-A Vercel function's file system is read-only, so the scheduled pass reports
-results without writing files. The durable pass produces files for review.
 
 ## The rules
 
@@ -42,7 +38,6 @@ results without writing files. The durable pass produces files for review.
 | What makes a venue listing an event | `lib/harvest/venueEvents.ts` |
 | Which stated facts a venue page yields | `lib/harvest/pubFacts.ts` |
 | The shape of a run report | `lib/harvest/runReport.ts` |
-| The bounded batch the cron runs | `lib/harvestRefresh.server.ts` |
 | The durable pass | `scripts/harvest/run.mjs` |
 | Context.dev web reads (events lane) | `lib/contextDev.ts` |
 | Context.dev registered events harvest | `lib/events/contextDevProvider.ts` |
@@ -95,8 +90,7 @@ also applies to these reads.
 
 ## The budget
 
-`HARVEST_CRON_REQUEST_BUDGET` (12) and `HARVEST_CLI_REQUEST_BUDGET` (120) in
-`lib/harvest/firecrawl.ts` cap how many requests one run may send. The budget
+`HARVEST_CLI_REQUEST_BUDGET` (120) in `lib/harvest/firecrawl.ts` caps how many requests one run may send. The budget
 counts **every request, retries included**, so a retry storm spends the run's
 budget rather than the account. Past the cap a scrape resolves
 `budget-exhausted` without sending, which the report records as a skip: the run

@@ -37,7 +37,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(step(build, "Generate the route types").run.trim(), "npx next typegen");
       assert.equal(step(build, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");
       for (const name of ["Generate the route types", "Typecheck (TypeScript 6)"]) {
-        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'");
+        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'");
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
@@ -92,7 +92,7 @@ export function releasePolicy(workflows, check) {
       assert.match(String(restore.with?.key), /\$\{\{ steps\.cache-day\.outputs\.day \}\}$/);
       assert(!String(restore.with?.key).includes("github.sha"));
       assert(String(restore.with?.["restore-keys"]).includes("hashFiles('package-lock.json')"));
-      assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'");
+      assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'");
       assert.equal(save.if, "steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'");
     });
     check("ci.yml / coverage", "merge coverage from every unit shard without weakening the final thresholds", () => {
@@ -100,19 +100,21 @@ export function releasePolicy(workflows, check) {
       const run = step(job, "Unit tests with coverage");
       assert.equal(all["ci.yml"].on.pull_request, null);
       assert(!run.run.split(/\s+/).some((word) => word === "related" || word.startsWith("--changed")));
-      assert.deepEqual(job.strategy?.matrix?.shard, [1, 2, 3]);
+      assert.deepEqual(job.strategy?.matrix?.shard, [1, 2, 3, 4, 5]);
       for (const shard of job.strategy.matrix.shard) {
         const words = run.run.replaceAll("${{ matrix.shard }}", String(shard)).trim().split(/\s+/);
         assert.deepEqual(words.slice(0, 4), ["npm", "run", "coverage", "--"]);
-        for (const word of [`--shard=${shard}/3`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
+        for (const word of [`--shard=${shard}/5`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
         assert.equal(run.env?.PUBMAX_RLS_NO_PG, "1");
       }
-      // The CI check merges the blobs and enforces the thresholds once every shard passed.
-      const summary = ci.check;
+      // Coverage merges the blobs and enforces the thresholds once every shard passed.
+      const summary = ci.coverage;
+      assert.deepEqual(needsOf(summary), ["unit-tests"]);
+      assert.equal(summary.if, "${{ !cancelled() && needs.unit-tests.result == 'success' }}");
       assert.equal(step(summary, "Download coverage blobs").with?.path, "blob-reports");
       assert.deepEqual(step(summary, "Enforce coverage").run.trim().split(/\s+/), ["npx", "vitest", "--merge-reports=blob-reports", "--coverage"]);
       for (const name of ["Download coverage blobs", "Enforce coverage"]) {
-        assert.equal(step(summary, name).if, "${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}");
+        assert.equal(step(summary, name).if, "steps.scope.outputs.scope == 'code'");
       }
       assert(!summary.steps.some((entry) => /--coverage\.thresholds/.test(entry.run ?? "")));
     });
@@ -179,8 +181,9 @@ export function releasePolicy(workflows, check) {
       if (file === "e2e.yml") {
         for (const event of ["pull_request", "push", "merge_group"]) assert.equal(browserJobCondition(summary.if, { event }), false, event);
       }
-      // A summary that only reads results stops after 5 minutes.
-      if (summary.steps.length === 1) assert.equal(summary["timeout-minutes"], 5);
+      // A summary only reads results: it installs nothing and stops after 5 minutes.
+      assert(summary.steps.every((entry) => entry.uses === undefined));
+      assert.equal(summary["timeout-minutes"], 5);
       endsWithSummary(summary);
     });
   }
@@ -206,13 +209,12 @@ export function releasePolicy(workflows, check) {
   }
   check("ci.yml", "only PRs behind a protected main can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
-    assert.equal(proof.if, "github.event_name == 'push' || github.event_name == 'pull_request'");
+    assert.equal(proof.if, "github.event_name == 'push'");
     assert.deepEqual(proof.permissions, { actions: "read" });
-    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}", focused: "${{ steps.rules.outputs.focused }}" });
-    assert.equal(proof.steps.find((entry) => entry.id === "proof").if, "github.event_name == 'push'");
-    assert.equal(proof.steps.find((entry) => entry.id === "rules").if, "github.event_name == 'pull_request'");
+    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
+    assert.equal(step(ci.check, "Confirm main requires the merge queue").if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
     assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests");
     assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
-      "npm run test:rls ${{ needs.queue-proof.outputs.focused == 'true' && '-- --focused' || '' }}");
+      "npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}");
   });
 }

@@ -54,6 +54,8 @@ const config: KnipConfig = {
     "lib/ukBasePublishedPrices.ts",
     // Loaded by the opening map document before React hydrates.
     "public/map-opening-search.js",
+    // The desktop app's first screen loads this from desktop/ui/index.html.
+    "desktop/ui/open.js",
     // The offline navigation document loads this without the Next.js runtime.
     "public/offline-area.js",
     // Run by hand when the basemap style changes (lib/mapBasemapTaste.ts).
@@ -76,6 +78,8 @@ const config: KnipConfig = {
     "e2e/preparePlanAuthCompiler.ts",
     // verify-changed.mjs names this Vitest reporter by path.
     "scripts/ci/coldLateImports.mjs",
+    // verify-changed.mjs starts this script by path.
+    "scripts/vitest-related.mjs",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.

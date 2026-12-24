@@ -17,8 +17,8 @@ export type BusinessRead<T> = {
   change: (next: (data: T) => T) => void;
 };
 
-/** Read a business figure, then read it again on a timer while the window is on screen. */
-export function useBusinessRead<T>(path: string, everyMs: number | null): BusinessRead<T> {
+/** Read a business figure, then read it again on a timer while the window is on screen, or also behind others. */
+export function useBusinessRead<T>(path: string, everyMs: number | null, behindOthers = false): BusinessRead<T> {
   const [state, setState] = useState<{ path: string; data: T | null; at: number; failed: boolean }>({ path, data: null, at: 0, failed: false });
   const [turn, setTurn] = useState(0);
   const refresh = useCallback(() => setTurn((current) => current + 1), []);
@@ -41,14 +41,14 @@ export function useBusinessRead<T>(path: string, everyMs: number | null): Busine
     };
     void read();
     const onShow = () => { if (!document.hidden) void read(); };
-    const timer = everyMs === null ? null : window.setInterval(onShow, everyMs);
+    const timer = everyMs === null ? null : window.setInterval(behindOthers ? () => void read() : onShow, everyMs);
     if (everyMs !== null) document.addEventListener("visibilitychange", onShow);
     return () => {
       controller.abort();
       if (timer !== null) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onShow);
     };
-  }, [path, everyMs, turn]);
+  }, [path, everyMs, behindOthers, turn]);
 
   const current = state.path === path;
   return { data: current ? state.data : null, at: state.at, failed: current && state.failed, refresh, change };

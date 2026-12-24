@@ -65,6 +65,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
   const [status, setStatus] = useState<VenueSubmissionStatus | null>(null);
   const [rows, setRows] = useState<ModeratorVenueSubmission[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState<AdminNotice | null>(null);
   const [pendingIds, setPendingIds] = useState<BusyRows>(NO_BUSY_ROWS);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -73,6 +74,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
   async function load(which: VenueSubmissionStatus) {
     setStatus(which);
     setLoading(true);
+    setLoaded(false);
     setNotice(null);
     try {
       const res = await request(`/api/admin/venue-submissions?status=${which}`);
@@ -86,6 +88,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
       }
       const body = (await res.json().catch(() => ({}))) as { submissions?: ModeratorVenueSubmission[] };
       setRows(Array.isArray(body.submissions) ? body.submissions : []);
+      setLoaded(true);
     } catch {
       setNotice(adminAlert("Could not reach the server."));
     } finally {
@@ -153,7 +156,7 @@ export default function VenueSubmissionModeration({ request }: { request: AdminR
       ) : null}
       {status === null ? (
         <p className="admin-empty">Choose a lane to load it.</p>
-      ) : !loading && rows.length === 0 ? (
+      ) : loaded && rows.length === 0 ? (
         <p className="admin-empty">Nothing in this lane.</p>
       ) : null}
       <div className="admin-list">

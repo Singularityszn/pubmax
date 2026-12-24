@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { cleanNightContext } from "@/lib/nightPlanning";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { readPlanningIntent } from "@/lib/planningIntent";
@@ -35,12 +36,12 @@ export function registerPlanComposerMapArrivalTests(input: {
     }, "manual", sessionStorage, Date.now() - 1000);
   }
 
-  async function mapArrival(pubId: string) {
-    expect(acceptMapVenue({ cityId: "london", acceptedVenueId: pubId }, { storage: sessionStorage }).accepted).toBe(true);
+  async function mapArrival(pubId: string, drinkCategory?: "coffee" | "alcohol-free") {
+    expect(acceptMapVenue({ cityId: "london", acceptedVenueId: pubId, drinkCategory }, { storage: sessionStorage }).accepted).toBe(true);
     const venueIndex = planComposerVenueIndexPath("london");
     input.fetchMock().mockImplementation(async (request) => new Response(JSON.stringify(requestUrl(request) === venueIndex
       ? [
-          { id: "pub-a", name: "Pub A" },
+          { id: "pub-a", name: "Pub A", lat: 51.5128467, lng: -0.1212167 },
           { id: "pub-b", name: "Pub B" },
           { id: "pub-c", name: "Pub C" },
         ] : []), { status: 200, headers: { "content-type": "application/json" } }));
@@ -50,6 +51,46 @@ export function registerPlanComposerMapArrivalTests(input: {
   }
 
   describe("map arrival in the Plan builder", () => {
+    it.each([
+      ["coffee", { drinkCategory: "coffee", zeroProof: false }],
+      ["alcohol-free", { drinkCategory: null, zeroProof: true }],
+    ] as const)("keeps the map's %s choice in a new Plan", async (drink, expected) => {
+      await mapArrival("pub-a", drink);
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext).toMatchObject(expected);
+      expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Find pubs");
+      expect(find).toBeDefined();
+      await act(async () => find!.click());
+      const generation = input.fetchMock().mock.calls.find(([url]) => requestUrl(url) === "/api/plans/generate");
+      expect(JSON.parse(String(generation?.[1]?.body)).context).toMatchObject(expected);
+    });
+
+    it("keeps a replacement order in the draft when finding pubs fails", async () => {
+      await mapArrival("pub-a", "coffee");
+      const field = Array.from(document.querySelectorAll("label"))
+        .find((label) => label.textContent === "Describe your night")!.querySelector("input")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "We want wine");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      input.fetchMock().mockResolvedValueOnce(Response.json({ error: "Could not build a route" }, { status: 503 }));
+      const find = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Find pubs");
+      await act(async () => find!.click());
+      expect(document.body.textContent).toContain("Could not build a route");
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBe("wine");
+    });
+
+    it("saves the drink when the host picks the pubs without choosing an area", async () => {
+      await mapArrival("pub-a", "coffee");
+      const pick = Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "Pick your own pubs");
+      await act(async () => pick!.click());
+      await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
+      const saved = input.fetchMock().mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
+      const body = JSON.parse(String(saved?.[1]?.body));
+      expect(cleanNightContext(body.context)).toMatchObject({ drinkCategory: "coffee", nightArea: null });
+      expect(cleanNightContext({ ...body.context, nightArea: "unknown-area" })).toBeNull();
+    });
+
     it("submits the draft while the rejected arrival notice is visible", async () => {
       saveDraft("manual", true);
       expect(acceptMapVenue({ cityId: "manchester", acceptedVenueId: "venue-mcr-1xpt8oe" }, { storage: sessionStorage }).accepted).toBe(true);
@@ -111,7 +152,8 @@ export function registerPlanComposerMapArrivalTests(input: {
     });
     it("appends a pending map pub to a saved manual draft and consumes the intent", async () => {
       saveDraft();
-      await mapArrival("pub-c");
+      await mapArrival("pub-c", "coffee");
+      expect(readPlanDraftEnvelope(sessionStorage)?.draft.explicitNightContext?.drinkCategory).toBeUndefined();
 
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops.map((stop) => stop.venueId)).toEqual(["pub-a", "pub-b", "pub-c"]);
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();

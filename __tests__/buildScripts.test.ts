@@ -146,19 +146,37 @@ describe("build scripts", () => {
     writeFileSync(path.join(root, "package.json"), JSON.stringify({
       scripts: {
         build: packageJson.scripts?.build,
+        "build:data": packageJson.scripts?.["build:data"],
         ...Object.fromEntries(steps.map((step) => [
           step, `printf '%s\\n' '${step}' >> build-order.log`,
         ])),
       },
     }));
     cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
+    cpSync(path.join(ROOT, "scripts/next-build.sh"), path.join(root, "scripts/next-build.sh"));
 
-    const result = spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8" });
+    cpSync(path.join(ROOT, "scripts/build-data.mjs"), path.join(root, "scripts/build-data.mjs"));
+
+    // CI skips the machine-wide build lock, which another worktree may hold.
+    const result = spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
     if (result.error) throw result.error;
     expect(result.status, result.stderr).toBe(0);
-    expect(readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n")).toEqual(
-      [...steps, "build:uk-price-index", "--check", "next build"],
-    );
+    const order = readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n");
+    expect(order.slice(steps.length)).toEqual(["build:uk-price-index", "--check", "next build"]);
+    const data = order.slice(0, steps.length);
+    expect([...data].sort()).toEqual([...steps].sort());
+    expect(data[0]).toBe("prepare:maplibre-worker");
+    const chain = ["build:slim", "build:uk-base", "build:discover-board"];
+    expect(data.filter((step) => chain.includes(step))).toEqual(chain);
+
+    // A failed step stops the build before next build.
+    rmSync(path.join(root, "build-order.log"));
+    const scripts = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).scripts;
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: { ...scripts, "build:slim": "exit 3" } }));
+    expect(spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8" }).status).toBe(1);
+    const stopped = readFileSync(path.join(root, "build-order.log"), "utf8");
+    expect(stopped).not.toContain("build:uk-base");
+    expect(stopped).not.toContain("next build");
   });
 
   it("builds Discover and Social prices in a CLI Preview before Next supplies the public revision", () => {

@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { DRINK_WALL_CATEGORY_LABEL, photoServePath, type DrinkWallCategory } from "@/lib/venuePhotos";
 import type { BusyRows } from "./busyRows";
+import { EmptyQueue, type QueueStates } from "./moderationQueues";
 
 export type ModeratorVenuePhoto = {
   id: string;
@@ -30,6 +31,9 @@ export type ModeratorVenuePhoto = {
 };
 
 export type VenuePhotoModerationProps = {
+  states: QueueStates<"reported" | "hidden">;
+  busy: boolean;
+  onRetry: () => void;
   reported: ModeratorVenuePhoto[];
   hidden: ModeratorVenuePhoto[];
   venueNames: Map<string, string>;
@@ -53,6 +57,9 @@ function wallCategoryLabel(photo: ModeratorVenuePhoto): string {
 }
 
 export default function VenuePhotoModeration({
+  states,
+  busy,
+  onRetry,
   reported,
   hidden,
   venueNames,
@@ -68,10 +75,10 @@ export default function VenuePhotoModeration({
         A report never takes a photo off a wall on its own.
       </p>
       {reported.length === 0 ? (
-        <div className="admin-empty">
+        <EmptyQueue state={states.reported} subject="reported wall photos" busy={busy} onRetry={onRetry}>
           <strong>No reported wall photos</strong>
           <span>Photos appear here after a reader reports one.</span>
-        </div>
+        </EmptyQueue>
       ) : (
         <div className="admin-list">
           {reported.map((photo) => (
@@ -139,10 +146,10 @@ export default function VenuePhotoModeration({
         can go back on its wall.
       </p>
       {hidden.length === 0 ? (
-        <div className="admin-empty">
+        <EmptyQueue state={states.hidden} subject="hidden wall photos" busy={busy} onRetry={onRetry}>
           <strong>No hidden wall photos</strong>
           <span>Photos you hide from the queue above appear here.</span>
-        </div>
+        </EmptyQueue>
       ) : (
         <div className="admin-list">
           {hidden.map((photo) => (
