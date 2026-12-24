@@ -99,7 +99,7 @@ describe("a pub card holds a pub, never a place", () => {
       const resolved = await attachMessageAttachmentCards(messages);
       expect(JSON.parse(JSON.stringify(resolved[0]!.attachment))).toEqual({
         kind: "venue", venueId: "v1",
-        card: { venueId: "v1", name: "The Coach and Horses", area: "Soho", priceGbp: 5.4, mapUrl: "/map?sel=v1" },
+        card: { planUrl: "/plan?build=1&via=pub&add=v1&addCity=london", venueId: "v1", name: "The Coach and Horses", area: "Soho", priceGbp: 5.4, mapUrl: "/map?sel=v1" },
       });
     }
   });

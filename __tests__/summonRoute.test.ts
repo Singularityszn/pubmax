@@ -291,6 +291,10 @@ describe("GET /api/summon", () => {
     __seedMemoryOwnedProfile("summon_stranger_12", "user-stranger");
 
     expect(await mates()).toEqual(["summon_ann_12", "summon_bo_12"]);
+    const listed = await (await GET(new Request("http://localhost/api/summon"))).json() as { people: unknown };
+    expect(listed.people).toEqual([
+      expect.objectContaining({ handle: "summon_ann_12" }), expect.objectContaining({ handle: "summon_bo_12" }),
+    ]);
   });
 
   it("leaves out a mate across a block or a mute, whichever side set it", async () => {

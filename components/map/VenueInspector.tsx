@@ -120,6 +120,8 @@ type VenueInspectorProps = {
   shareLoggedAt?: number | null;
   /** The map's drink lens keys from typed state (encodeDrinkLensSearch), for the share link. */
   shareDrinkLensSearch?: string;
+  /** True when the map prices one named beer, so a share names that beer and keeps it in the link. */
+  shareNamedBeer?: boolean;
   onSelectVenue?: (id: string) => void;
   /** Why the last "Make it Stop 1" could not hand the pub to Plan, or null. */
   acceptanceError?: string | null;
@@ -247,6 +249,7 @@ export default function VenueInspector({
   shareLoggedPintGbp = null,
   shareLoggedAt = null,
   shareDrinkLensSearch = "",
+  shareNamedBeer = false,
   onSelectVenue,
   acceptanceError = null,
   initialTab = DEFAULT_TAB,
@@ -379,8 +382,8 @@ export default function VenueInspector({
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
   const shareLens = useMemo(
-    () => venueShareLens({ experienceLens, drinkLensCategory, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
-    [experienceLens, drinkLensCategory, shareDrinkLensSearch, lensPrice],
+    () => venueShareLens({ experienceLens, drinkLensCategory, namedBeer: shareNamedBeer, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
+    [experienceLens, drinkLensCategory, shareNamedBeer, shareDrinkLensSearch, lensPrice],
   );
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,

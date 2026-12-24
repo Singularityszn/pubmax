@@ -13,6 +13,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import MessageAvatar from "@/components/messages/MessageAvatar";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
+import MessageMateRows from "@/components/messages/MessageMateRows";
+import { useMatesWithoutChat } from "@/components/messages/useMessageMates";
 import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
@@ -179,6 +181,10 @@ export default function MessagesInboxClient({
     (filter !== "unread" || (conversation.unread ?? 0) > 0) &&
     (filter !== "groups" || conversation.kind === "group"),
   );
+  const listed = [user, accountDataReady, !handleNotOwned, !viewerSession.signedOut].every(Boolean);
+  const mateRows = useMatesWithoutChat(handle, {
+    reads: listed && !paneHidden, shows: !failed && filter === "all", conversations, search: searchQuery,
+  });
   const setFilter = (next: InboxFilter) => setInboxSearch({ revision: accountRevision, query: searchQuery, filter: next });
   const openCompose = () => setComposeRevision(accountRevision);
   const hasSearch = searchQuery.trim().length > 0;
@@ -264,7 +270,7 @@ export default function MessagesInboxClient({
         <div role="alert">
           <EmptyState title="Couldn&rsquo;t load your conversations." action={retryButton} />
         </div>
-      ) : conversations.length === 0 ? (
+      ) : conversations.length === 0 ? mateRows.length > 0 ? null : (
         <div className="messagesInboxEmpty" role="status">
           <RobinMark />
           <EmptyState
@@ -285,7 +291,7 @@ export default function MessagesInboxClient({
               {retryButton}
             </p>
           ) : null}
-          {filteredConversations.length === 0 ? (
+          {filteredConversations.length === 0 && mateRows.length === 0 ? (
             <div className="messagesFilteredEmpty" role="status">
               <MessageCircle size={24} aria-hidden="true" />
               <h2>{title}</h2>
@@ -363,6 +369,9 @@ export default function MessagesInboxClient({
           </ul>
         </>
       )}
+      {listed ? (
+        <MessageMateRows key={`${accountRevision}:${handle}`} viewer={handle} mates={mateRows} beside={Boolean(activeConversationId)} />
+      ) : null}
     </Screen>
   );
 }

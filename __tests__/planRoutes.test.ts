@@ -97,6 +97,11 @@ beforeEach(() => {
 });
 
 describe("Plan public HTTP contract", () => {
+  const LISTED_ROUTE = {
+    stopCount: 2,
+    stops: ["Arnos Arms", "Prospect of Whitby"].map((name) => ({ name, point: [expect.any(Number), expect.any(Number)], photo: null })),
+  };
+
   it("lists a saved Plan only for the account that hosted it", async () => {
     const { response, body } = await createPlan("Bearer fixture-owner");
     expect(response.status).toBe(201);
@@ -105,7 +110,7 @@ describe("Plan public HTTP contract", () => {
     const owner = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-owner" } }));
     expect(owner.headers.get("cache-control")).toContain("no-store");
     expect(await owner.json()).toEqual({
-      plans: [{ id: body.plan.plan.id, title: "Friday near Bank", startTime: body.plan.plan.startTime }],
+      plans: [{ id: body.plan.plan.id, title: "Friday near Bank", startTime: body.plan.plan.startTime, ...LISTED_ROUTE }],
       total: 1,
     });
 
@@ -113,7 +118,7 @@ describe("Plan public HTTP contract", () => {
       headers: { authorization: "Bearer fixture-visitor" },
     }));
     expect(await visitor.json()).toEqual({
-      plans: [{ id: otherPlan.id, title: otherPlan.title, startTime: otherPlan.startTime }],
+      plans: [{ id: otherPlan.id, title: otherPlan.title, startTime: otherPlan.startTime, ...LISTED_ROUTE }],
       total: 1,
     });
     expect((await LIST(new Request(`${URL}?owner=fixture-owner`))).status).toBe(401);
@@ -148,14 +153,14 @@ describe("Plan public HTTP contract", () => {
     }));
     expect(await owner.json()).toEqual({
       plans: [
-        { id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime },
-        { id: hosted.body.plan.plan.id, title: "Friday near Bank", startTime: hosted.body.plan.plan.startTime },
+        { id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime, ...LISTED_ROUTE },
+        { id: hosted.body.plan.plan.id, title: "Friday near Bank", startTime: hosted.body.plan.plan.startTime, ...LISTED_ROUTE },
       ],
       total: 2,
     });
     const visitor = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-visitor" } }));
     expect(await visitor.json()).toEqual({
-      plans: [{ id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime }],
+      plans: [{ id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime, ...LISTED_ROUTE }],
       total: 1,
     });
   });

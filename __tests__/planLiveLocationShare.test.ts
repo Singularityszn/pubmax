@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { liveLocationRequest, liveShareCrewStopSeat, liveShareSnapshot, liveSharesLeftLive, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationBeforeAccountDeparture, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
+import { liveLocationRequest, liveShareCrewStopSeat, liveShareSnapshot, liveSharesLeftLive, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";

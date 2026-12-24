@@ -162,6 +162,7 @@ export default function MapVenueList({
   loaded,
   venueDataFailed = false,
   onRetryVenueData,
+  onRetryPrices,
   mapUnavailable = false,
   onSelectVenue,
   onSelectUkBasePub,
@@ -176,6 +177,8 @@ export default function MapVenueList({
   homeTitle = "the map",
   cityVenues = [],
   priceFalls = null,
+  budgetControl = null,
+  fromReader = false,
 }: {
   model: MapVenueListModel;
   phone?: boolean;
@@ -194,6 +197,8 @@ export default function MapVenueList({
   venueDataFailed?: boolean;
   /** Asks the owner to read the venue index again. */
   onRetryVenueData?: () => void;
+  /** Set only after the drink's price read failed: reads those prices again. */
+  onRetryPrices?: () => void;
   mapUnavailable?: boolean;
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
@@ -212,6 +217,10 @@ export default function MapVenueList({
   /** Every pub in the city through the map filters, for the "Cheaper now" list. */
   cityVenues?: readonly { id: string; name: string }[];
   priceFalls?: CheaperNowSignals | null;
+  /** The way to change the price limit from the phone list. */
+  budgetControl?: ReactNode;
+  /** True when the phone list measures from the reader, not the middle of the map. */
+  fromReader?: boolean;
 }) {
   const panelId = useId();
   const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
@@ -231,6 +240,7 @@ export default function MapVenueList({
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
   const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
   const pintCapped = model.pintCapPence != null;
+  const cheapestFirst = model.drinkSort ? model.drinkSort === "cheapest" : pintCapped || sortMode === "cheapest";
   const onePintList = pintCapped || model.uncappedPints === true;
   const liveOrderedRows = useMemo(() => {
     if (!onePintList) return null;
@@ -240,14 +250,14 @@ export default function MapVenueList({
       ...visibleRestaurantModel.rows.map((row) => ({ kind: "restaurant" as const, row, rank: null })),
     ];
     return entries.sort((a, b) => {
-      if (pintCapped || sortMode === "cheapest") {
+      if (cheapestFirst) {
         if (a.rank !== null && b.rank !== null) return a.rank - b.rank || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
         if (a.rank !== null) return -1;
         if (b.rank !== null) return 1;
       }
       return (a.row.distanceKm ?? Infinity) - (b.row.distanceKm ?? Infinity) || a.row.name.localeCompare(b.row.name) || a.row.id.localeCompare(b.row.id);
     });
-  }, [model.rows, onePintList, pintCapped, sortMode, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
+  }, [cheapestFirst, model.rows, onePintList, visibleRestaurantModel.rows, visibleUkBaseModel.rows]);
   const liveRowCount = model.rows.length + visibleUkBaseModel.rows.length + visibleRestaurantModel.rows.length;
   const [pointerOnRows, setPointerOnRows] = useState(false);
   const [pressedRow, setPressedRow] = useState<{ target: EventTarget; touch: boolean } | null>(null);
@@ -399,6 +409,8 @@ export default function MapVenueList({
       : zoomRequired || (pintCapped && ukBaseStatus !== "ready") ? defaultEmptyMessage
       : model.emptyMessage ?? defaultEmptyMessage;
 
+  const pricesFailed = total === 0 && model.drinkList && onRetryPrices !== undefined && !(venueDataFailed && onRetryVenueData);
+
   const resetList = (keepPointer = false) => {
     releaseRows();
     releaseInspection();
@@ -421,24 +433,25 @@ export default function MapVenueList({
           {model.drinkList || model.nonPintLens || zoomRequired ? null : (
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
           )}
-          {onSortModeChange && total > 0 && !model.drinkList ? (
+          {onSortModeChange && (total > 0 || (model.drinkList && budgetControl)) && (!model.drinkList || model.drinkSort) ? (
             <div className="mapVenueListSort" role="group" aria-label="Sort venues on the map">
               <Chip
                 aria-pressed={sortMode === "nearest"}
                 onClick={() => { if (sortMode !== "nearest") resetList(); onSortModeChange("nearest"); }}
               >
-                Nearest
+                {phone ? "Closest" : "Nearest"}
               </Chip>
               <Chip
                 aria-pressed={sortMode === "cheapest"}
                 onClick={() => { if (sortMode !== "cheapest") resetList(); onSortModeChange("cheapest"); }}
               >
-                Cheapest
+                {phone ? "Lowest price" : "Cheapest"}
               </Chip>
+              {budgetControl}
             </div>
           ) : null}
 
-          {model.coverageNote ? (
+          {model.coverageNote && !pricesFailed ? (
             <p className="mapVenueListCoverage" role="status">
               {model.coverageNote}
             </p>
@@ -455,10 +468,16 @@ export default function MapVenueList({
               <Button type="button" variant="secondary" onClick={onRetryVenueData}>Retry</Button>
             </div>
           ) : null}
+          {pricesFailed && emptyMessage !== null ? (
+            <div className="mapVenueListEmpty mapVenueListFailed">
+              <p>{emptyMessage}</p>
+              <Button type="button" variant="secondary" onClick={onRetryPrices}>Retry</Button>
+            </div>
+          ) : null}
           {areas.length > 0 ? (
             <MapPriceAreas areas={areas} onSelect={(area) => { closeList(); onSelectPriceArea?.(area); }} />
           ) : total === 0 ? (
-            emptyMessage === null || (venueDataFailed && onRetryVenueData) ? null : <p className="mapVenueListEmpty">
+            emptyMessage === null || pricesFailed || (venueDataFailed && onRetryVenueData) ? null : <p className="mapVenueListEmpty">
               {emptyMessage}
             </p>
           ) : (
@@ -623,7 +642,7 @@ export default function MapVenueList({
           </>}
   </>;
   if (phone) return (
-    <MapPhoneVenueSheet open={open} status={status} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
+    <MapPhoneVenueSheet open={open} status={status} fromReader={fromReader} distances={!mapUnavailable && !zoomRequired} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
       {content}
     </MapPhoneVenueSheet>
   );

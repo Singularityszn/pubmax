@@ -1,0 +1,84 @@
+.inviteMates__back,
+.inviteMates__map {
+  justify-self: start;
+  gap: var(--space-2);
+}
+
+.inviteMates__qr {
+  justify-self: center;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+}
+
+.inviteMates__qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+}
+
+.inviteMates__replies {
+  display: grid;
+}
+
+.inviteMates__replies > span {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.inviteMates__mates {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inviteMates__mates legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+.inviteMates__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+}
+
+.inviteMates__row > span:not(.inviteMates__avatar, .invite__face) {
+  flex: 1;
+  min-width: 0;
+}
+
+.inviteMates__row > small {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.inviteMates__row > input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--tint-ink-positive);
+}
+
+.inviteMates__row > .invite__face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.inviteMates__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-panel);
+  font-weight: 650;
+}

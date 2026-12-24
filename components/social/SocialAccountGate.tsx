@@ -159,7 +159,7 @@ export default function SocialAccountGate({
     return (
       <>
         <SiteNav active={nav} showSignIn={false} />
-        <SocialSignInGate signInHref={`/login?mode=signin&from=${destination}`} inbox={returnTo === "/messages"} />
+        <SocialSignInGate signInHref={`/login?mode=signin&from=${destination}`} inbox={/^\/messages(?:\?|$)/.test(returnTo)} />
       </>
     );
   }

@@ -25,6 +25,29 @@ import { isMobileViewport, sameSlugSet } from "@/components/map/pubmap/mapSessio
 import type { useMapSession } from "./useMapSession";
 import type { useMapPriceInputs } from "./useMapPriceInputs";
 
+function samePinValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (!samePinValue(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (const key of leftKeys) {
+    if (!Object.prototype.hasOwnProperty.call(right, key) || !samePinValue(left[key], right[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function useMapViewportData(
   cityId: CityId,
   session: ReturnType<typeof useMapSession>,
@@ -114,6 +137,8 @@ export function useMapViewportData(
   const pubsLoadedWithin = useCallback((lat: number, lng: number, km: number) =>
     slimLoaderRef.current?.coverageComplete(boundsForRadius(lat, lng, km)) === true, []);
 
+  const pubsInViewDelivered = useCallback((bounds: MapBounds) => slimLoaderRef.current?.rowsDelivered(bounds) === true, []);
+
   const mergeSlimVenues = useCallback((rows: SlimVenue[]) => {
     if (rows.length === 0) return;
     liveShardRowsCommittedRef.current = true;
@@ -122,7 +147,7 @@ export function useMapViewportData(
       let changed = false;
       for (const pin of slimVenuesToPins(rows)) {
         const current = byId.get(pin.id);
-        if (!current || JSON.stringify(current) !== JSON.stringify(pin)) {
+        if (!current || !samePinValue(current, pin)) {
           byId.set(pin.id, pin);
           changed = true;
         }
@@ -571,7 +596,7 @@ export function useMapViewportData(
 
   return {
     slimLoaderRef, slimLoaderGenerationRef, liveShardLoadStatusRef, initialShardReady, recoveryView,
-    completeCountSlugs, refreshCountCoverage, pubsLoadedWithin, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
+    completeCountSlugs, refreshCountCoverage, pubsLoadedWithin, pubsInViewDelivered, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
     mapCanvasAvailabilityState, mapCanvasUnavailable, secondaryStreamsHeld, viewShardsLanding,
     handleMapCanvasConstructed, handleMapCanvasModuleFailed, retryMapCanvas, mapRecoverySlow,
     handleMapBoundsChange, handleVisibleVenueIdsChange, mapLoadingActive,

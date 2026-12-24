@@ -21,11 +21,13 @@ import {
   type StoryContributorRole,
 } from "@/lib/nightMemory";
 import { savedOnceRowId } from "@/lib/clientRequestKey.server";
+import { insertFirstRecapMemory, recapMomentId } from "@/lib/nightMemoryFirstKeep.server";
 import { isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { profileStore } from "@/lib/profileStore";
 import type { PendingPlanRecap } from "@/lib/planRecap";
 import { redactPublicStoryFields, redactStoryView, type DepartedContributor } from "@/lib/storyRedaction";
+import { unprovenPlanMoments } from "@/lib/planMomentProof.server";
 import { projectWorkspaceMoments, type WorkspaceMoment } from "@/lib/nightStoryWorkspace.server";
 import { cleanText } from "@/lib/textClean";
 
@@ -178,11 +180,6 @@ export async function createNightMemory(
   return error || !data ? null : memoryFromRow(data as Record<string, unknown>);
 }
 
-function deterministicRecapMomentId(memoryId: string, position: number): string {
-  const hex = createHash("sha256").update(`${memoryId}:plan-stop:${position}`).digest("hex").slice(0, 32);
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
-
 /**
  * Trusted server-only promotion of a validated, capability-bound Plan recap.
  * Generic Memory creation deliberately cannot set planCompletionId; callers
@@ -192,35 +189,34 @@ function deterministicRecapMomentId(memoryId: string, position: number): string 
 export async function createNightMemoryFromPlanRecap(
   ownerId: string,
   recap: PendingPlanRecap,
-): Promise<{ memory: NightMemory; moments: NightMoment[] } | null> {
+  repairMemoryId?: string,
+): Promise<{ memory: NightMemory; moments: NightMoment[]; existing: boolean } | "changed" | null> {
   const title = cleanText(recap.title, 120);
   if (!ownerId || !title || !recap.completionId || recap.stops.length < 1) return null;
-  const timestamp = now();
-  let memory: NightMemory | null = null;
-
   if (!isSupabaseConfigured()) {
-    memory = [...memories.values()].find(
+    const held = [...memories.values()].find(
       (item) => item.ownerId === ownerId && item.planCompletionId === recap.completionId,
-    ) ?? null;
-    if (memory) {
-      memory = { ...memory, title, updatedAt: timestamp };
-    } else {
-      memory = {
-        id: randomUUID(),
-        ownerId,
-        title,
-        planCompletionId: recap.completionId,
-        visibility: "private",
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      };
+    );
+    if (repairMemoryId !== undefined && held?.id !== repairMemoryId) return "changed";
+    if (held && (!repairMemoryId || recap.stops.some((stop) => moments.has(recapMomentId(held.id, stop.position))))) {
+      return { memory: held, moments: await listNightMoments(ownerId, held.id), existing: true };
     }
-    memories.set(memory.id, memory);
+    const timestamp = now();
+    const memory: NightMemory = held ?? {
+      id: randomUUID(),
+      ownerId,
+      title,
+      planCompletionId: recap.completionId,
+      visibility: "private",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    if (!held) memories.set(memory.id, memory);
     const seeded = recap.stops.map((stop) => {
-      const id = deterministicRecapMomentId(memory!.id, stop.position);
+      const id = recapMomentId(memory.id, stop.position);
       const moment: NightMoment = {
         id,
-        memoryId: memory!.id,
+        memoryId: memory.id,
         ownerId,
         kind: "venue",
         caption: cleanText(stop.caption, 500),
@@ -232,41 +228,32 @@ export async function createNightMemoryFromPlanRecap(
         // Plan-recap stops carry no photo, so they never need alt text.
         altText: null,
         altTextConfirmedAt: null,
-        createdAt: moments.get(id)?.createdAt ?? timestamp,
+        createdAt: timestamp,
       };
       moments.set(id, moment);
       return moment;
     });
-    return { memory, moments: seeded };
+    return { memory, moments: seeded, existing: !!held };
   }
 
+  const first = await insertFirstRecapMemory(ownerId, recap, repairMemoryId);
+  if (!first || first === "changed") return first;
   const admin = requireSupabaseAdmin();
-  const promoted = await admin.rpc("create_plan_recap_atomic", {
-    p_owner_id: ownerId,
-    p_completion_id: recap.completionId,
-    p_title: title,
-    p_completed_at: recap.completedAt,
-    p_stops: recap.stops.map((stop) => ({
-      position: stop.position,
-      venueId: stop.venueId,
-      caption: cleanText(stop.caption, 500),
-    })),
-  });
-  if (promoted.error || typeof promoted.data !== "string") return null;
   const memoryRead = await admin.from("night_memories")
     .select("*")
-    .eq("id", promoted.data)
+    .eq("id", first.memoryId)
+    .eq("owner_id", ownerId)
     .single();
   const momentsRead = await admin.from("night_moments")
     .select("*")
-    .eq("memory_id", promoted.data)
+    .eq("memory_id", first.memoryId)
     .eq("owner_id", ownerId)
     .order("created_at");
   if (memoryRead.error || !memoryRead.data || momentsRead.error || !momentsRead.data) return null;
-  memory = memoryFromRow(memoryRead.data as Record<string, unknown>);
   return {
-    memory,
+    memory: memoryFromRow(memoryRead.data as Record<string, unknown>),
     moments: momentsRead.data.map((row) => momentFromRow(row as Record<string, unknown>)),
+    existing: first.existing,
   };
 }
 
@@ -282,6 +269,13 @@ export async function listNightMemories(ownerId: string): Promise<NightMemory[]>
     .eq("owner_id", ownerId)
     .order("updated_at", { ascending: false });
   return error ? [] : (data ?? []).map((row) => memoryFromRow(row as Record<string, unknown>));
+}
+
+/** Every Memory of one completed Plan, whoever kept it. Null when the read failed. */
+export async function memoriesOfCompletion(completionId: string): Promise<NightMemory[] | null> {
+  if (!isSupabaseConfigured()) return [...memories.values()].filter((memory) => memory.planCompletionId === completionId);
+  const { data, error } = await requireSupabaseAdmin().from("night_memories").select("*").eq("plan_completion_id", completionId);
+  return error ? null : (data ?? []).map((row) => memoryFromRow(row as Record<string, unknown>));
 }
 
 async function getMemory(memoryId: string): Promise<NightMemory | null> {
@@ -632,7 +626,8 @@ export type NightStoryInboxItem = NightStoryWorkspace["story"] & {
   membership: Pick<StoryContributor, "role" | "status" | "joinedAt">;
 };
 
-export async function listNightStoryInbox(actorId: string): Promise<NightStoryStoreResult<NightStoryInboxItem[]>> {
+/** With `memoryIds`, only the Stories made from those Memories. */
+export async function listNightStoryInbox(actorId: string, memoryIds?: readonly string[]): Promise<NightStoryStoreResult<NightStoryInboxItem[]>> {
   try {
     let rows: Array<{ story: NightStory; membership: StoryContributor }> = [];
     if (!isSupabaseConfigured()) {
@@ -664,6 +659,7 @@ export async function listNightStoryInbox(actorId: string): Promise<NightStorySt
       }
     }
     return { ok: true, value: rows
+      .filter(({ story }) => !memoryIds || memoryIds.includes(story.memoryId))
       .sort((left, right) => {
         if (left.membership.status === "invited" && right.membership.status !== "invited") return -1;
         if (right.membership.status === "invited" && left.membership.status !== "invited") return 1;
@@ -1129,6 +1125,7 @@ export async function getNightStoryWorkspaceResult(actorId: string, storyId: str
       story: safeNightStory(story),
       moments: await projectWorkspaceMoments({
         actorId, story, moments: storyMoments, consents: storyConsents,
+        memory: await getMemory(story.memoryId),
         members: memberProfiles.map(({ member, profile }) => ({ member, handle: profile?.handle ?? null })),
       }),
       contributors: memberProfiles.map(({ member, profile }) => ({
@@ -1363,22 +1360,7 @@ export async function proposeNightStoryPublication(
   const momentIds = Array.isArray(input.momentIds)
     ? [...new Set(input.momentIds.filter((value): value is string => typeof value === "string" && value.length > 0))].slice(0, 100)
     : [];
-  const [story, members, storyConsents] = await Promise.all([
-    getStoryRaw(storyId),
-    getContributors(storyId),
-    getConsents(storyId),
-  ]);
-  if (!story || !visibility || momentIds.length === 0 || !canEditNightStory(actorId, members)) return null;
-  const selected = await Promise.all(momentIds.map(getMoment));
-  if (selected.some((moment) => !moment || moment.memoryId !== story.memoryId)) return null;
-  const canPublishAll = selected.every((moment) =>
-    moment && (moment.ownerId === actorId || hasPublicationConsent(moment.ownerId, moment.id, storyConsents)),
-  );
-  if (!canPublishAll) return null;
-  // Accessibility gate (5.6): a photo Moment cannot be published until its author
-  // has confirmed alt text. Blocks here at the single publish choke; the route
-  // surfaces WHICH photo via findPublishAltTextGap. Private saves never reach this.
-  if (selected.some((moment) => moment && momentNeedsAltTextConfirmation(moment))) return null;
+  if (!visibility || momentIds.length === 0 || !(await canPublishMoments(actorId, storyId, momentIds))) return null;
   const confirmationToken = randomBytes(32).toString("hex");
   const proposal: NightStoryPublicationProposal = {
     id: randomUUID(),
@@ -1441,9 +1423,8 @@ export async function confirmNightStoryPublication(
     !tokenMatches(confirmationToken, proposal.tokenHash)
   ) return null;
 
-  // Re-evaluate consent at confirmation time so a withdrawal after proposal wins.
-  const refreshed = await proposeEligibility(actorId, storyId, proposal.momentIds);
-  if (!refreshed) return null;
+  // Asked again at confirmation time, so a withdrawal or a lost proof after the proposal wins.
+  if (!(await canPublishMoments(actorId, storyId, proposal.momentIds))) return null;
   const publishedAt = now();
   if (!isSupabaseConfigured()) {
     const story = stories.get(storyId);
@@ -1470,7 +1451,13 @@ export async function confirmNightStoryPublication(
   return getStoryRaw(storyId);
 }
 
-async function proposeEligibility(actorId: string, storyId: string, momentIds: string[]): Promise<boolean> {
+/**
+ * The one rule for what a Story may publish, asked at propose and at confirm:
+ * the caller edits the Story, every owner approves, every photo has the
+ * description its author confirmed (5.6; the route names WHICH photo through
+ * findPublishAltTextGap), and every pub from a Plan has a proven check-in.
+ */
+async function canPublishMoments(actorId: string, storyId: string, momentIds: string[]): Promise<boolean> {
   const [story, members, storyConsents] = await Promise.all([
     getStoryRaw(storyId),
     getContributors(storyId),
@@ -1478,13 +1465,13 @@ async function proposeEligibility(actorId: string, storyId: string, momentIds: s
   ]);
   if (!story || !canEditNightStory(actorId, members)) return false;
   const selected = await Promise.all(momentIds.map(getMoment));
-  // Re-check consent AND the alt-text gate at confirmation time — a description
-  // cleared or a consent withdrawn between proposal and confirm must lose.
-  return selected.every((moment) =>
+  const publishable = selected.filter((moment): moment is NightMoment =>
     Boolean(moment && moment.memoryId === story.memoryId &&
       (moment.ownerId === actorId || hasPublicationConsent(moment.ownerId, moment.id, storyConsents)) &&
       !momentNeedsAltTextConfirmation(moment)),
   );
+  if (publishable.length !== momentIds.length) return false;
+  return !(await unprovenPlanMoments(story.memoryId, await getMemory(story.memoryId), publishable)).size;
 }
 
 /**

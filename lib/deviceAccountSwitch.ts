@@ -34,7 +34,7 @@ import {
   rememberDeviceAccount,
 } from "@/lib/deviceAccountSessions";
 import { discardBody } from "@/lib/responseBody";
-import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
 
 const MINT_TIMEOUT_MS = 10_000;
 

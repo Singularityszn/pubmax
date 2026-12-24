@@ -78,7 +78,8 @@ function stylesheet() {
 function page(theme) {
   return `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${stylesheet()}</style></head><body>
 <script type="module">
-import { MAP_ICON_SPECS, iconId, rasterize } from "/lib/mapIcons.ts";
+import { MAP_ICON_SPECS, iconId } from "/lib/mapIcons.ts";
+import { rasterize } from "/lib/mapPubIcons.ts";
 import { iconTokensFor, readTokens, MAP_ICON_PIXEL_RATIO } from "/components/map/canvas/tokens.ts";
 const properties = ${JSON.stringify(Object.values(MAP_ICON_TOKEN_CSS_PROPERTIES))};
 const base64 = (bytes) => {

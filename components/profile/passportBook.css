@@ -109,16 +109,6 @@
   flex: 1;
 }
 
-.passportRowMeta {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-
-.passportRowDate {
-  font-family: var(--font-data);
-}
-
 .passportCompare {
   display: flex;
   flex-direction: column;

@@ -16,3 +16,23 @@ export function formatPintMoney(gbp: number): string {
   const pence = Math.round(gbp * 100);
   return pence < 100 ? `${pence}p` : formatPence(pence);
 }
+
+/**
+ * The pin's price tag text, or null when this pub has no figure it is allowed
+ * to say out loud.
+ *
+ * Always pounds and pence ("£6.00", "£5.40"), the one money format the app
+ * prints everywhere (owner decision 13 Dec 2026).
+ *
+ * Null for anything that is not a real, positive figure - a missing price is
+ * NEVER a placeholder on this map ("£?" is a worse answer than silence).
+ */
+export function formatPinPriceLabel(
+  price: number | null | undefined,
+): string | null {
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0)
+    return null;
+  const pence = Math.round(price * 100);
+  if (pence <= 0) return null;
+  return formatPence(pence);
+}

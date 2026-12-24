@@ -5,6 +5,7 @@ import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import PriceBadge from "@/components/PriceBadge";
+import { Button } from "@/components/ui/button";
 import type { SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
@@ -45,7 +46,7 @@ export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
  * search shows, each with its price. The evidence that qualifies a row stays
  * internal: the row never names a source or a date. A cap is strict.
  */
-export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue }: {
+export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, loading = false, underGbp, banded, onSelectVenue, onCompare }: {
   rows: readonly SearchPriceResult[];
   /** "Pints", "Wine": the drink the search shows. */
   laneLabel: string;
@@ -56,11 +57,13 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   /** The pint lane paints price bands. A drink lens does not. */
   banded: boolean;
   onSelectVenue: (id: string) => void;
+  /** Puts the searched beer on the map, to compare its prices by distance and budget. */
+  onCompare?: () => void;
 }) {
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
   const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
-  return (
+  return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
         <span>{head}</span>
@@ -93,5 +96,14 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
         ))
       )}
     </div>
-  );
+    {onCompare && rows.length > 0 ? (
+      <Button type="button" variant="secondary" className="w-full" onMouseDown={(event) => event.preventDefault()} onClick={() => {
+        // The desktop results stay open while the search field has the focus, and they cover the compared pins.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        onCompare();
+      }}>
+        Compare {drink} on the map
+      </Button>
+    ) : null}
+  </>);
 }

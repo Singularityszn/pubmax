@@ -86,7 +86,7 @@ function matchingSessionRoute(
     if ((match === "current" && (plan.legacy || route.value.routeStale || !route.value.groundingProof))
       || reference.savedAt !== route.savedAt || reference.operationKey !== route.value.operationKey
       || (!plan.legacy && Date.parse(reference.savedAt) > Date.parse(plan.savedAt ?? ""))) return false;
-  } else if (match === "preview" || !route.value.routeStale || plan.savedAt !== route.savedAt) return false;
+  } else if (match === "preview" || plan.savedAt !== route.savedAt || (!route.value.routeStale && (route.value.groundingProof || route.value.operationKey))) return false;
   const anchor = plan.draft.acceptedAnchor;
   if (match === "preview" && anchor) return false;
   const previewOnly = route.value.routeStale && route.value.nightContext === null

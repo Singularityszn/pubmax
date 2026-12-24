@@ -10,6 +10,7 @@ import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import { buildPassportShareText } from "@/lib/shareArtifacts";
 import { getVenueIndex, resetVenueIndexForTests } from "@/lib/venueIndex";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
+import { badgeVisitsFrom } from "@/lib/visitBadges";
 
 const author = "local_lifetime_geography_049";
 function seed(index: number, venueId: string, handle = author) {
@@ -89,6 +90,25 @@ describe("public author API to lifetime Passport geography", () => {
     });
   }
 
+  it("keeps earned badges after 500 newer rounds push the old pints out of the timeline", async () => {
+    for (let i = 0; i < 600; i++) {
+      const old = i < 100;
+      addPintDrop({
+        id: `kept-badge-${i}`, venueId: "venue-eltcmh", handle: author, drink: old ? "Lager" : "Coffee",
+        measure: old ? "pint" : "other", priceGbp: old ? 5 : 3, passedDownNote: "", era: "",
+        provenance: "contributor", status: "visible", visibility: "public",
+        createdAt: old ? "2026-12-24T20:00:00.000Z" : "2026-12-25T12:00:00.000Z",
+      });
+    }
+    const body = await (await GET(new Request(`http://localhost/api/pint-drops?author=${author}`))).json();
+    expect(body.drops).toHaveLength(500);
+    expect(body.drops.every((drop: { drink: string }) => drop.drink === "Coffee")).toBe(true);
+    const badgeVisits = badgeVisitsFrom(body);
+    expect(badgeVisits).toEqual({ pintsBefore: 100, visitsBefore: 1, visitsSince: 1 });
+    expect(buildPassport(body.drops, { areas: body.passportAreas, badgeVisits }).badges.map(({ id }) => id))
+      .toEqual(["regular", "local-legend"]);
+  });
+
   it("keeps unrelated-author crowding out of the author-scoped API", async () => {
     seed(0, "venue-eltcmh");
     seed(1, "venue-wrpmzq");
@@ -136,7 +156,7 @@ describe("public author API to lifetime Passport geography", () => {
 
   it("fails the API read when complete geography cannot be read", async () => {
     seed(0, "venue-eltcmh");
-    vi.spyOn(memoryPintDropStore, "listVisibleAuthorVenueIds").mockRejectedValueOnce(new Error("Disposable read failure"));
+    vi.spyOn(memoryPintDropStore, "listVisibleAuthorHistory").mockRejectedValueOnce(new Error("Disposable read failure"));
     const response = await GET(new Request(`http://localhost/api/pint-drops?author=${author}`));
     expect(response.status).toBe(503);
     const body = await response.json();

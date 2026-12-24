@@ -1,12 +1,17 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import VenueDirectionsButton from "@/components/map/inspector/VenueDirectionsButton";
 import MapPlanAction from "@/components/map/MapPlanAction";
 import { Button } from "@/components/ui/button";
+import { lazyPanel, PARENT_SUSPENSE } from "@/components/map/lazyPanel";
+import type { MapCompare } from "./MapCompareShelf";
 import MapVenueThumbnail from "./MapVenueThumbnail";
+
+// Drawn after the first pins, so it stays out of the map's first chunk group.
+const MapCompareShelf = lazyPanel(() => import("./MapCompareShelf"), ({ fallback }) => fallback, PARENT_SUSPENSE);
 
 export type ExplorePin = {
   name: string;
@@ -63,6 +68,7 @@ export default function ExploreMapDock({
   onLocate,
   listOpen,
   onList,
+  compare,
   pin,
   onDismissPin,
   notice,
@@ -73,6 +79,7 @@ export default function ExploreMapDock({
   onLocate: () => void;
   listOpen: boolean;
   onList: () => void;
+  compare?: MapCompare | null;
   pin?: ExplorePin;
   onDismissPin: () => void;
   notice?: ReactNode;
@@ -103,6 +110,13 @@ export default function ExploreMapDock({
       stage.style.removeProperty("--explore-edge-height");
     };
   }, [pin?.name, searchOpen]);
+
+  const listDoor = (
+    <Button type="button" variant="secondary" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
+      <List size={18} aria-hidden="true" />
+      {listOpen ? "Back to map" : "Find pubs"}
+    </Button>
+  );
 
   return (
     <>
@@ -136,12 +150,9 @@ export default function ExploreMapDock({
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
-        {!pin ? (
-          <Button type="button" variant="secondary" shape="pill" className="exploreFindPubsDoor" aria-pressed={listOpen} onClick={onList}>
-            <List size={18} aria-hidden="true" />
-            {listOpen ? "Back to map" : "Find pubs"}
-          </Button>
-        ) : null}
+        {pin ? null : compare && !listOpen ? (
+          <Suspense fallback={listDoor}><MapCompareShelf compare={compare} onList={onList} fallback={listDoor} /></Suspense>
+        ) : listDoor}
       </section>
     </>
   );

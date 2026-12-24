@@ -1,9 +1,13 @@
 import { analyticsCollectionAllowed } from "@/lib/analytics";
 import { initializePosthog } from "@/lib/posthogClient";
 
-import { observeMapEntryVisibility } from "@/lib/mapEntryTiming";
+import { observeMapEntryVisibility, startMapEntryTransition } from "@/lib/mapEntryTiming";
+import { noteNavigationStart } from "@/lib/pendingNavigation";
 
 observeMapEntryVisibility();
 initializePosthog(analyticsCollectionAllowed());
 
-export { startMapEntryTransition as onRouterTransitionStart } from "@/lib/mapEntryTiming";
+export function onRouterTransitionStart(url: string): void {
+  noteNavigationStart(url);
+  startMapEntryTransition(url);
+}

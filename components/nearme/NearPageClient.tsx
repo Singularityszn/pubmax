@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
@@ -25,8 +25,8 @@ import {
   writeRememberedNearMode,
 } from "@/lib/nearModePreference";
 import type { NearArea } from "@/lib/nearAreas.server";
-import type { NearDrinkLanes } from "@/lib/nearCheapestAnything";
-import type { NearGuinnessPrice } from "@/lib/nearMeAnswer";
+import { unpackNearDrinkLanes, type NearDrinkLanes, type PackedNearDrinkLanes } from "@/lib/nearCheapestAnything";
+import { unpackNearGuinnessPrices, type NearGuinnessPrice, type PackedNearGuinnessPrices } from "@/lib/nearMeAnswer";
 import type { PintRouletteFact } from "@/lib/pintRoulette";
 import { resolveNightPatch } from "@/lib/nightPatches";
 
@@ -75,14 +75,16 @@ function resolveNearPageMode({
 type NearPageClientProps = {
   areas?: NearArea[];
   /** Listed Guinness rows for the "Cheapest Guinness" line (lib/nearGuinness.server.ts). */
-  guinnessPrices?: readonly NearGuinnessPrice[];
+  guinnessPrices?: readonly NearGuinnessPrice[] | PackedNearGuinnessPrices;
   /** Listed wine, cola, coffee and alcohol-free rows for Cheapest anything. */
-  drinkLanes?: NearDrinkLanes;
+  drinkLanes?: NearDrinkLanes | PackedNearDrinkLanes;
   /** Stored grades and dates the roulette card may print (lib/pintRouletteFacts.server.ts). */
   rouletteFacts?: readonly PintRouletteFact[];
 };
 
 function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPageClientProps) {
+  const resolvedGuinnessPrices = useMemo(() => unpackNearGuinnessPrices(guinnessPrices), [guinnessPrices]);
+  const resolvedDrinkLanes = useMemo(() => unpackNearDrinkLanes(drinkLanes), [drinkLanes]);
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     readPreferredCity,
@@ -188,8 +190,8 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
             syncPatchToUrl
             allowVenueAcceptance
             showPriceTrust
-            guinnessPrices={guinnessPrices}
-            drinkLanes={drinkLanes}
+            guinnessPrices={resolvedGuinnessPrices}
+            drinkLanes={resolvedDrinkLanes}
           />
         )}
         {/* Pint roulette sits under the whole Pint answer, never in front of

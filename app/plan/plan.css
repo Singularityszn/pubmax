@@ -1746,8 +1746,10 @@ html[data-theme="dark"] .planPage {
   outline: 2px solid var(--plan-accent-strong);
   outline-offset: 3px;
 }
-.planRouteMiniMap__title {
-  margin: 0 0 8px;
+.planRouteMiniMap:not(.planRouteMiniMap--strip) .planRouteMiniMap__title {
+  margin: 0 0 var(--space-2);
+  min-height: var(--space-6);
+  padding-inline-end: var(--space-8);
   font-size: var(--text-sm);
   font-weight: 700;
   color: var(--ink);
@@ -1758,6 +1760,7 @@ html[data-theme="dark"] .planPage {
   font-size: var(--text-xs);
   line-height: var(--leading-snug);
 }
+.planRouteMiniMap--strip .planRouteMiniMap__title,
 .planRouteMiniMap__srOnly {
   position: absolute;
   width: 1px;
@@ -1782,8 +1785,8 @@ html[data-theme="dark"] .planPage {
 .planRouteMiniMap__attrib {
   position: absolute;
   z-index: 2;
-  right: 20px;
-  bottom: 20px;
+  top: var(--space-3);
+  right: var(--space-3);
   pointer-events: none;
 }
 .planRouteMiniMap__attrib .maplibregl-ctrl-bottom-right {
@@ -1793,9 +1796,8 @@ html[data-theme="dark"] .planPage {
   display: block;
   pointer-events: auto;
 }
-.planRouteMiniMap .maplibregl-ctrl-attrib-button {
-  width: 24px;
-  height: 20px;
+.planRouteMiniMap__attrib .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .planRouteMiniMap--in { animation: planRouteMiniMapRise 460ms ease-out both; }
@@ -2060,22 +2062,13 @@ html[data-theme="dark"] .planPage {
   height: 200px;
   border-radius: 0;
 }
-.planRouteMiniMap--strip .planRouteMiniMap__title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
 .planRouteMiniMap--strip .planRouteMiniMap__accuracy {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-10) var(--space-2) var(--space-3);
 }
 .planRouteMiniMap--strip .planRouteMiniMap__attrib {
+  top: var(--space-1);
   right: var(--space-2);
-  bottom: var(--space-2);
 }
 
 /* ── Stop cards ─────────────────────────────────────────────────────────── */

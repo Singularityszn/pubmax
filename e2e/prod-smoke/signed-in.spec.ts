@@ -69,7 +69,7 @@ test.describe("signed-in journeys", () => {
     await evidence(page, "signed-in");
   });
 
-  test("Pub Pal answers a text request with a plan and venue cards", async () => {
+  test("Pub Pal answers a text request with a priced draft for Plan", async () => {
     await page.goto("/pal/chat");
     const input = page.getByRole("textbox", { name: "Where, how many, what budget" });
     const ask = page.getByRole("button", { name: "Ask" });
@@ -82,10 +82,11 @@ test.describe("signed-in journeys", () => {
     await expect(page.locator(".palChatBubble--pending")).toHaveCount(0, { timeout: 90_000 });
     await expect(page.locator(".palChatBubble--error")).toHaveCount(0);
     await expect(reply.locator(".palChatBubble")).not.toBeEmpty();
-    await expect(reply.locator(".palChatCard").first()).toBeVisible();
-    await expect(
-      reply.getByRole("list", { name: "Suggested actions" }).getByRole("link", { name: "Open in Plan" }),
-    ).toBeVisible();
+    const draft = reply.getByRole("region", { name: "Your draft" });
+    const firstStop = draft.getByRole("listitem").first();
+    await expect(firstStop.getByRole("link").first()).toBeVisible();
+    await expect(firstStop).toContainText(/£\d+\.\d{2}/);
+    await expect(draft.getByRole("link", { name: "Open in Plan" })).toBeVisible();
     await evidence(page, "pub-pal");
   });
 

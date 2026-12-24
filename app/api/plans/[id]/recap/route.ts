@@ -5,12 +5,13 @@ import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
 import { isPlanId } from "@/lib/plan";
+import { readKeptNight } from "@/lib/planKeptNight.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planStore } from "@/lib/planStore";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { assembleMemberRecap } from "@/lib/planRecapView.server";
-import { cleanKnownRecapWords, recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
+import { cleanRecapRevisions, cleanRecapWriteId, validatePendingPlanRecap } from "@/lib/planRecap";
 import { promotePendingPlanRecapToMemory } from "@/lib/planRecapPromote.server";
 import { pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 
@@ -48,7 +49,12 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const assembled = await assembleMemberRecap(id);
   if (assembled.status === "unavailable") return planStoreUnavailable();
   if (assembled.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-  return jsonNoStore({ visibility: "member", ...assembled.assembly }, { status: 200 });
+  const { assembly } = assembled;
+  if (!assembly.completed) return jsonNoStore({ visibility: "member", ...assembly }, { status: 200 });
+  // Only the signed-in account's own answer. Null says that nobody could be asked, never "not kept".
+  const account = await callerUserId(request);
+  const kept = account ? await readKeptNight(account, assembly.blank.completionId, assembly.blank.stops.length) : null;
+  return jsonNoStore({ visibility: "member", ...assembly, kept }, { status: 200 });
 }
 
 export async function POST(request: Request, context: Context): Promise<Response> {
@@ -77,10 +83,16 @@ export async function POST(request: Request, context: Context): Promise<Response
   const seat = await planSeatToken(request, id, undefined, { token: memberToken, account: ownerId });
   if ("response" in seat) return seat.response;
   if (!seat.token) return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
-
-  const known = [...(cleanKnownRecapWords(raw.known) ?? []), recapWords(recap)];
-  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known);
+  const unchanged = () => error("Your saved notes have not changed. Open the recap to see your drafts.", "MEMORY_CHANGED", 409);
+  if ("replaces" in raw) return unchanged();
+  const onlyIfAbsent = raw.onlyIfAbsent === true;
+  const mode = onlyIfAbsent && typeof raw.repairMemoryId === "string"
+    ? { repairMemoryId: raw.repairMemoryId }
+    : onlyIfAbsent ? "keep" : "claim";
+  const known = cleanRecapRevisions(raw.known) ?? undefined;
+  const result = await promotePendingPlanRecapToMemory(ownerId, recap, seat.token, known, mode);
   if (!result.ok) {
+    if (result.error === "memory_kept") return unchanged();
     // Park only retryable failures so a conflict/forbidden draft cannot overwrite
     // a good account copy. Device localStorage remains the other hold.
     if (
@@ -88,7 +100,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       result.error === "completion_unavailable" ||
       result.error === "save_failed"
     ) {
-      await pendingPlanRecapStore().upsert(ownerId, recap, known);
+      await pendingPlanRecapStore().upsert(ownerId, recap, known, cleanRecapWriteId(raw.writeId) ?? undefined);
     }
     if (result.error === "member_forbidden") {
       return error("That member capability cannot save this recap.", "MEMBER_FORBIDDEN", 403);
@@ -123,5 +135,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     );
   }
 
-  return jsonNoStore({ memory: result.memory, moments: result.moments, private: true }, { status: 201 });
+  const kept = onlyIfAbsent ? { kept: await readKeptNight(ownerId, recap.completionId, recap.stops.length) } : {};
+  if (result.existing) return jsonNoStore({ memory: result.memory, existing: true, ...kept, private: true }, { status: 200 });
+  return jsonNoStore({ memory: result.memory, moments: result.moments, ...kept, private: true }, { status: 201 });
 }

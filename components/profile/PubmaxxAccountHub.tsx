@@ -23,6 +23,7 @@ import {
   authedActionFetch,
 } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { discardBody } from "@/lib/responseBody";
 import { emitIdentityHandleChanged, syncDeviceHandle } from "@/lib/identityClient";
 import { CURRENT_IDENTITY_PATH, readCurrentIdentity } from "@/lib/currentIdentityRead";
 import PrivateIdentityEditor from "@/components/identity/PrivateIdentityEditor";
@@ -68,11 +69,12 @@ import {
   type PlanRecapClaimMergeState,
 } from "@/lib/planRecapClaim";
 import {
+  beginRecapWrite,
   listPendingPlanRecaps,
-  noteKnownRecapWords,
   resolvePendingPlanRecap,
   subscribeAnyPendingPlanRecap,
   type PendingPlanRecap,
+  type RecapWrite,
 } from "@/lib/planRecap";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
 import { readProviderIdentityRevision, readProviderAccountSignal } from "@/lib/authProviderRevision";
@@ -381,7 +383,11 @@ export default function PubmaxxAccountHub() {
         : Promise.resolve(null),
       authedActionFetch("/api/me/pending-plan-recaps", { signal: controller.signal }, { requiresIdentity: true }),
     ]).then(async ([nightProfileResult, referralsResult, pendingRecapResult]) => {
-      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
+      const stale = controller.signal.aborted || accountRevisionRef.current !== requestRevision;
+      for (const read of [nightProfileResult, referralsResult, pendingRecapResult]) {
+        if (read.status === "fulfilled" && read.value && (stale || !read.value.ok)) discardBody(read.value);
+      }
+      if (stale) return;
       const nightProfile = nightProfileResult.status === "fulfilled"
         ? nightProfileResult.value
         : null;
@@ -520,6 +526,7 @@ export default function PubmaxxAccountHub() {
       return;
     }
     const nextIds = new Set(memoryCompletionIds);
+    const writes: Array<{ recap: PendingPlanRecap; write: RecapWrite }> = [];
     try {
       for (const recap of confirmed.recaps) {
         if (!isCurrentAccount()) return;
@@ -529,11 +536,13 @@ export default function PubmaxxAccountHub() {
           setMessage("Open the Plan in this browser before bringing the recap. Your local draft is safe.");
           return;
         }
+        const write = beginRecapWrite(recap);
+        writes.push({ recap, write });
         // This path receives the Plan's HttpOnly cookie without widening its scope.
         const response = await authedActionFetch(`/api/plans/${recap.planId}/recap`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ memberToken: capability.token, recap, known: noteKnownRecapWords(recap) }),
+          body: JSON.stringify({ memberToken: capability.token, recap, writeId: write.writeId, known: write.known }),
           signal,
         }, { requiresIdentity: true });
         const body = (await response.json().catch(() => ({}))) as {
@@ -551,8 +560,8 @@ export default function PubmaxxAccountHub() {
       }
       if (!isCurrentAccount()) return;
       // Keep every local draft until the whole batch succeeds. Earlier saves retry idempotently.
-      for (const recap of confirmed.recaps) {
-        resolvePendingPlanRecap(recap, "saved");
+      for (const { recap, write } of writes) {
+        resolvePendingPlanRecap(recap, "saved", write);
       }
       setMemoryCompletionIds([...nextIds]);
       setDevicePlanRecaps(listPendingPlanRecaps());

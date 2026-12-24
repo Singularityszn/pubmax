@@ -14,13 +14,26 @@ const viewer = vi.hoisted(() => ({
   user: { id: "host" } as { id: string } | null,
   state: "signed-out" as "signed-out" | "authenticated" | "unresolved" | "unavailable",
   socialProviders: { google: false, apple: false, microsoft: false },
+  accountRevision: 0,
   push: vi.fn(),
 }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
-vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+const authMock = {
+  user: () => viewer.user,
+  loading: false,
+  providerAuthState: () => viewer.state,
+  socialProviders: () => viewer.socialProviders,
+  accountRevision: () => viewer.accountRevision,
+  signInWithApple: vi.fn(),
+  signInWithGoogle: vi.fn(),
+  cancelAuthAttempt: vi.fn(),
+};
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: authMock.user(), loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: authMock.user(), loading: false, providerAuthState: authMock.providerAuthState(), socialProviders: authMock.socialProviders(), accountRevision: authMock.accountRevision(), signInWithApple: authMock.signInWithApple, signInWithGoogle: authMock.signInWithGoogle, cancelAuthAttempt: authMock.cancelAuthAttempt }) }));
 vi.mock("next/dynamic", () => ({
-  default: () => ({ children, title }: { children: ReactNode; title: string }) => createElement("section", { role: "dialog", "aria-label": title }, children),
+  default: () => (props: { children?: ReactNode; title?: string; url?: string; label?: string }) => props.url !== undefined
+    ? createElement("svg", { role: "img", "aria-label": props.label })
+    : createElement("section", { role: "dialog", "aria-label": props.title }, props.children),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
@@ -59,8 +72,15 @@ vi.mock("@/components/plan/PlanHostInviteLink", () => ({
   NOT_IN_CREW_LINE: "not in crew",
 }));
 
+vi.mock("@/lib/authedFetch", async (original) => ({
+  ...await original<typeof import("@/lib/authedFetch")>(),
+  authedActionFetch: (input: string, init?: RequestInit) => fetch(input, init),
+  signedInActionFetch: (input: string, init?: RequestInit) => fetch(input, init),
+}));
+
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+import { MessageBody } from "@/components/messages/MessageThreadRead";
 import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { trackEvent } from "@/lib/analytics";
@@ -94,6 +114,7 @@ beforeEach(async () => {
   viewer.user = { id: "host" };
   viewer.state = "signed-out";
   viewer.socialProviders = { google: false, apple: false, microsoft: false };
+  viewer.accountRevision = 0;
   window.history.replaceState({}, "", `/plan/${PLAN}#share`);
   localStorage.clear();
   sessionStorage.clear();
@@ -218,7 +239,7 @@ describe("the open Plan sign-in dialog follows the viewer session", () => {
     await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     expect([...container.querySelectorAll('[role="dialog"] button[aria-label]')].map((button) => button.getAttribute("aria-label")))
-      .toEqual(["Continue with Google", "Continue with Apple"]);
+      .toEqual(["Continue with Apple", "Continue with Google"]);
     viewer.state = state;
     await act(async () => root.render(createElement(SignInFixture)));
     expect(container.querySelector('[role="dialog"]')).toBeNull();
@@ -279,4 +300,192 @@ it("drops a delayed invite read when the sharing page closes", async () => {
   reply.resolve(Response.json({ inviteToken: TOKEN }));
   await expect(pending).resolves.toBeNull();
   expect(readPlanInviteTokenSnapshot(PLAN)).toBe("unknown|");
+});
+
+it("asks again for the invite link when the signed-in viewer settles after the first read", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ inviteToken: TOKEN })));
+  await act(async () => { clearPlanInviteToken(PLAN); });
+  expect(container.textContent).toContain("Preparing your WhatsApp invite…");
+  viewer.accountRevision = 1;
+  await renderShare();
+  await act(async () => { await Promise.resolve(); });
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(container.querySelector("a.planInviteNext__whatsapp")?.getAttribute("href")).toContain("https://wa.me/");
+});
+
+describe("inviting particular mates", () => {
+  const night = { plan: { id: PLAN, title: "One quick pint", startTime: "2099-01-09T19:30:00Z", status: "draft" }, stops: [{ position: 0, venueId: "venue-1f5ygjb", venueName: "The Crown" }], crew: [], actions: [] };
+  const sends: Array<{ other: string; body: string; clientMessageId: string }> = [];
+  let failTom = true;
+  let answer: (sent: { other: string; clientMessageId: string }) => Response;
+
+  async function renderMember() {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    writePlanInviteToken(PLAN, TOKEN);
+    await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "Night", initialVibeSlug: null }))));
+  }
+  const press = async (name: string) => {
+    const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent === name);
+    expect(button, name).toBeDefined();
+    await act(async () => button!.click());
+  };
+
+  beforeEach(() => {
+    sends.length = 0;
+    failTom = true;
+    answer = (sent) => sent.other === "tom" && failTom ? Response.json({}, { status: 503 }) : Response.json({}, { status: 201 });
+    viewer.state = "authenticated";
+    HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
+    HTMLDialogElement.prototype.close = function close() { this.open = false; };
+    vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.startsWith("/api/plans/")) return Response.json(night);
+      if (input === "/api/summon") return Response.json({ mates: ["maya", "tom", "zed"] });
+      if (input.endsWith("/rsvp")) return Response.json({ summary: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } });
+      const sent = JSON.parse(String(init?.body));
+      sends.push(sent);
+      return answer(sent);
+    }));
+  });
+
+  it("sends nothing until the host presses Invite, and a retry reaches only the mate who was missed, under the same key", async () => {
+    await renderMember();
+    await press("Invite mates");
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+    for (const box of [...container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].slice(0, 2)) await act(async () => box.click());
+    expect(sends).toEqual([]);
+    await press("Invite @maya and @tom");
+    await vi.waitFor(() => expect(container.querySelector("dialog [role=alert]")).not.toBeNull());
+    expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom"]);
+    expect(sends[0]!.body).toBe(`One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? https://pubmaxxing.com/invite/${TOKEN}`);
+    expect(container.textContent).toContain("Couldn\u2019t invite @tom.");
+
+    failTom = false;
+    await press("Invite @tom");
+    await vi.waitFor(() => expect(container.textContent).toContain("Invited @tom."));
+    expect(sends.map((sent) => sent.other)).toEqual(["maya", "tom", "tom"]);
+    expect(sends[2]!.clientMessageId).toBe(sends[1]!.clientMessageId);
+  });
+
+  async function inviteTom(name = "Invite @tom") {
+    await press("Invite mates");
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+    await act(async () => container.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[1]!.click());
+    await press(name);
+    await vi.waitFor(() => expect(container.querySelector("dialog button[aria-busy=true]")).toBeNull());
+  }
+
+  it("gives the mate a link that opens this invite", async () => {
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    await act(async () => root.render(createElement(MessageBody, { body: sends[0]!.body })));
+    const link = container.querySelector("a");
+    expect(link?.textContent).toBe("Open invite");
+    expect(link?.getAttribute("href")).toBe(`/invite/${TOKEN}`);
+    expect(container.textContent).toBe("One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? Open invite");
+  });
+
+  it("reuses the key after a lost answer and a reload, and never across accounts or links", async () => {
+    answer = () => { throw new TypeError("Failed to fetch"); };
+    await renderMember();
+    await inviteTom();
+    expect(container.textContent).toContain("Couldn\u2019t invite @tom.");
+    await renderMember();
+    await inviteTom();
+    expect(sends[1]!.clientMessageId).toBe(sends[0]!.clientMessageId);
+    expect(sends[0]!.clientMessageId).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+
+    viewer.user = { id: "another-host" };
+    await renderMember();
+    await inviteTom();
+    viewer.user = { id: "host" };
+    await renderMember();
+    await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
+    await inviteTom();
+    expect(new Set(sends.map((sent) => sent.clientMessageId)).size).toBe(3);
+  });
+
+  it("sends a new message when the mate's earlier invite was unsent", async () => {
+    answer = () => Response.json({ message: { id: `m${sends.length}`, unsent: sends.length === 1 } }, { status: 201 });
+    await renderMember();
+    await inviteTom();
+    expect(sends).toHaveLength(2);
+    expect(sends[1]!.clientMessageId).not.toBe(sends[0]!.clientMessageId);
+    expect(container.textContent).toContain("Invited @tom.");
+  });
+
+  it("offers every mate again once a new link retires the one they hold", async () => {
+    failTom = false;
+    await renderMember();
+    await inviteTom();
+    expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(2);
+    await act(async () => writePlanInviteToken(PLAN, "0".repeat(32)));
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+  });
+
+  it("writes the invite from the plan as it stands when the sheet opens", async () => {
+    await renderMember();
+    const moved = { ...night, plan: { ...night.plan, startTime: "2099-01-09T20:30:00Z" } };
+    const before = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => String(input).startsWith("/api/plans/") ? Response.json(moved) : before(input, init));
+    failTom = false;
+    await inviteTom();
+    expect(sends[0]!.body).toContain("Friday 9 January at 8:30pm");
+  });
+
+  it("comes back from sign-in to the sheet, with nothing sent", async () => {
+    viewer.user = null;
+    viewer.state = "signed-out";
+    viewer.socialProviders = { google: true, apple: true, microsoft: false };
+    await renderMember();
+    await press("Invite mates");
+    const signIn = container.querySelector('[role="dialog"][aria-label="Invite your mates"]');
+    expect(signIn?.textContent).toContain("One quick pint");
+    expect(signIn?.textContent).toContain("Friday 9 January at 7:30pm");
+    expect(signIn?.textContent).toContain("The Crown");
+    expect(signIn?.textContent).toContain("Your free account keeps the plan and shows you who’s coming.");
+    await press("Keep planning");
+    expect(container.querySelector('[role="dialog"][aria-label="Invite your mates"]')).toBeNull();
+    expect(viewer.push).not.toHaveBeenCalled();
+    expect(sends).toEqual([]);
+
+    await press("Invite mates");
+    await press("More sign-in options");
+    const from = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
+    const returnUrl = new URL(from, location.origin);
+    expect(returnUrl.searchParams.get("mates")).toBe("1");
+    expect(returnUrl.hash).toBe("#share");
+    viewer.user = { id: "host" };
+    viewer.state = "authenticated";
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    window.history.replaceState({}, "", from);
+    await renderMember();
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+    expect(container.querySelector("dialog")?.textContent).toContain("One quick pint");
+    expect(openExternalTab).not.toHaveBeenCalled();
+    expect(sends).toEqual([]);
+    expect(location.search).toBe("");
+  });
+
+  it("shows an accessible QR code and copies or shares the invite message with its absolute link", async () => {
+    await renderMember();
+    await press("Invite mates");
+    await vi.waitFor(() => expect(container.querySelectorAll("input[type=checkbox]")).toHaveLength(3));
+    const linkView = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes("QR code or invite link"));
+    await act(async () => linkView!.click());
+    expect(container.querySelector('svg[role="img"][aria-label="QR code for your invite link"]')).not.toBeNull();
+    const message = `One quick pint, Friday 9 January at 7:30pm. Meet at The Crown. Can you make it? https://pubmaxxing.com/invite/${TOKEN}`;
+    const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    await press("Copy message and link");
+    await vi.waitFor(() => expect(clipboard.writeText).toHaveBeenCalledWith(message));
+    expect(container.textContent).toContain("Invite copied.");
+
+    vi.mocked(openExternalTab).mockReturnValueOnce(true);
+    await press("Share on WhatsApp");
+    expect(openExternalTab).toHaveBeenCalledWith(`https://wa.me/?text=${encodeURIComponent(message)}`);
+    expect(container.textContent).toContain("Pick who gets it in WhatsApp.");
+    expect(sends).toEqual([]);
+  });
 });

@@ -26,10 +26,8 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
   const { id } = await context.params;
   const story = await confirmNightStoryPublication(actorId, id, body);
-  // The store re-checks consent AND the alt-text gate at confirm time (belt to the
-  // propose-time braces), so a description cleared or consent withdrawn in the
-  // race window still refuses here.
+  // The store asks the propose-time rule again, so anything that changed since refuses here.
   return story
     ? jsonNoStore({ story })
-    : publicApiError("This confirmation is invalid, expired, used, or no longer has consent and a confirmed photo description.", "CONFLICT", 409);
+    : publicApiError("This confirmation is invalid, expired, used, or a Moment in it no longer has approval, a photo description or a check-in.", "CONFLICT", 409);
 }

@@ -63,13 +63,31 @@ export function albumPeople(workspace: StoryWorkspace): AlbumPerson[] {
 
 export type AlbumPlace = { id: string; name: string };
 
-/** The pubs this night recorded, once each. A pub with no known name is left out. */
-export function albumPlaces(moments: StoryWorkspace["moments"]): AlbumPlace[] {
-  const places = new Map<string, AlbumPlace>();
-  for (const { venueId, venueName } of moments) {
+/**
+ * The pubs this night recorded, once each. A pub with no known name is left out.
+ * So is a pub that was only on the plan. `visited` adds pubs the opener knows of.
+ */
+export function albumPlaces(moments: StoryWorkspace["moments"], visited?: AlbumPlace[]): AlbumPlace[] {
+  const places = new Map<string, AlbumPlace>(visited?.map((place) => [place.id, place]));
+  for (const { unvisited, venueId, venueName } of moments) {
+    if (unvisited) continue;
     if (venueId && venueName) places.set(venueId, { id: venueId, name: venueName });
   }
   return [...places.values()];
+}
+
+/**
+ * What the publication chooser lists, and the planned pubs that it keeps private.
+ * One that an older Story already published stays listed, so its owner can see it.
+ */
+export function publicationChoices(workspace: StoryWorkspace | null, selectedIds: string[]): { offered: StoryWorkspace["moments"]; chosenIds: string[]; held: string[] } {
+  const moments = workspace?.moments ?? [];
+  const offered = moments.filter((moment) => !moment.unvisited || workspace?.story.publishedMomentIds?.includes(moment.id));
+  return {
+    offered,
+    chosenIds: offered.flatMap(({ id }) => selectedIds.includes(id) ? [id] : []),
+    held: moments.flatMap((moment) => offered.includes(moment) ? [] : [moment.venueName ?? "a planned pub"]),
+  };
 }
 
 export type TilePlace = { from: [x: number, y: number, turn: number, scale: number]; to: [x: number, y: number] };

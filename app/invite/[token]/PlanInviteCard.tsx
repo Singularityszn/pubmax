@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { CalendarDays, ChevronDown, MapPin } from "lucide-react";
 import InvitePageView from "@/components/plan/InvitePageView";
@@ -10,10 +11,12 @@ import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VibesPoster from "@/components/plan/VibesPoster";
+import { trackEvent } from "@/lib/analytics";
 import { formatGbp } from "@/lib/formatGbp";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import { venueMapUrl } from "@/lib/venueMapUrl";
 import { closedPubLine } from "@/lib/verifiedClosedPubs";
 import { planStartWords } from "@/lib/planPresentation";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
@@ -121,7 +124,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, r
                 <div className="invite__fact">
                   <MapPin size={22} aria-hidden="true" />
                   <div className="invite__place">
-                    <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.venueName}</p>
+                    <p className="invite__meetName">{meet.shut ? closedPubLine(meet.venueName, meet.shut) : meet.coordinates ? (
+                      <Link<string> className="invite__meetMap" href={venueMapUrl(meet.venueId)} prefetch={false} aria-label={`${meet.venueName}, see it on the map`} onClick={() => trackEvent("invite_map_opened")}>{meet.venueName}</Link>
+                    ) : meet.venueName}</p>
                     {meet.shut ? <p className="invite__meetAddress">Ask your host where to meet instead.</p> : null}
                     {meet.address && !meet.shut ? <p className="invite__meetAddress">{meet.address}</p> : null}
                   </div>

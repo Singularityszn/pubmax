@@ -1,6 +1,6 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { fairPence } from "@/lib/fairPintPricing";
-import { formatPence } from "@/lib/formatGbp";
+import { formatPinPriceLabel } from "@/lib/formatGbp";
 import { favoritePintPriceEvidence } from "@/lib/beers";
 import { priceBucket } from "@/lib/communityPrice";
 import { priceBandAreaForVenue } from "@/lib/priceBand";
@@ -10,7 +10,7 @@ import {
   iconId,
   venuePinIconKey,
   type VenuePinKind,
-} from "@/lib/mapIcons";
+} from "@/lib/mapPubIcons";
 import type { Landmark } from "@/lib/landmarks";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
@@ -48,26 +48,6 @@ function hashEntranceSeed(id: string, buckets: number): number {
 
 /** Re-export so existing lib/mapGeoJson.ts importers (the pin drawing code, its tests) keep resolving it. */
 export { priceBucket };
-
-/**
- * The pin's price tag text, or null when this pub has no figure it is allowed
- * to say out loud.
- *
- * Always pounds and pence ("£6.00", "£5.40"), the one money format the app
- * prints everywhere (owner decision 13 Dec 2026).
- *
- * Null for anything that is not a real, positive figure - a missing price is
- * NEVER a placeholder on this map ("£?" is a worse answer than silence).
- */
-export function formatPinPriceLabel(
-  price: number | null | undefined,
-): string | null {
-  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0)
-    return null;
-  const pence = Math.round(price * 100);
-  if (pence <= 0) return null;
-  return formatPence(pence);
-}
 
 /**
  * The one string a pin's price tag ever shows, or null for a silent pin.
