@@ -14,7 +14,6 @@ import {
   describeLeaveCountdown,
   buildLastPintShareText,
   lastPintShareHref,
-  BUFFER_MINUTES,
   type LastPintDecisionInput,
 } from "@/lib/tfl";
 
@@ -147,10 +146,6 @@ describe("computeLastPintDecision", () => {
     disruptionOnNeededLine: false,
     now,
   };
-
-  it("documents the buffer constant used when the caller doesn't override it", () => {
-    expect(BUFFER_MINUTES).toBe(5);
-  });
 
   it("returns live_data_unavailable when TfL couldn't be reached (live: false)", () => {
     const result = computeLastPintDecision({ ...baseInput, live: false });

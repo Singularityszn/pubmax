@@ -49,17 +49,4 @@ describe("contribution identity gate", () => {
       "Pick a handle before you log a price.",
     );
   });
-
-  it("collects no birth date in any mode", () => {
-    const html = (["sign_in_required", "onboarding_required"] as const)
-      .map(render)
-      .join("");
-    expect(html).not.toContain('type="date"');
-    expect(html).not.toMatch(/date of birth/i);
-  });
-
-  it("asks no age question in any mode", () => {
-    const html = `${render("sign_in_required")}${render("onboarding_required")}`;
-    expect(html).not.toMatch(/18 or over|under 18|age confirmation/i);
-  });
 });

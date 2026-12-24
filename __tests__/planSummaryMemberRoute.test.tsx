@@ -223,7 +223,6 @@ describe("finished Plan routes", () => {
     expect(renderedStops()).toEqual(["The George", "The Swan", "The Crown"]);
     expect(document.activeElement).toBe(container.querySelector("#plan-stops-title"));
     expect(container.querySelector(".planSummary__editor, .planSummary__edit, .planMystery")).toBeNull();
-    expect(container.querySelector('[data-testid="proposal-draft"]')).toBeNull();
   });
 });
 

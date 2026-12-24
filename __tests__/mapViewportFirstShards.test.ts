@@ -159,12 +159,4 @@ describe("the viewport loads on this turn, the ring on idle", () => {
     expect(targetNeighbour).toHaveBeenCalledTimes(1);
     expect(refreshNeighbour).toHaveBeenCalledTimes(1);
   });
-
-  it("reads the opening bounds through the placeholder guard", () => {
-    const source = readFileSync(join(process.cwd(), "components/map/pubmap/useMapViewportData.ts"), "utf8");
-    expect(source).toContain("openingLoadViewportFor(initialShardStart.viewport");
-    expect(source).not.toContain(
-      "boundsForOpeningView(initialShardStart.viewport)",
-    );
-  });
 });

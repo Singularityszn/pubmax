@@ -1663,8 +1663,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   to move; absent, every refused venue in that city moves.
 - **What it may not do:** the checkpoint is operational state, never a price
   lane. Migration 0142 stores a cursor, a retry queue and one run summary, and
-  the table carries no price, drink or observation column
-  (`__tests__/cityEnrichmentProgressMigration.test.ts` holds it to that). This
+  the table carries no price, drink or observation column. This
   route therefore cannot publish, hide or alter any figure a reader sees.
 - **Failure honesty:** a requeue whose write could not run answers 503
   `CHECKPOINT_UNAVAILABLE`, never `ok` over a checkpoint that never moved. A

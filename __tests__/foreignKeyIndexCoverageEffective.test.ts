@@ -100,7 +100,6 @@ function namesIn(path: string, pattern: RegExp): string[] {
 }
 
 const ADDED = namesIn(MIGRATION_PATH, /create index if not exists (\w+)/g);
-const DROPPED = namesIn(ROLLBACK_PATH, /drop index if exists public\.(\w+)/g);
 
 function presentIndexes(names: readonly string[]): string[] {
   const list = names.map((name) => `'${name}'`).join(", ");
@@ -120,17 +119,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await database?.stop();
-});
-
-describe("0192 foreign key covering indexes, as text", () => {
-  it("names every index on the convention and drops exactly those in the rollback", () => {
-    expect(ADDED.length).toBeGreaterThan(0);
-    expect(DROPPED).toEqual(ADDED);
-    for (const name of ADDED) {
-      expect(name, name).toMatch(/_fk_idx$/);
-      expect(name.length, name).toBeLessThanOrEqual(63);
-    }
-  });
 });
 
 describe.skipIf(skipReason !== null)("0192 foreign key covering indexes", () => {

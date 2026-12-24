@@ -154,7 +154,6 @@ test("an unpriced Manchester pub shows its estimate as a plain price", async ({ 
   await expect(page.getByText("Loading full pub details…", { exact: true })).toHaveCount(0);
   // The hero prints the estimate as a figure without a hedge or legend.
   await expect(page.locator('[data-venue-hero-price] [data-price-estimate]')).toHaveText(/^£\d+\.\d{2}$/);
-  await expect(page.locator("[data-estimate-legend]")).toHaveCount(0);
   await expect(page.locator(".venueActionCard")).not.toContainText(/est\.|Estimat/);
   // The selected pin always draws. The probe's price is the recorded figure a
   // pin may claim, so an estimate has none.

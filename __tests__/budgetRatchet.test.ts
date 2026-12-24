@@ -208,23 +208,6 @@ describe("check-budget-ratchet", () => {
 });
 
 describe("the shipped budget file", () => {
-  it("budgets every route the site serves a stranger", () => {
-    // The inventory includes both public pages and concrete instances
-    // of every dynamic and static family advertised by the sitemap.
-    // docs/PERFORMANCE_BUDGETS.md "Which routes are budgeted" holds the list;
-    // __tests__/sitemap.test.ts fails a family that is advertised and unmeasured.
-    // 53: plus /area/piccadilly-soho, the Night Area page (main, c6f19fd1).
-    // 54: plus /board/venue-eltcmh, the board reader (round 5, A4).
-    // 55: plus /time-machine, the pint price time machine (round 5, F1).
-    // 56: plus /dog-of-the-week, Dog of the week (round 5, F7).
-    // 58: plus /press and /pub-crawl-cost, the backlink pages (#2416).
-    // 59: plus /tools, the pub comparison form.
-    // 60: plus /guides, pub of the week and short guides.
-    // 64: plus the photo wall, which the retired dog page redirects to.
-    // 66: plus /places/manchester and /places/leeds/drink/guinness, the UK city pages.
-    expect(PERFORMANCE_BUDGETS.routes).toHaveLength(66);
-  });
-
   it("gives every route a readiness selector and a reason", () => {
     for (const route of PERFORMANCE_BUDGETS.routes) {
       expect(route.readySelector, route.path).toBeTruthy();

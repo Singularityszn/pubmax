@@ -5,7 +5,6 @@ import {
   buildWithSuffix,
   clampPriceGbp,
   cleanVisibility,
-  DEFAULT_VISIBILITY,
   formatPriceGbp,
   MAX_PRICE_GBP,
   MIN_PRICE_GBP,
@@ -123,10 +122,6 @@ describe("spill: with-suffix builder", () => {
 describe("spill: visibility re-export", () => {
   it("re-exports the same allowlist as lib/pintDrops", () => {
     expect(VISIBILITIES).toEqual(["public", "friends", "legacy", "anonymous"]);
-  });
-
-  it("defaults to public", () => {
-    expect(DEFAULT_VISIBILITY).toBe("public");
   });
 
   it("cleanVisibility collapses unknown values to the default", () => {

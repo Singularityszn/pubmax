@@ -211,7 +211,7 @@ export type LastPintDecision = {
 // train can be a "doors closing" time, platforms aren't instant, and a drinker
 // needs a moment to settle up and get moving. Documented here (not a magic
 // number in the route) so the threshold story is legible in one place.
-export const BUFFER_MINUTES = 5;
+const BUFFER_MINUTES = 5;
 
 export function walkMinutesForKm(distanceKm: number): number {
   // Last-train leave-by must not invent a walk when distance is missing.

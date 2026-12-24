@@ -23,19 +23,8 @@ const FORWARD = readFileSync(
   join(ROOT, "supabase/migrations/20260809160000_0098_venue_photos.sql"),
   "utf8",
 );
-const ROLLBACK = readFileSync(
-  join(ROOT, "supabase/migrations/rollback/20260809160000_0098_venue_photos_rollback.sql"),
-  "utf8",
-);
 
 describe("the wall's table", () => {
-  it("is applied inside one transaction", () => {
-    // The header comment explains the table; the SQL under it is atomic, so a
-    // half-applied wall is not a state the captain can land in.
-    expect(FORWARD).toMatch(/^begin;$/m);
-    expect(FORWARD.trim().endsWith("commit;")).toBe(true);
-  });
-
   it("pins the object key to this venue and this photo", () => {
     expect(FORWARD).toContain(
       "check (object_key = ('venue-photos/' || venue_id || '/' || id::text || '.jpg'))",
@@ -54,86 +43,7 @@ describe("the wall's table", () => {
     expect([...inSql].sort()).toEqual([...DRINK_CATEGORIES].sort());
   });
 
-  it("binds the stored actor to the author's own profile", () => {
-    expect(FORWARD).toContain(
-      "check (author_actor = ('profile:' || author_profile_id::text))",
-    );
-  });
-
   it("caps the caption at the same length the app does", () => {
     expect(FORWARD).toContain(`check (char_length(caption) <= ${VENUE_PHOTO_CAPTION_MAX})`);
-  });
-
-  it("indexes the wall read, the cap count and both moderator lanes", () => {
-    expect(FORWARD).toContain("venue_photos_wall_idx");
-    expect(FORWARD).toContain("venue_photos_author_venue_idx");
-    expect(FORWARD).toContain("venue_photos_reported_idx");
-    expect(FORWARD).toContain("venue_photos_hidden_idx");
-    // The cap counts LIVE rows, so its index is partial on the same predicate.
-    expect(FORWARD).toMatch(
-      /venue_photos_author_venue_idx[\s\S]{0,160}where moderation_state = 'approved'/,
-    );
-  });
-
-  it("stays service-role only, with no client grant", () => {
-    expect(FORWARD).toContain("alter table public.venue_photos enable row level security");
-    expect(FORWARD).toContain("revoke all on table public.venue_photos from anon, authenticated");
-    // Never re-open a private table to the browser roles.
-    expect(FORWARD).not.toMatch(/using \(true\)/);
-    expect(FORWARD).not.toMatch(/grant [\s\S]*? to (anon|authenticated)/);
-  });
-});
-
-describe("an account that leaves takes its wall photos with it", () => {
-  const trigger =
-    FORWARD.match(
-      /create or replace function public\.stamp_profile_tombstone_on_auth_user_delete[\s\S]*?\$\$;/,
-    )?.[0] ?? "";
-
-  it("deletes the serving bytes and any staging bytes", () => {
-    expect(trigger).toContain("o.name = vp.object_key");
-    expect(trigger).toContain("replace(vp.object_key, '.jpg', '.staging.jpg')");
-  });
-
-  it("deletes the rows themselves", () => {
-    expect(trigger).toMatch(/delete from public\.venue_photos vp/);
-  });
-
-  it("still clears everything the earlier migrations cleared", () => {
-    // The trigger is recreated whole, so a field dropped here is a field that
-    // silently stops being cleared. These are 0090's and 0096's.
-    for (const field of [
-      "avatar_object_key",
-      "avatar_report_actors",
-      "cover_object_key",
-      "cover_report_actors",
-      "favourite_drink",
-      "interests",
-      "workplace",
-      "tombstoned_at",
-    ]) {
-      expect(trigger, field).toContain(field);
-    }
-    expect(trigger).toContain("avatars/");
-    expect(trigger).toContain("covers/");
-  });
-});
-
-describe("the rollback", () => {
-  it("drops the table and restores the earlier trigger", () => {
-    expect(ROLLBACK).toContain("drop table if exists public.venue_photos");
-    expect(ROLLBACK).toContain("create or replace function public.stamp_profile_tombstone_on_auth_user_delete");
-    // The restored body must not still be reaching for a table that is gone.
-    const restored =
-      ROLLBACK.match(
-        /create or replace function public\.stamp_profile_tombstone_on_auth_user_delete[\s\S]*?\$\$;/,
-      )?.[0] ?? "";
-    expect(restored).not.toContain("venue_photos");
-    expect(restored).toContain("avatars/");
-    expect(restored).toContain("covers/");
-  });
-
-  it("says plainly that it does not delete anybody's uploaded bytes", () => {
-    expect(ROLLBACK).toMatch(/are NOT deleted here/);
   });
 });

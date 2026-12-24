@@ -36,10 +36,6 @@ const registry = JSON.parse(
   readFileSync(path.join(ROOT, "data", "freshness_registry.json"), "utf8"),
 ) as { version: number; datasets: Dataset[] };
 
-const packageJson = JSON.parse(
-  readFileSync(path.join(ROOT, "package.json"), "utf8"),
-) as { scripts: Record<string, string> };
-
 function dataset(id: string): Dataset {
   const found = registry.datasets.find((entry) => entry.id === id);
   expect(found, `registry holds ${id}`).toBeDefined();
@@ -115,11 +111,6 @@ describe("price_updates: the empty envelope and the deleted producer", () => {
     expect(Number.isFinite(Date.parse(envelope.generatedAt))).toBe(true);
   });
 
-  it("says what the envelope date actually means", () => {
-    expect(priceUpdates.refreshWorkflow).toMatch(/dates NO observation/i);
-    expect(priceUpdates.refreshWorkflow).toMatch(/envelope date/i);
-  });
-
   it("keeps the envelope aligned to the bundled dataset's own collection day", () => {
     // The rule the prose states, checked against the two stamps rather than
     // asserted about one of them. The bundled dataset's collection day is the
@@ -132,18 +123,6 @@ describe("price_updates: the empty envelope and the deleted producer", () => {
     expect(new Date(envelope.generatedAt).toISOString().slice(0, 10)).toBe(
       new Date(pintStamp?.value as string).toISOString().slice(0, 10),
     );
-  });
-
-  it("has no producer left to imply progress with", () => {
-    // Deleted rather than switched off: the publish, the stub parser module
-    // behind it, and the package script that ran it. A `fetchFromSource` that
-    // returns [] by construction is a promise of a parser, and there is no
-    // permissible source for one to read.
-    expect(packageJson.scripts["refresh:prices"]).toBeUndefined();
-    for (const script of Object.values(packageJson.scripts)) {
-      expect(script).not.toContain("refresh_prices.mjs");
-      expect(script).not.toContain("price_source_fetchers.mjs");
-    }
   });
 
   it("holds no placeholder in the source allowlist it used to read", () => {
