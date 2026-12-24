@@ -1,0 +1,88 @@
+.liveWalk {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  z-index: var(--z-map-toolbar);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  padding: var(--space-2) var(--space-2) var(--space-3) var(--space-4);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background: var(--glass-fill-dense);
+  color: var(--color-text);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  transform: translateX(-50%);
+}
+
+.liveWalkWords {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.liveWalkWords strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.liveWalkWords span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.liveWalkEnd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.liveWalkEnd:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.liveWalkActions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+
+body:has(.liveWalk) :is(.fairPintCard, .mappedRouteChip) {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .liveWalk {
+    position: fixed;
+    bottom: calc(var(--explore-dock-bottom, var(--space-6)) + var(--space-2));
+  }
+
+  /* The walk takes the foot of the map. A pub tapped on the way borrows it back. */
+  .mapStage:has(.liveWalk):not(:has(.explorePinCard)) :is(.exploreMapDock, .exploreMapEdge),
+  .mapStage:has(.explorePinCard) .liveWalk {
+    display: none;
+  }
+
+  body .appShell .mapStage:has(.liveWalk):not(:has(.explorePinCard)) {
+    --mobile-map-credit-bottom: calc(var(--explore-dock-bottom) + var(--live-walk-height, 0px) + var(--space-4));
+  }
+
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) .liveWalk,
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .liveWalk {
+    visibility: hidden;
+  }
+}
