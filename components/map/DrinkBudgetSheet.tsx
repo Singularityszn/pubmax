@@ -28,9 +28,10 @@ export default function DrinkBudgetSheet({ lane, drink, maxPence, readPrices, st
     <fieldset className="drinkBudgetSheet">
       <legend>Show {drink} prices up to your limit.</legend>
       {status === "degraded" ? (
-        <p role="status">We could not read the {drink} prices just now.{" "}
+        <div className="drinkBudgetFailed">
+          <p role="status">We could not read the {drink} prices just now.</p>
           {onRetry ? <Button type="button" variant="secondary" onClick={onRetry}>Retry</Button> : null}
-        </p>
+        </div>
       ) : status === "ready" && counted?.length === 0 ? <p role="status">No {drink} prices in this view. Move the map to look somewhere else.</p> : null}
       {[null, ...drinkBudgetChoices(lane, maxPence)].map((limit) => (
         <label key={limit ?? "any"} className="drinkBudgetRow">

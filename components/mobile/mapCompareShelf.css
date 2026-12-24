@@ -1,6 +1,7 @@
 .mapCompareShelf {
   container: map-compare / inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-lg);
@@ -77,8 +78,8 @@
 .mapCompareRow strong,
 .mapCompareRow small { display: block; }
 
-.mapCompareInfo strong,
-.mapCompareInfo small {
+/* The line below the name wraps instead: a clipped serving size makes two prices look alike. */
+.mapCompareInfo strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
