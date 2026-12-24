@@ -361,6 +361,6 @@ PostHog reads the same days from the warehouse view `analytics_export.account_ac
 
 ## Pub daily counts
 
-`venue_daily_counts` (migration 0325) holds one total for each pub, London day and signal: `opened`, `directions`, `menu`, `booking` and `shared`. These are actions, never people. One page load adds at most one to each signal of a pub, so a reload counts again. The pub's own staff count too. A script can inflate a total up to the event route's rate limit, so never charge a pub by these figures.
+`venue_daily_counts` (migration 0325) holds one total for each pub, London day and signal: `opened`, `directions`, `menu`, `booking` and `shared`. They count the pub's own map card, sheet and page, its card in the pub list and the meeting invite. Directions from a Plan, crew, guide or Near list are not counted. These are actions, never people. One page load adds at most one to each signal of a pub, so a reload counts again. The pub's own staff count too. A script can inflate a total up to the event route's rate limit, so never charge a pub by these figures.
 
 The first `count_day` in the table is the day counting began. Never report an earlier day as zero. Off choices, Do Not Track, blockers and known bots add nothing. Plans, saves and table requests have their own tables, so they are not counted here. Rows are kept for 25 months.

@@ -1291,6 +1291,7 @@ export default function VenueOverviewTab({
         openOnMount={journeyFold.open}
       >
         <VenueGettingThere
+          venueId={venue.id}
           userLocation={userLocation}
           venueLocation={{ lat: venue.latitude, lng: venue.longitude }}
           londonTransit={cityId === "london"}
