@@ -458,8 +458,6 @@ const PAID_ROUTES: PaidRouteCase[] = [
     answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
   },
   cronProbe("purge-social-media"),
-  cronProbe("enrich-city-pubs"),
-  cronProbe("harvest-refresh"),
 ];
 
 /**
@@ -494,7 +492,6 @@ const PAID_CLIENTS: Record<string, string> = {
   "@/lib/palElevenLabsChat.server": "ElevenLabs (chat)",
   "@/lib/palClaudeChat.server": "Anthropic (chat)",
   "@/app/api/pub-pal/voice-token/route": "ElevenLabs (voice)",
-  "@/lib/searchProvider.server": "Tavily",
   "@/lib/contextDev": "context.dev",
   "@/lib/harvest/firecrawl": "Firecrawl",
 };

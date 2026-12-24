@@ -183,7 +183,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/areaDemandStore.ts",
     "lib/cheapPintPingDispatch.server.ts",
     "lib/checkInStore.ts",
-    "lib/cityEnrichmentCheckpointStore.server.ts",
     "lib/commentsStore.ts",
     "lib/communityPriceStore.ts",
     "lib/contributorLeaderboardStore.ts",

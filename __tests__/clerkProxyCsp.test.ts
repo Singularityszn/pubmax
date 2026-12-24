@@ -659,7 +659,7 @@ describe("the middleware gate needs BOTH keys", () => {
       const urls = [
         "https://pubmax-preview.vercel.app/api/social/access",
         "https://pubmax-preview.vercel.app/api/price-submit",
-        "https://pubmax-preview.vercel.app/api/cron/harvest-refresh",
+        "https://pubmax-preview.vercel.app/api/cron/refresh-weather",
         "https://pubmaxxing.com/api/pub-pal",
         "https://pubmaxxing.com/api/version",
         "https://pubmaxxing.com/api",
