@@ -1,6 +1,5 @@
 // Review finding P2 (PR 2402): the kitchen read prints "Kitchen open, said
-// @handle" with the reporter's CURRENT handle. Like the regular-nights read
-// (__tests__/regularNightReportsWithdrawal.test.ts), it must follow the public
+// @handle" with the reporter's CURRENT handle, so it must follow the public
 // withdrawal boundary (lib/accountPublicAccess.server.ts): a suspended, banned
 // or deleted reporter's reading is dropped, and a check that cannot answer
 // shows no reading at all. The GET read and the POST confirmer reply both pass
