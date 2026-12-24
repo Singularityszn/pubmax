@@ -9,12 +9,15 @@ export type NightEdits = Readonly<Partial<NightContext>>;
 
 export const NO_NIGHT_EDITS: NightEdits = Object.freeze({});
 
-/** `routeFits`: the route on screen was built for the night on screen. A failed request does not change that. */
-export type RouteNightLink = { edits: NightEdits; routeFits: boolean };
+/**
+ * `routeFits`: the route on screen was built for the night on screen. A failed request does not change that,
+ * unless it asked with other words than the `words` the route was built for.
+ */
+export type RouteNightLink = { edits: NightEdits; routeFits: boolean; words: string };
 
 /** Every edit is a new object, so an edit that names no field still differs from none. */
 export function noteNightEdit(link: { current: RouteNightLink }, edit: NightEdits = {}): void {
-  link.current = { edits: { ...link.current.edits, ...edit }, routeFits: false };
+  link.current = { ...link.current, edits: { ...link.current.edits, ...edit }, routeFits: false };
 }
 
 /** What a night holds once the answer behind a field is taken away. */

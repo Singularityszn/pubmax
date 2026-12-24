@@ -2083,6 +2083,7 @@ function PlanComposerForm({
   // What the reader changed since the last request, so its response cannot undo a newer choice.
   const routeNightLink = useRef<RouteNightLink>({
     edits: NO_NIGHT_EDITS, routeFits: Boolean(recoveredRouteDraft && (recoveredRouteDraft.approvalRanOut || !recoveredRouteDraft.routeStale)),
+    words: recoveredIntent.conciergeQuery,
   });
   const requestOwner = useRef(acceptedOwner);
   const ownerAccountId = useRef(user?.id);
@@ -3252,8 +3253,9 @@ function PlanComposerForm({
     if (signal.aborted) return;
     const request = prepareConciergeRequest(queryOverride, intakeOverride, context);
     if (!request) return;
-    routeNightLink.current.edits = NO_NIGHT_EDITS;
     const { query, intake, submittedContext } = request;
+    routeNightLink.current.edits = NO_NIGHT_EDITS;
+    if (query.trim() !== routeNightLink.current.words.trim()) routeNightLink.current.routeFits = false;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
     // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
@@ -3370,7 +3372,7 @@ function PlanComposerForm({
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
       setRouteStale(superseded);
-      routeNightLink.current.routeFits = !superseded;
+      Object.assign(routeNightLink.current, { routeFits: !superseded, words: query });
       setStaleUnchecked(false);
       setGroundingProof(!superseded && typeof body.groundingProof === "string" ? body.groundingProof : null);
       setCreateOperationKey(!superseded && typeof body.operationKey === "string" ? body.operationKey : null);
