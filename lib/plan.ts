@@ -7,8 +7,8 @@ import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from
 import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 
+export { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/planTitles";
 export const PLAN_TITLE_MAX = 80;
-export const DEFAULT_PLAN_COMPOSER_TITLE = "Tonight, sorted";
 export const PLAN_STOP_MAX = MAX_PLAN_STOP_COUNT;
 const PLAN_VENUE_ID_MAX = 80;
 const PLAN_VENUE_NAME_MAX = 120;

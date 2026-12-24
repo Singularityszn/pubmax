@@ -3,6 +3,7 @@
 // form. Pure data; PlanComposer applies them into draft fields.
 
 import { londonDayKey } from "@/lib/pintContributions";
+import { CHEAP_ROUND_PLAN_TITLE } from "@/lib/planTitles";
 
 export type PlanTemplate = {
   id: string;
@@ -45,7 +46,7 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
   {
     id: "cheap-round",
     label: "Cheap round",
-    title: "Cheap round tonight",
+    title: CHEAP_ROUND_PLAN_TITLE,
     conciergeQuery: "deal nights and cheap pints tonight in Victoria",
     blurb: "Deal days and honest pint prices.",
   },

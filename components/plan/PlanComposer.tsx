@@ -145,6 +145,7 @@ import {
   type PlanStopCountSource,
 } from "@/lib/planStopCount";
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
+import { USUAL_LOT_PLAN_TITLE } from "@/lib/planTitles";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
@@ -3679,7 +3680,7 @@ function PlanComposerForm({
             onClick={() => {
               if (activityRef.current === "locking") return;
               pendingDraftSave.current = true;
-              setTitle("Usual lot · tonight");
+              setTitle(USUAL_LOT_PLAN_TITLE);
               setConciergeNote(`Re-invite ${usualLot.names.join(", ")} after you lock it in.`);
             }}
           >
