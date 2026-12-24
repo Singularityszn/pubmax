@@ -610,7 +610,6 @@
   "__tests__/lastRideRoute.test.ts": 80,
   "__tests__/lastTrainBadge.test.ts": 32,
   "__tests__/lastTrainCard.test.ts": 7,
-  "__tests__/lastTrainDestination.test.ts": 54,
   "__tests__/lastTrainLatency.test.ts": 576,
   "__tests__/lastTrainRoute.test.ts": 148,
   "__tests__/lastTrainServer.test.ts": 12,

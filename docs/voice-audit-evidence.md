@@ -392,7 +392,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/lastRideClient.ts`
 - `lib/lastRideRateLimit.ts`
 - `lib/lastTrainBadge.ts`
-- `lib/lastTrainDestination.ts`
 - `lib/lastTrainStableCache.server.ts`
 - `lib/lateFood.ts`
 - `lib/lazyVenueDetail.ts`
