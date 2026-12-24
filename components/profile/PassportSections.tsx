@@ -2,7 +2,7 @@
 
 import ReadUnavailable from "@/components/ui/read-unavailable";
 
-// The passport book's sections on /u/[handle], in V3's order: Been, then on
+// The passport book's sections on /u/[handle], in V3's order: the stamps, then on
 // the owner's own page "Your pubs, ranked" and "Your taste, in facts", and on
 // a mate's page the explicit overlap. Each section asks its own read, and the
 // server decides who may hold it (lib/profilePassport.server.ts); the owner
@@ -12,22 +12,20 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 // place and the name and nothing else. No analytics events.
 
 import Link from "next/link";
-import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import PassportMutualVote from "./PassportMutualVote";
 import { useAuth } from "@/components/auth/AuthProvider";
 import BeermatOffer from "@/components/pubs/BeermatOffer";
 import { Button } from "@/components/ui/button";
+import MapDoorLink from "@/components/nav/MapDoorLink";
 import EmptyState from "@/components/ui/empty-state";
 import { authedFetch } from "@/lib/authedFetch";
-import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import {
   PASSPORT_COPY,
   TASTE_COPY,
   passportDayLabel,
   type BeenCompare,
-  type BeenVenue,
   type ComparedVenue,
   type PassportVenue,
   type TasteFact,
@@ -42,12 +40,14 @@ import {
   type RankingCheckpointEvent,
   type RankingReadOutcome,
 } from "@/lib/rankingCheckpoint";
+import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import { socialPubRankingPayload, socialPubRankingReadFailure, type SocialPubRankingEntry } from "@/lib/socialPubRankings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import BeenCardShare from "./BeenCardShare";
 import BeenCompareMap from "./BeenCompareMap";
 import FirstTenRanking from "./FirstTenRanking";
+import PassportBook from "./PassportBook";
 import {
   usePassportRead,
   type PassportBeenRead,
@@ -57,78 +57,32 @@ import {
 
 import "./passportBook.css";
 
-/** The crawl map takes at most seven stops, so the link carries the latest seven. */
-const MAP_STOPS = 7;
-const BEEN_SHOWN = 20;
-
-function mapHrefFor(venues: readonly BeenVenue[]): Route | null {
-  const ids = venues.slice(0, MAP_STOPS).map((venue) => venue.venueId);
-  if (ids.length === 1) return venueMapUrl(ids[0]!);
-  return buildCrawlMapHref(ids);
-}
-
-function PassportBeenList({
-  been,
-  isOwner,
-  handle,
-}: {
-  been: PassportBeenRead;
-  isOwner: boolean;
-  handle?: string;
-}): React.JSX.Element {
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? been.venues : been.venues.slice(0, BEEN_SHOWN);
-  const mapHref = mapHrefFor(been.venues);
-  return (
-    <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
-      <div className="passportSectionHead">
-        <h2 id="passport-been-title" className="passportSectionTitle">
-          {PASSPORT_COPY.beenTitle}
-        </h2>
-        {mapHref ? <Link<string> prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
-      </div>
-      {isOwner && handle ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
-      {isOwner ? <BeermatOffer collection={been.venues} /> : null}
-      {been.venues.length === 0 ? (
-        <EmptyState title={isOwner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}>
-          {isOwner ? PASSPORT_COPY.beenEmptyOwner : null}
-        </EmptyState>
-      ) : (
-        <ul className="passportList">
-          {shown.map((venue) => (
-            <li key={venue.venueId} className="passportRow">
-              <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
-                {venue.venueName || "A London pub"}
-              </Link>
-              <span className="passportRowMeta">
-                {/* A pub only the Been here list holds has no day, and says so. */}
-                <span className="passportRowDate">
-                  {venue.lastDate ? passportDayLabel(venue.lastDate) : PASSPORT_COPY.undated}
-                </span>
-                {isOwner ? ` · ${venue.sources.map((source) => PASSPORT_COPY.sourceLabel[source]).join(", ")}` : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!showAll && been.venues.length > BEEN_SHOWN ? (
-        <p className="passportQuiet">
-          <Button type="button" variant="ghost" onClick={() => setShowAll(true)}>
-            Show all of them
-          </Button>
-        </p>
-      ) : null}
-    </section>
-  );
-}
-
-function PassportBeen({ handle, isOwner }: { handle: string; isOwner: boolean }) {
+function PassportBeen({ handle, isOwner, onRank }: { handle: string; isOwner: boolean; onRank?: () => void }) {
   const read = usePassportRead<PassportBeenRead>("been", handle);
   if (read.status === "unavailable") return <ReadUnavailable subject="the Been list" onRetry={read.retry} />;
   const been = read.body;
-  return been ? (
-    <PassportBeenList been={been} isOwner={isOwner && been.access === "full"} handle={handle} />
-  ) : null;
+  if (!been) return null;
+  const owner = isOwner && been.access === "full";
+  if (been.venues.length === 0) {
+    return (
+      <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
+        <h2 id="passport-been-title" className="passportSectionTitle">{PASSPORT_COPY.bookTitle}</h2>
+        <EmptyState
+          title={owner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}
+          action={owner ? <MapDoorLink>Open the map</MapDoorLink> : null}
+        >
+          {owner ? PASSPORT_COPY.beenEmptyOwner : null}
+        </EmptyState>
+      </section>
+    );
+  }
+  return (
+    <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
+      <PassportBook venues={been.venues} isOwner={owner} onRank={owner ? onRank : undefined} />
+      {owner ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
+      {owner ? <BeermatOffer collection={been.venues} /> : null}
+    </section>
+  );
 }
 
 type Ranked = SocialPubRankingEntry[];
@@ -151,13 +105,17 @@ async function readRanked(signal: AbortSignal, readerInside: () => boolean): Pro
 }
 
 /** Keyed on the account, so a list never outlives the account it was read for. */
-function PassportRanked({ handle }: { handle: string }) {
+function PassportRanked({ handle, onShown }: { handle: string; onShown: (shown: boolean) => void }) {
   const { user } = useAuth();
   const account = user?.id ?? "";
-  return account ? <RankedSection key={account} account={account} handle={handle} /> : null;
+  return account ? <RankedSection key={account} account={account} handle={handle} onShown={onShown} /> : null;
 }
 
-function RankedSection({ account, handle }: { account: string; handle: string }) {
+function RankedSection({ account, handle, onShown }: {
+  account: string;
+  handle: string;
+  onShown: (shown: boolean) => void;
+}) {
   const { user } = useAuth();
   const [state, setState] = useState(startRankingCheckpoint<Ranked>);
   const current = useRef(state);
@@ -198,6 +156,12 @@ function RankedSection({ account, handle }: { account: string; handle: string })
     // A closing comparison hands the page back in a microtask.
     queueMicrotask(() => headingRef.current?.focus());
   }, [retired]);
+
+  const rankable = state.phase !== "refused" && heldRanking(state) !== null;
+  useEffect(() => {
+    onShown(rankable);
+    return () => onShown(false);
+  }, [rankable, onShown]);
 
   // Nothing read for one account is shown under another, even for one render.
   if ((user?.id ?? "") !== account) return null;
@@ -442,6 +406,11 @@ function PassportOverlap({ handle }: { handle: string }) {
   return overlap ? <PassportOverlapRows key={`${handle}:${user?.id}`} overlap={overlap} /> : null;
 }
 
+function goToRanking() {
+  document.getElementById("passport-ranked-title")?.focus({ preventScroll: true });
+  document.getElementById("passport-ranked")?.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
+}
+
 export default function PassportSections({
   handle,
   isOwner,
@@ -449,12 +418,13 @@ export default function PassportSections({
   handle: string;
   isOwner: boolean;
 }): React.JSX.Element | null {
+  const [rankable, setRankable] = useState(false);
   // "you" is the signed-out sentinel route, never an account.
   if (!handle || handle === "you") return null;
   return (
     <>
-      <PassportBeen handle={handle} isOwner={isOwner} />
-      {isOwner ? <PassportRanked handle={handle} /> : null}
+      <PassportBeen handle={handle} isOwner={isOwner} onRank={rankable ? goToRanking : undefined} />
+      {isOwner ? <PassportRanked handle={handle} onShown={setRankable} /> : null}
       {isOwner ? <PassportTaste handle={handle} /> : null}
       {isOwner ? null : <PassportOverlap handle={handle} />}
     </>

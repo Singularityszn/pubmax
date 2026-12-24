@@ -184,13 +184,25 @@ function archivePostcard(mat: HTMLCanvasElement): string {
   return encoded;
 }
 
+let ruler: CanvasRenderingContext2D | null = null;
+
+/** The beermat as a vector image source, for the passport's small and repeated prints. */
+export function beermatImageUrl(name: string, area: string): string {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  return ruler ? svgImageUrl(ruler, name, area) : "";
+}
+
+function svgImageUrl(ctx: CanvasRenderingContext2D, name: string, area: string): string {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(artwork(ctx, name, area));
+}
+
 export async function printBeermat(name: string, area: string, native: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1280;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   const image = new Image();
-  image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(artwork(ctx, name, area));
+  image.src = svgImageUrl(ctx, name, area);
   await image.decode();
   ctx.drawImage(image, 0, 0);
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));

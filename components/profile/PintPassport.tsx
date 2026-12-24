@@ -152,6 +152,10 @@ export default function PintPassport({
       </div>
       )}
 
+      {isOwn && handle !== "you" && !isEmpty ? (
+        <a className="passportCta" href="#passport-been">See your stamps</a>
+      ) : null}
+
       {boroughs.length ? (
         <p className="passportBoroughs">
           <span className="passportBoroughsLabel">{areaLabel} crossed:</span>{" "}
