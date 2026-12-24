@@ -68,17 +68,39 @@
   flex-direction: column;
   margin: 12px 0 0;
   padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line);
+  border: 0;
+}
+
+.coffeePilotPrices legend {
+  padding: 0 0 8px;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .coffeePilotPrice {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: 2px 12px;
+  min-height: 44px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.coffeePilotPrice:first-of-type {
+  border-top: 1px solid var(--line);
+}
+
+.coffeePilotPrice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.coffeeMeet {
+  margin-top: 16px;
 }
 
 .coffeePilotDrink {
