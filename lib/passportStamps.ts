@@ -47,17 +47,29 @@ export function beermatArea(venueId: string, venue: VenueAreaSource): string {
 }
 
 const NUMBER_ONLY = /^(?:(?:unit|shop|no\.?)\s+)?\d+[a-z]?(?:[\s/&–-]+\d+[a-z]?)*$/i;
-const NOT_A_STREET = /^(?:greater london|london|uk|united kingdom)$|\b[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i;
+const POSTCODE_SUFFIX = /(?:^|\s+(?:[-–]\s+)?)[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}$/i;
+const FLOOR = /^(?:\d+(?:st|nd|rd|th)?|ground|first|second|third|upper|lower) floor$/i;
+const PLACES = new Set([
+  "greater london", "uk", "united kingdom",
+  ...Object.values(CITIES).map((city) => city.displayName.toLowerCase()),
+]);
 
 /** The number and street for the line under a stamp's photo. Records often split the two with a comma. */
 export function stampStreet(address: string | undefined, name: string): string {
+  const pub = name.trim().toLowerCase();
   const parts = readableVenueAddress(address ?? "").split(", ")
-    .filter((part) => part && part.toLowerCase() !== name.toLowerCase());
+    .map((part) => part.replace(POSTCODE_SUFFIX, ""))
+    .filter((part, index, all) => {
+      if (FLOOR.test(part)) return false;
+      // A pub such as Lots Road can share its name with the street after the number.
+      return part.toLowerCase() !== pub || NUMBER_ONLY.test(all[index - 1] ?? "");
+    });
   let at = Math.max(0, parts.findIndex((part) => /^\d/.test(part)));
   let line = parts[at] ?? "";
+  if (PLACES.has(line.toLowerCase())) return "";
   while (line && NUMBER_ONLY.test(parts[at]!)) {
     const next = parts[at + 1];
-    if (!next || NOT_A_STREET.test(next)) return "";
+    if (!next || PLACES.has(next.toLowerCase())) return "";
     line += `${/^\d/.test(line) && !/^\d/.test(next) ? " " : ", "}${next}`;
     at += 1;
   }
