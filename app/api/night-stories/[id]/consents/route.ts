@@ -27,8 +27,16 @@ export async function POST(request: Request, context: Context): Promise<Response
     : null;
   if (!momentId || !status) return publicApiError("Choose a Moment and consent decision.", "INVALID_REQUEST", 400);
   const { id } = await context.params;
-  const consent = await setMomentPublicationConsent(actorId, id, momentId, status);
-  return consent
-    ? jsonNoStore({ consent })
+  const result = await setMomentPublicationConsent(actorId, id, momentId, status);
+  if (result.ok) return jsonNoStore({ consent: result.value });
+  return result.error === "error"
+    ? publicApiError(
+        status === "withdrawn"
+          ? "This Moment is not out of the Story yet. Try again."
+          : "Your approval was not saved. Try again.",
+        "UNAVAILABLE",
+        503,
+        { retryable: true },
+      )
     : publicApiError("Only the Moment owner can change its publication consent.", "FORBIDDEN", 403);
 }

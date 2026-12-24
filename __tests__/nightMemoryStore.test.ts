@@ -85,7 +85,7 @@ describe("collaborative Night Story storage", () => {
     const proposed = await proposeNightStoryPublication("host", story!.id, { momentIds: [moment!.id], visibility: "public" });
     expect(proposed).toBeNull();
 
-    expect(await setMomentPublicationConsent("friend", story!.id, moment!.id, "approved")).toMatchObject({ status: "approved" });
+    expect(await setMomentPublicationConsent("friend", story!.id, moment!.id, "approved")).toMatchObject({ ok: true, value: { status: "approved" } });
     expect((await getNightStoryWorkspace("host", story!.id))?.moments[0]).toMatchObject({ caption: "My photo", consent: "approved" });
     const approved = await proposeNightStoryPublication("host", story!.id, { momentIds: [moment!.id], visibility: "public" });
     await confirmNightStoryPublication("host", story!.id, { proposalId: approved!.proposal.id, confirmationToken: approved!.confirmationToken });
