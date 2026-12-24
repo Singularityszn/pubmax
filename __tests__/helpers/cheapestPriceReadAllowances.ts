@@ -274,8 +274,8 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/night/NightModeCard.tsx": [
     {"owner": "KeepGoingPicker", "count": 2, "reason": "Displays distance-selected extensions and ordinary prices."},
   ],
-  "components/onboarding/FirstRunOnboarding.tsx": [
-    {"owner": "FirstRunOnboarding", "count": 1, "reason": "Displays the qualified onboarding Near answer."},
+  "components/onboarding/StepVisual.tsx": [
+    {"owner": "StepVisual", "count": 1, "reason": "Displays the qualified onboarding Near answer."},
   ],
   "components/onboarding/OnboardingPanels.tsx": [
     {"owner": "ResultPanel", "count": 2, "reason": "Renders qualified onboarding cards."},

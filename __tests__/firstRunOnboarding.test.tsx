@@ -120,10 +120,25 @@ function stubGeolocation(impl: (ok: PositionCallback, fail: PositionErrorCallbac
   });
 }
 
+/** The heading on top: the area sheet stands over the welcome screen's own. */
+function title(): string | null | undefined {
+  return (container.querySelector('[role="dialog"] h1') ?? container.querySelector("h1"))?.textContent;
+}
+
 async function reachLocation() {
-  await tap("Use London");
-  await tap("£6 or less");
+  await tap("Choose an area");
+}
+
+async function tapClose() {
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click());
+}
+
+/** The budget is a choice the result offers, and it comes straight back. */
+async function setBudget(label: string) {
+  await tap("Set a budget");
+  await tap(label);
   await tap("Continue");
+  await historySettles();
 }
 
 it("lets a person keep the first pub without choosing a Pal or generating a route", async () => {
@@ -180,7 +195,7 @@ beforeEach(async () => {
   await act(async () => {
     root?.render(
       createElement(FirstRunOnboarding, {
-        reviewedAreas: [{ name: "Clapham", transportAnchor: "Clapham North" }],
+        pub: { name: "The Crown Tavern", price: "£7.30 a pint", photoId: "crown-tavern" },
         skipHref: "/near?locate=1",
         openPlanner,
       }),
@@ -195,22 +210,23 @@ describe("interrupted native onboarding", () => {
     window.history.replaceState(null, "", "/onboarding");
     root = createRoot(container);
     await act(async () => root?.render(createElement(FirstRunOnboarding, {
-      reviewedAreas: [], skipHref: "/tonight", openPlanner,
+      pub: null, skipHref: "/tonight", openPlanner,
     })));
   }
 
-  it("resumes the location question and budget after a fresh session, until Skip", async () => {
+  it("resumes the area question after a fresh session, until Skip", async () => {
     native.enabled = true;
     await reachLocation();
     await relaunch();
 
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
-    expect(readBudgetChoice()).toBe("six");
+    expect(title()).toBe("Where in London?");
     expect(decideEntry(readEntryContext("/"))).toEqual({
       kind: "route", href: "/onboarding", reason: "native-first-run",
     });
 
+    await tapClose();
     await tap("Skip");
+    await historySettles();
     expect(router.replace).toHaveBeenCalledWith("/tonight");
     expect(decideEntry(readEntryContext("/"))).toEqual({
       kind: "route", href: "/map#explore", reason: "shell-cold-start",
@@ -220,20 +236,18 @@ describe("interrupted native onboarding", () => {
   it("asks for location again when an interrupted result cannot be rebuilt", async () => {
     native.enabled = true;
     await reachLocation();
-    await tap("Choose a London area instead");
-    await tap("Soho");
+      await tap("Soho");
     await settle();
-    expect(container.querySelector("h1")?.textContent).toContain("The Crown");
+    expect(title()).toContain("The Crown");
 
     await relaunch();
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     expect(window.localStorage.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("location");
   });
 
   it("omits price attribution from the first answer and list", async () => {
     await reachLocation();
-    await tap("Choose a London area instead");
-    await tap("Soho");
+      await tap("Soho");
     await settle();
     expect(container.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
     const rows = container.querySelectorAll(".firstRunPintList li");
@@ -244,14 +258,13 @@ describe("interrupted native onboarding", () => {
   it("keeps the companion choice on relaunch, and Plan my night completes the journey", async () => {
     native.enabled = true;
     await reachLocation();
-    await tap("Choose a London area instead");
-    await tap("Soho");
+      await tap("Soho");
     await settle();
     await tap("Choose a Pub Pal");
     await tap("Black Cat");
     await relaunch();
 
-    expect(container.querySelector("h1")?.textContent).toBe("Pick your Pub Pal.");
+    expect(title()).toBe("Pick your Pub Pal.");
     expect(buttonContaining("Black Cat").getAttribute("aria-pressed")).toBe("true");
     await tap("Plan my night");
     expect(openPlanner).toHaveBeenCalledOnce();
@@ -273,49 +286,65 @@ afterEach(async () => {
   Reflect.deleteProperty(navigator, "geolocation");
 });
 
-describe("first-run budget question", () => {
-  it("discloses budget storage and transmission, and holds Continue until answered", async () => {
-    await tap("Use London");
+describe("first-run welcome", () => {
+  it("shows a priced London pub, and names the next photo on a tap", async () => {
+    expect(title()).toBe("Fancy a\u00a0pint?");
+    expect(container.querySelector(".firstRunPubCard")?.textContent).toBe("The Crown Tavern£7.30 a pint");
+    expect(container.textContent).toContain("Your coordinates are never stored or sent.");
+    expect(buttonContaining("next London photo").textContent).toContain("Westminster");
+    await tap("next London photo");
+    expect(buttonContaining("next London photo").textContent).toContain("Southwark");
+  });
 
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+  it("closes the area sheet back onto the button that opened it", async () => {
+    await tap("Choose an area");
+    expect(document.activeElement?.textContent).toBe("Where in London?");
+    await tapClose();
+    await historySettles();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(buttonContaining("Choose an area"));
+    expect(readHistoryStep(ONBOARDING_STEPS)).toBe("london");
+  });
+
+  it("offers a join link that comes back to the area on screen", async () => {
+    const join = () => new URL([...container.querySelectorAll("a")].find((a) => a.textContent?.includes("Join free"))!.href);
+    expect(join().searchParams.get("from")).toBe("/near");
+    await tap("Choose an area");
+    await tap("Soho");
+    await settle();
+    expect(join().searchParams.get("mode")).toBe("signup");
+    expect(join().searchParams.get("from")).toBe("/near?patch=soho");
+  });
+});
+
+describe("first-run budget question", () => {
+  async function openBudget() {
+    await reachLocation();
+    await tap("Soho");
+    await settle();
+    await tap("Set a budget");
+  }
+
+  it("discloses budget storage and transmission, and counts once answered", async () => {
+    await openBudget();
+
+    expect(title()).toBe("What's a fair pint to you?");
     expect(container.textContent).toContain("We'll count nearby pubs with a pint at or below your limit.");
     expect(container.textContent).toContain("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.");
     expect(buttonContaining("Continue").disabled).toBe(true);
 
     await tap("£6 or less");
-
     expect(buttonContaining("£6 or less").getAttribute("aria-pressed")).toBe("true");
-    expect(buttonContaining("Continue").disabled).toBe(false);
     expect(readBudgetChoice()).toBe("six");
 
-    buttonContaining("Continue").focus();
     await tap("Continue");
-    expect(document.activeElement).toBe(container.querySelector("h1"));
-    expect(document.activeElement?.textContent).toBe("Find the cheapest pint near you.");
-
-    await tap("Choose a London area instead");
-    expect(document.activeElement).toBe(buttonContaining("Soho"));
+    await historySettles();
+    expect(document.activeElement?.textContent).toBe("£4.90 at The Crown.");
+    expect(container.textContent).toMatch(/2 pubs within a \d+ minute walk come in at £6 or less\./);
   });
 
-  it("remembers the answer for the next visit", async () => {
-    await tap("Use London");
-    await tap("£7 or less");
-    await act(async () => {
-      root?.unmount();
-    });
-    // A visit of its own is a new history entry, not a reload of this one.
-    window.history.replaceState(null, "", "/");
-    root = createRoot(container);
-    await act(async () => {
-      root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight" }));
-    });
-    await tap("Use London");
-
-    expect(buttonContaining("£7 or less").getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("reopens on the step the reader was on after a reload, with the answer kept", async () => {
-    await tap("Use London");
+  it("reopens on the budget after a reload, with the answer kept", async () => {
+    await openBudget();
     await tap("£5 or less");
     await act(async () => {
       root?.unmount();
@@ -323,34 +352,21 @@ describe("first-run budget question", () => {
     // The same history entry survives a reload.
     root = createRoot(container);
     await act(async () => {
-      root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight" }));
+      root?.render(createElement(FirstRunOnboarding, { pub: null, skipHref: "/tonight" }));
     });
 
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("What's a fair pint to you?");
     expect(buttonContaining("£5 or less").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("sends browser Back one step back, not out of the journey", async () => {
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
-
+  it("sends browser Back one step back at a time, to the welcome screen", async () => {
+    await openBudget();
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
-    expect(buttonContaining("£5 or less").getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("leaves no later step behind browser Back after an in-app Back", async () => {
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
-    await tap("Back");
-    await historySettles();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
-
+    expect(title()).toBe("£4.90 at The Crown.");
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("London is ready.");
+    expect(title()).toBe("Where in London?");
+    await browserBack();
+    expect(title()).toBe("Fancy a\u00a0pint?");
   });
 });
 
@@ -359,13 +375,13 @@ describe("first-run location ask", () => {
     stubGeolocation(() => {});
     await reachLocation();
 
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     expect(container.textContent).toContain("We use your location to rank nearby pubs and pick an area for your plan. Your coordinates are never stored or sent.");
     // The ask has not been made yet.
     expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
   });
 
-  it("answers from the reader's own position and counts the pubs inside the budget", async () => {
+  it("answers from the reader's own position", async () => {
     stubGeolocation((ok) =>
       ok({ coords: { latitude: 51.5136, longitude: -0.1365 } } as GeolocationPosition),
     );
@@ -373,8 +389,7 @@ describe("first-run location ask", () => {
     await tap("Use my location");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("£4.90 at The Crown.");
-    expect(container.textContent).toMatch(/2 pubs within a \d+ minute walk come in at £6 or less\./);
+    expect(title()).toBe("£4.90 at The Crown.");
     expect(container.textContent).toContain("The Lamb");
     expect(container.textContent).not.toContain("Pub list refreshed");
     // The fix is ranked in the browser and never written down.
@@ -393,7 +408,7 @@ describe("first-run location ask", () => {
     await settle();
 
     expect(container.textContent).toContain("Cheapest listed around Soho");
-    expect(container.querySelector("h1")?.textContent).toBe("£4.90 at The Crown.");
+    expect(title()).toBe("£4.90 at The Crown.");
     // "Your location is never stored" has to stay true: neither the fix nor the picked
     // patch is written anywhere.
     expect(window.localStorage.getItem("pubmax:nightPatch:v1")).toBeNull();
@@ -421,20 +436,20 @@ describe("first-run location ask", () => {
     await tap("Use my location");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     expect(container.textContent).toContain("We don't list prices where you are yet. Choose a London area.");
-    expect(container.textContent).not.toContain("The Crown");
+    expect(container.textContent).not.toContain("Keep this pub");
 
     // The answer that never landed leaves no screen behind browser Back.
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
     // Forward reaches the question, and its entry, not the answer's.
     await browserForward();
     await browserForward();
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     expect(readHistoryStep(ONBOARDING_STEPS)).toBe("location");
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
   });
 
   it("holds an honest empty answer when a picked patch has no priced pubs", async () => {
@@ -447,7 +462,7 @@ describe("first-run location ask", () => {
     await tap("Brixton");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("No listed prices around Brixton yet.");
+    expect(title()).toBe("No listed prices around Brixton yet.");
   });
 });
 
@@ -463,16 +478,16 @@ describe("first-run answers that arrive late or not at all", () => {
     expect(container.textContent).toContain("Working out your nearest pints.");
 
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     await browserForward();
     await settle();
 
     expect(container.textContent).not.toContain("Working out your nearest pints.");
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     // History holds the step on screen, so the next Back is one step back.
     expect(readHistoryStep(ONBOARDING_STEPS)).toBe("location");
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
   });
 
   it("shows a venue read that came back incomplete as unavailable, with a retry that answers", async () => {
@@ -484,13 +499,13 @@ describe("first-run answers that arrive late or not at all", () => {
     await tap("Use my location");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("We couldn\u2019t load prices just now.");
+    expect(title()).toBe("We couldn\u2019t load prices just now.");
     expect(container.textContent).not.toContain("We don't list prices where you are yet.");
 
     await tap("Try again");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("£4.90 at The Crown.");
+    expect(title()).toBe("£4.90 at The Crown.");
   });
 
   it("shows a venue read that threw as unavailable, never as an empty patch", async () => {
@@ -503,7 +518,7 @@ describe("first-run answers that arrive late or not at all", () => {
     await tap("Soho");
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("We couldn\u2019t load prices just now.");
+    expect(title()).toBe("We couldn\u2019t load prices just now.");
     expect(container.textContent).not.toContain("No listed prices around Soho");
   });
 
@@ -515,8 +530,7 @@ describe("first-run answers that arrive late or not at all", () => {
     await reachLocation();
     await tap("Use my location");
     expect(buttonContaining("Finding your location").disabled).toBe(true);
-    await tap("Choose a London area instead");
-    await tap("Soho");
+      await tap("Soho");
     await settle();
     expect(container.textContent).toContain("Cheapest listed around Soho");
 
@@ -541,9 +555,9 @@ describe("first-run answers that arrive late or not at all", () => {
     });
     await reachLocation();
     await tap("Use my location");
-    await tap("Back");
+    await tapClose();
     await historySettles();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
 
     await act(async () => {
       pending.grant?.({ coords: { latitude: 51.5136, longitude: -0.1365 } } as GeolocationPosition);
@@ -551,8 +565,8 @@ describe("first-run answers that arrive late or not at all", () => {
     });
     await settle();
 
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
-    await tap("Continue");
+    expect(title()).toBe("Fancy a\u00a0pint?");
+    await tap("Choose an area");
     expect(container.textContent).not.toContain("No location, no problem.");
     expect(buttonContaining("Use my location").disabled).toBe(false);
   });
@@ -572,9 +586,9 @@ describe("first-run skip", () => {
     router.replace.mockImplementation(() => {
       stepWhenLeaving = readHistoryStep(ONBOARDING_STEPS);
     });
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
+    await tap("Choose an area");
+    await tap("Soho");
+    await settle();
     await tap("Skip");
     await historySettles();
 
@@ -597,17 +611,36 @@ describe("first-run result and companion choice", () => {
   it("lets the reader adjust the budget or the area from the result", async () => {
     await reachResult();
 
+    await setBudget("£5 or less");
+    expect(title()).toBe("£4.90 at The Crown.");
     await tap("Change budget");
-    await historySettles();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
-    await tap("Continue");
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
-
-    // Change budget went back, so browser Back is the step before the budget.
     await tap("Back");
     await historySettles();
+    expect(title()).toBe("£4.90 at The Crown.");
+
+    await tap("Change area");
+    await historySettles();
+    expect(title()).toBe("Where in London?");
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("London is ready.");
+    expect(title()).toBe("Fancy a\u00a0pint?");
+  });
+
+  it("opens the map on the area just answered, and never carries a coordinate", async () => {
+    await reachResult();
+    await tap("Explore the map");
+    await historySettles();
+    expect(router.push).toHaveBeenCalledWith("/map?to=piccadilly-soho");
+    expect(hasSeenTour()).toBe(true);
+  });
+
+  it("asks from the first button, and leaves a refused reader on the area list", async () => {
+    stubGeolocation((_ok, fail) => fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError));
+    await tap("Find pubs near me");
+    expect(title()).toBe("Where in London?");
+    expect(container.textContent).toContain("No location, no problem.");
+    await tap("Soho");
+    await settle();
+    expect(title()).toBe("£4.90 at The Crown.");
   });
 
   it("preselects robin and enables planning when companion step opens", async () => {
@@ -641,21 +674,16 @@ describe("first-run result and companion choice", () => {
     expect(stepWhenLeaving).toBe("london");
   });
 
-  it("moves the progress bar one step per screen", async () => {
-    const bar = () => container.querySelector('[role="progressbar"]');
-    expect(bar()?.getAttribute("aria-valuenow")).toBe("1");
-    await tap("Use London");
-    expect(bar()?.getAttribute("aria-valuenow")).toBe("2");
-    expect(bar()?.getAttribute("aria-valuemax")).toBe("5");
-  });
-
   it("opens each new step at the top, whatever the last one was scrolled to", async () => {
     const scrollTo = vi.mocked(window.scrollTo);
     scrollTo.mockClear();
-    await tap("Use London");
+    await tap("Choose an area");
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
 
     // A choice on the same step is not a new screen and keeps the reader put.
+    await tap("Soho");
+    await settle();
+    await tap("Set a budget");
     scrollTo.mockClear();
     await tap("£6 or less");
     expect(scrollTo).not.toHaveBeenCalled();
@@ -670,12 +698,11 @@ describe("first-run handoff to the planner", () => {
     stubGeolocation((_ok, fail) =>
       fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
     );
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
+    await tap("Choose an area");
     await tap("Use my location");
     await tap("Soho");
     await settle();
+    await setBudget("£5 or less");
     await tap("Choose a Pub Pal");
     await tap("Plan my night");
 
@@ -689,12 +716,11 @@ describe("first-run handoff to the planner", () => {
     stubGeolocation((_ok, fail) =>
       fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
     );
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
+    await tap("Choose an area");
     await tap("Use my location");
     await tap("Soho");
     await settle();
+    await setBudget("£5 or less");
     await tap("Choose a Pub Pal");
     await act(async () => {
       root?.unmount();
@@ -702,9 +728,9 @@ describe("first-run handoff to the planner", () => {
     // The same history entry survives a reload.
     root = createRoot(container);
     await act(async () => {
-      root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight", openPlanner }));
+      root?.render(createElement(FirstRunOnboarding, { pub: null, skipHref: "/tonight", openPlanner }));
     });
-    expect(container.querySelector("h1")?.textContent).toBe("Pick your Pub Pal.");
+    expect(title()).toBe("Pick your Pub Pal.");
 
     await tap("Plan my night");
     await historySettles();
@@ -720,9 +746,7 @@ describe("first-run handoff to the planner", () => {
     stubGeolocation((_ok, fail) =>
       fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
     );
-    await tap("Use London");
-    await tap("£5 or less");
-    await tap("Continue");
+    await tap("Choose an area");
     await tap("Use my location");
     await tap("Soho");
     await settle();
@@ -732,17 +756,17 @@ describe("first-run handoff to the planner", () => {
     });
     root = createRoot(container);
     await act(async () => {
-      root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight", openPlanner }));
+      root?.render(createElement(FirstRunOnboarding, { pub: null, skipHref: "/tonight", openPlanner }));
     });
 
     await tap("Back");
     await historySettles();
 
     expect(container.textContent).not.toContain("Working out your nearest pints.");
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
-    // The question is the entry Back reached: one more Back is the budget.
+    expect(title()).toBe("Where in London?");
+    // The question is the entry Back reached: one more Back is the welcome screen.
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
   });
 
   it("keeps browser Back one step back after a reload on the companion step", async () => {
@@ -759,14 +783,14 @@ describe("first-run handoff to the planner", () => {
     });
     root = createRoot(container);
     await act(async () => {
-      root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight", openPlanner }));
+      root?.render(createElement(FirstRunOnboarding, { pub: null, skipHref: "/tonight", openPlanner }));
     });
 
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
+    expect(title()).toBe("Where in London?");
     expect(readHistoryStep(ONBOARDING_STEPS)).toBe("location");
     await browserBack();
-    expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
+    expect(title()).toBe("Fancy a\u00a0pint?");
   });
 
   it("returns to the answer on Back from the companion step", async () => {
@@ -793,11 +817,10 @@ describe("first-run handoff to the planner", () => {
     stubGeolocation((ok) =>
       ok({ coords: { latitude: 51.5136, longitude: -0.1365 } } as GeolocationPosition),
     );
-    await tap("Use London");
-    await tap("£7 or less");
-    await tap("Continue");
+    await tap("Choose an area");
     await tap("Use my location");
     await settle();
+    await setBudget("£7 or less");
     await tap("Choose a Pub Pal");
     if (reload) {
       await act(async () => root?.unmount());
@@ -807,7 +830,7 @@ describe("first-run handoff to the planner", () => {
       }
       root = createRoot(container);
       await act(async () => {
-        root?.render(createElement(FirstRunOnboarding, { reviewedAreas: [], skipHref: "/tonight", openPlanner }));
+        root?.render(createElement(FirstRunOnboarding, { pub: null, skipHref: "/tonight", openPlanner }));
       });
     }
     await tap("Plan my night");
@@ -837,10 +860,11 @@ describe("first-run handoff to the planner", () => {
     await tap("Plan my night");
     expect(openPlanner).not.toHaveBeenCalled();
     expect(hasSeenTour()).toBe(false);
-    expect(container.textContent).toContain("Or pick where you’re drinking");
+    expect(container.textContent).toContain("Choose a starting point");
     await historySettles();
     await tap("Soho");
     await settle();
+    await setBudget("£6 or less");
     await tap("Choose a Pub Pal");
     await tap("Plan my night");
     await historySettles();
@@ -869,9 +893,9 @@ describe("first-run handoff to the planner", () => {
     });
     try {
       await reachLocation();
-      await tap("Choose a London area instead");
       await tap("Soho");
       await settle();
+      await setBudget("£6 or less");
       await tap("Choose a Pub Pal");
       await tap("Fox");
       await tap("Plan my night");

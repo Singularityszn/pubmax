@@ -1,17 +1,25 @@
 import { expect, type Page } from "@playwright/test";
 
-/**
- * Walk the first-run questions from the London confirm to the Pub Pal step:
- * budget, a London patch instead of a location prompt, and the result. Every
- * spec that only cares about the Pal step or the plan handoff goes through
- * here, so the day a question moves there is one place to follow it.
- */
-export async function answerFirstRunQuestions(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Use London" }).click();
-  await page.getByRole("button", { name: "£6 or less" }).click();
+/** The welcome screen's heading. */
+export const FIRST_RUN_TITLE = "Fancy a pint?";
+
+/** Pick Soho from the area sheet, then set a £6 budget from the answer. */
+export async function answerFromSoho(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Choose an area" }).click();
+  await page.getByRole("button", { name: /^Soho/ }).click();
+  await setFirstRunBudget(page, "£6 or less");
+}
+
+/** The budget is a choice the answer offers, and it comes straight back. */
+export async function setFirstRunBudget(page: Page, label: string): Promise<void> {
+  await page.getByRole("button", { name: "Set a budget" }).click({ timeout: 45_000 });
+  await page.getByRole("button", { name: label }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Choose a London area instead" }).click();
-  await page.getByRole("button", { name: "Soho" }).click();
+}
+
+/** Walk the first-run journey to the Pub Pal step, from an area and not a location prompt. */
+export async function answerFirstRunQuestions(page: Page): Promise<void> {
+  await answerFromSoho(page);
   await expect(page.getByRole("button", { name: "Keep this pub" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Choose a Pub Pal" }).click();
   await expect(page.getByRole("heading", { name: "Pick your Pub Pal." })).toBeVisible();

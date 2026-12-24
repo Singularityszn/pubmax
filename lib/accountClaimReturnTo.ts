@@ -1,3 +1,4 @@
+import { safeNearReturnTo } from "@/lib/nearReturn";
 import type { Route } from "next";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { parseCityId } from "@/lib/cities";
@@ -126,7 +127,8 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
     ?? safePubSaveReturnTo(raw)
     ?? safePubSectionReturnTo(raw)
     ?? safeSocialReturnTo(raw)
-    ?? safePalChatReturnTo(raw);
+    ?? safePalChatReturnTo(raw)
+    ?? safeNearReturnTo(raw);
 }
 
 const STILL_TRUE_CREW_PATH = /^\/social\/crews\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

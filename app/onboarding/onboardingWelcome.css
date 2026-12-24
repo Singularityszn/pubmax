@@ -1,0 +1,527 @@
+/* The welcome photo and the area sheet over it (FirstRunWelcome.tsx).
+   The screen is a photo on dark ink in both themes. The sheet follows the theme. */
+
+.firstRunWelcome {
+  --welcome-ink: var(--color-on-inverse);
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--ink-deep);
+  color: var(--welcome-ink);
+}
+
+.firstRunWelcome :where(button, a):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+body:has(.firstRunWelcome) {
+  padding-bottom: 0 !important;
+}
+
+body:has(.firstRunWelcome) .mobileTabBar {
+  display: none;
+}
+
+.firstRunWelcomeScreen {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  overflow-y: auto;
+  isolation: isolate;
+}
+
+.firstRunWelcomePhoto {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 68%;
+  cursor: pointer;
+}
+
+.firstRunWelcomePhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  background-size: cover;
+}
+
+.firstRunWelcomePhoto::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ink-deep) 62%, transparent) 0%,
+    transparent 30%,
+    transparent 44%,
+    color-mix(in srgb, var(--ink-deep) 72%, transparent) 70%,
+    var(--ink-deep) 98%
+  );
+  pointer-events: none;
+}
+
+.firstRunWelcomeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) max(var(--space-5), env(safe-area-inset-right)) 0 max(var(--space-5), env(safe-area-inset-left));
+}
+
+.firstRunWelcomeBrand {
+  margin-right: auto;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.firstRunWelcomeSkip,
+.firstRunWelcomeQuiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.firstRunWelcomeGlass {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--welcome-ink) 24%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink-deep) 72%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.firstRunWelcomePlace {
+  align-self: end;
+  justify-self: start;
+  margin: var(--space-6) var(--space-5) var(--space-3);
+}
+
+.firstRunWelcomeDots {
+  display: inline-flex;
+  gap: 5px;
+  margin-left: var(--space-1);
+}
+
+.firstRunWelcomeDots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.firstRunWelcomeDots i[data-current] {
+  width: 14px;
+  opacity: 1;
+}
+
+.firstRunWelcomePitch {
+  padding: 0 max(var(--space-5), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-5), env(safe-area-inset-left));
+}
+
+.firstRunWelcomeTitle {
+  position: relative;
+}
+
+.firstRunWelcomeTitle h1 {
+  max-width: 6ch;
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 18.5vw, 4.9rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.065em;
+}
+
+.firstRunWelcomeTitle h1 span {
+  color: var(--brass);
+}
+
+.firstRunPubCard {
+  position: absolute;
+  right: 0;
+  bottom: 38%;
+  width: min(33vw, 136px);
+  margin: 0;
+  padding: 6px 6px 10px;
+  border-radius: var(--radius);
+  background: var(--welcome-ink);
+  color: var(--ink-deep);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(7deg);
+}
+
+/* The pub stands small in the middle of its photo, so the card zooms to it. */
+.firstRunPubCard picture {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.firstRunPubCard img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+  object-position: center 39%;
+  scale: 2.4;
+  background-size: cover;
+}
+
+.firstRunPubCard figcaption {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--space-2);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+}
+
+.firstRunWelcomeLede {
+  max-width: 34ch;
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  text-wrap: pretty;
+}
+
+.firstRunWelcomeActions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.firstRunWelcomePrivacy {
+  margin: 0;
+  color: color-mix(in srgb, var(--welcome-ink) 82%, transparent);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* A short phone gives the photo up before it gives up a word or a door. */
+@media (max-width: 900px) and (max-height: 720px) {
+  .firstRunWelcomeTitle h1 {
+    font-size: clamp(2.6rem, 15vw, 3.6rem);
+  }
+
+  .firstRunWelcomeLede {
+    margin-block: var(--space-3);
+    font-size: var(--text-base);
+  }
+}
+
+@media (max-width: 22.5em) {
+  .firstRunWelcomeBar {
+    gap: 0;
+  }
+
+  .firstRunWelcomeBar .firstRunWelcomeGlass svg,
+  .firstRunWelcomeDots {
+    display: none;
+  }
+}
+
+/* The area sheet. */
+.firstRunAreaLayer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  background: color-mix(in srgb, var(--ink-deep) 58%, transparent);
+}
+
+.firstRunAreaSheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  min-height: 0;
+  padding: 0 var(--space-5) max(var(--space-4), env(safe-area-inset-bottom));
+  border: 1px solid var(--sheet-material-border);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--sheet-material-solid);
+  color: var(--ink);
+  box-shadow: var(--sheet-material-shadow);
+}
+
+.firstRunAreaSheet::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin-top: 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text-muted) 55%, transparent);
+}
+
+.firstRunAreaSheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3) var(--space-1);
+}
+
+.firstRunAreaSheet h1 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+.firstRunAreaSheet h1:focus {
+  outline: none;
+}
+
+.firstRunAreaClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.firstRunAreaBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.firstRunAreaLede,
+.firstRunAreaNote,
+.firstRunAreaPrivacy {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.firstRunAreaNote {
+  margin-top: var(--space-2);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.firstRunAreaStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.firstRunAreaStrip img {
+  display: block;
+  width: 100%;
+  height: clamp(72px, 13dvh, 116px);
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+  background-size: cover;
+}
+
+.firstRunAreaBody ul {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.firstRunAreaBody li button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 58px;
+  padding: var(--space-2) 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.firstRunAreaBody li button:focus-visible {
+  outline-offset: -3px;
+}
+
+.firstRunAreaBody li span {
+  display: grid;
+  gap: 2px;
+}
+
+.firstRunAreaBody li small {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.firstRunAreaSheet > footer {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.firstRunAreaPrivacy {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .firstRunAreaBody li button:hover strong,
+  .firstRunWelcomeQuiet:hover,
+  .firstRunWelcomeSkip:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 641px) {
+  .firstRunAreaLayer {
+    place-items: center;
+    padding: var(--space-4);
+  }
+
+  .firstRunAreaSheet {
+    width: min(480px, 100%);
+    max-height: min(92dvh, 780px);
+    padding-block: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--sheet-material-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .firstRunAreaSheet::before {
+    display: none;
+  }
+
+  .firstRunWelcomeTitle {
+    width: min(100%, 460px);
+  }
+
+  .firstRunWelcomeActions,
+  .firstRunWelcomePrivacy {
+    max-width: 460px;
+  }
+}
+
+/* A computer: the photo on the left, the pitch on the right. */
+@media (min-width: 901px) {
+  .firstRunWelcomeScreen {
+    grid-template-columns: 54fr 46fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .firstRunWelcomePhoto {
+    inset: 0 46% 0 0;
+    height: 100%;
+  }
+
+  .firstRunWelcomePhoto::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ink-deep) 58%, transparent) 0%,
+      transparent 24%,
+      transparent 76%,
+      color-mix(in srgb, var(--ink-deep) 50%, transparent) 100%
+    );
+  }
+
+  .firstRunWelcomeBar {
+    grid-column: 1 / -1;
+    padding-inline: clamp(var(--space-6), 3vw, 44px);
+  }
+
+  .firstRunWelcomePlace {
+    margin: 0 0 var(--space-8) clamp(var(--space-6), 3vw, 44px);
+  }
+
+  .firstRunWelcomePitch {
+    align-self: center;
+    padding: 0 clamp(var(--space-8), 5vw, 84px) var(--space-10);
+  }
+
+  .firstRunWelcomeTitle h1 {
+    font-size: clamp(4.8rem, 7.4vw, 7.4rem);
+  }
+
+  .firstRunPubCard {
+    right: calc(-1 * var(--space-6));
+    bottom: 46%;
+    width: 156px;
+  }
+
+  .firstRunPubCard figcaption {
+    font-size: var(--text-sm);
+  }
+
+  .firstRunWelcomePrivacy {
+    margin-top: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .firstRunWelcomePhoto picture {
+    animation: firstRunFadeIn var(--duration-slow) var(--ease-out) both;
+  }
+
+  .firstRunAreaLayer {
+    animation: firstRunFadeIn var(--duration-base) var(--ease-out) both;
+  }
+
+  .firstRunAreaSheet {
+    animation: firstRunSheetRise var(--duration-slow) var(--ease-drawer) both;
+  }
+
+  .firstRunPubCard {
+    animation: firstRunCardLand var(--duration-slow) var(--ease-weighted) both;
+  }
+}
+
+@keyframes firstRunFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes firstRunSheetRise {
+  from {
+    transform: translateY(24%);
+  }
+}
+
+@keyframes firstRunCardLand {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(2deg);
+  }
+}

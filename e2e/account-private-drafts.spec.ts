@@ -592,7 +592,7 @@ test('B sign-in after an expired-session reload clears A persisted drafts before
   await page.getByRole('link', { name: 'Sign in', exact: true }).first().click();
   await expect(page).toHaveURL(/\/login/);
   // An in-app link opens sign-in as a sheet over the page (app/@modal/(.)login).
-  const signIn = page.getByRole('dialog', { name: 'Sign in or join', exact: true });
+  const signIn = page.getByRole('dialog', { name: 'Make it yours', exact: true });
   await signIn.getByRole('textbox', { name: 'Continue with email', exact: true }).fill(ACCOUNTS.B.email);
   await provider(page, 'B');
   await assertPrivateArtifactsGone(page);

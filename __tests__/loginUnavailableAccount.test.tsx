@@ -47,7 +47,7 @@ describe("unavailable sign-in with a known account", () => {
     auth.unavailable = true;
     await act(async () => root.render(<LoginPage addAccount={addAccount} />));
     const links = [...host.querySelectorAll("a")];
-    expect(links.find((link) => link.textContent === "Continue to the map")?.getAttribute("href")).toBe("/map");
+    expect(links.find((link) => link.textContent?.trim() === (addAccount ? "Continue to the map" : "Explore the map"))?.getAttribute("href")).toBe("/map");
     expect(links.find((link) => link.textContent === "Your profile")?.getAttribute("href")).toBe("/u/you");
     if (addAccount) {
       expect(host.textContent).not.toContain("Browse without signing in");

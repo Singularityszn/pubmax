@@ -8,7 +8,7 @@
 //      stays private. The copy lives here, beside the answer it explains, so a
 //      question can never ship without its reason.
 //   3. A permission ask gets its own screen and a real reason before the system
-//      prompt. The location screen is the first.
+//      prompt. The welcome screen gives it, and the area sheet holds it open.
 //   4. The result is built from the answers, never a feature tour.
 //
 // A question is only asked when the journey USES the answer. The budget below
@@ -30,31 +30,20 @@ import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { appliedPintPriceCap } from "@/lib/pintPriceCaps";
 
-/** The steps in the order a reader meets them. */
+/**
+ * The steps in the order a reader meets them. The first is the welcome screen,
+ * whose id stays "london" because public/theme-init.js stores it on a first
+ * native launch. Budget and companion are choices the result offers.
+ */
 export const ONBOARDING_STEPS = [
   "london",
-  "budget",
   "location",
   "result",
+  "budget",
   "companion",
 ] as const;
 
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
-
-/** The step after `step`, or null at the end of the journey. */
-export function nextOnboardingStep(step: OnboardingStep): OnboardingStep | null {
-  return ONBOARDING_STEPS[ONBOARDING_STEPS.indexOf(step) + 1] ?? null;
-}
-
-/** The step before `step`, or null at the start. */
-export function previousOnboardingStep(step: OnboardingStep): OnboardingStep | null {
-  return ONBOARDING_STEPS[ONBOARDING_STEPS.indexOf(step) - 1] ?? null;
-}
-
-/** A one-based position for the progress bar. */
-export function onboardingStepNumber(step: OnboardingStep): number {
-  return ONBOARDING_STEPS.indexOf(step) + 1;
-}
 
 export const BUDGET_QUESTION = {
   title: "What's a fair pint to you?",
@@ -62,10 +51,9 @@ export const BUDGET_QUESTION = {
   privacy: "Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.",
 } as const;
 
-/** The location ask's reason, spent on its own screen before the system prompt. */
+/** The location ask's reason. `promise` sits under the first button that asks. */
 export const LOCATION_PRIMER = {
-  title: "Find the cheapest pint near you.",
-  why: "Use your location or choose a London area to compare prices and walking distances.",
+  promise: "We use your location to find pubs near you. Your coordinates are never stored or sent.",
   privacy: "We use your location to rank nearby pubs and pick an area for your plan. Your coordinates are never stored or sent.",
 } as const;
 

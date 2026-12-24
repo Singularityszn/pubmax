@@ -3,6 +3,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -187,6 +188,9 @@ function SignInSheetDialog() {
         data-sign-in-sheet=""
       >
         {configured && !loading ? <SignInAskShown ask={reason.ask} /> : null}
+        <button type="button" className="signInSheetClose" aria-label="Close" onClick={close}>
+          <X size={20} aria-hidden="true" />
+        </button>
         <div className="signInSheetLead">
           <SignInScene />
           <h2 id={titleId}>{reason.title}</h2>
@@ -237,6 +241,7 @@ function SignInSheetDialog() {
               {hasProviders ? "Use email instead" : "Use email"}
             </button>
           ) : null}
+          <p className="signInSheetBoth">Sign in or create a free account.</p>
           <button type="button" className="signInSheetQuiet" onClick={close}>Not now</button>
         </div>
         <p className="signInSheetLegal">

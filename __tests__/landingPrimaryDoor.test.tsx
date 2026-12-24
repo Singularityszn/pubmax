@@ -161,7 +161,7 @@ describe("the first-run chip on /near", () => {
 
 describe("the first-run gate", () => {
   async function renderGate() {
-    await render(createElement(FirstRunOnboardingGate, { reviewedAreas: [] }));
+    await render(createElement(FirstRunOnboardingGate, { pub: null }));
     await act(async () => {
       await Promise.resolve();
     });
@@ -179,7 +179,7 @@ describe("the first-run gate", () => {
     window.history.replaceState(null, "", "/onboarding?start=web");
     await renderGate();
 
-    expect(container.querySelector("h1")?.textContent).toBe("London is ready.");
+    expect(container.querySelector("h1")?.textContent).toBe("Fancy a\u00a0pint?");
     tapSkip();
 
     expect(hasSeenTour()).toBe(true);
@@ -198,7 +198,7 @@ describe("the first-run gate", () => {
   it("does not replay the journey on Back after the visitor finished it", async () => {
     window.history.replaceState(null, "", "/onboarding?start=web");
     await renderGate();
-    expect(container.querySelector("h1")?.textContent).toBe("London is ready.");
+    expect(container.querySelector("h1")?.textContent).toBe("Fancy a\u00a0pint?");
     tapSkip();
     await act(async () => {
       root?.unmount();
@@ -226,7 +226,7 @@ describe("the first-run gate", () => {
     window.history.replaceState(null, "", "/onboarding");
     await renderGate();
 
-    expect(container.querySelector("h1")?.textContent).toBe("London is ready.");
+    expect(container.querySelector("h1")?.textContent).toBe("Fancy a\u00a0pint?");
     tapSkip();
 
     expect(router.replace).toHaveBeenCalledWith("/tonight");

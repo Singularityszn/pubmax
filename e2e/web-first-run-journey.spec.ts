@@ -13,6 +13,7 @@ import {
   LANDING_NEAR_NAME as LANDING_PRIMARY_NAME,
   NEAR_FIRST_RUN_CHIP_NAME,
 } from "./helpers/landingHero";
+import { answerFromSoho, FIRST_RUN_TITLE, setFirstRunBudget } from "./helpers/firstRunJourney";
 import { ACCOUNTS, installAuthDoubles, signInWithPassword } from "./helpers/authDoubles";
 
 // The first-run journey on the web (lib/onboardingFlow.ts). A browser reaches
@@ -137,7 +138,7 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
   await expect(async () => {
     if (await chip.isVisible()) await chip.click({ timeout: 1_000 });
     await expect(page).toHaveURL(/\/onboarding\?start=web$/, { timeout: 1_000 });
-    await expect(page.getByRole("heading", { name: "London is ready." })).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
 }
 
@@ -150,47 +151,53 @@ for (const size of SIZES) {
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `web-1-london-${size.name}`);
 
-    await page.getByRole("button", { name: "Use London" }).click();
-    await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
-    await expect(page.getByText("We'll count nearby pubs with a pint at or below your limit.")).toBeVisible();
-    await expect(page.getByText("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.")).toBeVisible();
-    const next = page.getByRole("button", { name: "Continue" });
-    await expect(next).toBeDisabled();
-    await saveShot(page, `web-2-budget-${size.name}`);
-    const six = page.getByRole("button", { name: "£6 or less" });
-    await expectTouchTarget(six);
-    await six.click();
-    await expect(six).toHaveAttribute("aria-pressed", "true");
-    await expect(next).toBeEnabled();
-    await expect.poll(() => page.evaluate(() => window.localStorage.getItem("pubmax:onboarding:budget:v1"))).toBe("six");
-    await saveShot(page, `web-3-budget-chosen-${size.name}`);
-    await next.click();
+    await expect(page.getByText("Your coordinates are never stored or sent.")).toBeVisible();
+    await expect(page.locator(".firstRunPubCard")).toContainText(/The Crown Tavern\s*£\d+\.\d{2} a pint/);
+    await expect(page.getByRole("link", { name: "Join free" })).toHaveAttribute("href", /mode=signup&from=%2Fnear$/);
+    await expectTouchTarget(page.getByRole("button", { name: "Find pubs near me" }));
 
-    // The location ask has its own screen and its own reason, and nothing has
-    // asked the browser yet.
-    await expect(page.getByRole("heading", { name: "Find the cheapest pint near you." })).toBeVisible();
-    await expect(page.getByText("We use your location to rank nearby pubs and pick an area for your plan. Your coordinates are never stored or sent.")).toBeVisible();
-    await expectTouchTarget(page.getByRole("button", { name: "Use my location" }));
-    await saveShot(page, `web-4-location-${size.name}`);
-
-    await page.getByRole("button", { name: "Choose a London area instead" }).click();
-    await saveShot(page, `web-5-patches-${size.name}`);
-    await page.getByRole("button", { name: "Soho" }).click();
+    await page.getByRole("button", { name: "Choose an area" }).click();
+    const areas = page.getByRole("dialog", { name: "Where in London?" });
+    await expect(areas.getByText("We use your location to rank nearby pubs and pick an area for your plan. Your coordinates are never stored or sent.")).toBeVisible();
+    await expectTouchTarget(areas.getByRole("button", { name: "Use my location" }));
+    await expectTouchTarget(areas.getByRole("button", { name: "Close" }));
+    await saveShot(page, `web-2-areas-${size.name}`);
+    await areas.getByRole("button", { name: /^Soho/ }).click();
 
     const confirm = page.getByRole("button", { name: "Keep this pub" });
     await expect(confirm).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^£\d+\.\d{2} at .+\.$/);
     await expect(page.getByText(/Cheapest listed around Soho|Nearest priced pubs around Soho/)).toBeVisible();
-    await expect(page.getByText(/pubs? within a \d+ minute walk comes? in at £6 or less\./)).toBeVisible();
+    await expectTouchTarget(page.getByRole("button", { name: "Explore the map" }));
     await expectNoHorizontalOverflow(page);
-    await saveShot(page, `web-6-result-${size.name}`);
+    await saveShot(page, `web-3-result-${size.name}`);
+
+    // The join ask names what it keeps, stands over the answer, and Not now
+    // gives the same answer back.
+    await page.getByRole("link", { name: "Join free" }).click();
+    const join = page.getByRole("dialog", { name: "Make it yours" });
+    await expect(join).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(/\/login\?mode=signup&from=%2Fnear%3Fpatch%3Dsoho$/);
+    await saveShot(page, `web-4-join-${size.name}`);
+    await join.getByRole("button", { name: "Not now" }).click();
+    await expect(confirm).toBeVisible();
+
+    await page.getByRole("button", { name: "Set a budget" }).click();
+    await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
+    await expect(page.getByText("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.")).toBeVisible();
+    const next = page.getByRole("button", { name: "Continue" });
+    await expect(next).toBeDisabled();
+    const six = page.getByRole("button", { name: "£6 or less" });
+    await expectTouchTarget(six);
+    await six.click();
+    await expect(six).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => page.evaluate(() => window.localStorage.getItem("pubmax:onboarding:budget:v1"))).toBe("six");
+    await next.click();
+    await expect(page.getByText(/pubs? within a \d+ minute walk comes? in at £6 or less\./)).toBeVisible();
 
     await page.getByRole("button", { name: "Choose a Pub Pal" }).click();
     await expect(page.getByRole("heading", { name: "Pick your Pub Pal." })).toBeVisible();
-    const progress = page.getByRole("progressbar", { name: "Onboarding progress" });
-    await expect(progress).toHaveAttribute("aria-valuenow", "5");
-    await expect(progress).toHaveAttribute("aria-valuemax", "5");
-    await saveShot(page, `web-7-companion-${size.name}`);
+    await saveShot(page, `web-5-companion-${size.name}`);
 
     await page.getByRole("button", { name: "Plan my night" }).click();
     await expect(page).toHaveURL(/\/plan\?query=/);
@@ -245,11 +252,7 @@ for (const size of SIZES) {
         expect(await page.evaluate((key) => window.sessionStorage.getItem(key), HANDOFF_KEY)).toBe(prior);
       }
 
-      await page.getByRole("button", { name: "Use London" }).click();
-      await page.getByRole("button", { name: "£6 or less" }).click();
-      await page.getByRole("button", { name: "Continue" }).click();
-      await page.getByRole("button", { name: "Choose a London area instead" }).click();
-      await page.getByRole("button", { name: "Soho" }).click();
+      await answerFromSoho(page);
       await page.getByRole("button", { name: "Choose a Pub Pal" }).click({ timeout: 45_000 });
       const fox = page.getByRole("button", { name: /^Fox/ });
       await fox.click();
@@ -297,10 +300,8 @@ test.describe("with location allowed", () => {
     test.setTimeout(120_000);
     const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
     await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Use London" }).click();
-    await page.getByRole("button", { name: "£6 or less" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Use my location" }).click();
+    await page.getByRole("button", { name: "Find pubs near me" }).click();
+    await setFirstRunBudget(page, "£6 or less");
     const generations = watchPlanGeneration(page);
     await page.getByRole("button", { name: "Make a walking plan" }).click();
     await expect(page).toHaveURL(/\/plan\?query=/);
@@ -340,14 +341,11 @@ test.describe("with location allowed", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Use London" }).click();
-    await page.getByRole("button", { name: "No limit" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Use my location" }).click();
+    await page.getByRole("button", { name: "Find pubs near me" }).click();
 
     await expect(page.getByRole("button", { name: "Keep this pub" })).toBeVisible({ timeout: 45_000 });
     await expect(page.getByText(/Cheapest listed near you|Nearest priced pubs near you/)).toBeVisible();
-    // No limit, so no count is made.
+    // No budget, so no count is made.
     await expect(page.getByText(/come in at/)).toHaveCount(0);
     const generations = watchPlanGeneration(page);
     await page.getByRole("button", { name: "Keep this pub" }).click();
@@ -374,20 +372,17 @@ test.describe("with location refused", () => {
       });
     });
     await openJourneyFromTheApp(page);
-    await page.getByRole("button", { name: "Use London" }).click();
-    await page.getByRole("button", { name: "£7 or less" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Use my location" }).click();
+    await page.getByRole("button", { name: "Find pubs near me" }).click();
 
     await expect(page.getByText("No location, no problem. Pick where you're drinking.")).toBeVisible();
-    await expect(page.getByRole("group", { name: /pick where you.re drinking/i })).toBeVisible();
+    await expect(page.getByRole("list", { name: "London areas" })).toBeVisible();
   });
 });
 
 test("a typed visit is still turned away, and the start mark alone does not let a stranger in", async ({ page }) => {
   await page.goto("/onboarding?start=web");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
 });
 
 test("a web visit without the start mark returns home and writes nothing", async ({ page }) => {
@@ -395,7 +390,7 @@ test("a web visit without the start mark returns home and writes nothing", async
   // A same-origin document navigation, which is what the edge lets through.
   await page.evaluate(() => window.location.assign(new URL("/onboarding", window.location.href).href));
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
   expect(await page.evaluate(() => window.localStorage.getItem("pubmax:onboarding:budget:v1"))).toBeNull();
 });
 
@@ -421,7 +416,7 @@ test("Skip records the mark and lands where the hero was going, which a returnin
   await expect(heroPrimary(page)).toHaveAttribute("href", LANDING_PRIMARY_HREF);
   await heroPrimary(page).click();
   await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/);
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
 });
 
 test("a first-time visitor's deep link goes straight to its target", async ({ page }) => {
@@ -434,6 +429,6 @@ test("a first-time visitor's deep link goes straight to its target", async ({ pa
   await page.goto("/near?patch=soho&locate=1");
   await expect(page).toHaveURL(/\/near\?patch=soho&locate=1/);
   await expect(page.locator(".nmnCard").first()).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: FIRST_RUN_TITLE })).toHaveCount(0);
   expect(await page.evaluate(() => window.localStorage.getItem("pubmax-tour-v2-done"))).toBeNull();
 });
