@@ -2827,6 +2827,10 @@ function PlanComposerForm({
     }
     if (nightContext) {
       setRouteStale(true);
+      if (ownCrawl && value !== startTime) {
+        setGroundingProof(null);
+        setCreateOperationKey(null);
+      }
       setRouteStatus("Route needs refreshing after the exact start time changed.");
     }
   }
@@ -3944,6 +3948,10 @@ function PlanComposerForm({
   function editGeneratedStops() {
     pendingDraftSave.current = true;
     setRouteSorted(false);
+    if (routeStale) {
+      setGroundingProof(null);
+      setCreateOperationKey(null);
+    }
     setRouteStale(false);
     setCultureOpener(null);
     setPickingOwn(true);

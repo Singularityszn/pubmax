@@ -97,7 +97,9 @@ export function initialPlanManualArrivalStops<TStop extends {
 }): Array<TStop | ({ key: number; venueId: string; venueName: string; alternatives: never[] })> {
   const draft = input.arrival.active ? input.arrival.draft : input.recoveredDraft;
   const stops = draft?.stops.map((stop) => ({ ...stop, alternatives: [] as never[] })) ?? [];
-  if (!input.arrival.active && input.routeStops?.length) return input.routeStops;
+  // The draft holds only ids and names, so an arrival that adds no pub keeps the route's own stops.
+  const sameStops = stops.length === input.routeStops?.length && stops.every((stop, index) => stop.venueId === input.routeStops?.[index]?.venueId);
+  if ((!input.arrival.active || sameStops) && input.routeStops?.length) return input.routeStops;
   if (stops.length) return stops;
   const provisional = seedProvisionalStop1({
     acceptedVenueId: input.arrival.acceptedVenueId,
