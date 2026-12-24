@@ -1539,8 +1539,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const acceptStop1 = useCallback((acceptedVenueId = selectedVenue?.id, targetCity = cityId) => {
     if (!acceptedVenueId) return false;
     const result = acceptMapVenue({
-      cityId: targetCity,
-      acceptedVenueId,
+      cityId: targetCity, acceptedVenueId,
+      drinkCategory: activeMapDrinkLane,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
@@ -1552,7 +1552,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
     if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
     return true;
-  }, [selectedVenue, cityId]);
+  }, [selectedVenue, cityId, activeMapDrinkLane]);
 
   const buildingCrawl = crawlInProgress({ mode, builtCount: builtIds.length });
   const linkedPlan = (id?: string) => id && !buildingCrawl ? () => acceptStop1(id, cityIdFromVenueId(id) ?? "london") : undefined;

@@ -121,6 +121,7 @@ import {
   type PlanVenueOption,
 } from "@/lib/planVenueOptions";
 import { cleanNightContext, cleanNightContextPatch, inferNightContext, type NightContext } from "@/lib/nightPlanning";
+import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
@@ -2162,7 +2163,13 @@ function PlanComposerForm({
   const routeDraftFields = initialComposerRouteDraft(recoveredRouteDraft, manualMapArrival ? stops : null);
   const [nightContext, setNightContext] = useState<NightContext | null>(routeDraftFields.nightContext);
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
-  const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(urlAsk ? {} : recoveredExplicitNightContext);
+  const [explicitNightContext, setExplicitNightContext] = useState<Partial<NightContext> | undefined>(() => {
+    if (urlAsk) return {};
+    const drink = manualArrival.intent?.drinkCategory;
+    if (!drink || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft) return recoveredExplicitNightContext;
+    const zeroProof = drink === "alcohol-free";
+    return { drinkCategory: zeroProof ? null : drink, zeroProof };
+  });
   const destinationIntent = usePlanDestinationPrefill({ canPersist, planIntake, setPlanIntake, setExplicitNightContext });
   const recoveredStopsNeedRefresh = !recoveredRouteDraft && Boolean(recoveredDraft?.stops.length)
     && (!provisionalRequest || !heldVenueId || recoveredDraft?.routeReference === null);
@@ -2362,7 +2369,14 @@ function PlanComposerForm({
   const acceptedCityId = planBuilderCity({ selected: selectedCityId, destination: manualArrival.notice ? null : destinationCity, manual: manualArrival.cityId, handoff: manualArrival.notice ? null : hydratedHandoff?.acceptedAnchor?.cityId, draft: planDraftCityId(recoveredDraft) });
   const builderArea = matchingPlanArea(destinationArea, acceptedCityId);
   const persistedCityId = selectedCityId || destinationCity || manualMapArrival || recoveredDraft?.cityId || builderArea || ownCrawl ? acceptedCityId : undefined;
-  const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
+  const { drinkCategory, drinkServing, zeroProof } = explicitNightContext ?? {};
+  const hasDrink = Boolean(drinkCategory || zeroProof);
+  const described = useMemo(() => hasDrink && night.description.trim() ? inferNightContext(night.description).context : null, [hasDrink, night.description]);
+  const newOrder = described?.drinkCategory || described?.drinkServing || described?.zeroProof ? described : null;
+  const planContext = nightContext ?? (ownCrawl && hasDrink ? newOrder ?? editableContext : null);
+  const allowPintPrices = !planContext || planUsesPintPrices(planContext);
+  const drinkLabel = allowPintPrices ? null : planDrinkName(planContext);
+  const displayZoneIndex = allowPintPrices ? zoneIndex : null;
   const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
     () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery, acceptedCityId),
@@ -3485,9 +3499,9 @@ function PlanComposerForm({
       );
       if (!exactStartIso) throw new Error(PLAN_START_TIME_ERROR);
       // The ready-transition patch writes this context back, so it has to be the count being saved.
-      const savedContext = ownCrawl && nightContext
-        ? { ...nightContext, stopCount: normalizePlanStopCount(completeStops.length) }
-        : nightContext;
+      const savedContext = ownCrawl && planContext
+        ? { ...planContext, stopCount: normalizePlanStopCount(completeStops.length) }
+        : planContext;
       const createPayload = composerCreatePayload({
         title: effectiveTitle,
         creatorName,
@@ -3818,6 +3832,7 @@ function PlanComposerForm({
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">Name the plan</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the plan" : undefined} disabled={submitting} autoComplete="off" value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        {building && drinkLabel ? <p><strong>Drink ·</strong> {drinkLabel}</p> : null}
         {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
@@ -3827,7 +3842,6 @@ function PlanComposerForm({
   const routeArea = routeNight?.nightArea ? getNightArea(routeNight.nightArea) : null;
   const areaName = routeArea ? planAreaName(routeArea.name, routeNight?.areaFocus) : null;
   const viewStops = priceStops.filter((stop) => stop.venueName.trim() && stop.venueId.trim());
-  const allowPintPrices = !nightContext || planUsesPintPrices(nightContext);
   const summaryStops = viewStops.map((stop) => {
     const venue = venueById.get(stop.venueId);
     const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, displayZoneIndex) : null;
@@ -3898,7 +3912,7 @@ function PlanComposerForm({
   const resultStrip = stripStops.length >= 2 ? (
       <PlanRouteMiniMap
         stops={stripStops}
-        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId), nightContext)}
+        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId), planContext)}
         variant="strip"
         drawKey={routeDrawKey ?? undefined}
         onLegs={onMeasuredLegs}
@@ -3912,7 +3926,7 @@ function PlanComposerForm({
           <SlidersHorizontal size={16} aria-hidden="true" /> <span className="planResult__tuneLabel">Tune details</span>
         </button>
       </div>
-      <p className="planResult__summary" data-testid="plan-route-summary">{summaryLine}</p>
+      <p className="planResult__summary" data-testid="plan-route-summary">{summaryLine}{drinkLabel ? ` · ${drinkLabel}` : null}</p>
       <Button type="button" variant="secondary" shape="pill" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
       {routeStatusLine}
       {routeStaleNotice}
@@ -3994,8 +4008,11 @@ function PlanComposerForm({
       setConciergeNote(`We can't find a route from ${stops[0].venueName || "this pub"}. Start somewhere else, or pick your own pubs.`);
       return;
     }
-    submitFromEntry(night.description.trim(), undefined, planNightIntake(night), { nightArea });
-    setExplicitNightContext((current) => ({ ...current, nightArea }));
+    const query = night.description.trim();
+    submitFromEntry(query, undefined, planNightIntake(night), {
+      nightArea,
+      ...(hasDrink && !newOrder ? { drinkCategory, drinkServing, zeroProof } : {}),
+    });
   }
 
   const findNightPubsNow = useEffectEvent(findNightPubs);
@@ -4055,7 +4072,13 @@ function PlanComposerForm({
         live={canPersist} busy={sorting || findWhenRead} pub={stops[0] ?? null} areas={nightAreas} answers={{ ...night, area: nightStartArea?.slug ?? null }} startInput={startTime}
         place={planNightPlace(venueById.get(stops[0]?.venueId ?? ""), summaryStops[0], nightStartArea)} londonStreets={acceptedCityId === "london"}
         pubs={offeredPlanPubs(venues)} indexStatus={venueIndexStatus} message={sorting ? null : nightMessage} more={moreDoor}
-        notice={<>{planCleared ? <GuestPlanCleared /> : null}{signedOut ? <p>Sign in to save and share.</p> : null}<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice></>}
+        notice={<>
+          {planCleared ? <GuestPlanCleared /> : null}
+          {drinkLabel || signedOut ? (
+            <p>{drinkLabel ? <strong>{drinkLabel}</strong> : null}{drinkLabel && signedOut ? " · " : null}{signedOut ? "Sign in to save and share." : null}</p>
+          ) : null}
+          <PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>
+        </>}
         onRetry={() => { setVenueIndexStatus("reading"); setVenueIndexRead((read) => read + 1); }}
         onUse={startOwnCrawl} onChange={changeNight} onFind={findNightPubs} onTime={(value) => { clearNightMessage(); pickStart(value); }}
         onPub={(pub) => { changeNight({ area: null }); updateOwnStops([{ key: 1, venueId: pub.id, venueName: pub.name, alternatives: [] }], `Start at ${pub.name}.`); }}
