@@ -8,7 +8,7 @@ import { releaseVelocity, springTo } from "@/lib/springAnimate";
 import { projectMomentum } from "@/lib/springMotion";
 
 type Point = { x: number; y: number };
-type Props = { url: string; alt: string; width: number; height: number; onClose: () => void; onError: () => void };
+type Props = { url: string; alt: string; width: number; height: number; onClose: (byPointer?: boolean) => void; onError: () => void };
 const midpoint = (points: Point[]): Point => ({ x: (points[0]!.x + points.at(-1)!.x) / 2, y: (points[0]!.y + points.at(-1)!.y) / 2 });
 const FIT: PhotoView = { scale: 1, x: 0, y: 0 };
 const TAP_ZOOM = 2.5;
@@ -194,8 +194,9 @@ export default function MessagePhotoViewer({ url, alt, width, height, onClose, o
   const zoom = (amount: number) => { changeView(zoomPhotoView(view.current, view.current.scale + amount, { x: 0, y: 0 })); announceZoom(); };
   const reset = () => { changeView(FIT); announceZoom(); };
   const closeFrom = (event: MouseEvent<HTMLElement>) => {
-    if (event.detail > 0) absorbRepeatClick({ x: event.clientX, y: event.clientY });
-    onClose();
+    const byPointer = event.detail > 0;
+    if (byPointer) absorbRepeatClick({ x: event.clientX, y: event.clientY });
+    onClose(byPointer);
   };
   const clickBeside = (event: MouseEvent<HTMLDivElement>) => {
     if (!press.current.mouse || !press.current.tap || view.current.scale > 1) return;
