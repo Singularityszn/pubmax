@@ -23,6 +23,7 @@ import {
   authedActionFetch,
 } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { discardBody } from "@/lib/responseBody";
 import { emitIdentityHandleChanged, syncDeviceHandle } from "@/lib/identityClient";
 import { CURRENT_IDENTITY_PATH, readCurrentIdentity } from "@/lib/currentIdentityRead";
 import PrivateIdentityEditor from "@/components/identity/PrivateIdentityEditor";
@@ -382,7 +383,11 @@ export default function PubmaxxAccountHub() {
         : Promise.resolve(null),
       authedActionFetch("/api/me/pending-plan-recaps", { signal: controller.signal }, { requiresIdentity: true }),
     ]).then(async ([nightProfileResult, referralsResult, pendingRecapResult]) => {
-      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
+      const stale = controller.signal.aborted || accountRevisionRef.current !== requestRevision;
+      for (const read of [nightProfileResult, referralsResult, pendingRecapResult]) {
+        if (read.status === "fulfilled" && read.value && (stale || !read.value.ok)) discardBody(read.value);
+      }
+      if (stale) return;
       const nightProfile = nightProfileResult.status === "fulfilled"
         ? nightProfileResult.value
         : null;

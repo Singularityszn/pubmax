@@ -8,6 +8,7 @@ import {
   recapWords,
   validatePendingPlanRecap,
 } from "@/lib/planRecap";
+import { discardBody } from "@/lib/responseBody";
 
 /** Debounce caption edits so typing does not burn the write rate limit. */
 export const PENDING_PLAN_RECAP_SYNC_DEBOUNCE_MS = 900;
@@ -37,7 +38,10 @@ export async function syncPendingPlanRecapToAccount(
       body: JSON.stringify({ recap: safe, writeId: write.writeId, known: write.known }),
       signal,
     }, { requiresIdentity: true });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      discardBody(response);
+      return false;
+    }
     const body = await response.json() as { draft?: Partial<AccountPlanRecap> };
     if (typeof body.draft?.revision === "string") confirmRecapWrite(safe, write, body.draft.revision);
     return true;
@@ -60,6 +64,7 @@ export async function discardPendingPlanRecapFromAccount(
       body: JSON.stringify({ action: "discard", completionId, known: revisions }),
       keepalive: true,
     }, { requiresIdentity: true });
+    discardBody(response);
     return response.ok;
   } catch {
     return false;

@@ -631,6 +631,8 @@ function NightModeSheet({
               drafts?: AccountPlanRecap[];
             } | null;
             owned = ownedBody?.drafts?.find((draft) => draft.planId === id) ?? null;
+          } else {
+            discardBody(ownedResponse);
           }
         } catch {
           // Signed out or store unavailable: fall through with local only.
@@ -659,11 +661,11 @@ function NightModeSheet({
           cache: "no-store",
           signal: controller.signal,
         }, { seat: memberToken });
-        const body = response.ok
-          ? ((await response.json()) as {
-              completion?: PlanCompletionDTO | null;
-            })
-          : null;
+        if (!response.ok || controller.signal.aborted) {
+          discardBody(response);
+          return;
+        }
+        const body = (await response.json()) as { completion?: PlanCompletionDTO | null };
         if (controller.signal.aborted || !body?.completion) return;
         setSavedEnding(body.completion.endingSelection ?? null);
         const existing = readPendingPlanRecap(id);
