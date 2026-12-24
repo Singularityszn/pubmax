@@ -59,7 +59,16 @@
   color: var(--color-text-muted);
 }
 
-.passportBook :is(h2, .passportStage, .passportVisit):focus-visible {
+.passportBookHead .passportBookLine {
+  margin-top: var(--space-1);
+}
+
+/* The view hands its title the focus for a screen reader. It is not a control. */
+.passportBook h2:focus-visible {
+  outline: none;
+}
+
+.passportBook :is(.passportStage, .passportVisit):focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 4px;
 }

@@ -47,7 +47,7 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import BeenCardShare from "./BeenCardShare";
 import BeenCompareMap from "./BeenCompareMap";
 import FirstTenRanking from "./FirstTenRanking";
-import PassportBook from "./PassportBook";
+import PassportBook, { isPassportArrival } from "./PassportBook";
 import {
   usePassportRead,
   type PassportBeenRead,
@@ -57,25 +57,33 @@ import {
 
 import "./passportBook.css";
 
+function PassportEmpty({ owner }: { owner: boolean }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!isPassportArrival()) return;
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: "start" });
+  }, []);
+  return (
+    <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
+      <h2 id="passport-been-title" ref={title} tabIndex={-1} className="passportSectionTitle">{PASSPORT_COPY.bookTitle}</h2>
+      <EmptyState
+        title={owner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}
+        action={owner ? <MapDoorLink>Open the map</MapDoorLink> : null}
+      >
+        {owner ? PASSPORT_COPY.beenEmptyOwner : null}
+      </EmptyState>
+    </section>
+  );
+}
+
 function PassportBeen({ handle, isOwner, onRank }: { handle: string; isOwner: boolean; onRank?: () => void }) {
   const read = usePassportRead<PassportBeenRead>("been", handle);
   if (read.status === "unavailable") return <ReadUnavailable subject="the Been list" onRetry={read.retry} />;
   const been = read.body;
   if (!been) return null;
   const owner = isOwner && been.access === "full";
-  if (been.venues.length === 0) {
-    return (
-      <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
-        <h2 id="passport-been-title" className="passportSectionTitle">{PASSPORT_COPY.bookTitle}</h2>
-        <EmptyState
-          title={owner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}
-          action={owner ? <MapDoorLink>Open the map</MapDoorLink> : null}
-        >
-          {owner ? PASSPORT_COPY.beenEmptyOwner : null}
-        </EmptyState>
-      </section>
-    );
-  }
+  if (been.venues.length === 0) return <PassportEmpty owner={owner} />;
   return (
     <section id="passport-been" className="passportSection" aria-labelledby="passport-been-title">
       <PassportBook venues={been.venues} isOwner={owner} onRank={owner ? onRank : undefined} />
