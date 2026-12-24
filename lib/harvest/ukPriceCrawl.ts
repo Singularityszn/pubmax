@@ -274,9 +274,6 @@ const FRACTIONAL_PINT_UNIT = "[ \\t-]*(?:(?:of\\s+)?a\\s+|of\\s+)?pints?\\b";
 const FRACTIONAL_PINT_MEASURE = new RegExp(
   `(?:${FRACTIONAL_BEER_MEASURE.source})${FRACTIONAL_PINT_UNIT}`, "i",
 );
-const MIXED_THIRD_PINT_MEASURE = new RegExp(
-  `(?<![\\w.])\\d{1,2}(?:(?:[ \\t-]+|[ \\t]+and[ \\t]+)(?:${FRACTIONAL_BEER_MEASURE.source})|[ \\t]*[⅓⅔])${FRACTIONAL_PINT_UNIT}`, "i",
-);
 const LEADING_FRACTION_TOKEN = new RegExp(
   `^\\s*\\(?\\s*(?:${FRACTIONAL_BEER_MEASURE.source})(?=\\s|[()-]|${PRICE_ITEM_SEPARATOR.source}|$)`, "i",
 );
