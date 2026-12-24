@@ -24,7 +24,7 @@ export default function ProfileDoors({ handle, social }: { handle: string; socia
     {
       title: "Pint Passport",
       line: been ? `${been.count} ${been.count === 1 ? "pub" : "pubs"}` : "See your stamps",
-      href: `${own}#passport` as Route,
+      href: `${own}#passport-been` as Route,
       icon: Stamp,
     },
     ...(social ? [

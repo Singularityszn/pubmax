@@ -278,7 +278,7 @@ export default function PassportBook({ venues, isOwner, onRank }: {
   const count = pubCount(venues.length);
   const all = view === "all";
   return (
-    <div ref={book} className="passportBook">
+    <div ref={book} id={all ? "passport-visits" : undefined} className="passportBook">
       <div className="passportBookHead">
         <div>
           <h2 id="passport-been-title" ref={title} tabIndex={-1} className={all ? "passportStampName" : "passportBookTitle"}>
