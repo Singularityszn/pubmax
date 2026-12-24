@@ -26,10 +26,13 @@ type StoredDraft = import("@/lib/momentDraft").MomentDraftV1;
 
 const auth = vi.hoisted(() => ({ user: { id: "host" } as { id: string } | null }));
 const drafts = vi.hoisted(() => ({
+  useRealStorage: false,
   stored: new Map<string, StoredDraft>(),
   saves: [] as StoredDraft[],
   loads: [] as string[],
   deletes: [] as string[],
+  claims: [] as string[],
+  claimGate: null as ReturnType<typeof Promise.withResolvers<void>> | null,
 }));
 const editor = vi.hoisted(() => ({ props: null as EditorProps | null }));
 
@@ -84,16 +87,34 @@ vi.mock("@/lib/momentDraft", async () => {
   return {
     ...actual,
     loadMomentDraft: async (ownerKey: string) => {
+      if (drafts.useRealStorage) return actual.loadMomentDraft(ownerKey);
       drafts.loads.push(ownerKey);
       return drafts.stored.get(ownerKey) ?? null;
     },
     saveMomentDraft: async (draft: StoredDraft) => {
+      if (drafts.useRealStorage) return actual.saveMomentDraft(draft);
       drafts.saves.push(draft);
       drafts.stored.set(draft.ownerKey, draft);
     },
     deleteMomentDraft: async (ownerKey: string) => {
+      if (drafts.useRealStorage) return actual.deleteMomentDraft(ownerKey);
       drafts.deletes.push(ownerKey);
       drafts.stored.delete(ownerKey);
+    },
+    claimGuestMomentDraft: async (ownerKey: string, expectedGuest: StoredDraft) => {
+      if (drafts.useRealStorage) return actual.claimGuestMomentDraft(ownerKey, expectedGuest);
+      drafts.claims.push(ownerKey);
+      if (drafts.claimGate) await drafts.claimGate.promise;
+      const owned = drafts.stored.get(ownerKey);
+      if (owned) return { status: "occupied" as const, draft: owned };
+      const guest = drafts.stored.get(actual.MOMENT_GUEST_OWNER);
+      if (!guest || guest !== expectedGuest) {
+        return { status: "superseded" as const };
+      }
+      const moved = { ...guest, ownerKey };
+      drafts.stored.delete(actual.MOMENT_GUEST_OWNER);
+      drafts.stored.set(ownerKey, moved);
+      return { status: "claimed" as const, draft: moved };
     },
   };
 });
@@ -227,10 +248,14 @@ async function switchAccount(userId: string | null): Promise<void> {
 beforeEach(() => {
   auth.user = { id: "host" };
   setProviderIdentity("supabase", auth.user.id);
+  drafts.useRealStorage = false;
   drafts.stored.clear();
   drafts.saves.length = 0;
   drafts.loads.length = 0;
   drafts.deletes.length = 0;
+  drafts.claims.length = 0;
+  drafts.claimGate = null;
+  localStorage.clear();
   editor.props = null;
   shell.native = false;
   shell.pick.mockReset();
@@ -619,5 +644,63 @@ describe("account changes while work is in flight", () => {
       expect(drafts.stored.get("guest")).toBeUndefined();
       expect(drafts.stored.get("host")?.media.map((item) => item.name)).toEqual(["guest-photo.jpg"]);
     });
+  });
+
+  it("does not adopt a guest photo in B while A's claim is still pending", async () => {
+    drafts.stored.set("guest", storedDraft("guest", "Guest private", "first.jpg"));
+    const gate = Promise.withResolvers<void>();
+    drafts.claimGate = gate;
+    await mount();
+    expect(previews()).toBe(0);
+    expect(drafts.claims).toEqual(["host"]);
+
+    await switchAccount("second");
+    expect(previews()).toBe(0);
+    expect(drafts.claims).toEqual(["host", "second"]);
+    await act(async () => gate.resolve());
+    await settle();
+    expect(previews()).toBe(0);
+    expect(drafts.stored.get("guest")).toBeUndefined();
+    expect(drafts.stored.get("host")?.media.map((item) => item.name)).toEqual(["first.jpg"]);
+    expect(drafts.stored.get("second")).toBeUndefined();
+  });
+
+  it("keeps a newer guest draft when the old claim finishes after sign out", async () => {
+    drafts.stored.set("guest", storedDraft("guest", "Original", "first.jpg"));
+    const gate = Promise.withResolvers<void>();
+    drafts.claimGate = gate;
+    await mount();
+    expect(drafts.claims).toEqual(["host"]);
+
+    await switchAccount(null);
+    drafts.stored.set("guest", storedDraft("guest", "New guest", "second.jpg"));
+    await act(async () => root!.unmount());
+    root = null;
+    await act(async () => gate.resolve());
+    await settle();
+    expect(drafts.stored.get("guest")?.media[0]?.name).toBe("second.jpg");
+    expect(drafts.stored.get("host")).toBeUndefined();
+  });
+
+  it("keeps a guest draft when the signed-in destination cannot persist it", async () => {
+    const store = await vi.importActual<typeof import("@/lib/momentDraft")>("@/lib/momentDraft");
+    const guest = store.createMomentDraft("guest", "guest-draft", "2026-12-24T00:00:00.000Z");
+    guest.caption = "The pub under the arches";
+    await store.saveMomentDraft(guest);
+    drafts.useRealStorage = true;
+    const writes = vi.spyOn(Object.getPrototypeOf(window.localStorage), "setItem")
+      .mockImplementation(() => { throw new DOMException("quota", "QuotaExceededError"); });
+    try {
+      await mount();
+      expect(previews()).toBe(0);
+      const storedGuest = await store.loadMomentDraft("guest");
+      const storedOwner = await store.loadMomentDraft("host");
+      expect(storedGuest?.caption).toBe(guest.caption);
+      expect(storedOwner).toBeNull();
+    } finally {
+      writes.mockRestore();
+      drafts.useRealStorage = false;
+      localStorage.clear();
+    }
   });
 });

@@ -43,10 +43,12 @@ import {
 import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import { photoFitsUploadBody } from "@/lib/uploadBodyLimit";
 import {
+  claimGuestMomentDraft,
   createMomentDraft,
   deleteMomentDraft,
   loadMomentDraft,
   MOMENT_DRAFT_CHANNEL,
+  MOMENT_GUEST_OWNER,
   saveMomentDraft,
   type MomentDraftV1,
   type MomentMediaDraft,
@@ -58,8 +60,6 @@ import "./moment.css";
 
 /** How long the saved receipt stays on screen before the page returns. */
 const MOMENT_SAVED_RECEIPT_MS = 1600;
-
-const GUEST_OWNER = "guest";
 
 const MomentImageEditor = dynamic(() => import("./MomentImageEditor"), {
   ssr: false,
@@ -129,7 +129,7 @@ export default function MomentCapture(): React.JSX.Element {
     readProviderAccountRevision,
     () => 0,
   );
-  const ownerKey = user?.id ?? GUEST_OWNER;
+  const ownerKey = user?.id ?? MOMENT_GUEST_OWNER;
   return (
     <MomentCaptureSession
       key={`${ownerKey}:${accountRevision}`}
@@ -209,19 +209,22 @@ function MomentCaptureSession({
   useEffect(() => {
     let cancelled = false;
     async function restore() {
-      const owned = await loadMomentDraft(ownerKey);
+      let restored = await loadMomentDraft(ownerKey);
       if (cancelled || !sessionCurrent()) return;
-      const guest = ownerKey !== GUEST_OWNER && !owned ? await loadMomentDraft(GUEST_OWNER) : null;
-      if (cancelled || !sessionCurrent()) return;
-      const restored = owned ?? guest;
+      if (!restored && ownerKey !== MOMENT_GUEST_OWNER) {
+        const guest = await loadMomentDraft(MOMENT_GUEST_OWNER);
+        if (cancelled || !sessionCurrent()) return;
+        if (guest) {
+          const claim = await claimGuestMomentDraft(ownerKey, guest);
+          if (cancelled || !sessionCurrent()) return;
+          if (claim.status === "claimed" || claim.status === "occupied") restored = claim.draft;
+        }
+      }
       if (restored) {
         const next = withPreviewUrls({ ...restored, ownerKey });
         next.media.forEach((item) => { if (item.objectUrl) previewUrls.current.add(item.objectUrl); });
         setDraft(next);
         setMessage("Your unfinished Moment is back.");
-        if (guest && ownerKey !== GUEST_OWNER) {
-          void saveMomentDraft(next).then(() => deleteMomentDraft(GUEST_OWNER));
-        }
       } else {
         setDraft(newDraft(ownerKey));
       }
