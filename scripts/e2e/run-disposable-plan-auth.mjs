@@ -17,7 +17,11 @@ const mode = process.argv[2] ?? "plan";
 // long pole: "--plan-production" is the production phase alone and
 // "--reliability-onboarding" adds the next dev onboarding phase to the smoke.
 const modes = new Set(["plan", "--plan-production", "--reliability-onboarding", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
-if (process.argv.length > 3 || !modes.has(mode)) {
+// "--plan-production --shard=1/2" runs one share of the production phase. Each
+// share has its own Supabase and its own build.
+const shard = process.argv[3];
+if (process.argv.length > 4 || !modes.has(mode)
+  || (shard !== undefined && (mode !== "--plan-production" || !/^--shard=[1-9]\d*\/[1-9]\d*$/.test(shard)))) {
   throw new Error("Unknown disposable browser run mode.");
 }
 const shortlistOnly = mode === "--shortlist";
@@ -283,6 +287,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/mobile-price-plan-guest.spec.ts",
         "e2e/invite-price-grounding.spec.ts",
         "--output=test-results/plan-auth/production",
+        ...(shard ? [shard] : []),
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});
     }
     if (onboardingJourneys) {

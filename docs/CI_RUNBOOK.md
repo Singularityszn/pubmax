@@ -424,7 +424,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `Coverage` (30 minutes). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job. The weekly and manual runs get 90 minutes for the job, because [their secret scan](#security-ci-is-blocking) reads every commit.
 
-Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
+Browser law pins and Local Supabase Plan journeys were the two longest merge queue jobs. Each runs as two Playwright shards on two runners (24 Dec 2026). Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
 and [What a pull request runs](#what-a-pull-request-runs) define when the
 layout shards run.
@@ -698,10 +698,10 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (1/3) | unit tests whose source names a changed file, PostgreSQL suites aside | same | whole third, with coverage |
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
-| CI / Local Supabase dogfood smoke and Plan journeys | green, steps skipped | runs | runs |
+| CI / Local Supabase dogfood smoke and Plan journeys (1/2, 2/2) | green, steps skipped | runs | runs |
 | CI / Coverage | green, steps skipped | green, steps skipped | merges coverage and enforces the thresholds |
 | CI / CI check (required) | reports | reports | reports |
-| CI / Browser law pins | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
+| CI / Browser law pins (1/2, 2/2) | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
 | CI / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
 | Browser tests / layout pins (1-3/3) | skipped, no runner | skipped, no runner | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
