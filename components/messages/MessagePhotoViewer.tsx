@@ -18,7 +18,7 @@ const TAP_SLOP = 10;
 const DOUBLE_TAP_SLOP = 32;
 const distance = (points: Point[]): number => points.length < 2 ? 0 : Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
 
-/** The second click of a double click on Close would land on the chat control underneath. */
+/** The second press of a double click on Close would focus and click the chat control underneath. */
 function absorbRepeatClick(at: Point) {
   const absorb = (event: globalThis.MouseEvent) => {
     if (Math.hypot(event.clientX - at.x, event.clientY - at.y) > DOUBLE_TAP_SLOP) return;
@@ -26,8 +26,9 @@ function absorbRepeatClick(at: Point) {
     event.preventDefault();
     event.stopPropagation();
   };
-  window.addEventListener("click", absorb, true);
-  window.setTimeout(() => window.removeEventListener("click", absorb, true), CLOSE_GUARD_MS);
+  const presses = ["mousedown", "click"] as const;
+  presses.forEach(type => window.addEventListener(type, absorb, true));
+  window.setTimeout(() => presses.forEach(type => window.removeEventListener(type, absorb, true)), CLOSE_GUARD_MS);
 }
 
 export default function MessagePhotoViewer({ url, alt, width, height, onClose, onError }: Props) {

@@ -67,6 +67,7 @@
   top: calc(env(safe-area-inset-top) + 6px);
   right: calc(env(safe-area-inset-right) + 6px);
   display: flex;
+  pointer-events: none;
 }
 /* The transparent border keeps a 48px target around a 38px disc. */
 .messagePhotoViewerActions button {
@@ -88,7 +89,8 @@
   border-radius: 50%;
   background-color: #111;
 }
-.messagePhotoViewerZoom:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.messagePhotoViewerClose, .messagePhotoViewerZoom:focus-visible { pointer-events: auto; }
+.messagePhotoViewerZoom:not(:focus-visible) { opacity: 0; }
 .messagePhotoViewerImage {
   display: block;
   width: 100%;
