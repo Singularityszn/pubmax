@@ -146,8 +146,10 @@ export function isForeignKeyViolation(error: { code?: string } | null | undefine
 }
 
 /**
- * PostgREST / Postgres signals that a public table is absent (migration not
- * applied, or schema cache stale). Accepts one table name or many (OR'd).
+ * PostgREST (PGRST205) and Postgres (42P01) signals that a public table is absent.
+ * Most stores rethrow only the message, so the table's name in it is the test.
+ * "schema cache" alone is not one: PostgREST says that when it cannot reach the
+ * database (PGRST002), and for a missing column or function.
  */
 export function isMissingTableSchema(
   err: unknown,
@@ -155,7 +157,7 @@ export function isMissingTableSchema(
 ): boolean {
   const group = (Array.isArray(tables) ? tables : [tables]).join("|");
   return new RegExp(
-    `Could not find the table 'public\\.(${group})'|relation "public\\.(${group})" does not exist|schema cache`,
+    `Could not find the table 'public\\.(${group})'|relation "public\\.(${group})" does not exist`,
     "i",
   ).test(errorMessage(err));
 }

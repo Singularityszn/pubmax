@@ -37,6 +37,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [failedUploads, setFailedUploads] = useState<AlbumUpload[]>([]);
+  const [stillShown, setStillShown] = useState<AlbumPhoto[]>([]);
   const [message, setMessage] = useState("");
   const [draft, setDraft] = useState<ShareDraft | null>(null);
   const refreshedAt = useRef(0);
@@ -137,15 +138,23 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
   }
 
   function decide(targets: AlbumPhoto[], status: "approved" | "withdrawn") {
+    setStillShown([]);
     void run(async (signal) => {
-      for (const photo of targets) {
-        const { response, body } = await authedActionJson<{ error?: string }>(`${base}/consents`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ momentId: photo.id, status }),
-          signal,
-        }, { requiresIdentity: true });
-        if (!response.ok) throw new Error(errorMessageFrom(body, "That choice could not be saved."));
+      let done = 0;
+      try {
+        for (const photo of targets) {
+          const { response, body } = await authedActionJson<{ error?: string }>(`${base}/consents`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ momentId: photo.id, status }),
+            signal,
+          }, { requiresIdentity: true });
+          if (!response.ok) throw new Error(errorMessageFrom(body, "That choice could not be saved."));
+          done += 1;
+        }
+      } catch (cause) {
+        if (status === "withdrawn" && !signal.aborted) setStillShown(targets.slice(done));
+        throw cause;
       }
       return status === "approved" ? "Everyone in this night can see them now." : "Only you can see your photos now.";
     });
@@ -218,6 +227,7 @@ export default function NightAlbum({ storyId, title, places, startSharing = fals
                 : <><strong>{withPhotos.length === 1 ? most?.name : `${withPhotos.length} people`}</strong> added <strong>{plural(photos.length, "photo")}</strong></>}
           </p>
           {draftStory ? <OwnPhotos mine={mine} busy={busy} onDecide={decide} onFiles={upload} /> : null}
+          {stillShown.length && !busy ? <Button variant="secondary" type="button" onClick={() => decide(stillShown, "withdrawn")}>Try hiding {stillShown.length === 1 ? "that photo" : "those photos"} again</Button> : null}
           {failedUploads.length && !busy ? <Button variant="secondary" type="button" onClick={() => upload(failedUploads)}>Try {failedUploads.length === 1 ? "that photo" : "those photos"} again</Button> : null}
           {mine.some((item) => item.url) ? <Button size="large" type="button" disabled={busy} onClick={() => openShare()}><Send size={16} aria-hidden="true" />Share a night</Button> : null}
         </div>

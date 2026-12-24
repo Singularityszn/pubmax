@@ -364,7 +364,7 @@ describe("admin moderation queues", () => {
     });
     expect(loadButton.textContent).toBe("Loading…");
     expect(loadButton.disabled).toBe(true);
-    expect(host.textContent).toContain("Loading community prices…");
+    expect(host.textContent).toContain("Loading reported community prices…");
 
     resolveQueue(jsonResponse({ prices: [] }));
     await act(async () => {
@@ -379,6 +379,30 @@ describe("admin moderation queues", () => {
 
     expect(host.textContent).toContain("No reported community prices");
     expect(host.textContent).toContain("No hidden community prices");
+  });
+
+  it("never calls a queue clear when it could not be read, keeps the others, and retries", async () => {
+    let down = true;
+    fetchMock.mockImplementation((input: string, init?: RequestInit) =>
+      down && /pint-drops\?status=reported|comments/.test(input)
+        ? jsonResponse({ error: "Storage is unavailable." }, 503)
+        : responseFor(input, init));
+    await renderAdmin();
+    expect(host.textContent).not.toContain("Queue clear");
+
+    await click(findButton("Load reported drops"));
+    expect(host.textContent).toContain("Some queues could not be loaded.");
+    expect(host.textContent).toContain("We couldn't check reported Pint Drops.");
+    expect(host.textContent).toContain("We couldn't check hidden comments.");
+    expect(host.textContent).not.toContain("Queue clear");
+    expect(host.textContent).not.toContain("No hidden comments");
+    expect(host.textContent).toContain("No reported visit reports");
+
+    down = false;
+    await click(findButton("Retry"));
+    expect(host.textContent).toContain("Queue clear");
+    expect(host.textContent).toContain("No hidden comments");
+    expect(host.textContent).not.toContain("couldn't check");
   });
 
   it("keeps a row visible after a failed hide so an error is non-destructive", async () => {
