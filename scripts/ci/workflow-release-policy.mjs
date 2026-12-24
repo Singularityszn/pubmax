@@ -37,7 +37,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(step(build, "Generate the route types").run.trim(), "npx next typegen");
       assert.equal(step(build, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");
       for (const name of ["Generate the route types", "Typecheck (TypeScript 6)"]) {
-        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'");
+        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'pull_request'");
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
@@ -92,7 +92,7 @@ export function releasePolicy(workflows, check) {
       assert.match(String(restore.with?.key), /\$\{\{ steps\.cache-day\.outputs\.day \}\}$/);
       assert(!String(restore.with?.key).includes("github.sha"));
       assert(String(restore.with?.["restore-keys"]).includes("hashFiles('package-lock.json')"));
-      assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'");
+      assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && github.event_name != 'pull_request'");
       assert.equal(save.if, "steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'");
     });
     check("ci.yml / coverage", "merge coverage from every unit shard without weakening the final thresholds", () => {
@@ -209,13 +209,12 @@ export function releasePolicy(workflows, check) {
   }
   check("ci.yml", "only PRs behind a protected main can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
-    assert.equal(proof.if, "github.event_name == 'push' || github.event_name == 'pull_request'");
+    assert.equal(proof.if, "github.event_name == 'push'");
     assert.deepEqual(proof.permissions, { actions: "read" });
-    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}", focused: "${{ steps.rules.outputs.focused }}" });
-    assert.equal(proof.steps.find((entry) => entry.id === "proof").if, "github.event_name == 'push'");
-    assert.equal(proof.steps.find((entry) => entry.id === "rules").if, "github.event_name == 'pull_request'");
+    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
+    assert.equal(step(ci.check, "Confirm main requires the merge queue").if, "${{ !cancelled() && github.event_name == 'pull_request' }}");
     assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests");
     assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
-      "npm run test:rls ${{ needs.queue-proof.outputs.focused == 'true' && '-- --focused' || '' }}");
+      "npm run test:rls ${{ github.event_name == 'pull_request' && '-- --focused' || '' }}");
   });
 }
