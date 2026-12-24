@@ -14,6 +14,7 @@ import {
   largestCoveredTurn,
   MAP_OPENING_SNAPSHOT_MARGIN_PX,
   MAP_OPENING_SNAPSHOT_MAX_VIEWPORT,
+  MAP_OPENING_WIDE_MAX_MAP,
   openingGroundRect,
   resolveOpeningGround,
   visibleGround,
@@ -32,8 +33,11 @@ const ROOT = process.cwd();
 const meta = mapOpeningSnapshot as unknown as MapOpeningSnapshotMeta;
 const REGENERATE = "stale: run npm run build:map-opening-snapshot (see scripts/build_map_opening_snapshot.mjs)";
 
-/** The wire ceiling for one picture: it is fetched before the pins are. */
-const MAX_PICTURE_BYTES = 85 * 1024;
+/** The committed pictures, each with its wire ceiling: they are fetched before the pins are. */
+const PICTURES = [
+  { name: "phone", picture: meta, suffix: "", maxBytes: 85 * 1024 },
+  { name: "wide", picture: meta.wide, suffix: "-wide", maxBytes: 150 * 1024 },
+].flatMap((entry) => (["light", "dark"] as const).map((theme) => ({ ...entry, theme })));
 
 describe("the committed opening basemap picture", () => {
   it("was captured for the camera a cold first visit opens on", () => {
@@ -64,22 +68,30 @@ describe("the committed opening basemap picture", () => {
     );
   });
 
-  it.each(["light", "dark"] as const)("ships the %s picture it records, inside the wire ceiling", async (theme) => {
-    const image = meta.images[theme];
-    expect(image.path).toBe(`/landing/map-opening/london-${theme}.webp`);
+  it("covers the ground the largest supported computer sees through the whole arrival turn", () => {
+    const { width, height } = MAP_OPENING_WIDE_MAX_MAP;
+    expect(meta.wide.maxViewport, REGENERATE).toEqual({ width, height });
+    for (const turn of [0, MAP_ARRIVAL_BEARING_DEG, -MAP_ARRIVAL_BEARING_DEG]) {
+      expect(groundRectCovers(meta.wide.ground, meta.camera.pitch, width, height, turn), REGENERATE).toBe(true);
+    }
+  });
+
+  it.each(PICTURES)("ships the $name $theme picture it records, inside the wire ceiling", async ({ picture, suffix, maxBytes, theme }) => {
+    const image = picture.images[theme];
+    expect(image.path).toBe(`/landing/map-opening/london-${theme}${suffix}.webp`);
     const file = join(ROOT, "public", image.path);
     const bytes = readFileSync(file);
     expect(statSync(file).size).toBe(image.bytes);
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(image.sha256);
-    expect(image.bytes).toBeLessThanOrEqual(MAX_PICTURE_BYTES);
+    expect(image.bytes).toBeLessThanOrEqual(maxBytes);
     const { format, width, height } = await sharp(bytes).metadata();
     expect(format).toBe("webp");
     expect(width).toBe(image.width);
     expect(height).toBe(image.height);
     // One picture pixel per world pixel at the recorded ratio, so the plane
     // lays it at world scale.
-    expect(width).toBe(Math.round(meta.ground.width * meta.pixelRatio));
-    expect(height).toBe(Math.round(meta.ground.height * meta.pixelRatio));
+    expect(width).toBe(Math.round(picture.ground.width * picture.pixelRatio));
+    expect(height).toBe(Math.round(picture.ground.height * picture.pixelRatio));
   });
 
   it("names each picture with its own content hash, so a regenerated one is never served from cache", () => {
@@ -180,7 +192,8 @@ describe("where the picture may show", () => {
     // The pre-paint script measures the screen against the picture's own
     // numbers, and the stylesheet keeps it to portrait.
     expect(init).toContain(`window.innerWidth <= ${width} && window.innerHeight <= ${height}`);
-    expect(init).toContain('document.documentElement.dataset.mapGround = "on"');
+    // A 1920px window gives its first 440px to the list beside the map.
+    expect(init).toContain(`window.innerWidth <= ${MAP_OPENING_WIDE_MAX_MAP.width + 440} && window.innerHeight <= ${MAP_OPENING_WIDE_MAX_MAP.height}`);
     expect(css).toContain("@media (orientation: portrait)");
     // Shown only while the preview is on, on a screen the picture covers, and
     // only where the document carries a picture at all.

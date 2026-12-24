@@ -3,7 +3,7 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { afterPinsVisible } from "@/lib/performanceMarks";
+import { afterBasemapDrawn, afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { loadVenueSheet } from "@/components/map/loadVenueSheet";
@@ -43,13 +43,16 @@ function DynamicMapSkeleton() {
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
+  const canWarm = () => !document.hidden && mapPanelWarmup(navigator) === "parallel";
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
-    if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
-    void readOfferVenueIds();
-    // A phone pin opens a price preview first. A press can prepare the full sheet.
-    // PubMap warms the phone shell and the preview price: from here they would carry its modules again.
-    if (!opensOnPhoneMap()) void loadVenueSheet().catch(() => {});
+    if (canWarm()) void readOfferVenueIds();
+  });
+  // The opening canvas shows its pins while PubMap still downloads, so the sheet waits for the real map.
+  // A phone pin opens a price preview first. A press can prepare the full sheet.
+  // PubMap warms the phone shell and the preview price: from here they would carry its modules again.
+  afterBasemapDrawn(() => {
+    if (canWarm() && !opensOnPhoneMap()) void loadVenueSheet().catch(() => {});
   });
   const path = window.location.pathname;
   // A direct pub link has already asked for its price. The rest of the
@@ -131,8 +134,8 @@ export default function PubMaxingShell({
   // Next's development style runtime while this component is still rendering.
   useEffect(() => {
     warmCityMapFirstPaint(cityId, loadMapCanvas);
-    if (typeof document === "undefined" || document.documentElement.dataset.mapGround !== "on") return;
-    // A phone price card can open before hydration or while the app map loads.
+    if (typeof document === "undefined" || !document.documentElement.dataset.mapGround) return;
+    // A price card can open before hydration or while the app map loads.
     const warmPanel = () => {
       if (!getOpenEarlyDetail()) return;
       document.removeEventListener("toggle", warmPanel, true);

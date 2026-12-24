@@ -41,6 +41,36 @@
       "height": 1226
     }
   },
+  "wide": {
+    "ground": {
+      "x": -1082,
+      "y": -950,
+      "width": 2164,
+      "height": 1518
+    },
+    "maxViewport": {
+      "width": 1480,
+      "height": 1000
+    },
+    "pixelRatio": 0.6,
+    "images": {
+      "light": {
+        "path": "/landing/map-opening/london-light-wide.webp",
+        "bytes": 81154,
+        "sha256": "cab72e30122f1b4462e1eff194b63aa65ed71924f2ccbc89eaeffb645a01a70c",
+        "width": 1298,
+        "height": 911
+      },
+      "dark": {
+        "path": "/landing/map-opening/london-dark-wide.webp",
+        "bytes": 153390,
+        "sha256": "bde3a7dab3bf4448e195db329a668c592678c31e839b5c50d3092f639fbb4e2c",
+        "width": 1298,
+        "height": 911
+      }
+    },
+    "capturedOn": "2026-12-24"
+  },
   "capturedOn": "2026-11-23",
   "attribution": "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
   "regenerate": "npm run build:map-opening-snapshot -- --base-url=<a production server of this tree>"

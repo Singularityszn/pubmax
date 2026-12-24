@@ -31,6 +31,14 @@ import { sameCameraPose, type OpeningCameraPose } from "@/lib/mapOpeningPreview"
  */
 export const MAP_OPENING_SNAPSHOT_MAX_VIEWPORT = { width: 440, height: 960 } as const;
 
+/**
+ * The largest map a tablet or computer can open over the wide picture: a
+ * 1920px window less the list beside the map, by any height up to 1000px. A
+ * larger window opens on paper, because covering it would cost every other
+ * visit the extra bytes. public/theme-init.js repeats the window's limits.
+ */
+export const MAP_OPENING_WIDE_MAX_MAP = { width: 1480, height: 1000 } as const;
+
 /** Picture beyond the furthest visible ground, so no edge can show. */
 export const MAP_OPENING_SNAPSHOT_MARGIN_PX = 24;
 
@@ -49,21 +57,26 @@ type MapOpeningSnapshotImage = {
   height: number;
 };
 
-/** What lib/mapOpeningSnapshot.json records about the committed pictures. */
-export type MapOpeningSnapshotMeta = {
-  city: string;
-  /** The camera the picture is drawn for: MAP_OPENING_PREVIEW_CAMERA when it was captured. */
-  camera: OpeningCameraPose;
+type MapOpeningSnapshotPicture = {
   /** The ground the picture covers. */
   ground: GroundRect;
   maxViewport: { width: number; height: number };
-  marginPx: number;
   /** Picture pixels per world pixel. */
   pixelRatio: number;
-  /** The basemap styles it was captured from (MAP_STYLES). */
-  styles: { light: string; dark: string };
   images: { light: MapOpeningSnapshotImage; dark: MapOpeningSnapshotImage };
   capturedOn: string;
+};
+
+/** What lib/mapOpeningSnapshot.json records about the committed pictures: the phone's, and the wide one. */
+export type MapOpeningSnapshotMeta = MapOpeningSnapshotPicture & {
+  city: string;
+  /** The camera the picture is drawn for: MAP_OPENING_PREVIEW_CAMERA when it was captured. */
+  camera: OpeningCameraPose;
+  marginPx: number;
+  /** The basemap styles it was captured from (MAP_STYLES). */
+  styles: { light: string; dark: string };
+  /** For tablets and computers, whose camera is not padded. */
+  wide: MapOpeningSnapshotPicture;
   attribution: string;
   regenerate: string;
 };
@@ -122,7 +135,7 @@ function visibleGroundCorners(
  * plus `margin` on every side. A smaller viewport sees less on every side (the
  * top width is a fixed multiple of the viewport width, and the reach up and
  * down grows with the height), so covering the largest covers them all. It is
- * drawn for a north-up screen: the arrival turn keeps the picture only where
+ * drawn for a north-up screen unless `turnDeg` says how far it must also turn: the arrival turn keeps the picture only where
  * `groundRectCovers` says the turned screen still sees none of its edge,
  * because covering every turned phone cost the dark picture a fifth more bytes
  * than its ceiling allows.
@@ -132,11 +145,13 @@ export function openingGroundRect(
   viewport: { width: number; height: number },
   margin: number,
   offsetY = 0,
+  turnDeg = 0,
 ): GroundRect {
-  const seen = visibleGround(pitchDeg, viewport.width, viewport.height, offsetY);
-  const half = Math.ceil(Math.max(seen.halfWidthTop, seen.halfWidthBottom) + margin);
-  const top = Math.floor(seen.top - margin);
-  const bottom = Math.ceil(seen.bottom + margin);
+  const corners = [turnDeg, -turnDeg].flatMap((turn) =>
+    visibleGroundCorners(pitchDeg, viewport.width, viewport.height, turn, offsetY));
+  const half = Math.ceil(Math.max(...corners.map(([x]) => x)) + margin);
+  const top = Math.floor(Math.min(...corners.map(([, y]) => y)) - margin);
+  const bottom = Math.ceil(Math.max(...corners.map(([, y]) => y)) + margin);
   return { x: -half, y: top, width: half * 2, height: bottom - top };
 }
 
@@ -182,12 +197,14 @@ export function largestCoveredTurn(
   return 0;
 }
 
-export type OpeningGround = {
+export type OpeningPicture = {
   rect: GroundRect;
   /** Each theme's picture, with its content hash as the cache key. */
   light: string;
   dark: string;
 };
+
+export type OpeningGround = OpeningPicture & { wide: OpeningPicture };
 
 function versionedUrl(image: MapOpeningSnapshotImage): string {
   return `${image.path}?v=${image.sha256.slice(0, 12)}`;
@@ -203,5 +220,7 @@ export function resolveOpeningGround(
   camera: OpeningCameraPose,
 ): OpeningGround | null {
   if (!sameCameraPose(meta.camera, camera)) return null;
-  return { rect: meta.ground, light: versionedUrl(meta.images.light), dark: versionedUrl(meta.images.dark) };
+  const picture = ({ ground, images }: MapOpeningSnapshotPicture) =>
+    ({ rect: ground, light: versionedUrl(images.light), dark: versionedUrl(images.dark) });
+  return { ...picture(meta), wide: picture(meta.wide) };
 }

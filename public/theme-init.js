@@ -169,11 +169,14 @@
       }
     }
     document.documentElement.dataset.mapPreview = "on";
-    if (phone) {
-      document.documentElement.dataset.mapGround = "on";
+    // The two pictures of the opening streets, and the screens each one covers (lib/mapOpeningSnapshot.ts).
+    var wide = window.innerWidth > 640 && window.innerWidth <= 1920 && window.innerHeight <= 1000;
+    if (phone || wide) {
+      document.documentElement.dataset.mapGround = wide ? "wide" : "on";
       var urls = document.currentScript?.dataset;
-      var streetUrl = document.documentElement.dataset.theme === "dark" ? urls?.streetsDark : urls?.streetsLight;
-      if (streetUrl && window.matchMedia("(orientation: portrait)").matches) {
+      var dark = document.documentElement.dataset.theme === "dark";
+      var streetUrl = wide ? (dark ? urls?.streetsWideDark : urls?.streetsWideLight) : dark ? urls?.streetsDark : urls?.streetsLight;
+      if (streetUrl && (wide || window.matchMedia("(orientation: portrait)").matches)) {
         var picture = new Image();
         picture.fetchPriority = "high";
         picture.src = streetUrl;
