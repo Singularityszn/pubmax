@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { authedActionFetch } from "@/lib/authedFetch";
+import { discardBody } from "@/lib/responseBody";
 
 export type BusinessRead<T> = {
   /** The last answer, kept on screen while a later read fails. */
@@ -27,6 +28,7 @@ export function useBusinessRead<T>(path: string, everyMs: number | null): Busine
       try {
         const response = await authedActionFetch(path, { signal: controller.signal }, { requiresIdentity: true });
         if (response.ok) data = await response.json() as T;
+        else discardBody(response);
       } catch {
         // The state below says so. The next turn tries again.
       }

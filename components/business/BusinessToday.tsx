@@ -13,7 +13,7 @@ const FIGURE_LABELS: Record<BusinessFigureKey, string> = {
   opened: "Looked at your pub",
   directions: "Asked for directions",
   wanted: "Want to visit",
-  planned: "Added you to a plan",
+  planned: "New plans with you in them",
   menu: "Opened your menu",
   booking: "Went to book",
   shared: "Shared your pub",

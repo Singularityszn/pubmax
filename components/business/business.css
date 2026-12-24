@@ -25,6 +25,10 @@ body:has(.businessApp) {
   color: var(--color-text-soft);
 }
 
+.businessBar .businessLink {
+  margin-inline-start: auto;
+}
+
 .businessMain {
   padding-bottom: var(--space-12);
 }
