@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import PriceBadge from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
+import { replaceAnswerUrl } from "@/lib/pendingNavigation";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
@@ -533,7 +534,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
+              replaceAnswerUrl(router, samePathWithQuery(pathname, query));
             } catch {
               // URL sync is best-effort — never block the answer.
             }
