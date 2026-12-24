@@ -197,7 +197,7 @@ export function largestCoveredTurn(
   return 0;
 }
 
-export type OpeningPicture = {
+type OpeningPicture = {
   rect: GroundRect;
   /** Each theme's picture, with its content hash as the cache key. */
   light: string;

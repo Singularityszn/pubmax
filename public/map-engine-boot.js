@@ -172,7 +172,11 @@
     var gl = map.getCanvas().getContext("webgl2");
     var gpu = gl?.getExtension("WEBGL_debug_renderer_info");
     boot.renderer = gpu ? String(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL)) : "";
-    if (new RegExp(config.softwareRenderer, "i").test(boot.renderer)) map.setPixelRatio(1);
+    if (new RegExp(config.softwareRenderer, "i").test(boot.renderer)) {
+      // Without a graphics card, a wide map is slow to draw. The app draws it once, over the street picture.
+      if (wide) return abandon();
+      map.setPixelRatio(1);
+    }
     if (!wide) map.setPadding(config.phonePadding);
     map.once("remove", function () { boot.map = null; abandon(); });
 
