@@ -113,7 +113,7 @@
 }
 
 .passportBlank > div {
-  flex: 1 1 10rem;
+  flex: 1 1 9rem;
   min-width: 0;
 }
 
@@ -121,7 +121,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 6rem;
+  width: 4.5rem;
   aspect-ratio: 1;
   border: 2px dashed var(--passport-ink);
   border-radius: 50%;
