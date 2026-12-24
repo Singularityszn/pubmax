@@ -54,6 +54,11 @@ beforeEach(() => {
       server = { ...server, plan: { ...server.plan, routeRevision: 4 }, stops: body.stops.map((stop: object, position: number) => ({ ...stop, position })) };
       return Response.json(server);
     }
+    if (url.endsWith("/actions")) {
+      const { type, stopPosition } = JSON.parse(String(init?.body));
+      server = { ...server, actions: [...server.actions!, { id: "b", type, stopPosition, ending: null, createdAt: now }] };
+      return Response.json(server);
+    }
     return url.endsWith(`/api/plans/${planId}`) ? Response.json(server) : Response.json({}, { status: 404 });
   }));
 });
@@ -111,4 +116,24 @@ it("saves nothing over a newer route and shows that route", async () => {
   await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("Fifth Arms"));
   await settle(() => expect(host.textContent).toContain("Nothing was saved"));
   expect(server.stops[1]!.venueId).toBe("fifth");
+});
+
+it("keeps a check-in when a read that began before it answers last", async () => {
+  await open("host");
+  const before = Response.json(server);
+  const live = vi.mocked(fetch).getMockImplementation()!;
+  let answer: (late: Response) => void = () => {};
+  vi.mocked(fetch).mockImplementation((input, init) => String(input).endsWith(`/api/plans/${planId}`)
+    ? new Promise((resolve) => { answer = resolve; }) : live(input, init));
+  const reads = () => vi.mocked(fetch).mock.calls.filter(([input]) => String(input).endsWith(`/api/plans/${planId}`)).length;
+  const started = reads();
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await settle(() => expect(reads()).toBe(started + 1));
+  await act(async () => button("We are here")!.click());
+  const checkedIn = () => [...host.querySelectorAll(".nightCrawl__doneMeta")].map((row) => row.textContent);
+  await settle(() => expect(checkedIn()).toEqual(["Checked in", "Checked in"]));
+  await settle(() => expect(button("We are here")!.disabled).toBe(false));
+  await act(async () => answer(before));
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  expect(checkedIn()).toEqual(["Checked in", "Checked in"]);
 });

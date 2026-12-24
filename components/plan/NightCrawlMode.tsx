@@ -47,6 +47,7 @@ import {
 } from "@/lib/activePlan";
 import {
   NIGHT_MODE_HASH,
+  newerPlan,
   advanceNightCrawl,
   classifyActionOutcome,
   isFinalStop,
@@ -121,6 +122,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
   const collapseKey = `pubmax:night-crawl-collapsed:${planId}`;
   const emptyState = useMemo<PlanState>(() => ({ stops: [], crew: [], ...initialState }), [initialState]);
   const [memberPlan, setPlan] = useAccountScopedState<PlanState>();
+  const takePlan = useCallback((read: PlanState) => setPlan((held) => newerPlan(held, read)), [setPlan]);
   const plan = memberPlan ?? emptyState;
   const [optimistic, setOptimistic] = useState<Record<number, NightCrawlActionType>>({});
   const [busy, setBusy] = useState<NightCrawlActionType | null>(null);
@@ -263,11 +265,11 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     setOpen(false);
   }, [collapseKey]);
 
-  /** Show the route the server holds. A slow answer never puts an older route back. */
+  /** Show the route the server holds. */
   const readRouteAgain = useCallback(async () => {
     const live = await readLivePlan(planId);
-    if (live) setPlan((held) => held && Number(held.plan.routeRevision ?? 1) > Number(live.plan.routeRevision ?? 1) ? held : live);
-  }, [planId, setPlan]);
+    if (live) takePlan(live);
+  }, [planId, takePlan]);
 
   // The host can change a stop while this phone is in a pocket.
   useEffect(() => {
@@ -306,7 +308,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     (result: PlanMutationFlushResult) => {
       if (result.planId !== planId) return;
       if (result.outcome === "confirmed") {
-        if (result.plan) setPlan(result.plan);
+        if (result.plan) takePlan(result.plan);
         setOptimistic((previous) => {
           const next = { ...previous };
           delete next[result.stopPosition];
@@ -323,14 +325,14 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         return next;
       });
     },
-    [handOffConfirmedStop, planId, setPlan],
+    [handOffConfirmedStop, planId, takePlan],
   );
 
   // The app removed these taps. Another tab may have sent one, or its answer was
   // cut, so the server's own log decides before the screen says anything.
   const settleLost = useCallback(async (taps: readonly PlanMutationFlushResult[]) => {
     const live = await readLivePlan(planId);
-    if (live) setPlan(live);
+    if (live) takePlan(live);
     const settled = taps.filter((tap) => !hasPendingPlanMutation(planId, tap.entryId)).map((tap) => {
       const sent = live?.actions?.some((action) => action.type === tap.type && action.stopPosition === tap.stopPosition);
       return sent ? { ...tap, outcome: "confirmed" as const } : tap;
@@ -345,7 +347,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     const mayRepeat = (readActivePlan()?.stopIndex ?? 0) <= (first?.previousCursor ?? 0);
     const waiting = hasPendingPlanMutation(planId);
     setNote((current) => first ? { lost: first.type, mayRepeat, tone: "rejected" } : current?.tone === "pending" && !waiting ? null : current);
-  }, [planId, setPlan]);
+  }, [planId, takePlan]);
 
   const followHeld = useCallback((results: readonly PlanMutationFlushResult[]) => {
     for (const result of results) if (result.outcome !== "offline") shown.current.delete(result.entryId);
@@ -456,7 +458,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         if (isPlanPreviewProjection(body)) {
           setPlan(emptyState);
         } else if (body && "stops" in body && Array.isArray(body.stops)) {
-          setPlan(body);
+          takePlan(body);
           requestNightModeEndingFromPlan(body);
         }
       })
@@ -464,7 +466,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     return () => {
       active = false;
     };
-  }, [activeNow, copy, planId, capabilitySnapshot, emptyState, setPlan]);
+  }, [activeNow, copy, planId, capabilitySnapshot, emptyState, setPlan, takePlan]);
 
   // The plan page keeps the copy. A check-in confirmed here is newer than its read.
   useEffect(() => {
@@ -580,7 +582,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
     const mine = flushResults.find((row) => row.entryId === scope);
     if (mine?.outcome === "confirmed") {
       clearPersistentPlanMutationKey(scope, key);
-      if (mine.plan) setPlan(mine.plan);
+      if (mine.plan) takePlan(mine.plan);
       reconcile("confirmed");
       handOffConfirmedStop(mine.plan, stopPosition);
       setBusy(null);
@@ -741,7 +743,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                   </p>
                 ) : null}
                 {copy ? null : <NightWalkLink hero={view.stop} stopCount={stops.length} />}
-                {changeTarget ? <NightStopChange key={accountId ?? "guest"} planId={planId} plan={plan} target={changeTarget} memberToken={memberToken} busy={busy !== null} onPlan={setPlan} /> : null}
+                {changeTarget ? <NightStopChange key={accountId ?? "guest"} planId={planId} plan={plan} target={changeTarget} memberToken={memberToken} busy={busy !== null} onPlan={takePlan} /> : null}
               </div>
             );
           }

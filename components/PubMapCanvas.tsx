@@ -4949,8 +4949,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           </button>
         </div>
       ) : null}
-      {/* What is left on the map edge: the route recenter, and only while a
-          route exists. "Show all" and the compass moved into the Layers
+      {/* What is left on the map edge: the route recenter while a
+          route exists, and the way back while a night is on. "Show all" and the compass moved into the Layers
           popover (captain, 7 Sep 2026, walk finding B9): a reader met eighteen
           controls at 1440 before touching a pin, and two of them were worded
           chips parked here.
@@ -4959,9 +4959,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           lib/mapCompass.ts asks for. What that rule refused was a compass that
           appeared and vanished with the map's own attitude; a compass the
           reader opens the map's own control to reach is not that. */}
-      {canRecenter ? (
-        <MapWalkCameraControl onRecenter={() => fitRoute("user")} />
-      ) : null}
+      <MapWalkCameraControl onRecenter={canRecenter ? () => fitRoute("user") : null} />
       {hoveredVenue ? renderVenueHoverCard(hoveredVenue) : null}
       {heroVenue && !heroDismissed && route.length < 2 ? (
         <MapHeroCard

@@ -13,7 +13,7 @@
 // The cursor is user-advanced only (a tap on We-are-here / Skip), never guessed.
 
 import { clampStopIndex } from "@/lib/activePlan";
-import type { PlanActionDTO, PlanStopDTO } from "@/lib/plan";
+import type { PlanActionDTO, PlanState, PlanStopDTO } from "@/lib/plan";
 
 export type NightCrawlActionType = "arrived" | "skipped";
 export type StopDisposition = NightCrawlActionType;
@@ -270,6 +270,18 @@ export function nightCrawlNextStop(
   if (ordered.length === 0) return null;
   const safe = clampStopIndex(cursor, ordered.length);
   return ordered[safe + 1] ?? null;
+}
+
+/**
+ * Keep the newer of two reads of one plan. A read can start before a check-in
+ * and answer after it. Route changes raise the revision and check-ins only
+ * append, so a read behind on either is the older one.
+ */
+export function newerPlan(held: PlanState | null, read: PlanState): PlanState {
+  if (!held || held.plan.id !== read.plan.id) return read;
+  const revision = (plan: PlanState) => Number(plan.plan.routeRevision ?? 1);
+  const behind = revision(read) < revision(held) || (read.actions?.length ?? 0) < (held.actions?.length ?? 0);
+  return behind ? held : read;
 }
 
 /** On the plan page's address, opens Night mode at once while the night is on. */

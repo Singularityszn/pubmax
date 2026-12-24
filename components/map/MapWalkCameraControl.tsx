@@ -3,9 +3,17 @@
 import { Crosshair } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
-import NightMapReturn from "@/components/night/NightMapReturn";
+import { NightMapReturn, useNightOn } from "@/components/night/NightMapReturn";
 
-export default function MapWalkCameraControl({ onRecenter }: { onRecenter: () => void }) {
+type Recenter = (() => void) | null;
+
+/** A night with one stop draws no walk, and still needs its way back. */
+export default function MapWalkCameraControl({ onRecenter }: { onRecenter: Recenter }) {
+  const nightOn = useNightOn();
+  return onRecenter || nightOn ? <CameraStack onRecenter={onRecenter} nightOn={nightOn} /> : null;
+}
+
+function CameraStack({ onRecenter, nightOn }: { onRecenter: Recenter; nightOn: string | null }) {
   const control = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -29,10 +37,10 @@ export default function MapWalkCameraControl({ onRecenter }: { onRecenter: () =>
   }, []);
 
   return <div ref={control} className="mapCameraControls" aria-label="Map camera controls" data-focus-trap-exempt="">
-    <button type="button" className="mapRecenterBtn" onClick={onRecenter} aria-label="Show whole walk" title="Show whole walk">
+    {onRecenter ? <button type="button" className="mapRecenterBtn" onClick={onRecenter} aria-label="Show whole walk" title="Show whole walk">
       <Crosshair size={14} aria-hidden />
       Show whole walk
-    </button>
-    <NightMapReturn />
+    </button> : null}
+    {nightOn ? <NightMapReturn planId={nightOn} /> : null}
   </div>;
 }

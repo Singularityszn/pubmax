@@ -8,12 +8,15 @@ import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { NIGHT_MODE_HASH } from "@/lib/nightCrawl";
 
-/** On the map with tonight's walk drawn: the way back to check in. */
-export default function NightMapReturn() {
+/** The plan whose night is on now, or null. */
+export function useNightOn(): string | null {
   const ref = useOwnedActivePlan();
-  const on = useSyncExternalStore(subscribeActivePlan, useCallback(() => isPlanActiveNow(ref, Date.now()), [ref]), () => false);
-  if (!ref || !on) return null;
-  return <Link className="mapRecenterBtn" prefetch={false} href={`/plan/${ref.id}${NIGHT_MODE_HASH}`}>
+  return useSyncExternalStore(subscribeActivePlan, useCallback(() => ref && isPlanActiveNow(ref, Date.now()) ? ref.id : null, [ref]), () => null);
+}
+
+/** The way back from the map to check in. */
+export function NightMapReturn({ planId }: { planId: string }) {
+  return <Link className="mapRecenterBtn" prefetch={false} href={`/plan/${planId}${NIGHT_MODE_HASH}`}>
     <ArrowLeft size={14} aria-hidden />
     Back to Night mode
   </Link>;
