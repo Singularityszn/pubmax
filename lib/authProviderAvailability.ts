@@ -1,6 +1,6 @@
 import { AUTH_BROWSER_FETCH_TIMEOUT_MS, withAuthFetchTimeout } from "@/lib/authFetch";
 import { clerkFrontendApiOrigin } from "@/lib/clerkIdentity";
-import { nativePlatform } from "@/lib/nativePlatform";
+import { isDesktopApp, nativePlatform } from "@/lib/nativePlatform";
 import { isRecord } from "@/lib/isRecord";
 
 export type SocialAuthProvider = "google" | "apple" | "microsoft";
@@ -155,6 +155,8 @@ export async function loadSocialAuthProviders(
   const availability = availabilityFromApiPayload(
     await readProviderFlags(fetchImpl, options.fresh === true),
   );
+  // Google refuses to sign anybody in inside an app's own window, so the desktop app signs in by email.
+  if (availability && isDesktopApp()) return NO_SOCIAL_AUTH_PROVIDERS;
   return availability && withAppleBesideOtherProviders(availability);
 }
 

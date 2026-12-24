@@ -1,0 +1,27 @@
+# PubMaxx for Business, the desktop app
+
+A small Tauri window on `https://pubmaxxing.com/business` for macOS and Windows. The page is the product, so a
+change to the page reaches every pub without a new download.
+
+The app adds three things a browser tab cannot do: it opens with the computer, it stays ready when the window is
+closed (macOS), and it alerts staff when a table request arrives. It reads the number of waiting requests from the page title,
+for example `(2) PubMaxx for Business`. The page gets no access to the computer.
+
+## Build
+
+You need Rust. Run these from this folder.
+
+```sh
+cargo test
+PUBMAXX_BUSINESS_PAGE=http://localhost:3000/business npx @tauri-apps/cli@2.13.1 dev   # a local server, debug builds only
+npx @tauri-apps/cli@2.13.1 build --bundles app,dmg                                    # on a Mac
+npx @tauri-apps/cli@2.13.1 build --bundles nsis                                       # on Windows
+```
+
+## Before a pub can download it
+
+- **macOS:** sign with an Apple Developer ID and notarise. The build signs with no identity, and macOS refused to
+  give that copy permission to show alerts. Check the alert and the Dock count on a signed copy.
+- **Windows:** build and run it on Windows. Only the type check has been run, from a Mac. An unsigned installer
+  shows a SmartScreen warning.
+- **Sign-in:** email only. Google refuses sign-in inside an app window, so the page hides those buttons here.

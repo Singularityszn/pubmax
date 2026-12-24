@@ -134,6 +134,7 @@ const eslintConfig = [
       ".next-*/**",
       ".vercel/**",
       "node_modules/**",
+      "desktop/target/**",
       "coverage/**",
       "public/data/**",
       "types/database.ts",

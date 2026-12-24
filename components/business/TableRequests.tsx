@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useBusinessRead } from "@/components/business/useBusinessRead";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ type Answer = (request: OperatorTableRequest, to: TableRequestOutcome) => Promis
 
 export default function TableRequests({ pub }: { pub: BusinessPub }) {
   const { data, at, failed, refresh, change } = useBusinessRead<Inbox>(
-    `/api/table-requests?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS);
+    `/api/table-requests?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS, true);
   // A request answered on this screen stays in view, so a wrong tap can be put right.
   const [answered, setAnswered] = useState<readonly string[]>([]);
   const now = `${londonDayKey(at)} ${londonClock.format(at)}`;
@@ -36,6 +36,13 @@ export default function TableRequests({ pub }: { pub: BusinessPub }) {
   const asking = requests.filter((request) => request.due && request.date >= oldest
     && (answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
   const coming = requests.filter((request) => !request.due);
+  const waiting = coming.filter((request) => request.outcome === null).length;
+  // The tab shows this count, and the desktop app reads it to give an alert (desktop/src/main.rs).
+  useEffect(() => {
+    const plain = document.title;
+    if (waiting > 0) document.title = `(${waiting}) ${plain}`;
+    return () => { document.title = plain; };
+  }, [waiting]);
 
   const answer: Answer = async (request, to) => {
     try {

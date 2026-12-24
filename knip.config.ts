@@ -54,6 +54,8 @@ const config: KnipConfig = {
     "lib/ukBasePublishedPrices.ts",
     // Loaded by the opening map document before React hydrates.
     "public/map-opening-search.js",
+    // The desktop app's first screen loads this from desktop/ui/index.html.
+    "desktop/ui/open.js",
     // The offline navigation document loads this without the Next.js runtime.
     "public/offline-area.js",
     // Run by hand when the basemap style changes (lib/mapBasemapTaste.ts).

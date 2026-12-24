@@ -27,7 +27,7 @@ vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/AccountOnboarding", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => "ios", isNativeApp: () => true }));
+vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => "ios", isNativeApp: () => true, isDesktopApp: () => false }));
 vi.mock("@/lib/nativeAuthSession", async (original) => ({
   ...await original<typeof import("@/lib/nativeAuthSession")>(),
   nativeAuthSessionAvailable: async () => true,
