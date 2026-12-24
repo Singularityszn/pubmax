@@ -14,16 +14,24 @@ export function describeFirstQuery(page: Page): Locator {
 }
 
 /**
- * "Plan it" submits the suggestion form after "Suggest pubs" opens it. The
- * create sheet keeps "Suggest pubs" behind its More door.
+ * "Plan it" submits the suggestion form after "Describe your night" opens it. The
+ * create sheet keeps "Describe your night" behind its More door.
  * "Make a plan" belongs to the full composer's concierge field.
  */
 export function describeFirstSubmit(page: Page): Locator {
   return page.getByRole("button", { name: "Plan it", exact: true });
 }
 
+/** Leaves the "Plan a night" form for the sheet where the reader picks each pub. */
+export async function pickOwnPubs(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Pick your own pubs", exact: true }).click();
+  const search = page.getByRole("searchbox", { name: "Find a pub" });
+  await expect(search).toBeVisible();
+  return search;
+}
+
 export async function openPlanSuggestions(page: Page): Promise<void> {
-  const entry = page.getByRole("button", { name: "Suggest pubs", exact: true });
+  const entry = page.getByRole("button", { name: "Describe your night", exact: true });
   const more = page.locator("details.planMore > summary");
   const query = describeFirstQuery(page);
   await expect(more.or(query).first()).toBeVisible();

@@ -12,6 +12,7 @@ export default function PlanOwnCrawlSearch({
   onRetry,
   onPick,
   replacing,
+  starting = false,
   onCancel,
 }: {
   pubs: readonly PlanVenueOption[];
@@ -21,6 +22,8 @@ export default function PlanOwnCrawlSearch({
   onRetry: () => void;
   onPick: (pub: PlanVenueOption) => void;
   replacing?: string;
+  /** The search picks the first pub of a new plan. */
+  starting?: boolean;
   onCancel?: () => void;
 }) {
   const inputId = useId();
@@ -28,7 +31,7 @@ export default function PlanOwnCrawlSearch({
   const matches = searchPlanVenueOptions(pubs, query, selected, lastStop);
 
   return (
-    <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : "Add pubs"}>
+    <section className="planOwnCrawl__search" aria-label={replacing ? `Replace ${replacing}` : starting ? "Pubs" : "Add pubs"}>
       <label htmlFor={inputId}>{replacing ? "Find a replacement pub" : "Find a pub"}</label>
       <div className="planOwnCrawl__searchField">
         <Search size={20} aria-hidden="true" />
@@ -60,7 +63,7 @@ export default function PlanOwnCrawlSearch({
             <li key={pub.id}>
               <button
                 type="button"
-                aria-label={replacing ? `Swap to ${pub.name}` : `Add ${pub.name}`}
+                aria-label={replacing ? `Swap to ${pub.name}` : starting ? `Start at ${pub.name}` : `Add ${pub.name}`}
                 aria-describedby={pub.address || pub.locality || pub.borough ? `plan-pub-address-${pub.id}` : undefined}
                 onClick={() => { onPick(pub); setQuery(""); }}
               >
@@ -68,7 +71,7 @@ export default function PlanOwnCrawlSearch({
                   <strong>{pub.name}</strong>
                   <small id={`plan-pub-address-${pub.id}`}>{pub.address ?? pub.locality ?? pub.borough}</small>
                 </span>
-                <Plus size={20} aria-hidden="true" />
+                {starting ? null : <Plus size={20} aria-hidden="true" />}
               </button>
             </li>
           ))}

@@ -6,7 +6,6 @@ import {
   composerRouteMutation,
   createdPlanMetadataPatch,
   createdPlanNeedsReadyTransition,
-  crawlLockedTelemetry,
   errorMessageFromBody,
   applyPlanStopCount,
   generatedPlanAnchorFromResponse,
@@ -16,10 +15,8 @@ import {
   nightAreaMapHref,
   nightContextChanged,
   parsePlanRouteDraft,
-  planAcceptanceTelemetry,
   planCreationConsumesPlanningIntent,
   planComposerVenueIndexPath,
-  planDraftSavedTelemetry,
   planGenerationFailureStatus,
   PLAN_INTAKE_CONFLICT_NO_ROUTE,
   PLAN_INTAKE_CONFLICT_READER,
@@ -27,8 +24,8 @@ import {
   planLockValidationError,
   routeStopsFromGenerated,
   selectedDrinkPriceDescription,
-  serverPlanCreationAttribution,
 } from "@/components/plan/PlanComposer";
+import { crawlLockedTelemetry, planAcceptanceTelemetry, planDraftSavedTelemetry, serverPlanCreationAttribution } from "@/components/plan/planLockEvents";
 import { swapDraftStop } from "@/lib/planStopSwap";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { getNightArea } from "@/lib/nightAreas";

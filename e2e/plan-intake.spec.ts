@@ -49,15 +49,15 @@ test.beforeEach(async ({ page }) => {
   await signInForPlanner(page);
 });
 
-test("a blank Plan opens on the crawl builder, with suggestions behind More", async ({
+test("a blank Plan opens on the form, with Describe your night behind More options", async ({
   page,
 }) => {
   await page.goto("/plan");
 
   await expect(page.getByRole("heading", { name: DESCRIBE_FIRST_HEADING })).toBeVisible();
-  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose a pub or area", exact: true })).toBeVisible();
   await page.locator("details.planMore > summary").click();
-  await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Describe your night", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Where should the night happen?" }),
   ).toHaveCount(0);

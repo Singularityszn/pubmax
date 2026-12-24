@@ -31,7 +31,7 @@ for (const stopCount of [1, 2] as const) {
     const landing = await page.goto("/plan");
     expect(landing?.status()).toBe(200);
 
-    // The describe-first form sits behind the create sheet's "Suggest pubs" door.
+    // The describe-first form sits behind the create sheet's "Describe your night" door.
     const generation = await sortDescribeFirst(page, "quiet in Clapham, not pricey", { stopCount });
     const generated = await generation.json() as {
       stops?: Array<{ venueId?: string }>;

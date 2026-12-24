@@ -102,12 +102,11 @@ test("the home measurement uses the map control after a redirect", async ({ page
   }
 });
 
-test("the Plan measurement uses the first tap on the pub search", async ({ page }) => {
+test("the Plan measurement uses the first tap on the start row", async ({ page }) => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
-    response.end(`<main><section class="planOwnCrawl__entry"><div class="planOwnCrawl__searchField">
-      <input type="search" onclick="document.getElementById('result').textContent='opened'">
-      </div></section><output id="result"></output></main>`);
+    response.end(`<main><div class="planNight__rows">
+      <button data-night-row="start" onclick="document.getElementById('result').textContent='opened'">Choose a pub or area</button></div><output id="result"></output></main>`);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -126,7 +125,7 @@ test("the Plan measurement uses the first tap on the pub search", async ({ page 
 test("the Plan editable timing waits for the pub search to take input", async ({ browser }) => {
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
-    response.end(`<main><label>Find a pub<input id="pub" type="search" disabled></label>
+    response.end(`<main><button>Choose a pub or area</button><label>Find a pub<input id="pub" type="search" disabled></label>
       <script>setTimeout(() => { document.getElementById("pub").disabled = false; }, 50)</script></main>`);
   });
   server.listen(0, "127.0.0.1");

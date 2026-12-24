@@ -85,7 +85,7 @@ const STATES: StateFixture[] = [
   { name: "unsupported intent version", seed: { session: { [INTENT_KEY]: validIntentJson().replace('"version":1', '"version":2') } } },
   { name: "legacy (v1) Plan draft", seed: { session: { [PLAN_DRAFT_V1]: writtenDraft("Legacy").v1 } }, title: "Legacy", pub: DRAFT_PUB.venueName },
   { name: "existing V2 Plan draft", seed: { session: { [PLAN_DRAFT_V2]: writtenDraft("Newer").v2 } }, title: "Newer", pub: DRAFT_PUB.venueName },
-  { name: "incomplete v1 Plan draft", seed: { session: { [PLAN_DRAFT_V1]: JSON.stringify({ title: "Legacy", stops: [] }) } }, title: "" },
+  { name: "incomplete v1 Plan draft", seed: { session: { [PLAN_DRAFT_V1]: JSON.stringify({ title: "Legacy", stops: [] }) } } },
   { name: "consent granted", seed: { local: { [CONSENT_KEY]: "granted" } } },
   { name: "consent denied (absent)", seed: {} },
   { name: "Do-Not-Track enabled", seed: { dnt: true } },

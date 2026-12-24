@@ -178,7 +178,7 @@ async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
   await settle();
 }
 
-async function mountComposer(): Promise<void> {
+async function mountComposer(pickOwn = false): Promise<void> {
   host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
@@ -186,6 +186,7 @@ async function mountComposer(): Promise<void> {
     root.render(createElement(PlanComposer));
   });
   await settle();
+  if (pickOwn) await press(prerequisite(buttonByText("Pick your own pubs"), "the Pick your own pubs action"));
 }
 
 function buttons(scope: ParentNode = document): HTMLButtonElement[] {
@@ -206,7 +207,7 @@ function expectFreshPlanState(): void {
 
 /** The live describe field, never the read-only placeholder a server paint would show. */
 async function waitForLiveDescribeField(): Promise<HTMLInputElement> {
-  const suggestions = buttonByText("Suggest pubs");
+  const suggestions = buttonByText("Describe your night");
   if (suggestions) await press(suggestions);
   await vi.waitFor(() => {
     const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query");
@@ -246,7 +247,7 @@ it("starts an empty crawl and finds a pub by area without location or generation
       ]))
       : fetchIndex(input, init),
   ));
-  await mountComposer();
+  await mountComposer(true);
   const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
@@ -261,7 +262,7 @@ it("starts an empty crawl and finds a pub by area without location or generation
   host?.remove();
   await mountComposer();
   await vi.waitFor(() => {
-    expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
+    expect(document.querySelector('[data-night-row="start"]')?.textContent).toBe("Start at The Elephants Head");
   });
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(posts).toEqual([]);
@@ -286,7 +287,7 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
     throw new Error(`Unexpected request to ${requestUrl(input)}`);
   });
   vi.stubGlobal("fetch", fetchPlan);
-  await mountComposer();
+  await mountComposer(true);
   const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
@@ -322,7 +323,7 @@ it("saves the selected pubs in order through Plan creation", async () => {
     }
   });
   vi.stubGlobal("fetch", fetchPlan);
-  await mountComposer();
+  await mountComposer(true);
   const search = await waitForControl<HTMLInputElement>('input[type="search"]');
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);

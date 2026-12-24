@@ -358,7 +358,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   Unconfirmed invites expire after seven days. Confirmation keeps the invite available until the [scheduled night end](lib/inviteExpiry.ts). **Make new invite link** revokes the old URL but does not extend expiry. Ask the organiser for a replacement after revocation, or a new shortlist after expiry.
 
   Keep the organiser page available. An organiser can recover account-bound access in another browser.
-- **Crawl planner** - a fresh `/plan` offers **Make your own crawl** first, with **Suggest pubs** as an option. Existing drafts and incoming planning links resume their planning flow.
+- **Crawl planner** - a fresh `/plan` opens the **Plan a night** form. Choose a pub or area, change the time, people or budget, and choose **Find pubs**. Existing drafts and incoming planning links resume their planning flow.
 
   <a id="plan-sign-in"></a>
 
@@ -368,7 +368,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   To choose your own pubs:
 
-  1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
+  1. Choose **Pick your own pubs**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
   3. Enter a future London date and time. If you leave **Name the plan** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl**.
 
@@ -378,7 +378,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
 
-  For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
+  The form names a plan it finds from its day and area, such as "Saturday in Soho". If no pubs fit the budget, it says so and keeps your answers.
+
+  To plan from words, open **More options** and choose **Describe your night**. Once the form has a pub or area, the same place holds a text field, and **Find pubs** sends the words with your other answers. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** opens the sheet where you pick each pub.
 
   Say who wants each drink. Try "No alcohol for my friend and me in Camden" or "Tea for me and pints for my mates in Camden". In both cases, Plan leaves your budget total unknown because pint prices do not cover your drink.
 
@@ -870,7 +872,7 @@ WebKit is unthrottled. Chromium uses 150 ms network latency, 1.6 Mbps download t
 Both use a 390 × 844 touch viewport.
 
 The journeys cover the first priced pin, a pub page, search, Plan, Social and the direct Christmas walk route.
-The Plan journey chooses **Suggest pubs** and waits for a visible, enabled, editable query field.
+The Plan journey chooses **Describe your night** and waits for a visible, enabled, editable query field.
 The Christmas journey records `NOT AVAILABLE` if its route returns 404 or 410, or navigation or readiness times out.
 To measure production, use `PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed`.
 `PUBMAX_SPEED_ENGINE` accepts `webkit`, `chromium` or `both`. `PUBMAX_SPEED_RUNS` accepts `1` or `5`.
