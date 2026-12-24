@@ -137,8 +137,17 @@ describe("storeBackend", () => {
       miss(new Error("Could not find the table 'public.price_confirms' in the schema cache")),
     ).toBe(true);
     expect(miss(new Error('relation "public.price_confirms" does not exist'))).toBe(true);
-    expect(isMissingTableSchema(new Error("schema cache"), "plans")).toBe(true);
+    expect(isMissingTableSchema(new Error("Could not find the table 'public.plans' in the schema cache"), ["plans", "plan_stops"])).toBe(true);
     expect(miss(new Error("permission denied"))).toBe(false);
+  });
+
+  it.each([
+    ["an outage (PGRST002)", "Could not query the database for the schema cache. Retrying."],
+    ["another table (PGRST205)", "Could not find the table 'public.plans' in the schema cache"],
+    ["a missing column (PGRST204)", "Could not find the 'note' column of 'price_confirms' in the schema cache"],
+    ["a missing function (PGRST202)", "Could not find the function public.confirm_price(p_id) in the schema cache"],
+  ])("does not read %s as a missing table", (_label, message) => {
+    expect(missingTables("price_confirms")(new Error(message))).toBe(false);
   });
 
   it("stringifies unknown errors", () => {

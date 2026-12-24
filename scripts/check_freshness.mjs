@@ -66,7 +66,7 @@ function isParseableDate(value) {
 // of a Supabase client error object.
 function looksLikeMissingTableSchema(text, table) {
   return new RegExp(
-    `Could not find the table 'public\\.(${table})'|relation "public\\.(${table})" does not exist|schema cache`,
+    `Could not find the table 'public\\.(${table})'|relation "public\\.(${table})" does not exist`,
     "i",
   ).test(text ?? "");
 }
