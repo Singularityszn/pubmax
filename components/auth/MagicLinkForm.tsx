@@ -2,7 +2,9 @@
 
 import { useCallback, useId, useState, type Ref } from "react";
 import { Mail } from "lucide-react";
+import Link from "next/link";
 
+import { useDesktopApp } from "@/components/auth/useDesktopApp";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn, prepareBrowserSignInFromKey } from "@/lib/prepareBrowserSignIn";
@@ -38,6 +40,7 @@ export default function MagicLinkForm({
   primaryAction?: boolean;
   inputRef?: Ref<HTMLInputElement>;
 }): React.JSX.Element {
+  const desktop = useDesktopApp();
   const inputId = useId();
   const messageId = useId();
   const [email, setEmail] = useState("");
@@ -70,6 +73,9 @@ export default function MagicLinkForm({
     setMessage("");
     setEmail("");
   }, [cancelAuthAttempt]);
+
+  // The link would sign in the computer's browser and leave this window signed out.
+  if (desktop) return <Button asChild><Link href="/login">Sign in</Link></Button>;
 
   const submitDisabled = disabled || status === "sending" || status === "sent";
   const submitContent = (

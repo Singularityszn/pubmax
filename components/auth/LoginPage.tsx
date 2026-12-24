@@ -21,6 +21,8 @@ import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProvider
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { PlanLoginShown } from "@/components/plan/PlanSignInShown";
 import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
+import DesktopSignIn from "@/components/auth/DesktopSignIn";
+import { useDesktopApp } from "@/components/auth/useDesktopApp";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
@@ -422,7 +424,8 @@ export default function LoginPage({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [cancelAuthAttempt]);
 
-  const returning = Boolean(welcomeBack) && !useDifferentAccount;
+  const desktop = useDesktopApp();
+  const returning = Boolean(welcomeBack) && !useDifferentAccount && !desktop;
   const shownIntent = loginPageDoorIntent(intent, returning);
   const door = DOORS[shownIntent];
   /**
@@ -666,36 +669,38 @@ export default function LoginPage({
           <section ref={formRegion} className="loginPageForm" aria-label="Sign-in options">
             <PlanLoginShown from={from} />
             <LoginAskShown from={from} adding={adding} />
-            <DoorSwitch intent={intent} onChoose={chooseDoor} />
-            <div className="authOptions">
-              {above}
-              {configured ? (
-                <>
-                  <MagicLinkForm
-                    key={intent}
-                    disabled={busy !== null}
-                    hasSocialProviders={!emailFirst && hasSocialAuthProviders(socialProviders)}
-                    signInWithEmail={sendLink}
-                    cancelAuthAttempt={cancelAuthAttempt}
-                    submitLabel={door.emailCta}
-                    primaryAction
-                  />
-                  {/* A text code makes the account on first use, so the
-                      phone door serves both intents, like the email one. */}
-                  <PhoneSignIn
-                    disabled={busy !== null}
-                    redirectTo={passwordDestination}
-                  />
-                  {intent === "signin" ? (
-                    <HandlePasswordSignIn
+            <DesktopSignIn disabled={busy !== null} redirectTo={passwordDestination}>
+              <DoorSwitch intent={intent} onChoose={chooseDoor} />
+              <div className="authOptions">
+                {above}
+                {configured ? (
+                  <>
+                    <MagicLinkForm
+                      key={intent}
+                      disabled={busy !== null}
+                      hasSocialProviders={!emailFirst && hasSocialAuthProviders(socialProviders)}
+                      signInWithEmail={sendLink}
+                      cancelAuthAttempt={cancelAuthAttempt}
+                      submitLabel={door.emailCta}
+                      primaryAction
+                    />
+                    {/* A text code makes the account on first use, so the
+                        phone door serves both intents, like the email one. */}
+                    <PhoneSignIn
                       disabled={busy !== null}
                       redirectTo={passwordDestination}
                     />
-                  ) : null}
-                </>
-              ) : null}
-              {below}
-            </div>
+                    {intent === "signin" ? (
+                      <HandlePasswordSignIn
+                        disabled={busy !== null}
+                        redirectTo={passwordDestination}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+                {below}
+              </div>
+            </DesktopSignIn>
             {error ? (
               <p className="authError loginPageError" role="alert">
                 {error}
