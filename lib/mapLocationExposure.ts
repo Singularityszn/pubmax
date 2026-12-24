@@ -20,6 +20,13 @@ export function tabLocationWasAsked(): boolean {
   return mapLocationWasExposed() || safeStorageGet(safeSessionStorage(), TAB_LOCATION_ASKED_KEY) === "1";
 }
 
+export function withdrawLondonOpening(): void {
+  try { safeLocalStorage()?.setItem(MAP_OPENS_ON_LONDON_KEY, "0"); } catch {
+    // A full store can still drop the old answer.
+    safeStorageRemove(safeLocalStorage(), MAP_OPENS_ON_LONDON_KEY);
+  }
+}
+
 export function markMapLocationExposure(): void {
   if (typeof window === "undefined") return;
   (window as ExposureWindow).__pubmaxMapLocationExposed = true;
@@ -28,10 +35,7 @@ export function markMapLocationExposure(): void {
   try { storage?.setItem(TAB_LOCATION_ASKED_KEY, "1"); } catch {
     // The document flag still blocks saves until the tab reloads.
   }
-  try { safeLocalStorage()?.setItem(MAP_OPENS_ON_LONDON_KEY, "0"); } catch {
-    // A full store can still drop the old answer.
-    safeStorageRemove(safeLocalStorage(), MAP_OPENS_ON_LONDON_KEY);
-  }
+  withdrawLondonOpening();
   try { window.dispatchEvent(new Event(MAP_LOCATION_EXPOSURE_EVENT)); } catch {
     // The boolean still prevents a later mount from saving its camera.
   }

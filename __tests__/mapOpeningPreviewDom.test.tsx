@@ -140,6 +140,19 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       expect(document.documentElement.dataset.mapPreview).toBeUndefined();
     });
 
+    it("drops another map's answer when a map that read the location saves a filter", async () => {
+      const locatedMap = saveMapSession;
+      markMapLocationExposure();
+      locatedMap(session);
+      forgetLocation();
+      vi.resetModules();
+      ({ saveMapSession } = await import("@/lib/mapReturnOpening"));
+      leave();
+      locatedMap({ ...session, filters: { ...session.filters, maxPrice: 5 } });
+      runThemeInit("/map");
+      expect(document.documentElement.dataset.mapPreview).toBeUndefined();
+    });
+
     it.each<[string, () => void, string?]>([
       ["no saved visit", () => {}],
       ["a saved filter", () => leave({ filters: { ...session.filters, maxPrice: 5 } })],

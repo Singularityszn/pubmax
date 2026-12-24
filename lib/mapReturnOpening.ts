@@ -1,4 +1,4 @@
-import { MAP_OPENS_ON_LONDON_KEY, tabLocationWasAsked } from "@/lib/mapLocationExposure";
+import { MAP_OPENS_ON_LONDON_KEY, tabLocationWasAsked, withdrawLondonOpening } from "@/lib/mapLocationExposure";
 import { writeMobileMapSession, type MobileMapSessionV1 } from "@/lib/mobileShell";
 import { safeLocalStorage, safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import { initialFilters, type Filters } from "@/lib/venues";
@@ -29,7 +29,9 @@ let withdrawn = false;
 export function saveMapSession(session: Session): void {
   const storage = safeLocalStorage();
   withdrawn ||= tabLocationWasAsked() || (lastAnswer !== "0" && readAnswer() === "0");
-  if (!withdrawn) safeStorageRemove(storage, MAP_OPENS_ON_LONDON_KEY);
+  // Every save ends the old answer first, because the answer belongs to the session it came with.
+  if (withdrawn) withdrawLondonOpening();
+  else safeStorageRemove(storage, MAP_OPENS_ON_LONDON_KEY);
   if (writeMobileMapSession(session) && !withdrawn && nextVisitOpensOnLondon(session)) {
     try { storage?.setItem(MAP_OPENS_ON_LONDON_KEY, "1"); } catch {
       // Without the answer the next visit opens on the loading frame.
