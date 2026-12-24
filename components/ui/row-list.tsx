@@ -22,10 +22,11 @@ export function RowList({
   label?: string;
   children: ReactNode;
   className?: string;
-  variant?: "default" | "spacious";
+  /** `compact`: rows end flush with the column and each title keeps to one line. */
+  variant?: "default" | "spacious" | "compact";
 }) {
   return (
-    <ul className={["rowList", variant === "spacious" && "rowList--spacious", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["rowList", variant !== "default" && `rowList--${variant}`, className].filter(Boolean).join(" ")} aria-label={label}>
       {children}
     </ul>
   );
