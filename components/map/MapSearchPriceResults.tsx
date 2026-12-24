@@ -63,7 +63,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
   const head = underGbp === null ? `Cheapest ${drink}` : `${label} under ${pintPriceCapFigure(underGbp)}`;
-  return (
+  return (<>
     <div role="group" aria-label={head} className="mapSearchSuggestGroup" data-map-search-price-results="">
       <p className="mapSearchSuggestGroupHead">
         <span>{head}</span>
@@ -95,11 +95,11 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
           </button>
         ))
       )}
-      {onCompare && rows.length > 0 ? (
-        <Button type="button" variant="secondary" className="w-full" onMouseDown={(event) => event.preventDefault()} onClick={onCompare}>
-          Compare {drink} on the map
-        </Button>
-      ) : null}
     </div>
-  );
+    {onCompare && rows.length > 0 ? (
+      <Button type="button" variant="secondary" className="w-full" onMouseDown={(event) => event.preventDefault()} onClick={onCompare}>
+        Compare {drink} on the map
+      </Button>
+    ) : null}
+  </>);
 }
