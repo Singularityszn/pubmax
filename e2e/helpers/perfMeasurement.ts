@@ -17,7 +17,7 @@ import {
 /**
  * The ONE way a route's cost is measured in this suite.
  *
- * The budget, A/B comparison and UX report specs share these measurements.
+ * The budget and A/B comparison specs share these measurements.
  * docs/PERFORMANCE_BUDGETS.md owns their method and comparison rules.
  * Two figures are comparable only when measured the same way. This helper owns
  * the tracked warm-up and median runs, the CPU throttle, the third-party block,
@@ -473,20 +473,10 @@ export async function samplePerfRoute(
 }
 
 /**
- * The tracked method end to end: warm-up loads drain fully before a real
- * three-sample median. Without the drain, late warm-up requests can race into
- * the first sample and make identical builds report different route costs.
- */
-export async function measurePerfRoute(
-  page: Page,
-  route: PerfRoute,
-  method: BudgetMethod = PERFORMANCE_BUDGETS.method,
-): Promise<PerfSample> {
-  return (await runPerfRoute(page, route, method)).aggregate;
-}
-
-/**
- * The same run, with its individual samples kept.
+ * The tracked method end to end, with its individual samples kept. Warm-up loads
+ * drain fully before a real three-sample median. Without the drain, late warm-up
+ * requests can race into the first sample and make identical builds report
+ * different route costs.
  *
  * #1314 asked for exactly this before choosing a fix: a run that reports only
  * its median cannot say whether a swing happened inside the run or between
@@ -517,8 +507,7 @@ export async function runPerfRoute(
   // on a ceiling is decided by jitter rather than by the code. Both reasons to
   // spend more samples are owned by lib/performanceBudgets.ts, which is pure
   // and unit-tested without a browser, so the rule for when a route is measured
-  // again has one owner. The extra
-  // samples are spent ONLY where one of those two rules fired, and how many
+  // again has one owner. The extra samples are spent ONLY where one of those two rules fired, and how many
   // there are to spend is this route's own plan: a marked route is judged on
   // the median of seven, an unmarked one on three or five exactly as before.
   if (routeNeedsMoreEvidence(samples, route, method, plan.resampleRuns)) {
