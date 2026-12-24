@@ -38,6 +38,7 @@ export default function BusinessApp() {
       <header className="businessBar">
         <PubmaxxWordmark />
         <span>for Business</span>
+        <Link className="businessLink" href="/profile">Account</Link>
       </header>
       <main id="main" className="businessMain">
         {signedOut ? (

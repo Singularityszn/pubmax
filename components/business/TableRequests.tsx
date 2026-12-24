@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import type { BusinessPub } from "@/lib/businessPubs";
 import { londonDayKey } from "@/lib/londonHour";
+import { discardBody } from "@/lib/responseBody";
 import { tableRequestReply, type OperatorTableRequest, type TableRequestOutcome } from "@/lib/tableRequests";
 
 const REFRESH_MS = 20_000;
@@ -22,18 +23,18 @@ type Inbox = { status: "ready" | "degraded"; requests: OperatorTableRequest[] };
 type Answer = (request: OperatorTableRequest, to: TableRequestOutcome) => Promise<boolean>;
 
 export default function TableRequests({ pub }: { pub: BusinessPub }) {
-  const { data, at, failed, refresh } = useBusinessRead<Inbox>(
+  const { data, at, failed, refresh, change } = useBusinessRead<Inbox>(
     `/api/table-requests?venueId=${encodeURIComponent(pub.venueId)}`, REFRESH_MS);
-  // The answers given on this screen stay in view, so a wrong tap can be put right.
-  const [answered, setAnswered] = useState<Record<string, TableRequestOutcome>>({});
+  // A request answered on this screen stays in view, so a wrong tap can be put right.
+  const [answered, setAnswered] = useState<readonly string[]>([]);
   const now = `${londonDayKey(at)} ${londonClock.format(at)}`;
   const oldest = londonDayKey(at - ASK_FOR_DAYS * DAY_MS);
   const ready = data?.status === "ready";
   const requests = (data?.requests ?? [])
-    .map((request) => ({ ...request, outcome: answered[request.id] ?? request.outcome, due: `${request.date} ${request.time}` <= now }))
+    .map((request) => ({ ...request, due: `${request.date} ${request.time}` <= now }))
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   const asking = requests.filter((request) => request.due && request.date >= oldest
-    && (answered[request.id] !== undefined || request.outcome === null || request.outcome === "accepted"));
+    && (answered.includes(request.id) || request.outcome === null || request.outcome === "accepted"));
   const coming = requests.filter((request) => !request.due);
 
   const answer: Answer = async (request, to) => {
@@ -43,10 +44,13 @@ export default function TableRequests({ pub }: { pub: BusinessPub }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ venueId: pub.venueId, id: request.id, from: request.outcome, to }),
       }, { requiresIdentity: true });
-      if (response.ok) setAnswered((held) => ({ ...held, [request.id]: to }));
-      // Somebody else at the pub answered first. Show what they said.
-      else if (response.status === 409) setAnswered((held) => Object.fromEntries(Object.entries(held).filter(([id]) => id !== request.id)));
-      else return false;
+      discardBody(response);
+      // On 409 somebody else at the pub answered first. The next read shows what they said.
+      if (!response.ok && response.status !== 409) return false;
+      setAnswered((held) => [...held, request.id]);
+      if (response.ok) {
+        change((inbox) => ({ ...inbox, requests: inbox.requests.map((row) => (row.id === request.id ? { ...row, outcome: to } : row)) }));
+      }
       refresh();
       return true;
     } catch {
@@ -122,7 +126,7 @@ function RequestRow({ pub, request, onAnswer }: {
           </>
         ) : (
           <>
-            {(due ? CAME : REPLY).map(([to, label]) => (
+            {(due && outcome !== "declined" ? CAME : REPLY).map(([to, label]) => (
               <Button key={to} type="button" variant="secondary" aria-label={`${label}: ${request.name}`} disabled={state === "saving"} onClick={() => void choose(to)}>
                 {label}
               </Button>
