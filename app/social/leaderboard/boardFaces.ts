@@ -8,3 +8,8 @@ export function boardFaces(rows: MatesBoardRow[]) {
   });
   return result;
 }
+
+/** Face 0 is always the reader's own. */
+export function boardFaceImage(face = 0) {
+  return `url(/brand/board/pal-${face}.webp)`;
+}

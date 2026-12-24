@@ -17,6 +17,7 @@ import {
 } from "@/lib/profiles";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
 
 import "./nextBadgeChips.css";
 
@@ -29,16 +30,18 @@ const MAX_CHIPS = 2;
 export default function NextBadgeChips({
   handle,
   drops,
+  badgeVisits,
   showCrawlsWalked = false,
 }: {
   handle?: string;
   drops?: readonly ProfileDrop[];
+  badgeVisits?: BadgeVisits;
   showCrawlsWalked?: boolean;
 }): React.JSX.Element | null {
   const [loadedQuests, setQuests] = useState<BadgeProgress[]>([]);
   const mine = drops?.filter((drop) => normalizeHandle(drop.handle) === normalizeHandle(handle));
   const quests = mine
-    ? nextBadgeProgress(mine, profileStats(mine)).filter((quest) => quest.current > 0)
+    ? nextBadgeProgress(mine, profileStats(mine, 0, badgeVisits)).filter((quest) => quest.current > 0)
     : loadedQuests;
   const [crawlsWalked, setCrawlsWalked] = useState(0);
   const [crawlQuests, setCrawlQuests] = useState<CrawlQuestChip[]>([]);
@@ -75,7 +78,7 @@ export default function NextBadgeChips({
           // being a person read as a gamified level (docs/VOICE.md). Only a
           // badge somebody has started on is named.
           setQuests(
-            nextBadgeProgress(mine, profileStats(mine)).filter((quest) => quest.current > 0),
+            nextBadgeProgress(mine, profileStats(mine, 0, badgeVisitsFrom(body))).filter((quest) => quest.current > 0),
           );
         },
       );
