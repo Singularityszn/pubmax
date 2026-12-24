@@ -1,7 +1,6 @@
 // J D Wetherspoon (official site) drink-menu parser — Wave 3 of the approved
 // drink-price plan. PURE + TESTED: no network here. scripts/refresh_drink_prices.mjs
-// does the (rate-limited, robots-gated) fetching and hands raw payloads to these
-// functions.
+// does the (rate-limited, robots-gated) fetching and calls these functions.
 //
 // PROBE FINDING (2026-07-07, honest record — see __tests__/fixtures/wetherspoons-*):
 //   Wetherspoons publishes 824 per-pub menu pages at
@@ -17,18 +16,10 @@
 //       app (private backend, per-pub/table session) — out of scope for the
 //       owner-confirmed first-party WEBSITE TOS, and we do not reverse app APIs.
 //   => There is NO first-party WEB target that yields per-pub drink PRICES. This
-//      module therefore parses everything that IS first-party-available (pub
-//      identity, menu link, any embedded priced rows should the shape ever gain
-//      them) and emits priced candidate rows only when a payload actually carries
-//      a price. Against today's real payloads that is zero rows — reported
-//      honestly by the caller, never faked.
-//
-// The parser is written against a GENERIC menu payload shape so that if/when a
-// first-party priced feed appears (e.g. an official pub menu JSON), only the
-// extraction adapter changes — the category map, venue matcher, and row builder
-// are already correct and snapshot-pinned.
+//      module therefore parses the pub identity and menu link only. The refresh
+//      script reports zero priced rows honestly, never faked.
 
-import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import type { DrinkCategory } from "@/lib/drinks";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,40 +37,6 @@ export type WetherspoonsPubIdentity = {
   pageUrl: string;
   // The menu PDF/document link if the page exposes one (attribution / audit).
   menuDocUrl: string | null;
-};
-
-// A raw priced item as it might appear in a first-party menu payload. This is
-// the ONLY place a price can enter the pipeline. `priceGbp` is required — an
-// item with no price is not a candidate row (we never guess a price).
-type WetherspoonsMenuItem = {
-  name: string;
-  // The site's own section/category label (e.g. "Draught beer", "Wines").
-  section: string;
-  priceGbp: number;
-  producer?: string;
-  abv?: number;
-  servingSize?: string;
-};
-
-// A menu payload for one pub: identity + zero-or-more priced items. Today the
-// real first-party payload carries an empty `items` (no web-available prices);
-// the shape is future-proof for a real priced feed.
-export type WetherspoonsMenuPayload = {
-  identity: WetherspoonsPubIdentity;
-  items: WetherspoonsMenuItem[];
-};
-
-// A candidate row this parser emits per priced item, pre-venue-match. venueKey
-// is filled by matchVenue against OUR dataset; unmatched rows are DROPPED by the
-// caller.
-export type WetherspoonsCandidateRow = {
-  drinkName: string;
-  category: DrinkCategory;
-  priceGbp: number;
-  producer?: string;
-  abv?: number;
-  servingSize?: string;
-  identity: WetherspoonsPubIdentity;
 };
 
 // ---------------------------------------------------------------------------
@@ -221,39 +178,6 @@ export function mapSectionToCategory(section: string): DrinkCategory | null {
     if (rule.test.test(section)) return rule.category;
   }
   return null;
-}
-
-// ---------------------------------------------------------------------------
-// Payload → candidate rows
-// ---------------------------------------------------------------------------
-
-function isFinitePositive(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
-
-// Turn a parsed menu payload into candidate rows. An item is DROPPED (with no
-// guessing) when: its section maps to no category, its price is absent/invalid,
-// or its name is empty. Returns rows carrying the pub identity for matching.
-export function candidateRowsFromPayload(
-  payload: WetherspoonsMenuPayload,
-): WetherspoonsCandidateRow[] {
-  const rows: WetherspoonsCandidateRow[] = [];
-  for (const item of payload.items) {
-    if (typeof item.name !== "string" || item.name.trim() === "") continue;
-    if (!isFinitePositive(item.priceGbp)) continue;
-    const category = mapSectionToCategory(item.section);
-    if (!category || !isDrinkCategory(category)) continue;
-    rows.push({
-      drinkName: item.name.trim(),
-      category,
-      priceGbp: item.priceGbp,
-      producer: item.producer,
-      abv: item.abv,
-      servingSize: item.servingSize,
-      identity: payload.identity,
-    });
-  }
-  return rows;
 }
 
 // ---------------------------------------------------------------------------

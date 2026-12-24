@@ -5,14 +5,12 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  candidateRowsFromPayload,
   mapSectionToCategory,
   matchVenue,
   parsePubMenuPage,
   slugFromMenuUrl,
   splitPubSlug,
   type DatasetVenue,
-  type WetherspoonsMenuPayload,
 } from "@/lib/wetherspoons";
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
@@ -67,13 +65,10 @@ describe("parsePubMenuPage (real fixture)", () => {
   });
 
   it("HONEST RECORD: the real page carries NO per-drink prices", () => {
-    // The whole point of the probe: the first-party web page has no £ prices and
-    // no priced menu items. If this ever changes (a real priced feed appears),
-    // this assertion fires and we revisit the extractor.
+    // The whole point of the probe: the first-party web page has no £ prices.
+    // If this ever changes (a real priced feed appears), this assertion fires
+    // and we revisit the extractor.
     expect(html.includes("£")).toBe(false);
-    const identity = parsePubMenuPage(html, url)!;
-    const payload: WetherspoonsMenuPayload = { identity, items: [] };
-    expect(candidateRowsFromPayload(payload)).toEqual([]);
   });
 
   it("returns null for HTML that is not a menu page", () => {
@@ -104,33 +99,6 @@ describe("category mapping (their sections → our taxonomy)", () => {
   it("drops (null) an unmappable section — never guesses", () => {
     expect(mapSectionToCategory("Burgers")).toBeNull();
     expect(mapSectionToCategory("")).toBeNull();
-  });
-});
-
-describe("candidateRowsFromPayload", () => {
-  const identity = {
-    name: "The Rochester Castle",
-    locality: "Stoke Newington",
-    pageUrl: "https://www.jdwetherspoon.com/pub-menus/the-rochester-castle-stoke-newington/",
-    menuDocUrl: null,
-  };
-
-  it("emits a row per priced, mappable item and drops the rest", () => {
-    const payload: WetherspoonsMenuPayload = {
-      identity,
-      items: [
-        { name: "Ruddles Best", section: "Cask ale", priceGbp: 2.59 },
-        { name: "Pinot Grigio", section: "Wines", priceGbp: 4.1, servingSize: "175ml" },
-        { name: "Chicken burger", section: "Burgers", priceGbp: 7.5 }, // unmappable → dropped
-        { name: "No price lager", section: "Draught beer", priceGbp: Number.NaN }, // no price → dropped
-        { name: "", section: "Gin", priceGbp: 3 }, // no name → dropped
-      ],
-    };
-    const rows = candidateRowsFromPayload(payload);
-    expect(rows.map((r) => [r.drinkName, r.category, r.priceGbp])).toEqual([
-      ["Ruddles Best", "beer", 2.59],
-      ["Pinot Grigio", "wine", 4.1],
-    ]);
   });
 });
 

@@ -72,11 +72,19 @@ import { dirname, join, resolve } from "node:path";
 import { createRobotsChecker } from "../lib/harvest/robots.ts";
 import { CONTACT_EMAIL } from "../lib/siteContact.mjs";
 import {
+  mapSectionToCategory,
+  matchVenue,
+  parsePubMenuPage,
+  slugFromMenuUrl,
+  splitPubSlug,
+} from "../lib/wetherspoons.ts";
+import {
   HarvestRefusal,
   createPermittedFetch,
   isOnPermittedSourceHost,
   permittedHarvestSource,
 } from "./lib/permittedHarvestFetch.mjs";
+import { venueGroupingKey } from "./lib/venueCanonicalization.mjs";
 import { mergeDrinkUpdates } from "./lib/venueMatch.mjs";
 
 const MODULE_PATH = fileURLToPath(import.meta.url);
@@ -238,96 +246,6 @@ async function politeGet(url, ctx) {
   }
 }
 
-// --- parse helpers (mirror lib/wetherspoons.ts; JS runtime cannot import the TS
-// module directly, so the pure logic is duplicated and both are snapshot-tested
-// against the SAME fixtures via __tests__/wetherspoons.test.ts). ---------------
-
-const MENU_PATH_RE = /\/pub-menus\/([^/]+)\/?$/;
-const MULTIWORD_LOCALITY_TAILS = [
-  "city-of-london",
-  "stoke-newington",
-  "newton-abbot",
-  "ruislip-manor",
-  "st-andrews",
-];
-// Keep taxonomy lanes aligned with lib/wetherspoons.ts CATEGORY_RULES.
-const CATEGORY_RULES = [
-  { test: /cocktail|pitcher|spritz/i, category: "cocktail" },
-  { test: /\bshots?\b|shooter/i, category: "shot" },
-  { test: /whisk(e)?y|bourbon|scotch/i, category: "whisky" },
-  { test: /\bgin\b/i, category: "gin" },
-  { test: /vodka/i, category: "vodka" },
-  { test: /\brum\b/i, category: "rum" },
-  { test: /wine|prosecco|champagne|sparkling/i, category: "wine" },
-  { test: /beer|lager|ale|cider|stout|draught|pint|craft/i, category: "beer" },
-  { test: /coffee|hot drink/i, category: "coffee" },
-  {
-    test: /alcohol.?free|non-alcoholic|no & low|no and low|0\.0/i,
-    category: "alcohol-free",
-  },
-  { test: /soft drink/i, category: "soft-drink" },
-  { test: /\bother\b/i, category: "other" },
-];
-
-function titleCase(v) {
-  return v
-    .split(/[\s-]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-function slugFromMenuUrl(url) {
-  try {
-    const m = new URL(url).pathname.match(MENU_PATH_RE);
-    return m ? m[1] : null;
-  } catch {
-    const m = url.match(MENU_PATH_RE);
-    return m ? m[1] : null;
-  }
-}
-function splitPubSlug(slug) {
-  const clean = slug.trim().toLowerCase();
-  for (const tail of MULTIWORD_LOCALITY_TAILS) {
-    if (clean.endsWith(`-${tail}`)) {
-      return { name: titleCase(clean.slice(0, clean.length - tail.length - 1)), locality: titleCase(tail) };
-    }
-  }
-  const parts = clean.split("-");
-  if (parts.length <= 1) return { name: titleCase(clean), locality: "" };
-  return { name: titleCase(parts.slice(0, -1).join("-")), locality: titleCase(parts[parts.length - 1]) };
-}
-function matchGroup(input, re) {
-  const m = input.match(re);
-  return m ? m[1].trim() : null;
-}
-function cleanName(v) {
-  return v
-    .replace(/\s*[-–|]\s*J\.?\s*D\.?\s*Wetherspoon.*$/i, "")
-    .replace(/\s*[-–|]\s*Wetherspoon.*$/i, "")
-    .trim();
-}
-function parsePubMenuPage(html, sourceUrl) {
-  const slug = slugFromMenuUrl(sourceUrl);
-  if (!slug) return null;
-  const { name: slugName, locality } = splitPubSlug(slug);
-  const h1 = matchGroup(html, /<h1[^>]*>([^<]+)<\/h1>/i);
-  const ogTitle = matchGroup(html, /<meta\s+property="og:title"\s+content="([^"]+)"/i);
-  const displayName = cleanName(h1 ?? ogTitle ?? slugName);
-  const canonical =
-    matchGroup(html, /<link\s+rel="canonical"\s+href="([^"]+)"/i) ??
-    matchGroup(html, /<meta\s+property="og:url"\s+content="([^"]+)"/i) ??
-    sourceUrl;
-  const menuDocUrl = matchGroup(
-    html,
-    /href="(https:\/\/www\.jdwetherspoon\.com\/wp-content\/uploads\/menus\/[^"']+\.pdf)"/i,
-  );
-  return { name: displayName, locality, pageUrl: canonical, menuDocUrl: menuDocUrl ?? null };
-}
-function mapSectionToCategory(section) {
-  if (typeof section !== "string" || section.trim() === "") return null;
-  for (const rule of CATEGORY_RULES) if (rule.test.test(section)) return rule.category;
-  return null;
-}
 // Extract PRICED menu items from a first-party payload. Today's real pages carry
 // none (see probe finding); this scans for any embedded application/json menu
 // blob with {name, section, price} rows should the shape ever gain one.
@@ -354,70 +272,15 @@ function extractPricedItems(html) {
   return items;
 }
 
-// --- venue matcher (mirror lib/wetherspoons.ts matchVenue) --------------------
+// --- OUR dataset -> matchable venue rows --------------------------------------
 
-function normaliseMatch(v) {
-  return v
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/\b(the|jd|j d|wetherspoon(s)?|pub|bar)\b/g, " ")
-    .replace(/\(.*?\)/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-function matchTokens(v) {
-  return new Set(normaliseMatch(v).split(" ").filter((t) => t.length > 1));
-}
-function jaccard(a, b) {
-  if (a.size === 0 || b.size === 0) return 0;
-  let inter = 0;
-  for (const t of a) if (b.has(t)) inter += 1;
-  return inter / (a.size + b.size - inter);
-}
-function matchVenue(identity, dataset, minScore = 0.6) {
-  const nameTokens = matchTokens(identity.name);
-  if (nameTokens.size === 0) return null;
-  const loc = normaliseMatch(identity.locality);
-  const scored = [];
-  for (const v of dataset) {
-    const score = jaccard(nameTokens, matchTokens(v.name));
-    if (score < minScore) continue;
-    if (loc) {
-      const addr = normaliseMatch(v.address);
-      const locOk = loc.split(" ").some((p) => p.length > 2 && addr.includes(p));
-      if (!locOk) continue;
-    }
-    scored.push({ ...v, score });
-  }
-  if (scored.length === 0) return null;
-  scored.sort((a, b) => b.score - a.score);
-  const top = scored[0];
-  const tie = scored[1];
-  if (tie && tie.score === top.score && tie.venueKey !== top.venueKey) return null;
-  return top;
-}
-
-// --- OUR dataset -> matchable venue rows (venueGroupingKey mirror) ------------
-
-function normVenueKeyPart(v) {
-  return String(v).trim().toLowerCase().replace(/\s+/g, " ");
-}
-function venueGroupingKeyOf(row) {
-  return [
-    normVenueKeyPart(row.pub_name),
-    normVenueKeyPart(row.address),
-    Number(row.latitude).toFixed(5),
-    Number(row.longitude).toFixed(5),
-  ].join("|");
-}
 function loadDatasetVenues() {
   const raw = JSON.parse(readFileSync(join(ROOT, "public", "data", "pint_prices_app_dataset.json"), "utf8"));
   const rows = Array.isArray(raw) ? raw : raw.rows || [];
   return rows
     .filter((r) => typeof r.pub_name === "string" && Number.isFinite(Number(r.latitude)))
     .map((r) => ({
-      venueKey: venueGroupingKeyOf(r),
+      venueKey: venueGroupingKey(r),
       name: r.pub_name,
       address: r.address || "",
       lat: Number(r.latitude),
