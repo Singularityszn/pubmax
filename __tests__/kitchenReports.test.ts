@@ -1,7 +1,7 @@
-// "Is the kitchen still open?" (A1): the closed vocabulary, the read copy
-// and the tap rule.
+// "Is the kitchen still open?" (A1): the closed vocabulary, the read copy, the
+// tap rule and the window a stored report must still be inside.
 
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   KITCHEN_FRESH_WINDOW_MS,
@@ -12,6 +12,7 @@ import {
   parseKitchenState,
   planKitchenTap,
 } from "@/lib/kitchenReports";
+import { __resetKitchenReports, memoryKitchenReportsStore } from "@/lib/kitchenReportsStore";
 import { OCCUPANCY_FRESH_WINDOW_MS } from "@/lib/occupancy";
 
 const ALICE = "a1111111-1111-4111-8111-111111111111";
@@ -93,5 +94,19 @@ describe("the tap rule", () => {
     expect(planKitchenTap(latest, "open", ALICE)).toEqual({ kind: "own" });
     expect(planKitchenTap(latest, "open", BOB)).toEqual({ kind: "confirm", id: "k1" });
     expect(planKitchenTap({ ...latest, confirmedAt: "x" }, "open", CAROL)).toEqual({ kind: "already" });
+  });
+});
+
+describe("the memory store", () => {
+  beforeEach(() => __resetKitchenReports());
+
+  it("a matching tap after the window starts a new report rather than confirming a stale one", async () => {
+    await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: ALICE }, T0);
+    expect((await memoryKitchenReportsStore.readLatest(VENUE, T0 + 91 * MIN)).report).toBeNull();
+    const late = await memoryKitchenReportsStore.tap({ venueId: VENUE, state: "open", userId: BOB }, T0 + 91 * MIN);
+    expect(late.outcome).toBe("reported");
+    const read = await memoryKitchenReportsStore.readLatest(VENUE, T0 + 92 * MIN);
+    expect(read.report?.reporterUserId).toBe(BOB);
+    expect(read.report?.confirmedAt).toBeNull();
   });
 });
