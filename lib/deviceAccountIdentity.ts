@@ -37,6 +37,7 @@ import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
+import { PUB_SEND_BATCH_PREFIX } from "@/lib/pubSendBatch";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { forgetAttemptAddress, guestPlanIsSomebodyElses, guestTabIsFromBefore, isGuestTab, isGuestTabOf, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
@@ -131,7 +132,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
 ] as const;
 
 const PINT_DROP_DRAFT_PREFIX = "pubmax_pint_drop_draft:";
-const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", PINT_DROP_DRAFT_PREFIX, COMMENT_DRAFT_PREFIX] as const;
+const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", PINT_DROP_DRAFT_PREFIX, COMMENT_DRAFT_PREFIX, PUB_SEND_BATCH_PREFIX] as const;
 
 let sessionRevision = 0;
 let strangerArrivals = 0;

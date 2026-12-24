@@ -7,6 +7,17 @@
   padding-inline: var(--page-gutter);
 }
 
+/* The inbox panel's own surface. A foot that covers rows needs one flat colour behind it, and the night page is a wash. */
+@media (min-width: 641px) {
+  .messagesSubView {
+    margin-block: var(--space-4) var(--space-6);
+    padding-inline: var(--space-6);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--messages-surface);
+  }
+}
+
 .messagesSubViewHead {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -151,6 +162,11 @@
   aspect-ratio: 16 / 9;
 }
 
+/* A photo that will not load leaves no empty block. */
+.sendPubHero[data-photo]:has(.sendPubHeroPlain) {
+  aspect-ratio: auto;
+}
+
 .sendPubHeroPlain {
   position: absolute;
   inset: 0;
@@ -219,6 +235,14 @@
 @media (max-width: 640px) {
   .messagesFoot {
     bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Between a phone and two panes the inbox has no surface of its own. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .messagesInboxPane .messagesFoot {
+    position: static;
+    background: none;
   }
 }
 

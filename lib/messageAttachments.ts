@@ -142,7 +142,7 @@ export type MessageVenueCard = {
   venueId: string;
   name: string;
   area: string;
-  /** The first line of the address, when the index holds one. */
+  /** The street, or the part of town, when the index holds one. Never a bare number or postcode. */
   street?: string;
   /** The planner with this pub as its first stop. Absent for a place nobody can plan around. */
   planUrl?: Route;

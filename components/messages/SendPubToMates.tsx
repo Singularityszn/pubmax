@@ -11,14 +11,20 @@ import VenueImage from "@/components/media/VenueImage";
 import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import type { MessageVenueCard } from "@/lib/messageAttachments";
+import { newMessageClientId } from "@/lib/messageComposer";
 import { ADD_FRIENDS_HREF } from "@/lib/messageVenueId";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
-import { newPubSendAttempt, SEND_PUB_MAX_MATES, sendPubToMate, type PubSendAttempt } from "@/lib/sendPubMessage";
+import {
+  isPubSendBatchKept, isPubSendUnfinished, keepPubSendBatch, matesWithOutcome, readPubSendBatch, recordPubSend,
+  startPubSend, togglePubSendPick, type PubSendBatch, type PubSendOutcome,
+} from "@/lib/pubSendBatch";
+import { SEND_PUB_MAX_MATES, sendPubToMate } from "@/lib/sendPubMessage";
 import { sharePubLink } from "@/lib/sharePubLink";
 
-import MateRow from "./MateRow";
+import MateRow, { mateName } from "./MateRow";
 import { InboxLoading } from "./MessageLoading";
 import { useMessageMates } from "./useMessageMates";
 
@@ -43,73 +49,96 @@ function matesLabel(count: number): string {
   return count === 1 ? "1 mate" : `${count} mates`;
 }
 
+const ROW_LINE: Record<PubSendOutcome, string> = {
+  new: "Your mate", waiting: "Not sent yet", failed: "Didn’t send", unsure: "May have it already", sent: "Sent",
+};
+
 export default function SendPubToMates({ pub }: { pub: MessageVenueCard }) {
-  const { accountRevision } = useAuth();
+  const { accountRevision, user } = useAuth();
   const viewer = normalizeHandle(useViewerHandle() ?? "");
-  // Another account starts with nobody chosen and nothing sent.
-  return <SendPubForm key={`${accountRevision}:${viewer}`} pub={pub} viewer={viewer} />;
+  const account = viewer && (user?.id ?? viewer);
+  // Another account or another pub starts from its own batch.
+  return <SendPubForm key={JSON.stringify([accountRevision, account, viewer, pub.venueId])} pub={pub} viewer={viewer} account={account} />;
 }
 
-function SendPubForm({ pub, viewer }: { pub: MessageVenueCard; viewer: string }) {
+function SendPubForm({ pub, viewer, account }: { pub: MessageVenueCard; viewer: string; account: string }) {
   const router = useRouter();
   const { mates, status, retry } = useMessageMates(viewer);
-  const [chosen, setChosen] = useState<readonly string[]>([]);
-  const [sent, setSent] = useState<readonly string[]>([]);
-  const [missed, setMissed] = useState<readonly string[]>([]);
+  const [batch, setBatch] = useState<PubSendBatch>(() => readPubSendBatch(account, pub.venueId));
+  // Two taps can land before React draws the first one, so a send reads this copy.
+  const live = useRef(batch);
+  const [kept, setKept] = useState(() => isPubSendBatchKept(account, pub.venueId));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [shareNotice, setShareNotice] = useState("");
-  const attempts = useRef(new Map<string, PubSendAttempt>());
   const run = useRef<AbortController | null>(null);
   useEffect(() => () => run.current?.abort(), []);
 
-  const toggle = (handle: string) => {
+  const change = (next: PubSendBatch) => {
+    live.current = next;
+    setKept(keepPubSendBatch(account, pub.venueId, next));
+    setBatch(next);
+  };
+  const chosenIn = (from: PubSendBatch) => mates.map((person) => person.handle).filter((mate) => from[mate]?.picked);
+
+  const nameOf = (mate: string) => mateName(mates.find((person) => person.handle === mate) ?? { handle: mate });
+
+  const toggle = (mate: string) => {
+    if (run.current || (!live.current[mate]?.picked && chosenIn(live.current).length >= SEND_PUB_MAX_MATES)) return;
     setError("");
-    setMissed((current) => current.filter((other) => other !== handle));
-    setChosen((current) => current.includes(handle)
-      ? current.filter((other) => other !== handle)
-      : current.length < SEND_PUB_MAX_MATES ? [...current, handle] : current);
+    change(togglePubSendPick(live.current, mate, newMessageClientId()));
   };
 
   async function send() {
-    if (run.current || chosen.length === 0) return;
+    const to = chosenIn(live.current);
+    if (run.current || to.length === 0) return;
     const controller = new AbortController();
+    const revision = readProviderAccountRevision();
     run.current = controller;
     setSending(true);
     setError("");
-    const arrived: string[] = [];
+    change(startPubSend(live.current, to));
     let conversationId = "";
     let failure = "";
-    for (const mate of chosen) {
-      const attempt = attempts.current.get(mate) ?? newPubSendAttempt();
-      attempts.current.set(mate, attempt);
-      const result = await sendPubToMate(viewer, mate, pub.venueId, attempt, controller.signal);
-      if (controller.signal.aborted) return;
-      if (result.ok) {
-        arrived.push(mate);
+    for (const mate of to) {
+      const attempt = live.current[mate]!;
+      const result = await sendPubToMate({
+        viewer, mate, venueId: pub.venueId, attempt, signal: controller.signal,
+        // Written before the pub leaves, so a reload in the middle still knows it may have arrived.
+        onLeaving: (id) => change(recordPubSend(live.current, mate, "unsure", id)),
+      });
+      if (controller.signal.aborted || readProviderAccountRevision() !== revision) return;
+      if (result.outcome === "sent") {
         conversationId = result.conversationId;
-      } else {
-        failure = result.error;
-        if (result.stop) break;
+        change(recordPubSend(live.current, mate, "sent"));
+        continue;
       }
+      // A refusal now says nothing about an earlier try that may have arrived.
+      change(recordPubSend(live.current, mate, attempt.outcome === "unsure" ? "unsure" : result.outcome));
+      if (result.error) failure = result.stop || to.length === 1 ? result.error : `${nameOf(mate)}: ${result.error}`;
+      if (result.stop) break;
     }
     run.current = null;
-    if (arrived.length > 0) invalidateMessagesInbox(viewer);
-    if (!failure && sent.length === 0 && arrived.length === 1) {
-      router.push(`/messages/${encodeURIComponent(conversationId)}`);
-      return;
-    }
     setSending(false);
-    setSent((current) => [...current, ...arrived]);
-    const left = chosen.filter((mate) => !arrived.includes(mate));
-    setChosen(left);
-    setMissed(left);
     setError(failure);
+    if (conversationId) invalidateMessagesInbox(viewer);
+    if (conversationId && !isPubSendUnfinished(live.current) && matesWithOutcome(live.current, "sent").length === 1) {
+      router.push(`/messages/${encodeURIComponent(conversationId)}`);
+    }
   }
 
-  const done = sent.length > 0 && chosen.length === 0 && !error;
-  const retrying = chosen.length > 0 && chosen.every((mate) => missed.includes(mate));
+  const chosen = chosenIn(batch);
+  const sent = matesWithOutcome(batch, "sent");
+  const unsure = matesWithOutcome(batch, "unsure");
+  const unfinished = !sending && isPubSendUnfinished(batch);
+  const done = !sending && !unfinished && sent.length > 0 && chosen.length === 0;
+  const resuming = chosen.length > 0 && chosen.every((mate) => batch[mate]!.outcome !== "new");
   const full = chosen.length >= SEND_PUB_MAX_MATES;
+  const summary = unfinished ? [
+    sent.length > 0 ? `Sent to ${matesLabel(sent.length)}.` : "",
+    error,
+    unsure.length > 0 ? `${unsure.length === 1 ? nameOf(unsure[0]!) : matesLabel(unsure.length)} may have it already. Finishing won’t send it twice.` : "",
+  ].filter(Boolean).join(" ") : error;
 
   return (
     <section className="sendPub" aria-label={`Send ${pub.name}`}>
@@ -125,12 +154,13 @@ function SendPubForm({ pub, viewer }: { pub: MessageVenueCard; viewer: string })
       ) : (
         <ul className="mateList" aria-label="Your mates">
           {mates.map((person) => {
-            const wasSent = sent.includes(person.handle);
+            const outcome = batch[person.handle]?.outcome ?? "new";
+            const wasSent = outcome === "sent";
             const checked = chosen.includes(person.handle);
             return (
               <li key={person.handle}>
                 <label className="mateRow">
-                  <MateRow person={person} line={wasSent ? "Sent" : missed.includes(person.handle) ? "Not sent" : "Your mate"} end={
+                  <MateRow person={person} line={sending && checked ? "Sending…" : ROW_LINE[outcome]} end={
                     <span className="mateRowCheck">
                       <input type="checkbox" checked={checked || wasSent} onChange={() => toggle(person.handle)}
                         disabled={sending || wasSent || (full && !checked)} />
@@ -145,9 +175,8 @@ function SendPubForm({ pub, viewer }: { pub: MessageVenueCard; viewer: string })
       )}
       {full ? <p className="sendPubNote" role="status">That’s the most you can pick at once.</p> : null}
       <div className="messagesFoot">
-        {error ? <p className="sendPubError" role="alert">
-          {sent.length > 0 ? `Sent to ${matesLabel(sent.length)}, not to ${matesLabel(chosen.length)}. ` : ""}{error}
-        </p> : null}
+        {summary ? <p className="sendPubError" role="alert">{summary}</p> : null}
+        {unfinished && !kept ? <p className="sendPubNote">Don’t reload before you finish. This browser can’t remember who has it.</p> : null}
         {done ? (
           <>
             <p className="sendPubNote" role="status">Sent to {matesLabel(sent.length)}.</p>
@@ -159,11 +188,22 @@ function SendPubForm({ pub, viewer }: { pub: MessageVenueCard; viewer: string })
           <Button type="button" size="large" shape="pill" data-primary-action=""
             disabled={chosen.length === 0} aria-disabled={sending || undefined} onClick={() => void send()}>
             <SendHorizontal size={20} aria-hidden="true" />
-            {sending ? "Sending…" : chosen.length === 0 ? "Choose mates" : retrying ? `Try ${matesLabel(chosen.length)} again` : `Send to ${matesLabel(chosen.length)}`}
+            {sending ? "Sending…" : chosen.length === 0 ? "Choose mates" : resuming ? `Finish sending to ${matesLabel(chosen.length)}` : `Send to ${matesLabel(chosen.length)}`}
           </Button>
         ) : null}
       </div>
       <div className="sendPubShare">
+        {unfinished ? (
+          <>
+            <Button type="button" variant="ghost" onClick={() => {
+              setError("");
+              change({});
+            }}>
+              Start over
+            </Button>
+            {unsure.length > 0 ? <p className="sendPubNote">Starting over could send it twice.</p> : null}
+          </>
+        ) : null}
         <Button type="button" variant="ghost" onClick={() => {
           setShareNotice("");
           void sharePubLink({ id: pub.venueId, name: pub.name, priceGbp: null }).then((line) => setShareNotice(line ?? ""));

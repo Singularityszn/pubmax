@@ -64,18 +64,13 @@ import { normalizeHandle } from "@/lib/profiles";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
-import { displayVenueAddress } from "@/lib/venueDisplay";
+import { venueStreetLine } from "@/lib/venueDisplay";
 import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 function venueStreet(slim: SlimVenue): string {
   if (!slim.name || typeof slim.borough !== "string") return "";
-  const [line = ""] = displayVenueAddress(addressFromSlimSearchText(slim)).split(",");
-  // A line that still holds a postcode never found its street's end.
-  return /\b[a-z]{1,2}\d[a-z\d]?\s*\d[a-z]{2}\b/i.test(line)
-    ? ""
-    // The index holds addresses in lower case.
-    : line.trim().replace(/(^|[\s(-])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase());
+  return venueStreetLine({ address: addressFromSlimSearchText(slim), name: slim.name, borough: slim.borough });
 }
 
 /** The same door the pub's own page offers: a pub anyone can walk into, held by the curated index. */
