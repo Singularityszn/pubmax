@@ -6,7 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveClientIp } from "@/lib/clientIpTrust";
 import { isDeployedProduction, isProductionBuildPhase } from "@/lib/deploymentEnv";
-import { resolveSupabaseConfig, type SupabaseConfig } from "@/lib/supabaseConfig";
+import { resolveServerSupabaseConfig, type SupabaseConfig } from "@/lib/supabaseConfig";
 import type { Database } from "@/types/database";
 
 /** Admin client checked against the generated public catalog. */
@@ -16,19 +16,6 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
 // caller degrades to the in-memory store / static cache instead of crashing.
 // No client-side client — all writes route through server handlers.
 let cached: TypedSupabaseClient | null | undefined;
-
-function resolveServerSupabaseConfig() {
-  const isVercelProduction = process.env.VERCEL_ENV === "production";
-  return resolveSupabaseConfig(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    {
-      requireHttps: isVercelProduction,
-      expectedKeyRole: "secret",
-      allowUnknownKeyRole: !isVercelProduction,
-    },
-  );
-}
 
 /**
  * The server's own Supabase URL and secret key, for the ONE lane that speaks to

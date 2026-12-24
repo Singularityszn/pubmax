@@ -19,8 +19,7 @@ const RSVP_PARAM = "rsvp";
 /** How long a tap on a reply waits for the sign-in to come back. */
 const PLAN_INVITE_RSVP_DOOR_TTL_MS = 30 * 60_000;
 
-/** Sign-out clears every marker under this prefix (lib/deviceAccountIdentity.ts). */
-export const PLAN_INVITE_RSVP_DOOR_PREFIX = "pubmax:invite-rsvp-door:v1:";
+import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planStorageKeys";
 
 function inviteToken(pathname: string): string | null {
   if (!pathname.startsWith(INVITE_PATH_PREFIX)) return null;

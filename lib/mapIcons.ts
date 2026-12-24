@@ -17,125 +17,47 @@
 
 // Theme colours passed in by the caller (read from CSS tokens at runtime). Keeping
 // them as plain hex/colour strings means `draw` stays a pure function of its args.
-export type IconTokens = {
-  ink: string; // dark foreground
-  paper: string; // light background/paper
-  brass: string; // primary accent
-  brassBright: string; // bright accent
-  river: string; // muted blue
-  riverBright: string; // bright blue
-  /** Price-band fills for drink pins (optional — landmarks/TfL ignore these). */
-  pint?: string;
-  amber?: string;
-  brick?: string;
-  muted?: string;
-  /**
-   * The drink pin's rim, and the opposite-luminance casing just outside it.
-   * Both optional: a theme that omits them keeps the plain per-band rim below
-   * (see makeVenuePinDraw). The dark theme sets both because its basemap is
-   * bimodal in luminance — near-black land against near-white road strokes —
-   * so no single rim tone can edge a pin on both. See the comment on
-   * `venuePinEdgeTokens` in components/map/canvas/tokens.ts.
-   */
-  pinRim?: string;
-  /** The coffee category hue (lib/categoryColors.ts) for the coffee pilot pin. */
-  coffee?: string;
-  pinCasing?: string;
-  /**
-   * The price pill's body and its hairline edge (ns "pill"). Optional like the
-   * pin edge tokens above: a caller that omits them gets the paper and ink the
-   * rest of the icon set is already drawn from.
-   */
-  pillSurface?: string;
-  pillRim?: string;
-};
+import {
+  ICON_BOX as BOX,
+  ICON_STROKE as STROKE,
+  PUB_ICON_SPECS,
+  fillStroke,
+  roundRectPath,
+  type IconSpec,
+  type IconStretch,
+  type IconTokens,
+} from "./mapPubIcons";
 
-export type IconNamespace = "lm" | "tfl" | "drink" | "base" | "pill" | "route";
-
-/**
- * MapLibre's nine-slice for a stretchable image (`addImage` options), in CSS
- * pixels of the spec's own box: the runs that may stretch on each axis and the
- * rectangle `icon-text-fit` fits the text into. `registerMapIcons` scales these
- * by the pixel ratio, because MapLibre reads them in image pixels.
- */
-export type IconStretch = {
-  x: readonly (readonly [number, number])[];
-  y: readonly (readonly [number, number])[];
-  /** left, top, right, bottom of the text's rectangle. */
-  content: readonly [number, number, number, number];
-};
-
-export type IconSpec = {
-  key: string; // e.g. "clock-tower", "underground", "pint-0"
-  ns: IconNamespace; // "lm" | "tfl" | "drink" | "base" | "pill" | "route"
-  size: number; // intended CSS px of the icon box (e.g. 30)
-  /** Overrides `size` as the box height. Only the stretchable pill is not square. */
-  height?: number;
-  /** Set only on an image `icon-text-fit` stretches around its text. */
-  stretch?: IconStretch;
-  // Draw into a size×size box in CSS-pixel coordinates (the caller applies the
-  // pixelRatio scale before calling draw, so draw uses 0..size coords).
-  draw: (ctx: CanvasRenderingContext2D, t: IconTokens) => void;
-};
+export {
+  PILL_BAND_PIPS,
+  PILL_BAND_RING_PX,
+  PILL_BOX,
+  PILL_ICON_KEY_PREFIX,
+  PILL_PIP,
+  PILL_RADIUS,
+  PILL_STRETCH,
+  SELECTED_PILL_ICON_KEY_PREFIX,
+  UNPRICED_PIN_FILL,
+  VENUE_PIN_EDGE_WIDTH,
+  drinkPinKindFromCategories,
+  iconId,
+  pillBandPipCount,
+  pillIconKey,
+  pillPipCentres,
+  selectedPillIconKey,
+  venuePinIconKey,
+  type IconSpec,
+  type IconTokens,
+} from "./mapPubIcons";
 
 // ---------------------------------------------------------------------------
 // Fixed TfL / National Rail brand colours.
-//
-// These are the official brand hex codes for the transport marks below. They are
-// reproduced faithfully here as wayfinding symbols; the Underground roundel, the
-// National Rail double-arrow, the London bus roundel and the river-bus mark are
-// registered trademarks of Transport for London / the relevant rights holders.
-// They are intentionally NOT tinted by IconTokens — only the pad/outline behind a
-// mark uses the theme so it sits cleanly on either a dark or a light basemap.
 // ---------------------------------------------------------------------------
 const TFL_RED = "#DC241F"; // Underground roundel ring + London bus disc
 const TFL_BLUE = "#10069F"; // Underground roundel bar
 const RAIL_RED = "#E30613"; // National Rail double-arrow
 const RIVER_BLUE = "#009FDF"; // TfL river-bus blue
 const WHITE = "#FFFFFF";
-
-// The intended on-map box for every icon. All artwork is authored against this so
-// the silhouettes stay visually consistent; the caller can still scale on display.
-const BOX = 30;
-
-// Stroke width used for the chunky landmark outlines/joins. Proportional to the box
-// so the silhouettes keep their weight if BOX ever changes. ~6% reads well at the
-// 24–34px the icons render at on the map.
-const STROKE = BOX * 0.06;
-
-// ---------------------------------------------------------------------------
-// Shared private draw helpers. Kept module-private and dependency-free so every
-// icon composes from the same primitives (and the tests can prove no draw throws).
-// ---------------------------------------------------------------------------
-
-// Rounded-rect path. Falls back to a plain rect when the (older) roundRect API is
-// unavailable so the module never assumes a specific canvas implementation.
-function roundRectPath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): void {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  if (typeof ctx.roundRect === "function") {
-    ctx.roundRect(x, y, w, h, rr);
-    return;
-  }
-  // Manual rounded rect for environments without CanvasRenderingContext2D.roundRect.
-  ctx.moveTo(x + rr, y);
-  ctx.lineTo(x + w - rr, y);
-  ctx.arcTo(x + w, y, x + w, y + rr, rr);
-  ctx.lineTo(x + w, y + h - rr);
-  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
-  ctx.lineTo(x + rr, y + h);
-  ctx.arcTo(x, y + h, x, y + h - rr, rr);
-  ctx.lineTo(x, y + rr);
-  ctx.arcTo(x, y, x + rr, y, rr);
-  ctx.closePath();
-}
 
 // The soft rounded pad every icon sits on. A near-circular paper disc with a thin
 // ink ring gives the marks something to read against on ANY basemap colour — this
@@ -185,13 +107,6 @@ function setLandmarkStyle(
   ctx.lineWidth = STROKE;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-}
-
-// Fill then stroke the current path — the two-step that gives every landmark its
-// silhouette-plus-outline look. Kept as one helper so the order never drifts.
-function fillStroke(ctx: CanvasRenderingContext2D): void {
-  ctx.fill();
-  ctx.stroke();
 }
 
 // ---------------------------------------------------------------------------
@@ -838,391 +753,6 @@ function drawRiver(ctx: CanvasRenderingContext2D, t: IconTokens): void {
 }
 
 // ---------------------------------------------------------------------------
-// Drink glyphs (ns: "drink") — glass-shaped pub pins. Key: `{kind}-{bucket}`
-// (pint|wine|cocktail|spirits × price band). No circular heatmap pad — the
-// marker silhouette IS the glass (soft shadow only). Unpriced = brass-grey.
-// ---------------------------------------------------------------------------
-
-export type DrinkPinKind = "pint" | "wine" | "cocktail" | "spirits";
-export type VenuePinKind = DrinkPinKind | "coupe" | "skewer" | "fork";
-
-// Soft brass-grey for unpriced pins — never pure ink/muted black (reads as a
-// building blob on the basemap). Hex equivalent of a desaturated brass.
-export const UNPRICED_PIN_FILL = "#9a7a72";
-
-function priceFill(t: IconTokens, bucket: number): string {
-  if (bucket === 0) return t.pint ?? t.brass;
-  if (bucket === 1) return t.amber ?? t.brassBright;
-  if (bucket === 2) return t.brick ?? "#d16353";
-  return UNPRICED_PIN_FILL;
-}
-
-/** Soft elliptical ground shadow only — no circular pad. The pin IS the glass. */
-function drawDrinkShadow(ctx: CanvasRenderingContext2D, t: IconTokens): void {
-  const cx = BOX / 2;
-  const cy = BOX * 0.88;
-  ctx.save();
-  ctx.globalAlpha = 0.22;
-  ctx.fillStyle = t.ink;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, BOX * 0.2, BOX * 0.07, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
- * Glass edge weights, as multiples of STROKE.
- *
- * `GLASS_RIM_STROKE` is the single-rim weight: with no casing behind it the rim
- * is the whole edge, so it has to be substantial. `GLASS_CASED_RIM_STROKE` is
- * what the rim drops to once a casing is carrying the outer edge — a hairline,
- * which matters because the rim is centred on the path and so eats the band
- * colour out of the thin-bodied glyphs (a coupe bowl, a skewer cube): a cased
- * pin ends up showing MORE of its price band than an uncased one, not less.
- * The casing survives around the finished glyph as
- * `STROKE * (CASING - CASED_RIM) / 2` beyond the rim, well inside the BOX — so a
- * casing changes what a pin looks like and never its collision footprint, which
- * is the icon box and not the ink in it.
- */
-const GLASS_RIM_STROKE = 1.15;
-const GLASS_CASED_RIM_STROKE = 0.7;
-const GLASS_CASING_STROKE = 2;
-
-/**
- * The same three weights in canvas units, exported so a draw-level test can
- * hold each pass to the weight it is supposed to use rather than restate the
- * numbers: `casing` is the widest, and `casedRim` is the hairline the rim drops
- * to once a casing is behind it.
- */
-export const VENUE_PIN_EDGE_WIDTH = {
-  rim: STROKE * GLASS_RIM_STROKE,
-  casedRim: STROKE * GLASS_CASED_RIM_STROKE,
-  casing: STROKE * GLASS_CASING_STROKE,
-} as const;
-
-function setDrinkGlassStyle(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale = GLASS_RIM_STROKE,
-): void {
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = stroke;
-  ctx.lineWidth = STROKE * strokeScale;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-}
-
-// Silhouettes are authored ~1.4× the old cream-on-pad glyphs so they dominate
-// the pin at typical map icon-size (0.6–1.05).
-
-function drawPintSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  ctx.beginPath();
-  ctx.moveTo(cx - BOX * 0.17, BOX * 0.18);
-  ctx.lineTo(cx + BOX * 0.17, BOX * 0.18);
-  ctx.lineTo(cx + BOX * 0.14, BOX * 0.82);
-  ctx.lineTo(cx - BOX * 0.14, BOX * 0.82);
-  ctx.closePath();
-  fillStroke(ctx);
-  // Handle
-  ctx.beginPath();
-  ctx.moveTo(cx + BOX * 0.14, BOX * 0.34);
-  ctx.lineTo(cx + BOX * 0.26, BOX * 0.34);
-  ctx.lineTo(cx + BOX * 0.26, BOX * 0.58);
-  ctx.lineTo(cx + BOX * 0.14, BOX * 0.58);
-  ctx.closePath();
-  fillStroke(ctx);
-}
-
-function drawWineSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  ctx.beginPath();
-  ctx.moveTo(cx - BOX * 0.18, BOX * 0.2);
-  ctx.quadraticCurveTo(cx, BOX * 0.52, cx, BOX * 0.62);
-  ctx.quadraticCurveTo(cx, BOX * 0.52, cx + BOX * 0.18, BOX * 0.2);
-  ctx.closePath();
-  fillStroke(ctx);
-  ctx.beginPath();
-  ctx.moveTo(cx, BOX * 0.62);
-  ctx.lineTo(cx, BOX * 0.8);
-  ctx.moveTo(cx - BOX * 0.12, BOX * 0.8);
-  ctx.lineTo(cx + BOX * 0.12, BOX * 0.8);
-  ctx.stroke();
-}
-
-function drawCocktailSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  ctx.beginPath();
-  ctx.moveTo(cx - BOX * 0.2, BOX * 0.2);
-  ctx.lineTo(cx + BOX * 0.2, BOX * 0.2);
-  ctx.lineTo(cx, BOX * 0.55);
-  ctx.closePath();
-  fillStroke(ctx);
-  ctx.beginPath();
-  ctx.moveTo(cx, BOX * 0.55);
-  ctx.lineTo(cx, BOX * 0.8);
-  ctx.moveTo(cx - BOX * 0.12, BOX * 0.8);
-  ctx.lineTo(cx + BOX * 0.12, BOX * 0.8);
-  ctx.stroke();
-  // Garnish cherry
-  ctx.beginPath();
-  ctx.arc(cx + BOX * 0.14, BOX * 0.15, BOX * 0.05, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-}
-
-function drawCoupeSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  // The bowl is a lens between two curves, and it has to be thick enough to
-  // hold a price band: at the old 0.48/0.58 control pair it was ~1.5 units at
-  // its widest, which the rim alone consumed, so a coupe printed its band as a
-  // trace and read as an outline of a glass rather than a coloured one.
-  ctx.beginPath();
-  ctx.moveTo(cx - BOX * 0.22, BOX * 0.28);
-  ctx.quadraticCurveTo(cx, BOX * 0.46, cx + BOX * 0.22, BOX * 0.28);
-  ctx.quadraticCurveTo(cx, BOX * 0.72, cx - BOX * 0.22, BOX * 0.28);
-  ctx.closePath();
-  fillStroke(ctx);
-  ctx.beginPath();
-  ctx.moveTo(cx, BOX * 0.5);
-  ctx.lineTo(cx, BOX * 0.78);
-  ctx.moveTo(cx - BOX * 0.12, BOX * 0.78);
-  ctx.lineTo(cx + BOX * 0.12, BOX * 0.78);
-  ctx.stroke();
-}
-
-function drawSkewerSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  ctx.save();
-  ctx.translate(cx, BOX / 2);
-  ctx.rotate(-Math.PI / 5);
-  ctx.beginPath();
-  ctx.moveTo(0, -BOX * 0.34);
-  ctx.lineTo(0, BOX * 0.36);
-  ctx.stroke();
-  for (const y of [-0.2, -0.04, 0.12]) {
-    ctx.beginPath();
-    roundRectPath(
-      ctx,
-      -BOX * 0.12,
-      BOX * y,
-      BOX * 0.24,
-      BOX * 0.13,
-      BOX * 0.035,
-    );
-    fillStroke(ctx);
-  }
-  ctx.restore();
-}
-
-function drawForkSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  for (const dx of [-0.125, 0, 0.125]) {
-    ctx.beginPath();
-    roundRectPath(
-      ctx,
-      cx + BOX * dx - BOX * 0.045,
-      BOX * 0.16,
-      BOX * 0.09,
-      BOX * 0.22,
-      BOX * 0.03,
-    );
-    fillStroke(ctx);
-  }
-  ctx.beginPath();
-  roundRectPath(
-    ctx,
-    cx - BOX * 0.17,
-    BOX * 0.33,
-    BOX * 0.34,
-    BOX * 0.17,
-    BOX * 0.07,
-  );
-  fillStroke(ctx);
-  ctx.beginPath();
-  roundRectPath(
-    ctx,
-    cx - BOX * 0.055,
-    BOX * 0.46,
-    BOX * 0.11,
-    BOX * 0.38,
-    BOX * 0.045,
-  );
-  fillStroke(ctx);
-}
-
-function drawSpiritsSilhouette(
-  ctx: CanvasRenderingContext2D,
-  fill: string,
-  stroke: string,
-  strokeScale?: number,
-): void {
-  const cx = BOX / 2;
-  setDrinkGlassStyle(ctx, fill, stroke, strokeScale);
-  ctx.beginPath();
-  ctx.moveTo(cx - BOX * 0.085, BOX * 0.18);
-  ctx.lineTo(cx + BOX * 0.085, BOX * 0.18);
-  ctx.lineTo(cx + BOX * 0.115, BOX * 0.3);
-  ctx.lineTo(cx + BOX * 0.145, BOX * 0.8);
-  ctx.lineTo(cx - BOX * 0.145, BOX * 0.8);
-  ctx.lineTo(cx - BOX * 0.115, BOX * 0.3);
-  ctx.closePath();
-  fillStroke(ctx);
-  // Cork / neck cap
-  ctx.beginPath();
-  roundRectPath(
-    ctx,
-    cx - BOX * 0.05,
-    BOX * 0.1,
-    BOX * 0.1,
-    BOX * 0.1,
-    BOX * 0.02,
-  );
-  fillStroke(ctx);
-}
-
-function makeVenuePinDraw(kind: VenuePinKind, bucket: number) {
-  const silhouette = (
-    ctx: CanvasRenderingContext2D,
-    fill: string,
-    stroke: string,
-    strokeScale?: number,
-  ) => {
-    if (kind === "pint") drawPintSilhouette(ctx, fill, stroke, strokeScale);
-    else if (kind === "wine") drawWineSilhouette(ctx, fill, stroke, strokeScale);
-    else if (kind === "cocktail")
-      drawCocktailSilhouette(ctx, fill, stroke, strokeScale);
-    else if (kind === "coupe") drawCoupeSilhouette(ctx, fill, stroke, strokeScale);
-    else if (kind === "skewer")
-      drawSkewerSilhouette(ctx, fill, stroke, strokeScale);
-    else if (kind === "fork") drawForkSilhouette(ctx, fill, stroke, strokeScale);
-    else drawSpiritsSilhouette(ctx, fill, stroke, strokeScale);
-  };
-  return (ctx: CanvasRenderingContext2D, t: IconTokens) => {
-    const fill = priceFill(t, bucket);
-    drawDrinkShadow(ctx, t);
-    // The rim. Light on saturated glasses, ink on the soft brass-grey unpriced
-    // one — unless the theme published a rim of its own, which the dark theme
-    // does because there `paper` resolves to a near-black and a "light rim"
-    // silently became a black one (see venuePinEdgeTokens).
-    const rim = t.pinRim ?? (bucket === 3 ? t.ink : t.paper);
-    // The casing: the same glyph, once, in the opposite luminance and a hair
-    // wider, so the pin keeps an edge where the basemap is too close in tone to
-    // the rim to show it. Same trick the price tag beside it already uses (a
-    // cream figure over an ink halo) and the route line's casing before that.
-    // Omitted when the theme publishes no casing, which keeps light mode's pins
-    // exactly as drawn before.
-    if (t.pinCasing) {
-      silhouette(ctx, t.pinCasing, t.pinCasing, GLASS_CASING_STROKE);
-      silhouette(ctx, fill, rim, GLASS_CASED_RIM_STROKE);
-      return;
-    }
-    silhouette(ctx, fill, rim);
-  };
-}
-
-const VENUE_PIN_KINDS: VenuePinKind[] = [
-  "pint",
-  "wine",
-  "cocktail",
-  "spirits",
-  "coupe",
-  "skewer",
-  "fork",
-];
-const DRINK_BUCKETS = [0, 1, 2, 3] as const;
-
-/** The pill image's key is this prefix and the band: `bucket-0` .. `bucket-3`. */
-export const PILL_ICON_KEY_PREFIX = "bucket-";
-
-export function pillIconKey(bucket: number): string {
-  return `${PILL_ICON_KEY_PREFIX}${bucket}`;
-}
-
-/** The selected pub's inverted pill: `selected-0` .. `selected-3`. */
-export const SELECTED_PILL_ICON_KEY_PREFIX = "selected-";
-
-export function selectedPillIconKey(bucket: number): string {
-  return `${SELECTED_PILL_ICON_KEY_PREFIX}${bucket}`;
-}
-
-export function venuePinIconKey(kind: VenuePinKind, bucket: number): string {
-  const b = bucket >= 0 && bucket <= 3 ? bucket : 3;
-  return `${kind}-${b}`;
-}
-
-export function drinkPinKindFromCategories(
-  categories: readonly string[] | undefined,
-  cocktailsAmenity: boolean,
-): DrinkPinKind {
-  const cats = new Set((categories ?? []).map((c) => c.toLowerCase()));
-  // Recorded drink categories outrank the cocktails amenity: nearly every pub
-  // pours a cocktail, so amenity-first painted classic pubs (The Black Friar,
-  // owner audit) with a martini glyph. The amenity only decides when the venue
-  // has no recorded categories at all.
-  if (cats.has("cocktail")) return "cocktail";
-  if (cats.has("wine") || cats.has("champagne") || cats.has("prosecco"))
-    return "wine";
-  if (
-    cats.has("whisky") ||
-    cats.has("gin") ||
-    cats.has("vodka") ||
-    cats.has("rum") ||
-    cats.has("shot")
-  ) {
-    return "spirits";
-  }
-  if (
-    cats.has("beer") ||
-    cats.has("ale") ||
-    cats.has("lager") ||
-    cats.has("stout") ||
-    cats.has("cider")
-  ) {
-    return "pint";
-  }
-  if (cocktailsAmenity) return "cocktail";
-  return "pint";
-}
-
-// ---------------------------------------------------------------------------
 // Base pub (ns: "base") — the UK-wide OSM layer. An OUTLINE, never a fill: the
 // filled drink glasses mean "we know what this costs", and a base pub is
 // precisely the pub nobody has priced yet. Drawn as an empty ring around a
@@ -1331,132 +861,6 @@ function drawBasePub(ctx: CanvasRenderingContext2D, t: IconTokens): void {
   ctx.restore();
 }
 
-// ---------------------------------------------------------------------------
-// The price pill (ns: "pill"). From the pin floor a priced pub's mark is its
-// price on a pill, as a street of prices reads faster than a street of glasses
-// with numbers hung under them (Airbnb's price markers on a calm map, launch
-// plan 1 Nov 2026 section 5). The GLASS stays drawn beneath it on
-// `pubs-point`: where the pill cannot find room the glass takes the spot, so a
-// pub is never lost to make its price fit.
-//
-// Colour: the body is the raised panel and the figure is ink, so a street of
-// pills is as quiet as the paper under it. The band is the pill's OUTLINE, a
-// ring of the band's own fill inside an ink hairline, because the band is a
-// hint and the figure is the claim. Colour is never the only signal: the
-// figure is the price, and the pips at the pill's left end count the band the
-// way the map key's codes do (one for £, two for ££, three for £££), so a
-// reader who cannot tell green from red still reads the band. A pill with no
-// band wears one hollow pip. One image per band, because an icon's colour is
-// not a data property. There is no tail: a pill is centred on its pub like the
-// glass is, so the painted-pin probe, the hit box and the camera all keep one
-// answer to "where is this pub" and a tail would give them a second.
-//
-// The SELECTED pub's pill is the same shape inverted: an ink body, the figure
-// in paper (the layer's text colour) and the same pips. A selection reads in
-// ink and never in coral (docs/DESIGN_SYSTEM.md, "Coral is spent twice").
-// ---------------------------------------------------------------------------
-
-/** The pill's box in CSS px. The text's rectangle below sets the real size. */
-export const PILL_BOX = { width: 44, height: 26 } as const;
-/** The pill's corner radius in CSS px: round enough to read as a pill. */
-export const PILL_RADIUS = 10;
-/** The band outline's width in CSS px, drawn just inside the hairline. */
-export const PILL_BAND_RING_PX = 1.5;
-/** How many pips each band wears, in band order: cheap, average, dear, none. */
-export const PILL_BAND_PIPS: readonly [number, number, number, number] = [1, 2, 3, 0];
-/** The pip column's centre and each pip's radius and pitch, in CSS px. */
-export const PILL_PIP = { x: 7.5, radius: 1.35, pitch: 4.2 } as const;
-/**
- * The nine-slice. The left cap holds the corner and the pip column, so it is
- * 14px and never stretches; the right cap holds the corner. The vertical run
- * is the straight part of the edge between the corners, and the text's
- * rectangle starts just clear of the pips.
- */
-export const PILL_STRETCH: IconStretch = {
-  x: [[14, 34]],
-  y: [[10, 16]],
-  content: [12, 5, 35, 21],
-};
-
-/** The band's pip count: 1, 2 or 3 for the three bands, 0 for no band. */
-export function pillBandPipCount(bucket: number): number {
-  return bucket === 0 || bucket === 1 || bucket === 2 ? PILL_BAND_PIPS[bucket] : PILL_BAND_PIPS[3];
-}
-
-/** The pips' centres on the pill's own y axis, stacked about its middle. */
-export function pillPipCentres(count: number): number[] {
-  const middle = PILL_BOX.height / 2;
-  const first = middle - ((count - 1) * PILL_PIP.pitch) / 2;
-  return Array.from({ length: count }, (_, i) => first + i * PILL_PIP.pitch);
-}
-
-function drawPillPips(ctx: CanvasRenderingContext2D, t: IconTokens, bucket: number): void {
-  const count = pillBandPipCount(bucket);
-  if (count === 0) {
-    // No band: one hollow pip, so the figure keeps its place and the pill
-    // still says "no band" in a shape rather than in a missing colour.
-    ctx.beginPath();
-    ctx.arc(PILL_PIP.x, PILL_BOX.height / 2, PILL_PIP.radius, 0, Math.PI * 2);
-    ctx.strokeStyle = UNPRICED_PIN_FILL;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    return;
-  }
-  ctx.fillStyle = priceFill(t, bucket);
-  for (const y of pillPipCentres(count)) {
-    ctx.beginPath();
-    ctx.arc(PILL_PIP.x, y, PILL_PIP.radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-function pillOutlinePath(ctx: CanvasRenderingContext2D): void {
-  const { width, height } = PILL_BOX;
-  roundRectPath(ctx, 0.5, 0.5, width - 1, height - 1, PILL_RADIUS);
-}
-
-function makePillDraw(bucket: number) {
-  return (ctx: CanvasRenderingContext2D, t: IconTokens): void => {
-    const { width, height } = PILL_BOX;
-    const body = t.pillSurface ?? t.paper;
-    const rim = t.pillRim ?? t.ink;
-    ctx.save();
-    pillOutlinePath(ctx);
-    ctx.fillStyle = body;
-    ctx.fill();
-    // The band outline, just inside the hairline so the hairline stays the
-    // edge against the ground (amber on pale paper is under 3:1 on its own).
-    const inset = 1 + PILL_BAND_RING_PX / 2;
-    roundRectPath(ctx, inset, inset, width - inset * 2, height - inset * 2, PILL_RADIUS - inset + 0.5);
-    ctx.strokeStyle = priceFill(t, bucket);
-    ctx.lineWidth = PILL_BAND_RING_PX;
-    ctx.stroke();
-    pillOutlinePath(ctx);
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    drawPillPips(ctx, t, bucket);
-    ctx.restore();
-  };
-}
-
-function makeSelectedPillDraw(bucket: number) {
-  return (ctx: CanvasRenderingContext2D, t: IconTokens): void => {
-    ctx.save();
-    pillOutlinePath(ctx);
-    ctx.fillStyle = t.ink;
-    ctx.fill();
-    // A paper hairline, so the inverted pill keeps its edge where it overlaps
-    // a neighbouring pill (the selected pill may overlap; the rest may not).
-    pillOutlinePath(ctx);
-    ctx.strokeStyle = t.paper;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    drawPillPips(ctx, t, bucket);
-    ctx.restore();
-  };
-}
-
 // The route time bubble (ns: "route"). Each leg of a crawl route carries its
 // minutes on foot ("6 min") on a small round-ended bubble at the leg's middle,
 // as a maps app labels a walking route. Paper with an ink hairline, no band:
@@ -1511,33 +915,8 @@ export const MAP_ICON_SPECS: IconSpec[] = [
   { key: "rail", ns: "tfl", size: BOX, draw: drawRail },
   { key: "bus", ns: "tfl", size: BOX, draw: drawBus },
   { key: "river", ns: "tfl", size: BOX, draw: drawRiver },
-  // Venue pins: one glyph raster per kind and price bucket.
-  ...VENUE_PIN_KINDS.flatMap((kind) =>
-    DRINK_BUCKETS.map((bucket): IconSpec => ({
-      key: venuePinIconKey(kind, bucket),
-      ns: "drink",
-      size: BOX,
-      draw: makeVenuePinDraw(kind, bucket),
-    })),
-  ),
-  // The price pill, one per band.
-  ...DRINK_BUCKETS.map((bucket): IconSpec => ({
-    key: pillIconKey(bucket),
-    ns: "pill",
-    size: PILL_BOX.width,
-    height: PILL_BOX.height,
-    stretch: PILL_STRETCH,
-    draw: makePillDraw(bucket),
-  })),
-  // The selected pub's inverted pill, one per band.
-  ...DRINK_BUCKETS.map((bucket): IconSpec => ({
-    key: selectedPillIconKey(bucket),
-    ns: "pill",
-    size: PILL_BOX.width,
-    height: PILL_BOX.height,
-    stretch: PILL_STRETCH,
-    draw: makeSelectedPillDraw(bucket),
-  })),
+  // Venue pins and price pills (from lib/mapPubIcons.ts).
+  ...PUB_ICON_SPECS,
   // The route time bubble.
   {
     key: ROUTE_TIME_ICON_KEY,
@@ -1553,12 +932,6 @@ export const MAP_ICON_SPECS: IconSpec[] = [
   { key: COFFEE_PILOT_ICON_KEY, ns: "base", size: BOX, draw: drawCoffeePilot },
 ];
 
-// Namespaced id used as the MapLibre image name: iconId("lm","clock-tower") →
-// "lm:clock-tower". The colon namespace keeps landmark and TfL keys from colliding.
-export function iconId(ns: IconNamespace, key: string): string {
-  return `${ns}:${key}`;
-}
-
 // The landmark / TfL key lists, derived from the registry so they can never drift
 // out of sync with MAP_ICON_SPECS. Frozen readonly to signal they are lookup data.
 export const LANDMARK_ICON_KEYS: readonly string[] = MAP_ICON_SPECS.filter(
@@ -1573,23 +946,3 @@ export const VENUE_PIN_ICON_KEYS: readonly string[] = MAP_ICON_SPECS.filter(
   (s) => s.ns === "drink",
 ).map((s) => s.key);
 
-// Rasterize a spec to ImageData for `map.addImage(...)`. BROWSER-ONLY: it creates
-// an offscreen canvas via `document`, so it must never be called from unit tests
-// (jsdom/node canvases return a null 2d context). The caller scales the backing
-// store by `pixelRatio` and then draws in CSS-pixel space, so `draw` stays
-// resolution-independent.
-export function rasterize(
-  spec: IconSpec,
-  t: IconTokens,
-  pixelRatio = 2,
-): ImageData {
-  const c = document.createElement("canvas");
-  c.width = spec.size * pixelRatio;
-  c.height = (spec.height ?? spec.size) * pixelRatio;
-  const ctx = c.getContext("2d");
-  if (!ctx)
-    throw new Error("mapIcons.rasterize: 2D canvas context unavailable");
-  ctx.scale(pixelRatio, pixelRatio);
-  spec.draw(ctx, t);
-  return ctx.getImageData(0, 0, c.width, c.height);
-}

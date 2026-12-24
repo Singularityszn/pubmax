@@ -11,6 +11,7 @@ import { getCity } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
+import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
@@ -55,6 +56,8 @@ export default async function MapPage() {
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
     <>
+      <link rel="modulepreload" href={MAPLIBRE_ENGINE_URL} />
+      {MAPLIBRE_SHARED_URL ? <link rel="modulepreload" href={MAPLIBRE_SHARED_URL} /> : null}
       {openingVenueAssets.map((href) => (
         <link
           key={href}
@@ -78,7 +81,7 @@ export default async function MapPage() {
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
       {openingLayers.ground && openingLayers.earlyVenues.length > 0 ? (
-        <MapEngineBoot ground={openingLayers.ground} core={openingVenueAssets.find((url) => url.includes("venues_slim.core.json"))} />
+        <MapEngineBoot ground={openingLayers.ground} />
       ) : null}
       <PubMaxingShell
         cityId="london"

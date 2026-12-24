@@ -1,4 +1,3 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest, ProxyConfig } from "next/server";
 
@@ -645,17 +644,25 @@ export async function documentProxy(request: NextRequest) {
 // identity. Verified by running this app with only the publishable key set.
 // Requiring both keys means the worst half-configured case is browser-side
 // Clerk with no server session, and the site itself stays up.
-const clerkSecurityProxy = isClerkMiddlewareConfigured()
-  ? clerkMiddleware(async (_auth, request) => documentProxy(request))
-  : null;
+type ClerkProxyHandler = (request: NextRequest, event: NextFetchEvent) => ReturnType<typeof documentProxy>;
 
-export const proxy = clerkSecurityProxy
-  ? (request: NextRequest, event: NextFetchEvent) =>
+let clerkSecurityProxyPromise: Promise<ClerkProxyHandler> | null = null;
+function loadClerkSecurityProxy(): Promise<ClerkProxyHandler> {
+  return (clerkSecurityProxyPromise ??= import("@clerk/nextjs/server").then(({ clerkMiddleware }) =>
+    clerkMiddleware(async (_auth, request) => documentProxy(request)) as ClerkProxyHandler,
+  ).catch((error: unknown) => {
+    clerkSecurityProxyPromise = null;
+    throw error;
+  }));
+}
+
+export const proxy = isClerkMiddlewareConfigured()
+  ? async (request: NextRequest, event: NextFetchEvent) =>
       servesApiCaller(request.nextUrl.pathname) ||
       servesIngestRelay(request.nextUrl.pathname) ||
       servesImageOptimiser(request.nextUrl.pathname)
         ? securityProxy(request)
-        : clerkSecurityProxy(request, event)
+        : (await loadClerkSecurityProxy())(request, event)
   : documentProxy;
 
 export const config = {

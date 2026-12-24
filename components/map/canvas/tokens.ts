@@ -10,7 +10,7 @@ import {
   rasterize,
   type IconSpec,
   type IconTokens,
-} from "@/lib/mapIcons";
+} from "@/lib/mapPubIcons";
 
 export type BasemapProvider = "openfreemap" | "carto";
 

@@ -9,7 +9,8 @@ import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { rememberLiveLocationNight } from "@/lib/liveLocationNight";
-import { liveShareCrewStopSeat, liveShareSnapshot, stopLiveLocationBeforeAccountDeparture, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+import { stopLiveLocationBeforeAccountDeparture } from "@/lib/liveLocationDeparture";
+import { liveShareCrewStopSeat, liveShareSnapshot, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement("a", { href }, children),

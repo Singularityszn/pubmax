@@ -20,6 +20,7 @@ import {
   stopCountFromPubsParam,
 } from "@/lib/cityShare";
 import { londonMapOpening } from "@/lib/londonMapOpening.server";
+import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { readUkPriceTotals } from "@/lib/buildPack.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
@@ -70,6 +71,8 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
     : { openingLayers: null, zonePintIndex: null, boroughBounds: undefined };
   return (
     <>
+      <link rel="modulepreload" href={MAPLIBRE_ENGINE_URL} />
+      {MAPLIBRE_SHARED_URL ? <link rel="modulepreload" href={MAPLIBRE_SHARED_URL} /> : null}
       {cityId === "london" ? (
         // `async` makes this a React resource: it is fetched from <head> and
         // still runs after a client navigation, where a plain tag never runs.

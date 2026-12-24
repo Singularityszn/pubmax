@@ -1,9 +1,8 @@
 import type * as maplibregl from "maplibre-gl";
 
+import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import { readMinPrice } from "@/lib/donutClusterGeometry";
 import { lngLatOf } from "@/lib/geo";
-import { londonVenueIdFromFeature } from "@/lib/londonVenueShards";
-import { ukBasePubFromFeature } from "@/lib/ukBasePubs";
 import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
 import { beginPubHitProbeTrace, finishPubHitProbeTrace, pubHitTrace, recordPubHitProbe } from "./pubHitTrace";
 
@@ -137,12 +136,25 @@ function markId(
   return null;
 }
 
+function ukBaseIdFromFeature(feature: maplibregl.MapGeoJSONFeature): string | null {
+  const props = feature.properties;
+  if (!props || feature.geometry?.type !== "Point") return null;
+  const { id, name } = props;
+  if (typeof id !== "string" || !id.startsWith(UK_BASE_ID_PREFIX) || id.length <= UK_BASE_ID_PREFIX.length) return null;
+  if (typeof name !== "string" || name.length === 0) return null;
+  const lngLat = lngLatOf(feature.geometry.coordinates);
+  return lngLat && lngLat.every(Number.isFinite) ? id : null;
+}
+
 function pinTargetId(target: NonNullable<ReturnType<typeof resolveClickHit>>): string | null | undefined {
   if (target.kind === "pub" || target.kind === "route") {
     return typeof target.feature.properties?.id === "string" ? target.feature.properties.id : null;
   }
-  if (target.kind === "base") return ukBasePubFromFeature(target.feature)?.id;
-  if (target.kind === "cafe" || target.kind === "restaurant") return londonVenueIdFromFeature(target.feature);
+  if (target.kind === "base") return ukBaseIdFromFeature(target.feature);
+  if (target.kind === "cafe" || target.kind === "restaurant") {
+    const id = target.feature.properties?.id;
+    return typeof id === "string" && id.startsWith("venue-osm-") ? id : null;
+  }
   return null;
 }
 
