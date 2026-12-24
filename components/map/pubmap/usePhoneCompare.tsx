@@ -59,7 +59,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   // A filter the count cannot repeat leaves the limits without a count.
   const countable = pintsOnly && mapBounds !== null && !savedOnly && !nearbyMapResultForView && !priceBanded.narrowed
     && !pinFavoritePint && !filters.openNow && !filters.lastOrders;
-  const countsBasePubs = !namedBeer && !refined && !mapFiltersSuspendUkBasePubs(effectiveMapFilters);
+  const countsBasePubs = !namedBeer && !mapFiltersSuspendUkBasePubs(effectiveMapFilters);
   const readPrices = useCallback(() => {
     // The UK layer still reading, or too far out to read, would leave its priced pubs out of the count.
     if (countsBasePubs && ukBaseStatus !== "ready") return null;
