@@ -202,11 +202,10 @@ export default function PrivacyPage() {
           name you type, your RSVP choice, and a salted hash of a random id
           kept in a cookie, so a changed reply updates the same one. If you
           sign in, your reply shows under your handle instead, and we store a
-          salted hash of your account id. Emoji reactions need an account.
-          Anyone who has the link can see the guest list and reaction counts
-          on that invite page. The Plan host can remove an RSVP from the
-          list. Closing or deleting the Plan removes those invite RSVPs and
-          reactions with it.
+          salted hash of your account id. Anyone who has the link can see the
+          guest list on that invite page. The Plan host can remove an RSVP from the
+          list. Closing or deleting the Plan removes those invite RSVPs, and any
+          emoji reactions left there earlier, with it.
         </p>
 
         <h3 className="legalH3">What you post</h3>

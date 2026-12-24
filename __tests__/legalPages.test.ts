@@ -248,7 +248,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/existing session can’t recreate/);
   });
 
-  it("discloses account-held Plan public invite RSVPs and reactions", () => {
+  it("discloses account-held Plan public invite RSVPs", () => {
     expect(privacyText).toMatch(/Plan can also publish a separate public invite link/i);
     expect(privacyText).toMatch(/We store the name you type, your RSVP choice, and a salted hash of a random id kept in a cookie/i);
     expect(privacyText).toMatch(/salted hash of your account id/i);
