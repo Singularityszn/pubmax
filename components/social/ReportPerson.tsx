@@ -55,7 +55,7 @@ function photoTargets(handle: string, photos: ProfilePhotos): ReportTarget[] {
   const photo = (label: string, url: string, coverUrl?: string): ReportTarget => ({
     key: url,
     label,
-    question: `What's wrong with this ${label.toLowerCase()}? A moderator reads it. ${displayHandle(handle)} is not told who sent it.`,
+    question: `What's wrong with ${coverUrl ? "" : "their "}${label.toLowerCase()}? A moderator reads it. ${displayHandle(handle)} is not told who sent it.`,
     coverUrl,
     url,
     body: {},
