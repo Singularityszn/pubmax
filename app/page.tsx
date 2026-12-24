@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import LandingMapArt from "@/components/landing/LandingMapArt";
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
+import { readUkPriceTotals } from "@/lib/buildPack.server";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { loadLandingPourLanes } from "@/lib/landingPourSnapshot.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
@@ -93,6 +94,7 @@ export default async function Home() {
       <AppEntryRoute />
       <LandingPage
         pourLanes={pourLanes}
+        priceTotals={readUkPriceTotals()}
         mapArt={<LandingMapArt />}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
       />

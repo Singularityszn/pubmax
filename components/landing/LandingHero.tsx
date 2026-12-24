@@ -13,6 +13,7 @@ import {
   LANDING_QUIET_DOORS,
 } from "@/lib/landingHero";
 import { countPourPubs, type PourLane } from "@/lib/landingPourData";
+import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 
 import DesktopPourHero from "./DesktopPourHero";
@@ -23,10 +24,12 @@ function trackLandingCta(target: LandingCtaTarget) {
 
 export default function LandingHero({
   pourLanes,
+  priceTotals,
   mapArt,
   socialFriendsLaunchEnabled,
 }: {
   pourLanes?: readonly PourLane[];
+  priceTotals?: UkPriceTotals | null;
   /** The drawn map, rendered on the server so its paths stay out of the bundle. */
   mapArt?: ReactNode;
   socialFriendsLaunchEnabled: boolean;
@@ -45,7 +48,7 @@ export default function LandingHero({
 
   return (
     <>
-      <DesktopPourHero lanes={pourLanes} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
+      <DesktopPourHero lanes={pourLanes} priceTotals={priceTotals} socialFriendsLaunchEnabled={socialFriendsLaunchEnabled} />
       <DiscoveryIntentChoices surface="landing" />
 
       <div className="lpMobileHeroFallback">

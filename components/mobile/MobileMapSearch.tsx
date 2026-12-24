@@ -1,9 +1,11 @@
 "use client";
 
-import { memo, useEffect, useId, useState } from "react";
+import { memo, useContext, useEffect, useId, useState } from "react";
 
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
+import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import { useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
@@ -66,6 +68,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   const [binding, bind] = useState<SearchFieldBinding | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const pendingEnter = usePendingMapEnter();
+  const priceTotals = useContext(UkPriceTotalsContext);
   const listId = useId();
   const london = cityId === "london" && includeLocalResults !== false &&
     (!drinkCategory || drinkCategory === "beer") && !props.priceResults;
@@ -100,6 +103,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         onChange={(next) => { setChoice(null); keys.chooseActiveIndex(-1); onQueryChange(next); }}
         {...field?.input}
       />
+      {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
           <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results"
