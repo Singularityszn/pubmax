@@ -237,20 +237,26 @@ describe("computeBadges", () => {
   });
 
   it("awards Regular at the threshold but not Local Legend below 100", () => {
-    const many = Array.from({ length: REGULAR_THRESHOLD }, () => drop());
+    const many = Array.from({ length: REGULAR_THRESHOLD }, (_, i) => drop({ venueId: `v${i}` }));
     const ids = earnedIds(many);
     expect(ids).toContain("regular");
     expect(ids).not.toContain("local-legend");
     // one short of Regular → not yet
-    const nearlyThere = Array.from({ length: REGULAR_THRESHOLD - 1 }, () => drop());
+    const nearlyThere = Array.from({ length: REGULAR_THRESHOLD - 1 }, (_, i) => drop({ venueId: `v${i}` }));
     expect(earnedIds(nearlyThere)).not.toContain("regular");
   });
 
-  it("awards Local Legend (and Regular) at 100 pints", () => {
-    const legend = Array.from({ length: LOCAL_LEGEND_THRESHOLD }, () => drop());
+  it("awards Local Legend (and Regular) at 100 priced pub visits", () => {
+    const legend = Array.from({ length: LOCAL_LEGEND_THRESHOLD }, (_, i) => drop({ venueId: `v${i}` }));
     const ids = earnedIds(legend);
     expect(ids).toContain("regular");
     expect(ids).toContain("local-legend");
+  });
+
+  it("never rewards how much somebody drinks: rounds at one pub count once a day and unpriced pints not at all", () => {
+    const rounds = Array.from({ length: 100 }, (_, i) => drop({ createdAt: `2026-12-12T20:${String(i % 60).padStart(2, "0")}:00Z` }));
+    const unpriced = Array.from({ length: 100 }, (_, i) => drop({ venueId: `v${i}`, priceGbp: null }));
+    expect(earnedIds([...rounds, ...unpriced])).toEqual(["first-pint"]);
   });
 
   it("is deterministic and does not mutate its inputs", () => {

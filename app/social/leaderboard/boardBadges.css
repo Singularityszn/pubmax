@@ -63,10 +63,10 @@
 
 .podiumFace .boardPatch {
   position: absolute;
-  right: 10%;
-  top: 4%;
-  width: 35%;
-  rotate: -7deg;
+  right: 4%;
+  bottom: 4%;
+  width: 40%;
+  rotate: 9deg;
 }
 
 .badgeStrip button[aria-pressed="true"]::after {
