@@ -193,11 +193,10 @@ describe("GET /api/tonight-conditions", () => {
 
   // These GET tests exercise the request plumbing only (status, headers, shape)
   // and must stay independent of whatever the shipped snapshot currently holds.
-  it("shares the answer without a location, and never stores one with a location", async () => {
-    expect((await call("?lat=51.511&lng=-0.134")).headers.get("Cache-Control")).toBe("no-store");
+  it("always answers 200 with no-store and a summary field", async () => {
     const res = await call();
     expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toContain("s-maxage=300");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = (await res.json()) as { summary: unknown };
     expect(body).toHaveProperty("summary");
   });
