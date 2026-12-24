@@ -7,7 +7,7 @@ suite. A merge needs CI green on the latest commit. Before you push, run
 `CI check` collects every job in `ci.yml`. A [focused pull request](#what-a-pull-request-runs)
 can defer expensive checks to the mandatory merge queue. The queue checks
 the commit that will land. It rejects any skipped job except the queue proof
-lookup, which only runs on PRs to `main` and pushes to `main`.
+lookup, which only runs on pull requests and pushes to `main`.
 
 ## The required checks and the merge queue
 
@@ -638,10 +638,14 @@ cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
 
 ### What a pull request runs
 
-For a PR to `main`, `Merge queue proof` reads the active branch rules. The
+For every PR, `Merge queue proof` reads the active rules of `main`. The
 focused path requires an `ALLGREEN` merge queue and all four required GitHub
-Actions checks. A different base, missing rule or unreadable response keeps
-the original checks in the table below.
+Actions checks. A missing rule or unreadable response keeps the original
+checks in the table below.
+
+A stacked PR, whose base is another branch, takes the same path. Its code
+reaches `main` only inside a PR to `main`, and the queue runs every check on
+that commit.
 
 A focused PR keeps security, freshness, data validation, review scope, lint
 and TypeScript 7 under their usual file rules. `Review and related tests`
