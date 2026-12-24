@@ -41,7 +41,6 @@ import {
   writeLocalReactions,
   type ReactionSummaryMap,
 } from "@/lib/reactionClient";
-import { currentMode, MODE_DEFAULT_LANE } from "@/lib/viewMode";
 import { countSpillingNow, subscribeToNewDrops } from "@/lib/realtime";
 import { type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 import "./feed.css";
@@ -98,10 +97,8 @@ export default function FeedPageClient({
   // button). Incrementing the counter re-runs the fetch effect below.
   const [fetchTick, setFetchTick] = useState(0);
   // The active lane. Server-renders the SSR-stable public "latest" lane so a
-  // signed-out arrival never lands in a reranked empty state. The mount effect
-  // applies the same view-mode default only until the viewer picks a lane.
+  // signed-out arrival never lands in a reranked empty state.
   const [filter, setFilter] = useState<FeedFilter>("latest");
-  const laneTouched = useRef(false);
   // The Social Loop top-level tab (Cycle 15 Lane C). "london" is the SSR-stable
   // default (the existing public feed); "lot" (mutual friends) and "nearby"
   // (area-level) layer their own data source in on top. The chip filters below
@@ -407,21 +404,6 @@ export default function FeedPageClient({
     return () => controller.abort();
   }, [myHandle, socialFriendsLaunchEnabled, tab]);
 
-  // Seed the initial lane by view mode. Both modes start on Latest so a
-  // signed-out reader sees the complete public destination on first arrival.
-  // Runs once on mount, after the pre-hydration script has set html[data-mode],
-  // and only while the viewer hasn't picked a lane themselves. setState fires
-  // from an async microtask (never the sync effect body) per
-  // react-hooks/set-state-in-effect — mirroring the isMobile effect below. If
-  // The SSR-rendered lane already matches both current mode defaults.
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      if (laneTouched.current) return;
-      const lane = MODE_DEFAULT_LANE[currentMode()];
-      setFilter((prev) => (laneTouched.current ? prev : lane));
-    });
-  }, []);
-
   // Track the "phone" breakpoint via matchMedia so infinite scroll is a mobile-only
   // affordance. setState fires from the change listener / an async microtask (never
   // the synchronous effect body) per react-hooks/set-state-in-effect. Guarded on
@@ -662,9 +644,6 @@ export default function FeedPageClient({
   const retryOptimisticPost = useOptimisticSpillRetry();
 
   function onFilterChange(next: FeedFilter) {
-    // The viewer chose a lane — from here on their choice is sticky and the
-    // mode-default seeding above stands down.
-    laneTouched.current = true;
     setFilter(next);
     setPagesLoaded(1);
   }

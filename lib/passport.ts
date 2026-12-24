@@ -15,11 +15,6 @@ import {
 } from "@/lib/profiles";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import { slugifyBorough } from "@/lib/boroughs";
-import {
-  computeBadgeEventProgress,
-  type BadgeEventProgress,
-  type BadgeEventProgressOptions,
-} from "@/lib/badgeEvents";
 import type { BadgeVisits } from "@/lib/visitBadges";
 
 // The distinct-drink signal. Drops carry an optional free-text `drink`
@@ -62,7 +57,6 @@ export type PassportData = {
   /** EARNED badges only — the passport shows what you've done. */
   badges: Badge[];
   /** Active opted-in seasonal quest progress, hidden when legacy mode is on. */
-  badgeEvents: BadgeEventProgress[];
   /** True when the handle has no activity at all — drives the first-run copy. */
   isEmpty: boolean;
 };
@@ -76,7 +70,6 @@ export type PassportData = {
 export type PassportCounts = {
   crawls?: number | null;
   storyPosts?: number | null;
-  badgeEvents?: BadgeEventProgressOptions;
   /** Complete server-derived geography, independent of a capped timeline. */
   areas?: readonly string[];
   /** Regular and Local Legend counted over that same complete history. */
@@ -162,12 +155,6 @@ export function buildPassport(
   // rather than a guess: a crawl badge must not appear because a read failed.
   const stats = profileStats(list, crawls ?? 0, counts.badgeVisits);
   const earnedBadges = computeBadges(list, stats).filter((b) => b.earned);
-  const badgeEvents = counts.badgeEvents
-    ? computeBadgeEventProgress(list, counts.badgeEvents)
-    : [];
-  const earnedEventBadges = badgeEvents
-    .filter((progress) => progress.earned)
-    .map((progress) => progress.badge);
   const storyPosts = countOrUnknown(counts.storyPosts);
   const boroughs = counts.areas ? [...new Set(counts.areas)].sort() : stats.boroughs ?? [];
 
@@ -179,8 +166,7 @@ export function buildPassport(
     pints: stats.pintsLogged,
     cheapestPintGbp: stats.cheapestPintGbp,
     storyPosts,
-    badges: [...earnedBadges, ...earnedEventBadges],
-    badgeEvents,
+    badges: earnedBadges,
     // Complete geography can prove activity even when the capped timeline is empty.
     // Follower and following counts do not count as activity.
     isEmpty: list.length === 0 && boroughs.length === 0 && crawls === 0 && storyPosts === 0,

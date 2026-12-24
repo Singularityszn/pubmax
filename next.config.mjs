@@ -431,6 +431,8 @@ const nextConfig = {
       // path had no route and 404'd on shared links. A permanent (308) redirect
       // sends it to the canonical profile route.
       { source: "/you", destination: "/u/you", permanent: true },
+      // Chats keep the card address of an old Bar Tab link.
+      { source: "/bar-tab/:id/opengraph-image", destination: "/api/pint-card?v=3&venue=:id", permanent: true },
       // Landing still says "Our story"; keep the old paths as aliases.
       { source: "/our-story", destination: "/about", permanent: true },
       { source: "/story", destination: "/about", permanent: true },
