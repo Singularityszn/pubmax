@@ -22,9 +22,9 @@ const STEPS = {
   "build:nonbeer-listed-index": ["build:slim"],
   "build:map-search": ["build:places-enrichment", "build:slim", "build:city-slim"],
   "build:uk-base": ["build:slim", "build:city-slim", "build:beer-prices"],
-  "build:discover-board": ["build:map-search", "build:uk-base"],
-  "build:uk-town-pints": ["build:places-enrichment", "build:uk-base"],
-  "build:map-opening": ["build:uk-price-index", "build:reviewed-listings", "build:uk-base"],
+  "build:discover-board": ["build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
+  "build:uk-town-pints": ["build:uk-price-index", "build:places-enrichment", "build:uk-base"],
+  "build:map-opening": ["build:uk-price-index", "build:reviewed-listings", "build:map-search", "build:uk-base"],
 };
 
 const started = new Set();
@@ -60,6 +60,12 @@ function next() {
   for (const [step, needs] of Object.entries(STEPS)) {
     if (running.size >= LIMIT) return;
     if (!started.has(step) && needs.every((need) => done.has(need))) run(step);
+  }
+  // A misspelt or circular need would leave a step out, and stale data would ship.
+  if (running.size === 0 && done.size < Object.keys(STEPS).length) {
+    const left = Object.keys(STEPS).filter((step) => !done.has(step));
+    console.error(`[build-data] these steps can never start: ${left.join(", ")}`);
+    process.exitCode = 1;
   }
 }
 
