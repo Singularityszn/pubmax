@@ -55,7 +55,7 @@ export default function PubPrices({ venueId }: { venueId: string }) {
       {failed && !data ? (
         <div className="businessRetry" role="status">
           <p>We could not load your prices just now.</p>
-          <Button type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
+          <Button shape="pill" type="button" variant="secondary" size="sm" onClick={refresh}>Try again</Button>
         </div>
       ) : !data ? <p role="status">Loading your prices…</p> : null}
       {rows.length > 0 ? (
@@ -163,7 +163,7 @@ function PriceForm({ label, onSend, onSent, children }: {
           autoFocus={!children}
         />
       </label>
-      <Button type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Sending…" : "Send"}</Button>
+      <Button shape="pill" type="submit" variant="secondary" size="large" disabled={sending}>{sending ? "Sending…" : "Send"}</Button>
       {error ? <p role="alert">{error}</p> : <p>We check every price first.</p>}
     </form>
   );
