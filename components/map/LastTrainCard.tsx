@@ -151,15 +151,6 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
-function provenanceCopyForDepartures(
-  departures: LastTrainResult["departures"] | undefined,
-): string {
-  const hasLiveDepartures = (departures ?? []).some((d) => d.live);
-  return hasLiveDepartures
-    ? "Live departures from TfL; last train uses the timetable."
-    : "Scheduled times from TfL, not a live feed.";
-}
-
 function provenanceCopyForResult(
   data: Partial<LastRideResult> | LastTrainResult,
 ): string | null {
@@ -167,12 +158,14 @@ function provenanceCopyForResult(
   if (typeof ride.provenance === "string" && ride.provenance.trim()) {
     return ride.provenance;
   }
-  const kind = ride.decision?.decision;
-  if (kind === "holiday_timetable" || kind === "no_trains_tonight") {
-    return ride.departures?.some((d) => d.live) ? "Live departures from TfL." : "Line status from TfL.";
+  if (ride.departures?.some((d) => d.live)) {
+    return ride.trains?.length
+      ? "Live departures from TfL; last train uses the timetable."
+      : "Live departures from TfL.";
   }
-  if (!ride.trains?.length && !ride.departures?.length) return null;
-  return provenanceCopyForDepartures(ride.departures);
+  if (ride.decision?.decision === "no_trains_tonight") return "Line status from TfL.";
+  if (ride.decision?.decision === "holiday_timetable") return null;
+  return ride.trains?.length || ride.departures?.length ? "Scheduled times from TfL, not a live feed." : null;
 }
 
 // What the station line says about getting there. A street-walk answer

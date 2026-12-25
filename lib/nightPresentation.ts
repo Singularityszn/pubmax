@@ -13,9 +13,16 @@ export function getHomeEndingDescription(
   stationName: string | null,
   leaveByIso: string | null,
   decision: LastPintDecisionKind | null,
+  stage: "confirm" | "completed" = "confirm",
 ): string {
   const gap = timetableGapSummary(stationName, decision);
   if (gap) return decision === "holiday_timetable" ? `${gap.statusLine} ${gap.trainLine}` : gap.trainLine;
+  if (stage === "completed") {
+    const advice = leaveByIso
+      ? "Use the leave-by time above and start moving now."
+      : "Check TfL or your preferred route home before leaving the group.";
+    return stationName ? `${advice} Nearest station: ${stationName}.` : advice;
+  }
   return leaveByIso
     ? `Live leave-by time for ${stationName ?? "the nearest station"}.`
     : `Check ${stationName ?? "the nearest station"} before you confirm.`;

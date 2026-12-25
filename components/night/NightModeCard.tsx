@@ -1043,8 +1043,9 @@ function NightModeSheet({
           ending={activeEnding}
           currentStop={currentStop}
           chosenFood={savedEnding?.kind === "food" ? savedEnding.evidenceSnapshot : null}
-          stationName={currentTrain?.station?.name ?? null}
-          leaveByIso={lastTrainLeaveBy}
+          homeDescription={getHomeEndingDescription(
+            currentTrain?.station?.name ?? null, lastTrainLeaveBy, trainDecision, "completed",
+          )}
           keepGoingExtension={chosenExtension}
           nightArea={plan?.context?.nightArea ?? null}
         />
@@ -1644,8 +1645,7 @@ function NightEndingResult({
   ending,
   currentStop,
   chosenFood,
-  stationName,
-  leaveByIso,
+  homeDescription,
   keepGoingExtension,
   nightArea,
 }: {
@@ -1653,8 +1653,7 @@ function NightEndingResult({
   currentStop: PlanStopDTO;
   /** The place in the saved ending, never a new read. */
   chosenFood: EndingSelection["evidenceSnapshot"] | null;
-  stationName: string | null;
-  leaveByIso: string | null;
+  homeDescription: string;
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
@@ -1701,12 +1700,7 @@ function NightEndingResult({
   return (
     <div className="nightCard__endingResult" data-ending="get_home">
       <strong>Get home safe</strong>
-      <p>
-        {leaveByIso
-          ? "Use the leave-by time above and start moving now."
-          : "Check TfL or your preferred route home before leaving the group."}
-        {stationName ? ` Nearest station: ${stationName}.` : ""}
-      </p>
+      <p>{homeDescription}</p>
       <NightCalmLine area={nightArea} />
     </div>
   );

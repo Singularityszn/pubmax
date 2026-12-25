@@ -54,9 +54,9 @@ describe("summariseGetHome", () => {
     });
   });
 
-  it("gives Night Mode the known answer without a leave-by time", () => {
-    expect(getHomeEndingDescription("Morden", null, "no_trains_tonight")).toBe("No TfL trains from Morden tonight.");
-    expect(getHomeEndingDescription("Morden", null, "holiday_timetable")).toBe(
+  it.each(["confirm", "completed"] as const)("keeps the known Night Mode answer at %s", (stage) => {
+    expect(getHomeEndingDescription("Morden", null, "no_trains_tonight", stage)).toBe("No TfL trains from Morden tonight.");
+    expect(getHomeEndingDescription("Morden", null, "holiday_timetable", stage)).toBe(
       "Holiday timetable tonight. Check TfL for the last train from Morden.",
     );
   });
