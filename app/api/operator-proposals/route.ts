@@ -21,6 +21,8 @@
 // accepted payload into a served fact, and even then only as a `FactSource` of
 // authority `operator` (rank 0, factClaims.acceptedProposalFactSource): additive,
 // attributed evidence that surfaces as a conflict, never a silent overwrite.
+// An accepted drink price also becomes the pub's own report in the community
+// price store, which the map reads (lib/savePubPint.server.ts, ADR 0010).
 //
 // NOT under the solo-operator SOCIAL freeze: an operator proposal is venue-business
 // content, not a social post — see the PR body for the exemption stance.
@@ -30,6 +32,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerAuthIdentity } from "@/lib/authServer";
+import { correctionPrice } from "@/lib/businessPrices";
 import { acceptedProposalFactSource } from "@/lib/factClaims";
 import { log } from "@/lib/log";
 import { toPublicOperatorFact } from "@/lib/operatorFacts";
@@ -40,6 +43,7 @@ import {
 } from "@/lib/operatorProposals";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { isLimited } from "@/lib/pintDrops";
+import { savePubPint } from "@/lib/savePubPint.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
@@ -72,16 +76,19 @@ export async function POST(request: Request): Promise<Response> {
     if (!id) return publicApiError("Proposal not found.", "NOT_FOUND", 404);
     const note = readString(body.note);
     try {
-      const result = await operatorProposalsStore().decide(
-        id, action === "accept" ? "accepted" : "declined", note,
-      );
+      const status = action === "accept" ? "accepted" : "declined";
+      const result = await operatorProposalsStore().decide(id, status, note);
       if (result.outcome === "missing") {
         return publicApiError("Proposal not found.", "NOT_FOUND", 404);
       }
-      if (result.outcome === "conflict") {
+      const decided = result.outcome === "accepted" ? result.proposal : await operatorProposalsStore().find(id);
+      const pricedVenueId = decided?.type === "correction" && correctionPrice(decided.payload) !== null ? decided.venueId : null;
+      // The same decision again finishes a price that did not save the first time.
+      if (result.outcome === "conflict" && (!pricedVenueId || decided?.status !== status)) {
         return publicApiError("This proposal was already decided.", "CONFLICT", 409);
       }
-      if (result.outcome === "declined") return jsonNoStore({ ok: true }, { status: 200 });
+      if (pricedVenueId) await savePubPint(pricedVenueId);
+      if (result.outcome !== "accepted") return jsonNoStore({ ok: true }, { status: 200 });
       const { proposal, fact } = result;
       const acceptedAt = Date.parse(fact.publishedAt);
 

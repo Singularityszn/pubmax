@@ -24,8 +24,11 @@ and what must not be built yet (payments theatre, city splash).
   behind "Run this pub?", in the venue sheet's pub fold
 - Published facts: an accepted proposal publishes one operator fact
   (`lib/operatorFactsStore.ts`, migration 0217), shown as "From the pub" on
-  the venue sheet and, when dated for tonight, on Tonight. It changes no rank,
-  pin colour, price band or order
+  the venue sheet and, when dated for tonight, on Tonight. The fact changes
+  no rank, pin colour, price band or order
+- Approved prices: an accepted drink price also sets the pub's menu price and
+  its pint on the map ([ADR 0010](0010-community-price-trust.md), 25 December
+  2026 amendment)
 - Admin review: `app/admin/AdminClient.tsx`
 - Certification: `docs/WRITE_SURFACE_CERTIFICATION.md`
 
@@ -39,8 +42,8 @@ and what must not be built yet (payments theatre, city splash).
 **Horizon 2 direction (design only until London density proves out):**
 
 - Verified operators correct hours / menus and respond to price disputes
-- Operator responses never invent community-price authority; corroboration
-  policy in ADR 0010 stays the map gate
+- Operator responses never invent community-price authority; ADR 0010 stays
+  the map gate, and only an approved price passes it
 
 ## Consequences
 

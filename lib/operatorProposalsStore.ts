@@ -37,7 +37,11 @@ export type OperatorProposalStore = {
   listAcceptedForVenue(venueId: string): Promise<OperatorProposal[]>;
   /** One pub's newest corrections, whatever we said to them. THROWS on a failed read. */
   listCorrectionsForVenue(venueId: string): Promise<OperatorProposal[]>;
+  /** Every pub's accepted corrections, newest first. THROWS on a failed read. */
+  listAcceptedCorrections(): Promise<OperatorProposal[]>;
   listScreenings(key: string): Promise<{ venueId: string; confirmedAt: string }[]>;
+  /** One proposal, whatever we said to it. THROWS on a failed read. */
+  find(id: string): Promise<OperatorProposal | null>;
   decide(id: string, status: "accepted" | "declined", note?: string): Promise<OperatorProposalDecision>;
 };
 
@@ -86,11 +90,22 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
       .slice(0, MAX_PROPOSAL_ROWS);
   },
 
+  async listAcceptedCorrections() {
+    return Array.from(byId.values())
+      .filter((p) => p.type === "correction" && p.status === "accepted")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
   async listScreenings(key) {
     return Array.from(byId.values())
       .filter((p) => p.type === "event" && p.status === "accepted" && p.payload.screening === key)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((p) => ({ venueId: p.venueId, confirmedAt: p.createdAt }));
+  },
+
+  async find(id) {
+    const hit = byId.get(id);
+    return hit ? { ...hit } : null;
   },
 
   async decide(id, status, note) {
@@ -234,6 +249,20 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
     });
   },
 
+  async listAcceptedCorrections() {
+    const corrections: OperatorProposal[] = [];
+    for (let offset = 0; ; offset += MAX_PROPOSAL_ROWS) {
+      const { data, error } = await admin().from(TABLE).select("*")
+        .eq("type", "correction").eq("status", "accepted")
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + MAX_PROPOSAL_ROWS - 1);
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      corrections.push(...page.map((row) => fromRow(row as Record<string, unknown>)));
+      if (page.length < MAX_PROPOSAL_ROWS) return corrections;
+    }
+  },
+
   async listScreenings(key) {
     const screenings: { venueId: string; confirmedAt: string }[] = [];
     for (let offset = 0; ; offset += MAX_PROPOSAL_ROWS) {
@@ -246,6 +275,12 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
       screenings.push(...page.map((row) => ({ venueId: row.venue_id, confirmedAt: row.created_at })));
       if (page.length < MAX_PROPOSAL_ROWS) return screenings;
     }
+  },
+
+  async find(id) {
+    const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? fromRow(data as Record<string, unknown>) : null;
   },
 
   async decide(id, status, note) {

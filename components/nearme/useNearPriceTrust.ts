@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
-import { CRAWL_PINT_DROP_SOURCE } from "@/lib/crawlPriceEvidence";
+import { CRAWL_PINT_DROP_SOURCE, PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
 import type { NearPriceTrustResponse } from "@/lib/nearPriceTrust";
 import { discardBody } from "@/lib/responseBody";
@@ -92,9 +92,10 @@ function degradedResponse(): NearPriceTrustResponse {
 function withLoggedCards(view: NearPriceTrustView, cards: readonly NearMeCard[]): NearPriceTrustView {
   if (view === "loading") return view;
   const logged = cards.flatMap((card) => {
-    const price = card.priceSource === CRAWL_PINT_DROP_SOURCE ? comparablePint(card) : null;
-    return price === null ? [] : [{
-      venueId: card.id, price, publisher: CRAWL_PINT_DROP_SOURCE, observedAt: card.priceObservedAt ?? null,
+    const publisher = [CRAWL_PINT_DROP_SOURCE, PUB_SENT_SOURCE].find((source) => source === card.priceSource);
+    const price = publisher ? comparablePint(card) : null;
+    return !publisher || price === null ? [] : [{
+      venueId: card.id, price, publisher, observedAt: card.priceObservedAt ?? null,
     }];
   });
   if (logged.length === 0) return view;
