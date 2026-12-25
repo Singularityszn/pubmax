@@ -359,7 +359,7 @@ export default function LastTrainCard({
       (data: LastRidePayload) => {
         stableSettled = true;
         const next = toState(data, requestKey);
-        if (next.status === "ready") {
+        if (next.status === "ready" && next.data.trains.length > 0) {
           hasReadyState = true;
           if (active && !hasLiveReadyState) setState(next);
         }
