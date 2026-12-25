@@ -46,7 +46,7 @@ import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
 import { formatMoneyPence } from "@/lib/formatGbp";
 import { basePubPint } from "@/lib/loggedPints";
-import { isUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
+import { readUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
@@ -207,7 +207,7 @@ export function parseUkBaseShard(
   for (const [index, row] of rows.entries()) {
     if (!isShardRow(row)) continue;
     const listedPint = listedPints && typeof listedPints === "object"
-      ? (listedPints as Record<string, unknown>)[row[0]] : null;
+      ? readUkBaseListedPint((listedPints as Record<string, unknown>)[row[0]], record.listedDays) : null;
     const unnamed = row[1].length === 0;
     const name = unnamed ? UNNAMED_PUB_LABEL : displayVenueName(currentUkPubName(row[0], row[1]));
     const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
@@ -229,7 +229,7 @@ export function parseUkBaseShard(
       kind: flags.includes("bar") ? "bar" : "pub",
       ...(country === "ie" ? { currency: "EUR" as const } : {}),
       ...(estimate ? { estimate } : {}),
-      ...(isUkBaseListedPint(listedPint) ? { listedPint } : {}),
+      ...(listedPint ? { listedPint } : {}),
     });
   }
   return pubs;
