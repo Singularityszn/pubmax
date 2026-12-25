@@ -1,3 +1,5 @@
+<!-- New here? Read CONTRIBUTING.md first. We close PRs that nobody ran, and features that have no agreed issue. -->
+
 ## Problem
 
 <!-- One or two sentences, in plain English. -->
