@@ -89,13 +89,13 @@ import {
   deviceAccountOwner,
   emitDeviceIdentityChanged,
   liveAccountDeparted,
+  PLAN_HOST_NAME_KEY,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
 import { claimPriceDraft, clearClaimedPriceDraft } from "@/lib/priceDraftHandoff";
 import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
-import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
   nextSignedInDeviceAccount,

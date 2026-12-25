@@ -307,11 +307,8 @@ export function leagueTableToCsv(snapshot: PintIndexSnapshot, rows = buildLeague
 }
 
 /** The CSV of a frozen month, in the shape it was published in. */
-export function publishedEditionToCsv(
-  snapshot: PintIndexSnapshot,
-  rows = buildLeagueTable(snapshot),
-): string {
-  return toCsv(PUBLISHED_EDITION_CSV_COLUMNS, snapshot, rows);
+export function publishedEditionToCsv(snapshot: PintIndexSnapshot): string {
+  return toCsv(PUBLISHED_EDITION_CSV_COLUMNS, snapshot, buildLeagueTable(snapshot));
 }
 
 // en-GB, London time, so "30 June 2026" reads the same wherever the build runs.

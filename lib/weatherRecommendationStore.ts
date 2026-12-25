@@ -439,9 +439,8 @@ export function weatherRecommendationStore(): WeatherRecommendationStore {
 
 export function submitWeatherRecommendation(
   input: WeatherRecommendationWrite,
-  now?: number,
 ): Promise<WeatherRecommendation> {
-  return weatherRecommendationStore().create(input, now);
+  return weatherRecommendationStore().create(input);
 }
 
 /** The public venue read: recommendations by withdrawn authors never leave it. */

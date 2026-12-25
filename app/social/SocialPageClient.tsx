@@ -18,7 +18,6 @@ import SharedSocialPostCard from "@/components/social/SocialPostCard";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
 import {
-  SOCIAL_SIGN_IN_HREF,
   SocialViewerState,
   type SocialViewerPhase,
 } from "@/components/social/SocialViewerState";
@@ -50,7 +49,6 @@ import type { SocialPostDTO } from "@/lib/socialPosts";
 import { matchesSocialPostFeedSelection } from "@/lib/socialPostFeedMembership";
 import type { SocialPostLane } from "@/lib/socialPostReason";
 import type { PublicFeed } from "./SocialPublicPanels";
-import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
@@ -119,7 +117,6 @@ type SocialPageClientProps = {
   walks?: DiscoverWalks;
   friendsLaunchEnabled?: boolean;
   publicFeed?: Promise<PublicFeed>;
-  serverSignedOut?: boolean;
 };
 
 class SocialFeedDenied extends Error {}
@@ -239,14 +236,8 @@ export function SocialAccessBoundary({
   const boundaryCopy = socialBoundaryCopy(state, friendsLaunchEnabled);
   // One line and at most one quiet way onward, in the EmptyState idiom every
   // other boundary here shares. Never a dialog: arrival is not an admin form.
-  // The Screen above owns the one painted action when the surface is open, so
-  // nothing here is filled for sign-in: the door sits in the head, not twice.
   const action =
-    state === "sign_in_required" ? (
-      friendsLaunchEnabled ? undefined : (
-        <Link<string> href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
-      )
-    ) : state === "unavailable" && onRetry ? (
+    state === "unavailable" && onRetry ? (
       <button type="button" onClick={onRetry}>
         Retry
       </button>
@@ -339,7 +330,6 @@ function SocialPageAccountState({
   walks = {},
   friendsLaunchEnabled = true,
   publicFeed,
-  serverSignedOut = false,
 }: SocialPageClientProps) {
   const surfaceName = socialSurfaceName(friendsLaunchEnabled);
   const { accountRevision, user, identityResolved, identityUnavailable, retryIdentity } = useAuth();
@@ -446,14 +436,6 @@ function SocialPageAccountState({
     }
     if (viewerSession.phase === "unresolved") {
       void Promise.resolve().then(() => setAccess("checking"));
-      return;
-    }
-    if (viewerSession.phase === "signed-out") {
-      void Promise.resolve().then(() => {
-        setAccess("sign_in_required");
-        setDraftScope(null);
-        setViewerHandle(null);
-      });
       return;
     }
     if (!identityResolved) {
@@ -801,25 +783,21 @@ function SocialPageAccountState({
     access === "verified";
   const showViewerCards = showPostsControls && feedAnswered;
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
-  const showPublicSocialHub = isPosts && !checkingPosts && (
-    viewerPhase === "signed-out" ||
-    (viewerPhase === "resolved" && access !== "checking" && !showPostsControls)
-  );
+  const showPublicSocialHub =
+    isPosts && !checkingPosts && viewerPhase === "resolved" && access !== "checking" && !showPostsControls;
   const rankUnavailableReason = !friendsLaunchEnabled
     ? "Social is in preview right now."
     : viewerPhase === "unresolved"
       ? "Checking your account."
-      : viewerPhase === "signed-out"
-        ? "Sign in to rank pubs."
-        : access === "checking"
-          ? "Checking your Social access."
-          : access === "onboarding_required"
-            ? "Choose a handle to rank pubs."
-            : access === "suspended"
-              ? "This account is suspended."
-              : access === "unavailable"
-                ? "Ranking is unavailable right now."
-                : "Ranking is not available here.";
+      : access === "checking"
+        ? "Checking your Social access."
+        : access === "onboarding_required"
+          ? "Choose a handle to rank pubs."
+          : access === "suspended"
+            ? "This account is suspended."
+            : access === "unavailable"
+              ? "Ranking is unavailable right now."
+              : "Ranking is not available here.";
   const rankClaimHandleHref: Route | undefined = viewerPhase === "resolved" && access === "onboarding_required"
     ? socialHandleClaimHref("/social")
     : undefined;
@@ -876,11 +854,6 @@ function SocialPageAccountState({
   // Until the account answers, the posts tab has no feed to lay beside a rail,
   // so the page is one reading column centred with the head.
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
-  useEffect(() => {
-    if (!showPostsControls || !hasSocialPubRankAfterSignIn()) return;
-    clearSocialPubRankAfterSignIn();
-    askToRankAPub();
-  }, [showPostsControls]);
   const identityRecovery = identityUnavailable ? (
     <section className="socialDoorSlot" role="alert">
       <EmptyState
@@ -895,9 +868,9 @@ function SocialPageAccountState({
         {isPosts ? null : <SocialSectionTabs active={null} />}
         <Screen
           as="section"
-          title={!isPosts ? "Pubs and pints" : friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
+          title={!isPosts ? "Pubs and pints" : showPostsControls ? <span className="srOnly">{surfaceName}</span> : surfaceName}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead ticketRef={setTicketTarget} compose={compose} tabs={<SocialSectionTabs active="feed" />} stories={storiesShown ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle!} onPostToFeed={openFeedComposer} /> : null} viewerHandle={showPostsControls ? viewerHandle : null} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -926,9 +899,6 @@ function SocialPageAccountState({
               ) : null}
               {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
             </section>
-            ) : null}
-            {friendsLaunchEnabled && isPosts && viewerPhase === "signed-out" ? (
-              <FindYourLot compact query={findLotQuery} onQueryChange={setFindLotQuery} />
             ) : null}
             {/* The founders wall: one quiet link, no count, and no branch on the
                 reader (lib/foundingMembers.ts). */}

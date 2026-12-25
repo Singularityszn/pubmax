@@ -4,39 +4,17 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import type { Route } from "next";
 
-import SignInNavLink from "@/components/auth/SignInNavLink";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { askToRankAPub, rememberSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
+import { askToRankAPub } from "@/lib/socialPubRankings";
 
-/** Opens the real ranking flow, or returns a guest to it after sign-in. */
-export default function PubRankCompareModal({ canRank, canSignIn, unavailableReason, claimHandleHref }: {
+/** Opens the real ranking flow. */
+export default function PubRankCompareModal({ canRank, unavailableReason, claimHandleHref }: {
   canRank: boolean;
-  canSignIn: boolean;
   unavailableReason: string;
   claimHandleHref?: Route;
 }) {
   const viewer = useViewerSession();
-  const content = (
-    <>
-      <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
-      <span className="socialRankCardText">
-        <b>Log a pub visit</b>
-        <small>{viewer.signedIn ? "Rank a favourite for tonight" : "Sign in to rank it against your list"}</small>
-      </span>
-    </>
-  );
-  if (viewer.signedOut && canSignIn) {
-    return (
-      <SignInNavLink
-        fallbackPath="/social"
-        className="socialRankCard"
-        onPress={rememberSocialPubRankAfterSignIn}
-      >
-        {content}
-      </SignInNavLink>
-    );
-  }
   if (viewer.unresolved || !canRank || !viewer.signedIn) {
     return (
       <div className="socialRankCard" aria-live="polite">
@@ -50,7 +28,11 @@ export default function PubRankCompareModal({ canRank, canSignIn, unavailableRea
   }
   return (
     <button type="button" className="socialRankCard" onClick={askToRankAPub}>
-      {content}
+      <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
+      <span className="socialRankCardText">
+        <b>Log a pub visit</b>
+        <small>Rank a favourite for tonight</small>
+      </span>
     </button>
   );
 }

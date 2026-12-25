@@ -8,7 +8,6 @@ import { openPlanSuggestions, settlePlanComposer as settle } from "./planCompose
 import { startNewRequest } from "./planRequestQuestion";
 import { createPlanIntakeDraft, nextLondonOccurrenceIso, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { rememberPlanHostName } from "@/lib/planHostName";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
@@ -406,7 +405,6 @@ export const automaticNameSources: AutomaticNameSource[] = ["account-handle"];
 
 export function seedAutomaticName(source: AutomaticNameSource): void {
   if (source === "remembered-host") {
-    rememberPlanHostName(localStorage, "Sam");
     return;
   }
   authSeedFixture.user = { id: "private-test-account", user_metadata: source === "account-full-name"
@@ -525,7 +523,6 @@ export const CLEAR_REQUEST = { title: "Night", creatorName: "", startTime: START
 
 export async function saveCorrelatedRouteBeforeProofExpiry() {
   const advance = pinClock();
-  rememberPlanHostName(localStorage, "Captain");
   await mountComposer();
   advance(1000);
   const query = "Three pubs in Clapham tonight";

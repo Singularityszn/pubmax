@@ -153,7 +153,7 @@ export function SocialTonight({ loadMates }: { loadMates: boolean }) {
 }
 
 /** The head of the Feed, in the Beli Ledger order: search, Log a pub visit, the section tabs, stories, then the ask row. */
-export default function SocialFeedLead({ ticketRef, compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
+export default function SocialFeedLead({ ticketRef, compose, tabs, stories, viewerHandle, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
   ticketRef: (target: HTMLDivElement | null) => void;
   compose?: ReactElement;
   tabs: ReactElement;
@@ -162,7 +162,6 @@ export default function SocialFeedLead({ ticketRef, compose, tabs, stories, view
   onMateQueryChange: (query: string) => void;
   loadMates?: boolean;
   canRank: boolean;
-  canSignIn: boolean;
   rankUnavailableReason: string;
   claimHandleHref?: Route;
 }) {
@@ -199,7 +198,7 @@ export default function SocialFeedLead({ ticketRef, compose, tabs, stories, view
       </form>
       {searchStatus ? <p className="socialInviteStatus" role="status">{searchStatus}</p> : null}
       {canRank && viewerHandle ? <div ref={ticketRef} className="socialFirstStop" /> : null}
-      <PubRankCompareModal canRank={canRank} canSignIn={canSignIn} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
+      <PubRankCompareModal canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
       {tabs}
       {stories}
       {compose ? (

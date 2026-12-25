@@ -141,7 +141,6 @@ function byNewest(left: { publishedAt: string }, right: { publishedAt: string })
 export function venueSheetOperatorFacts<T extends OperatorFact>(
   facts: readonly T[],
   now: number,
-  limit: number = OPERATOR_FACTS_SHEET_LIMIT,
 ): T[] {
   const today = operatorServiceDay(now);
   return facts
@@ -149,7 +148,7 @@ export function venueSheetOperatorFacts<T extends OperatorFact>(
     .filter((fact) => fact.onDate === null || fact.onDate >= today)
     .sort(byNewest)
     .filter((fact, at, all) => fact.field === null || all.findIndex((other) => other.field === fact.field) === at)
-    .slice(0, Math.max(0, limit));
+    .slice(0, OPERATOR_FACTS_SHEET_LIMIT);
 }
 
 /**

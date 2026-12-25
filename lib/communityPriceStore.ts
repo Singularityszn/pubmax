@@ -2264,10 +2264,8 @@ export function listCommunityPricesForReview(
   return communityPriceStore().listForReview(limit);
 }
 
-export function listCommunityPricesForReviewWithStatus(
-  limit?: number,
-): Promise<CommunityPriceReviewReadResult> {
-  return communityPriceStore().listForReviewWithStatus(limit);
+export function listCommunityPricesForReviewWithStatus(): Promise<CommunityPriceReviewReadResult> {
+  return communityPriceStore().listForReviewWithStatus();
 }
 
 export type CommunityPriceObservation = {

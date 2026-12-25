@@ -1738,14 +1738,12 @@ export function moderateProfileImage(
 
 export function listReportedProfileImages(
   slot: ProfileImageSlot,
-  limit?: number,
 ): Promise<ModeratorProfileImage[]> {
-  return profileStore().listReportedImages(slot, limit);
+  return profileStore().listReportedImages(slot);
 }
 
 export function listHiddenProfileImages(
   slot: ProfileImageSlot,
-  limit?: number,
 ): Promise<ModeratorProfileImage[]> {
-  return profileStore().listHiddenImages(slot, limit);
+  return profileStore().listHiddenImages(slot);
 }

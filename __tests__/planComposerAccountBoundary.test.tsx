@@ -66,10 +66,10 @@ import {
   clearDepartedTabSession,
   clearDeviceAccountSessionArtifacts,
   releaseDeviceAccountOwner,
+  PLAN_HOST_NAME_KEY,
 } from "@/lib/deviceAccountIdentity";
 import { PLAN_DRAFT_V2_KEY } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
-import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { createProviderIdentityRevisionStore, setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
