@@ -47,7 +47,6 @@ export default function DrinkBrandAreaLandingContent({
   const arrival = pricedLandingAreaMapCta({
     brandSlug: landing.brandSlug,
     brandLabel: landing.brandLabel,
-    areaName: landing.areaName,
     row: firstRow,
     selectable: mapSelectableVenueIds,
   });

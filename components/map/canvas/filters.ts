@@ -194,8 +194,8 @@ export function pinSortKeyExpr(selectedId: string): maplibregl.ExpressionSpecifi
 
 /** The same order for the UK base pins: a sourced price, then an estimate, then a bare pub. */
 export const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = cheaperFirstExpr(
-  ["case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2],
-  ["coalesce", ["get", "listedPriceGbp"], ["case", ["has", "estimateLabel"], ["get", "estimatePrice"], NO_PRICE]],
+  ["case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceLabel"]], 0, ["has", "estimateLabel"], 1, 2],
+  ["coalesce", ["get", "listedPriceGbp"], ["get", "listedPriceEur"], ["case", ["has", "estimateLabel"], ["get", "estimatePrice"], NO_PRICE]],
 );
 
 // The zoom at/above which a priced pin prints its figure (`priceLabel`) under

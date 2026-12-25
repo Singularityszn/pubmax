@@ -8,6 +8,7 @@ import { writeSourceData } from "@/components/map/canvas/sourceData";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import {
   createUkBaseLoader,
+  isIrelandBaseId,
   isUkBaseId,
   parseUkBaseEstimate,
   ukBasePubsWithEstimateLabels,
@@ -215,6 +216,7 @@ export function parseUkBaseRestoreResponse(
     // The route answers what OSM states. Anything else reads as a pub, the
     // kind this layer held before bars joined it.
     kind: row.kind === "bar" ? "bar" : "pub",
+    ...(isIrelandBaseId(row.id) ? { currency: "EUR" as const } : {}),
     ...(isUkBaseListedPint(row.listedPint) ? { listedPint: row.listedPint } : {}),
     ...(estimate ? { estimate } : {}),
   };

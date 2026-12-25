@@ -3,7 +3,7 @@
 import { ListFilter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DRINK_BRANDS, haystackMatchesBrand } from "@/lib/drinkBrands";
+import { beerForPrice } from "@/lib/beers";
 import type { Venue } from "@/lib/venues";
 
 export type CompareDrink = { brandId: string | null; label: string };
@@ -11,8 +11,7 @@ export type CompareDrink = { brandId: string | null; label: string };
 /** The drink a pub is compared on: the beer its listed pint names, else the drink on the map. */
 export function compareDrinkFor(venue: Pick<Venue, "cheapestPint">, map: { brand: CompareDrink | null; laneLabel: string; namesBeers: boolean }): CompareDrink {
   if (map.brand) return map.brand;
-  const pint = map.namesBeers ? venue.cheapestPint?.trim() : "";
-  const beer = pint ? DRINK_BRANDS.beer.find((brand) => haystackMatchesBrand(pint, brand)) : undefined;
+  const beer = map.namesBeers && venue.cheapestPint ? beerForPrice(venue.cheapestPint) : undefined;
   return beer ? { brandId: beer.id, label: beer.label } : { brandId: null, label: map.laneLabel.toLowerCase() };
 }
 

@@ -376,6 +376,8 @@ export default function VenueInspector({
   );
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
+  // A named pint has its own prices and history, even when this pub has no price for it.
+  const priceCategory = pubVenue && shareNamedBeer ? "beer" : drinkLensCategory;
   const shareLens = useMemo(
     () => venueShareLens({ experienceLens, drinkLensCategory, namedBeer: shareNamedBeer, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
     [experienceLens, drinkLensCategory, shareNamedBeer, shareDrinkLensSearch, lensPrice],
@@ -565,7 +567,7 @@ export default function VenueInspector({
         dropReadStatus={pintDrops.venueDropStatus.get(venue.id) ?? "idle"}
         communityPrices={communityPrices}
         experienceLens={experienceLens}
-        drinkLensCategory={drinkLensCategory}
+        drinkLensCategory={priceCategory}
         lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
         lensNoun={lensNoun}
@@ -629,7 +631,7 @@ export default function VenueInspector({
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
-            lens={drinkLensCategory ? { category: drinkLensCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
+            lens={priceCategory ? { category: priceCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
             isLondon={cityId === "london"}
             returnArea={returnArea}
           />

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { formatPriceDay } from "@/lib/communityPrice";
+import { poundFigureFor } from "@/lib/formatGbp";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import { countVenueSignal } from "@/lib/venueCounts";
@@ -52,7 +53,7 @@ export function useVenueShare(
       loggedDay &&
       typeof loggedPint?.priceGbp === "number" &&
       Number.isFinite(loggedPint.priceGbp)
-        ? loggedPint.priceGbp
+        ? poundFigureFor(venue.id, loggedPint.priceGbp)
         : null;
 
     setShareFeedback(null);
@@ -61,7 +62,7 @@ export function useVenueShare(
       title,
       text: buildVenueShareText({
         name: title,
-        cheapestPintGbp: pub ? venue.cheapestPrice : null,
+        cheapestPintGbp: pub ? poundFigureFor(venue.id, venue.cheapestPrice) : null,
         loggedPintGbp,
         loggedDay: loggedPintGbp !== null ? loggedDay : null,
         ...(lens ? { lens: lens.price } : {}),

@@ -9,12 +9,13 @@ import type { HeldPriceHere } from "@/components/map/useHeldPrice";
 import { trackEvent } from "@/lib/analytics";
 import { drinkMeasureName, measureIsPint } from "@/lib/drinkMeasure";
 import { declineHeldPrice, markHeldPriceInTab, removeHeldPrice } from "@/lib/heldPrice";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import { formatPrice } from "@/lib/venues";
 import "./heldPriceCard.css";
 
-function priceLine({ priceGbp, serving }: HeldPriceHere): string {
+function priceLine({ priceGbp, serving }: HeldPriceHere, currency: PriceCurrency): string {
   const measure = serving && !measureIsPint(serving.measure) ? drinkMeasureName(serving.measure, serving.measureLabel) : "";
-  return [formatPrice(Number(priceGbp)), serving?.drink, measure].filter(Boolean).join(" · ");
+  return [formatPrice(Number(priceGbp), currency), serving?.drink, measure].filter(Boolean).join(" · ");
 }
 
 function typedDay(typedAt: number): string {
@@ -32,7 +33,7 @@ export function focusAfterRemove(): void {
 }
 
 /** Another person may hold this device now, so only the tab that typed the price calls it theirs. */
-export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logHref, focusOnShow = false }: {
+export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logHref, focusOnShow = false, currency = "GBP" }: {
   held: HeldPriceHere;
   /** Where a sign-in or a new handle comes back to. */
   returnTo: string;
@@ -42,6 +43,7 @@ export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logH
   logHref?: Route;
   /** The person has just tapped Log it, and the form they were on is gone. */
   focusOnShow?: boolean;
+  currency?: PriceCurrency;
 }) {
   const status = useRef<HTMLParagraphElement>(null);
   const postHref = logHref ?? (`/u/you?returnTo=${encodeURIComponent(returnTo)}` as Route);
@@ -63,7 +65,7 @@ export default function HeldPriceCard({ held, returnTo, onSignIn, onRemove, logH
   return (
     <section className="heldPriceCard" aria-label="Saved price">
       <p ref={status} tabIndex={-1} className="heldPriceCardPrice" role="status">
-        <span>{earlier ? "Saved here earlier:" : guest ? "Your price" : "Saved price"}</span> <strong>{priceLine(held)}</strong>
+        <span>{earlier ? "Saved here earlier:" : guest ? "Your price" : "Saved price"}</span> <strong>{priceLine(held, currency)}</strong>
       </p>
       <p>Saved on this device. It isn’t on this pub’s page yet.</p>
       {guest && held.declined && held.fromToday ? null : <p>{next}</p>}

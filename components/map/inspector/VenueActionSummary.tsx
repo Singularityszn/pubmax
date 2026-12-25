@@ -9,6 +9,7 @@ import type { CommunityPrice } from "@/lib/communityPrice";
 import { drinkNounInSentence } from "@/lib/drinkBrands";
 import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
@@ -73,6 +74,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
       <PriceBadge size={hero ? "display" : undefined} band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id, venue))}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
+      <small>{listedPourDrinkLabel({ drink: beer.label, servingSize: "pint" })}</small>
     </span>
   );
 }

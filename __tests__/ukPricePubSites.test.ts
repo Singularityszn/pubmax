@@ -45,6 +45,8 @@ describe("a pub's own website as a crawl input", () => {
     ]);
     expect(singlePubSiteTargets(pubs, { only: ["lvls.london"] }).map((target) => target.name)).toEqual(["Lvls"]);
     expect(singlePubSiteTargets(pubs, { only: ["estate.example"] })).toEqual([]);
+    expect(singlePubSiteTargets(pubs, { idPrefix: "venue-ie-" }).map((target) => target.venueId))
+      .toEqual(["venue-ie-n1", "venue-ie-w4"]);
   });
 
   it("opens only the site's own drinks links, once each, capped", () => {

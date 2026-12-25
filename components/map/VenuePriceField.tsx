@@ -2,22 +2,24 @@ import type { Ref } from "react";
 
 import { drinkLaneNoun } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
+import { currencySymbol, type PriceCurrency } from "@/lib/formatGbp";
 
 type Props = {
   category: DrinkCategory;
   venueName: string;
   value: string;
   onChange: (price: string) => void;
+  currency?: PriceCurrency;
   inputRef?: Ref<HTMLInputElement>;
   errorId?: string;
   pending?: boolean;
   submit?: { log: () => void; disabled: boolean; checking: boolean; logging: boolean };
 };
 
-export default function VenuePriceField({ category, venueName, value, onChange, inputRef, errorId, pending, submit }: Props) {
+export default function VenuePriceField({ category, venueName, value, onChange, currency = "GBP", inputRef, errorId, pending, submit }: Props) {
   const field = (
     <div className="vpsubField">
-      <span className="vpsubCurrency" aria-hidden="true">£</span>
+      <span className="vpsubCurrency" aria-hidden="true">{currencySymbol(currency)}</span>
       <input
         ref={inputRef}
         disabled={pending}
@@ -26,10 +28,10 @@ export default function VenuePriceField({ category, venueName, value, onChange, 
         inputMode="decimal"
         enterKeyHint="done"
         autoComplete="off"
-        placeholder="4.20"
+        placeholder={currency === "EUR" ? "5.20" : "4.20"}
         value={value}
         maxLength={6}
-        aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
+        aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in ${currency === "EUR" ? "euros" : "pounds"}`}
         aria-invalid={Boolean(errorId)}
         aria-describedby={errorId}
         onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}

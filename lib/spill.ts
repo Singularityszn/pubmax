@@ -27,6 +27,7 @@ const MAX_PRICE_GBP = 20;
 // carries no joke. "£6.9" was neither: it was the 69 gag, and it printed with
 // one decimal where a price has two.
 export const QUICK_ADD_PRICES_GBP = [4, 4.5, 5, 5.5, 6] as const;
+export const QUICK_ADD_PRICES_EUR = [5, 5.5, 6, 6.5, 7] as const;
 
 /** Round to the nearest penny — floating point addition (0.1 + 0.2, etc.)
  *  otherwise drifts the displayed price by fractions of a penny. */

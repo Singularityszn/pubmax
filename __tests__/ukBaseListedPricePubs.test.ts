@@ -5,7 +5,7 @@ import { basePubsWithLoggedPints, knownBasePints, pintsByBasePub } from "@/lib/l
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
-import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
+import { packUkBaseListedPints, ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 
 describe("listed prices on UK base pubs", () => {
   it("paints a listed pint on its own base pin, however old", () => {
@@ -49,6 +49,20 @@ describe("listed prices on UK base pubs", () => {
     }
     expect(ukBaseListedPintsMatchShard({ n42: [-1, ""] }, [["n42"]])).toBe(false);
   });
+  it("shows an Irish base pub listed price in euros without a UK band", () => {
+    const pubs = parseUkBaseShard({
+      pubs: [["r9", "The Brazen Head", "Bridge Street, Dublin", 53.34, -6.27, "", "ie"]],
+      listedPints: { r9: [550, "2026-12-25"] },
+    });
+    expect(pubs[0]).toMatchObject({ id: "venue-ie-r9", currency: "EUR", listedPint: [550, "2026-12-25"] });
+    const feature = ukBasePubsToGeoJSON(pubs).features[0];
+    expect(feature?.properties).toMatchObject({ listedPriceLabel: "€5.50", listedPriceEur: 5.5 });
+    expect(feature?.properties).not.toHaveProperty("listedPriceBucket");
+    expect(feature?.properties).not.toHaveProperty("listedPriceGbp");
+    expect(buildUkBasePubListModel(pubs, [-6.27, 53.34]).rows[0]).toMatchObject({ priceLabel: "€5.50", rankGbp: null });
+    expect(ukBasePubsForDrawableVenues(pubs, new Set(), 6)).toEqual([]);
+  });
+
   it("validates the listed pint the parser paints on an unnamed base pub", () => {
     const observedAt = new Date(Date.now() - 86_400_000).toISOString();
     const shard = {
@@ -81,4 +95,13 @@ it("preserves a named pint and does not promote an unnamed unknown serving", () 
   expect(currentBaseListedPint([{ ...row, drinkLabel: undefined, servingSize: undefined }])).toBeNull();
   expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: undefined }])).toBeNull();
   expect(currentBaseListedPint([{ ...row, drinkLabel: "Cold River 5.1%", servingSize: "Pint" }])).toBeNull();
+});
+
+it("a shard that stores each day once reads the same pints as one that repeats it", () => {
+  const pubs = [["n1", "The Anchor", "", 53.3, -6.2, "", "ie"], ["n2", "The Bell", "", 53.3, -6.3, "", "ie"], ["n3", "The Crown", "", 53.3, -6.4, "", "ie"]];
+  const listedPints = { n1: [650, "2026-06-26"], n2: [195, "2026-03-20", "pint"], n3: [700, "2026-06-26"] } as Parameters<typeof packUkBaseListedPints>[0];
+  const packed = packUkBaseListedPints(listedPints);
+  expect(packed.listedDays).toEqual(["2026-03-20", "2026-06-26"]);
+  expect(parseUkBaseShard({ pubs, ...packed })).toEqual(parseUkBaseShard({ pubs, listedPints }));
+  expect(parseUkBaseShard({ pubs, ...packed, listedDays: [] }).every((pub) => !pub.listedPint)).toBe(true);
 });

@@ -73,6 +73,32 @@ describe("a selected drink's price story", () => {
     lens: { category: price?.category ?? "coffee", price, status: "ready" },
   }));
 
+  it("shows an exact logged pint without a listed price or a fabricated change", () => {
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, {
+      venue: listedVenue(), lens: { category: "beer", noun: "Guinness", price: null, status: "ready" },
+      drops: [
+        pricedReport({ drink: "Guinness 0.0", priceGbp: 3 }),
+        pricedReport({ measure: "half", priceGbp: 2 }),
+        pricedReport({ drink: "Guinness", priceGbp: 5.25 }),
+      ],
+    }));
+    expect(markup).toContain("£5.25");
+    expect(markup).not.toMatch(/£[234]\.00|0\.0|vpsArrow/);
+  });
+
+  it("finds a Madrí pint recorded without its accent, keeping variants and halves separate", () => {
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, {
+      venue: listedVenue(), lens: { category: "beer", noun: "Madrí", price: null, status: "ready" },
+      drops: [
+        pricedReport({ drink: "Madrí 0.0", priceGbp: 3 }),
+        pricedReport({ drink: "MADRI", measure: "half", priceGbp: 2 }),
+        pricedReport({ drink: "Madri", priceGbp: 5.25 }),
+      ],
+    }));
+    expect(markup).toContain("£5.25");
+    expect(markup).not.toMatch(/£[234]\.00|0\.0|vpsArrow/);
+  });
+
   it("never puts another drink of the same kind beside it", () => {
     const markup = story(flatWhite, [pricedReport({ priceGbp: 3.1, drink: "Latte", measure: null })]);
     expect(markup).not.toContain("Latte");

@@ -37,16 +37,16 @@ import {
 } from "@/lib/slimShards";
 import { lngLatOf } from "@/lib/geo";
 import { displayVenueName, venueSourceNameField } from "@/lib/venueDisplay";
-import { UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
+import { IE_BASE_ID_PREFIX, UK_BASE_ID_PREFIX } from "@/lib/cityVenueIds";
 import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
-import { formatPence } from "@/lib/formatGbp";
+import { formatMoneyPence } from "@/lib/formatGbp";
 import { basePubPint } from "@/lib/loggedPints";
-import { isUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
+import { readUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
@@ -108,6 +108,8 @@ export type UkBasePub = {
   lng: number;
   curatedVenueId: string;
   kind: UkBaseVenueKind;
+  /** Present only on a Republic of Ireland base pub; UK rows stay GBP by default. */
+  currency?: "EUR";
   listedPint?: ListedPint;
   /** The pint that drinkers logged, in pence, and its day. Set only where it is the pub's price (lib/loggedPints.ts). */
   loggedPint?: readonly [pence: number, day: string];
@@ -131,13 +133,18 @@ export function currentUkPubName(osmRef: string, mappedName: string): string {
   return match && match[0] === mappedName ? match[1] : mappedName;
 }
 
-export function ukBaseIdFor(osmRef: string): string {
-  return `${UK_BASE_ID_PREFIX}${osmRef}`;
+export function ukBaseIdFor(osmRef: string, country: "uk" | "ie" = "uk"): string {
+  return `${country === "ie" ? IE_BASE_ID_PREFIX : UK_BASE_ID_PREFIX}${osmRef}`;
 }
 
 export function isUkBaseId(id: string): boolean {
-  return id.startsWith(UK_BASE_ID_PREFIX);
+  return id.startsWith(UK_BASE_ID_PREFIX) || id.startsWith(IE_BASE_ID_PREFIX);
 }
+
+export function isIrelandBaseId(id: string): boolean {
+  return id.startsWith(IE_BASE_ID_PREFIX);
+}
+
 
 /**
  * One shard row is a tuple, not an object: the bodies are machine-generated and
@@ -146,9 +153,7 @@ export function isUkBaseId(id: string): boolean {
  * `[osmRef, name, address, lat, lng, curatedVenueId]`, and `"bar"` as a
  * seventh element where OSM states a bar.
  */
-type ShardRow =
-  | [string, string, string, number, number, string]
-  | [string, string, string, number, number, string, "bar"];
+type ShardRow = [string, string, string, number, number, string, ...string[]];
 
 type UkBaseManifest = ShardManifest & { estimateComputedAt?: string };
 
@@ -164,14 +169,15 @@ export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
 }
 
 function isShardRow(value: unknown): value is ShardRow {
+  if (!Array.isArray(value) || value.length < 6 || value.length > 8) return false;
+  const flags = value.slice(6);
+  if (!flags.every((flag) => flag === "bar" || flag === "ie") || new Set(flags).size !== flags.length) return false;
   return (
-    Array.isArray(value) &&
-    (value.length === 6 || (value.length === 7 && value[6] === "bar")) &&
     typeof value[0] === "string" &&
     value[0].length > 0 &&
     // "" is an unnamed pub (see parseUkBaseShard); a bar always has its name.
     typeof value[1] === "string" &&
-    (value[1].length > 0 || value[6] !== "bar") &&
+    (value[1].length > 0 || !flags.includes("bar")) &&
     typeof value[2] === "string" &&
     typeof value[3] === "number" &&
     Number.isFinite(value[3]) &&
@@ -201,7 +207,7 @@ export function parseUkBaseShard(
   for (const [index, row] of rows.entries()) {
     if (!isShardRow(row)) continue;
     const listedPint = listedPints && typeof listedPints === "object"
-      ? (listedPints as Record<string, unknown>)[row[0]] : null;
+      ? readUkBaseListedPint((listedPints as Record<string, unknown>)[row[0]], record.listedDays) : null;
     const unnamed = row[1].length === 0;
     const name = unnamed ? UNNAMED_PUB_LABEL : displayVenueName(currentUkPubName(row[0], row[1]));
     const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
@@ -210,17 +216,20 @@ export function parseUkBaseShard(
       typeof computedAt === "string" && Number.isFinite(Date.parse(computedAt))
       ? parseUkBaseEstimate({ priceGbp: encoded[0] / 100, basis: bases[encoded[1]], sampleSize: encoded[2], detail: encoded[3], computedAt: encoded.length === 5 ? encoded[4] : computedAt })
       : undefined;
+    const flags = row.slice(6);
+    const country = flags.includes("ie") ? "ie" as const : "uk" as const;
     pubs.push({
-      id: ukBaseIdFor(row[0]),
+      id: ukBaseIdFor(row[0], country),
       name,
       ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1], name)),
       address: currentUkPubAddress(row[0], row[2], row[1]),
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],
-      kind: row[6] === "bar" ? "bar" : "pub",
+      kind: flags.includes("bar") ? "bar" : "pub",
+      ...(country === "ie" ? { currency: "EUR" as const } : {}),
       ...(estimate ? { estimate } : {}),
-      ...(isUkBaseListedPint(listedPint) ? { listedPint } : {}),
+      ...(listedPint ? { listedPint } : {}),
     });
   }
   return pubs;
@@ -707,9 +716,11 @@ export function ukBasePubsToGeoJSON(
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
           ...(listed ? {
-            listedPriceGbp: listed[0] / 100,
-            listedPriceLabel: formatPence(listed[0]),
-            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)),
+            listedPriceLabel: formatMoneyPence(listed[0], pub.currency ?? "GBP"),
+            // A euro figure never feeds a pound band, a pound limit or the £20 count.
+            ...(pub.currency === "EUR"
+              ? { listedPriceEur: listed[0] / 100 }
+              : { listedPriceGbp: listed[0] / 100, listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
@@ -732,7 +743,9 @@ export function ukBasePubsForDrawableVenues(
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
     const pint = basePubPint(pub);
-    return !pint || pint[0] <= maxPence;
+    if (!pint) return true;
+    // A pound limit has no honest answer for a euro price: the pub sits it out.
+    return pub.currency !== "EUR" && pint[0] <= maxPence;
   });
   return showListedPints ? drawable : drawable.map((pub) => basePubPint(pub) ? { ...pub, listedPint: undefined, loggedPint: undefined } : pub);
 }
@@ -761,6 +774,7 @@ export function ukBasePubFromFeature(feature: {
     lng,
     curatedVenueId: typeof curatedVenueId === "string" ? curatedVenueId : "",
     kind: kind === "bar" ? "bar" : "pub",
+    ...(isIrelandBaseId(id) ? { currency: "EUR" as const } : {}),
     ...(estimate ? { estimate } : {}),
   };
 }

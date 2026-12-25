@@ -179,6 +179,16 @@ describe("governed drink brand landings", () => {
     expect(model?.collectedAt).toBeNull();
   });
 
+  it.each([
+    ["peroni", "Peroni GF"],
+    ["coors", "Coors Light 4.2%"],
+    ["leffe-blonde", "Leffe"],
+    ["guinness", "Guinness Foreign Extra Stout"],
+  ])("does not price %s from a different or ambiguous menu entry", (id, pint_name) => {
+    const pub = venue("other", [priceRow({ pint_name })]);
+    expect(drinkBrandCandidateForVenue(pub, findDrinkBrandLandingBrand(id)!)).toBeNull();
+  });
+
   it("uses the newest price a pub's own page prints, not an older cheaper one", () => {
     const brand = findDrinkBrandLandingBrand("guinness")!;
     const pub = venue("updated", [priceRow({ price_gbp: 3.09, scraped_at_values: "2026-07-03T11:15:56.000Z" })]);
@@ -253,19 +263,17 @@ describe("priced landing map arrivals", () => {
       pricedLandingAreaMapCta({
         brandSlug: "guinness",
         brandLabel: "Guinness",
-        areaName: "Clapham",
         row: first,
         selectable: new Set([first.venueId]),
       }),
     ).toEqual({
       href: "/map?sel=outer-1&brand=guinness",
-      label: "Open the cheapest Clapham pint on the map",
+      label: "Show the cheapest Guinness on the map",
     });
     expect(
       pricedLandingAreaMapCta({
         brandSlug: "guinness",
         brandLabel: "Guinness",
-        areaName: "Clapham",
         row: first,
         selectable: new Set<string>(),
       }),
