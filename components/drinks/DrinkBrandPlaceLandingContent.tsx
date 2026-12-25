@@ -2,6 +2,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import AreaPintAnswer from "@/components/drinks/AreaPintAnswer";
+import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
+import type { CheapestAnswer } from "@/lib/answerFirst";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import StreetRoundComparison from "@/components/drinks/StreetRoundComparison";
 import Screen from "@/components/ui/screen";
@@ -21,10 +23,12 @@ export default function DrinkBrandPlaceLandingContent({
   landing,
   mapSelectableVenueIds,
   round,
+  overall,
 }: {
   landing: DrinkBrandPlaceLanding;
   mapSelectableVenueIds: MapSelectableVenueIds;
   round: StreetRound | null;
+  overall: { answer: CheapestAnswer; stale: boolean } | null;
 }) {
   const slug = encodeURIComponent(landing.placeSlug);
   const placeHref = (landing.kind === "borough" ? `/borough/${slug}` : `/stations/${slug}`) as Route;
@@ -47,7 +51,16 @@ export default function DrinkBrandPlaceLandingContent({
         </>
       }
       title={drinkBrandPlaceTitle(landing)}
-      answer={<AreaPintAnswer landing={landing} />}
+      answer={<>
+        <AreaPintAnswer landing={landing} />
+        {landing.kind === "station" && <p className="drinkBrandDirectory__summary">
+          {overall && <>
+            <CheapestAnswerText answer={overall.answer} />
+            {overall.stale ? " Check this older price at the bar." : null}{" "}
+          </>}
+          <Link<string> prefetch={false} href={placeHref}>Compare all pints</Link>
+        </p>}
+      </>}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
       {round && <StreetRoundComparison key={round.street} round={round} path={streetRoundPath(landing)} />}

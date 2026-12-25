@@ -1,4 +1,3 @@
-import { cheapestAnswer } from "@/lib/answerFirst";
 import { median } from "@/lib/zones";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -7,9 +6,8 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import JsonLd from "@/components/seo/JsonLd";
 import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { nextPricedStations, pintsFurtherOut, stationListedPints } from "@/lib/stationListedPints.server";
+import { nextPricedStations, pintsFurtherOut, stationListedPints, stationPintAnswer } from "@/lib/stationListedPints.server";
 import { stationMapPubs } from "@/lib/stationMapPubs.server";
-import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
@@ -89,19 +87,8 @@ const stationGuide = cache(async (slug: string) => {
   const kind = !first && hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
   const plainTitle = `${kind} near ${station.name} station`;
   const title = first ? `${plainTitle}, cheapest pints first` : plainTitle;
-  const evidence = first?.evidence;
-  const stale = evidence?.observedAt && priceConfidence({
-    priceObservedAt: Date.parse(evidence.observedAt),
-  }, Date.now()).state === "stale";
-  const searchTitle = first && evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
-  const cheapest = first
-    ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
-      priceGbp: first.price,
-      venueName: first.venue.name,
-      drink: evidence?.drinkLabel,
-      observedAt: evidence?.observedAt,
-    })
-    : null;
+  const { cheapest, stale } = stationPintAnswer(station, first);
+  const searchTitle = first?.evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const answer = cheapest
     ? `${cheapest.text}${stale ? " Check this older price at the bar." : ""}`
     : `We have no listed pint prices within 1 km of ${station.name} station yet.`;
