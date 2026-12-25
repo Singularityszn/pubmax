@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef 
 import type { MapBounds } from "@/lib/slimShards";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import type { NightAreaSlug } from "@/lib/nightAreas";
+import type { TimedPlanStop } from "@/lib/planRouteView";
 import type { MapReaderPosition } from "@/lib/mapReaderPosition";
 import { MAP_FIRST_VISIT_ARRIVAL_CHANGE_EVENT } from "@/lib/mapFirstVisitArrivalGate";
 
@@ -16,7 +17,7 @@ export type Bridge = {
   /** The map shows a recovery notice, which owns the surface while it is up. */
   standDown?: boolean;
   onCommit: (pounds: number) => void;
-  onRoute: (area: NightAreaSlug | null, ids: string[], rows: SlimVenue[]) => void;
+  onRoute: (area: NightAreaSlug | null, stops: readonly TimedPlanStop[], rows: SlimVenue[]) => void;
 };
 export const MapConnection = createContext<(value: Bridge | null) => void>(() => {});
 export const OpenFairPint = createContext<(() => void) | null>(null);
@@ -30,8 +31,8 @@ export function FairPintMapBridge(props: Bridge) {
   const actions = useMemo(
     () => ({
       onCommit: (pounds: number) => current.current.onCommit(pounds),
-      onRoute: (area: NightAreaSlug | null, ids: string[], rows: SlimVenue[]) =>
-        current.current.onRoute(area, ids, rows),
+      onRoute: (area: NightAreaSlug | null, stops: readonly TimedPlanStop[], rows: SlimVenue[]) =>
+        current.current.onRoute(area, stops, rows),
     }),
     [],
   );

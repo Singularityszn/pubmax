@@ -11,7 +11,8 @@ import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import type { AltCrawlStyle, UnpricedPlan } from "@/lib/crawlUrl";
 import { buildMapSeed } from "@/lib/pubMap";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
-import { buildRouteLegs } from "@/lib/routeLegs";
+import { buildRouteLegs, type TimedStop } from "@/lib/routeLegs";
+import { legKey, plannedLegMinutes, type MeasuredLegMinutes, type TimedPlanStop } from "@/lib/planRouteView";
 import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
 import { encodeStops } from "@/lib/walkRoute";
 import { useWalkRoute } from "./useWalkRoute";
@@ -20,6 +21,8 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Filters, Venue } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { curatedWalkKm, curatedWalkMinutes, type MapRouteStop } from "@/lib/curatedWalk";
+
+const NO_PLANNED_LEGS: MeasuredLegMinutes = new Map();
 
 type InitialPlanState = {
   mode: CrawlMode;
@@ -97,6 +100,7 @@ export function useMapPlanCoordinator(
     setRouteRequestToken(nextCameraRequestToken());
   }, [setRouteMapped]);
   const [planningOpen, setPlanningOpen] = useState(initial.planningOpen);
+  const [plannedLegs, setPlannedLegs] = useState<MeasuredLegMinutes>(NO_PLANNED_LEGS);
   const [plannedNightArea, setPlannedNightArea] = useState<NightAreaSlug | null>(initial.nightArea);
   const [closedStops, setClosedStops] = useState(() => linkedClosures(initial));
   const dismissClosedStops = useCallback(() => setClosedStops(null), []);
@@ -145,8 +149,9 @@ export function useMapPlanCoordinator(
     };
   });
 
-  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[], unpricedPlan: UnpricedPlan = false) => {
-    setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(venueIds), unpricedPlan }));
+  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, stops: readonly TimedPlanStop[], unpricedPlan: UnpricedPlan = false) => {
+    setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(stops.map((stop) => stop.venueId)), unpricedPlan }));
+    setPlannedLegs(plannedLegMinutes(stops));
     mapRoute();
     setPlannedNightArea(nightArea);
   }, [mapRoute]);
@@ -173,6 +178,7 @@ export function useMapPlanCoordinator(
     planningOpen,
     setPlanningOpen,
     plannedNightArea,
+    plannedLegs,
     setPlannedNightArea,
     activateGeneratedPlan,
     walkRequest,
@@ -206,6 +212,7 @@ export function useMapPlanPresentation({
   venueById,
   settledBuiltStopIds,
   activeCrawl,
+  plannedLegs = NO_PLANNED_LEGS,
 }: {
   mode: CrawlMode;
   builtIds: string[];
@@ -215,6 +222,8 @@ export function useMapPlanPresentation({
   activePlanRoute: Venue[];
   venueById: ReadonlyMap<string, Venue>;
   settledBuiltStopIds?: ReadonlySet<string>;
+  /** Minutes a generated plan gave each walk between two pubs. */
+  plannedLegs?: MeasuredLegMinutes;
 }) {
   // Crawl routes price stops as pints, so a bar/food id that sneaks into
   // builtIds (old URL, stale localStorage) must never resolve into the route.
@@ -222,7 +231,14 @@ export function useMapPlanPresentation({
     const venue = venueById.get(canonicalBundledVenueId(id));
     return venue && isPubVenue(venue) ? venue : undefined;
   }), [builtIds, venueById]);
-  const builtRoute = useMemo(() => slots.filter((venue): venue is Venue => !!venue), [slots]);
+  const builtRoute = useMemo(() => {
+    const stops: (Venue & TimedStop)[] = slots.filter((venue): venue is Venue => !!venue);
+    if (plannedLegs.size === 0) return stops;
+    return stops.map((venue, index) => {
+      const minutes = index > 0 ? plannedLegs.get(legKey(stops[index - 1]!.id, venue.id)) : undefined;
+      return minutes === undefined ? venue : { ...venue, walkMinutesFromPrevious: minutes };
+    });
+  }, [plannedLegs, slots]);
   const route = mode === "suggest" ? suggestedRoute : builtRoute;
   const routePending = routeMapped && mode === "build" && builtIds.length >= 2
     && builtIds.some((id) => !venueById.has(canonicalBundledVenueId(id)) && !settledBuiltStopIds?.has(id));
