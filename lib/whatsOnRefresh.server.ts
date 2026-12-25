@@ -416,9 +416,6 @@ export async function refreshOfficialWhatsOnListings(
   };
 }
 
-// The same row scripts/whatson/quizRefresh.mjs reads under.
-export { QUESTION_ONE_SOURCE_ID };
-
 export type QuizRefreshNetwork = {
   fetchImpl?: typeof fetch;
   robots?: (url: string) => Promise<{ allowed: boolean; evidence: string }>;

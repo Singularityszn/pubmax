@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { projectOnMap, readCamera } from "./helpers/mapCameraProbe";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // A DEEP LINK MUST SHOW THE PIN IT NAMED.
 //
@@ -23,30 +24,7 @@ import { expectLayoutSettled } from "./helpers/layoutSettled";
 
 const PHONE = { width: 390, height: 844 };
 
-// Stable slim-pin id for "Arnos Arms", derived exactly as the app derives it,
-// so `?sel=` resolves to a real Venue. Its coordinates are the ones the id is
-// built from, which is why they can be projected here.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
 const ARNOS_ARMS = { lng: -0.132117, lat: 51.6162 } as const;
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    ARNOS_ARMS.lat.toFixed(5),
-    ARNOS_ARMS.lng.toFixed(5),
-  ].join("|"),
-);
 
 // Generous on purpose: this project paints through a software rasteriser and
 // shares its box, so a slow arrival is a fact about the machine.

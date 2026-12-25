@@ -6,6 +6,7 @@ import { installAuthDoubles } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { readPriceSubmission } from "./helpers/priceBill";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 /**
  * THE ONE-TAP PRICE DOOR ASKS THE MEASURE (review finding F-2, battle test D04).
@@ -64,23 +65,6 @@ async function captureSubmission(page: Page, sent: Submitted[]): Promise<void> {
       }),
     });
   });
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible({ timeout: 30_000 });
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  // The sheet's body waits on the pub index, which a loaded box can hold past the
-  // default 10 s: give it the same budget as the sheet itself.
-  await expect
-    .poll(async () => (await inspector.isVisible()) || (await expand.isVisible()), {
-      timeout: 30_000,
-    })
-    .toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible({ timeout: 30_000 });
-  return venueSheet;
 }
 
 /** On a phone the pub's log door sits under More in the action card. */

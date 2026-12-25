@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   clearPreferredCity,
   mapHrefForCity,
@@ -11,20 +12,6 @@ import {
 const STORAGE_KEY = "pubmax:preferredCity:v1";
 
 type WindowLike = { localStorage: Storage };
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(storage: Storage): void {
   (globalThis as { window?: WindowLike }).window = { localStorage: storage };
@@ -40,7 +27,7 @@ afterEach(() => {
 
 describe("preferred city storage", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("reads null when unset and round-trips a write", () => {
@@ -63,7 +50,7 @@ describe("preferred city storage", () => {
   });
 
   it("skips storage write when the same city is already stored", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     installWindow(storage);
     writePreferredCity("oxford");
     const setItem = vi.spyOn(storage, "setItem");
@@ -88,7 +75,7 @@ describe("preferred city storage", () => {
 
 describe("preferredCityMapHref", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("falls back to /map when preference is null", () => {
@@ -172,7 +159,7 @@ describe("a stored city Tonight cannot use", () => {
   });
 
   it("reads an unparseable stored value as no preference", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     installWindow(storage);
     for (const stored of ["atlantis", "{not json", ""]) {
       storage.setItem(STORAGE_KEY, stored);
@@ -194,7 +181,7 @@ describe("a stored city Tonight cannot use", () => {
       };
     });
     const preference = await import("@/lib/cityPreference");
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     storage.setItem(STORAGE_KEY, "oxford");
     installWindow(storage);
 

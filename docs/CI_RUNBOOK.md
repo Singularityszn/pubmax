@@ -723,9 +723,7 @@ gh api repos/Singularityszn/pubmax/actions/runs/<run-id>/jobs --jq '.jobs[] | [.
 | Job | Plane |
 | --- | --- |
 | What's-On bounded + official events refresh | Vercel `GET /api/cron/refresh-whats-on` (primary) |
-| What's-On GitHub recovery | `events-refresh.yml` (`workflow_dispatch` only; schedule disabled as duplicate) |
 | Weather cache PR | `weather-refresh.yml` |
-| Drink price PR | `drink-price-refresh.yml` |
 | Heritage facts PR, monthly (Wikidata + Historic England + offline historic index rebuild and freshness stamp) | `heritage-refresh.yml` |
 | London Tavily pass PR | `tavily-london-nightly.yml` (see `docs/TAVILY_LONDON_NIGHTLY.md`) |
 | Performance budgets | `performance.yml` |

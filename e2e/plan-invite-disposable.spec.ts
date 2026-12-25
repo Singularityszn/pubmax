@@ -72,7 +72,7 @@ async function inviteToSavedPlan(page: Page, ownClientIp: string, accessToken: s
 }
 
 for (const consent of ["granted", "denied"] as const) {
-  test(`invite loop: keep the previous crew off the clipboard with consent ${consent}`, async ({ page, context }, info) => {
+  test(`invite loop: keep the previous crew off the clipboard with consent ${consent}`, async ({ page, context }) => {
     const settled = trackRealPlanSessionPersistence(page);
     const host = await seedRealPlanHost(page);
     accounts.push(host);
@@ -115,7 +115,6 @@ for (const consent of ["granted", "denied"] as const) {
     } else {
       expect(events).toEqual([]);
     }
-    await page.locator(".lastCrewInvite").screenshot({ path: info.outputPath(`crew-copy-${consent}.png`) });
     await settled();
   });
 }

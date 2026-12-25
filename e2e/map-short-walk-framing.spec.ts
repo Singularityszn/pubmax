@@ -7,7 +7,7 @@ import recordedSohoWalk from "./fixtures/soho-walk-route.json";
 // A real short Soho walk reproduced with the saved-plan map link.
 const STOP_IDS = ["venue-7tarkc", "venue-122cuu1", "venue-s2ppfm"];
 
-test("a road response after a drag waits for Show whole walk before reframing", async ({ page }, testInfo) => {
+test("a road response after a drag waits for Show whole walk before reframing", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -115,7 +115,6 @@ test("a road response after a drag waits for Show whole walk before reframing", 
       expect(after.pitch).toBeCloseTo(held.pitch, 6);
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
     }
-    await page.screenshot({ path: testInfo.outputPath("late-road-preserves-drag.png") });
     await page.getByRole("button", { name: "Show whole walk", exact: true }).click();
     await expect.poll(async () => Math.abs((await view()).anchor.x - held.anchor.x)).toBeGreaterThan(40);
     await expect.poll(() => page.evaluate(road => {
@@ -132,7 +131,6 @@ test("a road response after a drag waits for Show whole walk before reframing", 
           && point.y >= 300 && point.y <= innerHeight - 180;
       });
     }, recordedSohoWalk.line.features[0]!.geometry.coordinates as [number, number][])).toBe(true);
-    await page.screenshot({ path: testInfo.outputPath("late-road-explicit-recenter.png") });
   } finally {
     releaseRoad();
   }

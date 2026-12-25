@@ -1,5 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { openOverviewFold } from "./helpers/overviewFolds";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Landmark/heritage STORY surface + the mobile drag bottom-sheet's accessible
 // state (PRD "Testing Decisions": landmark story card opens with image/credit/
@@ -24,45 +26,13 @@ import { openOverviewFold } from "./helpers/overviewFolds";
 
 // The first-run tour (app/layout.tsx <FirstRunTour />, added after this spec)
 // overlays a .tourScrim on fresh storage that intercepts pointer events —
-// mark it seen up-front (same seed screenshots.spec.ts uses) so tab clicks
+// mark it seen up-front so tab clicks
 // inside the venue sheet aren't swallowed by the onboarding overlay.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
 });
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (the same tiny,
-// stable, public hash smoke.spec.ts / map-story.spec.ts use) so we can deep-link
-// straight to a known seed pub's sheet without depending on canvas pin clicks.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-// "Arnos Arms" — the same stable seed id the other new specs deep-link to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 // ---------------------------------------------------------------------------
 // "Story" tab. This is the same landmark→heritage story data the canvas landmark

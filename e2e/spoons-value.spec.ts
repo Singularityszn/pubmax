@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The Spoons value lane, end to end: the ranking page a stranger opens, and the
 // lens a reader switches on over the map.
@@ -6,12 +7,6 @@ import { expect, test, type Page } from "@playwright/test";
 // The lens is OFF by default and its lane is fetched by nothing until somebody
 // asks for it, which is the whole of the bound this feature was built under. So
 // the first assertion here is a NEGATIVE one: a cold /map must not ask.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 test.describe("the ranking a stranger opens", () => {
   test("ranks pubs by what a tenner buys, and every figure carries its round", async ({

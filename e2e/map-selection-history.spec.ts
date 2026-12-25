@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Trusted-handoff §4.6 (selection-history sentinel) + §4.7 (shared onboarding
 // intent). These assert the exact Back/close contract for the Map Venue sheet
@@ -8,28 +9,6 @@ import { expect, test, type Page } from "@playwright/test";
 // __tests__/mapSelectionHistory.test.ts).
 
 const MOBILE = { width: 390, height: 844 };
-
-// Stable slim-pin id for "Arnos Arms" (same derivation the app uses), so a
-// `?sel=` deep link resolves to a real Venue and opens the sheet.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 const venuePortal = (page: Page) =>
   page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');

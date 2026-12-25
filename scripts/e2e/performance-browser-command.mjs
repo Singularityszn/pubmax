@@ -1,7 +1,6 @@
 export function performanceBrowserArgs(mode) {
   const specs = {
     "--perf-budget": "e2e/performance-budget.spec.ts",
-    "--perf-ux": "e2e/ux-lane-perf-verification.spec.ts",
     "--perf-gate-z": "e2e/gate-z-performance.spec.ts",
   };
   const spec = specs[mode];

@@ -14,11 +14,8 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 // GAP 4 — one sign-in action, and it is a real link on the You tab. Compact
 //         Sign in also lives in the phone bar (`.authUserNav`); the full
 //         signed-in row is desktop-only (`.siteNavBar .authUser:not(.authUserNav)`).
-//
-// The proof shots land in the gitignored artifacts/proof/account-deletion/ folder.
 
 const PHONE = { width: 390, height: 844 };
-const PROOF = "artifacts/proof/account-deletion";
 
 test.use({ viewport: PHONE });
 
@@ -42,7 +39,6 @@ test.describe("the You tab's store doors", () => {
     await expect(contact).toHaveAttribute("href", CONTACT_MAILTO);
     await expect(contact).toBeVisible();
     await contact.click({ trial: true });
-    await page.screenshot({ path: `${PROOF}/support-390.png` });
 
     // A signed-out reader is never offered the delete door.
     await expect(page.locator("#delete-account")).toHaveCount(0);
@@ -54,10 +50,6 @@ test.describe("the You tab's store doors", () => {
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur();
       window.scrollTo(0, 0);
-    });
-    await page.screenshot({
-      path: `${PROOF}/after-you-signed-out-390.png`,
-      fullPage: true,
     });
   });
 
@@ -97,7 +89,6 @@ test.describe("the You tab's store doors", () => {
     const welcome = page.locator(".arrivalWelcome .arrivalWelcomeDismiss");
     if (await welcome.count()) await welcome.first().click();
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await card.screenshot({ path: `${PROOF}/after-delete-confirm-390.png` });
   });
 });
 
