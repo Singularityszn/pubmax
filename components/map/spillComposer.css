@@ -941,21 +941,6 @@
   overflow: hidden;
 }
 
-/* Large-text / Legacy Mode: the preview is a supporting flourish, not core
-   content — let it grow but never let the aspect-ratio squeeze the note. In
-   Legacy Mode the field-guide favours legibility over the 9:16 flex, so relax
-   the fixed ratio and let the card size to its content. */
-html[data-legacy="1"] .spillPreviewCard {
-  aspect-ratio: auto;
-  min-height: 320px;
-  max-height: none;
-}
-
-html[data-legacy="1"] .spillPreviewNote {
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-}
-
 @media (max-width: 640px) {
   .spillCaptureRail {
     grid-template-columns: 1fr;
