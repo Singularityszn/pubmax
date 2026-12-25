@@ -64,9 +64,9 @@ const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".mjs", ".js", ".cjs", "/index.ts
  * @param {string[]} files repo-relative tracked source files
  * @param {(path: string) => string} readText
  * @param {string[]} [resolverCandidates] additional targets, including deleted paths, resolved without reading them
- * @returns {Map<string, Set<string>>}
+ * @param {boolean} [includeRuntime] collect runtime dependencies for the local test search
  */
-export function importGraph(files, readText, resolverCandidates = []) {
+export function importGraphs(files, readText, resolverCandidates = [], includeRuntime = true) {
   const tracked = new Set([...files, ...resolverCandidates]);
   // Every match counts: a module can exist as both .ts and .mjs, and TypeScript and Vite pick different ones.
   const resolveSpecifier = (from, request) => {
@@ -84,6 +84,20 @@ export function importGraph(files, readText, resolverCandidates = []) {
   };
 
   const importers = new Map();
+  const runtimeImporters = new Map();
+  const record = (graph, target, file) => {
+    if (!graph.has(target)) graph.set(target, new Set());
+    graph.get(target).add(file);
+  };
+  const scan = (file, text, graph, alsoRuntime = false) => {
+    for (const [, specifier] of text.matchAll(SPECIFIER)) {
+      for (const target of resolveSpecifier(file, specifier)) {
+        if (target === file) continue;
+        record(graph, target, file);
+        if (alsoRuntime) record(runtimeImporters, target, file);
+      }
+    }
+  };
   for (const file of files) {
     let text;
     try {
@@ -91,20 +105,12 @@ export function importGraph(files, readText, resolverCandidates = []) {
     } catch {
       continue;
     }
-    for (const [, specifier] of text.matchAll(SPECIFIER)) {
-      for (const target of resolveSpecifier(file, specifier)) {
-        if (target === file) continue;
-        if (!importers.has(target)) importers.set(target, new Set());
-        importers.get(target).add(file);
-      }
-    }
+    // Only a file with erased imports needs a second scan.
+    const runtime = includeRuntime ? text.replace(TYPE_ONLY_IMPORT, "") : text;
+    scan(file, text, importers, includeRuntime && text === runtime);
+    if (text !== runtime) scan(file, runtime, runtimeImporters);
   }
-  return importers;
-}
-
-/** importGraph without type-only imports. */
-export function runtimeImportGraph(files, readText, resolverCandidates) {
-  return importGraph(files, (path) => readText(path).replace(TYPE_ONLY_IMPORT, ""), resolverCandidates);
+  return { importers, runtimeImporters };
 }
 
 // A change that reaches one of these can alter every test: the config, and the setup files that it names.
@@ -366,9 +372,10 @@ function main() {
     .split("\0")
     .filter((path) => SOURCE.test(path) && !path.startsWith("node_modules/"));
   const readText = (path) => readFileSync(join(REPO_ROOT, path), "utf8");
+  const { importers, runtimeImporters } = importGraphs(sources, readText, changed.map((file) => file.path), !prTests);
   const plan = planChecks({
     changed,
-    importers: importGraph(sources, readText, changed.map((file) => file.path)),
+    importers,
     testFiles: sources.filter((path) => TEST_FILE.test(path)),
     readText,
   });
@@ -385,7 +392,7 @@ function main() {
   );
   if (plan.typecheck.length > 0) writeScopedTsconfig(plan.typecheck);
   // Only the local run takes this shorter search. The pull request job lets Vitest search every test.
-  const candidates = testCandidates(plan.tests, runtimeImportGraph(sources, readText, plan.tests));
+  const candidates = testCandidates(plan.tests, runtimeImporters);
   console.log(`[verify:changed] Unit tests that could reach the change: ${candidates ? candidates.length : "all"}.`);
 
   // Every quick check reports before the slow tests start, so one run shows all of their failures.
