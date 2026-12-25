@@ -16,8 +16,9 @@ export function usePublicPriceVenues(
   priceUpdates: PriceUpdate[],
   cityId: CityId,
 ): Venue[] {
-  return useMemo(
-    () => mergePriceUpdates(mergeVenueDrops(baseVenues, drops), cityId === "london" ? priceUpdates : [], venueUpdateKey),
-    [baseVenues, drops, priceUpdates, cityId],
-  );
+  return useMemo(() => {
+    const venues = mergeVenueDrops(baseVenues, drops);
+    if (cityId !== "london" || priceUpdates.length === 0) return venues;
+    return mergePriceUpdates(venues, priceUpdates, venueUpdateKey);
+  }, [baseVenues, drops, priceUpdates, cityId]);
 }
