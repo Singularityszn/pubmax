@@ -285,7 +285,7 @@ describe("other action-card prices omit attribution", () => {
     expect(host.querySelector("small")?.textContent).toBe("Guinness, pint");
   });
 
-  it("does not use another beer, a half or a missing pint as the requested pint", async () => {
+  it("does not substitute the pub’s cheaper beer for a missing favourite", async () => {
     const venue = {
       ...slimVenueToPin({
         id: "favourite-miss", name: "The Test Arms", lat: 51.52, lng: -0.11,
