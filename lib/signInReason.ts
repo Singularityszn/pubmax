@@ -1,4 +1,5 @@
 import { safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
+import { isBusinessPath } from "@/lib/businessRoute";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { isComparisonVotePath } from "@/lib/planAccountGate";
 import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
@@ -45,6 +46,9 @@ function pubReason(path: string, pubName: string | null): SignInReason | null {
 export function signInReason(from: string | null, pubName: string | null = null): SignInReason {
   const path = from?.startsWith("/") ? from : "";
   const pathname = path.split(/[?#]/, 1)[0] ?? "";
+  if (isBusinessPath(pathname)) {
+    return { ask: "general", title: "Sign in to run your pub", lead: "Make an account, then tell us which pub you run." };
+  }
   if (under(pathname, ["/pal"])) {
     return { ask: "pal", title: "Sign in to ask Pal", lead: `Pal plans a crawl from listed prices. ${ONCE}` };
   }
