@@ -14,7 +14,6 @@ import { useCommunityPrices } from "@/components/map/useCommunityPrices";
 import { EMPTY_MAP_RENDERED_STATE, sameMapRenderedState, type MapRenderedState } from "@/lib/mapRenderedState";
 import { useLiveDrops } from "@/components/map/useLiveDrops";
 import { getFavoritePint } from "@/lib/favoritePint";
-import { readMapSearchView } from "@/lib/mapSearchView";
 import { getSaved } from "@/lib/savedPubs";
 import { type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
 import { useCityMapFocus } from "@/components/map/pubmap/useCityMapFocus";
@@ -58,7 +57,10 @@ export function useMapPriceInputs(
     if (lastOrdersMapRequested(currentSearch())) return { ...initial, lastOrders: true };
     return isLondon && !arrivalSearch ? filtersForUsualPint(initial, favoritePint) : initial;
   }, seed.drinkMaxPence, cityId);
-  const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
+  const [experienceLens, setExperienceLens] =
+    useState<MapExperienceLensValue>("all");
+  const namedPintsAvailable = isLondon && experienceLens === "all";
+  const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters, namedPintsAvailable);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
   );
@@ -140,8 +142,6 @@ export function useMapPriceInputs(
       cancelled = true;
     };
   }, [spoonsValueOn]);
-  const [experienceLens, setExperienceLens] =
-    useState<MapExperienceLensValue>("all");
   const [mapViewport, setMapViewport] = useState<MapViewportSnapshot>(() =>
     openingViewport
       ? withCityCameraAttitude(openingViewport, city.mapView)
@@ -351,7 +351,7 @@ export function useMapPriceInputs(
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
+  const namedBeer = useNamedBeerLens(namedPintsAvailable && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.
@@ -374,7 +374,7 @@ export function useMapPriceInputs(
   useLiveDrops(pintDrops.refreshAllDrops);
 
   // London uses the same menu prices for a saved pint and one picked by hand.
-  const pinFavoritePint = isLondon || activeMapDrinkLane !== "beer" || readMapSearchView(filters.query).beer ? null : filters.drinkBrand || null;
+  const pinFavoritePint = isLondon || activeMapDrinkLane !== "beer" ? null : filters.drinkBrand || null;
 
   return {
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,

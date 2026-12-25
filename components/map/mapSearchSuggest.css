@@ -11,6 +11,22 @@
   gap: 8px;
 }
 
+@media (max-width: 640px) {
+  .mobileMapSearchRow {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - var(--mobile-map-top) - var(--mobile-map-dock-clearance));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    min-width: 0;
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
 /* The phone overlay variant. Its host is a fixed-width chrome stack, so the
    field and the panel take the host's width and never their content's: a row
    of long pub names would otherwise size the panel to max-content and push the
@@ -363,6 +379,33 @@
   background: transparent;
   font: inherit;
   text-align: start;
+}
+
+/* The price list and Compare share one scroll area with the other results. */
+.mapSearchSuggestPanel:has([data-map-search-price-results]) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mapSearchSuggestPanel:has([data-map-search-price-results]) .mapSearchSuggestScroll {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.mapSearchSuggest--overlay:has([data-map-search-price-results]) {
+  min-height: 0;
+}
+
+/* A price answer has no distance or drink description beside the figure.
+   Keep the prices aligned while long names wrap in the first column. */
+.mapSearchSuggest--overlay .mapSearchPriceResult {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.mapSearchSuggest--overlay .mapSearchPriceResult .mapSearchSuggestMeta {
+  justify-content: flex-end;
 }
 
 .mapSearchPriceResult:focus-visible {
