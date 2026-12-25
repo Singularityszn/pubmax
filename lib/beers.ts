@@ -21,6 +21,8 @@ export type Beer = {
   abv?: number;
 };
 
+export const BEER_PLACE_ALIAS = "camden";
+
 // The ~20 most common London draught pints by dataset row-count. Order is only
 // cosmetic (the picker renders in this order); identity is the `id`.
 // ABV values are typical UK retail/draught strengths (researched).
@@ -42,7 +44,7 @@ export const BEERS: Beer[] = [
   { id: "san-miguel", label: "San Miguel", abv: 5.0 },
   { id: "asahi", label: "Asahi", abv: 5.2 },
   { id: "coors", label: "Coors", aliases: ["coors light"], abv: 4.0 },
-  { id: "camden-hells", label: "Camden Hells", aliases: ["camden hell", "hells lager", "camden"], abv: 4.6 },
+  { id: "camden-hells", label: "Camden Hells", aliases: ["camden hell", "hells lager", BEER_PLACE_ALIAS], abv: 4.6 },
   { id: "kronenbourg", label: "Kronenbourg", aliases: ["1664"], otherBeers: ["kronenbourg 1664 blanc", "1664 blanc"], abv: 5.0 },
   { id: "leffe-blonde", label: "Leffe Blonde", aliases: ["leffe"], abv: 6.6 },
   { id: "bud-light", label: "Bud Light", abv: 3.5 },
@@ -98,7 +100,7 @@ export function normalizeBeer(pintName: string): string | null {
 /** The beer `text` names and nothing else. A bare "camden" is the place, not the lager. */
 export function beerNamed(text: string): Beer | null {
   const name = normalise(text);
-  if (!name || name === "camden") return null;
+  if (!name || name === BEER_PLACE_ALIAS) return null;
   return BEERS.find((beer) => [beer.label, ...(beer.aliases ?? [])].some((label) => normalise(label) === name)) ?? null;
 }
 

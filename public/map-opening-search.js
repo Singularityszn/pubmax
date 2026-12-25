@@ -84,7 +84,7 @@
     part(".mapOpeningSearchResults")?.replaceChildren(...rows);
     say(heading ?? (rows.length
       ? `${rows.length} ${rows.length === 1 ? "result" : "results"}.`
-      : "No pubs found. Try a pub, an area or a beer."));
+      : "Nothing matching that. Try a pub, an area or a drink."));
   }
 
   async function search(query) {

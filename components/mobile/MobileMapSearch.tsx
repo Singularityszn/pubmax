@@ -12,7 +12,7 @@ import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/componen
 import { useMapSearchInput, useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
 import type { Beer } from "@/lib/beers";
-import { canSuggestPints, mapSearchPints } from "@/lib/mapSearchPints";
+import { canSuggestPints, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { trackEvent } from "@/lib/analytics";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { discardBody } from "@/lib/responseBody";
@@ -101,7 +101,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     <div className="mapSearchSuggest mapSearchSuggest--overlay">
       <DiscoveryIntentChoices surface="explore-search" cityId={cityId} />
       <SearchField
-        id={id} value={query} placeholder={mapSearchFieldPlaceholder(placeholder, pints)} autoFocus role="combobox" aria-autocomplete="list"
+        id={id} value={query} label={pints ? PINT_SEARCH_LABEL : undefined} placeholder={mapSearchFieldPlaceholder(placeholder, pints)} autoFocus role="combobox" aria-autocomplete="list"
         aria-expanded={rows.length > 0}
         aria-controls={rows.length ? listId : undefined}
         aria-activedescendant={keys.safeActive >= 0 ? `${listId}-${keys.safeActive}` : undefined}

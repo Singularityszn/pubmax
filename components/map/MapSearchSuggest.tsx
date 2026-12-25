@@ -53,11 +53,10 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { MapSearchVenueMeta } from "@/components/map/MapSearchPriceResults";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { Beer } from "@/lib/beers";
-import { canSuggestPints, mapSearchPints } from "@/lib/mapSearchPints";
+import { canSuggestPints, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
-import { readMapSearchView } from "@/lib/mapSearchView";
 
 import "./mapSearchSuggest.css";
 
@@ -361,12 +360,10 @@ export default function MapSearchSuggest({
   const stationGuide = querySettled ? suggestions.areas.find(area => area.stationGuide)?.stationGuide : undefined;
   // Keep the panel open for a typed miss.
   const showPanel = panelEnabled && (trimmed.length > 0 || items.length > 0);
-  const namedDrink = querySettled ? readMapSearchView(deferredQuery) : null;
-  const drinkMiss = Boolean(namedDrink?.beer) && priceResults === null;
   const hasResults =
     nearby ||
     priceResults !== null ||
-    drinkMiss || drinks.length > 0 ||
+    drinks.length > 0 ||
     suggestions.hasResults ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const searchBusy = !querySettled || searchIndexLoading;
@@ -634,9 +631,6 @@ export default function MapSearchSuggest({
           <MapSearchPostcodeRecovery query={trimmed} areaNames={missAreaNames} hasResults={hasResults}
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {querySettled && priceResults}
-          {drinkMiss && !priceResults ? (
-            <p className="mapSearchSuggestEmptyTitle mapSearchPriceResultsEmpty">No {namedDrink?.beer?.label} prices on this map yet.</p>
-          ) : null}
           <div className="mapSearchSuggestScroll">
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               <MapSearchDrinkSuggestions drinks={drinks} optionId={optionId} active={safeActive}
@@ -795,7 +789,7 @@ export default function MapSearchSuggest({
       }}
     >
       {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
-      <SearchField {...field} id={id} value={query} placeholder={mapSearchFieldPlaceholder(placeholder, pints)} autoFocus={mode === "overlay"} />
+      <SearchField {...field} id={id} value={query} label={pints ? PINT_SEARCH_LABEL : undefined} placeholder={mapSearchFieldPlaceholder(placeholder, pints)} autoFocus={mode === "overlay"} />
       {results}
       <MapSearchStatus message={liveAnnouncement} />
     </div>

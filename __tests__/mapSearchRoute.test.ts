@@ -28,7 +28,10 @@ describe("GET /api/map-search", () => {
     expect((await linked("venue-unknown")).results).toEqual([]);
 
     expect((await ask("prav")).results[0]).toMatchObject({ name: "Pravha", href: "/map?q=Pravha" });
-    expect((await ask("Camden")).results[0].name).not.toBe("Camden Hells");
+    for (const name of ["cam", "camd", "Camden"]) {
+      expect((await ask(name)).results[0]?.name).not.toBe("Camden Hells");
+    }
+    expect((await ask("camden h")).results[0].name).toBe("Camden Hells");
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
     // Preston, Lancashire, not the Kent village the index lists first.
     expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
