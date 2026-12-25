@@ -47,7 +47,7 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   const pricesLoading = (namedBeer?.status === "loading" && mode !== "name" && mode !== "none") || readingCity;
   const { matches: answered, matchIds, priceRows } = useMemo(
     () => {
-      if (pricesLoading) return { ...mapSearchAnswer(matches, "none", () => null), priceRows: NO_ROWS };
+      if (pricesLoading) return { ...mapSearchAnswer(matches, "none", () => null), priceRows: mode === "none" ? null : NO_ROWS };
       return mapSearchAnswer(matches, mode, laneEvidenceFor(lensPrices, signals, zoneIndex, beerId));
     },
     [matches, mode, lensPrices, signals, zoneIndex, beerId, pricesLoading],

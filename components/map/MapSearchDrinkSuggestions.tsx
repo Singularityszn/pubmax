@@ -18,7 +18,7 @@ export default function MapSearchDrinkSuggestions({ drinks, heading, optionId, a
 }) {
   if (!drinks.length) return null;
   return (
-    <div className="mapSearchSuggestGroup" role="group" aria-label="Pints">
+    <div className="mapSearchSuggestGroup" role="group" aria-label={heading ?? "Pints"}>
       <p className="mapSearchSuggestGroupHead"><span>{heading ?? "Pints"}</span></p>
       {drinks.map((beer, index) => (
         <div
