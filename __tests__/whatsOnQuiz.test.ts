@@ -15,7 +15,6 @@ import {
   parseQuestionOneVenueDetail,
   parseQuestionOneVenuesApi,
   parseQuestionOneVenuesPage,
-  parseSpeedQuizzingFindEvents,
   placeNameFromQuestionOneTitle,
 } from "../scripts/whatson/quizParsers.mjs";
 import { buildVenueResolverIndex } from "../scripts/whatson/resolveVenueId.mjs";
@@ -27,7 +26,6 @@ const fixture = (name: string) =>
 // Real excerpts fetched 2026-07-11 (see the comment at the top of each file).
 const LISTING = fixture("question-one-venues-page.html");
 const DETAIL = fixture("question-one-venue-detail.html");
-const SQ_FIND = fixture("speedquizzing-find.html");
 
 describe("parseQuestionOneVenuesPage", () => {
   it("extracts every media-card with its weekly slot", () => {
@@ -370,22 +368,5 @@ describe("buildQuestionOneRows from the directory JSON", () => {
     expect(rows[0]).not.toHaveProperty("priceGbp");
     expect(rows[1]?.detail).toBe("Weekly pub quiz — every Friday 19:00 · entry £1.50 · W1D 5NA · run by Question One");
     expect(rows[1]?.priceGbp).toBe(1.5);
-  });
-});
-
-describe("parseSpeedQuizzingFindEvents", () => {
-  it("parses the inline events array (coverage only — no venue names)", () => {
-    const events = parseSpeedQuizzingFindEvents(SQ_FIND);
-    expect(events).toHaveLength(8);
-    const london = events.filter((e) => isGreaterLondonLatLng(e.lat, e.lng));
-    expect(london).toHaveLength(5);
-    for (const e of events) {
-      expect(e.eventId).toMatch(/^\d+$/);
-      expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-
-  it("returns [] when the events block is missing", () => {
-    expect(parseSpeedQuizzingFindEvents("<html></html>")).toEqual([]);
   });
 });

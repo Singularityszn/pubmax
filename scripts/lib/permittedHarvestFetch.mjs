@@ -2,9 +2,8 @@
 // permission fence and a live robots answer, asked in that order and before
 // every request.
 //
-// WHY THIS EXISTS. Three CLIs (scripts/refresh_drink_prices.mjs,
-// scripts/whatson/quizRefresh.mjs and scripts/whatson/scrape_greene_king_sport.mjs)
-// each carried their own robots reader, and each failed OPEN: a 401, a 403, a
+// WHY THIS EXISTS. Crawl CLIs (scripts/whatson/scrape_greene_king_sport.mjs is
+// one) each carried their own robots reader, and each failed OPEN: a 401, a 403, a
 // challenge page or a network error on /robots.txt was read as "no rules, go
 // ahead", only the `*` group was read, and none of them asked
 // lib/harvest/sourcePolicy.ts at all. The project's own reading is in

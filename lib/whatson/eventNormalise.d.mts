@@ -6,8 +6,6 @@ import type { VenueResolverIndex } from "../../scripts/whatson/resolveVenueId.d.
 
 export type EventSource = { label: string; url: string };
 
-export declare const EVENT_REFRESH_CITIES: readonly string[];
-
 export declare const TICKETMASTER_SOURCE: EventSource;
 export declare const LUMA_SOURCE: EventSource;
 
@@ -68,13 +66,7 @@ export type NormalisedEvents = {
   dropped: EventDropCounts;
 };
 
-export declare const EMPTY_EVENT_DROPS: Readonly<EventDropCounts>;
-
-export declare function emptyEventDrops(): EventDropCounts;
-export declare function mergeEventDrops(into: EventDropCounts, from: EventDropCounts | null | undefined): EventDropCounts;
-export declare function summariseEventDrops(dropped: EventDropCounts): string;
 export declare function currentOwnSiteRows<T extends { id: string; startsAt?: string; endsAt?: string }>(rows: readonly T[], nowMs: number): T[];
-export declare function dedupeEventRowsBySourceId(rows: WhatsOnEventRow[]): WhatsOnEventRow[];
 export declare function cityGeo(city?: string): {
   lat: number;
   lng: number;

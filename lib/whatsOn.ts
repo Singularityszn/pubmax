@@ -153,9 +153,9 @@ function isNonEmptyString(value: unknown): value is string {
 
 // Hand-rolled row guard — drop malformed rows rather than throw. `now` is
 // injectable for deterministic tests. The RULE itself lives in
-// lib/whatsOnRowShape.mjs, because scripts/validate-data.mjs and
-// scripts/refresh_whats_on.mjs cannot import TypeScript and used to keep two
-// hand-written mirrors of it that drifted the moment the shape widened.
+// lib/whatsOnRowShape.mjs, because scripts/validate-data.mjs
+// cannot import TypeScript and used to keep a hand-written mirror of it that
+// drifted the moment the shape widened.
 export function isValidWhatsOnRow(value: unknown, now: number = Date.now()): value is WhatsOnRow {
   return isValidWhatsOnRowShape(value, now);
 }

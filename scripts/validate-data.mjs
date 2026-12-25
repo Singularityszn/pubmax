@@ -3206,7 +3206,7 @@ function validateOneWhatsOnFile(fileName) {
   const errors = [];
   rows.forEach((row, i) => {
     // ONE implementation of the row shape (lib/whatsOnRowShape.mjs), shared
-    // with the app spine and scripts/refresh_whats_on.mjs. A hand-kept mirror
+    // with the app spine. A hand-kept mirror
     // here is what let a date-only row be valid to the app and a hard failure
     // to this gate.
     for (const problem of whatsOnRowProblems(row, now)) errors.push(`row ${i}: ${problem}`);
