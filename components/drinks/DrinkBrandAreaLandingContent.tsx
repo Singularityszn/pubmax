@@ -54,7 +54,7 @@ export default function DrinkBrandAreaLandingContent({
 
   return (
     <Screen
-      kicker={<><Link prefetch={false} href="/map">London map</Link> · <Link href={`/drink/${encodeURIComponent(landing.brandSlug)}`}>{landing.brandLabel}</Link> · {landing.areaName}</>}
+      kicker={<><Link prefetch={false} href="/map">London map</Link> · <Link href={`/drink/${encodeURIComponent(landing.brandSlug)}`}>{landing.brandLabel}</Link> · {landing.radiusKm} km radius</>}
       title={`Cheapest ${landing.brandLabel} pints in ${landing.areaName}`}
       answer={<AreaPintAnswer landing={landing} />}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
