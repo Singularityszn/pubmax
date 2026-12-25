@@ -159,6 +159,11 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="venue-sheet-actions"></a>Open a pub on the map and choose **Add to crawl**. Without a crawl in progress, this opens Plan with that pub. During a map crawl, it adds the pub to your route. **In crawl** removes the stop. **Share** and **Directions** stay visible. Open **More** for **Log a price**, **Tables coming soon** or **Summon mates**. The **Prices** tab keeps its own log action. The card hides **Log a price** on that tab and while the Overview price form or sign-in gate is visible.
 
+  PUBMAXX is talking to pubs and does not take table requests yet. **Tables coming soon** opens a notice without a form or sign-in.
+  If we have the pub's booking page, you can open it from the notice or choose **Book a table** on **Overview**.
+  Otherwise, the notice links to the pub's website if we have it.
+  The [table request rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) explain when PUBMAXX can send a request.
+
   In short landscape, the map's top navigation and toolbar keep their controls inside the side safe areas.
 
   List view shows up to 40 venues per page. Use **Previous page** and
@@ -259,10 +264,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
 
   Ask Pal "A table for 8 near Soho on Friday".
-  When Pal recognises one supported group size, known pubs in replies and draft crawls offer the same **Tables coming soon** link as the [pub sheet](#venue-sheet-actions).
-  PUBMAXX is talking to pubs and does not take requests yet. The link opens a notice without a form or sign-in.
-  It links to the pub's booking page if available, or its website if we have that instead.
-  The [table request rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) explain delivery and contact fallback.
+  When Pal recognises one supported group size, known pubs in replies and draft crawls link to the [**Tables coming soon** notice](#venue-sheet-actions).
 
   Map Ask and keyless typed chat accept "Find three quiet pubs in Soho for tonight."
   The planner preserves your requested pub count and preferences. It does not require a recorded price for every pub.

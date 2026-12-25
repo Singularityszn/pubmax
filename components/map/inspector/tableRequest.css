@@ -1,8 +1,5 @@
-/* "Ask the pub for a table": the dialog behind the action card's door
-   (TableRequestDialog.tsx). A solid panel on a dimmed page, one column that
-   reads top to bottom, one primary (the send, or the pub's own address once
-   PUBMAXX has said it did not send), and a quiet way out. No blur: translucency
-   belongs to the sheet material alone (docs/VOICE.md, template patterns). */
+/* Keep both table dialogs opaque over the sheet. See the glass-blur
+   rule in docs/VOICE.md. */
 
 .tableRequestBackdrop {
   position: fixed;

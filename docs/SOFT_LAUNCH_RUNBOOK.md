@@ -623,7 +623,7 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 11 | Host Remove | Section 2 row | | | | |
 | 12 | Social tab | Section 2 row, signed out, signed in without a handle, and with an active handle | | | | |
 | 13 | A price without a bill | A typed price with no bill saves as "not checked", shows on the venue, and does not colour the pin | | | | |
-| 14 | Table requests | While off, open the [pub sheet](../README.md#venue-sheet-actions) signed out. Check that the notice opens without a form or sign-in. When live, check that a verified operator gets the email. For a pub without one, check that the dialog says the request was not sent. | | | | |
+| 14 | Table requests | With requests off, open the [pub sheet](../README.md#venue-sheet-actions) signed out. Choose **Tables coming soon** under **More**. Check that the notice opens without a form or sign-in. When requests are live, check both outcomes. A verified operator gets the email. For a pub without one, the dialog says the request was not sent. | | | | |
 | 15 | No demo content | No Pint Drop, menu row or presence count on the map, the venue sheet or Recent prices carries the DEMO label | | | | |
 | 16 | Analytics arrive | Checklist row 2.11: a visit with statistics enabled gives `discovery_viewed` with `surface = 'landing'` in PostHog within a minute | | | | |
 | 17 | Uptime monitor | `gh run list --repo Singularityszn/pubmax --workflow uptime.yml --limit 3` shows success after the release | | | | |

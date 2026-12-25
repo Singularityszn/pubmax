@@ -78,9 +78,8 @@ export default function VenueActionCard({
   const arrivalTime = pub ? summonTimeFromSearch(arrivalSearch, venue.id) : null;
   const gateStatus = gate?.venueId === venue.id ? gate.status : null;
 
-  // Signed in with a handle, or a deployment with no sign-in at all (where the
-  // form can only ever hand back the pub's own address). A session
-  // still resolving opens the form too: the route gates the send.
+  // When requests are live, a tap can open the form while sign-in resolves.
+  // The route checks the session and handle before sending.
   function askForTable(partySize?: number): void {
     setInitialPartySize(partySize);
     if (tableGated && !loading && !user) {
