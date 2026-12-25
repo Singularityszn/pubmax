@@ -16,6 +16,21 @@ const trackerTowns = [
 
 export const pubPintSources: readonly HarvestSource[] = [
   {
+    id: "pintindex-uk",
+    label: "PintIndex",
+    url: "https://www.pintindex.co.uk/pint-prices",
+    publicListingPath: /^\/(?:pint-prices|pubs\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed automated collection and commercial reuse of public UK directory prices. Exclude profiles, reviews and media.",
+    access: {
+      allowed: true, checkedOn: "2026-12-20",
+      evidence: "The owner confirmed permission for public price pages. The directory and individual pub routes passed the robots check.",
+    },
+    notes: "Match the named pint to the same pub, product and GBP price on its listing card. Keep the printed age and the earliest day separately.",
+  },
+  {
     id: "london-pint-finder",
     label: "London Pint Finder",
     url: "https://londonpintfinder.com/",

@@ -1,0 +1,52 @@
+import { expect, it } from "vitest";
+import { directoryPriceRows } from "@/lib/harvest/directoryListings";
+import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+
+const sourceId = "pintindex-uk";
+const source = "PintIndex";
+const root = "https://www.pintindex.co.uk";
+const path = "/pubs/93865b32-8302-46fc-bf00-95336d047e55";
+const readAt = "2026-12-20T03:47:30.962Z";
+const card = {
+  path, venue: "Black Cat Club", product: "Red Stripe", price: "£ 6.80", serving: "Pint",
+  age: "Updated 10 weeks ago", readAt, receiptSha256: "e".repeat(64),
+};
+const pint = {
+  sourceUrl: root + path, venueId: "venue-uk-n9608416949", osmId: "node/9608416949", venueName: card.venue,
+  drinkLabel: "Red Stripe", servingSize: "Pint", category: "beer", basis: "named-pint",
+  currency: "GBP", priceGbp: 6.8, checkedAge: card.age, dateBasis: "earliest-week-bound",
+  observedAt: "2026-10-04", readAt: "2026-12-20T00:42:14.963Z", receiptSha256: "e844b6f4996df2aec26056510b5dbc188834b15b8b92da318a17001ff6c5c4aa", card,
+};
+
+it("limits PintIndex to public listings and individual pub pages", () => {
+  expect(harvestSource(sourceId)).toMatchObject({ label: source, firstParty: false, kind: "price-listing", access: { allowed: true } });
+  for (const page of [path, "/pint-prices"]) expect(openDataSourceUrl(sourceId, page).href).toBe(root + page);
+  for (const page of ["/prices", "/my-account", "/pubs/1", "/users/123", "/pubs/a", path + "/reviews",
+    path + "?edit", path + "#reviews", "http://www.pintindex.co.uk" + path, root + ".example" + path]) {
+    expect(() => openDataSourceUrl(sourceId, page)).toThrow();
+  }
+});
+
+it("requires the same branch, named full pint, GBP price and conservative week from one verified card", () => {
+  const rows = [
+    pint, { ...pint, card: undefined }, { ...pint, card: { ...card, path: path.replace("9386", "1392") } },
+    { ...pint, card: { ...card, venue: "Black Cat Lounge" } }, { ...pint, drinkLabel: "Heineken" },
+    { ...pint, drinkLabel: "Beer", card: { ...card, product: "Beer" } }, { ...pint, priceGbp: 6.81 },
+    { ...pint, category: "other" }, { ...pint, servingSize: "Half pint" }, { ...pint, currency: "EUR" },
+    { ...pint, basis: "average" }, { ...pint, observedAt: "2026-10-11" }, { ...pint, checkedAge: "Updated 11 weeks ago" },
+    { ...pint, sourceUrl: root + "/pint-prices" }, { ...pint, osmId: "way/123" }, { ...pint, dateBasis: "read" },
+    { ...pint, card: { ...card, readAt: "2026-12-21" } }, { ...pint, card: { ...card, receiptSha256: "" } },
+    { ...pint, receiptSha256: "missing" }, { ...pint, card: { ...card, serving: "Glass" } },
+  ];
+  expect(directoryPriceRows({ sourceId, source, readAt, rows }, sourceId)).toEqual([pint]);
+});
+
+it("keeps the Brown Street report off the Leeds and Liverpool Black Cat Club menus", () => {
+  const rows = [
+    { ...pint, venueId: "venue-uk-n761999424", osmId: "node/761999424" },
+    { ...pint, venueId: "venue-uk-n5871157989", osmId: "node/5871157989" },
+    { ...pint, venueId: "venue-mcr-trsz1v", osmId: "way/165386100" },
+    { ...pint, receiptSha256: "b".repeat(64) },
+  ];
+  expect(directoryPriceRows({ sourceId, source, readAt, rows }, sourceId)).toEqual([]);
+});
