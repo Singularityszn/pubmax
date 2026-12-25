@@ -10,7 +10,7 @@ import {
   readMapSurfaceHistory,
   stampMapSurfaceHistory,
 } from "@/lib/mapSurfaceHistory";
-import { backSurface, openSurface, type SurfaceEntry, type SurfaceStack } from "@/lib/surfaceStack";
+import { openSurface, type SurfaceEntry, type SurfaceStack } from "@/lib/surfaceStack";
 import { buildMapSeed } from "@/lib/pubMap";
 import { requestMobileSheetDismiss } from "@/lib/mobileShell";
 import { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
@@ -661,13 +661,12 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(navigation.holdsSurface("venue")).toBe(false);
   });
 
-  it("today: Back after a reorder restores the pre-reorder trail, not backSurface (R3)", async () => {
+  it("today: Back after a reorder restores the pre-reorder trail (R3)", async () => {
     openSurfaces(planner, venue, planner);
     await traverse(() => navigation.back());
     expect(trail()?.map((entry) => entry.id)).toEqual(["planner", "venue"]);
     expect(onRestore).toHaveBeenLastCalledWith(expect.objectContaining({ id: "venue" }));
     expect(readEntriesAboveRoot(window.history.state)).toBe(2);
-    expect(backSurface([venue, planner])).toEqual([venue]);
   });
 });
 

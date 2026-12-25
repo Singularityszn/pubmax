@@ -21,14 +21,12 @@ import {
 import { securityProxy } from "@/proxy";
 import {
   clearPosterLandingSession,
-  isPosterLandingArrival,
   isPosterLandingSrc,
   posterLandingOrientation,
   posterNearHref,
   POSTER_LANDING_SESSION_KEY,
   POSTER_LANDING_SRC,
   readPosterLandingMedium,
-  readPosterLandingSession,
   rememberPosterLandingSession,
   shouldKeepPosterLandingParam,
 } from "@/lib/posterLanding";
@@ -481,20 +479,16 @@ describe("poster landing session flag", () => {
       },
     });
 
-    expect(readPosterLandingSession()).toBe(false);
-    expect(isPosterLandingArrival(null)).toBe(false);
+    expect(readPosterLandingMedium()).toBeNull();
     rememberPosterLandingSession();
     expect(store.get(POSTER_LANDING_SESSION_KEY)).toBe("poster");
-    expect(readPosterLandingSession()).toBe(true);
+    expect(readPosterLandingMedium()).toBe("poster");
     rememberPosterLandingSession("beermat");
     expect(readPosterLandingMedium()).toBe("beermat");
     store.set(POSTER_LANDING_SESSION_KEY, "1");
     expect(readPosterLandingMedium()).toBe("poster");
     store.set(POSTER_LANDING_SESSION_KEY, "junk");
-    expect(readPosterLandingSession()).toBe(false);
-    rememberPosterLandingSession();
-    expect(isPosterLandingArrival(null)).toBe(true);
-    expect(isPosterLandingArrival("poster")).toBe(true);
+    expect(readPosterLandingMedium()).toBeNull();
   });
 
   it("clears a stale session so organic /near visits are not poster-oriented", () => {
@@ -510,12 +504,9 @@ describe("poster landing session flag", () => {
     });
 
     rememberPosterLandingSession();
-    expect(isPosterLandingArrival(null)).toBe(true);
 
     clearPosterLandingSession();
     expect(store.has(POSTER_LANDING_SESSION_KEY)).toBe(false);
-    expect(readPosterLandingSession()).toBe(false);
-    expect(isPosterLandingArrival(null)).toBe(false);
-    expect(isPosterLandingArrival("poster")).toBe(true);
+    expect(readPosterLandingMedium()).toBeNull();
   });
 });

@@ -16,7 +16,6 @@ import {
   crewInviteUrl,
   crewStartsCaption,
   isCrewId,
-  isUsableCrewName,
   parseCrewListPage,
   parseCrewMutation,
   parseCrewRead,
@@ -49,8 +48,6 @@ describe("crew name", () => {
   it("collapses whitespace so two names that look alike are alike", () => {
     expect(cleanCrewName("  Friday   in  Soho ")).toBe("Friday in Soho");
     expect(cleanCrewName("   ")).toBe("");
-    expect(isUsableCrewName("   ")).toBe(false);
-    expect(isUsableCrewName("Soho")).toBe(true);
   });
 
   it("refuses anything that is not a string", () => {

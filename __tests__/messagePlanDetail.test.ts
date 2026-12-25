@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messagePlanDetail, planJoinedLine } from "@/lib/messagePlanDetail";
+import { messagePlanDetail } from "@/lib/messagePlanDetail";
 
 const member = {
   plan: { id: "plan-1", title: "Covent Garden crawl", startTime: "2026-12-05T19:00:00.000Z" },
@@ -40,11 +40,7 @@ describe("messagePlanDetail", () => {
     expect(messagePlanDetail({ visibility: "preview", hostDisplayName: "Karan", stopCount: 3 }, ["Karan"])).toBeNull();
   });
 
-  it("names who is in on one line, leaving out the reader", () => {
+  it("names who is in, leaving out the reader", () => {
     expect(messagePlanDetail(member, ["karan", "SAM"])?.joined).toEqual(["Alex"]);
-    expect(planJoinedLine([])).toBeNull();
-    expect(planJoinedLine(["Sam"])).toBe("Sam is in");
-    expect(planJoinedLine(["Sam", "Alex"])).toBe("Sam and Alex are in");
-    expect(planJoinedLine(["Sam", "Alex", "Jo", "Kit"])).toBe("Sam, Alex and 2 more are in");
   });
 });

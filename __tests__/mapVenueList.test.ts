@@ -10,11 +10,12 @@ import {
   projectedItemIdsInViewport,
   mapVenueListCheapest,
   mapVenueListSortPrice,
-  MAP_VENUE_LIST_LIMIT,
 } from "@/lib/mapVenueList";
 import { ukBasePubsWithEstimateLabels, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
+
+const LIST_LIMIT = 60;
 
 // A listed price expires after 180 days (lib/priceTier.ts), so a current fixture reads relative to today.
 const RECENT_READ = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -104,13 +105,13 @@ describe("buildMapVenueListModel — the list-toggle gate", () => {
   });
 
   it("keeps every in-view venue keyboard-reachable by default", () => {
-    const venues = Array.from({ length: MAP_VENUE_LIST_LIMIT + 5 }, (_, i) =>
+    const venues = Array.from({ length: LIST_LIMIT + 5 }, (_, i) =>
       venue({ id: `v${i}` }),
     );
     const model = buildMapVenueListModel(venues, [-0.12, 51.5]);
-    expect(model.total).toBe(MAP_VENUE_LIST_LIMIT + 5);
-    expect(model.shown).toBe(MAP_VENUE_LIST_LIMIT + 5);
-    expect(model.rows).toHaveLength(MAP_VENUE_LIST_LIMIT + 5);
+    expect(model.total).toBe(LIST_LIMIT + 5);
+    expect(model.shown).toBe(LIST_LIMIT + 5);
+    expect(model.rows).toHaveLength(LIST_LIMIT + 5);
     expect(model.truncated).toBe(false);
   });
 
@@ -358,7 +359,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
     const model = buildMapVenueListModel(
       [softDear, noSoft, softCheap],
       [-0.12, 51.5],
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map([
         [
           "soft-cheap",
@@ -519,7 +520,7 @@ describe("buildMapVenueListModel — selection wiring + labels", () => {
         venue({ id: "unknown", cheapestPrice: 5.8 }),
       ],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map([
         ["soft", {
           venueId: "soft",
@@ -662,7 +663,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       lensPrices,
       "Whisky",
       "ready",
@@ -677,7 +678,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       lensPrices,
       "Whisky",
       "degraded",
@@ -691,7 +692,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       lensPrices,
       "Whisky",
       "partial",
@@ -706,7 +707,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map(),
       noun,
       "ready",
@@ -718,7 +719,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const degraded = buildMapVenueListModel(
       [venue({ id: "unknown", cheapestPrice: 5.8 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       new Map(),
       noun,
       "degraded",
@@ -732,7 +733,7 @@ describe("buildMapVenueListModel — the accessible parallel to the pins", () =>
     const model = buildMapVenueListModel(
       [venue({ id: "priced", cheapestPrice: 4.5 })],
       null,
-      MAP_VENUE_LIST_LIMIT,
+      LIST_LIMIT,
       null,
       "Whisky",
       "degraded",

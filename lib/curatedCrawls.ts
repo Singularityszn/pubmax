@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { curatedCrawlsForBandIn, placeStoryMapHrefIn, resolveCrawlHrefCity } from "@/lib/curatedCrawlStoryLinks";
+import { resolveCrawlHrefCity } from "@/lib/curatedCrawlStoryLinks";
 import { appendCrawlStyle, type AltCrawlStyle } from "@/lib/crawlUrl";
 import type { CrawlStyle } from "@/lib/venues";
 import { appendMapPlanDrinkSelection, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
@@ -331,14 +331,6 @@ export function curatedCrawlStopCount(crawl: CuratedCrawl): number {
   return crawl.walk?.stops.length ?? crawl.venueIds.length;
 }
 
-/** Curated crawls that package a given Place story corridor (Wave F2). */
-export function curatedCrawlsForBand(
-  bandId: string | null | undefined,
-  crawls: readonly CuratedCrawl[] = curatedCrawls,
-): CuratedCrawl[] {
-  return curatedCrawlsForBandIn(bandId, crawls);
-}
-
 /** Look up one curated crawl by id. */
 export function curatedCrawlById(id: string | null | undefined): CuratedCrawl | undefined {
   if (!id) return undefined;
@@ -346,16 +338,6 @@ export function curatedCrawlById(id: string | null | undefined): CuratedCrawl | 
 }
 
 export { cityAwareMapPath };
-
-/** Map deep-link that opens a Place story corridor (and optional crawl stops). */
-export function placeStoryMapHref(
-  bandId: string,
-  crawlId?: string,
-  cityId?: CityId | string | null,
-  crawls: readonly CuratedCrawl[] = curatedCrawls,
-): Route {
-  return placeStoryMapHrefIn(bandId, crawlId, cityId, crawls, curatedCrawls);
-}
 
 /**
  * Map deep-link for a named curated crawl — map-first arrival (polyline + chip,

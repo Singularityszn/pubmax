@@ -6,7 +6,6 @@
 import {
   DRINK_WEATHER_RULES,
   type DrinkWeatherRuleId,
-  type DrinkWeatherVerdict,
 } from "@/lib/drinkWeather";
 import type { DrinkCategory } from "@/lib/drinks";
 
@@ -22,14 +21,6 @@ const VERDICT_CATEGORY_BY_RULE: Record<DrinkWeatherRuleId, DrinkCategory> = {
   "warm-night": "beer",
   "cool-default": "beer",
 };
-
-/** The DrinkCategory tonight's verdict points at, or null when unmapped. */
-export function drinkCategoryForVerdict(
-  verdict: DrinkWeatherVerdict | null | undefined,
-): DrinkCategory | null {
-  if (!verdict) return null;
-  return VERDICT_CATEGORY_BY_RULE[verdict.ruleId] ?? null;
-}
 
 const SUGGESTION_CATEGORY: Record<string, DrinkCategory> = Object.fromEntries(
   DRINK_WEATHER_RULES.map((rule) => [

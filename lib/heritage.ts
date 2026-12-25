@@ -160,14 +160,6 @@ export async function retrieveHeritageWithStatus(input: {
   return { status, facts };
 }
 
-export async function retrieveHeritage(input: {
-  venueId?: string;
-  venueName: string;
-  overlayVenueResolution?: HarvestOverlayVenueResolution;
-}): Promise<HeritageFact[]> {
-  return (await retrieveHeritageWithStatus(input)).facts;
-}
-
 function dedupeCitations(facts: HeritageFact[]): HeritageResponse["citations"] {
   const seen = new Set<string>();
   const citations: HeritageResponse["citations"] = [];

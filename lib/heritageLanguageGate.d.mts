@@ -18,7 +18,6 @@ export function internalLanguageFindings(
 export function internalLanguageFinding(
   text: string | null | undefined,
 ): InternalLanguageFinding | null;
-export function isPublishableDescription(text: string | null | undefined): boolean;
 export function describeInternalLanguage(
   finding: InternalLanguageFinding | null | undefined,
 ): string;

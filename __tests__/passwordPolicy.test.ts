@@ -7,7 +7,6 @@ import {
   PASSWORD_POLICY_ERROR,
   PASSWORD_RULES,
   checkPassword,
-  meetsPasswordPolicy,
   passwordRuleResults,
 } from "@/lib/passwordPolicy";
 
@@ -16,7 +15,6 @@ const GOOD = "Pubmaxx1!";
 describe("password policy rules", () => {
   it("accepts a password that clears every rule", () => {
     expect(checkPassword(GOOD)).toEqual({ ok: true });
-    expect(meetsPasswordPolicy(GOOD)).toBe(true);
   });
 
   it("refuses a password under the minimum length", () => {
@@ -62,13 +60,13 @@ describe("password policy rules", () => {
   });
 
   it("counts a non-ASCII capital and digit, because the rule says capital and number", () => {
-    expect(meetsPasswordPolicy("Ünicode1!")).toBe(true);
+    expect(checkPassword("Ünicode1!").ok).toBe(true);
     expect(checkPassword("ünicode1!").ok).toBe(false);
   });
 
   it("counts any non-letter, non-number as the special character", () => {
     for (const symbol of ["!", "@", "#", "-", "_", " ", "£", "~"]) {
-      expect(meetsPasswordPolicy(`Pubmaxx1${symbol}`)).toBe(true);
+      expect(checkPassword(`Pubmaxx1${symbol}`).ok).toBe(true);
     }
   });
 });

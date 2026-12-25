@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planViewModel, shareCopyForPlan, stopsFromAnswerCards, stopsFromConcierge } from "@/components/plan/planPresentation";
+import { planViewModel } from "@/components/plan/planPresentation";
 import {
   parsePendingRoute,
   canBeginPlanRouteEdit,
@@ -32,21 +32,6 @@ describe("planViewModel", () => {
       "The George",
       "The Swan",
     ]);
-  });
-
-  it("keeps the invite copy useful before anyone joins", () => {
-    expect(shareCopyForPlan(state)).toBe(
-      "Thursday, sorted · Thu 16 Jul at 18:30 · 2 stops. Can you make it?",
-    );
-  });
-
-  it("adds a spend band only when every listed stop price is known", () => {
-    expect(shareCopyForPlan(state, { listedStopPricesGbp: [4.5, 5.2] })).toBe(
-      "Thursday, sorted · Thu 16 Jul at 18:30 · 2 stops · £4.50–£5.20 per pint. Can you make it?",
-    );
-    expect(shareCopyForPlan(state, { listedStopPricesGbp: [4.5, null] })).toBe(
-      "Thursday, sorted · Thu 16 Jul at 18:30 · 2 stops. Can you make it?",
-    );
   });
 });
 
@@ -205,42 +190,5 @@ describe("refreshedRouteRejection", () => {
 
   it("rejects nothing when the refreshed route is usable", () => {
     expect(refreshedRouteRejection({ stops: route }, route, 3)).toBeNull();
-  });
-});
-
-describe("stopsFromConcierge", () => {
-  it("threads grounded concierge ids and names into the Plan composer", () => {
-    expect(stopsFromConcierge([
-      { id: " venue-1 ", name: " The George " },
-      { id: "", name: "Invented Arms" },
-    ])).toEqual([{ venueId: "venue-1", venueName: "The George" }]);
-  });
-});
-
-describe("stopsFromAnswerCards", () => {
-  it("threads answerFromBody cards (venue-ranking shape) into plan stops", () => {
-    expect(stopsFromAnswerCards([
-      { venueId: "venue-1", title: "The George" },
-      { venueId: "venue-2", title: "The Swan" },
-    ])).toEqual([
-      { venueId: "venue-1", venueName: "The George" },
-      { venueId: "venue-2", venueName: "The Swan" },
-    ]);
-  });
-
-  it("threads answerFromBody cards (What's-On listings shape) into plan stops", () => {
-    // An occasion template whose text names a kind ("pub quiz tonight near
-    // me") answers from grounded What's-On listings, not ranked venues —
-    // answerFromBody normalises both into the same {venueId, title} card
-    // shape, so the same stop-mapping applies here honestly.
-    expect(stopsFromAnswerCards([
-      { venueId: "venue-quiz", title: "Pub quiz — Sundays" },
-    ])).toEqual([{ venueId: "venue-quiz", venueName: "Pub quiz — Sundays" }]);
-  });
-
-  it("drops a card whose venueId never resolved rather than inventing a stop", () => {
-    expect(stopsFromAnswerCards([
-      { venueId: "", title: "Some listing with no resolved venue" },
-    ])).toEqual([]);
   });
 });

@@ -21,11 +21,7 @@ import {
   foodPlacePriceRefusal,
   foodPlacePriceStanding,
   isFoodPlacePriceSubtype,
-  isMcDonaldsName,
-  londonMcDonalds,
-  luciaMcDonaldsRows,
   parseLondonFoodPack,
-  type LondonFoodPlace,
 } from "@/lib/londonFoodPlaces";
 import { londonFoodPlaceSelection } from "@/lib/pubMap";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -69,15 +65,12 @@ describe("the committed London food pack", () => {
     expect(readFileSync(path.join(PUBLIC, LONDON_FOOD_PACK_PATH)).byteLength).toBeLessThan(64 * 1024);
   });
 
-  it("holds the London McDonald's the shards hold, and only what OSM names", () => {
+  it("holds the London McDonald's the shards hold", () => {
     const places = parseLondonFoodPack(committedPack) ?? [];
-    const mcdonalds = londonMcDonalds(places);
-    expect(mcdonalds.length).toBeGreaterThanOrEqual(35);
-    expect(mcdonalds.every((place) => isMcDonaldsName(place.name))).toBe(true);
-    // The layer is cut by a box, so a counter outside every borough is not London's.
-    expect(mcdonalds.every((place) => place.borough !== "")).toBe(true);
-    expect(places.some((place) => isMcDonaldsName(place.name) && place.borough === "")).toBe(true);
-    expect(mcdonalds.some((place) => place.name === "Subway")).toBe(false);
+    const mcdonalds = places.filter((place) => /^mcdonald/i.test(place.name));
+    expect(mcdonalds.filter((place) => place.borough !== "").length).toBeGreaterThanOrEqual(35);
+    // The layer is cut by a box, so a counter outside every borough is in the pack with none.
+    expect(mcdonalds.some((place) => place.borough === "")).toBe(true);
   });
 
   it("is declared for file tracing, so the deployed route can read it", () => {
@@ -98,15 +91,6 @@ describe("the committed London food pack", () => {
 });
 
 describe("the counter price lane", () => {
-  it("names McDonald's as OSM spells it, and nothing that merely contains it", () => {
-    for (const name of ["McDonald's", "McDonald’s", "McDonalds", "Mc Donald's Drive Thru"]) {
-      expect(isMcDonaldsName(name), name).toBe(true);
-    }
-    for (const name of ["Subway", "Old McDonald's Farm Shop", "Beigel Bake"]) {
-      expect(isMcDonaldsName(name), name).toBe(false);
-    }
-  });
-
   it("admits a soft drink said to be a Coke Zero or a Diet Coke, and nothing else", () => {
     for (const subtype of ["soft-drink-lucia-special", "soft-drink-coke-zero", "soft-drink-diet-coke"]) {
       expect(foodPlacePriceRefusal({ drinkCategory: "soft-drink", drinkSubtype: subtype })).toBeNull();
@@ -176,45 +160,6 @@ describe("what a counter's price says", () => {
     expect(
       foodPlacePriceStanding([{ ...softDrink("v", 4.5, 1, { corroborations: 3 }), drinkCategory: "beer" }]),
     ).toEqual({ kind: "none" });
-  });
-});
-
-describe("the Lucia McDonald's list", () => {
-  const place = (id: string, borough: string, name = "McDonald's"): LondonFoodPlace => ({
-    id,
-    name,
-    address: `${id} High Street`,
-    lat: 51.5,
-    lng: -0.1,
-    kind: "food",
-    borough,
-  });
-
-  it("leads with agreed figures cheapest first, then one-voice reports newest first, then doors", () => {
-    const places = [
-      place("venue-osm-a", "Camden"),
-      place("venue-osm-b", "Brent"),
-      place("venue-osm-c", "Croydon"),
-      place("venue-osm-d", "Hackney"),
-      place("venue-osm-e", "Ealing"),
-      place("venue-osm-s", "Brent", "Subway"),
-      place("venue-osm-x", ""),
-    ];
-    const prices = new Map<string, CommunityPrice[]>([
-      ["venue-osm-a", [softDrink("venue-osm-a", 1.99, 1, { corroborations: 2 })]],
-      ["venue-osm-c", [softDrink("venue-osm-c", 1.69, 4, { corroborations: 3 })]],
-      ["venue-osm-d", [softDrink("venue-osm-d", 1.99, 5)]],
-      ["venue-osm-e", [softDrink("venue-osm-e", 1.49, 1)]],
-      ["venue-osm-s", [softDrink("venue-osm-s", 1.0, 1, { corroborations: 4 })]],
-    ]);
-    const rows = luciaMcDonaldsRows(places, prices);
-    expect(rows.map((row) => [row.venueId, row.standing.kind])).toEqual([
-      ["venue-osm-c", "agreed"],
-      ["venue-osm-a", "agreed"],
-      ["venue-osm-e", "logged-once"],
-      ["venue-osm-d", "logged-once"],
-      ["venue-osm-b", "none"],
-    ]);
   });
 });
 

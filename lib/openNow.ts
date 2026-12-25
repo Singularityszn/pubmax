@@ -96,15 +96,3 @@ export function openNowStatesForVenues(
   return new Map(venues.map((venue) =>
     [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
 }
-
-/**
- * Filter predicate: when Open now is on, drop only known-closed pubs.
- * Known-open and unknown both stay.
- */
-export function matchesOpenNowFilter(
-  openNow: boolean,
-  state: OpenNowState,
-): boolean {
-  if (!openNow) return true;
-  return state !== false;
-}

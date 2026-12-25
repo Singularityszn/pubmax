@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { crawlShareMapHref, curatedCrawlMapHref, curatedCrawls, curatedCrawlsForBand, discoveredCuratedCrawls, placeStoryMapHref } from "@/lib/curatedCrawls";
+import {
+  crawlShareMapHref,
+  curatedCrawlMapHref,
+  curatedCrawls,
+  discoveredCuratedCrawls,
+} from "@/lib/curatedCrawls";
 import { curatedWalkKm } from "@/lib/curatedWalk";
 import { listEnabledCities } from "@/lib/cities";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
@@ -11,6 +16,7 @@ import { ALT_CRAWL_STYLES } from "@/lib/crawlUrl";
 import { groupVenuePrices, type CrawlStyle, type VenuePrice } from "@/lib/venues";
 import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import { haversineKm } from "@/lib/haversine";
+import { curatedCrawlsForBandIn, placeStoryMapHrefIn } from "@/lib/curatedCrawlStoryLinks";
 
 // Recompute venue ids from the dataset exactly as the app does, so a re-export
 // that moves a venue is caught here instead of 404-ing a curated crawl.
@@ -29,19 +35,19 @@ const validStyles: CrawlStyle[] = [
 
 describe("curated crawls", () => {
   it("puts the crawl that is named after the story first", () => {
-    expect(curatedCrawlsForBand("coding-pint").map((crawl) => crawl.id)).toEqual(["barbican-coding-pint", "pint-park-view"]);
+    expect(curatedCrawlsForBandIn("coding-pint", curatedCrawls).map((crawl) => crawl.id)).toEqual(["barbican-coding-pint", "pint-park-view"]);
   });
 
   it("keeps a story link in the chosen city's catalogue and preserves the London fallback", () => {
     const crawl = curatedCrawls.find((entry) => entry.placeStoryBandId === "river-history")!;
-    expect(curatedCrawlsForBand("river-history", [crawl])).toEqual([crawl]);
-    const local = new URL(placeStoryMapHref("river-history", crawl.id, "london", [crawl]), "https://pubmaxxing.com");
+    expect(curatedCrawlsForBandIn("river-history", [crawl])).toEqual([crawl]);
+    const local = new URL(placeStoryMapHrefIn("river-history", crawl.id, "london", [crawl]), "https://pubmaxxing.com");
     expect(local.searchParams.get("crawl")).toBe(crawl.id);
     expect(local.searchParams.get("pubs")).toBe(crawl.venueIds.join(","));
-    const otherCity = new URL(placeStoryMapHref("river-history", crawl.id, "manchester", []), "https://pubmaxxing.com");
+    const otherCity = new URL(placeStoryMapHrefIn("river-history", crawl.id, "manchester", [], curatedCrawls), "https://pubmaxxing.com");
     expect(otherCity.pathname).toBe("/map/manchester");
     expect(otherCity.searchParams.has("crawl")).toBe(false);
-    const fallback = new URL(placeStoryMapHref("river-history", crawl.id, undefined, []), "https://pubmaxxing.com");
+    const fallback = new URL(placeStoryMapHrefIn("river-history", crawl.id, undefined, [], curatedCrawls), "https://pubmaxxing.com");
     expect(fallback.searchParams.get("crawl")).toBe(crawl.id);
   });
   it("maps the complete Christmas walk in the supplied order over about 4.5 km", () => {
