@@ -73,6 +73,7 @@ describe("a start time sent from Pub Pal", () => {
   it("uses the London calendar day and the requested clock time", () => {
     expect(palPlanStartInput("Plan a pub crawl with 3 pubs in Shoreditch tomorrow at 8pm", now)).toBe("2026-12-26T20:00");
     expect(palPlanStartInput("Camden tonight from 7:15 pm", now)).toBe("2026-12-25T19:15");
+    expect(palPlanStartInput("tomorrow night at 8pm", now)).toBe("2026-12-26T20:00");
     expect(palPlanStartInput("7.10pm tomorrow", now)).toBe("2026-12-26T19:10");
     expect(palPlanStartInput("Tomorrow at 8:00 p.m. under £5.20", now)).toBe("2026-12-26T20:00");
     expect(palPlanStartInput("Tomorrow at 09:00", now)).toBe("2026-12-26T09:00");
@@ -84,6 +85,8 @@ describe("a start time sent from Pub Pal", () => {
     for (const words of [
       "tomorrow at 8", "at 8pm", "tonight at 4pm", "tomorrow at 13pm", "tomorrow at 24:00",
       "tomorrow at 7:30", "tomorrow at 8:00 in the evening", "day after tomorrow at 8pm",
+      "open till 11pm tonight", "Camden pubs 'til 11pm tonight", "tonight, 11pm finish",
+      "wrap up at 11pm tonight", "be home for 11pm tonight", "tonight at 11pm closing time",
       "leaving at 11pm tonight", "before 11pm tonight", "finishing at 11pm tonight", "ends at 10pm tomorrow",
       "7-9pm tomorrow", "7 to 9pm tonight", "between 7 and 9pm tomorrow", "tomorrow at 7pm to 9",
       "last train tomorrow at 8pm", "tomorrow at 7:00pm or 9pm", "tomorrow at 19:80",

@@ -62,10 +62,11 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
   const time = times[0]!;
   const [first, last] = day.index < time.index ? [day, time] : [time, day];
   const between = query.slice(first.index + first[0].length, last.index).trim();
-  if (!/^,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
+  if (!/^(?:(?:night|evening)\b)?,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
   const before = query.slice(0, first.index);
   const after = query.slice(last.index + last[0].length);
-  if (/\b(?:after|before|by|until|finish(?:ing|es)?|end(?:ing|s)?|leav(?:e|es|ing)|home|train|bus|tube|closes?|last orders)\s*(?:at|by)?\s*$/i.test(before)) return null;
+  if (/\b(?:after|before|by|until|till?|finish(?:ing|es)?|end(?:ing|s)?|leav(?:e|es|ing)|home|train|bus|tube|closes?|closing|last orders|wrap up)\s*(?:at|by|for)?\s*$/i.test(before)) return null;
+  if (/^\s*(?:finish|end|closes?|closing|last orders|curfew|train|bus|tube|departure)\b/i.test(after)) return null;
   if (/\d\s*(?:-|–|to|and|or)\s*$/i.test(before) || /^\s*(?:-|–|to|or)\s*\d/i.test(after)) return null;
 
   let hour = Number(time[1]);
@@ -78,7 +79,7 @@ export function palPlanStartInput(query: string, now = new Date()): string | nul
     if (hour <= 12 && !/^0\d$/.test(time[1]!)) return null;
     if (/^\s*(?:in the )?(?:morning|afternoon|evening|night)\b/i.test(after)) return null;
   }
-  if (hour > 23 || minute > 59) return null;
+  if (hour > 23 || minute > 59 || (hour < 12 && /^(?:night|evening)\b/i.test(between))) return null;
   const today = londonToday(now);
   if (!today) return null;
   const date = calendarDay(today, day[0].toLowerCase() === "tomorrow" ? 1 : 0);

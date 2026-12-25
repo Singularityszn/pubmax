@@ -3342,7 +3342,8 @@ function PlanComposerForm({
         edits: routeNightLink.current.edits,
       });
       if (reconciled) setNightContext({ ...reconciled, ...routeNightLink.current.edits });
-      const nightTitle = nightForm || firstPint ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
+      const timedHandoff = firstPint || (planLinkSent(query) && palPlanStartInput(query));
+      const nightTitle = nightForm || timedHandoff ? planNightTitle(submittedStart, (reconciled ?? submittedContext).nightArea, suggested[0]?.venueName) : null;
       if (nightTitle) setTitle((previous) => (nightForm || previous === DEFAULT_PLAN_COMPOSER_TITLE) ? nightTitle : previous);
       setRouteNight(routeNightOf(reconciled ?? submittedContext));
       setRouteRevision(routeRevisionFromState(body));
