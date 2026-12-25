@@ -3,7 +3,7 @@
 }
 
 .matesBoardShell {
-  background: linear-gradient(var(--color-surface) 5%, var(--board-sky) 38%, var(--color-surface) 66%);
+  background: linear-gradient(transparent 5%, var(--board-sky) 38%, transparent 66%);
   --board-sky: color-mix(in srgb, var(--color-surface-raised) 91%, var(--color-info));
 }
 
