@@ -39,7 +39,6 @@ import {
 import SiteNav from "@/components/nav/SiteNav";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import AdminSessionEntry from "./AdminSessionEntry";
-import RegularNightModeration from "./RegularNightModeration";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
 import { EmptyQueue, readQueue, rowsRead, type QueueStates } from "./moderationQueues";
@@ -191,8 +190,7 @@ type AdminTab =
   | "import"
   | "operators"
   | "pubs"
-  | "corrections"
-  | "regular-nights";
+  | "corrections";
 
 const ADMIN_TABS: ReadonlyArray<{ key: AdminTab; label: string }> = [
   { key: "moderation", label: "Moderation" },
@@ -201,7 +199,6 @@ const ADMIN_TABS: ReadonlyArray<{ key: AdminTab; label: string }> = [
   { key: "operators", label: "Operators" },
   { key: "pubs", label: "Added pubs" },
   { key: "corrections", label: "Corrections" },
-  { key: "regular-nights", label: "Regular nights" },
 ];
 
 function AdminTabs({ tab, onSelect }: { tab: AdminTab; onSelect: (next: AdminTab) => void }) {
@@ -2038,8 +2035,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         <VenueCorrectionModeration request={adminRequest} />
       ) : tab === "bills" ? (
         <BillCheckModeration request={adminRequest} />
-      ) : tab === "regular-nights" ? (
-        <RegularNightModeration request={adminRequest} />
       ) : (
         <>
           <h2 className="admin-section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>

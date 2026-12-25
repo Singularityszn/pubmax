@@ -44,7 +44,6 @@ environment reads and nothing else.
 | `ask/model-loop` (default), `api/ask` | `lib/ask/modelLoop.ts` tool loop. See [provider setup](../PUB_PAL_SETUP.md#typed-chat-on-claude) | one AGENT span, one LLM span per round (input: the messages added since the previous round), one TOOL span per tool call |
 | `api/pub-pal/chat` | `lib/palClaudeChat.server.ts`, or keyless `lib/ask/runAsk.ts` with `skipModel: true` | Claude: one AGENT span, one LLM span per round, one TOOL span per tool. Keyless: TOOL spans only. ElevenLabs hosted inference has no LLM span here |
 | `api/board-reads`, `api/bill-checks`, `api/pub-list-import` | `lib/claudeJson.server.ts`, shared by Board Reader, bill checks and pub-list imports | one LLM span with model, token counts and fixed errors, without photos, pasted text or model answers |
-| `search-gateway` | `lib/searchProvider.server.ts` AI SDK `generateText` via the gateway | AI SDK spans (`gen_ai.agent.name = search-gateway`) |
 | `moderation/avatar` | `lib/profileAvatarModeration.ts` (OpenAI, or Claude through `lib/claudeJson.server.ts`) | one LLM span per moderation call |
 
 Every span the helpers write carries `llm.model_name`, the route tag under `metadata.route`, the

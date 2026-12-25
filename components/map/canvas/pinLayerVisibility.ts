@@ -4,7 +4,8 @@ type LayerMap = Pick<maplibregl.Map, "getLayer" | "getLayoutProperty" | "setLayo
 
 /** The opening picture holds the canvas transparent while it shows (mapOpeningPreview.css). */
 export function canvasUnderOpeningPicture(map: Pick<maplibregl.Map, "getCanvasContainer">): boolean {
-  return getComputedStyle(map.getCanvasContainer()).opacity === "0";
+  // The picture of the last map stays past the reveal, so the reveal must not wait for the pins' layout.
+  return document.documentElement.dataset.mapPreview !== "last" && getComputedStyle(map.getCanvasContainer()).opacity === "0";
 }
 
 /**

@@ -20,7 +20,6 @@ import {
   type Filters,
 } from "@/lib/venues";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
-import { drinkSubtypePricedMapHref } from "@/lib/drinkSubtypeObservedPrice";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("@/lib/comparableVenuePint", async (importOriginal) => {
@@ -433,8 +432,7 @@ describe("filterVenues", () => {
         }),
       ])[0]),
     );
-    const href = drinkSubtypePricedMapHref({ subtypeId: "soft-drink-zero-sugar-cola" });
-    const params = new URL(href, "https://pubmax.test").searchParams;
+    const params = new URLSearchParams("drink=soft-drink&sub=soft-drink-zero-sugar-cola");
 
     const found = filterVenues(
       pubs,

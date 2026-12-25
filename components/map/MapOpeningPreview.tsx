@@ -73,7 +73,8 @@ function standDown(): void {
   const root = document.documentElement;
   // A map the document built (public/map-engine-boot.js) ends its own hold here.
   delete root.dataset.mapBoot;
-  if (root.dataset.mapPreview !== "on" && root.dataset.mapPreview !== "markers") return;
+  if (!["on", "markers", "last"].includes(root.dataset.mapPreview ?? "")) return;
+  if (root.dataset.mapPreview === "last") document.querySelector(".mapLastPicture")?.replaceChildren();
   root.dataset.mapPreview = "done";
   try {
     performance.mark(MAP_OPENING_PREVIEW_DONE_MARK);
@@ -147,6 +148,12 @@ function standDownWhenTheMapShows(): () => void {
   return stop;
 }
 
+/** The canvas ends the last map's picture itself (components/map/canvas/lastMapPicture.ts). This bounds a map that never settles. */
+function standDownAtTheCeiling(): () => void {
+  const ceiling = window.setTimeout(standDown, MAP_SHOWS_CEILING_MS);
+  return () => window.clearTimeout(ceiling);
+}
+
 /**
  * How many previews are mounted. The document's preview belongs to the cold
  * first load only, so leaving /map before the handoff stands it down: on a
@@ -183,17 +190,20 @@ export default function MapOpeningPreview({
 
   useEffect(() => {
     const { mapPreview, mapBoot } = document.documentElement.dataset;
-    if (mapPreview !== "on" && !mapBoot) return;
+    const last = mapPreview === "last";
+    if (mapPreview !== "on" && !last && !mapBoot) return;
+    const handOver = last ? standDownAtTheCeiling : standDownWhenTheMapShows;
     // The map may already have revealed, or published, before this hydrated.
-    if (performance.getEntriesByName(PINS_VISIBLE_EVENT).length > 0) {
-      return standDownWhenTheMapShows();
+    if (!last && performance.getEntriesByName(PINS_VISIBLE_EVENT).length > 0) {
+      return handOver();
     }
     let stopWaiting: (() => void) | null = null;
     const onReveal = () => {
-      stopWaiting ??= standDownWhenTheMapShows();
+      stopWaiting ??= handOver();
     };
     const check = (frame: MapOpeningFrame | null) => {
-      if (!frame || frameMatchesPreview(frame, discs)) return;
+      // The last map's picture shows this reader's own map, not the discs. Only another camera ends it.
+      if (!frame || (last ? frameCameraMatchesPreview(frame) : frameMatchesPreview(frame, discs))) return;
       // The map will draw other prices from the same camera (a fuller venue
       // index has landed): the discs go, but the picture under them is still
       // the ground the map draws, so it stays until the map shows. Leaving it
@@ -240,12 +250,24 @@ export default function MapOpeningPreview({
         layer?.style.setProperty("--map-preview-bearing", `${turn}deg`);
       }
     };
+    if (performance.getEntriesByName(PINS_VISIBLE_EVENT).length > 0) onReveal();
+    // The picture was taken for one screen size and one theme.
+    const { theme } = document.documentElement.dataset;
+    const onTheme = new MutationObserver(() => {
+      if (document.documentElement.dataset.theme !== theme) standDown();
+    });
+    if (last) {
+      window.addEventListener("resize", standDown);
+      onTheme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    }
     window.addEventListener(PINS_VISIBLE_EVENT, onReveal);
     window.addEventListener(MAP_OPENING_PREVIEW_RETRACT_EVENT, standDown);
     window.addEventListener(MAP_OPENING_PREVIEW_TURN_EVENT, onTurn);
     window.addEventListener(MAP_OPENING_FRAME_EVENT, onFrame);
     return () => {
       stopWaiting?.();
+      onTheme.disconnect();
+      window.removeEventListener("resize", standDown);
       window.removeEventListener(PINS_VISIBLE_EVENT, onReveal);
       window.removeEventListener(MAP_OPENING_PREVIEW_RETRACT_EVENT, standDown);
       window.removeEventListener(MAP_OPENING_PREVIEW_TURN_EVENT, onTurn);
@@ -259,6 +281,8 @@ export default function MapOpeningPreview({
   const offsetY = `${PHONE_OPENING_OFFSET_Y}px`;
   return (
     <>
+      {/* public/map-engine-boot.js puts the last map's picture here before hydration. */}
+      <div className="mapLastPicture" aria-hidden="true" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
       {ground ? (
         <div
           ref={groundRef}

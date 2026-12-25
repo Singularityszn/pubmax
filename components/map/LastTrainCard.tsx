@@ -19,7 +19,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // Styling: inline style objects, matching the rest of components/map/** (no
 // CSS module/import convention exists in this codebase — see styles below).
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { lastRideProviderForCity, type LastRideResult } from "@/lib/lastRide";
@@ -28,12 +28,7 @@ import {
   loadStableLastRide,
   type LastRidePayload,
 } from "@/lib/lastRideClient";
-import {
-  readLastTrainDestination,
-  writeLastTrainDestination,
-} from "@/lib/lastTrainDestination";
 import { openExternalTab } from "@/lib/openExternalTab";
-import { safeSessionStorage } from "@/lib/safeStorage";
 import { nearestStaticStation } from "@/lib/staticStations";
 import {
   buildLastPintShareText,
@@ -85,7 +80,6 @@ export function lastTrainRequestKey({
   venueName?: string;
   cityId?: CityId;
 }): string {
-  // Destination is client-only display state — it must not change the fetch key.
   return `${cityId ?? DEFAULT_CITY_ID}:${lat}:${lng}:${venueName ?? ""}`;
 }
 
@@ -237,10 +231,6 @@ async function dispatchCrewShare(shareText: string): Promise<CrewShareOutcome> {
   return openExternalTab(lastPintShareHref(shareText)) ? "shared" : "error";
 }
 
-function readSessionDestination(): string {
-  return readLastTrainDestination(safeSessionStorage());
-}
-
 // Friction-sweep follow-up 7: when the live check fails entirely, the card
 // still hands over the one thing we know without any network — the nearest
 // bundled station (lib/staticStations, London-only) and a straight-line walk
@@ -345,14 +335,10 @@ export default function LastTrainCard({
   onSelectVenue,
   onDecision,
 }: LastTrainCardProps) {
-  const destinationInputId = useId();
   const rideLabel = lastRideLabelForVenue(
     getCity(cityId).lastRideLabel,
     venueKind,
   );
-  const [destination, setDestination] = useState(readSessionDestination);
-  const [destinationDraft, setDestinationDraft] = useState("");
-  const [editingDestination, setEditingDestination] = useState(false);
   const [state, setState] = useState<LastTrainCardState>({ status: "loading" });
   // Live countdown clock. `nowTick` is bumped on an interval so the relative
   // "leave in N min" phrase stays honest without re-fetching; the absolute
@@ -361,13 +347,6 @@ export default function LastTrainCard({
   const [shareState, setShareState] = useState<"idle" | "shared" | "error">("idle");
   const requestKey = lastTrainRequestKey({ lat, lng, venueName, cityId });
   const displayState = currentLastTrainState(state, requestKey);
-
-  function saveDestination(raw: string) {
-    const next = writeLastTrainDestination(raw, safeSessionStorage());
-    setDestination(next);
-    setDestinationDraft(next);
-    setEditingDestination(false);
-  }
 
   useEffect(() => {
     const stableRequest = loadStableLastRide(cityId, lat, lng);
@@ -434,8 +413,6 @@ export default function LastTrainCard({
   }, [decision, onDecision]);
 
   const leaveBy = decision ? formatLeaveBy(decision.leaveByIso) : null;
-  // Destination label is sessionStorage-only — never echoed from the API.
-  const destinationLabel = destination.trim() || null;
   const readyData =
     displayState.status === "ready" ? (displayState.data as LastRideResult) : undefined;
   const mode = modeWord(readyData, cityId);
@@ -466,7 +443,6 @@ export default function LastTrainCard({
       // across lines, never trains[0], which is the earliest.
       lastServiceClock: latestLastTrain(readyData?.trains)?.clock ?? null,
       modeWord: mode,
-      destinationLabel,
     });
     void dispatchCrewShare(shareText).then(setShareState);
   }
@@ -485,68 +461,6 @@ export default function LastTrainCard({
             {walkCopy ? <span style={styles.distance}> · {walkCopy}</span> : null}
           </span>
         ) : null}
-      </div>
-
-      <div style={styles.destinationBlock}>
-        {destinationLabel && !editingDestination ? (
-          <p style={styles.destinationSet}>
-            Heading to <strong>{destinationLabel}</strong>
-            <button
-              type="button"
-              style={styles.destinationAction}
-              onClick={() => {
-                setDestinationDraft(destinationLabel);
-                setEditingDestination(true);
-              }}
-            >
-              Change
-            </button>
-            <button type="button" style={styles.destinationAction} onClick={() => saveDestination("")}>
-              Clear
-            </button>
-          </p>
-        ) : (
-          <form
-            style={styles.destinationForm}
-            onSubmit={(event) => {
-              event.preventDefault();
-              saveDestination(destinationDraft);
-            }}
-          >
-            <label style={styles.destinationLabel} htmlFor={destinationInputId}>
-              {destinationLabel ? "Update destination" : "Where are you heading?"}
-            </label>
-            <div style={styles.destinationRow}>
-              <input
-                id={destinationInputId}
-                type="text"
-                name="destination"
-                autoComplete="off"
-                enterKeyHint="done"
-                placeholder="Station, postcode, or area"
-                value={destinationDraft}
-                onChange={(event) => setDestinationDraft(event.target.value)}
-                style={styles.destinationInput}
-              />
-              <button type="submit" style={styles.destinationSubmit}>
-                {destinationLabel ? "Update" : "Set"}
-              </button>
-              {destinationLabel ? (
-                <button
-                  type="button"
-                  style={styles.destinationCancel}
-                  onClick={() => {
-                    setDestinationDraft(destinationLabel);
-                    setEditingDestination(false);
-                  }}
-                >
-                  Cancel
-                </button>
-              ) : null}
-            </div>
-            <p style={styles.destinationHint}>Session only. Never saved to your profile.</p>
-          </form>
-        )}
       </div>
 
       {displayState.status === "loading" ? (
@@ -813,83 +727,6 @@ const styles: Record<string, React.CSSProperties> = {
   provenance: {
     margin: "8px 0 0",
     fontSize: 11,
-    color: "var(--ink-soft, #6b726a)",
-  },
-  destinationBlock: {
-    margin: "0 0 10px",
-    paddingBottom: 8,
-    borderBottom: "1px solid var(--line, #d9d4c7)",
-  },
-  destinationSet: {
-    margin: 0,
-    fontSize: 12,
-    color: "var(--ink-soft, #6b726a)",
-  },
-  destinationAction: {
-    marginLeft: 8,
-    padding: 0,
-    border: "none",
-    background: "none",
-    color: "var(--ink)",
-    font: "inherit",
-    fontSize: 12,
-    cursor: "pointer",
-    textDecoration: "underline",
-  },
-  destinationForm: {
-    margin: 0,
-  },
-  destinationLabel: {
-    display: "block",
-    marginBottom: 4,
-    fontSize: 11,
-    fontWeight: 600,
-    color: "var(--ink-soft, #6b726a)",
-  },
-  destinationRow: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: 6,
-    alignItems: "center",
-  },
-  destinationInput: {
-    flex: "1 1 140px",
-    minWidth: 0,
-    minHeight: 44,
-    padding: "6px 8px",
-    borderRadius: "var(--radius-sm, 6px)",
-    border: "1px solid var(--line, #d9d4c7)",
-    background: "var(--paper, #fff)",
-    color: "var(--ink, #2a2a26)",
-    font: "inherit",
-    fontSize: 13,
-  },
-  destinationSubmit: {
-    minHeight: 44,
-    padding: "6px 10px",
-    borderRadius: "var(--radius-sm, 6px)",
-    border: "1px solid var(--control-secondary-border)",
-    background: "var(--control-secondary-surface)",
-    color: "var(--paper, #fff)",
-    font: "inherit",
-    fontSize: 12,
-    fontWeight: 600,
-    cursor: "pointer",
-  },
-  destinationCancel: {
-    minHeight: 44,
-    padding: "6px 8px",
-    border: "none",
-    background: "none",
-    color: "var(--ink-soft, #6b726a)",
-    font: "inherit",
-    fontSize: 12,
-    cursor: "pointer",
-    textDecoration: "underline",
-  },
-  destinationHint: {
-    margin: "4px 0 0",
-    fontSize: 10,
     color: "var(--ink-soft, #6b726a)",
   },
 };

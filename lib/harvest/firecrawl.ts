@@ -9,14 +9,14 @@
 //     or an invented row — the same posture eventsRefresh.mjs takes for an
 //     absent provider key.
 //
-//  2. A PER-RUN REQUEST BUDGET, so a cron cannot burn the account. The budget
+//  2. A PER-RUN REQUEST BUDGET, so a run cannot burn the account. The budget
 //     counts EVERY request the client sends, retries included: a retry storm
 //     spends the run's budget and stops, rather than spending the account. Once
 //     the budget is gone every later `scrape` resolves `budget-exhausted`
 //     WITHOUT sending anything, which is a reportable skip rather than a
 //     failure — a run that ran out of budget covered less, it did not break.
-//     The caps live here (HARVEST_CRON_REQUEST_BUDGET /
-//     HARVEST_CLI_REQUEST_BUDGET) so the ceiling is one number to read.
+//     The cap lives here (HARVEST_CLI_REQUEST_BUDGET) so the ceiling is one
+//     number to read.
 //
 //  3. BOUNDED RETRIES. At most HARVEST_MAX_ATTEMPTS attempts per URL, and only
 //     for failures that are plausibly transient (429, 5xx, network, timeout).
@@ -45,14 +45,6 @@ export const HARVEST_MAX_ATTEMPTS = 3;
  * operator lookups to 429s that a one-second pause did not outlast.
  */
 const HARVEST_RETRY_BASE_DELAY_MS = 2_000;
-
-/**
- * Requests a single SCHEDULED run may spend. Deliberately small: the cron's job
- * is to rotate one bounded batch through the same parsers the CLI uses, not to
- * cover the estate. Twelve requests a week is the ceiling this cron can put on
- * the account even if every source retries to exhaustion.
- */
-export const HARVEST_CRON_REQUEST_BUDGET = 12;
 
 /**
  * Requests a MANUAL `npm run harvest:run` may spend. An operator watching the

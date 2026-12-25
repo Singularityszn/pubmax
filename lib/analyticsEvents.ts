@@ -868,16 +868,6 @@ function isAllowedLandingCtaProp(
  * which is why the check is scoped to these three events rather than to the
  * key. A check keyed on the KEY would widen the next event to borrow the name.
  */
-function isAllowedSoftDrinksWaterProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
-  if (!name.startsWith("soft_drinks_water_")) return true;
-  if (key !== "subtype") return true;
-  return typeof value === "string" && /^soft-drink-[a-z0-9-]+$/.test(value);
-}
-
 function isAllowedPriceFunnelProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (!name.startsWith("price_submit")) return true;
   if (name === "price_submit_opened" && key === "step") return includesValue(PRICE_ENTRY_STEPS, value);
@@ -1101,7 +1091,6 @@ export function sanitizeEvent(
               && isAllowedLoopEventProp(name, key, value)
               && isAllowedTrustedHandoffEventProp(name, key, value)
               && isAllowedPriceFunnelProp(name, key, value)
-              && isAllowedSoftDrinksWaterProp(name, key, value)
               && isAllowedMissionProp(name, key, value)
               && isAllowedContributionGateProp(name, key, value)
               && isAllowedPintIndexArrivalProp(name, key, value)
