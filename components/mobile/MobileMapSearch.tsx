@@ -94,7 +94,10 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query, querySettled: query === props.query, searchIndexLoading: !field && rows.length !== 1,
+    mode: "overlay", query,
+    // Drink suggestions already match the text in the field while the map catches up.
+    querySettled: drinks.length > 0 || query === props.query,
+    searchIndexLoading: !field && rows.length !== 1,
     items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (
@@ -117,7 +120,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
       {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
-          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results"
+          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
             onPointerDown={() => setChoice(query)}
             onPointerCancel={() => setChoice(null)}
             onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>
