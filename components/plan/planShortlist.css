@@ -93,11 +93,6 @@
   overflow-wrap: anywhere;
 }
 
-.planShortlist__priceSource {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
 .shortlistComparison {
   min-width: 0;
   border-block: 1px solid var(--line);
@@ -139,12 +134,6 @@
 .shortlistComparison__prices small {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-}
-
-.planShortlist__priceSource a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
 }
 
 .shortlistComparison__prices small {

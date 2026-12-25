@@ -79,33 +79,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.drinkBrandDirectory__fromPublisher {
-  display: block;
-  margin-top: 2px;
-  color: var(--ink-soft);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: 500;
-  line-height: var(--leading-normal);
-}
-
-.drinkBrandDirectory__fromPublisher a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 750;
-  text-decoration-color: currentColor;
-  text-underline-offset: 3px;
-  touch-action: manipulation;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .drinkBrandDirectory__fromPublisher a:hover {
-    color: var(--ink);
-  }
-}
-
 .drinkBrandDirectory__summary,
 .drinkBrandDirectory__estimate {
   max-width: 55ch;
@@ -241,29 +214,12 @@
 }
 
 .drinkBrandDirectory__borough,
-.drinkBrandDirectory__pint,
-.drinkBrandDirectory__publisher {
+.drinkBrandDirectory__pint {
   min-width: 0;
   color: var(--ink-soft);
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   overflow-wrap: anywhere;
-}
-
-.drinkBrandDirectory__publisher a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-  font-weight: 750;
-  text-underline-offset: 3px;
-  touch-action: manipulation;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .drinkBrandDirectory__publisher a:hover {
-    color: var(--ink);
-  }
 }
 
 /* Placement only: the face is the one price look (components/PriceBadge.tsx). */

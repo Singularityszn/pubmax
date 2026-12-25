@@ -86,7 +86,6 @@ app/layout.tsx
 |-----------|-------|------|
 | `ConditionsChip` | `MapToolbar` when `isMobile === false` | Weather / drink verdict on map (owner: always visible) |
 | `AreaNewsRail` | `/tonight` rail block | “New round here” dated facts; fail-soft empty |
-| `siteNavMoment` | SiteNav actions | Moment compose when tab FAB absent |
 
 There is **no** shared `DesktopRightRail` host used across map + feed + tonight yet — D1 pieces are **embedded per surface**.
 
