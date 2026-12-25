@@ -8,7 +8,7 @@ import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import { UkPriceTotalsContext } from "@/components/map/mapPricesReadContext";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
-import { useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
+import { useMapSearchInput, useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
 import { trackEvent } from "@/lib/analytics";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
@@ -64,7 +64,9 @@ function useOpeningMatches(query: string, enabled: boolean) {
 // The phone field stays mounted when the full suggestions take over, including
 // during composition. The desktop toolbar still loads the whole panel together.
 export default function MobileMapSearch(props: MapSearchSuggestProps) {
-  const { id, query, onClose, cityId, drinkCategory, includeLocalResults, onQueryChange, placeholder } = props;
+  const { id, onClose, cityId, drinkCategory, includeLocalResults, placeholder } = props;
+  const input = useMapSearchInput(props.query, props.onQueryChange);
+  const { inputQuery: query, onQueryChange } = input;
   const [binding, bind] = useState<SearchFieldBinding | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const pendingEnter = usePendingMapEnter();
@@ -83,7 +85,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query, querySettled: true, searchIndexLoading: !field && rows.length !== 1,
+    mode: "overlay", query, querySettled: query === props.query, searchIndexLoading: !field && rows.length !== 1,
     items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (
@@ -124,7 +126,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
           </div>
         </div>
       ) : null}
-      {!choosing ? <Suggestions {...props} bindField={bind} pendingEnter={pendingEnter} openingMatches={london ? opening : EMPTY} /> : null}
+      {!choosing ? <Suggestions {...props} {...input} bindField={bind} pendingEnter={pendingEnter} openingMatches={london ? opening : EMPTY} /> : null}
       <MapSearchStatus message={field?.liveAnnouncement ?? ""} />
     </div>
   );

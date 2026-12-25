@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Route } from "next";
 
 import FeedCard from "@/components/feed/FeedCard";
+import { Button } from "@/components/ui/button";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { SAMPLE_PIXEL } from "@/components/ui/sample-skeleton-context";
 import { getAnonId } from "@/lib/anonId";
@@ -30,6 +31,32 @@ import {
 import { postReactionToggle } from "@/lib/optimisticToggle";
 
 const EMPTY_SUMMARY: ReactionSummary = { counts: {}, mine: [] };
+
+const FIRST_PAGE = 50;
+const MORE_PAGE = 12;
+const SHOWN_KEY_PREFIX = "pubmax:profile-timeline-shown:";
+
+function shownStorageKey(): string {
+  return SHOWN_KEY_PREFIX + window.location.pathname;
+}
+
+function readStoredShown(): number {
+  try {
+    const raw = sessionStorage.getItem(shownStorageKey());
+    const n = raw ? Number(raw) : FIRST_PAGE;
+    return Number.isFinite(n) && n > FIRST_PAGE ? n : FIRST_PAGE;
+  } catch {
+    return FIRST_PAGE;
+  }
+}
+
+function writeStoredShown(count: number): void {
+  try {
+    sessionStorage.setItem(shownStorageKey(), String(count));
+  } catch {
+    // Private mode: the next visit starts at the first page.
+  }
+}
 
 /**
  * Two photo drops, the timeline's usual card, for the wait while this handle's
@@ -143,8 +170,12 @@ export default function ProfileTimeline({
   const localOnly = useRef<Set<string>>(new Set());
   const summarizedIds = useRef<Set<string>>(new Set());
   const [actorId] = useState<string>(() => getAnonId());
+  const [shownCount, setShownCount] = useState(readStoredShown);
+  const focusAfterMore = useRef<number | null>(null);
 
-  const visibleIds = useMemo(() => items.map((i) => i.id), [items]);
+  const shownItems = useMemo(() => items.slice(0, shownCount), [items, shownCount]);
+  const visibleIds = useMemo(() => shownItems.map((i) => i.id), [shownItems]);
+  const hasMore = items.length > shownItems.length;
 
   useEffect(() => {
     const loadedIds = summarizedIds.current;
@@ -231,11 +262,20 @@ export default function ProfileTimeline({
     return false;
   }, [actorId]);
 
+  useEffect(() => {
+    const index = focusAfterMore.current;
+    if (index === null) return;
+    focusAfterMore.current = null;
+    const card = document.querySelectorAll<HTMLElement>(".profileTimeline .feedCard")[index];
+    const target = card?.querySelector<HTMLElement>("button, a") ?? card;
+    target?.focus();
+  }, [shownCount]);
+
   if (loading) return <ProfileTimelineSample />;
 
   return (
     <div className="profileTimeline feedList" role="feed" aria-label="Memory timeline">
-      {items.map((item) => (
+      {shownItems.map((item) => (
         <FeedCard
           key={item.id}
           item={item}
@@ -243,6 +283,20 @@ export default function ProfileTimeline({
           onToggleReaction={toggleReaction}
         />
       ))}
+      {hasMore ? (
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            const next = shownItems.length + MORE_PAGE;
+            focusAfterMore.current = shownItems.length;
+            writeStoredShown(next);
+            setShownCount(next);
+          }}
+        >
+          Load more pints
+        </Button>
+      ) : null}
     </div>
   );
 }

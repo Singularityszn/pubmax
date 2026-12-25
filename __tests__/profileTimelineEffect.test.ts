@@ -50,6 +50,15 @@ import ProfileTimeline from "@/components/profile/ProfileTimeline";
 import { defined } from "@/__tests__/helpers/defined";
 import type { FeedItem } from "@/lib/feed";
 
+function timelineCards(timeline: { props: { children: unknown } }): Array<{ props: { item: FeedItem; onToggleReaction: (dropId: string, reaction: string) => Promise<boolean> } }> {
+  const raw = timeline.props.children;
+  const list = (Array.isArray(raw) ? raw.flat(2) : [raw]).filter(
+    (child): child is { props: { item: FeedItem; onToggleReaction: (dropId: string, reaction: string) => Promise<boolean> } } =>
+      Boolean(child && typeof child === "object" && "props" in child && (child as { props?: { item?: FeedItem } }).props?.item),
+  );
+  return list;
+}
+
 const DROP = {
   id: "drop-1",
   handle: "alice",
@@ -83,7 +92,7 @@ describe("ProfileTimeline reaction effect cleanup", () => {
     { measure: undefined, measureLabel: undefined },
   ])("retains the $measure serving for profile cards", (serving) => {
     const timeline = ProfileTimeline({ drops: [{ ...DROP, ...serving }] });
-    const cards = (timeline.props as { children: Array<{ props: { item: FeedItem } }> }).children;
+    const cards = timelineCards(timeline);
     expect(cards[0]?.props.item).toMatchObject(serving);
   });
 
@@ -114,6 +123,24 @@ describe("ProfileTimeline reaction effect cleanup", () => {
     expect(harness.setters[0]).not.toHaveBeenCalled();
   });
 
+  it("asks for reaction totals only for the cards on the first page", () => {
+    harness.loader.mockResolvedValue({
+      summaries: {},
+      retryableIds: new Set<string>(),
+      aborted: false,
+    });
+    const drops = Array.from({ length: 60 }, (_, index) => ({
+      ...DROP,
+      id: `drop-${index}`,
+      createdAt: `2026-08-05T10:${String(index % 60).padStart(2, "0")}:00.000Z`,
+    }));
+    const timeline = ProfileTimeline({ drops });
+    expect(timelineCards(timeline)).toHaveLength(50);
+    harness.effects[0]?.();
+    expect(harness.loader).toHaveBeenCalledTimes(1);
+    expect(harness.loader.mock.calls[0]?.[0]).toHaveLength(50);
+  });
+
   it("rolls a failed reaction back and reports failure to FeedCard", async () => {
     harness.loader.mockResolvedValue({
       summaries: {},
@@ -123,13 +150,7 @@ describe("ProfileTimeline reaction effect cleanup", () => {
     harness.post.mockResolvedValue({ kind: "failed" });
 
     const timeline = ProfileTimeline({ drops: [DROP] });
-    const cards = (timeline.props as {
-      children: Array<{
-        props: {
-          onToggleReaction: (dropId: string, reaction: string) => Promise<boolean>;
-        };
-      }>;
-    }).children;
+    const cards = timelineCards(timeline);
     const baseline = { "drop-1": { counts: { cheers: 2 }, mine: [] } };
     harness.states[0] = baseline;
 
