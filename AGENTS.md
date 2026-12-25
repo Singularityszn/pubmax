@@ -107,6 +107,15 @@ of these applied:
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.
 - Fold a stack of PRs into its bottom PR and queue that once: `docs/CI_RUNBOOK.md`, "Merge a stack in one queue run".
 
+## Asking the captain
+
+- A question must not stop work. Finish everything that does not depend on the answer first. Then ask once, with
+  all your questions together, in your final reply. Do not use a question tool that blocks your turn.
+- If the option you recommend is inside your task and can be undone, take it and report it. Examples: take your
+  own PR out of the merge queue to fix a bug in it, or attach proof to your own PR.
+- This never covers a merge, a deploy, a production write, a migration, money, secrets, a message to a person
+  outside, or a change to what we store about people. Those need the captain's word.
+
 ## Docs
 
 - Most changes need no doc change. Agents can read the code.
