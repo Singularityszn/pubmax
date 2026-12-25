@@ -11,8 +11,8 @@ import {
   type SocialPostReview,
   type SocialPubRankingEntry,
 } from "@/lib/socialPostReviews";
-import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
+import { selectStore } from "@/lib/storeBackend";
+import { requireSupabaseAdmin } from "@/lib/supabase";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
 
 type ReviewActor = { profileId: string };
@@ -116,119 +116,98 @@ export function createMemorySocialPostReviewStore(options: { now?: () => Date } 
 
 const memorySocialPostReviewStore = createMemorySocialPostReviewStore();
 
-async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => Promise<T>, write: boolean): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!isMissingTableSchema(error, ["social_post_reviews"])) throw error;
-    if (requiresSupabaseStore()) throw error;
-    if (!write) return fallback();
-    return onMissingDurableWrite({ storeTag: "social-post-reviews", migrationHint: "apply migration 0182", fallback });
-  }
-}
-
 /** The most the database answers for one person's list (0182). */
 const MAX_RANKED = 200;
 const SCORE_PAGE = 500;
 
 const supabaseSocialPostReviewStore: StoredSocialPostReviews = {
   async attach(actor, post, rating) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("attach_social_post_review", {
-        p_post_id: post.id,
-        p_author_profile_id: actor.profileId,
-        p_rating: rating,
-      });
-      if (error) {
-        if (/Social review/i.test(error.message)) throw new SocialPostReviewError(error.message);
-        throw error;
-      }
-      const row = (data ?? [])[0] as { rating?: unknown } | undefined;
-      if (!row) throw new Error("Social review was not saved.");
-      return { rating: Number(row.rating) };
-    }, () => memorySocialPostReviewStore.attach(actor, post, rating), true);
+    const { data, error } = await requireSupabaseAdmin().rpc("attach_social_post_review", {
+      p_post_id: post.id,
+      p_author_profile_id: actor.profileId,
+      p_rating: rating,
+    });
+    if (error) {
+      if (/Social review/i.test(error.message)) throw new SocialPostReviewError(error.message);
+      throw error;
+    }
+    const row = (data ?? [])[0] as { rating?: unknown } | undefined;
+    if (!row) throw new Error("Social review was not saved.");
+    return { rating: Number(row.rating) };
   },
   async forPosts(postIds) {
     if (postIds.length === 0) return new Map();
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_reviews")
-        .select("post_id, rating")
-        .in("post_id", [...postIds]);
-      if (error) throw error;
-      return new Map((data ?? []).map((row) => [String(row.post_id), { rating: Number(row.rating) }]));
-    }, () => memorySocialPostReviewStore.forPosts(postIds), false);
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_post_reviews")
+      .select("post_id, rating")
+      .in("post_id", [...postIds]);
+    if (error) throw error;
+    return new Map((data ?? []).map((row) => [String(row.post_id), { rating: Number(row.rating) }]));
   },
   async ranking(actor, limit = 50) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_own_social_pub_ranking", {
-        p_author_profile_id: actor.profileId,
-        p_limit: limit,
-      });
-      if (error) throw error;
-      return (data ?? []).map((row: Record<string, unknown>) => ({
-        postId: String(row.post_id),
-        venueId: String(row.venue_id),
-        rating: Number(row.rating),
-        reviewedAt: String(row.reviewed_at),
-      }));
-    }, () => memorySocialPostReviewStore.ranking(actor, limit), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_own_social_pub_ranking", {
+      p_author_profile_id: actor.profileId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    return (data ?? []).map((row: Record<string, unknown>) => ({
+      postId: String(row.post_id),
+      venueId: String(row.venue_id),
+      rating: Number(row.rating),
+      reviewedAt: String(row.reviewed_at),
+    }));
   },
   // Only a mutual friend may see the exact pub of a post (social_post_exact_venue_allowed).
   // The joins ask for that before any limit, in one read for any number of friends. A post
   // with a hidden name stays out, because a score names its author.
   async lotScores(actor, venueIds) {
-    return durableOrMemory(async () => {
-      const found: LotScore[] = [];
-      let after = "";
-      for (;;) {
-        let page = requireSupabaseAdmin().from("social_posts")
-          .select(`id, venue_id, author_profile_id, author_handle, created_at, social_post_reviews!inner(rating),
-            author:profiles!social_posts_author_profile_id_fkey!inner(
-              id,
-              followee:follows!follows_followee_id_fkey!inner(id),
-              follower:follows!follows_follower_id_fkey!inner(id),
-              blocked:social_blocks!social_blocks_blocked_profile_id_fkey(created_at),
-              blocks:social_blocks!social_blocks_blocker_profile_id_fkey(created_at)
-            )`)
-          .eq("status", "visible").eq("moderation_state", "approved").in("visibility", ["public", "friends"])
-          .eq("author_name_hidden", false).neq("author_profile_id", actor.profileId).not("venue_id", "is", null)
-          .eq("author.followee.follower_id", actor.profileId).eq("author.follower.followee_id", actor.profileId)
-          .eq("author.blocked.blocker_profile_id", actor.profileId)
-          .eq("author.blocks.blocked_profile_id", actor.profileId);
-        if (venueIds) page = page.in("venue_id", [...venueIds]);
-        if (after) page = page.gt("id", after);
-        const { data, error } = await page.order("id").limit(SCORE_PAGE);
-        if (error || !data) throw error ?? new Error("Social scores unavailable");
-        for (const row of data) {
-          if (row.author.blocked.length > 0 || row.author.blocks.length > 0) continue;
-          found.push({
-            postId: row.id,
-            venueId: String(row.venue_id),
-            authorProfileId: row.author_profile_id,
-            authorHandle: row.author_handle,
-            rating: Number(row.social_post_reviews.rating),
-            createdAt: row.created_at,
-          });
-        }
-        const last = data.at(-1);
-        if (!last || data.length < SCORE_PAGE) return found;
-        after = last.id;
+    const found: LotScore[] = [];
+    let after = "";
+    for (;;) {
+      let page = requireSupabaseAdmin().from("social_posts")
+        .select(`id, venue_id, author_profile_id, author_handle, created_at, social_post_reviews!inner(rating),
+          author:profiles!social_posts_author_profile_id_fkey!inner(
+            id,
+            followee:follows!follows_followee_id_fkey!inner(id),
+            follower:follows!follows_follower_id_fkey!inner(id),
+            blocked:social_blocks!social_blocks_blocked_profile_id_fkey(created_at),
+            blocks:social_blocks!social_blocks_blocker_profile_id_fkey(created_at)
+          )`)
+        .eq("status", "visible").eq("moderation_state", "approved").in("visibility", ["public", "friends"])
+        .eq("author_name_hidden", false).neq("author_profile_id", actor.profileId).not("venue_id", "is", null)
+        .eq("author.followee.follower_id", actor.profileId).eq("author.follower.followee_id", actor.profileId)
+        .eq("author.blocked.blocker_profile_id", actor.profileId)
+        .eq("author.blocks.blocked_profile_id", actor.profileId);
+      if (venueIds) page = page.in("venue_id", [...venueIds]);
+      if (after) page = page.gt("id", after);
+      const { data, error } = await page.order("id").limit(SCORE_PAGE);
+      if (error || !data) throw error ?? new Error("Social scores unavailable");
+      for (const row of data) {
+        if (row.author.blocked.length > 0 || row.author.blocks.length > 0) continue;
+        found.push({
+          postId: row.id,
+          venueId: String(row.venue_id),
+          authorProfileId: row.author_profile_id,
+          authorHandle: row.author_handle,
+          rating: Number(row.social_post_reviews.rating),
+          createdAt: row.created_at,
+        });
       }
-    }, () => memorySocialPostReviewStore.lotScores(actor, venueIds), false);
+      const last = data.at(-1);
+      if (!last || data.length < SCORE_PAGE) return found;
+      after = last.id;
+    }
   },
   async lotPosts(postIds) {
     if (postIds.length === 0) return new Map();
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().from("social_posts")
-        .select("id, body, photo_media_id, photo_alt_text")
-        .in("id", [...postIds]).eq("status", "visible").eq("moderation_state", "approved");
-      if (error || !data) throw error ?? new Error("Social posts unavailable");
-      return new Map(data.map((row) => [row.id, {
-        body: row.body ?? "",
-        photo: row.photo_media_id ? { url: `/api/social/media/${row.photo_media_id}`, altText: row.photo_alt_text ?? "" } : null,
-      }]));
-    }, () => memorySocialPostReviewStore.lotPosts(postIds), false);
+    const { data, error } = await requireSupabaseAdmin().from("social_posts")
+      .select("id, body, photo_media_id, photo_alt_text")
+      .in("id", [...postIds]).eq("status", "visible").eq("moderation_state", "approved");
+    if (error || !data) throw error ?? new Error("Social posts unavailable");
+    return new Map(data.map((row) => [row.id, {
+      body: row.body ?? "",
+      photo: row.photo_media_id ? { url: `/api/social/media/${row.photo_media_id}`, altText: row.photo_alt_text ?? "" } : null,
+    }]));
   },
 };
 

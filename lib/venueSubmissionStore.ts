@@ -13,12 +13,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import { isDrinkCategory } from "@/lib/drinks";
 import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
 import {
@@ -35,7 +30,6 @@ import {
 
 const TABLE = "venue_submissions";
 const FILES_TABLE = "venue_submission_files";
-const MIGRATION_HINT = "apply migration 0189";
 
 /** Bounded reads: never return more than this many rows for one query. */
 const MAX_REVIEW_ROWS = 200;
@@ -171,11 +165,7 @@ export const memoryVenueSubmissionStore: VenueSubmissionStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({
-  tag: "venue-submissions",
-  tables: [TABLE, FILES_TABLE],
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "venue-submissions" });
 
 const SELECT_WITH_FILES = `*, ${FILES_TABLE}(*)`;
 
@@ -267,12 +257,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async create(fields, now = Date.now()) {
     return guard({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-submissions",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenueSubmissionStore.create(fields, now),
-        }),
       run: async () => {
         // A count then an insert, not one statement: two racing submits from one
         // account can land eleven, which the cap tolerates. It bounds a backlog,
@@ -324,9 +308,8 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   },
 
   async listForOwner(ownerUserId) {
-    return guard({
+    return guard<VenueSubmissionListResult>({
       context: "list-owner",
-      onSchemaMiss: () => memoryVenueSubmissionStore.listForOwner(ownerUserId),
       onError: async () => ({ status: "degraded" as const, submissions: [] }),
       message: "owner list failed",
       run: async () => {
@@ -343,9 +326,8 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   },
 
   async listAcceptedForOwner(ownerUserId) {
-    return guard({
+    return guard<VenueSubmissionListResult>({
       context: "list-outcomes-owner",
-      onSchemaMiss: async () => ({ status: "degraded" as const, submissions: [] }),
       onError: async () => ({ status: "degraded" as const, submissions: [] }),
       message: "owner outcomes failed",
       run: async () => {
@@ -367,7 +349,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async getPendingForOwner(ownerUserId, id) {
     return guard({
       context: "get-owner",
-      onSchemaMiss: () => memoryVenueSubmissionStore.getPendingForOwner(ownerUserId, id),
       onError: async () => null,
       message: "owner read failed",
       run: async () => {
@@ -387,12 +368,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async addFile(file, now = Date.now()) {
     return guard({
       context: "add-file",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-submissions",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenueSubmissionStore.addFile(file, now),
-        }),
       run: async () => {
         const { count, error: countError } = await admin()
           .from(FILES_TABLE)
@@ -429,7 +404,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async listForReview(status) {
     return guard({
       context: "list-review",
-      onSchemaMiss: () => memoryVenueSubmissionStore.listForReview(status),
       onError: async () => [],
       message: "review list failed",
       run: async () => {
@@ -448,7 +422,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async getById(id) {
     return guard({
       context: "get",
-      onSchemaMiss: () => memoryVenueSubmissionStore.getById(id),
       onError: async () => null,
       message: "read failed",
       run: async () => {
@@ -466,12 +439,6 @@ const supabaseVenueSubmissionStore: VenueSubmissionStore = {
   async decide(id, decision, now = Date.now()) {
     return guard({
       context: "decide",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-submissions",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenueSubmissionStore.decide(id, decision, now),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)

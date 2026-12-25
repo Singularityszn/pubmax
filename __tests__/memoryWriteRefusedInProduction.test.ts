@@ -109,6 +109,6 @@ describe("a write that meets a missing table", () => {
     reply = MISSING_RATINGS;
     await expect(
       ratingsStore().rate({ kind: "venue", ref: "venue-1", handle: "ripley", rating: 5 }),
-    ).rejects.toThrow(/refusing process-memory write fallback/);
+    ).rejects.toThrow(/venue_ratings/);
   });
 });
