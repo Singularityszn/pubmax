@@ -5,7 +5,8 @@ import { haversineKm } from "@/lib/haversine";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { normalizeSearchText, trimTypedSearch } from "@/lib/textSlug";
-import type { Venue } from "@/lib/venues";
+import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import type { Filters, Venue } from "@/lib/venues";
 
 // A search is a view of the map, never a change to it. A drink word borrows
 // that drink until the query clears. "Under" excludes the limit and
@@ -48,6 +49,26 @@ export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number
   if (!limit) return chosen;
   const pence = Math.round(limit.gbp * 100) - (limit.kind === "under" ? 1 : 0);
   return chosen === null ? pence : Math.min(chosen, pence);
+}
+
+function pintLimit(query: string): SearchPriceLimit | null {
+  const view = readMapSearchView(query);
+  return view.beer || view.anyPint || !view.drink ? view.priceLimit : null;
+}
+
+export function pintBudgetPence(query: string, maxPrice: number): number | null {
+  const chosen = hasPintPriceCap(maxPrice) ? Math.round(maxPrice * 100) : null;
+  return searchBudgetPence(pintLimit(query), chosen);
+}
+
+export function pintBudgetForControls({ query, maxPrice }: Filters): number {
+  const pence = pintBudgetPence(query, maxPrice);
+  return pence === null ? NO_PINT_PRICE_CAP : pence / 100;
+}
+
+/** A new price choice replaces the typed one, keeping the drink and place. */
+export function withPintBudget(current: Filters, maxPrice: number): Filters {
+  return { ...current, maxPrice, query: pintLimit(current.query) ? withoutSearchLimit(current.query) : current.query };
 }
 
 export function withoutSearchLimit(query: string): string {

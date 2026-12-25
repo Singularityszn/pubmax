@@ -263,7 +263,7 @@ DEFAULT_DRINK_LANE, activeMapDrinkPick, applyMapDrinkPick, mapDrinkPickLane, map
 drinkLaneLabel,
 venueDrinkPriceView
 } from "@/lib/drinkLanes";
-import { searchMovesCamera, withoutSearchDrinkWords } from "@/lib/mapSearchView";
+import { pintBudgetForControls, searchMovesCamera, withoutSearchDrinkWords, withPintBudget } from "@/lib/mapSearchView";
 import {
 bandChipHasResolvedBand,
 bandChipDismissedKey,
@@ -3605,11 +3605,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   });
 
   const mobilePriceChoicesProps = {
-    maxPrice: filters.maxPrice,
+    maxPrice: pintBudgetForControls(filters),
     legend: activePriceLegend,
     drinkLabel: activeLensLabel,
     matches: pintCapMatched,
-    onMaxPriceChange: (maxPrice: number) => setFilters((current) => ({ ...current, maxPrice })),
+    onMaxPriceChange: (maxPrice: number) => setFilters((current) => withPintBudget(current, maxPrice)),
   };
 
   function renderClearDrink() {
@@ -3844,7 +3844,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive || outsideCuratedBounds} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, stops, rows) => { mergeSlimVenues(rows); loadPlan(stops.map((stop) => stop.venueId), () => { activateGeneratedPlan(area, stops); setActiveCrawl(null); }); }} onCommit={(maxPrice) => setFilters((held) => withPintBudget(held, maxPrice))} /> : null}
       {showMapWelcome && !detailOpen && !planningOpen && !explorePin && mapOverlay === "none" ? (
         <MapArrivalCard onUseLocation={() => runNearMe("arrival")} onChooseArea={() => openChooseArea(null, true)} />
       ) : null}

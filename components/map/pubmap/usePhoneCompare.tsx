@@ -12,7 +12,7 @@ import { filtersForPintBrand, filtersForSearchView } from "@/lib/drinkLanes";
 import { filterMapVenues, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { drinkCompareRows } from "@/lib/mapDrinkCompare";
 import { buildUkBasePubListModel, projectedItemIdsInViewport, type UkBasePubListModel } from "@/lib/mapVenueList";
-import { namedBeerList, readMapSearchView, withoutSearchDrinkWords, withoutSearchLimit } from "@/lib/mapSearchView";
+import { namedBeerList, readMapSearchView, withoutSearchDrinkWords, withoutSearchLimit, withPintBudget } from "@/lib/mapSearchView";
 import type { MapOverlay } from "@/lib/mobileShell";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapPinFilters } from "@/lib/pubMap";
@@ -51,13 +51,10 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const drink = namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
 
   const setBudget = useCallback((pence: number | null) => {
-    if (budgetLane === "beer") setFilters((current) => ({
-      ...current, maxPrice: pence === null ? NO_PINT_PRICE_CAP : pence / 100,
-      query: namedBeer ? withoutSearchLimit(current.query) : current.query,
-    }));
+    if (budgetLane === "beer") setFilters((current) => withPintBudget(current, pence === null ? NO_PINT_PRICE_CAP : pence / 100));
     else setDrinkMaxPence(pence);
     onHome();
-  }, [budgetLane, namedBeer, onHome, setDrinkMaxPence, setFilters]);
+  }, [budgetLane, onHome, setDrinkMaxPence, setFilters]);
 
   // A filter the count cannot repeat leaves the limits without a count.
   const countable = pintsOnly && mapBounds !== null && !savedOnly && !nearbyMapResultForView && !priceBanded.narrowed

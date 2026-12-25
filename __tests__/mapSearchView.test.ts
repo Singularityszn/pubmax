@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
+  pintBudgetForControls,
+  withPintBudget,
   namedBeerList,
   searchBudgetPence,
   withoutSearchLimit,
@@ -10,7 +12,7 @@ import {
   withoutSearchDrinkWords,
   searchAnswerMode,
 } from "@/lib/mapSearchView";
-import type { Venue } from "@/lib/venues";
+import { initialFilters, type Venue } from "@/lib/venues";
 
 describe("readMapSearchView", () => {
   it("reads a pint question with no drink, and one about a place", () => {
@@ -39,6 +41,20 @@ describe("readMapSearchView", () => {
     expect(view).toMatchObject({ nameText: place, drink: "beer", beer: { id }, anyPint: false });
     expect(view.area?.slug).toContain(place);
     expect(searchAnswerMode(view)).toBe("beer");
+  });
+
+  it("lets a price control show and replace the current search limit", () => {
+    for (const name of ["Guinness", "cheapest pint"]) {
+      const search = { ...initialFilters, query: `${name} in Soho under £6` };
+      expect(pintBudgetForControls(search)).toBe(5.99);
+      expect(pintBudgetForControls({ ...search, maxPrice: 5 })).toBe(5);
+      const raised = withPintBudget(search, 7);
+      expect(raised).toMatchObject({ query: `${name} in Soho`, maxPrice: 7 });
+      expect(pintBudgetForControls(raised)).toBe(7);
+      expect(withPintBudget(search, initialFilters.maxPrice).query).toBe(`${name} in Soho`);
+    }
+    const wine = { ...initialFilters, query: "wine under £6" };
+    expect(withPintBudget(wine, 7).query).toBe(wine.query);
   });
 
   it("reads a beer after an article when the question also names a price", () => {
