@@ -76,6 +76,10 @@ export function planLinkKept(ask: string | null): boolean {
   return readAnswer(ask)?.answer === "kept";
 }
 
+export function planLinkSent(ask: string): boolean {
+  return readAnswer(ask)?.answer === "sent";
+}
+
 export function markPlanLink(ask: string | null, answer: "kept" | "sent"): void {
   const held = readAnswer(ask);
   if (ask) writeAnswer({ ask, answer, city: held?.city ?? null, area: held?.area ?? null });

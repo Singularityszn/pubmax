@@ -48,31 +48,40 @@ export function planEndLabel(startInput: string, stopCount: number, walkMinutes:
   return `About ${clock(Math.floor(rounded / 60) % 24, rounded % 60)}`;
 }
 
-/** Only the incoming Pal link owns the wording. A later edit owns First pint. */
+function calendarDay(today: NonNullable<ReturnType<typeof londonToday>>, offset: number): Date {
+  return new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
+}
+
+/** Only use a single start tied directly to the day. A range or an end is not a start. */
 export function palPlanStartInput(query: string, now = new Date()): string | null {
   const days = [...query.matchAll(/\b(today|tonight|tomorrow)\b/gi)];
-  const times = [...query.matchAll(/\b(\d{1,2})(?::(\d{2}))?(?:\s*([ap]m))?\b/gi)]
-    .filter((match) => match[2] !== undefined || match[3] !== undefined);
+  const times = [...query.matchAll(/\b(\d{1,2})(?:([:.])(\d{2}))?(?:\s*([ap])\.?m)?\b\.?/gi)]
+    .filter((match) => match[2] === ":" || match[4]);
   if (days.length !== 1 || times.length !== 1) return null;
   const day = days[0]!;
   const time = times[0]!;
   const [first, last] = day.index < time.index ? [day, time] : [time, day];
   const between = query.slice(first.index + first[0].length, last.index).trim();
   if (!/^,?\s*(?:start(?:ing)?\s*)?(?:at|from)?$/i.test(between)) return null;
-  if (/\b(?:by|until|finish|end|leave|home|train|bus|tube|closes?)\s*(?:at|by)?\s*$/i.test(query.slice(0, first.index))) return null;
+  const before = query.slice(0, first.index);
+  const after = query.slice(last.index + last[0].length);
+  if (/\b(?:after|before|by|until|finish(?:ing|es)?|end(?:ing|s)?|leav(?:e|es|ing)|home|train|bus|tube|closes?|last orders)\s*(?:at|by)?\s*$/i.test(before)) return null;
+  if (/\d\s*(?:-|–|to|and|or)\s*$/i.test(before) || /^\s*(?:-|–|to|or)\s*\d/i.test(after)) return null;
 
   let hour = Number(time[1]);
-  const minute = Number(time[2] ?? 0);
-  const period = time[3]?.toLowerCase();
+  const minute = Number(time[3] ?? 0);
+  const period = time[4]?.toLowerCase();
   if (period) {
     if (hour < 1 || hour > 12) return null;
-    hour = hour % 12 + (period === "pm" ? 12 : 0);
+    hour = hour % 12 + (period === "p" ? 12 : 0);
+  } else {
+    if (hour <= 12 && !/^0\d$/.test(time[1]!)) return null;
+    if (/^\s*(?:in the )?(?:morning|afternoon|evening|night)\b/i.test(after)) return null;
   }
   if (hour > 23 || minute > 59) return null;
   const today = londonToday(now);
   if (!today) return null;
-  const offset = day[0].toLowerCase() === "tomorrow" ? 1 : 0;
-  const date = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
+  const date = calendarDay(today, day[0].toLowerCase() === "tomorrow" ? 1 : 0);
   const value = date.toISOString().slice(0, 10) + "T" + String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
   return londonNightsAhead(value, now)?.past === false ? value : null;
 }
@@ -83,7 +92,7 @@ export function planDayChoices(startInput: string, now = new Date()): PlanWhenCh
   if (!today) return [];
   const time = startInput.slice(11) || "19:00";
   return Array.from({ length: DAY_CHOICES }, (_, offset) => {
-    const date = new Date(Date.UTC(today.year, today.month - 1, today.day + offset));
+    const date = calendarDay(today, offset);
     const value = `${date.toISOString().slice(0, 10)}T${time}`;
     return {
       value,
