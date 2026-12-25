@@ -14,14 +14,13 @@
 // Every timestamp is a literal, for the reason 0141's proof gives: a test that
 // leaned on the wall clock would be a different test at 00:30 than at noon.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -37,11 +36,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260905170000_0147_pint_drop_measure_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -106,15 +100,7 @@ function insertPriced(options: {
 
 beforeAll(async () => {
   if (skipReason) return;
-  try {
-    database = await startPostgres({ label: "pint-measure", database: "pubmax_pint_measure_0147" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
-  } catch (error) {
-    if (database) await database.stop();
-    database = null;
-    throw error;
-  }
+  database = await startMigratedPostgres({ label: "pint-measure", database: "pubmax_pint_measure_0147", before: FORWARD_NAME });
 }, 600_000);
 
 afterAll(async () => {

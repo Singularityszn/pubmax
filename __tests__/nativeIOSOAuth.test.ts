@@ -11,11 +11,6 @@ function storage(): AuthFragmentStorage {
   const values = new Map<string, string>();
   return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: (key) => { values.delete(key); } };
 }
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
 const oldSession = { user: { id: "original" }, access_token: "original-access", refresh_token: "original-refresh" } as Session;
 const token = ["e30", Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url"), "unsigned"].join(".");
 const returnedSession = { user: { id: "new-account" }, access_token: token, refresh_token: "new-refresh" } as Session;
@@ -152,7 +147,7 @@ describe("an iPhone OAuth return", () => {
 
   it.each(["sign-out", "account switch", "supersession"])("does not install a delayed result after %s", async () => {
     const h = await harness();
-    const exchange = deferred<Awaited<ReturnType<typeof h.auth.exchangeCodeForSession>>>();
+    const exchange = Promise.withResolvers<Awaited<ReturnType<typeof h.auth.exchangeCodeForSession>>>();
     h.auth.exchangeCodeForSession.mockReturnValue(exchange.promise);
     const run = completeNativeIOSOAuth("google", h.attempt, h.deps);
     await vi.waitFor(() => expect(h.auth.exchangeCodeForSession).toHaveBeenCalledOnce());
@@ -166,7 +161,7 @@ describe("an iPhone OAuth return", () => {
 
   it("holds an account action until a started session installation settles", async () => {
     const h = await harness();
-    const installation = deferred<string>();
+    const installation = Promise.withResolvers<string>();
     const ticket = h.lifetime.begin();
     const pending = ticket.install(() => installation.promise);
     let signOutFinished = false;

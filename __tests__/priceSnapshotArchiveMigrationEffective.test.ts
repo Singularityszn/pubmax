@@ -1,10 +1,10 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { snapshotImportSql, snapshotRecord } from "@/scripts/import_price_snapshots.mjs";
 import { defined } from "./helpers/defined";
-import { asBrowserRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asBrowserRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const migration = "20261205180000_0307_price_snapshot_archive.sql";
@@ -38,11 +38,7 @@ const counts = () => db().sql(`select source_file || ':' || row_count || ':' || 
 
 describe.skipIf(postgresSkipReason() !== null)("dated price snapshot archive", () => {
   beforeAll(async () => {
-    session = await startPostgres({ label: "price-snapshots", database: "pubmax_price_snapshots" });
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      db().applyFile(join(migrations, name));
-    }
+    session = await startMigratedPostgres({ label: "price-snapshots", database: "pubmax_price_snapshots", before: migration });
     db().applyFile(join(migrations, migration));
   }, 600_000);
 

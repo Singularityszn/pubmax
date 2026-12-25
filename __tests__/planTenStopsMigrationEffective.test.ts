@@ -4,11 +4,10 @@
 // arrival and completes, and the recap takes ten stops. Eleven stays invalid.
 
 import { createHash } from "node:crypto";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -49,11 +48,7 @@ function stopCount(n: number): string { return db().sql(`select count(*) from pu
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-ten-stops-0321", database: "plan_ten_stops_0321" });
-  try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
-  } catch (error) { await session.stop(); session = null; throw error; }
+  session = await startMigratedPostgres({ label: "plan-ten-stops-0321", database: "plan_ten_stops_0321", before: name });
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
 

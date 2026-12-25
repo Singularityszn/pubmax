@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -26,11 +25,7 @@ function reply(status: "going" | "declined", existingMemberId?: string) {
 
 describe.skipIf(skipReason !== null)("0281 private invite declines", () => {
   beforeAll(async () => {
-    session = await startPostgres({ label: "plan-invite-decline", database: "pubmax_plan_invite_decline" });
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      db().applyFile(join(migrations, name));
-    }
+    session = await startMigratedPostgres({ label: "plan-invite-decline", database: "pubmax_plan_invite_decline", before: migration });
     db().sql(`
       insert into public.plans (id, title, start_time) values ('${planId}', 'Example night', now());
       insert into public.plan_crew_members (id, plan_id, name, token_hash, joined_at, updated_at)

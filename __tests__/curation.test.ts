@@ -1,52 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getVenueCuration, normaliseVenueName } from "@/lib/curation";
-import type { VenuePrice } from "@/lib/venues";
-
-function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
-  return {
-    app_price_id: "",
-    pub_name: "The Test Arms",
-    pint_name: "Lager",
-    price_gbp: 6,
-    price_text: "",
-    address: "1 Test Street",
-    latitude: 51.5,
-    longitude: -0.1,
-    boroughs_visible: "",
-    boroughs_raw_embedded_non_anomaly: "",
-    boroughs_raw_embedded_site_anomaly: "",
-    primary_borough: "Camden",
-    rank_visible_borough: "",
-    estimated_average_price_text: "",
-    pub_url: "",
-    constructed_pub_url: "",
-    borough_urls: "",
-    website: "",
-    booking_link: "",
-    image_url: "",
-    description: "",
-    comment: "",
-    food: "",
-    cocktails: "",
-    beer_garden: "",
-    live_sports: "",
-    live_music: "",
-    pub_quiz: "",
-    darts: "",
-    pool: "",
-    happy_hour: "",
-    karaoke: "",
-    cool: "",
-    source_datasets: "",
-    source_row_count: 1,
-    has_visible_borough_row: false,
-    has_raw_embedded_map_row: false,
-    has_individual_pub_page_row: false,
-    is_clean_canonical_app_row: true,
-    data_quality_notes: "",
-    ...overrides,
-  };
-}
+import { makeRow } from "./helpers/venueFixtures";
 
 describe("getVenueCuration", () => {
   it("marks a known writer pick as sourced", () => {

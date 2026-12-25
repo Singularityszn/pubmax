@@ -36,12 +36,6 @@ import { LedgerCommunity, LedgerLiveProvider } from "@/components/ledger/LedgerL
 let container: HTMLDivElement;
 let root: Root;
 
-function deferredResponse() {
-  let resolve!: (response: Response) => void;
-  const promise = new Promise<Response>((answer) => { resolve = answer; });
-  return { promise, resolve };
-}
-
 function emptyLog() {
   return new Response(JSON.stringify({ claims: [], entries: [], familyEntries: [] }));
 }
@@ -108,7 +102,7 @@ afterEach(async () => {
 
 describe("Ledger contributions during pending reads", () => {
   it.each(["photos", "logbook"])("keeps a visit draft visible when the empty %s read arrives", async (pendingRead) => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(() => pendingRead === "photos" ? pending.promise : Promise.resolve(emptyPhotos()));
     vi.stubGlobal("fetch", vi.fn((url: string) => {
       if (url.startsWith("/api/ledger/")) {
@@ -135,7 +129,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it.each(["visits", "logbook"])("keeps a selected photo visible when the empty %s read arrives", async (pendingRead) => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(async () => emptyPhotos());
     vi.stubGlobal("fetch", vi.fn((url: string) => {
       if (url.startsWith("/api/ledger/")) {
@@ -160,7 +154,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it.each(["photos", "logbook"])("protects an edited visit date when the empty %s read arrives", async (pendingRead) => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(() => pendingRead === "photos" ? pending.promise : Promise.resolve(emptyPhotos()));
     vi.stubGlobal("fetch", vi.fn((url: string) => {
       if (url.startsWith("/api/ledger/")) {
@@ -201,7 +195,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it("folds empty sections after a successful logbook retry", async () => {
-    const retry = deferredResponse();
+    const retry = Promise.withResolvers<Response>();
     photos.read.mockResolvedValue(emptyPhotos());
     let ledgerReads = 0;
     vi.stubGlobal("fetch", vi.fn((url: string) => {
@@ -225,7 +219,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it("folds after pending reads with a blank visit composer", async () => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(() => pending.promise);
     vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
       url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
@@ -237,7 +231,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it("stays open when the empty reads arrive while the photo form opens", async () => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(() => pending.promise);
     vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
       url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
@@ -269,7 +263,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it.each(["Quiet", "Loud", "Plenty", "Quick"])("protects a visit choice until %s is cleared", async (choice) => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockImplementation(() => pending.promise);
     vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(
       url.startsWith("/api/ledger/") ? emptyLog() : emptyVisits(),
@@ -284,7 +278,7 @@ describe("Ledger contributions during pending reads", () => {
   });
 
   it("protects an accepted crop until the photo draft is cancelled", async () => {
-    const pending = deferredResponse();
+    const pending = Promise.withResolvers<Response>();
     photos.read.mockResolvedValue(emptyPhotos());
     vi.stubGlobal("fetch", vi.fn((url: string) => url.startsWith("/api/ledger/")
       ? pending.promise : Promise.resolve(emptyVisits())));

@@ -16,12 +16,6 @@ let root: Root;
 let host: HTMLDivElement;
 const session = "11111111-1111-4111-8111-111111111111";
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 function button(label: string): HTMLButtonElement {
   const found = [...host.querySelectorAll("button")].find((node) => node.textContent === label);
   expect(found).toBeDefined();
@@ -58,7 +52,7 @@ afterEach(async () => {
 describe("step panel operation lifetime", () => {
   it.each(["reading", "stopping"])("does not restore a cleared session when an unmounted panel finishes %s", async (operation) => {
     writeOutingSteps({ phase: "counting", planId: "p1", owner: null, session, startedAt: Date.now(), steps: 10, gap: false, counter: null });
-    const oldRead = deferred<OutingStepsSample>();
+    const oldRead = Promise.withResolvers<OutingStepsSample>();
     const sample = vi.mocked(native.bridge!.sample);
     if (operation === "reading") sample.mockReturnValueOnce(oldRead.promise);
     await mount();
@@ -78,7 +72,7 @@ describe("step panel operation lifetime", () => {
   });
 
   it("does not publish a late start from an unmounted panel", async () => {
-    const oldStart = deferred<OutingStepsSample>();
+    const oldStart = Promise.withResolvers<OutingStepsSample>();
     vi.mocked(native.bridge!.sample).mockReturnValueOnce(oldStart.promise);
     await mount();
     await act(async () => button("Count my steps").click());

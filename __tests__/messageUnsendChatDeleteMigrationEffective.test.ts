@@ -12,7 +12,6 @@
 // 4. The rollback says what it costs and does it: deleted chats come back,
 //    and an unsent message with nothing left in it is removed.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -21,7 +20,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -35,11 +34,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261110120000_0230_message_unsend_and_chat_delete_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -61,13 +55,12 @@ function count(sql: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({
+  database = await startMigratedPostgres({
     label: "unsend-chat-delete",
     database: "pubmax_unsend_chat_delete",
+    before: FORWARD_NAME,
   });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       `insert into auth.users (id) values ('${KEN}');`,

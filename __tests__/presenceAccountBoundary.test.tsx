@@ -58,14 +58,6 @@ function response(): Response {
   });
 }
 
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((next) => {
-    resolve = next;
-  });
-  return { promise, resolve };
-}
-
 let container: HTMLDivElement;
 let root: Root;
 
@@ -172,7 +164,7 @@ describe("presence account boundary", () => {
 
   it("drops a leave response after the selected venue changes", async () => {
     authState.current = { accountRevision: 1, supabaseAuthState: "authenticated", user: { id: "account-a" } };
-    const leaving = deferred<Response>();
+    const leaving = Promise.withResolvers<Response>();
     authedActionFetch.mockResolvedValueOnce(response()).mockReturnValueOnce(leaving.promise);
     await render();
     await clickCheckIn();
@@ -269,7 +261,7 @@ describe("presence account boundary", () => {
   });
 
   it("drops an in-flight response from the previous account", async () => {
-    const accountA = deferred<Response>();
+    const accountA = Promise.withResolvers<Response>();
     authedActionFetch.mockReturnValue(accountA.promise);
     authState.current = {
       accountRevision: 1,

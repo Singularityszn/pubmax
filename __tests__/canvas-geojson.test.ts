@@ -24,46 +24,7 @@ import {
 import type { StoryBand } from "@/lib/storyBands";
 import type { Landmark } from "@/lib/landmarks";
 import { defined } from "@/__tests__/helpers/defined";
-
-function makeVenue(overrides: Partial<Venue> = {}): Venue {
-  return {
-    id: "venue-1",
-    name: "The Test Arms",
-    address: "Somewhere",
-    latitude: 51.5,
-    longitude: -0.1,
-    primaryBorough: "Southwark",
-    visibleBoroughs: [],
-    prices: [],
-    cheapestPrice: null,
-    cheapestPint: "",
-    averagePrice: null,
-    hasStory: false,
-    latestContributorPrice: null,
-    latestContributorAt: null,
-    amenities: {
-      food: false,
-      cocktails: false,
-      beerGarden: false,
-      liveSports: false,
-      liveMusic: false,
-      pubQuiz: false,
-      darts: false,
-      pool: false,
-      happyHour: false,
-      karaoke: false,
-      nonAlcoholic: false,
-    },
-    website: "",
-    bookingLink: "",
-    imageUrl: "",
-    description: "",
-    dataQualityNotes: [],
-    sourceDatasets: [],
-    curation: {},
-    ...overrides,
-  } as Venue;
-}
+import { makeVenue } from "./helpers/venueFixtures";
 
 describe("priceBucket", () => {
   it.each([

@@ -39,12 +39,6 @@ function board(handle: string) {
   return { status: "ready", capped: false, rows: [{ handle, self: false, total: 120, level: 2 }] };
 }
 
-function deferredResponse() {
-  let resolve!: (response: Response) => void;
-  const promise = new Promise<Response>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 const outcomes = [
   ["ready", () => json(board("private-mate"))],
   ["signed out", () => json({}, 401)],
@@ -137,7 +131,7 @@ it("tells a signed-out reader a malformed league link is not a league, without a
 });
 
 it.each(outcomes)("hides the previous reader's %s outcome in the first account-change commit", async (_name, response) => {
-  const next = deferredResponse();
+  const next = Promise.withResolvers<Response>();
   session.request.mockResolvedValueOnce(response()).mockReturnValueOnce(next.promise);
   const commits: { revision: number; busy: string | null; text: string }[] = [];
   function Capture() {
@@ -169,7 +163,7 @@ it.each(outcomes)("hides the previous reader's %s outcome in the first account-c
 });
 
 it.each(outcomes)("ignores a previous reader's late %s response after an account switch", async (_name, response) => {
-  const old = deferredResponse();
+  const old = Promise.withResolvers<Response>();
   session.request.mockReturnValueOnce(old.promise).mockResolvedValueOnce(json(board("current-mate")));
   await act(async () => root.render(createElement(MatesBoardClient)));
   session.revision = 2;

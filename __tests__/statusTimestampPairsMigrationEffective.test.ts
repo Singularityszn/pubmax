@@ -1,9 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const boundary = vi.hoisted(() => ({ getClient: () => null as unknown }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
@@ -169,10 +168,8 @@ function receipt(id: string, status: string, deliveredAt: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "status-timestamp-pairs-0227", database: "pubmax_status_pairs" });
+  session = await startMigratedPostgres({ label: "status-timestamp-pairs-0227", database: "pubmax_status_pairs", before: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
     db().sql(`insert into auth.users(id) values ('${USER}');
       insert into public.profiles(id, handle) values
         ('${AUTHOR}', 'author'), ('${REPORTER}', 'reporter'), ('${MODERATOR}', 'moderator');

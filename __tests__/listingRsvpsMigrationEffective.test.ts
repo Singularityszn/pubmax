@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asBrowserRole, asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const directory = join(process.cwd(), "supabase/migrations");
 const filename = "20261209120000_0312_listing_rsvps.sql";
@@ -18,11 +17,7 @@ describe.skipIf(postgresSkipReason())("0312 listing RSVPs", () => {
     grant select, insert, update, delete on public.listing_rsvps to authenticated;
     ${asBrowserRole("authenticated", user, sql)}; rollback;`);
   beforeAll(async () => {
-    pg = await startPostgres({ label: "listing-rsvps-0312" });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((name) => name.endsWith(".sql") && name < filename).sort()) {
-      pg.applyFile(join(directory, file));
-    }
+    pg = await startMigratedPostgres({ label: "listing-rsvps-0312", before: filename });
   }, 180_000);
   afterAll(async () => pg?.stop());
 

@@ -7,14 +7,14 @@
 // (socialCrewMigration, occupancyMigration0109): a host with no PostgreSQL
 // binaries skips loudly rather than passing quietly.
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -44,11 +44,6 @@ const PUBLIC_PREVIEW_ROLLBACK = join(
   ROOT,
   "supabase/migrations/rollback/20260823120000_0115_social_crew_public_preview_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const HOST_USER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01";
 const HOST_PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02";
@@ -223,9 +218,7 @@ function seed(db: PostgresSession): void {
 beforeAll(async () => {
   if (skipReason) return;
   if (!existsSync(FORWARD)) throw new Error(`Missing migration: ${FORWARD}`);
-  database = await startPostgres({ label: "open-crews-0110" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const migration of PREREQUISITES) database.applyFile(migration);
+  database = await startMigratedPostgres({ label: "open-crews-0110", before: FORWARD_NAME });
   database.sql(`
     insert into auth.users(id) values
       ('${HOST_USER}'),('${STRANGER_USER}'),('${BLOCKED_USER}'),('${MATE_USER}'),('${ALLY_USER}');

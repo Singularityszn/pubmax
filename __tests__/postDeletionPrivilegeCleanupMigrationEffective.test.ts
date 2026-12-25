@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261210120000_0316_post_0306_privilege_cleanup.sql";
@@ -21,11 +20,7 @@ const newReview = "public.review_social_story(uuid, text, integer, text)";
 describe.skipIf(postgresSkipReason() !== null)("privilege cleanup after account deletion and direct publication (0316)", () => {
   let database: PostgresSession;
   beforeAll(async () => {
-    database = await startPostgres({ label: "post-deletion-privilege-cleanup-0316" });
-    database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      database.applyFile(join(migrations, name));
-    }
+    database = await startMigratedPostgres({ label: "post-deletion-privilege-cleanup-0316", before: forward });
     database.sql(`create role posthog_reader login;
       grant select on ${[...archiveTables, "plans"].map((table) => `public.${table}`).join(", ")} to posthog_reader;`);
   }, 300_000);

@@ -24,7 +24,6 @@
 //                third account leaves the pre-0180 way, and the forward file
 //                re-applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -32,7 +31,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -46,11 +45,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261016110000_0180_account_deletion_every_handle_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const VENUE = "venue-1vle947";
 const STAYER = "d0000000-0000-4000-8000-0000000000d4";
@@ -220,9 +214,7 @@ let functionBefore = "";
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "every-handle-0180", database: "pubmax_every_handle_0180" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "every-handle-0180", database: "pubmax_every_handle_0180", before: FORWARD_NAME });
   db().sql(`insert into auth.users (id) values ('${STAYER}');`);
   expect(rpc(`select public.claim_pubmaxx_handle('${STAYER}', 'stayer')::text`).ok).toBe(true);
   for (const a of [EARLY, LEAVER, LATE]) seedRenamed(a);

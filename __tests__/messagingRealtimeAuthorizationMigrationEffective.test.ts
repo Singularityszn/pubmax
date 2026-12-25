@@ -21,14 +21,13 @@
 // Every timestamp is a literal, for the reason 0141's proof gives: a test that
 // leaned on the wall clock would be a different test at 00:30 than at noon.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -42,11 +41,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260905180000_0148_messaging_realtime_authorization_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -101,10 +95,8 @@ function threadTopic(conversationId: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "dm-realtime", database: "pubmax_dm_realtime" });
+  database = await startMigratedPostgres({ label: "dm-realtime", database: "pubmax_dm_realtime", before: FORWARD_NAME });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
 
   // Three accounts, two of them in one conversation.
   session.sql(

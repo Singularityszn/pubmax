@@ -76,12 +76,6 @@ async function settle(): Promise<void> {
   });
 }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 describe("SaveToListControl nearby check-in mutations", () => {
   let priorLocation: PropertyDescriptor | undefined;
   let deliver: PositionCallback;
@@ -128,8 +122,8 @@ describe("SaveToListControl nearby check-in mutations", () => {
   }
 
   it("keeps confirmed Been membership when an older refresh answers after a check-in", async () => {
-    const refresh = deferred<Response>();
-    const checkIn = deferred<Response>();
+    const refresh = Promise.withResolvers<Response>();
+    const checkIn = Promise.withResolvers<Response>();
     let reads = 0;
     let saved = false;
     authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
@@ -179,8 +173,8 @@ describe("SaveToListControl nearby check-in mutations", () => {
   });
 
   it.each([200, 503])("keeps a submitted check-in locked across close and reopen until HTTP %s settles", async (status) => {
-    const refresh = deferred<Response>();
-    const checkIn = deferred<Response>();
+    const refresh = Promise.withResolvers<Response>();
+    const checkIn = Promise.withResolvers<Response>();
     let reads = 0;
     let saved = false;
     authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {
@@ -226,7 +220,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
   });
 
   it.each(["account", "venue"])("reconciles the current %s after a superseded check-in", async (change) => {
-    const checkIn = deferred<Response>();
+    const checkIn = Promise.withResolvers<Response>();
     let saved = false;
     authedActionFetch.mockImplementation(() => checkIn.promise);
     authedFetch.mockImplementation(async (input: string) => json(
@@ -247,8 +241,8 @@ describe("SaveToListControl nearby check-in mutations", () => {
   });
 
   it.each(["account", "venue"])("waits for a fresh membership read after returning to the submitting %s", async (change) => {
-    const checkIn = deferred<Response>();
-    const membership = deferred<Response>();
+    const checkIn = Promise.withResolvers<Response>();
+    const membership = Promise.withResolvers<Response>();
     let submitted = false;
     let saved = false;
     authedActionFetch.mockImplementation(() => { submitted = true; return checkIn.promise; });
@@ -281,7 +275,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
   });
 
   it.each(["http", "network", "body", "unconfirmed"])("reconciles persisted membership after a failed %s response", async (failure) => {
-    const membership = deferred<Response>();
+    const membership = Promise.withResolvers<Response>();
     let submitted = false;
     let saved = false;
     authedFetch.mockImplementation(async (input: string, init?: RequestInit) => {

@@ -31,12 +31,6 @@ vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
 vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({ ...(await original<object>()), useNearPriceTrust: () => undefined }));
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 const pints: PricedPoint[] = [{
   id: "test-pub", name: "Test Pub", lat: 51.5136, lng: -0.1365,
   cheapestPrice: 4, borough: "Westminster",
@@ -52,8 +46,8 @@ const desks: DeskVenueLoad = {
 
 let host: HTMLDivElement;
 let root: Root | null;
-let slimRead: ReturnType<typeof deferred<PricedPoint[]>>;
-let deskRead: ReturnType<typeof deferred<DeskVenueLoad>>;
+let slimRead: PromiseWithResolvers<PricedPoint[]>;
+let deskRead: PromiseWithResolvers<DeskVenueLoad>;
 let locations: Array<Parameters<Geolocation["getCurrentPosition"]>>;
 let geolocate: ReturnType<typeof vi.fn<Geolocation["getCurrentPosition"]>>;
 const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, "geolocation");
@@ -64,8 +58,8 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   boundary.pathname = "/near";
-  slimRead = deferred<PricedPoint[]>();
-  deskRead = deferred<DeskVenueLoad>();
+  slimRead = Promise.withResolvers<PricedPoint[]>();
+  deskRead = Promise.withResolvers<DeskVenueLoad>();
   boundary.slim.mockReset().mockReturnValue(slimRead.promise);
   boundary.desks.mockReturnValue(deskRead.promise);
   locations = [];

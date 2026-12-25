@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asBrowserRole, asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const directory = join(process.cwd(), "supabase/migrations");
 const filename = "20261210010100_0314_social_handle_discovery.sql";
@@ -13,11 +12,7 @@ describe.skipIf(postgresSkipReason())("0314 social handle discovery consent and 
   let pg: PostgresSession;
   const service = (sql: string) => pg.sql(asServiceRole(sql));
   beforeAll(async () => {
-    pg = await startPostgres({ label: "social-handle-discovery-0314" });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((name) => name.endsWith(".sql") && name < filename).sort()) {
-      pg.applyFile(join(directory, file));
-    }
+    pg = await startMigratedPostgres({ label: "social-handle-discovery-0314", before: filename });
   }, 180_000);
   afterAll(async () => pg?.stop());
 

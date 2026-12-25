@@ -20,55 +20,10 @@ import {
   type VenuePrice,
 } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
+import { makeRow } from "./helpers/venueFixtures";
 
 // A row factory mirroring __tests__/venues.test.ts so canonicalized rows can be
 // fed straight into groupVenuePrices for the regression assertion.
-function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
-  return {
-    app_price_id: "",
-    pub_name: "The Test Arms",
-    pint_name: "Lager",
-    price_gbp: 6,
-    price_text: "",
-    address: "1 Test Street",
-    latitude: 51.5,
-    longitude: -0.1,
-    boroughs_visible: "",
-    boroughs_raw_embedded_non_anomaly: "",
-    boroughs_raw_embedded_site_anomaly: "",
-    primary_borough: "Camden",
-    rank_visible_borough: "",
-    estimated_average_price_text: "",
-    pub_url: "",
-    constructed_pub_url: "",
-    borough_urls: "",
-    website: "",
-    booking_link: "",
-    image_url: "",
-    description: "",
-    comment: "",
-    food: "",
-    cocktails: "",
-    beer_garden: "",
-    live_sports: "",
-    live_music: "",
-    pub_quiz: "",
-    darts: "",
-    pool: "",
-    happy_hour: "",
-    karaoke: "",
-    cool: "",
-    source_datasets: "",
-    source_row_count: 1,
-    has_visible_borough_row: false,
-    has_raw_embedded_map_row: false,
-    has_individual_pub_page_row: false,
-    is_clean_canonical_app_row: true,
-    data_quality_notes: "",
-    ...overrides,
-  };
-}
-
 // The verified real-world duplicate pair: the same Stoke Newington pub carried
 // twice — a seed record and a Wetherspoons-directory record — with different
 // addresses, geocodes and price sets.

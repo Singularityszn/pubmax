@@ -6,14 +6,13 @@
 // crawl_stories, a stranger reads only public recaps, the host still reads
 // their own unlisted recap, and the rollback puts both doors back.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -27,11 +26,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261016090000_0178_unlisted_table_reads_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const HOST = "11111111-0000-4000-8000-0000000001a1";
 const STRANGER = "11111111-0000-4000-8000-0000000001b2";
@@ -88,10 +82,8 @@ const CRAWL_SLUGS = `select coalesce(string_agg(slug, ',' order by slug), '') fr
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "unlisted-reads", database: "pubmax_unlisted_reads" });
+  database = await startMigratedPostgres({ label: "unlisted-reads", database: "pubmax_unlisted_reads", before: FORWARD_NAME });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       `insert into auth.users (id) values ('${HOST}'), ('${STRANGER}');`,

@@ -6,7 +6,6 @@
 // stamp, outside the 100-chat inbox limit (#2776). The trigger moves the stamp
 // in the same transaction as the insert, and the backfill repairs old stamps.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -28,11 +27,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261111080000_0237_message_stamps_conversation_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const STALE = "92370000-0000-4000-8000-000000000001";
 const FRESH = "92370000-0000-4000-8000-000000000002";
@@ -63,13 +57,12 @@ function send(conversation: string, createdAt: string): void {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({
+  database = await startMigratedPostgres({
     label: "message-stamps-conversation",
     database: "pubmax_message_stamps_conversation",
+    before: FORWARD_NAME,
   });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       "insert into public.conversations (id, handle_a, handle_b, created_at, last_message_at) values",

@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const directory = join(process.cwd(), "supabase/migrations");
 const filename = "20261210010000_0313_mutual_add_invites.sql";
@@ -15,11 +14,7 @@ describe.skipIf(postgresSkipReason())("0313 mutual invite transactions and rollb
   const service = (sql: string) => pg.sql(asServiceRole(sql));
   beforeAll(async () => {
     // This proof starts 26 psql clients together to exercise the 25-accept cap.
-    pg = await startPostgres({ label: "add-link-invites-0313", maxConnections: 32 });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((name) => name.endsWith(".sql") && name < filename).sort()) {
-      pg.applyFile(join(directory, file));
-    }
+    pg = await startMigratedPostgres({ label: "add-link-invites-0313", maxConnections: 32, before: filename });
   }, 180_000);
   afterAll(async () => pg?.stop());
 

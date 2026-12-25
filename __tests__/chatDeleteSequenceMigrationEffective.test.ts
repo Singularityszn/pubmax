@@ -1,9 +1,8 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asServiceRole, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const root = process.cwd();
 const migrations = join(root, "supabase/migrations");
@@ -14,11 +13,7 @@ const later = "33333333-3333-4333-8333-333333333333";
 let db: PostgresSession;
 
 beforeAll(async () => {
-  db = await startPostgres({ label: "chat-delete-sequence", database: "chat_delete_sequence" });
-  db.applyFile(join(root, "scripts/rls/session-fixture.sql"));
-  for (const name of readdirSync(migrations).filter(n => n.endsWith(".sql") && n < forward).sort()) {
-    db.applyFile(join(migrations, name));
-  }
+  db = await startMigratedPostgres({ label: "chat-delete-sequence", database: "chat_delete_sequence", before: forward });
   db.sql(`insert into public.conversations (id, handle_a, handle_b) values ('${chat}', 'ken', 'sam');
     insert into public.messages (id, conversation_id, sender_handle, body, created_at)
       values ('44444444-4444-4444-8444-444444444444', '${chat}', 'ken', 'old', '2025-01-01');

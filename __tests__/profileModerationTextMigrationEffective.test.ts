@@ -13,7 +13,6 @@
 //   ROLLBACK:    the whole-table grant comes back, and the forward file
 //                re-applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,7 +21,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -36,11 +35,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261122190000_0265_profile_moderation_text_owner_read_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const OWNER = "a2600000-0000-4000-8000-000000000001";
 const OWNER_PROFILE = "a2600000-0000-4000-8000-000000000002";
@@ -83,9 +77,7 @@ async function expectOwnerRefusedModerationText(): Promise<void> {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "moderation-text-0265", database: "pubmax_moderation_text_0265" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "moderation-text-0265", database: "pubmax_moderation_text_0265", before: FORWARD_NAME });
   db().sql(`
     insert into auth.users (id) values ('${OWNER}'), ('${STRANGER}');
     insert into public.profiles (

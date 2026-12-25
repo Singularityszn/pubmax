@@ -11,12 +11,6 @@ const T0 = Date.UTC(2026, 10, 14, 19, 0);
 const OFF: OutingStepsState = { phase: "off" };
 const TOKEN_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 function fakeBridge(overrides: Partial<OutingStepsBridge> = {}) {
   return {
     status: vi.fn(async () => ({ available: true, permission: "granted" as const })),
@@ -68,7 +62,7 @@ describe("private counts and account changes", () => {
   });
 
   it("drops a start that resolves after the account changed and releases its listener", async () => {
-    const pending = deferred<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
+    const pending = Promise.withResolvers<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
     const bridge = fakeBridge({ sample: vi.fn(() => pending.promise) });
     const account = new AbortController();
     const outcome = beginOutingSteps(bridge, { planId: "p1", owner: "acct-a", signal: account.signal, now: () => T0, mintSession: () => TOKEN_A });
@@ -83,7 +77,7 @@ describe("private counts and account changes", () => {
   });
 
   it("keeps the new account's stored count when an old start resolves after it began counting", async () => {
-    const pending = deferred<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
+    const pending = Promise.withResolvers<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
     const oldBridge = fakeBridge({ sample: vi.fn(() => pending.promise) });
     const account = new AbortController();
     const outcome = beginOutingSteps(oldBridge, { planId: "p1", owner: "acct-a", signal: account.signal, now: () => T0, mintSession: () => TOKEN_A });
@@ -104,7 +98,7 @@ describe("private counts and account changes", () => {
   ])("keeps a newer account's listener when its start reads %s", async (_label, newAt) => {
     let armed: Record<string, unknown> | null = null;
     let readings = 0;
-    const oldReading = deferred<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
+    const oldReading = Promise.withResolvers<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
     const native = fakeBridge({
       sample: vi.fn((payload: Record<string, unknown>) => {
         readings += 1;
@@ -133,7 +127,7 @@ describe("private counts and account changes", () => {
   });
 
   it("drops a permission answer that arrives after the account changed", async () => {
-    const answer = deferred<{ available: boolean; permission: "granted" }>();
+    const answer = Promise.withResolvers<{ available: boolean; permission: "granted" }>();
     const bridge = fakeBridge({
       status: vi.fn(async () => ({ available: true, permission: "prompt" as const })),
       requestPermission: vi.fn(() => answer.promise),
@@ -151,7 +145,7 @@ describe("private counts and account changes", () => {
 
   it("drops a reading that arrives after the account changed", async () => {
     const state = await startFor("acct-a", fakeBridge());
-    const pending = deferred<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
+    const pending = Promise.withResolvers<{ platform: "android"; counter: number; bootCount: number; continuous: boolean }>();
     const bridge = fakeBridge({ sample: vi.fn(() => pending.promise) });
     const account = new AbortController();
     const outcome = readOutingStepsEvent(bridge, state, { signal: account.signal, now: () => T0 + 60_000 });

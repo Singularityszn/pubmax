@@ -1,19 +1,14 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
 const name = "20260929170000_0166_plan_context_selected_drink_evidence.sql";
 const forward = join(migrations, name);
 const rollback = join(migrations, "rollback/20260929170000_0166_plan_context_selected_drink_evidence_rollback.sql");
-const prerequisites = readdirSync(migrations)
-  .filter((entry) => entry.endsWith(".sql") && entry < name)
-  .sort()
-  .map((entry) => join(migrations, entry));
 const wine = { category: "wine", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T12:00:00.000Z" };
 const stops = JSON.stringify([
   { venueId: "venue-a", venueName: "A", selectedDrinkPriceEvidence: wine },
@@ -48,15 +43,7 @@ function saved(suffix: string): unknown {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-evidence-context-0166", database: "pubmax_plan_evidence_context" });
-  try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const path of prerequisites) db().applyFile(path);
-  } catch (error) {
-    await session.stop();
-    session = null;
-    throw error;
-  }
+  session = await startMigratedPostgres({ label: "plan-evidence-context-0166", database: "pubmax_plan_evidence_context", before: name });
 }, 600_000);
 
 afterAll(async () => {

@@ -16,13 +16,12 @@
 //                leaves the pre-0264 way, and the forward file re-applies.
 
 import { spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresPoll } from "./helpers/postgresPoll";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 
@@ -34,11 +33,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261122180000_0264_account_deletion_personal_content_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const VENUE = "venue-1vle947";
 const HASH = "a".repeat(64);
@@ -232,9 +226,7 @@ async function holdJob(kind: string, contentId: string) {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "personal-content-0264", database: "pubmax_personal_content_0264" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "personal-content-0264", database: "pubmax_personal_content_0264", before: FORWARD_NAME });
   database.sql(`insert into public.profiles (id, handle) values ('${FOLLOWER}', 'follower259')`);
   seed(STAYER);
   database.sql(`insert into public.private_social_staff_roles (profile_id, display_name, role)

@@ -38,7 +38,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres, startPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -112,13 +112,12 @@ const threadTopic = (conversationId: string): string => `live:messages:${convers
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({
+  database = await startMigratedPostgres({
     label: "group-threads",
     database: "pubmax_group_threads",
+    before: GROUPS_NAME,
   });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
 
   session.sql(
     [

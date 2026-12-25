@@ -133,12 +133,6 @@ async function flush() {
   await act(async () => {});
 }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((accept) => { resolve = accept; });
-  return { promise, resolve };
-}
-
 async function receipt() {
   root = createRoot(host);
   await act(async () => {
@@ -216,7 +210,7 @@ describe("RankAfterVisitCard", () => {
   it("checks a lost committed answer without repeating its public share", async () => {
     let saved = false;
     let shares = 0;
-    const check = deferred<Response>();
+    const check = Promise.withResolvers<Response>();
     net.get.mockImplementation(async () => saved ? check.promise : json({ entries: [], subject: { venueId: "seven-stars", venueName: "The Seven Stars", listedPrice: 5.2 } }));
     net.post.mockImplementation(async (_url: string, init: RequestInit) => {
       saved = true;
@@ -262,7 +256,7 @@ describe("RankAfterVisitCard", () => {
   it("retires a comparison on the real receipt when the account changes", async () => {
     await receipt();
     await click('[data-band="loved"]');
-    const nextRead = deferred<Response>();
+    const nextRead = Promise.withResolvers<Response>();
     net.get.mockReturnValue(nextRead.promise);
     await act(async () => {
       session.userId = "next-owner";
@@ -339,7 +333,7 @@ describe("RankAfterVisitCard", () => {
   });
 
   it("does not restore an old account's held list into the receipt", async () => {
-    const previous = deferred<Response>();
+    const previous = Promise.withResolvers<Response>();
     net.get.mockReturnValueOnce(previous.promise);
     await receipt();
     await act(async () => {
@@ -355,7 +349,7 @@ describe("RankAfterVisitCard", () => {
 
   it("permits only one save when the same band is tapped twice before repaint", async () => {
     await receipt();
-    const answer = deferred<{ response: Response; body: unknown }>();
+    const answer = Promise.withResolvers<{ response: Response; body: unknown }>();
     let placements = 0;
     net.post.mockImplementation(() => { placements += 1; return answer.promise; });
     const band = host.querySelector<HTMLElement>('[data-band="not_for_me"]')!;
@@ -367,10 +361,10 @@ describe("RankAfterVisitCard", () => {
 
   it("drops a late save from the old receipt account without reading the new account", async () => {
     await receipt();
-    const answer = deferred<{ response: Response; body: unknown }>();
+    const answer = Promise.withResolvers<{ response: Response; body: unknown }>();
     net.post.mockReturnValue(answer.promise);
     await click('[data-band="not_for_me"]');
-    const nextRead = deferred<Response>();
+    const nextRead = Promise.withResolvers<Response>();
     net.get.mockReturnValue(nextRead.promise);
     await act(async () => {
       session.userId = "next-owner";

@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 
@@ -29,11 +29,6 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261122090000_0256_handle_rename_messaging.sql";
 const FORWARD = join(MIGRATIONS, FORWARD_NAME);
 const ROLLBACK = join(MIGRATIONS, "rollback/20261122090000_0256_handle_rename_messaging_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const SAM = "25600000-0000-4000-8000-000000000001";
 const ZED = "25600000-0000-4000-8000-000000000002";
@@ -121,9 +116,7 @@ function pairOf(conversationId: string): string {
 }
 
 beforeAll(async () => {
-  database = await startPostgres({ label: "handle-rename-messaging-0256" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const migration of PREREQUISITES) database.applyFile(migration);
+  database = await startMigratedPostgres({ label: "handle-rename-messaging-0256", before: FORWARD_NAME });
   for (const id of [SAM, ZED, FAULT, UNA, KIM, AFTER_ROLLBACK]) {
     database.sql(`insert into auth.users(id) values ('${id}');`);
   }

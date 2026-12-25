@@ -4,14 +4,13 @@
 // then to recovered capability R. An old K request must conflict while R is
 // current; rolling back must deliberately restore the old replay behaviour.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -25,11 +24,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260903130000_0137_plan_legacy_replay_capability_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const HOST_USER = "00000000-0000-4000-8000-0000000000a1";
 const ACCOUNT_USER = "00000000-0000-4000-8000-0000000000a2";
@@ -127,9 +121,7 @@ function seed(db: PostgresSession): void {
 beforeAll(async () => {
   if (skipReason) return;
   try {
-    database = await startPostgres({ label: "plan-replay", database: "pubmax_plan_replay" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
+    database = await startMigratedPostgres({ label: "plan-replay", database: "pubmax_plan_replay", before: FORWARD_NAME });
     database.sql(`insert into auth.users(id) values ('${HOST_USER}'), ('${ACCOUNT_USER}')`);
     database.applyFile(FORWARD);
   } catch (error) {

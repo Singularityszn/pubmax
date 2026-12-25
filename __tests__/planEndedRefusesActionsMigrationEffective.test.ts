@@ -3,11 +3,10 @@
 // follows the same status table as lib/plan.ts.
 
 import { createHash } from "node:crypto";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { canTransitionPlannedNight, PLANNED_NIGHT_STATUSES } from "@/lib/plan";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -47,10 +46,8 @@ function seed(status: string) {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-ended-0231", database: "plan_ended_0231" });
+  session = await startMigratedPostgres({ label: "plan-ended-0231", database: "plan_ended_0231", before: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
     db().sql(`insert into public.plans(id,title,start_time,status) values ('${PLAN}','Ended night',now(),'active');
       insert into public.plan_crew_members(id,plan_id,name,token_hash,can_collaborate,joined_at)
         values ('${HOST}','${PLAN}','Host','${HOST_HASH}',true,now()),

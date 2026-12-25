@@ -50,11 +50,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { "content-type": "application/json" },
 });
 const session = () => json({ active: true, role: "host", collaborationAuthorized: true });
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
 let root: Root;
 let container: HTMLDivElement;
 
@@ -113,7 +108,7 @@ describe("organiser account continuity", () => {
   });
 
   it("does not open a created vote after the account changes", async () => {
-    const pending = deferred<Response>();
+    const pending = Promise.withResolvers<Response>();
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
       ? json({ options: [option, { ...option, venueId: "pub-b", venueName: "Pub B" }] }) : pending.promise);
     await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
@@ -125,7 +120,7 @@ describe("organiser account continuity", () => {
   });
 
   it("does not navigate after the host leaves during creation", async () => {
-    const pending = deferred<Response>();
+    const pending = Promise.withResolvers<Response>();
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => String(input).startsWith("/api/plans/shortlist?")
       ? json({ options: [option, { ...option, venueId: "pub-b", venueName: "Pub B" }] }) : pending.promise);
     await act(async () => root.render(<ComparisonShortlist comparison="pub-a,pub-b" />));
@@ -263,7 +258,7 @@ describe("rejected organiser capabilities", () => {
 
 describe("superseded organiser reads", () => {
   it.each(["lost response", "truncated link", "server error"])("checks the current invite once after a %s", async (failure) => {
-    const next = deferred<Response>();
+    const next = Promise.withResolvers<Response>();
     let reads = 0, writes = 0;
     vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -286,7 +281,7 @@ describe("superseded organiser reads", () => {
   });
 
   it("withdraws a replaced link while the current vote is reloaded", async () => {
-    const next = deferred<Response>();
+    const next = Promise.withResolvers<Response>();
     let reads = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input).endsWith("/session")) return session();
@@ -311,7 +306,7 @@ describe("superseded organiser reads", () => {
     { action: "confirm", status: 200 }, { action: "rotate", status: 200 },
     { action: "confirm", status: 503 }, { action: "rotate", status: 503 },
   ])("keeps $action when an older refresh answers $status", async ({ action, status }) => {
-    const stale = deferred<Response>();
+    const stale = Promise.withResolvers<Response>();
     let reads = 0;
     vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -337,7 +332,7 @@ describe("superseded organiser reads", () => {
   });
 
   it("keeps the latest vote totals when refreshes finish in reverse order", async () => {
-    const stale = deferred<Response>();
+    const stale = Promise.withResolvers<Response>();
     let reads = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       if (String(input).endsWith("/session")) return session();

@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migration = "20261216130000_0323_analytics_export_views.sql";
 const path = (file: string) => join(process.cwd(), "supabase/migrations", file);
@@ -25,11 +24,7 @@ const readableOutsideExport = `select count(*) from pg_class c join pg_namespace
 describe.skipIf(postgresSkipReason())("analytics export views migration", () => {
   let pg: PostgresSession;
   beforeAll(async () => {
-    pg = await startPostgres({ label: "analytics-export-0323" });
-    pg.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(path(".")).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      pg.applyFile(path(file));
-    }
+    pg = await startMigratedPostgres({ label: "analytics-export-0323", before: migration });
     // Production already holds this role with a password, table grants, a public default ACL and a membership.
     pg.sql(`create role posthog_reader login inherit password 'set-by-captain';
       grant usage on schema public to posthog_reader;

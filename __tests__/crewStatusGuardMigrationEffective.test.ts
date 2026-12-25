@@ -3,11 +3,10 @@
 // ended, and no browser role can call it.
 
 import { spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { postgresPoll } from "./helpers/postgresPoll";
-import { asBrowserRole, asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -39,10 +38,8 @@ const seat = (id: string) => db().sql(`select status from public.plan_crew_membe
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "crew-status-0233", database: "crew_status_0233" });
+  session = await startMigratedPostgres({ label: "crew-status-0233", database: "crew_status_0233", through: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry <= name).sort()) db().applyFile(join(directory, file));
     db().sql(`insert into public.plans(id,title,start_time,status) values ('${PLAN}','Our night',now(),'active');
       insert into public.plan_crew_members(id,plan_id,name,token_hash,can_collaborate,joined_at) values
         ('${HOST}','${PLAN}','Host','${HOST_HASH}',true,now()-interval '1 minute'),

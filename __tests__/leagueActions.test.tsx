@@ -23,13 +23,6 @@ import { leagueRequest } from "@/app/social/leagues/leagueRequest";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
-}
-
 let host: HTMLDivElement;
 let root: Root;
 
@@ -89,8 +82,8 @@ describe("league action cancellation", () => {
   });
 
   it("rejects a successful response whose account changes while its body loads", async () => {
-    const body = deferred<unknown>();
-    const reading = deferred<void>();
+    const body = Promise.withResolvers<unknown>();
+    const reading = Promise.withResolvers<void>();
     const response = Response.json({ id: "old-account-league" });
     vi.spyOn(response, "json").mockImplementation(() => {
       reading.resolve();
@@ -105,7 +98,7 @@ describe("league action cancellation", () => {
   });
 
   it("releases Join after an abort and allows a successful retry", async () => {
-    const response = deferred<Response>();
+    const response = Promise.withResolvers<Response>();
     vi.stubGlobal("fetch", vi.fn()
       .mockReturnValueOnce(response.promise)
       .mockResolvedValueOnce(Response.json({ id: "joined-league" })));
@@ -120,7 +113,7 @@ describe("league action cancellation", () => {
   });
 
   it("resets Join immediately on account change and ignores the previous account's response", async () => {
-    const response = deferred<Response>();
+    const response = Promise.withResolvers<Response>();
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(response.promise));
     await render();
     await act(async () => joinButton().click());

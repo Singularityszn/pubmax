@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -28,11 +27,7 @@ function mutate({ token = oldToken, pub = "a", member }: { token?: string; pub?:
 
 describe.skipIf(skipReason !== null)("0275 group night shortlist", () => {
   beforeAll(async () => {
-    session = await startPostgres({ label: "plan-shortlist", database: "pubmax_plan_shortlist" });
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      db().applyFile(join(migrations, name));
-    }
+    session = await startMigratedPostgres({ label: "plan-shortlist", database: "pubmax_plan_shortlist", before: migration });
   }, 600_000);
 
   afterAll(async () => { await session?.stop(); });

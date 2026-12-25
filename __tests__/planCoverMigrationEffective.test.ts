@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261206130000_0310_plan_cover_image.sql";
@@ -20,11 +19,7 @@ describe.skipIf(postgresSkipReason() !== null)("a Plan cover photo (0310)", () =
     JSON.parse(database.sql(`select public.set_plan_cover('${id}',${hash},${value === null ? "null" : `'${value}'`})`));
 
   beforeAll(async () => {
-    database = await startPostgres({ label: "plan-cover-0310" });
-    database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      database.applyFile(join(migrations, name));
-    }
+    database = await startMigratedPostgres({ label: "plan-cover-0310", before: forward });
     database.sql(`insert into public.plans(id,title,start_time) values
         ('${plan}','Cover night',now()+interval '1 day'),('${other}','Other night',now()+interval '1 day');
       insert into public.plan_crew_members(plan_id,name,token_hash,joined_at,updated_at) values

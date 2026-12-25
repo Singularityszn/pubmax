@@ -3,10 +3,9 @@
 // user, profile and Social account IDs come from separate ranges.
 
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
-import { asServiceRole, startPostgres, type PostgresSession } from "./postgres";
+import { asServiceRole, startMigratedPostgres, type PostgresSession } from "./postgres";
 
 const directory = join(process.cwd(), "supabase/migrations");
 const name = "20261117130000_0245_crew_admission_safety_locks.sql";
@@ -295,10 +294,8 @@ export const waitsOnLockHeldBy = (application: string, holder: string) => db().s
 
 /** Boots one cluster with every migration before 0245, the session fixture and one moderator. */
 export async function bootCrewAdmissionDatabase(label: string, start: Stage) {
-  session = await startPostgres({ label, database: label.replaceAll("-", "_") });
+  session = await startMigratedPostgres({ label, database: label.replaceAll("-", "_"), before: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
     // Supabase grants EXECUTE on every new public function to these roles. The shared
     // fixture does not, so this cluster does, before 0245 creates its helpers.
     db().sql("alter default privileges in schema public grant execute on functions to anon, authenticated, service_role");

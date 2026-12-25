@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const migration = "20261202213000_0294_host_rsvp_notifications.sql";
@@ -21,11 +20,7 @@ function db(): PostgresSession {
 
 describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () => {
   beforeAll(async () => {
-    session = await startPostgres({ label: "host-rsvp-notifications", database: "pubmax_host_rsvp" });
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      db().applyFile(join(migrations, name));
-    }
+    session = await startMigratedPostgres({ label: "host-rsvp-notifications", database: "pubmax_host_rsvp", before: migration });
     db().sql(`
       insert into auth.users (id) values ('${host}'), ('${guest}'), ('${revoked}');
       insert into auth.sessions (id, user_id, not_after) values

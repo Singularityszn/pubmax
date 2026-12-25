@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skip = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -35,10 +34,8 @@ function guestProposal(suffix: number) {
 
 beforeAll(async () => {
   if (skip) return;
-  session = await startPostgres({ label: "grounded-proposals-0215", database: "pubmax_grounded_proposals" });
+  session = await startMigratedPostgres({ label: "grounded-proposals-0215", database: "pubmax_grounded_proposals", through: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const entry of readdirSync(migrations).filter((item) => item.endsWith(".sql") && item <= name).sort()) db().applyFile(join(migrations, entry));
     db().applyFile(join(migrations, "20261204100000_0299_plan_proposal_start_baseline.sql"));
   } catch (error) { await session.stop(); session = null; throw error; }
 }, 600_000);

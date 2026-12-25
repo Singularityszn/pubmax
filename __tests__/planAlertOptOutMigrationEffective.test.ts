@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const migration = "20261205120000_0302_plan_alert_opt_out.sql";
@@ -15,11 +14,7 @@ function db(): PostgresSession {
 
 describe.skipIf(postgresSkipReason() !== null)("Plan alert opt-out storage", () => {
   beforeAll(async () => {
-    session = await startPostgres({ label: "plan-alert-opt-out", database: "pubmax_plan_alert_opt_out" });
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < migration).sort()) {
-      db().applyFile(join(migrations, name));
-    }
+    session = await startMigratedPostgres({ label: "plan-alert-opt-out", database: "pubmax_plan_alert_opt_out", before: migration });
     db().sql(`
       insert into auth.users (id) values ('${user}');
       insert into public.message_notification_preferences (user_id, enabled, preview) values ('${user}', true, false);

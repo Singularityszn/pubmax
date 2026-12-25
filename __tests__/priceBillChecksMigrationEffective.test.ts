@@ -10,7 +10,6 @@
 //
 // Every timestamp is a literal, for the reason 0141's proof gives.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,7 +21,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -33,11 +32,6 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261105120000_0220_price_bill_checks.sql";
 const FORWARD = join(MIGRATIONS, FORWARD_NAME);
 const ROLLBACK = join(MIGRATIONS, "rollback/20261105120000_0220_price_bill_checks_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const VENUE = "venue-1vle947";
 const AT = "2026-11-05 19:30:00+00";
@@ -90,15 +84,7 @@ const tableExists = () => db().sql("select to_regclass('public.price_bill_checks
 
 beforeAll(async () => {
   if (skipReason) return;
-  try {
-    database = await startPostgres({ label: "bill-checks", database: "pubmax_bill_checks_0220" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
-  } catch (error) {
-    if (database) await database.stop();
-    database = null;
-    throw error;
-  }
+  database = await startMigratedPostgres({ label: "bill-checks", database: "pubmax_bill_checks_0220", before: FORWARD_NAME });
 }, 600_000);
 
 afterAll(async () => {

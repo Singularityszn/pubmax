@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -19,10 +18,8 @@ function read(token: string, enabled = "null", revision = "null") {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-presentation-0214", database: "pubmax_plan_presentation" });
+  session = await startMigratedPostgres({ label: "plan-presentation-0214", database: "pubmax_plan_presentation", through: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry <= name).sort()) db().applyFile(join(directory, file));
     const stops = JSON.stringify([{ venueId: "one", venueName: "First pub" }]);
     expect(db().sql(`select public.create_plan_with_context_idempotent_atomic(
       '${id}','Mystery night','2026-11-02T19:00:00Z','${stops}'::jsonb,'${host}','Host','${hostHash}',

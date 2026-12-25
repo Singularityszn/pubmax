@@ -10,38 +10,7 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import { priceStandingFor, type PriceStandingDecision } from "@/lib/priceTier";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
-
-function makeVenue(overrides: Partial<Venue> = {}): Venue {
-  return {
-    id: "venue-1",
-    name: "The Test Arms",
-    address: "Somewhere",
-    latitude: 51.5,
-    longitude: -0.1,
-    primaryBorough: "Southwark",
-    visibleBoroughs: [],
-    prices: [],
-    cheapestPrice: null,
-    cheapestPint: "",
-    averagePrice: null,
-    hasStory: false,
-    latestContributorPrice: null,
-    latestContributorAt: null,
-    amenities: {
-      food: false, cocktails: false, beerGarden: false, liveSports: false,
-      liveMusic: false, pubQuiz: false, darts: false, pool: false,
-      happyHour: false, karaoke: false, nonAlcoholic: false,
-    },
-    website: "",
-    bookingLink: "",
-    imageUrl: "",
-    description: "",
-    dataQualityNotes: [],
-    sourceDatasets: [],
-    curation: {},
-    ...overrides,
-  } as Venue;
-}
+import { makeVenue } from "./helpers/venueFixtures";
 
 const estimateDecision = (priceGbp: number): PriceStandingDecision =>
   priceStandingFor(

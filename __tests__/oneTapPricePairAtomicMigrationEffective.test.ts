@@ -1,9 +1,8 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { oneTapPriceDropId } from "@/lib/oneTapPriceDropId";
 import { cleanNightMomentDraft } from "@/lib/nightMemory";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -62,11 +61,7 @@ function counts(): string {
 beforeAll(async () => {
   if (skipReason) return;
   try {
-    database = await startPostgres({ label: "one-tap-0234", database: "pubmax_pair_0234" });
-    database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      database.applyFile(join(migrations, name));
-    }
+    database = await startMigratedPostgres({ label: "one-tap-0234", database: "pubmax_pair_0234", before: forward });
     expect(() => database!.sql(call())).toThrow();
     database.applyFile(join(migrations, forward));
   } catch (error) {

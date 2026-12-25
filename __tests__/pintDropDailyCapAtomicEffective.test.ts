@@ -14,14 +14,13 @@
 // itself. 2026-09-04 is inside BST (UTC+1), which is also what makes the
 // boundary case below worth writing down.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresAttempt,
   type PostgresSession,
 } from "./helpers/postgres";
@@ -36,11 +35,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260904100000_0141_pint_drop_daily_price_cap_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -145,15 +139,7 @@ function pricedBurst(venueId: string, tag: string, withPriceDay: boolean): strin
 
 beforeAll(async () => {
   if (skipReason) return;
-  try {
-    database = await startPostgres({ label: "pint-cap-0141", database: "pubmax_pint_drop_cap_0141" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
-  } catch (error) {
-    if (database) await database.stop();
-    database = null;
-    throw error;
-  }
+  database = await startMigratedPostgres({ label: "pint-cap-0141", database: "pubmax_pint_drop_cap_0141", before: FORWARD_NAME });
 }, 600_000);
 
 afterAll(async () => {

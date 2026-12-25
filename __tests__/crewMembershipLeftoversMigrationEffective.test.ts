@@ -3,10 +3,9 @@
 // leave and removal end their Plan seat, and an active member keeps Here when
 // an old invitation would have reset it.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -54,10 +53,8 @@ function reset() {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "crew-leftovers-0232", database: "crew_leftovers_0232" });
+  session = await startMigratedPostgres({ label: "crew-leftovers-0232", database: "crew_leftovers_0232", before: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
     db().sql(`insert into auth.users(id) values ('${ALICE_USER}'),('${BOB_USER}');
       insert into public.profiles(id,user_id,handle) values ('${ALICE_PROFILE}','${ALICE_USER}','alice'),('${BOB_PROFILE}','${BOB_USER}','bob');
       insert into public.private_social_accounts(id,clerk_user_id,supabase_user_id,profile_id) values

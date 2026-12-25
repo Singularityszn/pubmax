@@ -24,14 +24,6 @@ function venue(id: string, name: string): Venue {
   } as unknown as Venue;
 }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
-
 function answerResponse(answer: string): Response {
   return new Response(JSON.stringify({ answer, citations: [] }), {
     status: 200,
@@ -57,7 +49,7 @@ afterEach(() => {
 
 describe("LandlordPanel across a venue switch", () => {
   it("does not show venue A's late answer under venue B", async () => {
-    const pendingA = deferred<Response>();
+    const pendingA = Promise.withResolvers<Response>();
     const fetchMock = vi.fn(() => pendingA.promise);
     vi.stubGlobal("fetch", fetchMock);
 

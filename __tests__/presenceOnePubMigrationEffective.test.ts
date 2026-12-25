@@ -1,7 +1,6 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const directory = join(process.cwd(), "supabase/migrations");
@@ -22,11 +21,7 @@ function mark(actor: string, venue: string, minutesAgo: number, handle = actor):
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "presence-one-pub-0229", database: "pubmax_presence_one_pub" });
-  try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(directory).filter((entry) => entry.endsWith(".sql") && entry < name).sort()) db().applyFile(join(directory, file));
-  } catch (error) { await session.stop(); session = null; throw error; }
+  session = await startMigratedPostgres({ label: "presence-one-pub-0229", database: "pubmax_presence_one_pub", before: name });
 }, 180_000);
 afterAll(async () => { await session?.stop(); });
 

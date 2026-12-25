@@ -1,9 +1,8 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asBrowserRole, asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 import { hold } from "./helpers/crewAdmissionHarness";
 import { postgresPoll } from "./helpers/postgresPoll";
 
@@ -25,11 +24,7 @@ function rename(handle: string, title: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "group-chat-details", database: "pubmax_group_details" });
-  database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-  for (const path of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-    database.applyFile(join(migrations, path));
-  }
+  database = await startMigratedPostgres({ label: "group-chat-details", database: "pubmax_group_details", before: forward });
   database.sql(`
     insert into auth.users (id) values ('${owner}'), ('${member}'), ('${leaver}'), ('${stranger}');
     insert into public.profiles (id, user_id, handle) values

@@ -14,7 +14,6 @@
 //   ROLLBACK:    0074's feed comes back byte for byte, the table and the two
 //                functions go, and the forward file re-applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -23,7 +22,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -34,11 +33,6 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261017120000_0188_social_mutes.sql";
 const FORWARD = join(MIGRATIONS, FORWARD_NAME);
 const ROLLBACK = join(MIGRATIONS, "rollback/20261017120000_0188_social_mutes_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const MUTER = "a1810000-0000-4000-8000-000000000001";
 const MUTED = "a1810000-0000-4000-8000-000000000002";
@@ -79,9 +73,7 @@ function feedDefinition(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "social-mutes-0188", database: "pubmax_social_mutes_0188" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "social-mutes-0188", database: "pubmax_social_mutes_0188", before: FORWARD_NAME });
   database.sql(`
     insert into public.profiles (id, handle) values
       ('${MUTER}', 'mutemuter'), ('${MUTED}', 'mutemuted'), ('${BYSTANDER}', 'mutebystander');

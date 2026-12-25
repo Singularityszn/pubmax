@@ -25,14 +25,13 @@
 //                account then leaves unrecorded, and the forward file
 //                re-applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -46,11 +45,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260906090000_0150_account_retention_ledger_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 /** 0145's fixture: Supabase refuses a SQL delete of a storage object. */
 const STORAGE_DELETE_GUARD = `
@@ -189,9 +183,7 @@ function seed(): void {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "retention-0150", database: "pubmax_retention_0150" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "retention-0150", database: "pubmax_retention_0150", before: FORWARD_NAME });
   database.sql(STORAGE_DELETE_GUARD);
   seed();
 }, 240_000);

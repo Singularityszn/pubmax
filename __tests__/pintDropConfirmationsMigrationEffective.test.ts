@@ -6,14 +6,13 @@
 // than stored as evidence nobody can look up, and that the rollback takes the
 // columns while leaving every drinker's Pint Drop where it was.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -27,11 +26,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260903170000_0140_pint_drop_confirmations_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -69,15 +63,7 @@ function confirmPair(db: PostgresSession, basis: string, peer: string | null): v
 
 beforeAll(async () => {
   if (skipReason) return;
-  try {
-    database = await startPostgres({ label: "pint-confirm", database: "pubmax_pint_confirm_0140" });
-    database.applyFile(SESSION_FIXTURE);
-    for (const path of PREREQUISITES) database.applyFile(path);
-  } catch (error) {
-    if (database) await database.stop();
-    database = null;
-    throw error;
-  }
+  database = await startMigratedPostgres({ label: "pint-confirm", database: "pubmax_pint_confirm_0140", before: FORWARD_NAME });
 }, 600_000);
 
 afterAll(async () => {

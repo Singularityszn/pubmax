@@ -229,16 +229,18 @@ const MIGRATIONS = join(process.cwd(), "supabase/migrations");
  * A cluster holding the Supabase stand-in (`scripts/rls/session-fixture.sql`)
  * and EVERY forward migration in production order, so a proof reads the
  * function bodies, grants and policies production holds today rather than a
- * hand-built shape.
+ * hand-built shape. A proof of one migration names the file to stop `before`,
+ * or the last file to apply (`through`).
  */
 export async function startMigratedPostgres(
-  options: StartPostgresOptions = {},
+  { before, through, ...options }: StartPostgresOptions & { before?: string; through?: string } = {},
 ): Promise<PostgresSession> {
   const session = await startPostgres(options);
   try {
     session.applyFile(SESSION_FIXTURE);
     for (const name of readdirSync(MIGRATIONS)
       .filter((candidate) => candidate.endsWith(".sql"))
+      .filter((candidate) => (!before || candidate < before) && (!through || candidate <= through))
       .sort()) {
       session.applyFile(join(MIGRATIONS, name));
     }

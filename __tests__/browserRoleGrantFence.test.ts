@@ -9,22 +9,17 @@
 // browser role. A new browser grant fails here until a migration's author
 // adds it below on purpose, and a revoked one fails until it comes off.
 
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 
-const ROOT = process.cwd();
-const MIGRATIONS = join(ROOT, "supabase/migrations");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
 
 type BrowserRole = "anon" | "authenticated";
 
@@ -240,12 +235,7 @@ function expectedColumnGrants(): string[] {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "grant-fence", database: "pubmax_grant_fence" });
-  const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const name of readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort()) {
-    session.applyFile(join(MIGRATIONS, name));
-  }
+  database = await startMigratedPostgres({ label: "grant-fence", database: "pubmax_grant_fence" });
 }, 300_000);
 
 afterAll(async () => {

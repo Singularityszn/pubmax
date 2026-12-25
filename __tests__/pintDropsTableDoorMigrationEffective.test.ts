@@ -7,7 +7,6 @@
 // publication, and a private join on live:pint-drops is admitted only to
 // authenticated. The rollback puts the disclosure back.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -15,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -29,11 +28,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261002220000_0171_pint_drops_table_door_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const READER = "11111111-0000-4000-8000-0000000000a1";
 const ANON_DROP = "e2000000-0000-4000-8000-000000000009";
@@ -98,10 +92,8 @@ function published(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "pint-door", database: "pubmax_pint_door" });
+  database = await startMigratedPostgres({ label: "pint-door", database: "pubmax_pint_door", before: FORWARD_NAME });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       `insert into public.pint_drops (`,

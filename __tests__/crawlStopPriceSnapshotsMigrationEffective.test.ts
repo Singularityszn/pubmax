@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261201180000_0284_crawl_stop_price_snapshots.sql";
@@ -19,11 +18,7 @@ const count = "select count(*) from public.crawl_stories where slug = 'fixture-c
 describe.skipIf(postgresSkipReason() !== null)("crawl stop price snapshots", () => {
   let database: PostgresSession;
   beforeAll(async () => {
-    database = await startPostgres({ label: "crawl-stop-prices-0284" });
-    database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      database.applyFile(join(migrations, name));
-    }
+    database = await startMigratedPostgres({ label: "crawl-stop-prices-0284", before: forward });
   });
 
   afterAll(async () => database?.stop());

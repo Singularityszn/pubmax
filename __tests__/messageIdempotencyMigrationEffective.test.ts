@@ -12,14 +12,13 @@
 //
 // Every timestamp is a literal, for the reason 0141's proof gives.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -33,11 +32,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260905190000_0149_message_client_idempotency_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 let database: PostgresSession | null = null;
 
@@ -80,10 +74,8 @@ function messageCount(conversationId: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "message-idem", database: "pubmax_message_idempotency" });
+  database = await startMigratedPostgres({ label: "message-idem", database: "pubmax_message_idempotency", before: FORWARD_NAME });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(
     [
       `insert into public.conversations (id, handle_a, handle_b, created_at, last_message_at)`,

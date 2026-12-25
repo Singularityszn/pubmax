@@ -11,7 +11,6 @@
 //    as the caller still admits a voter's own ballot.
 // 3. The rollback hands the reporter column back.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -20,7 +19,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -34,11 +33,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261122100000_0257_message_reporter_privacy_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const DAVE = "77777777-0000-4000-8000-000000000001";
 const ERIN = "77777777-0000-4000-8000-000000000002";
@@ -63,13 +57,12 @@ function said(statement: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({
+  database = await startMigratedPostgres({
     label: "message-reporter-privacy",
     database: "pubmax_message_reporter_privacy",
+    before: FORWARD_NAME,
   });
   const session = requireDatabase();
-  session.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) session.applyFile(path);
   session.sql(`
     insert into auth.users (id) values ('${DAVE}'), ('${ERIN}'), ('${FAY}');
     insert into public.profiles (id, user_id, handle) values

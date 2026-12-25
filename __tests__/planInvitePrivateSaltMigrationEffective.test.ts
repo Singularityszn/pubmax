@@ -1,8 +1,7 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261201022000_0279_plan_invite_private_salt.sql";
@@ -23,11 +22,7 @@ const consume = (digest: string) => `select public.consume_plan_invite_atomic(
 describe.skipIf(postgresSkipReason() !== null)("private Plan invite hashes", () => {
   let database: PostgresSession;
   beforeAll(async () => {
-    database = await startPostgres({ label: "plan-invite-salt-0279" });
-    database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      database.applyFile(join(migrations, name));
-    }
+    database = await startMigratedPostgres({ label: "plan-invite-salt-0279", before: forward });
   });
 
   afterAll(async () => database?.stop());

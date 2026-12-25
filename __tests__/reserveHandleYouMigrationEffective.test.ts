@@ -10,14 +10,13 @@
 // apply 0177, show both refuse it as `reserved` and still mint an ordinary
 // handle, then apply the rollback and show the old behaviour is back.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -31,11 +30,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20261006150000_0177_reserve_handle_you_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const CLAIMER = "77777777-0000-4000-8000-000000000001";
 const RENAMER = "77777777-0000-4000-8000-000000000002";
@@ -60,9 +54,7 @@ function rename(user: string, handle: string): Result {
 }
 
 beforeAll(async () => {
-  database = await startPostgres({ label: "reserve-you-0177" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const migration of PREREQUISITES) database.applyFile(migration);
+  database = await startMigratedPostgres({ label: "reserve-you-0177", before: FORWARD_NAME });
   for (const id of [CLAIMER, RENAMER, ROLLBACK_CLAIMER, ROLLBACK_RENAMER]) {
     database.sql(`insert into auth.users(id) values ('${id}');`);
   }

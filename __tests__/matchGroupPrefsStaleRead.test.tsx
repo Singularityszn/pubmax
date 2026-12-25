@@ -25,14 +25,6 @@ const saved: MatePreference = {
   weatherShelterRequired: false,
 };
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
-
 let host: HTMLDivElement;
 let root: Root;
 
@@ -65,7 +57,7 @@ afterEach(() => {
 
 describe("MatchGroupPrefs read ordering", () => {
   it("keeps the just-saved picks when an older read resolves after the save", async () => {
-    const staleRead = deferred<Response>();
+    const staleRead = Promise.withResolvers<Response>();
     const posts: Array<Record<string, unknown>> = [];
     let gets = 0;
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -112,8 +104,8 @@ describe("MatchGroupPrefs read ordering", () => {
   });
 
   it("keeps the saving picks when a read that starts during the save lands before it answers", async () => {
-    const postAnswer = deferred<Response>();
-    const afterSaveRead = deferred<Response>();
+    const postAnswer = Promise.withResolvers<Response>();
+    const afterSaveRead = Promise.withResolvers<Response>();
     const posts: Array<Record<string, unknown>> = [];
     let gets = 0;
     let firstSaveAnswered = false;

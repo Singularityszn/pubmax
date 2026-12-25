@@ -14,7 +14,6 @@
 //   ROLLBACK:    deletion tombstones the profile again, and the forward file
 //                re-applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,7 +23,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -35,12 +34,7 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20261205170000_0306_account_full_deletion.sql";
 const FORWARD = join(MIGRATIONS, FORWARD_NAME);
 const ROLLBACK = join(MIGRATIONS, "rollback/20261205170000_0306_account_full_deletion_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
 const SEED = join(ROOT, "__tests__/fixtures/accountFullDeletionSeed.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const LEAVER_USER = "a0000000-0000-4000-8000-000000000001";
 const LEAVER_PROFILE = "a0000000-0000-4000-8000-000000000002";
@@ -123,9 +117,7 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       .filter(Boolean);
 
   beforeAll(async () => {
-    pg = await startPostgres({ label: "account-full-deletion-0306" });
-    pg.applyFile(SESSION_FIXTURE);
-    for (const file of PREREQUISITES) pg.applyFile(file);
+    pg = await startMigratedPostgres({ label: "account-full-deletion-0306", before: FORWARD_NAME });
     pg.applyFile(SEED);
   }, 600_000);
 

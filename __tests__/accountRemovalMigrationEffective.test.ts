@@ -37,7 +37,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -51,11 +51,6 @@ const ROLLBACK = join(
   MIGRATIONS,
   "rollback/20260905150000_0145_account_removal_storage_api_rollback.sql",
 );
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 /** 0151, the file the last block proves, and everything between it and 0145. */
 const SENDER_PROFILE_NAME = "20260906100000_0151_message_sender_profile.sql";
@@ -190,9 +185,7 @@ function seed(): void {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "account-removal", database: "pubmax_account_removal_0145" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "account-removal", database: "pubmax_account_removal_0145", before: FORWARD_NAME });
   database.sql(STORAGE_DELETE_GUARD);
   seed();
 }, 240_000);

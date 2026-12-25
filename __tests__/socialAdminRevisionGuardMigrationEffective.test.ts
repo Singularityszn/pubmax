@@ -12,7 +12,6 @@
 //   ROLLBACK:    the revision-bound overload goes and the legacy one stays
 //                fail closed.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -21,7 +20,7 @@ import {
   asBrowserRole,
   asServiceRole,
   postgresSkipReason,
-  startPostgres,
+  startMigratedPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
 
@@ -32,11 +31,6 @@ const MIGRATIONS = join(ROOT, "supabase/migrations");
 const FORWARD_NAME = "20260830120000_0124_social_admin_revision_guard.sql";
 const FORWARD = join(MIGRATIONS, FORWARD_NAME);
 const ROLLBACK = join(MIGRATIONS, "rollback/20260830120000_0124_social_admin_revision_guard_rollback.sql");
-const SESSION_FIXTURE = join(ROOT, "scripts/rls/session-fixture.sql");
-const PREREQUISITES = readdirSync(MIGRATIONS)
-  .filter((name) => name.endsWith(".sql") && name < FORWARD_NAME)
-  .sort()
-  .map((name) => join(MIGRATIONS, name));
 
 const AUTHOR = "a1240000-0000-4000-8000-000000000001";
 const MODERATOR = "a1240000-0000-4000-8000-000000000002";
@@ -69,9 +63,7 @@ function postState(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  database = await startPostgres({ label: "social-admin-revision-0124", database: "pubmax_social_admin_revision_0124" });
-  database.applyFile(SESSION_FIXTURE);
-  for (const path of PREREQUISITES) database.applyFile(path);
+  database = await startMigratedPostgres({ label: "social-admin-revision-0124", database: "pubmax_social_admin_revision_0124", before: FORWARD_NAME });
   database.sql(`
     insert into public.profiles (id, handle) values
       ('${AUTHOR}', 'revisionauthor'), ('${MODERATOR}', 'revisionmoderator');

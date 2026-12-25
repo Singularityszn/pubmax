@@ -1,9 +1,6 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { startPostgres, type PostgresSession } from "./helpers/postgres";
+import { startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
-const migrations = join(process.cwd(), "supabase/migrations");
 const forwardName = "20261212130000_0320_message_online.sql";
 let db: PostgresSession;
 const a = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -12,9 +9,7 @@ const c = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const chat = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
 beforeAll(async () => {
-  db = await startPostgres({ label: "online-full-schema" });
-  db.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-  for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name <= forwardName).sort()) db.applyFile(join(migrations, name));
+  db = await startMigratedPostgres({ label: "online-full-schema", through: forwardName });
 }, 180_000);
 afterAll(async () => { await db?.stop(); });
 

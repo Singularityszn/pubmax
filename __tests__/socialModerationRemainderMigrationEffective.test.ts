@@ -6,12 +6,11 @@
 // before 0236 still work, neither claim door can settle the other's lease, and
 // the rollback applies.
 
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const MIGRATIONS = join(process.cwd(), "supabase/migrations");
@@ -86,12 +85,8 @@ function commentState(id: string): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "social-moderation-0236", database: "social_moderation_0236" });
+  session = await startMigratedPostgres({ label: "social-moderation-0236", database: "social_moderation_0236", before: NAME });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const file of readdirSync(MIGRATIONS).filter((entry) => entry.endsWith(".sql") && entry < NAME).sort()) {
-      db().applyFile(join(MIGRATIONS, file));
-    }
     db().sql(`
       insert into auth.users(id) values ('${AUTHOR_USER}'),('${MOD_USER}');
       insert into public.profiles(id,user_id,handle) values ('${AUTHOR}','${AUTHOR_USER}','author236'),('${MOD}','${MOD_USER}','modcarol');

@@ -46,12 +46,6 @@ import { MAP_FIRST_VISIT_ARRIVAL_KEY } from "@/lib/mapFirstVisitArrivalGate";
 let root: Root;
 let host: HTMLDivElement;
 let cues: { src: string; paused: boolean }[];
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
-  return { promise, resolve, reject };
-}
 function savePal(ownerId = "account-a", name = "Robin") {
   localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({
     id: `pal-${ownerId}`, ownerId, name, appearance: { species: "robin", signalAffinity: "beer", material: "hologram", accessory: "none" }, personality: {},
@@ -113,9 +107,9 @@ describe("mounted Pal shortcut ownership", () => {
     await act(async () => { chip!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })); });
     expect(loadPalVoiceSession).not.toHaveBeenCalled();
 
-    const download = deferred<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
+    const download = Promise.withResolvers<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
     vi.mocked(loadPalVoiceSession).mockReturnValueOnce(download.promise);
-    const permission = deferred<MediaStream>();
+    const permission = Promise.withResolvers<MediaStream>();
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn(() => permission.promise) },
@@ -305,7 +299,7 @@ describe("mounted Pal shortcut ownership", () => {
   // real tab, so every chip after it would say so.
   it("stops the map tap chime when the session download fails", async () => {
     route.pathname = "/map";
-    const download = deferred<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
+    const download = Promise.withResolvers<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
     vi.mocked(loadPalVoiceSession).mockReturnValueOnce(download.promise);
     await act(async () => {
       root.render(createElement(Fragment, null, createElement(PubPalSummon), createElement(PalVoiceHost)));

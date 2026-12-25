@@ -12,6 +12,7 @@ import { withPinPrices } from "@/lib/mapPinPrice";
 import { mapSearchVerifiedPrice } from "@/lib/mapSearchSuggest";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
+import { makeVenue } from "./helpers/venueFixtures";
 
 // Captain's decision: a price shows no staleness mark. An old figure renders
 // exactly as a fresh one does, on the pin, the pill and the phone peek.
@@ -19,47 +20,6 @@ import type { Venue } from "@/lib/venues";
 const NOW = Date.parse("2026-10-16T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const isoDay = (daysAgo: number) => new Date(NOW - daysAgo * DAY).toISOString().slice(0, 10);
-
-function makeVenue(overrides: Partial<Venue> = {}): Venue {
-  return {
-    id: "venue-1",
-    name: "The Test Arms",
-    address: "Somewhere",
-    latitude: 51.5,
-    longitude: -0.1,
-    primaryBorough: "Southwark",
-    visibleBoroughs: [],
-    prices: [],
-    cheapestPrice: null,
-    cheapestPint: "",
-    averagePrice: null,
-    hasStory: false,
-    latestContributorPrice: null,
-    latestContributorAt: null,
-    amenities: {
-      food: false,
-      cocktails: false,
-      beerGarden: false,
-      liveSports: false,
-      liveMusic: false,
-      pubQuiz: false,
-      darts: false,
-      pool: false,
-      happyHour: false,
-      karaoke: false,
-      nonAlcoholic: false,
-    },
-    website: "",
-    bookingLink: "",
-    imageUrl: "",
-    description: "",
-    dataQualityNotes: [],
-    sourceDatasets: [],
-    curation: {},
-    ...overrides,
-  } as Venue;
-}
-
 
 const signal = (over: Partial<VenueSignal> = {}): VenueSignal => ({
   hasPintDrops: false,

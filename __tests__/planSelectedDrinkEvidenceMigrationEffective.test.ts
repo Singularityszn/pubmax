@@ -1,19 +1,14 @@
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const skipReason = postgresSkipReason();
 const migrations = join(process.cwd(), "supabase/migrations");
 const name = "20260929120000_0161_plan_selected_drink_evidence.sql";
 const forward = join(migrations, name);
 const rollback = join(migrations, "rollback/20260929120000_0161_plan_selected_drink_evidence_rollback.sql");
-const prerequisites = readdirSync(migrations)
-  .filter((entry) => entry.endsWith(".sql") && entry < name)
-  .sort()
-  .map((entry) => join(migrations, entry));
 const planId = "10000000-0000-4000-8000-000000000161";
 const memberId = "20000000-0000-4000-8000-000000000161";
 const evidence = JSON.stringify({
@@ -45,10 +40,8 @@ function policies(): string {
 
 beforeAll(async () => {
   if (skipReason) return;
-  session = await startPostgres({ label: "plan-evidence-0161", database: "pubmax_plan_evidence" });
+  session = await startMigratedPostgres({ label: "plan-evidence-0161", database: "pubmax_plan_evidence", before: name });
   try {
-    db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const path of prerequisites) db().applyFile(path);
     db().sql(`insert into public.plans (id, title, start_time)
       values ('${planId}', 'Wine night', '2026-09-30T19:00:00Z');
       insert into public.plan_stops (plan_id, venue_id, venue_name, position)

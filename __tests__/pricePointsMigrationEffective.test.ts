@@ -1,8 +1,7 @@
 import { spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 import { postgresPoll } from "./helpers/postgresPoll";
 
 const skip = postgresSkipReason();
@@ -31,9 +30,7 @@ function standalone(pub: string, price = 5, at = "statement_timestamp()", handle
 }
 beforeAll(async () => {
   if (skip) return;
-  database = await startPostgres({ label: "price-points-0287" });
-  database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-  for (const file of readdirSync(root).filter((name) => name.endsWith(".sql") && name < migration).sort()) database.applyFile(join(root, file));
+  database = await startMigratedPostgres({ label: "price-points-0287", before: migration });
   database.sql(`insert into auth.users(id) values ('${user}')`);
   profile = JSON.parse(database.sql(`select public.claim_pubmaxx_handle('${user}', 'price_hero')`)).profile_id;
   database.sql(`update public.profile_handle_aliases set claimed_at = now() - interval '60 days' where profile_id = '${profile}'`);
