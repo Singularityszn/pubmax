@@ -20,7 +20,6 @@ import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { getCity } from "@/lib/cities";
 import { loadSlimVenuesFromPath, type SlimVenue } from "@/lib/venuesSlim";
-import { mergePriceUpdates } from "@/lib/priceUpdates";
 import { bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import { pintFactStats } from "@/lib/pintFacts";
@@ -266,9 +265,9 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
 
   it("uses a sourced pint update's own evidence instead of the replaced baseline serving", () => {
     const baseline = venue("pint", 5, { cheapestPint: "BOTTLED BEER", measure: "bottle", latestContributorAt: null });
-    const [updated] = mergePriceUpdates([baseline], [{ venueKey: "test", price: 4, source: { label: "Fresh menu", url: "https://pub.example/menu" }, observedAt: "2026-10-31" }], () => "test");
-    expect(comparableVenuePint(defined(updated))).toBe(4);
-    const point = venueToPricedPoint(defined(updated));
+    const updated = { ...baseline, cheapestPrice: 4, sourcedPrice: { provenance: "sourced" as const, sourceLabel: "Fresh menu", sourceUrl: "https://pub.example/menu", observedAt: "2026-10-31" } };
+    expect(comparableVenuePint(updated)).toBe(4);
+    const point = venueToPricedPoint(updated);
     expect(point).toMatchObject({ priceSource: "Fresh menu", priceObservedAt: "2026-10-31", cheapestPrice: 4 });
     expect(rankCityCheapest([point]).map((row) => row.id)).toEqual(["pint"]);
   });

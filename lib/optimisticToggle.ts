@@ -62,7 +62,7 @@ export function reconcileToggle(
 }
 
 // ── U2: the network half + failure feedback of the one-tap Cheers ──────────
-// The POST that backs a reaction toggle, extracted from app/feed/page.tsx so
+// The POST that backs a reaction toggle, kept outside React so
 // the FAILURE path (a 503 from anonymous store gating, a network drop) is
 // unit-testable in the node environment — no React/DOM in the loop. The
 // outcome vocabulary is exactly what the page's toggleReaction must decide

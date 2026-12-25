@@ -271,18 +271,15 @@ export function fractionalBeerServing(text: string): string | null {
 }
 
 const FRACTIONAL_PINT_UNIT = "[ \\t-]*(?:(?:of\\s+)?a\\s+|of\\s+)?pints?\\b";
-export const FRACTIONAL_PINT_MEASURE = new RegExp(
+const FRACTIONAL_PINT_MEASURE = new RegExp(
   `(?:${FRACTIONAL_BEER_MEASURE.source})${FRACTIONAL_PINT_UNIT}`, "i",
-);
-export const MIXED_THIRD_PINT_MEASURE = new RegExp(
-  `(?<![\\w.])\\d{1,2}(?:(?:[ \\t-]+|[ \\t]+and[ \\t]+)(?:${FRACTIONAL_BEER_MEASURE.source})|[ \\t]*[⅓⅔])${FRACTIONAL_PINT_UNIT}`, "i",
 );
 const LEADING_FRACTION_TOKEN = new RegExp(
   `^\\s*\\(?\\s*(?:${FRACTIONAL_BEER_MEASURE.source})(?=\\s|[()-]|${PRICE_ITEM_SEPARATOR.source}|$)`, "i",
 );
 const VAGUE_NAME = /^(about|around|roughly|approximately|only|from|just|under|over)$/i;
 const SERVING_WORD = "pints?|halves|half|schooners?|two[\\s-]thirds|kegs?|bottles?|cans?|glasses|glass|measures|measure";
-export const SERVING_SIZE = new RegExp(`\\b(?:${SERVING_WORD}|\\d{2,4}\\s*ml)\\b`, "i");
+const SERVING_SIZE = new RegExp(`\\b(?:${SERVING_WORD}|\\d{2,4}\\s*ml)\\b`, "i");
 const POUR_OF = new RegExp(`^(?:(?:a|an)\\s+)?(?:pints?|half|measures?|schooners?|${FRACTIONAL_PINT_MEASURE.source}|${FRACTIONAL_BEER_MEASURE.source}|glass(?:es)?|bottles?|cans?)\\s+of\\s+(?:(?:a|an)\\s+)?(.+)$`, "i");
 
 export function cleanListedDrinkName(label: string): string | null {
@@ -1133,17 +1130,6 @@ function namesFullPint(label: string, tail: string): boolean {
 const DRINKS_LABEL = /\b(drinks?|bars?|beers?|wines?|cocktails?|ale|lager|stout|porter|cider|spirit|whisky|whiskey|gin|rum|vodka)\b/i;
 const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|eat|starters?|mains?|desserts?|puddings?|snacks?|merchandise)\b/i;
 const HEADING_FILLER = new Set(["and", "menu", "list"]);
-
-export type MenuKind = "drinks" | "food" | "both";
-
-export function menuKind(value: string): MenuKind | null {
-  const food = FOOD_LABEL.test(value);
-  const drinks = DRINKS_LABEL.test(value);
-  if (food && drinks) return "both";
-  if (food) return "food";
-  if (drinks) return "drinks";
-  return null;
-}
 
 function printedMenuHeading(line: string): { kind: "drinks" | "food"; generic: boolean } | null {
   const text = line.replace(/^#{1,6}\s+/, "").replace(/[*_`]+/g, "").trim();

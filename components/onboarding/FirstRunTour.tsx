@@ -124,7 +124,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   });
 
   // Flip the mount gate from an async microtask (never the sync effect body) per
-  // react-hooks/set-state-in-effect — the repo convention (see app/feed/page.tsx).
+  // react-hooks/set-state-in-effect.
   useEffect(() => {
     void Promise.resolve().then(() => setMounted(true));
   }, []);

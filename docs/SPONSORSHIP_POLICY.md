@@ -17,8 +17,8 @@ organic ranking, eligibility, warnings, provenance, alternatives, or prices.
 Concretely:
 
 - Organic ranking. A sponsor cannot buy a higher position in any ranked list.
-  The rankers (`lib/forYou.ts`, `lib/concierge/rank.ts`, `lib/nearMeAnswer.ts`)
-  never read a sponsorship signal. Sponsored items live in isolated slots, not
+  The rankers (`lib/concierge/rank.ts`, `lib/nearMeAnswer.ts`) never
+  read a sponsorship signal. Sponsored items live in isolated slots, not
   in the ranked sequence.
 - Eligibility. Whether a venue can appear at all, be planned, or be recommended
   is decided by coverage and evidence, never by whether it pays.

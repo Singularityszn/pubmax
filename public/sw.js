@@ -555,7 +555,6 @@ self.addEventListener("fetch", (event) => {
   // a shorter honest window than the map index.
   if (sameOrigin && url.pathname.startsWith("/data/") && url.pathname.endsWith(".json")) {
     if (
-      url.pathname.includes("/price_updates/") ||
       url.pathname.includes("/drink_price_updates/") ||
       url.pathname.includes("/food_price_updates/")
     ) {

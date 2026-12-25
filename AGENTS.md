@@ -127,7 +127,7 @@ of these applied:
 | Keep UI copy honest and in the product voice | `voice-honesty/copy` in ESLint for selected literals; Review / judgment for other copy |
 | Keep source files within 800 lines | ESLint `max-lines` with `lib/lineCountBaseline.mjs`; CSS uses `gate:css-hygiene` with its baseline |
 | Keep migration prefixes and sequence numbers unique | `gate:unique-migrations`, with existing sequence pairs recorded in its baseline |
-| Keep code free of unused exports | `npm run deadcode` and `scripts/deadcode-gate.mjs` |
+| Keep code free of unused exports | `npm run deadcode` (knip) in the CI `Lint` step |
 | Check changed code and workflow files | `npm run verify:no-mistakes:changed` and `npm run lint:workflows`; CI runs broader checks |
 | Protect accounts, prices and persisted state | ESLint account, price, Pint Drop and status-writer fences; tests cover selected paths |
 | Never apply migrations or deploy without the captain | Review / judgment |

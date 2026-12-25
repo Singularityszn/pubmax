@@ -51,7 +51,6 @@ import {
 } from "@/lib/priceHistory";
 import { loadPriceHistory, resetPriceHistoryLoader } from "@/lib/priceHistoryLoader";
 import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
-import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { Venue } from "@/lib/venues";
 
@@ -470,22 +469,11 @@ describe("price archaeology: today's price readers", () => {
     ]);
   });
 
-  it("refuses a historical row in every sourced pint, drink and food merge", () => {
+  it("refuses a historical row in every sourced drink and food merge", () => {
     for (const body of [todayHistory, todayHistory.observations, rawShipped, rawShipped.observations]) {
-      expect(parsePriceUpdates(body, NOW)).toEqual([]);
       expect(parseDrinkPriceUpdates(body, NOW)).toEqual([]);
       expect(parseFoodPriceUpdates(body, NOW)).toEqual([]);
     }
-    const merged = mergePriceUpdates(
-      todayVenues(),
-      parsePriceUpdates(todayHistory.observations, NOW),
-      (venue) => venue.id,
-    );
-    expect(merged.map((venue) => [venue.id, venue.cheapestPrice, venue.sourcedPrice])).toEqual([
-      ["venue-dear", 6.5, null],
-      ["venue-cheap", 3.2, null],
-      ["venue-unpriced", null, null],
-    ]);
   });
 
   it("turns no historical row into a community price", () => {
@@ -528,7 +516,6 @@ describe("price archaeology: the data fence", () => {
 
   it("has not been written into the current-price update feeds", () => {
     const feeds = [
-      "public/data/price_updates/latest.json",
       "public/data/drink_price_updates/latest.json",
     ];
     for (const feed of feeds) {

@@ -15,7 +15,6 @@ const UNSUFFIXED_SERVER_ONLY_MODULES = [
   "authServer.ts",
   "freshnessArtifact.ts",
   "identityHandleStore.ts",
-  "importNotesStore.ts",
   "messagesStore.ts",
   "privateIdentityStore.ts",
   "reactionsStore.ts",

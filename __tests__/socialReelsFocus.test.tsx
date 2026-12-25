@@ -106,7 +106,7 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
   const layer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Reels"]');
   try {
     await act(async () => {
-      root.render(<SocialPageClient initialState={{ valid: true, tab: "posts", feed: "following", area: null }} rivalry={[]} heritageCrawls={[]} />);
+      root.render(<SocialPageClient initialState={{ valid: true, tab: "posts", feed: "following", area: null }} heritageCrawls={[]} />);
     });
     const entry = host.querySelector<HTMLButtonElement>(".socialReelsEntry")!;
     expect(entry).not.toBeNull();

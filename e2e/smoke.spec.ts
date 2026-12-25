@@ -107,7 +107,7 @@ test("/discover renders the cheap-pint leaderboard section", async ({ page }) =>
   const errors = watchPageErrors(page);
   const response = await page.goto("/discover");
   expect(response?.status()).toBe(200);
-  // Stable, app-owned heading (id in app/discover/page.tsx).
+  // Stable, app-owned heading (id in app/discover/DiscoverPageClient.tsx).
   await expect(page.locator("#cheap-title").first()).toBeVisible();
   expect(errors).toEqual([]);
 });

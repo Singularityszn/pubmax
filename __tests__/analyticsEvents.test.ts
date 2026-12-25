@@ -651,12 +651,11 @@ describe("price evidence mission events", () => {
 });
 
 describe("invite loop events", () => {
-  it("registers all six invite-loop events", () => {
+  it("registers all five invite-loop events", () => {
     expect(isKnownEvent("plan_invite_link_copied")).toBe(true);
     expect(isKnownEvent("plan_invite_link_rotated")).toBe(true);
     expect(isKnownEvent("invite_page_viewed")).toBe(true);
     expect(isKnownEvent("invite_rsvp_submitted")).toBe(true);
-    expect(isKnownEvent("invite_reaction_toggled")).toBe(true);
     expect(isKnownEvent("invite_map_opened")).toBe(true);
   });
 
@@ -703,19 +702,6 @@ describe("invite loop events", () => {
     expect(sanitizeEvent("invite_rsvp_submitted", {})).toBeNull();
   });
 
-  it("keeps only the closed reaction vocabulary for invite_reaction_toggled, with active", () => {
-    for (const reaction of ["cheers", "bargain", "chaos", "proper", "legendary"]) {
-      expect(sanitizeEvent("invite_reaction_toggled", { reaction, active: true })).toEqual({
-        name: "invite_reaction_toggled",
-        props: { reaction, active: true },
-      });
-    }
-    expect(sanitizeEvent("invite_reaction_toggled", { reaction: "sad", active: true })).toBeNull();
-    expect(sanitizeEvent("invite_reaction_toggled", { reaction: "cheers", active: "true" })).toBeNull();
-    expect(sanitizeEvent("invite_reaction_toggled", { reaction: "cheers" })).toBeNull();
-    expect(sanitizeEvent("invite_reaction_toggled", {})).toBeNull();
-  });
-
   it("never carries a guest display name, device id, or invite token", () => {
     const ev = sanitizeEvent("invite_rsvp_submitted", {
       status: "going",
@@ -725,6 +711,14 @@ describe("invite loop events", () => {
       inviteToken: "one-use-token",
     });
     expect(ev).toEqual({ name: "invite_rsvp_submitted", props: { status: "going", isUpdate: false } });
+  });
+
+  it("registers the invite-loop prop allow-lists exactly", () => {
+    expect(ANALYTICS_EVENTS.plan_invite_link_copied).toEqual([]);
+    expect(ANALYTICS_EVENTS.plan_invite_link_rotated).toEqual([]);
+    expect(ANALYTICS_EVENTS.invite_page_viewed).toEqual(["hasRsvps"]);
+    expect(ANALYTICS_EVENTS.invite_rsvp_submitted).toEqual(["status", "isUpdate", "replyAs"]);
+    expect(ANALYTICS_EVENTS.invite_map_opened).toEqual([]);
   });
 
   it("registers the Out listing event, and no event for the retired create button", () => {

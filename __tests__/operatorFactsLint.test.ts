@@ -14,7 +14,7 @@ describe("operator facts separation", () => {
     expect(await violations("lib/newRanker.ts", 'import("./operatorFactsStore")')).not.toHaveLength(0);
   });
   it("rejects operator fact names in ranking code", async () => {
-    expect(await violations("lib/forYou.ts", "const operatorFact = 1;")).not.toHaveLength(0);
+    expect(await violations("lib/nearMeAnswer.ts", "const operatorFact = 1;")).not.toHaveLength(0);
   });
   it("rejects sponsorship on the fact surfaces", async () => {
     expect(await violations("components/operators/VenueFromThePub.tsx", 'const label = "Sponsored";')).not.toHaveLength(0);

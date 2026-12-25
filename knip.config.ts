@@ -1,8 +1,7 @@
 // KNIP IS THE DEAD-CODE GATE: UNREAD FILES, UNREAD EXPORTS, UNREAD DEPENDENCIES.
 //
-// `npm run deadcode` runs scripts/deadcode-gate.mjs: same knip, then on a
-// branch subtracts findings origin/main already has. `npm run deadcode:all`
-// is the unfiltered run. `verify` runs deadcode after `typecheck`.
+// `npm run deadcode` is plain knip over the whole tree. CI runs it in the
+// `Lint` step of ci.yml, so main stays at zero findings.
 //
 // This is `.ts` rather than `.json` so the agent-tooling ignore list is READ
 // from lib/agentToolingPaths.mjs rather than being a second hand-written copy
@@ -222,9 +221,7 @@ const config: KnipConfig = {
   // scripts/gen-store-screenshots.mjs). Neither is a direct root dependency.
   // The nested MCP package declares postcss itself; its proof CLIs use the
   // root Playwright installation, as scripts/chatgpt-map/README.md describes.
-  // openai is imported only by @arizeai/openinference-instrumentation-openai when
-  // Arize tracing registers; this app never imports it directly.
-  ignoreDependencies: ["postcss", "playwright", "openai"],
+  ignoreDependencies: ["postcss", "playwright"],
   // The bytes of lib/venues.ts feed the published price digest
   // (scripts/build_slim_index.mjs), so any edit there restamps every data pack.
   ignoreIssues: { "lib/venues.ts": ["exports"] },

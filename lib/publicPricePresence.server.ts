@@ -7,8 +7,6 @@ import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
-import { parsePriceUpdates } from "@/lib/priceUpdates";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 
 export async function readPublicPricePresence(venueIds: readonly string[]): Promise<Record<string, PublicPricePresence>> {
@@ -37,10 +35,6 @@ export async function readPublicPricePresence(venueIds: readonly string[]): Prom
           return;
         }
         const menuKeys = [...keys, ...venueMenuLookupKeys(detail.venue)];
-        if (parsePriceUpdates(rawPriceUpdates).some((row) => menuKeys.includes(row.venueKey))) {
-          result[id] = "present";
-          return;
-        }
         const updates = await venuePriceUpdatesFor(menuKeys);
         if (updates?.drink.some((row) => row.lane !== "demo" && isRecordedPintPrice({ ...row, drinkLabel: row.drinkName }))) {
           result[id] = "present";
