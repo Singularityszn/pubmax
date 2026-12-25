@@ -3,6 +3,7 @@ import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import { getCity, parseCityId } from "@/lib/cities";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { mapLinkSearch } from "@/lib/mapLinkTags";
 
 type MapWarmConnection = {
   saveData?: boolean;
@@ -101,7 +102,7 @@ export function mapPanelWarmup(nav: Navigator): "off" | "serial" | "parallel" {
 }
 
 export function opensOnPhoneMap(): boolean {
-  return !window.location.search && Boolean(window.matchMedia?.(MOBILE_MEDIA_QUERY).matches);
+  return !mapLinkSearch(window.location.search) && Boolean(window.matchMedia?.(MOBILE_MEDIA_QUERY).matches);
 }
 
 export function warmMapIntentData({

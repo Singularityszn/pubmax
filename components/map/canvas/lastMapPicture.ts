@@ -2,6 +2,7 @@ import type * as maplibregl from "maplibre-gl";
 
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { saveLastMapPicture } from "@/lib/lastMapPicture";
+import { mapLinkSearch } from "@/lib/mapLinkTags";
 import { cameraMatchesPreview, MAP_OPENING_PREVIEW_RETRACT_EVENT, type OpeningCameraPose } from "@/lib/mapOpeningPreview";
 import { thisMapOpensOnLondon } from "@/lib/mapReturnOpening";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -78,7 +79,7 @@ export function keepLastMapPicture(map: maplibregl.Map, poseOf: () => OpeningCam
   if (window.location.pathname !== "/map" || opensOnDocumentPrices()) return;
   let timer: number | undefined;
   const canKeep = () =>
-    thisMapOpensOnLondon() && !window.location.search && !map.isMoving() && document.visibilityState === "visible" &&
+    thisMapOpensOnLondon() && !mapLinkSearch(window.location.search) && !map.isMoving() && document.visibilityState === "visible" &&
     !document.querySelector(NOT_ON_THE_CANVAS) &&
     !OPENING.has(document.documentElement.dataset.mapPreview) && cameraMatchesPreview(poseOf());
   const draw = () => {
