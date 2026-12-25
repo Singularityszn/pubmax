@@ -6,7 +6,6 @@ import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
 import { isManagedChainPub } from "../scripts/lib/chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { loadUkEstimateModel } from "../scripts/lib/loadUkEstimateModel.mjs";
-import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
 import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
 import { defined } from "./helpers/defined";
 
@@ -46,11 +45,6 @@ describe("UK estimate model", () => {
     expect(buildUkEstimateModel(wider)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
       priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 2,
     });
-  });
-  it.each(["nearby:0.8", "nearby:2"])("carries %s through the bundle projection", (basis) => {
-    const input = { venueId: "local", category: "beer", standing: "estimate", priceGbp: 6, basis, sampleSize: 3, observedAt: "2026-11-21T00:00:00Z" };
-    expect(indexUkBeerEstimates([input]).get("local")).toMatchObject({ basis: "nearby", detail: Number(basis.slice(7)) });
-    expect(isSampledPintEstimate({ ...input, computedAt: input.observedAt })).toBe(true);
   });
   it("uses a stated locality after the nearby sample falls short", () => {
     expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.55, lng: -2.3, locality: "Manchester" })).toEqual({
@@ -110,13 +104,6 @@ describe("UK estimate model", () => {
   it("excludes the target and invalid or duplicate records from the wider bases", () => {
     const model = buildUkEstimateModel([...samples, samples[0], { ...samples[0], id: "invalid", priceGbp: 99 }]);
     expect(model({ id: "a", lat: 49.9, lng: -6.3 })).toBeNull();
-  });
-  it.each(["nearest_region:M", "uk_median:UK"])("carries %s through the bundle projection", (basis) => {
-    const input = { venueId: "remote", category: "beer", standing: "estimate", priceGbp: 6, basis, sampleSize: 3, observedAt: "2026-11-21T00:00:00Z" };
-    const projected = indexUkBeerEstimates([input]).get("remote");
-    expect(projected).toMatchObject({ priceGbp: 6, sampleSize: 3, computedAt: input.observedAt });
-    const estimate = { ...input, computedAt: input.observedAt };
-    expect(isSampledPintEstimate(estimate)).toBe(true);
   });
   it("uses the menu at build time and excludes Cheapest Pint from other pubs' estimates", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "uk-estimate-"));

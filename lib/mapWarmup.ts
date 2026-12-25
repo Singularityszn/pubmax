@@ -21,7 +21,7 @@ export type MapWarmDeps = {
   seen?: Set<string>;
 };
 
-export type MapCanvasWarmState = {
+type MapCanvasWarmState = {
   status: "idle" | "scheduled" | "loaded";
 };
 
@@ -32,7 +32,7 @@ export type MapCanvasWarmDeps = {
   state: MapCanvasWarmState;
 };
 
-export const MAP_INTENT_WARM_PATHS = [
+const MAP_INTENT_WARM_PATHS = [
   "/data/venues_slim.manifest.json",
   "/data/venues_slim.core.json",
   "/data/london_pois.json",
@@ -169,7 +169,7 @@ export function scheduleMapCanvasWarmup({
 }
 
 /** Shared route-history limit for landing CTAs, IntentLink and the tab bar. */
-export const MAX_WARMED_ROUTES = 128;
+const MAX_WARMED_ROUTES = 128;
 const warmedRoutes = new Set<string>();
 // Match next.config.mjs's static router-cache window, including router.prefetch.
 const ROUTE_WARM_TTL_MS = 300_000;

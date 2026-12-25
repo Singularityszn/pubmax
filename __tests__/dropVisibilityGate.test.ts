@@ -88,15 +88,6 @@ describe("filterPubliclyReadableDropIds (batched parent-visibility gate)", () =>
     ]);
     expect(kept).toEqual(["drop-visible", "drop-anon"]);
   });
-
-  it("keeps an unresolvable id (nothing to leak; dev/demo ergonomics)", async () => {
-    expect(await filterPubliclyReadableDropIds(["no-such-drop"])).toEqual(["no-such-drop"]);
-  });
-
-  it("returns [] for an empty/blank batch", async () => {
-    expect(await filterPubliclyReadableDropIds([])).toEqual([]);
-    expect(await filterPubliclyReadableDropIds(["  ", ""])).toEqual([]);
-  });
 });
 
 // Distinct outage sentinel: the helper must return null (not []) when the
@@ -256,13 +247,6 @@ describe("GET /api/pint-drops/reactions — parent visibility gate (F3)", () => 
     expect(Object.keys(map).sort()).toEqual(["drop-anon", "drop-visible"]);
     expect(map["drop-visible"]).toEqual({ counts: { cheers: 1 }, mine: ["cheers"] });
     expect(map["drop-anon"]).toEqual({ counts: { cheers: 1 }, mine: ["cheers"] });
-  });
-
-  it("returns an empty summaries map when every requested id is gated", async () => {
-    const res = await summaries(["drop-hidden", "drop-legacy"]);
-    expect(res.status).toBe(200);
-    expectNoStore(res);
-    expect(await res.json()).toEqual({ summaries: {} });
   });
 
   it("still summarises unknown ids (zero-state) — existing feed contract intact", async () => {

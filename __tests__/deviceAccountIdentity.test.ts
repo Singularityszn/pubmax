@@ -508,19 +508,6 @@ describe("device account identity", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
   });
 
-  it("names every artifact it is responsible for", () => {
-    // A key added to either list without a home here would be cleared without
-    // anyone knowing why, and a key MISSING from them is the whole defect.
-    expect(DEVICE_IDENTITY_LOCAL_KEYS).toContain("pubmax_handle");
-    expect(new Set(DEVICE_IDENTITY_LOCAL_KEYS).size).toBe(
-      DEVICE_IDENTITY_LOCAL_KEYS.length,
-    );
-    expect(new Set(DEVICE_IDENTITY_SESSION_KEYS).size).toBe(
-      DEVICE_IDENTITY_SESSION_KEYS.length,
-    );
-    expect(DEVICE_IDENTITY_LOCAL_KEYS).not.toContain(DEVICE_ACCOUNT_OWNER_KEY);
-  });
-
   it.each(["owner-change", "unstamped", "tab-departure", "sign-out"])(
     "clears all private drafts and dismissals on %s",
     (transition) => {

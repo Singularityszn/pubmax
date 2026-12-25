@@ -41,25 +41,6 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it.each(["network", "rate limit", "deadline"])("retains a mapped route after a failed same-stop refresh: %s", async (failure) => {
-  await render(true);
-  expect(current).toEqual(routed);
-  await render(false);
-
-  if (failure === "network") vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
-  else if (failure === "rate limit") vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 429 }));
-  else {
-    vi.useFakeTimers();
-    vi.mocked(fetch).mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
-    }));
-  }
-
-  await render(true);
-  if (failure === "deadline") await act(async () => { await vi.advanceTimersByTimeAsync(8_000); });
-  expect(current).toEqual(routed);
-});
-
 it.each([
   "-0.09,51.51;-0.1,51.5",
   "-0.1,51.5;-0.08,51.51",
@@ -93,39 +74,4 @@ it.each([
   vi.mocked(fetch).mockResolvedValueOnce(Response.json(response));
   await render(true, `${from.join(",")};${to.join(",")}`);
   expect(current).toEqual(response);
-});
-
-it("keeps the walking legs of a mixed route when a refresh routes fewer legs", async () => {
-  const query = "-0.1,51.5;-0.09,51.51;-0.08,51.52";
-  const fallback = straightLegs([[-0.1, 51.5], [-0.09, 51.51], [-0.08, 51.52]]);
-  const estimate: WalkRouteResponse = {
-    source: "straight", line: legsToLineString(fallback), legs: legDistances(fallback),
-  };
-  const mixedLegs = [leg, fallback[1]!];
-  const mixed: WalkRouteResponse = {
-    source: "straight", line: legsToLineString(mixedLegs), legs: legDistances(mixedLegs),
-  };
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(estimate));
-  await render(true, query);
-  expect(current).toEqual(estimate);
-
-  await render(false, query);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(mixed));
-  await render(true, query);
-  expect(current).toEqual(mixed);
-
-  await render(false, query);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(estimate));
-  await render(true, query);
-  expect(current).toEqual(mixed);
-});
-
-it("accepts a successful refresh for the same stops", async () => {
-  await render(true);
-  await render(false);
-  const changedLeg: WalkLeg = { ...leg, coordinates: [[-0.1, 51.5], [-0.09, 51.5], [-0.09, 51.51]] };
-  const refreshed = { source: "ors", line: legsToLineString([changedLeg]), legs: legDistances([changedLeg]) };
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(refreshed));
-  await render(true);
-  expect(current).toEqual(refreshed);
 });

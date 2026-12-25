@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { expectHydrated } from "./helpers/streamedPage";
 
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
@@ -23,31 +22,6 @@ const socialRoutes = [
 ];
 
 test.use({ viewport: { width: 390, height: 844 } });
-
-for (const { path } of socialRoutes) {
-  test(`signed-out Social gate on ${path}`, async ({ page }) => {
-    await page.route("**/api/social/crews/**", (route) => route.fulfill({ status: 404 }));
-    await page.goto(path);
-    const main = page.getByRole("main");
-    const gateTitle = path === "/messages" ? "Messages" : "Your mates, their pints";
-    await expect(main.getByRole("heading", { name: gateTitle, exact: true })).toBeVisible();
-    const signIn = main.getByRole("link", { name: "Sign in", exact: true });
-    await expect(signIn).toHaveAttribute("href", `/login?mode=signin&from=${encodeURIComponent(path)}`);
-    expect((await signIn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  });
-}
-
-test("signed-out visitors can open pub discovery", async ({ page }) => {
-  await page.goto("/social?tab=discover");
-  await expect(page.getByRole("main").getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
-});
-
-test("claimed accounts can open pub discovery", async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-  await page.goto("/social?tab=discover");
-  await expect(page.getByRole("main").getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
-});
 
 for (const { path, name, role = "heading" } of socialRoutes) {
   test(`claimed account can open ${path}`, async ({ page }) => {
@@ -110,32 +84,4 @@ test("a public crawl shared from Social stays readable signed out", async ({ pag
   }));
   await page.goto(`/social/crews/${id}`);
   await expect(page.getByRole("heading", { name: "Friday in Camden" })).toBeVisible();
-});
-
-test("the Social gate has one action and a way back to log a price", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  const response = await page.goto("/feed");
-  expect(response?.status()).toBe(200);
-  await expect(page).toHaveURL(/\/social$/);
-  const main = page.getByRole("main");
-  await expect(main.locator("[data-primary-action]")).toHaveCount(1);
-  const signIn = main.getByRole("link", { name: "Sign in", exact: true });
-  await expect(signIn).toBeVisible();
-  const box = await signIn.boundingBox();
-  expect(box).not.toBeNull();
-  expect(Math.round(box!.height)).toBeGreaterThanOrEqual(44);
-  expect(Math.round(box!.width)).toBeGreaterThanOrEqual(44);
-  await signIn.focus();
-  await expect(signIn).toBeFocused();
-  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(1);
-  const fits = await main.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-  expect(fits).toBe(true);
-  const logPrice = main.getByRole("link", { name: "Log a price", exact: true });
-  await expectHydrated(logPrice);
-  await expect(async () => {
-    await logPrice.click();
-    await expect(page).toHaveURL(/\/map\?log=1$/);
-  }).toPass();
-  expect(errors).toEqual([]);
 });

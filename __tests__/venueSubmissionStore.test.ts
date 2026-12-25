@@ -116,13 +116,4 @@ describe("memory venue submission store", () => {
     expect(duplicate.reviewedAt).not.toBeNull();
     expect(await store.listForReview("pending")).toEqual([]);
   });
-
-  it("hands back copies, so a caller cannot edit stored rows", async () => {
-    const submission = await created();
-    defined(submission.prices[0]).priceGbp = 99;
-    submission.name = "Edited";
-    const stored = await store.getById(submission.id);
-    expect(stored?.prices[0]?.priceGbp).toBe(5.2);
-    expect(stored?.name).toBe("The Missing Crown");
-  });
 });

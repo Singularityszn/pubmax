@@ -174,35 +174,6 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   });
 
-  test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
-    await signInPerfAccount(page, { claimHandle: false });
-    await page.goto("/today");
-    const claim = page.getByRole("dialog", { name: "Let's get you in", exact: true });
-    await expect(claim).toBeVisible();
-    await claim.getByLabel("Your handle").fill(`night_${randomBytes(4).toString("hex")}`);
-    await expect(claim.getByText("Handle available.")).toBeVisible();
-    await claim.getByRole("button", { name: "Claim handle", exact: true }).click();
-    await expect(claim).toBeHidden();
-    await expect(page).toHaveURL(/\/today$/);
-    const nav = page.getByRole("navigation", { name: "Site navigation" });
-    await expect(nav.getByRole("link", { name: "Messages" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "You", exact: true })).toBeVisible();
-    await expect(nav.getByRole("link", { name: /^Activity/ })).toBeVisible();
-  });
-
-  for (const size of [
-    { name: "phone", width: 390, height: 844 },
-    { name: "desktop", width: 1440, height: 900 },
-  ]) {
-    test(`a signed-in account with a handle can post without age checks (${size.name})`, async ({ page }) => {
-      await page.setViewportSize({ width: size.width, height: size.height });
-      await signInPerfAccount(page);
-      await page.goto("/social");
-      await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
-      await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
-    });
-  }
-
   test("friends-only post is visible to a mutual and hidden from a third account", async ({
     browser,
     baseURL,

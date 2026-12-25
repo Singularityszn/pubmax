@@ -15,7 +15,7 @@ export type FreshnessStampSpec =
   | { readonly kind: "store"; readonly feedKey: string }
   | null;
 
-export type FreshnessClass =
+type FreshnessClass =
   | "cron"
   | "episodic"
   | "user-cadence"
@@ -137,7 +137,7 @@ type FreshnessStatus =
 export const SNAPSHOT_AFTER_DAYS = 30;
 
 /** The same threshold in hours, the unit `evaluateDataset` ages in. */
-export const SNAPSHOT_AFTER_HOURS = SNAPSHOT_AFTER_DAYS * 24;
+const SNAPSHOT_AFTER_HOURS = SNAPSHOT_AFTER_DAYS * 24;
 
 /**
  * Whether this class of feed is a POINT-IN-TIME COLLECTION rather than a live
@@ -156,7 +156,7 @@ export const SNAPSHOT_AFTER_HOURS = SNAPSHOT_AFTER_DAYS * 24;
  * This renames only what would otherwise have read "fresh". No budget moves and
  * `hasBreach` stays false for a snapshot, so the release gate is untouched.
  */
-export function classNamesSnapshots(datasetClass: FreshnessClass): boolean {
+function classNamesSnapshots(datasetClass: FreshnessClass): boolean {
   return datasetClass === "episodic" || datasetClass === "user-cadence";
 }
 

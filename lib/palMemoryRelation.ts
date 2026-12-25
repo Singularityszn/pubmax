@@ -29,7 +29,7 @@ const PAL_MEMORY_CANDIDATE_LIMIT = 5;
  * ADD card into an update, delete or no card. Provisional: no calibration run
  * covers this question yet, so it sits high and every miss falls back to ADD.
  */
-export const PAL_MEMORY_RELATION_FLOOR = 0.8;
+const PAL_MEMORY_RELATION_FLOOR = 0.8;
 
 // Words that carry how someone feels, not what about. "Loves lager" and
 // "loves quiet pubs" share "love" and nothing else.

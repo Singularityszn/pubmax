@@ -29,7 +29,7 @@ export type PalVoiceLine = {
 };
 
 /** The transcript keeps the newest lines; a long night does not grow the tab. */
-export const PAL_VOICE_TRANSCRIPT_MAX_LINES = 40;
+const PAL_VOICE_TRANSCRIPT_MAX_LINES = 40;
 
 /** How long the "Opening the map" card waits for "Stay here". */
 export const PAL_VOICE_MAP_DELAY_MS = 1_400;
@@ -133,7 +133,7 @@ function normalizeNextStopRequest(text: string): string {
 }
 
 /** Does the person ask, in their own words, for the next stop of their night? */
-export function palAsksForNextStop(text: string): boolean {
+function palAsksForNextStop(text: string): boolean {
   const normalized = normalizeNextStopRequest(text);
   if (!NEXT_STOP_RE.test(normalized) || navigationIsRefused(text)) return false;
   return !NEXT_STOP_LATER_RE.test(normalized);

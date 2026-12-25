@@ -8,7 +8,7 @@ export const DESTINATION_LEGACY_AREA_KEY = "pubmax:map-chosen-area:v1";
 export const DESTINATION_INTENT_KEY = "pubmax:destination-intent:v1";
 export const DESTINATION_INTENT_EVENT = "pubmax:destination-intent";
 
-export function parseDestinationIntent(value: unknown): DestinationIntent | null {
+function parseDestinationIntent(value: unknown): DestinationIntent | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   if (row.kind !== "area" && row.kind !== "near-me") return null;

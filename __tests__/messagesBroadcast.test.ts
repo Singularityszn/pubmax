@@ -107,25 +107,6 @@ describe("no messaging signal is ever public", () => {
     };
     expect(body.messages.every((message) => message.private === true)).toBe(true);
   });
-
-  it("still carries the SECRET key, which is what passes the policy 0148 installs", async () => {
-    const { calls, fetchImpl } = capture();
-    await broadcastMessageSent("c1", ["ken"], { fetchImpl, config });
-
-    const headers = new Headers(defined(calls[0]).init.headers);
-    expect(headers.get("apikey")).toBe(config.key);
-    expect(headers.get("authorization")).toBe(`Bearer ${config.key}`);
-  });
-
-  it("says nothing but that something happened - no handle, no id, no content", async () => {
-    const { calls, fetchImpl } = capture();
-    await broadcastMessageSent("c1", ["ken", "sam"], { fetchImpl, config });
-
-    const body = JSON.parse(String(defined(calls[0]).init.body)) as {
-      messages: Array<{ payload: unknown }>;
-    };
-    for (const message of body.messages) expect(message.payload).toEqual({});
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

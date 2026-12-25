@@ -59,7 +59,7 @@ vi.mock("@/lib/planSessionCapability", () => ({
   restorePlanCapability: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { clearPlanInviteToken, refreshPlanInviteToken, readPlanInviteTokenSnapshot, writePlanInviteToken } from "@/lib/planInviteTokenClient";
+import { clearPlanInviteToken, writePlanInviteToken } from "@/lib/planInviteTokenClient";
 
 vi.mock("@/components/plan/PlanVibe", () => ({
   PlanInviteShareBar: () => null,
@@ -280,7 +280,6 @@ describe("a WhatsApp invite that opened is counted, and is not reported as faili
   });
 });
 
-
 it("includes the day only after a member Plan read succeeds", async () => {
   viewer.state = "authenticated";
   await act(async () => root.unmount());
@@ -290,16 +289,6 @@ it("includes the day only after a member Plan read succeeds", async () => {
   await act(async () => root.render(createElement(MemberPlanProvider, { planId: PLAN }, createElement(PlanInviteNextStep, { planId: PLAN, title: "Night", text: "A night out · 20:00 · 2 stops. Can you make it?", startClock: "20:00", initialVibeSlug: null }))));
   const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!;
   expect(sharedPayload(anchor.href)).toContain("Fri 24 Jul at 20:00");
-});
-
-it("drops a delayed invite read when the sharing page closes", async () => {
-  const reply = Promise.withResolvers<Response>();
-  vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(reply.promise));
-  const pending = refreshPlanInviteToken(PLAN);
-  await act(async () => { root.render(null); });
-  reply.resolve(Response.json({ inviteToken: TOKEN }));
-  await expect(pending).resolves.toBeNull();
-  expect(readPlanInviteTokenSnapshot(PLAN)).toBe("unknown|");
 });
 
 it("asks again for the invite link when the signed-in viewer settles after the first read", async () => {

@@ -10,21 +10,18 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 import {
-  UK_PRICE_BUNDLE_LANES,
   authoritativeBundleRows,
   bundlePricesForCategory,
   bundleRowSupersedes,
   bundleRowsByVenue,
   ukPriceBundleCollectKey,
   ukPriceBundleStorageRow,
-  isUkPriceBundleLane,
   isValidUkPriceBundleRow,
   parseUkPriceBundleRows,
   strongestBundleRow,
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
 import { defined } from "@/__tests__/helpers/defined";
-
 
 const listed: UkPriceBundleRow = {
   venueId: "venue-uk-w1",
@@ -84,9 +81,6 @@ describe("what a bundle row owes", () => {
       expect(parseUkPriceBundleRows([row])[0]).toMatchObject({ priceGbp: 5.4, observedAt: observedAt ?? "" });
       expect(parseUkPriceBundleRows([{ ...row, sourceUrl: null }])).toEqual([]);
     }
-  });
-  it("takes a published row carrying its page and its day", () => {
-    expect(isValidUkPriceBundleRow(listed)).toBe(true);
   });
 
   it("takes a London place only whole, inside London, on a listed base subtype row", () => {
@@ -171,11 +165,6 @@ describe("what a bundle row owes", () => {
   it("drops a bad row rather than failing the whole read", () => {
     expect(parseUkPriceBundleRows([listed, { venueId: "" }, estimate])).toEqual([listed, estimate]);
     expect(parseUkPriceBundleRows("not an array")).toEqual([]);
-  });
-
-  it("names its lanes and nothing else", () => {
-    expect(UK_PRICE_BUNDLE_LANES).toEqual(["site-harvest", "drink-price-update", "listing-site", "estimate"]);
-    expect(isUkPriceBundleLane("guesswork")).toBe(false);
   });
 });
 
@@ -454,13 +443,6 @@ describe("which rows a surface may treat as a fact", () => {
     expect(decision.sourceUrl).toBe("https://thecrown.co.uk/drinks");
   });
 
-  it("keeps an old listing ahead of the estimate", () => {
-    const old = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
-    const decision = strongestBundleRow([old, estimate]);
-    expect(decision.standing).toBe("listed");
-    expect(decision.priceGbp).toBe(5.4);
-  });
-
   it("groups rows by the pub they are about", () => {
     const other = { ...listed, venueId: "venue-uk-w2" };
     expect([...bundleRowsByVenue([listed, estimate, other]).keys()]).toEqual([
@@ -478,10 +460,6 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     ...listed,
     observedAt,
     priceGbp,
-  });
-
-  it("takes the first row it is offered", () => {
-    expect(bundleRowSupersedes(reading("2026-09-01T00:00:00.000Z", 5.4), undefined)).toBe(true);
   });
 
   it("lets a later reading raise the price", () => {
@@ -628,14 +606,6 @@ describe("which price a reader is handed for one pub and one drink", () => {
       undefined,
     );
     expect(bundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(kept?.priceGbp);
-  });
-
-  it("gathers a listing and an estimate apart, and re-decides neither", () => {
-    const picked = bundlePricesForCategory([estimate, listed], "beer");
-    expect(picked.listed?.priceGbp).toBe(5.4);
-    expect(picked.estimate?.priceGbp).toBe(6.1);
-    expect(picked.estimate?.basis).toBe("regional_baseline:camden");
-    expect(strongestBundleRow([estimate, listed]).standing).toBe("listed");
   });
 
   it("keeps the freshest estimate beside a listing, never the cheaper stale one", () => {

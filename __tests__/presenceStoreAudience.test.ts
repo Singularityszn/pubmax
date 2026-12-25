@@ -74,7 +74,7 @@ describe("durable presence audience", () => {
 
   it("returns an empty list when the database read fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    boundary.fetch.mockImplementation(async () => Response.json({ message: "Database unavailable" }, { status: 503 }));
+    boundary.fetch.mockImplementation(async () => Response.json({ message: "Database unavailable" }, { status: 503, headers: { "Retry-After": "0" } }));
     await expect(recentPresenceWithAmbient(undefined, NOW, ["me"])).resolves.toEqual([]);
   });
 });

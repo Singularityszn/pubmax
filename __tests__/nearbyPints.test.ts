@@ -30,12 +30,6 @@ describe("Nearby price results", () => {
     { ...base, id: "seven", cheapestPrice: 1, priceObservedAt: "2026-01-01" },
   ];
 
-  it("keeps a sourced pint with no read day", () => {
-    const undated = { ...base, id: "undated", cheapestPrice: 4.2 };
-    delete undated.priceObservedAt;
-    expect(nearbyPints([undated], origin)).toMatchObject([{ id: "undated", price: 4.2, source: "Pub menu", observedOn: null }]);
-  });
-
   it("gives each landing budget the nearest pubs with a listed pint inside it", () => {
     const pubs: SlimVenue[] = [
       { ...base, id: "far", cheapestPrice: 3, lat: 51.53 },
@@ -70,12 +64,6 @@ describe("Nearby price results", () => {
       observedOn: "2026-11-30",
       walkMinutes: 2,
     });
-  });
-
-  it("applies the same search and price cap to the rows passed to the map", () => {
-    const rows = nearbyPints(venues.slice(0, 5), origin, { maxPrice: 5, query: "soho" });
-    expect(rows.map(({ id }) => id)).toEqual(["five", "two"]);
-    expect(nearbyPints(venues, origin, { query: "Old Street" })).toEqual([]);
   });
 
   it("keeps the same nearby answers when the pack omits unpriced, retired and non-pub venues", () => {

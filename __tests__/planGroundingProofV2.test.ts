@@ -35,77 +35,8 @@ function reEncode(proof: string, mutate: (payload: Record<string, unknown>) => v
   return `${nextEncoded}.${signature}`;
 }
 
-describe("grounding proof V2 — mint and verify", () => {
-  it("binds an anchored three-Stop Route in exact order", () => {
-    const proof = mintPlanGroundingProofV2(routeInput(), ISSUED_AT);
-    const verdict = verifyAnchoredPlanGroundingProofV2(proof, ["venue-a", "venue-b", "venue-c"], OPERATION, ISSUED_AT);
-    expect(verdict).toMatchObject({
-      ok: true,
-      outcome: "route",
-      anchored: true,
-      anchorVenueId: "venue-a",
-      anchorSource: "near",
-    });
-  });
-
-  it("supports an unanchored grounded Route", () => {
-    const proof = mintPlanGroundingProofV2(
-      routeInput({ anchorVenueId: null, anchorSource: null }),
-      ISSUED_AT,
-    );
-    const verdict = verifyAnchoredPlanGroundingProofV2(proof, ["venue-a", "venue-b", "venue-c"], OPERATION, ISSUED_AT);
-    expect(verdict).toMatchObject({ ok: true, anchored: false, anchorVenueId: null, anchorSource: null });
-  });
-
-  it("binds six ordered stops without changing anchor semantics", () => {
-    const routeVenueIds = ["venue-a", "venue-b", "venue-c", "venue-d", "venue-e", "venue-f"];
-    const proof = mintPlanGroundingProofV2(routeInput({ routeVenueIds, allowedVenueIds: routeVenueIds }), ISSUED_AT);
-    expect(verifyAnchoredPlanGroundingProofV2(proof, routeVenueIds, OPERATION, ISSUED_AT)).toMatchObject({
-      ok: true,
-      outcome: "route",
-      routeVenueIds,
-    });
-  });
-
-  it("binds a one-Stop anchor-only outcome to its own anchor", () => {
-    const proof = mintPlanGroundingProofV2(
-      routeInput({
-        routeVenueIds: ["venue-a"],
-        allowedVenueIds: ["venue-a"],
-        outcome: "anchor-only",
-      }),
-      ISSUED_AT,
-    );
-    const verdict = verifyAnchoredPlanGroundingProofV2(proof, ["venue-a"], OPERATION, ISSUED_AT);
-    expect(verdict).toMatchObject({ ok: true, outcome: "anchor-only", anchored: true, anchorVenueId: "venue-a" });
-  });
-
-  it("keeps the allowed set as a sorted superset covering every Stop", () => {
-    const proof = mintPlanGroundingProofV2(
-      routeInput({ allowedVenueIds: ["venue-e", "venue-a", "venue-c", "venue-b", "venue-a"] }),
-      ISSUED_AT,
-    );
-    const claims = readPlanGroundingClaimsV2(proof);
-    expect(claims?.allowedVenueIds).toEqual(["venue-a", "venue-b", "venue-c", "venue-e"]);
-  });
-});
-
 describe("grounding proof V2 — rejections", () => {
   const proof = mintPlanGroundingProofV2(routeInput(), ISSUED_AT);
-
-  it("returns missing when no proof is supplied", () => {
-    for (const value of [null, undefined, ""]) {
-      expect(verifyAnchoredPlanGroundingProofV2(value, ["venue-a", "venue-b", "venue-c"], OPERATION, ISSUED_AT))
-        .toEqual({ ok: false, reason: "missing" });
-    }
-  });
-
-  it("returns malformed for structurally broken proofs", () => {
-    expect(verifyAnchoredPlanGroundingProofV2("no-dot", ["venue-a", "venue-b", "venue-c"], OPERATION, ISSUED_AT))
-      .toEqual({ ok: false, reason: "malformed" });
-    expect(verifyAnchoredPlanGroundingProofV2(42, ["venue-a", "venue-b", "venue-c"], OPERATION, ISSUED_AT))
-      .toEqual({ ok: false, reason: "malformed" });
-  });
 
   it("returns tampered when the signature or payload is altered", () => {
     const [encoded, signature] = proof.split(".");

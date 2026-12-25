@@ -318,4 +318,4 @@ export async function runAsk(input: RunAskInput): Promise<AskResponseBody> {
   };
 }
 
-export { mergeToolResults, composeAnswer };
+export {  composeAnswer };

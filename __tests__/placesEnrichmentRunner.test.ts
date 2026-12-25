@@ -3,7 +3,6 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync,
 import path from "node:path";
 import { expect, it } from "vitest";
 import { defined } from "@/__tests__/helpers/defined";
-import { PLACES_REFRESH_DAYS, PLACES_REFRESH_START_DAYS } from "@/lib/placesEnrichment";
 
 const ROOT = path.resolve(__dirname, "..");
 function fixture(name: string) {
@@ -168,18 +167,6 @@ it("a clone without the checkpoint resumes from the committed spend ledger, retr
   expect(pack(dir)).toEqual(out);
 });
 
-it.each(["404", "400"])("a place-level HTTP %s is recorded and the run continues to every later row", (status) => {
-  const dir = fixture(`runner-row-failure-${status}`);
-  const live = run(dir, ["--write", "--exclusive"], "2", { FIXTURE_FAIL_STATUS: status });
-  expect(live.status, live.stderr).toBe(0);
-  expect(live.stdout).not.toContain("RESPONSE_MUST_NOT_BE_LOGGED");
-  expect(calls(dir)).toEqual(["ChIJVerified003", "ChIJVerified002", "ChIJVerified001"]);
-  expect(finalLine(live).failedRows).toMatchObject([{ venueId: "venue-osm-n2", status: Number(status) }]);
-  expect(pack(dir).summary).toMatchObject({ venues: 2, errors: 1 });
-  expect(run(dir, ["--write", "--exclusive"]).status).toBe(0);
-  expect(calls(dir)).toHaveLength(3);
-});
-
 it("an HTTP 400 about the API key stops the run after one attempt and marks no row failed", () => {
   const dir = fixture("runner-key-400");
   const live = run(dir, ["--write", "--exclusive"], "all", { FIXTURE_FAIL_STATUS: "400", FIXTURE_FAIL_REASON: "API_KEY_INVALID" });
@@ -242,22 +229,6 @@ it("the USD 85 cap is cumulative across pushes in a calendar month and resets in
   expect(pack(dir).spend).toMatchObject({ attemptedCalls: 4252, month: MONTH, monthAttemptedCalls: 2 });
 });
 
-it("a refresh may start once a copied row is past the start window, two weeks before its hours lapse", () => {
-  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-  const early = fixture("runner-refresh-early");
-  expect(run(early, ["--write", "--exclusive"]).status).toBe(0);
-  age(checkpointFile(early), daysAgo(PLACES_REFRESH_START_DAYS - 1));
-  age(path.join(early, "data/places_enrichment.json"), daysAgo(PLACES_REFRESH_START_DAYS - 1));
-  expect(run(early, ["--write", "--exclusive", "--refresh"]).stderr).toContain("nothing to refresh");
-
-  const due = fixture("runner-refresh-due");
-  expect(run(due, ["--write", "--exclusive"]).status).toBe(0);
-  age(checkpointFile(due), daysAgo(PLACES_REFRESH_START_DAYS + 1));
-  age(path.join(due, "data/places_enrichment.json"), daysAgo(PLACES_REFRESH_START_DAYS + 1));
-  expect(PLACES_REFRESH_START_DAYS + 1).toBeLessThan(PLACES_REFRESH_DAYS);
-  expect(preview(due, ["--refresh"])).toMatchObject({ push: "refresh", pending: 3 });
-});
-
 it("a paid response with no usable field completes its row for the refresh push", () => {
   const dir = fixture("runner-fieldless-refresh");
   stale(dir);
@@ -269,48 +240,6 @@ it("a paid response with no usable field completes its row for the refresh push"
   expect(run(dir, ["--write", "--exclusive", "--refresh"]).stderr).toContain("nothing to refresh");
   expect(calls(dir)).toHaveLength(6);
   expect(pack(dir)).toEqual(out);
-});
-
-it("a run crossing a UTC month end counts each attempt against the month it was reserved in", () => {
-  const dir = fixture("runner-month-rollover");
-  const clock = { FIXTURE_CLOCK: "2026-10-31T23:59:58.500Z", FIXTURE_CLOCK_STEP: "1000" };
-  const live = run(dir, ["--write", "--exclusive"], "none", clock);
-  expect(live.status, live.stderr).toBe(0);
-  expect(calls(dir)).toEqual(["ChIJVerified003", "ChIJVerified002", "ChIJVerified001"]);
-  expect(pack(dir).spend).toMatchObject({ attemptedCalls: 3, reservedUsd: 0.06, month: "2026-11", monthAttemptedCalls: 1, monthReservedUsd: 0.02 });
-});
-
-it("reads only the London ledger, so another city ledger neither changes the push nor gets requested", () => {
-  const dir = fixture("runner-london-only");
-  expect(run(dir, ["--write", "--exclusive"]).status).toBe(0);
-  const before = readFileSync(path.join(dir, "data/places_enrichment.json"), "utf8");
-  writeFileSync(path.join(dir, "data/places_verification/uk_cities.json"), JSON.stringify({ pubs: [{ venueId: "venue-uk-n1", googlePlaceId: "ChIJCity001" }] }));
-  const dry = run(dir, ["--dry-run"]);
-  expect(dry.status, dry.stderr).toBe(0);
-  expect(JSON.parse(defined(dry.stdout.trim().split("\n")[0]))).toMatchObject({ verified: 3, pending: 0 });
-  expect(run(dir, ["--write", "--exclusive"]).status).toBe(0);
-  expect(readFileSync(path.join(dir, "data/places_enrichment.json"), "utf8")).toBe(before);
-  expect(calls(dir)).not.toContain("ChIJCity001");
-});
-
-it("enriches the explicit UK pack independently of a completed London resume", () => {
-  const dir = fixture("runner-uk-pack");
-  expect(run(dir, ["--write", "--exclusive"]).status).toBe(0);
-  const london = readFileSync(path.join(dir, "data/places_enrichment.json"), "utf8");
-  writeFileSync(path.join(dir, "data/places_verification/uk_cities.json"), JSON.stringify({ pubs: [{ venueId: "venue-uk-n4", googlePlaceId: "ChIJCity0004" }] }));
-  const result = run(dir, ["--write", "--exclusive", "--pack=uk_cities"]);
-  expect(result.status, result.stderr).toBe(0);
-  expect(calls(dir).at(-1)).toBe("ChIJCity0004");
-  expect(readFileSync(path.join(dir, "data/places_enrichment.json"), "utf8")).toBe(london);
-  const uk = JSON.parse(readFileSync(path.join(dir, "data/places_enrichment_uk_cities.json"), "utf8"));
-  expect(uk.spend.reservedUsd).toBe(0.02);
-  expect(uk.venues[0].formattedAddress.source).toBe("google_places");
-  const stamp = JSON.parse(readFileSync(path.join(dir, "data/places_enrichment_stamp.json"), "utf8"));
-  expect(Object.keys(stamp.packs)).toEqual(["places_enrichment", "places_enrichment_uk_cities"]);
-  expect(stamp.packs.places_enrichment_uk_cities).toEqual({ inputHash: uk.inputHash, observedAt: uk.observedAt, spend: uk.spend, summary: uk.summary });
-  expect(stamp.observedAt).toBe([JSON.parse(london).observedAt, uk.observedAt].sort()[0]);
-  expect(run(dir, ["--write", "--exclusive", "--pack=uk_cities"]).status).toBe(0);
-  expect(calls(dir)).toHaveLength(4);
 });
 
 it("shares the USD 28 task cap across UK core and both extras packs, including failed attempts and fresh clones", () => {

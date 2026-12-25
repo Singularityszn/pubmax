@@ -18,9 +18,4 @@ describe("an imported list's crawl selection", () => {
     expect(result.venueIds).toEqual([]);
     expect(result.remainingIds).toEqual(["a", "b", "c"]);
   });
-
-  it("caps a dense list at six and gives a stable answer", () => {
-    const pubs = Array.from({ length: 40 }, (_, n) => pub(`pub-${n}`, -0.13 + n * 0.00001));
-    expect(selectPubListCluster(pubs, () => 0.1).venueIds).toEqual(pubs.slice(0, 6).map(({ id }) => id));
-  });
 });

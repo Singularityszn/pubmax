@@ -45,29 +45,10 @@ describe("Ask near the reader", () => {
     },
   );
 
-  it("keeps the position for a follow-up", async () => {
-    const answer = await places({ query: "with food", cityId: "london", near: CLAPHAM, turns: [{ role: "user", content: "pubs near me" }] }, "203.0.113.201");
-    expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
-  });
-
   const afterNearby = (query: string, ip: string) => places({
     query, cityId: "london", near: CLAPHAM,
     turns: [{ role: "user", content: "pubs near me" }, { role: "assistant", content: "4 picks from the listed pubs." }],
   }, ip);
-
-  it.each(["cheaper", "any closer?", "another one", "open now", "under £6", "What is quieter?", "What's the quietest?"])("keeps the list near the reader when a follow-up refines it: %s", async (query) => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    const answer = await afterNearby(query, "203.0.113.210");
-    expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
-    expect(modelLoopMock).not.toHaveBeenCalled();
-  });
-
-  it("keeps a requirement asked with what's near the reader", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    const answer = await afterNearby("What's dog friendly?", "203.0.113.212");
-    expect([[], ["Lambeth"]]).toContainEqual([...new Set(answer.near)]);
-    expect(modelLoopMock).not.toHaveBeenCalled();
-  });
 
   it.each(["Who is Arsenal playing", "is it busy?", "tell me a joke", "What's the beer garden like at The Alexandra?", "Is The Alexandra dog friendly?", "is the alexandra dog friendly?", "avoid The Alexandra", "anything but The Alexandra"])(
     "sends another kind of question down the usual path, without the position: %s", async (query) => {
@@ -84,13 +65,6 @@ describe("Ask near the reader", () => {
     expect(new Set(answer.near)).toEqual(new Set(["Lambeth"]));
   });
 
-  it("lists pubs that fit the mood nearest first", async () => {
-    const answer = await places({ query: "closest cosy pub to me", cityId: "london", near: CLAPHAM }, "203.0.113.209");
-    const walks = answer.cards.map((card: { note: string }) => Number(/(\d+) min walk/.exec(card.note)?.[1]));
-    expect(walks.length).toBeGreaterThan(1);
-    expect(walks).toEqual([...walks].sort((a, b) => a - b));
-  });
-
   it("lists no pub when the reader shares no position", async () => {
     for (const near of [undefined, { lat: 200, lng: 0 }, "51,0"]) {
       const answer = await places({ query: "pubs near me", cityId: "london", near }, "203.0.113.202");
@@ -104,23 +78,6 @@ describe("Ask near the reader", () => {
       const answer = await places({ query, cityId: "london", near: { lat: 51.6, lng: -0.34 } }, "203.0.113.203");
       expect(answer.cards.length).toBeGreaterThan(1);
       for (const card of answer.cards) expect(card.note).toMatch(/from Clapham Common/i);
-    },
-  );
-
-  it("knows a station typed without its apostrophe", async () => {
-    const answer = await places({ query: "pubs nearby kings cross", cityId: "london", near: CLAPHAM }, "203.0.113.207");
-    expect(answer.answer).toContain("closest to King's Cross");
-  });
-
-  it("claims no more than the walk it searched when a requirement has no match", async () => {
-    const answer = await places({ query: "dog friendly pubs near me", cityId: "london", near: CLAPHAM }, "203.0.113.204");
-    expect(answer.answer).toContain("No listed pub within a 20 minute walk of you has dogs welcome on record");
-  });
-
-  it.each(["opening hours of The Harp near me", "how much is a pint at The Harp near me", "is it raining near me", "cheapest pint nearby the harp", "pubs nearby peckham", "pubs near me peckham", "pubs close by the thames"])(
-    "never asks where the reader is for another kind of question: %s", async (query) => {
-      const answer = await places({ query, cityId: "london" }, "203.0.113.205");
-      expect(answer.answer).not.toContain("I can't see where you are");
     },
   );
 

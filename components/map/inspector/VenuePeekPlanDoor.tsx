@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ export default function VenuePeekPlanDoor({
       aria-pressed={door.inCrawl}
       onClick={() => onToggleStop(venueId)}
     >
+      {door.inCrawl ? <Check size={18} aria-hidden="true" /> : null}
       {door.label}
     </Button>
   );

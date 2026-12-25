@@ -376,7 +376,7 @@ export function unreadForViewer(
 // notification is emitted for a mention in v1 — that's the documented seam (a
 // future emitNotification({kind:"mention"}) hooks in at the send path).
 
-export type MessageSegment =
+type MessageSegment =
   | { type: "text"; text: string }
   | { type: "mention"; handle: string; raw: string };
 

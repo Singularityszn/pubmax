@@ -31,7 +31,7 @@ const HTML_UNSAFE = new Map<number, string>([
 const HTML_UNSAFE_RE = new RegExp("[<>&\\u2028\\u2029]", "g");
 
 /** Escape an already-serialized JSON string for inlining inside a <script>. */
-export function escapeInlineScriptJson(json: string): string {
+function escapeInlineScriptJson(json: string): string {
   return json.replace(
     HTML_UNSAFE_RE,
     (char) => HTML_UNSAFE.get(char.charCodeAt(0)) ?? char,

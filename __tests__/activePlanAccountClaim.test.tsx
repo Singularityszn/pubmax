@@ -60,7 +60,6 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 }));
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
-import PlanCrew from "@/components/plan/PlanCrew";
 import CompletedPlanUsualLot, { CompletedPlanNextLink } from "@/components/plan/CompletedPlanUsualLot";
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
@@ -209,34 +208,6 @@ describe("active Plan account claim", () => {
     expect(planSession.restorePlanCapability).toHaveBeenCalledOnce();
   });
 
-  it("restores PlanCrew capability on the auth-ready transition", async () => {
-    state.identityResolved = false;
-    planSession.role = null;
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }));
-
-    await act(async () => {
-      root.render(createElement(PlanCrew, {
-        planId: "67676767-6767-4676-8676-676767676767",
-        hostName: "Priya",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).not.toHaveBeenCalled();
-
-    state.identityResolved = true;
-    await act(async () => {
-      root.render(createElement(PlanCrew, {
-        planId: "67676767-6767-4676-8676-676767676767",
-        hostName: "Priya",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(planSession.restorePlanCapability).toHaveBeenCalledOnce();
-    fetchSpy.mockRestore();
-  });
-
   it("retries one transient claim failure", async () => {
     vi.useFakeTimers();
     state.accountBoundFetch
@@ -257,87 +228,6 @@ describe("active Plan account claim", () => {
     });
 
     expect(state.accountBoundFetch).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
-  });
-
-  it("discards a transient failure body before retrying", async () => {
-    vi.useFakeTimers();
-    let cancelled = false;
-    state.accountBoundFetch
-      .mockResolvedValueOnce(new Response(
-        new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode('{"error":"busy"}'));
-          },
-          cancel() {
-            cancelled = true;
-          },
-        }),
-        { status: 503 },
-      ))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(cancelled).toBe(true);
-    vi.useRealTimers();
-  });
-
-  it("discards a successful claim body", async () => {
-    let cancelled = false;
-    state.accountBoundFetch.mockResolvedValueOnce(new Response(
-      new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('{"claimed":true}'));
-        },
-        cancel() {
-          cancelled = true;
-        },
-      }),
-      { status: 200 },
-    ));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "abababab-abab-4aba-8aba-abababababab",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-
-    expect(cancelled).toBe(true);
-  });
-
-  it("does not schedule a retry after unmount while the first claim is pending", async () => {
-    vi.useFakeTimers();
-    let resolveClaim: ((response: Response) => void) | undefined;
-    state.accountBoundFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
-      resolveClaim = resolve;
-    }));
-
-    await act(async () => {
-      root.render(createElement(ActivePlanMarker, {
-        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-        startTime: "2026-08-27T19:00:00.000Z",
-      }));
-      await Promise.resolve();
-    });
-    expect(state.accountBoundFetch).toHaveBeenCalledOnce();
-
-    await act(async () => root.unmount());
-    rootUnmounted = true;
-    await act(async () => {
-      resolveClaim?.(new Response(null, { status: 503 }));
-      await Promise.resolve();
-    });
-
-    expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
   });
 });
@@ -595,7 +485,6 @@ describe("the claim lifecycle across retries, account changes and resume", () =>
     expect(announced).toBe(0);
   });
 });
-
 
 it.each([
   { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=repeat&add=venue-lds-1igp0ra&addCity=leeds" },

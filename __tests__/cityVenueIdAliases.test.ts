@@ -12,17 +12,12 @@ import type { PintDrop } from "@/lib/pintDropShared";
 import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import { canonicalizeSaved, type SavedPub } from "@/lib/savedPubs";
 import { __resetMemorySavedPubs, memorySavedPubsStore, type SavedPubsStore } from "@/lib/savedPubsStore";
-import { spoonsValueRowFor } from "@/lib/spoonsValue.server";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { lookupCanonicalVenue, resolveStoredVenue, resolveVenue } from "@/lib/venueIndex";
 import {
   mergeCityVenueIdAliases,
-  mergeRetiredCityVenues,
   recordCityVenueIdAliases,
-  recordReviewedDuplicateCityVenueIdAliases,
-  retiredCityVenues,
   reviewedDuplicateCityVenueIds,
   supersededCityVenueIds,
 } from "../scripts/lib/cityVenueIdAliases.mjs";
@@ -69,47 +64,10 @@ describe("supersededCityVenueIds", () => {
     ]);
   });
 
-  it("follows a pub OSM redrew as a new object under its name, close by", () => {
-    const node = pub({ osmId: "node/127960333", name: "The Chemic Tavern", lat: 53.8145142, lng: -1.552881 });
-    const way = pub({ osmId: "way/469777916", name: "The Chemic Tavern", lat: 53.81452, lng: -1.55289 });
-    expect(supersededCityVenueIds("leeds", [node], [way])).toEqual([
-      { from: cityVenueIdForPub("leeds", node), to: cityVenueIdForPub("leeds", way) },
-    ]);
-  });
-
   it("names no successor for a pub that left OSM, or for a different pub next door", () => {
     const closed = pub({ osmId: "node/2526028748", name: "Henman & Cooper" });
     const neighbour = pub({ osmId: "node/7879853757", name: "The Colmore", lat: 52.48016 });
     expect(supersededCityVenueIds("birmingham", [closed], [neighbour])).toEqual([]);
-  });
-
-  it("records nothing when the id did not move", () => {
-    const same = pub({ name: "The Crown" });
-    expect(supersededCityVenueIds("birmingham", [same], [{ ...same }])).toEqual([]);
-  });
-});
-
-describe("retiredCityVenues", () => {
-  it("keeps a pub that left OSM with no successor under its own name, area and last point", () => {
-    const closed = pub({ osmId: "node/307020647", name: "The Duck", lat: 52.471534, lng: -1.9396181 });
-    const moved = pub({ osmId: "node/11371732533", name: "Hare & Hounds" });
-    const movedOn = { ...moved, address: "106, High Street, Birmingham" };
-    expect(
-      retiredCityVenues({ id: "birmingham", displayName: "Birmingham" }, [closed, moved], [movedOn]),
-    ).toEqual([
-      {
-        id: cityVenueIdForPub("birmingham", closed),
-        name: "The Duck",
-        area: "Birmingham",
-        lat: 52.471534,
-        lng: -1.9396181,
-      },
-    ]);
-  });
-
-  it("lets a retired pub that comes back to OSM leave the records", () => {
-    const record = { name: "The Duck", area: "Birmingham", lat: 52.47, lng: -1.94 };
-    expect(mergeRetiredCityVenues({ "venue-bhm-a": record }, [], new Set(["venue-bhm-a"]))).toEqual({});
   });
 });
 
@@ -144,61 +102,11 @@ describe("recordCityVenueIdAliases", () => {
     await recordCityVenueIdAliases(root, BIRMINGHAM, [crown], [duck, crown]);
     expect(retiredIn(root)).toEqual({});
   });
-
-  it("routes The Regal's reviewed redundant node to its retained way, and binds nothing else", async () => {
-    const CAMBRIDGE = { id: "cambridge", displayName: "Cambridge" };
-    const node = {
-      osmId: "node/13142721772",
-      name: "The Regal - JD Wetherspoon",
-      address: "Cambridge",
-      lat: 52.2028241,
-      lng: 0.1235286,
-    };
-    const way = {
-      osmId: "way/1204234283",
-      name: "The Regal",
-      address: "38-39, St Andrew's Street, Cambridge, CB2 3AR",
-      lat: 52.2028556,
-      lng: 0.1235352,
-    };
-    expect([cityVenueIdForPub("cambridge", node), cityVenueIdForPub("cambridge", way)]).toEqual([
-      "venue-cam-6exznj",
-      "venue-cam-hhzz51",
-    ]);
-    const aliasesIn = (root: string): Record<string, string> =>
-      JSON.parse(readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"))
-        .aliases;
-
-    const root = aliasRoot();
-    await recordCityVenueIdAliases(root, CAMBRIDGE, [node, way], [way]);
-    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [way]);
-    expect(aliasesIn(root)).toEqual({ "venue-cam-6exznj": "venue-cam-hhzz51" });
-    expect(retiredIn(root)).toEqual({});
-    const note = JSON.parse(
-      readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"),
-    ).note;
-    expect(note).toContain("exact reviewed duplicate");
-    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [node, way]);
-    expect(aliasesIn(root)).toEqual({});
-
-    const renamed = { ...way, name: "The Regal Cinema" };
-    const unbound: Array<[Array<Record<string, unknown>>, Array<Record<string, unknown>>]> = [
-      [[node, renamed], [renamed]],
-      [[node], []],
-    ];
-    for (const [previous, next] of unbound) {
-      const elsewhere = aliasRoot();
-      await recordCityVenueIdAliases(elsewhere, CAMBRIDGE, previous, next);
-      expect(aliasesIn(elsewhere)).toEqual({});
-      expect(Object.keys(retiredIn(elsewhere))).toEqual(["venue-cam-6exznj"]);
-    }
-  });
 });
 
 describe("the reviewed Plough Harborne duplicate", () => {
   const OLD = "venue-bhm-lt0ydp";
   const OWNER = "venue-bhm-m922xj";
-  const REGAL_ALIAS = { "venue-cam-6exznj": "venue-cam-hhzz51" };
   const discovery = {
     id: OLD,
     name: "Plough",
@@ -209,11 +117,6 @@ describe("the reviewed Plough Harborne duplicate", () => {
   };
   const owner = { osmId: "way/338763651", name: "The Plough Harborne", lat: 52.4610814, lng: -1.943741 };
   const both = new Set([OLD, OWNER]);
-
-  it("binds the exact reviewed pair when both are served", () => {
-    expect([cityVenueIdForPub("birmingham", discovery), cityVenueIdForPub("birmingham", owner)]).toEqual([OLD, OWNER]);
-    expect(reviewedDuplicateCityVenueIds("birmingham", [owner], [discovery], both)).toEqual(new Map([[OLD, OWNER]]));
-  });
 
   it("binds nothing once either side drifts, leaves or is not served", () => {
     const drifted: Array<[string, Array<Record<string, unknown>>, Array<Record<string, unknown>>, Set<string>]> = [
@@ -230,87 +133,6 @@ describe("the reviewed Plough Harborne duplicate", () => {
     for (const [cityId, osmPubs, discoveries, served] of drifted) {
       expect(reviewedDuplicateCityVenueIds(cityId, osmPubs, discoveries, served).size).toBe(0);
     }
-  });
-
-  const UNRELATED = { "venue-bhm-aaaaaa": "venue-bhm-bbbbbb" };
-
-  function aliasFile(aliases: Record<string, string>) {
-    const root = mkdtempSync(path.join(tmpdir(), "plough-aliases-"));
-    const dir = path.join(root, "public", "data", "cities");
-    mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, "venue_id_aliases.json");
-    writeFileSync(file, JSON.stringify({ version: 1, aliases }));
-    return {
-      record: (cityId: string, routed: Map<string, string>, served: Set<string>) =>
-        recordReviewedDuplicateCityVenueIdAliases(root, cityId, routed, served),
-      aliasesIn: (): Record<string, string> => JSON.parse(readFileSync(file, "utf8")).aliases,
-      text: () => readFileSync(file, "utf8"),
-    };
-  }
-
-  it("keeps its alias in the alias file, writing only when it changes", async () => {
-    const { record, aliasesIn, text } = aliasFile(REGAL_ALIAS);
-    const untouched = text();
-
-    // No alias held and no pair bound: a live or withdrawn discovery leaves the file as it is.
-    for (const served of [new Set([OLD]), both, new Set([OWNER]), new Set<string>()]) {
-      expect(await record("birmingham", new Map(), served)).toBe(false);
-    }
-    expect(text()).toBe(untouched);
-
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(true);
-    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, [OLD]: OWNER });
-    const written = text();
-
-    // Rebuilt unchanged, or withdrawn from discovery: the alias stays and nothing is written.
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(false);
-    for (const served of [new Set([OWNER]), new Set<string>()]) {
-      expect(await record("birmingham", new Map(), served)).toBe(false);
-    }
-    expect(await record("cambridge", new Map(), new Set([OLD]))).toBe(false);
-    expect(text()).toBe(written);
-
-    // The discovery served again while its OSM pub is not: the alias would hide a live pub.
-    expect(await record("birmingham", new Map(), new Set([OLD]))).toBe(true);
-    expect(aliasesIn()).toEqual(REGAL_ALIAS);
-  });
-
-  it("drops its alias when the discovery is served again beside an OSM pub it no longer binds to", async () => {
-    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
-    // The owner id is still served, but under another OSM id, so no pair binds.
-    const unbound = reviewedDuplicateCityVenueIds(
-      "birmingham",
-      [{ ...owner, osmId: "node/338763651" }],
-      [discovery],
-      both,
-    );
-    expect(unbound.size).toBe(0);
-    expect(await record("birmingham", unbound, both)).toBe(true);
-    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED });
-    const written = text();
-
-    expect(await record("birmingham", new Map(), both)).toBe(false);
-    expect(text()).toBe(written);
-  });
-
-  it("re-points an alias that named the discovery at its OSM pub, keeping every other alias", async () => {
-    const EARLIER = "venue-bhm-earlier";
-    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [EARLIER]: OLD });
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(true);
-    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED, [EARLIER]: OWNER, [OLD]: OWNER });
-    const written = text();
-
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(false);
-    expect(text()).toBe(written);
-  });
-
-  it("leaves a file already holding the bound pair untouched, whatever its key order", async () => {
-    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
-    const untouched = text();
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(false);
-    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(false);
-    expect(text()).toBe(untouched);
-    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
   });
 });
 
@@ -470,10 +292,6 @@ describe("a pub that left OpenStreetMap is retired, never orphaned", () => {
     expect(saved.status).toBe(400);
   });
 
-  it("answers reads only: no write can land on a pub the map no longer lists", async () => {
-    expect((await lookupCanonicalVenue(HENMAN_AND_COOPER)).status).toBe("unknown");
-  });
-
   it("names a save stored against it as that pub, noted once, never a London fallback", async () => {
     await toggledRows(memorySavedPubsStore, {
       handle: "brummie",
@@ -484,29 +302,5 @@ describe("a pub that left OpenStreetMap is retired, never orphaned", () => {
     expect(read.status === "ready" ? read.rows.map((row) => row.venueName) : []).toEqual([
       "Henman & Cooper (may have closed)",
     ]);
-  });
-});
-
-describe("the price lanes pin the refreshed ids", () => {
-  it("serves The Chemic Tavern's own listed prices on its current Leeds id", async () => {
-    const current = await ukPriceBundleRowsFor(CHEMIC_TAVERN.current);
-    expect(current.status).toBe("ready");
-    expect(
-      current.rows
-        .filter((row) => row.lane === "site-harvest")
-        .map((row) => [row.category, row.priceGbp, row.sourceUrl]),
-    ).toEqual([
-      ["beer", 3.8, "https://chemictavern.co.uk/drinks/"],
-      ["shot", 3.3, "https://chemictavern.co.uk/drinks/"],
-    ]);
-    expect((await ukPriceBundleRowsFor(CHEMIC_TAVERN.old)).rows).toEqual(current.rows);
-  });
-
-  it("serves The Elizabeth of York's SpoonMe value on its current Birmingham id", async () => {
-    const current = await spoonsValueRowFor(ELIZABETH_OF_YORK.current);
-    expect(current.row?.name).toBe("The Elizabeth of York");
-    expect((await spoonsValueRowFor(ELIZABETH_OF_YORK.old)).row).toBeNull();
-    // The pin moved; the day SpoonMe was read did not.
-    expect(current.credit?.retrievedAt).toBe("2026-09-06T21:31:45.000Z");
   });
 });

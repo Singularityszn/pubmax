@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { planHandleClaimHref } from "@/lib/planAccountGate";
-import { bindPlanShortlistVoteDoor, hasPendingPlanShortlistVoteClaimReturn, markPlanShortlistVoteDoorTaken, pendingPlanShortlistVote, planShortlistVoteReturnPath, safePlanShortlistVoteReturnTo, withoutPlanShortlistVote } from "@/lib/planShortlistVoteReturn";
+import { bindPlanShortlistVoteDoor, hasPendingPlanShortlistVoteClaimReturn, markPlanShortlistVoteDoorTaken, pendingPlanShortlistVote, planShortlistVoteReturnPath, safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
@@ -42,10 +42,6 @@ describe("the shortlist vote return address", () => {
     `/invite/../login?vote=pub-a`,
   ])("refuses an unsafe shortlist return: %s", (path) => {
     expect(safePlanShortlistVoteReturnTo(path)).toBeNull();
-  });
-
-  it("strips only the selected-pub query from a handled address", () => {
-    expect(withoutPlanShortlistVote("?vote=pub-a&campaign=invite")).toBe("?campaign=invite");
   });
 });
 

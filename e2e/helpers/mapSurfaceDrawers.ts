@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export function desktopPlannerDrawer(page: Page) {
   return page.locator(".mapDrawer.left.springDrawer");
@@ -6,6 +6,18 @@ export function desktopPlannerDrawer(page: Page) {
 
 export function desktopVenueDrawer(page: Page) {
   return page.locator(".mapDrawer.right.springDrawer");
+}
+
+/** The stops of a plan: a wide screen's "Your plan" column, or the route panel below 1024px. */
+export function planStops(planner: Locator) {
+  return planner.locator(".planColumnStops > li, .routeList > li");
+}
+
+/** Shows the route tools that "Your plan" keeps behind More options. */
+export async function openPlanOptions(planner: Locator): Promise<void> {
+  const more = planner.locator(".planColumnMore");
+  await expect(more).toBeVisible();
+  if ((await more.getAttribute("open")) === null) await more.locator("summary").click();
 }
 
 export async function expectSoleDesktopDrawer(

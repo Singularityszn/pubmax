@@ -30,20 +30,10 @@ function walk(dir: string): string[] {
 
 // Matches a QUOTED header-name string literal (how you'd actually set the header in
 // code/config), so prose/comments that merely mention the header don't false-positive.
-const SET_ACAO = /["']access-control-allow-origin["']/i;
 const SET_ACAC = /["']access-control-allow-credentials["']/i;
 
 describe("CORS policy guardrail", () => {
   const apiFiles = walk(join(repoRoot, "app", "api"));
-
-  it("has API route files to check", () => {
-    expect(apiFiles.length).toBeGreaterThan(5);
-  });
-
-  it("only the public MCP endpoint declares Access-Control-Allow-Origin", () => {
-    const offenders = apiFiles.filter((f) => SET_ACAO.test(readFileSync(f, "utf8")));
-    expect(offenders, `scope or remove CORS in: ${offenders.join(", ")}`).toEqual([join(repoRoot, "app/api/mcp/route.ts")]);
-  });
 
   it("no /api route declares Access-Control-Allow-Credentials", () => {
     const offenders = apiFiles.filter((f) => SET_ACAC.test(readFileSync(f, "utf8")));

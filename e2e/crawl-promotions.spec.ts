@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
-import { expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
+import { desktopPlannerDrawer, expectSoleDesktopDrawer, planStops } from "./helpers/mapSurfaceDrawers";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 const STOP_IDS = ["venue-1ufn31x", "venue-1t8siin", "venue-xiesdn", "venue-phqazo", "venue-15i2wst"];
@@ -146,8 +146,8 @@ for (const width of [390, 1440]) {
         await expect(page.locator(".mapDrawer.springDrawer.open")).toHaveCount(0);
         await page.getByRole("button", { name: "Edit stops", exact: true }).click();
         await expectSoleDesktopDrawer(page, "planner");
-        const planner = page.locator(".mapDrawer.left .routePanel");
-        await expect(planner.locator("ol.routeList > li")).toHaveCount(STOP_IDS.length);
+        const planner = desktopPlannerDrawer(page);
+        await expect(planStops(planner)).toHaveCount(STOP_IDS.length);
         for (const stop of stops) await expect(planner).toContainText(stop.name);
         expect(new URL(page.url()).searchParams.get("pubs")?.split(",")).toEqual(STOP_IDS);
         await page.goto(`/map?sel=${STOP_IDS[0]}`);

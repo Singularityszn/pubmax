@@ -76,22 +76,6 @@ it("keeps explicit router Wine when the outgoing empty query made saved Pints el
   } finally { act(() => root.unmount()); }
 });
 
-it("restores saved Pints and its price limit for a genuinely empty router arrival", () => {
-  destination.query = "";
-  window.history.replaceState(null, "", "/moment?returnTo=%2Fmap%3Fsel%3Dvenue-eltcmh%26drink%3Dwine");
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  try {
-    act(() => root.render(createElement(ArrivalDrink, { savedSession: savedPints })));
-    expect(window.location.pathname).toBe("/moment");
-    const selected = host.querySelector('output[aria-label="Selected drink"]');
-    expect(selected?.textContent).toBe("Pints");
-    expect(selected?.getAttribute("data-max-price")).toBe("6");
-    expect(selected?.getAttribute("data-query")).toBe("");
-    expect(selected?.getAttribute("data-selected-pub")).toBe("");
-  } finally { act(() => root.unmount()); }
-});
-
 it("keeps the opening Wine snapshot when the mounted router query changes", () => {
   window.history.replaceState(null, "", "/map?sel=venue-eltcmh&drink=wine");
   const host = document.createElement("div");

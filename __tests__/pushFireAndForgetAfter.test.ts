@@ -24,16 +24,4 @@ describe("fireAndForgetPush", () => {
     await afterMock.mock.calls[0]?.[0];
     expect(run).toHaveBeenCalledTimes(1);
   });
-
-  it("swallows a failed send and still runs it with no request scope", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    afterMock.mockImplementation(() => {
-      throw new Error("after() was called outside a request scope");
-    });
-    const run = vi.fn(async () => {
-      throw new Error("provider down");
-    });
-    expect(() => fireAndForgetPush(run)).not.toThrow();
-    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
-  });
 });

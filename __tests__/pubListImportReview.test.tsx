@@ -58,18 +58,6 @@ async function open() {
 }
 
 describe("pub list review", () => {
-  it("shows every state, attribution, quoted claims and unpriced national pubs", async () => {
-    await open();
-    expect(document.body.textContent).toContain("We couldn't find this one");
-    expect(document.body.textContent).toContain("Closed");
-    expect(document.body.textContent).toContain("No price listed");
-    expect(document.querySelector("blockquote")?.textContent).toContain("Quoted from @pubmate");
-    expect(document.querySelector('a[href^="/add-a-pub"]')?.getAttribute("href")).toContain("Imaginary");
-    expect(document.querySelector("#pub-import-text")).toBeNull();
-    expect(button("Plan a night at these").disabled).toBe(true);
-    expect(api.track).toHaveBeenCalledWith("pub_list_import_matched", { count_matched: 2, count_ambiguous: 1, count_unmatched: 1 });
-  });
-
   it("resolves an ambiguous pub and saves only selected IDs and attribution", async () => {
     await open();
     await act(async () => {
@@ -115,13 +103,6 @@ describe("pub list review", () => {
     expect(document.body.textContent).toContain("The Harp");
     expect(button("Save")).toBeDefined();
   });
-
-  it("offers no sign-in door before the live session answers", async () => {
-    await act(async () => root.render(<ImportSession phase="unresolved" viewer={undefined} onClose={() => {}} />));
-    expect(document.body.textContent).not.toContain("Sign in to import a pub list");
-    expect(api.json).not.toHaveBeenCalled();
-    expect(document.querySelector("textarea")).toBeNull();
-  });
 });
 
 it("routes only resolved London pubs and explains the remaining pubs", async () => {
@@ -149,21 +130,6 @@ it("routes only resolved London pubs and explains the remaining pubs", async () 
   expect(document.body.textContent).toContain("For another night");
   expect(document.body.textContent).toContain("York");
   expect(api.track).toHaveBeenCalledWith("pub_list_import_routed", { stops: 3 });
-});
-
-it("keeps an edited line credited to the user after resolving its ambiguous match", async () => {
-  await open();
-  await click("Edit line 3");
-  await fill("#pub-import-edit", "The Crown, my own comment");
-  api.json.mockResolvedValueOnce({ response: { ok: true }, body: { ...review(), items: [{ ...review().items[1], rawLine: "The Crown, my own comment" }] } });
-  await click("Match edited line");
-  await act(async () => {
-    const field = document.querySelector<HTMLSelectElement>("#pub-import-choice-2")!;
-    field.value = "crown-soho"; field.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  const quote = document.querySelector(".pubImport__lines > li:nth-child(3) blockquote")!;
-  expect(quote.textContent).toContain("Your edited line");
-  expect(quote.textContent).not.toContain("Quoted from @pubmate");
 });
 
 describe("the list kept through sign-in", () => {

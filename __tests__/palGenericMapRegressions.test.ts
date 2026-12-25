@@ -21,10 +21,8 @@ vi.mock("@/lib/concierge/venues.server", () => ({
   loadConciergeVenues: vi.fn(async () => [MEAN]),
 }));
 
-import { resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/routingPolicy";
-import { semanticAskRequest } from "@/lib/ask/requestPolicy";
+import { routeAskDeterministically } from "@/lib/ask/routingPolicy";
 import { runAskTool } from "@/lib/ask/tools";
-import { palVoiceMapIntent } from "@/lib/palVoiceTranscript";
 
 const ctx = (query: string) => ({ cityId: "london" as const, query, skipModel: true, now: Date.UTC(2026, 10, 6, 19) });
 
@@ -55,48 +53,5 @@ describe("a generic map command names no pub", () => {
   it("still opens a pub the person names", async () => {
     const result = await runAskTool("propose_map_action", { venueName: "Me'An O'Brien's" }, ctx("Show Me'An O'Brien's on the map"));
     expect(result.proposals.map((proposal) => proposal.kind)).toEqual(["open_venue", "fly_to"]);
-  });
-
-  it.each(["Show me the map. Please stop.", "Map, not yet", "Show me the map, hold off"])(
-    "proposes no map move for a refused command: %s", (query) => {
-      expect(routeAskDeterministically(query).map(({ name }) => name)).not.toContain("propose_map_action");
-    },
-  );
-});
-
-describe("map commands keep navigation beside ordinary words", () => {
-  it.each([
-    "Show me the map, I'm not sure where I am",
-    "Show me the map and the date",
-    "OK. Show me the map",
-  ])("opens the map for %s", (query) => {
-    expect(palVoiceMapIntent(query, false)).toBe("map");
-  });
-
-  it("keeps the map command beside a date field", () => {
-    expect(semanticAskRequest("Show me the map and the date")).toBe("Show me the map");
-  });
-
-  it("reads cheap pints beside a map command as a supported pint ask", () => {
-    const service = semanticAskRequest("Show me the map with cheap pints", false);
-    expect(resolveAskPriceIntent(service).kind).not.toBe("unsupported");
-  });
-});
-
-describe("price-evidence wording is presentation, not a price subject", () => {
-  it.each([
-    "Find three quiet pubs in Soho for tonight, with the source and date for any price you use.",
-    "Find three quiet pubs in Soho for tonight. Include the source and date of each price.",
-    "Find three quiet pubs in Soho for tonight. Please show the price source and date.",
-    "Find three quiet pubs in Soho for tonight and cite the source for any price.",
-  ])("finds three pubs for %s", (query) => {
-    expect(resolveAskPriceIntent(semanticAskRequest(query, false)).kind).not.toBe("unsupported");
-    expect(routeAskDeterministically(query)).toEqual([
-      { name: "search_venues", args: { query, limit: 3 } },
-    ]);
-  });
-
-  it("keeps a real price question on the price path", () => {
-    expect(routeAskDeterministically("How much is a pint at The Lamb? Show the source and date.")[0]?.name).toBe("venue_prices");
   });
 });

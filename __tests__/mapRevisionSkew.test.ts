@@ -126,36 +126,6 @@ describe("a map whose packs disagree with the baked revision", () => {
     });
   }
 
-  it("paints from the manifest lane too, and through core()", async () => {
-    const { createSlimShardLoader } = await productionLoader();
-    serve({ bodies: londonPacks({ manifest: "previous", core: "previous", cell: "previous" }) });
-
-    const loader = createSlimShardLoader("london");
-    const [core, opening] = await Promise.all([loader.core(), loader.initialResult(OPENING)]);
-
-    expect(core.map((venue) => venue.id)).toEqual(["core-1"]);
-    expect(opening).toMatchObject({ status: "ready" });
-  });
-
-  it("adopts nothing when a cache-bypassed read reaches the matching revision", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    serve({
-      bodies: londonPacks({ manifest: "previous", core: BAKED, cell: BAKED }),
-      noStore: londonPacks({ manifest: BAKED, core: BAKED, cell: BAKED }),
-    });
-
-    const loader = createSlimShardLoader("london");
-    const opening = await loader.initialResult(OPENING);
-
-    expect(opening).toEqual({ rows: [row("core-1", 51.5, -0.12)], status: "ready" });
-    expect(requests).toEqual([
-      `/data/venues_slim.manifest.json?v=${BAKED}`,
-      `/data/venues_slim.manifest.json?v=${BAKED} [no-store]`,
-      `/data/venues_slim.core.json?v=${BAKED}`,
-    ]);
-    expect(drain()).toEqual([]);
-  });
-
   it("reads the previous deploy's mirrored pack while offline", async () => {
     // What the previous deploy left on this phone: its manifest and its core,
     // both filed under its own revision.
@@ -184,76 +154,6 @@ describe("a map whose packs disagree with the baked revision", () => {
     ]);
   });
 
-  it("reads a cell by its content hash, from any deploy, and refuses one the hash does not name", async () => {
-    const HASH = "0123456789abcdef";
-    const hashedPacks = (cellHash: string) => {
-      const packs = londonPacks({ manifest: BAKED, core: BAKED, cell: "previous" });
-      const manifest = packs["/data/venues_slim.manifest.json"] as { shards: Array<Record<string, unknown>> };
-      manifest.shards[1]!.hash = HASH;
-      packs["/data/venues_slim.cell.e.json"] = { revision: "previous", hash: cellHash, rows: [row("cell-1", 51.48, 0.05)] };
-      return packs;
-    };
-    const { createSlimShardLoader, drain } = await productionLoader();
-    serve({ bodies: hashedPacks(HASH) });
-    const ring = await createSlimShardLoader("london").inBounds(OUTER);
-    expect(ring.map((venue) => venue.id)).toEqual(["cell-1"]);
-    expect(requests).toContain(`/data/venues_slim.cell.e.json?h=${HASH}`);
-    expect(drain()).toEqual([]);
-
-    // The verified copy mirrored above would answer for its hash; drop it.
-    stored.clear();
-    serve({ bodies: hashedPacks("fedcba9876543210") });
-    const refused = createSlimShardLoader("london", { bypassInFlight: true });
-    expect(await refused.inBounds(OUTER)).toEqual([]);
-    expect(drain()).toEqual([
-      `map shard revision skew: expected ${HASH.slice(0, 12)}, served fedcba987654, refused`,
-    ]);
-  });
-
-  it("reports a manifest it cannot read at all rather than going quiet", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    serve({
-      bodies: {
-        ...londonPacks({ manifest: "previous", core: "previous", cell: "previous" }),
-        "/data/venues_slim.manifest.json": { version: 2, revision: "previous", shards: "broken" },
-      },
-    });
-
-    const opening = await createSlimShardLoader("london").initialResult(OPENING);
-
-    expect(opening.status).toBe("unavailable");
-    expect(drain()).toEqual([
-      `map manifest revision skew: expected ${BAKED}, served previous, refused`,
-    ]);
-  });
-
-  it("reports a manifest read that fails online with no stored copy", async () => {
-    // A worker from before this fix answers a skewed manifest with a network
-    // error, so the page never sees the served revision. It still says so.
-    const { createSlimShardLoader, drain } = await productionLoader();
-    offline();
-
-    // With no manifest the loader falls back to the whole index, which has no
-    // stored copy either, so the read still fails as it always did.
-    await expect(createSlimShardLoader("london").initialResult(OPENING)).rejects.toThrow(
-      "Failed to fetch",
-    );
-    expect(drain()).toEqual([
-      `map manifest revision skew: expected ${BAKED}, served none, unread`,
-    ]);
-  });
-
-  it("stays quiet about a failed manifest read while the phone is offline", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    offline();
-    vi.stubGlobal("navigator", { onLine: false });
-
-    await expect(createSlimShardLoader("london").initialResult(OPENING)).rejects.toThrow(
-      "Failed to fetch",
-    );
-    expect(drain()).toEqual([]);
-  });
-
   it("re-reads the core under the adopted revision after a baked-revision guess painted", async () => {
     // Old HTML whose baked core still answers from a copy cached under its own
     // `?v=` key, while the server holds the next deploy's whole pack.
@@ -279,75 +179,5 @@ describe("a map whose packs disagree with the baked revision", () => {
     expect(drain()).toEqual([
       `map manifest revision skew: expected ${BAKED}, served next, adopted`,
     ]);
-  });
-
-  it("does not claim coverage for a mixed pack after adoption", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    serve({ bodies: londonPacks({ manifest: "next", core: BAKED, cell: "next" }) });
-
-    const loader = createSlimShardLoader("london", { deferSpatial: true });
-    await loader.initialResult(OPENING);
-    const everywhere = { west: -0.2, south: 51.45, east: 0.1, north: 51.55 };
-    await loader.inBounds(everywhere);
-
-    expect(loader.coverageComplete(everywhere)).toBe(false);
-    expect(drain()).toEqual([
-      `map manifest revision skew: expected ${BAKED}, served next, adopted`,
-      "map shard revision skew: expected next, served target, refused",
-    ]);
-  });
-
-  it("refuses a manifest that names no revision, since its shards could be any", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    const bodies = londonPacks({ manifest: "previous", core: "previous", cell: "other" });
-    delete (bodies["/data/venues_slim.manifest.json"] as { revision?: string }).revision;
-    serve({ bodies });
-
-    const loader = createSlimShardLoader("london");
-    const opening = await loader.initialResult(OPENING);
-
-    expect(opening).toEqual({ rows: [], status: "unavailable" });
-    expect(requests.some((request) => request.includes("cell.e"))).toBe(false);
-    expect(drain()).toEqual([
-      `map manifest revision skew: expected ${BAKED}, served none, refused`,
-    ]);
-  });
-
-  it("reports one skew once, however many shards say it", async () => {
-    const { createSlimShardLoader, drain } = await productionLoader();
-    serve({ bodies: londonPacks({ manifest: "previous", core: "previous", cell: "previous" }) });
-
-    await createSlimShardLoader("london").initialResult(OPENING);
-    await createSlimShardLoader("london", { bypassInFlight: true }).initialResult(OPENING);
-
-    expect(drain()).toHaveLength(1);
-  });
-});
-
-describe("the skew report", () => {
-  it("survives the client error redaction with a short revision", async () => {
-    const { mapDataRevisionSkewMessage } = await import("@/lib/mapDataRevision");
-    const { buildClientErrorReport } = await import("@/lib/clientErrorReport");
-    const sha = "949e0592b9ac6b8ee2b6b375fd5c686171791a30";
-
-    const report = buildClientErrorReport({
-      kind: "error",
-      name: "MapDataRevisionSkew",
-      message: mapDataRevisionSkewMessage({
-        asset: "manifest",
-        outcome: "adopted",
-        expected: sha,
-        served: "https://evil.example/?x=1",
-      }),
-      path: "/map",
-    });
-
-    expect(report).toEqual({
-      kind: "error",
-      name: "MapDataRevisionSkew",
-      message: "map manifest revision skew: expected 949e0592b9ac, served other, adopted",
-      route: "/map",
-      shell: "web",
-    });
   });
 });

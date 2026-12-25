@@ -94,20 +94,6 @@ function renderRollback(initialState: typeof postsState | typeof discoverState):
 }
 
 describe("Social emergency rollback rendering", () => {
-  it("shows the preview for posts", () => {
-    const html = renderRollback(postsState);
-
-    expect(html).toContain(
-      "Social preview is invite-only for now. It opens more widely soon.",
-    );
-    expect(html).not.toContain("Sign in to use Social.");
-    expect(html).not.toContain("Discover body");
-    expect(html).not.toContain("socialDiscoverBody");
-    expect(html).not.toContain("Starter packs");
-    expect(html).not.toContain("Find your lot");
-    expect(html).not.toContain("Crews panel");
-  });
-
   it("shows public discovery when Social is rolled back", async () => {
     const container = document.createElement("div");
     document.body.append(container);

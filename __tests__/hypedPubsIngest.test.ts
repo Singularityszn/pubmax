@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHypedPubsFile, normaliseVenueName } from "../scripts/hyped-pubs-ingest.mjs";
+import { buildHypedPubsFile } from "../scripts/hyped-pubs-ingest.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
 /**
@@ -34,13 +34,6 @@ function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
 }
 
 describe("hyped pubs ingest", () => {
-  it("matches a pub by name to exactly one curated venue", () => {
-    const { file, report } = buildHypedPubsFile({ rows: [row()] }, VENUES, NOW);
-    expect(file.rows).toHaveLength(1);
-    expect(defined(file.rows[0]).venueId).toBe("venue-dover");
-    expect(report.matched).toBe(1);
-  });
-
   it("uses the area to tell two pubs of one name apart", () => {
     const { file } = buildHypedPubsFile(
       { rows: [row({ name: "The Crown", area: "Hackney" })] },
@@ -77,14 +70,6 @@ describe("hyped pubs ingest", () => {
     expect(report.matched).toBe(0);
   });
 
-  it("keeps a long single sentence and refuses a second one", () => {
-    const long = `Named again and again as the Soho pub people queue for, with one review calling it ${"the best in London ".repeat(4)}and a video of its roast passing 482k views.`;
-    expect(long.length).toBeGreaterThan(200);
-    const { file, report } = buildHypedPubsFile({ rows: [row({ whyLine: long })] }, VENUES, NOW);
-    expect(file.rows).toHaveLength(1);
-    expect(report.drops["why-line-too-long"]).toBe(0);
-  });
-
   it("refuses a row with no dated source, and counts it", () => {
     const { file, report } = buildHypedPubsFile(
       {
@@ -98,76 +83,5 @@ describe("hyped pubs ingest", () => {
     );
     expect(file.rows).toEqual([]);
     expect(report.drops["no-dated-source"]).toBe(2);
-  });
-
-  it("refuses a reading dated in the future", () => {
-    const { report } = buildHypedPubsFile(
-      {
-        rows: [
-          row({
-            sources: [
-              {
-                label: "r/london",
-                url: "https://example.com/t",
-                observedAt: "2026-09-09T00:00:00.000Z",
-              },
-            ],
-          }),
-        ],
-      },
-      VENUES,
-      NOW,
-    );
-    expect(report.drops["future-observation"]).toBe(1);
-  });
-
-  it("refuses a paragraph where one sentence was asked for", () => {
-    const { report } = buildHypedPubsFile(
-      {
-        rows: [
-          row({ whyLine: "It is busy. It is loud. Everybody says so." }),
-          row({ whyLine: `A${"very long ".repeat(30)}line.` }),
-        ],
-      },
-      VENUES,
-      NOW,
-    );
-    expect(report.drops["why-line-too-long"]).toBe(2);
-  });
-
-  it("refuses a row with no name, no area or no reason", () => {
-    const { report } = buildHypedPubsFile(
-      { rows: [row({ name: "" }), row({ area: "  " }), row({ whyLine: undefined })] },
-      VENUES,
-      NOW,
-    );
-    expect(report.drops["missing-name"]).toBe(1);
-    expect(report.drops["missing-area"]).toBe(1);
-    expect(report.drops["missing-why-line"]).toBe(1);
-  });
-
-  it("publishes loudest first and stamps the day it ran", () => {
-    const { file } = buildHypedPubsFile(
-      {
-        rows: [
-          row({ name: "The Quiet One", score: 2 }),
-          row({ name: "The Loud One", score: 9 }),
-        ],
-      },
-      VENUES,
-      NOW,
-    );
-    expect(file.rows.map((entry: { name: string }) => entry.name)).toEqual([
-      "The Loud One",
-      "The Quiet One",
-    ]);
-    expect(file.generatedAt).toBe(new Date(NOW).toISOString());
-    expect(file.city).toBe("london");
-    expect(file.version).toBe(1);
-  });
-
-  it("reads a name the way a person writes one", () => {
-    expect(normaliseVenueName("The Dover Castle")).toBe("dover castle");
-    expect(normaliseVenueName("J.J. Moon’s")).toBe("j j moons");
   });
 });

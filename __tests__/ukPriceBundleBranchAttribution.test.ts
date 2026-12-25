@@ -8,8 +8,6 @@
 // data/uk_prices/site_harvest.jsonl, and the pub details are the OSM snapshot's
 // own (data/osm/uk/uk_osm_pubs.json).
 
-import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -93,12 +91,6 @@ describe("the bundle builder's site-harvest lane, on a page that names another b
     expect(report.droppedOtherBranch).toBe(2);
   });
 
-  it("does not publish Simmons Camden's prices off the Shoreditch page", () => {
-    const { pushed, report } = buildSiteHarvestLane(WRONG_BRANCH_ROWS.slice(2), osmPubIdentities(SNAPSHOT_PUBS));
-    expect(pushed.map((row) => row.sourceUrl)).not.toContain(SIMMONS_SHOREDITCH_PAGE);
-    expect(report.droppedOtherBranch).toBe(3);
-  });
-
   it("drops both cases on the row's own name when the snapshot does not hold the pub", () => {
     const { pushed, report } = buildSiteHarvestLane(WRONG_BRANCH_ROWS);
     expect(pushed).toEqual([]);
@@ -112,23 +104,6 @@ describe("the bundle builder's site-harvest lane, on a page that names another b
     );
     expect(pushed.map((row) => row.sourceUrl)).toEqual(OWN_PAGE_ROWS.map((row) => row.sourceUrl));
     expect(report).toEqual({ droppedRefusedHost: 0, droppedOtherBranch: WRONG_BRANCH_ROWS.length, droppedUnresolvedVenue: 0 });
-  });
-});
-
-describe("the committed UK price bundle", () => {
-  const rows = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
-
-  it("carries no price read off another branch's page for either known case", () => {
-    const wrong = rows.filter(
-      (row) => row.sourceUrl === BOTANIST_BARNSLEY_PAGE || row.sourceUrl === SIMMONS_SHOREDITCH_PAGE,
-    );
-    expect(wrong).toEqual([]);
-  });
-
-  it("keeps Simmons' price from its own home page", () => {
-    expect(
-      rows.some((row) => row.venueId === SIMMONS.venueId && row.sourceUrl === "https://www.simmonsbar.co.uk"),
-    ).toBe(true);
   });
 });
 

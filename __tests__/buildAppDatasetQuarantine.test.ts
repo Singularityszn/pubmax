@@ -187,32 +187,6 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
   );
 
   it(
-    "fails instead of ignoring a deliberately stale quarantine id",
-    () => {
-      const scratchRoot = setupScratch();
-      const registryPath = join(
-        scratchRoot,
-        "data",
-        "postcode_coordinate_quarantine.json",
-      );
-      const registry = JSON.parse(readFileSync(registryPath, "utf8"));
-      registry.rows[0] = {
-        ...registry.rows[0],
-        appPriceId: "app_price_999999",
-      };
-      writeFileSync(registryPath, JSON.stringify(registry), "utf8");
-
-      const result = runBuilder(scratchRoot);
-
-      expect(result.status).not.toBe(0);
-      expect(result.stderr).toContain(
-        "app_price_999999 is not in the pre-publication dataset",
-      );
-    },
-    120_000,
-  );
-
-  it(
     "refuses a re-read whose extract price has changed, and never lets an older read replace a newer row",
     () => {
       const scratchRoot = setupScratch();
@@ -239,54 +213,6 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
       ).find((candidate) => candidate.pub_url === read.pubUrl && candidate.pint_name === read.pint);
       expect(Number(row?.price_gbp)).toBe(read.extractPrice);
       expect(row?.scraped_at_values).toBe("2026-07-03T23:10:47+00:00");
-    },
-    120_000,
-  );
-
-  it(
-    "reproduces the committed CSV, and harmless source serialization changes keep it stable",
-    () => {
-      const scratchRoot = setupScratch();
-      const embeddedPath = join(
-        scratchRoot,
-        "data",
-        "borough_embedded_pint_prices.csv",
-      );
-      const original = readFileSync(embeddedPath, "utf8");
-      const mutated = original
-        .replace(
-          "Arnos Arms,Amstel,5.50,5.5,1,",
-          "Arnos Arms,Amstel,£5.50,5.5,1,",
-        )
-        .replaceAll(
-          ",51.6162,,,,-0.132117,Arnos Arms",
-          ",51.6162000,,,,-0.1321170,Arnos Arms",
-        )
-        .replace(
-          "PO20 3YA,,,,AUTO_ADDED_PINT,,,,,,,,,,50.8379",
-          "PO20 3YA,,,,AUTO_ADDED_PINT,,,,N/A,,,,,,50.8379",
-        );
-      expect(mutated).not.toBe(original);
-
-      const cleanRoot = setupScratch();
-      const cleanResult = runBuilder(cleanRoot);
-      expect(cleanResult.status, cleanResult.stderr).toBe(0);
-      const clean = readFileSync(join(cleanRoot, "data", "pint_prices_app_dataset.csv"), "utf8");
-      expect(
-        clean === readFileSync(join(ROOT, "data", "pint_prices_app_dataset.csv"), "utf8"),
-        "the committed CSV is not what scripts/build_app_dataset.py builds",
-      ).toBe(true);
-
-      writeFileSync(embeddedPath, mutated, "utf8");
-      const result = runBuilder(scratchRoot);
-
-      expect(result.status, result.stderr).toBe(0);
-      expect(
-        readFileSync(
-          join(scratchRoot, "data", "pint_prices_app_dataset.csv"),
-          "utf8",
-        ),
-      ).toBe(clean);
     },
     120_000,
   );

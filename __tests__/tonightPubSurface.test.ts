@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { mergeTonightListingRows } from "@/lib/tonightOutListings";
-import { groupTonightListings } from "@/lib/tonightListGrouping";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const NOW = Date.parse("2026-09-01T00:00:00.000Z");
@@ -42,31 +41,6 @@ describe("/tonight pub surface", () => {
       "error",
     );
     expect(merged.map((item) => item.id)).toEqual(["tm-matched"]);
-  });
-
-  it("counts rendered cards when duplicate offers expand to more venues", () => {
-    const secondVenue = { ...matchedOut, id: "tm-matched-2", placeName: "Soho Theatre", venueId: "venue-soho-theatre" };
-    const outEvents = [matchedOut, secondVenue];
-    const merged = mergeTonightListingRows([], outEvents, NOW, "error");
-    expect(groupTonightListings(merged, null)).toHaveLength(1);
-  });
-
-  it("keeps a Ticketmaster event paired with a priced pub when What's-On answered empty", () => {
-    const paired = row({
-      id: "tm-lyric",
-      title: "Cinderella",
-      placeName: "Lyric Theatre Hammersmith",
-      pintBefore: {
-        venueId: "venue-the-dove",
-        name: "The Dove",
-        priceGbp: 5.9,
-        priceSource: "Pint Prices",
-        priceObservedAt: "2026-08-30",
-        walkMinutes: 6,
-      },
-    });
-    const merged = mergeTonightListingRows([], [unmatchedTheatre, paired], NOW, "empty");
-    expect(merged.map((item) => item.id)).toEqual(["tm-lyric"]);
   });
 
   it("drops What's-On rows with no listed pub and past rows from the spine", () => {

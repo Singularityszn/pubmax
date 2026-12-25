@@ -300,14 +300,14 @@ export function parseUkBaseManifest(value: unknown): UkBaseManifest | null {
  * the UK"; the prune path still refuses to drop a cell the current draw set
  * needs.
  */
-export const MAX_RESIDENT_SHARDS = 12;
+const MAX_RESIDENT_SHARDS = 12;
 
 /**
  * Viewport padding, as a fraction of the viewport's own span, applied before
  * choosing cells. Pubs just off-screen are fetched before they are panned to,
  * so a slow pan reveals pins rather than a blank strip that fills in late.
  */
-export const BOUNDS_PAD_RATIO = 0.35;
+const BOUNDS_PAD_RATIO = 0.35;
 
 /**
  * Extra pad applied only on the leading edges of a detected pan, as a fraction
@@ -323,7 +323,7 @@ export const PAN_AHEAD_PAD_RATIO = 0.5;
  * Prefetch only fills residency; it does not widen the GeoJSON source, so pin
  * count and payload stay honest to what the camera covers.
  */
-export const MAX_PAN_PREFETCH_SHARDS = 2;
+const MAX_PAN_PREFETCH_SHARDS = 2;
 
 /** Centre drift below this (degrees) is treated as zoom-only, not a pan. */
 const PAN_EPSILON_DEG = 1e-5;
@@ -396,7 +396,7 @@ export function padBoundsForPan(
  * in the draw set. Pure: no fetch. Used to warm residency without widening the
  * drawn source to the trail behind the camera.
  */
-export function selectPanPrefetchShards(
+function selectPanPrefetchShards(
   shards: readonly ShardEntry[],
   drawnUrls: ReadonlySet<string>,
   panPad: MapBounds,

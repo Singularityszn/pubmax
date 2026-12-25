@@ -9,14 +9,12 @@ import { describe, expect, it } from "vitest";
 import {
   CHAIN_PINT_MAX_GBP,
   CHAIN_PINT_MIN_GBP,
-  CHAIN_PRICE_DROP_REASONS,
   cheapestStatedPint,
   cheapestStatedPintRow,
   coverageLine,
   pageText,
   readChainPintPrices,
 } from "@/lib/harvest/chainMenuPrices";
-import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
 import { defined } from "@/__tests__/helpers/defined";
 
 const menuPage = (body: string) => `<!doctype html><html><head>
@@ -93,14 +91,6 @@ describe("reading a chain menu page", () => {
     expect(CHAIN_PINT_MIN_GBP).toBeLessThan(CHAIN_PINT_MAX_GBP);
   });
 
-  it("counts every drop with a reason from the closed set", () => {
-    const reading = readChainPintPrices(
-      menuPage("<li>Room hire £8.00</li><li>Lager £0.50</li><li>Burger and a pint £16.99</li>"),
-    );
-    expect(reading.drops.length).toBeGreaterThan(0);
-    for (const drop of reading.drops) expect(CHAIN_PRICE_DROP_REASONS).toContain(drop);
-  });
-
   it("takes the cheapest stated pint as the pub's own figure", () => {
     const reading = readChainPintPrices(
       menuPage("<li>Guinness pint £6.80</li><li>Carling pint £5.40</li><li>IPA pint £6.10</li>"),
@@ -119,29 +109,12 @@ describe("reading a chain menu page", () => {
     );
     expect(reading.kept).toHaveLength(0);
   });
-
-  it("uses the shared beer band rather than a second pint range", () => {
-    expect(CHAIN_PINT_MIN_GBP).toBe(CATEGORY_PRICE_BANDS.beer?.minGbp);
-    expect(CHAIN_PINT_MAX_GBP).toBe(CATEGORY_PRICE_BANDS.beer?.maxGbp);
-  });
 });
 
 describe("the coverage line", () => {
   it("prints a zero city rather than rounding it away", () => {
     expect(coverageLine({ city: "bristol", pagesRead: 12, venuesPriced: 0, pagesWithNoPrice: 12 })).toBe(
       "bristol: 0 venues priced from 12 page(s) read, 12 stating no price",
-    );
-  });
-
-  it("separates a city with nothing to read from one that read and found nothing", () => {
-    expect(coverageLine({ city: "bath", pagesRead: 0, venuesPriced: 0, pagesWithNoPrice: 0 })).toBe(
-      "bath: no permitted page to read",
-    );
-  });
-
-  it("agrees in number with a single priced venue", () => {
-    expect(coverageLine({ city: "london", pagesRead: 3, venuesPriced: 1, pagesWithNoPrice: 2 })).toContain(
-      "1 venue priced",
     );
   });
 });

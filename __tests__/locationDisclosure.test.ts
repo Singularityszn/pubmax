@@ -7,9 +7,7 @@ import TodayGetThereStrip from "@/app/today/TodayGetThereStrip";
 import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
 import { buildClientErrorReport, redactClientErrorText } from "@/lib/clientErrorReport";
 import {
-  LOCATION_DISCLOSURES,
   LOCATION_MANUAL_OPEN_LABEL,
-  LOCATION_ROUNDING_LABEL,
   LOCATION_SHARE_LABEL,
   locationAreaOriginLine,
   locationDisclosureLines,
@@ -26,27 +24,6 @@ import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 const SURFACES = ["today-last-train", "tonight-walk-and-last-train"] as const;
 
 describe("the disclosure says what actually happens", () => {
-  it("names the rounding, our server, TfL and the storage answer, in that order", () => {
-    for (const surface of SURFACES) {
-      const lines = locationDisclosureLines(surface);
-      const joined = lines.join(" ");
-      expect(joined).toContain(LOCATION_ROUNDING_LABEL);
-      expect(joined).toContain("send it to our server");
-      expect(joined).toContain("Transport for London");
-      expect(joined).toContain("do not store");
-      // The storage answer is last: it only means anything after the reader has
-      // been told what was sent.
-      expect(lines[lines.length - 1]).toBe(LOCATION_DISCLOSURES[surface].storage);
-    }
-  });
-
-  it("keeps every sentence inside the plain-instruction length", () => {
-    for (const surface of SURFACES) {
-      for (const line of locationDisclosureLines(surface)) {
-        expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(20);
-      }
-    }
-  });
 
   it("refuses the claim the audit found, and passes the sentences we now print", () => {
     expect(

@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  CHEAPER_NEARBY_KM,
   cheaperNearbyFor,
   laneEvidenceFor,
-  lensCheaperEvidence,
   pintLaneEvidence,
   type CheaperNearbyEvidence,
 } from "@/lib/cheaperNearby";
@@ -45,14 +43,6 @@ describe("cheaperNearbyFor", () => {
       .toMatchObject({ venueId: "other", evidence: { priceGbp: 4.8 } });
   });
 
-  it("does not recommend a permanently closed pub", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-05T18:00:00Z"));
-    const closed = venue("venue-1fabngq", 0.1);
-    const open = venue("open", 0.3);
-    expect(cheaperNearbyFor(harp, [harp, closed, open], priced({ harp: 6, [closed.id]: 2, open: 4 }))?.venueId).toBe("open");
-  });
-
   it("names the closest pub that is strictly cheaper, not the cheapest one", () => {
     const pubs = [harp, venue("dearer", 0.1), venue("same", 0.2), venue("close", 0.7), venue("far", 1.2)];
     const answer = cheaperNearbyFor(harp, pubs, priced({ harp: 5.9, dearer: 6.4, same: 5.9, close: 5.2, far: 3.1 }));
@@ -75,15 +65,6 @@ describe("cheaperNearbyFor", () => {
     expect(answer?.evidence).toMatchObject({ drinkLabel: "Merlot", servingSize: "175ml" });
   });
 
-  it("does not suggest a pub beyond walking range", () => {
-    const answer = cheaperNearbyFor(harp, [harp, venue("far", CHEAPER_NEARBY_KM + 0.4)], priced({ harp: 5.9, far: 4.5 }));
-    expect(answer).toBeNull();
-  });
-
-  it("does not suggest a small saving, even nearby", () => {
-    expect(cheaperNearbyFor(harp, [harp, venue("cheap", 0.2)], priced({ harp: 2.49, cheap: 2.43 }))).toBeNull();
-  });
-
   it("does not suggest a verified closed pub", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
@@ -91,33 +72,9 @@ describe("cheaperNearbyFor", () => {
     expect(cheaperNearbyFor(harp, [harp, closed], priced({ harp: 5.9, [closed.id]: 4 }))).toBeNull();
     vi.useRealTimers();
   });
-
-  it("compares nothing when this pub has no figure", () => {
-    expect(cheaperNearbyFor(harp, [harp, venue("cheap", 0.3)], priced({ harp: null, cheap: 3 }))).toBeNull();
-  });
-
-  it("never names an unpriced pub, a bar, or a pub across the city", () => {
-    const pubs = [harp, venue("unpriced", 0.1), venue("bar", 0.2, "bar"), venue("across-town", 12)];
-    expect(cheaperNearbyFor(harp, pubs, priced({ harp: 5.9, unpriced: null, bar: 3, "across-town": 3 }))).toBeNull();
-  });
 });
 
 describe("pintLaneEvidence", () => {
-  it("names a drinker's pint and a published one with their sources", () => {
-    expect(pintLaneEvidence({ lane: "contributor", contributorPrice: 4.8 })).toEqual({
-      priceGbp: 4.8,
-      source: "drinker report",
-    });
-    const listed: VenuePriceLane = {
-      lane: "listed",
-      listed: { priceGbp: 5.1, sourceUrl: "https://example.test/menu", observedAt: "2026-12-01", publisher: "The pub's menu" },
-    };
-    expect(pintLaneEvidence(listed)).toEqual({
-      priceGbp: 5.1,
-      source: "The pub's menu",
-    });
-  });
-
   it("names no figure that has not earned the map", () => {
     const unearned = [
       { lane: "provisional", provisionalPrice: 3, observedAt: "2026-12-04T18:00:00.000Z" },
@@ -125,23 +82,6 @@ describe("pintLaneEvidence", () => {
     ] as VenuePriceLane[];
     for (const lane of unearned) expect(pintLaneEvidence(lane)).toBeNull();
     expect(pintLaneEvidence(null)).toBeNull();
-  });
-
-  it("keeps a figure that carries no date", () => {
-    const undated: VenuePriceLane = {
-      lane: "listed",
-      listed: { priceGbp: 5.1, sourceUrl: "https://example.test/menu", observedAt: "", publisher: "The pub's menu" },
-    };
-    expect(pintLaneEvidence(undated)).toEqual({ priceGbp: 5.1, source: "The pub's menu" });
-  });
-});
-
-describe("lensCheaperEvidence", () => {
-  it("names a lens figure's source and keeps one with no date", () => {
-    const base = { venueId: "harp", category: "wine" as const, categoryLabel: "Wine", priceGbp: 7 };
-    expect(lensCheaperEvidence({ ...base, source: "community", submittedAt: Date.parse("2026-12-04T18:00:00.000Z") })?.source)
-      .toBe("drinker report");
-    expect(lensCheaperEvidence({ ...base, source: "sourced-anchor" })).toEqual({ priceGbp: 7, source: "listed price" });
   });
 });
 

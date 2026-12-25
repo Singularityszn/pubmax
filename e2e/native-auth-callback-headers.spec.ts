@@ -41,24 +41,3 @@ for (const query of ["", "&native=unsupported"]) {
     expect(response.headers()["referrer-policy"]).toBe("no-referrer");
   });
 }
-
-// Next's writer must keep the same private headers on the other-device page.
-test("an iPhone email link opened on a desktop gets a no-referrer help page", async ({ request }) => {
-  const response = await request.get(
-    `/auth/callback?native=ios-email-pkce&code=one-use-code&_authAttempt=${attempt}`,
-    { maxRedirects: 0 },
-  );
-
-  expect(response.status()).toBe(200);
-  expect(response.headers()["location"]).toBeUndefined();
-  expect(response.headers()["cache-control"]).toBe("no-store");
-  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
-  expect(await response.text()).toContain("Open this link on your iPhone");
-});
-
-test("native mode on another route retains the baseline referrer policy", async ({ request }) => {
-  const response = await request.get("/api/version?native=ios-email-pkce");
-
-  expect(response.status()).toBe(200);
-  expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-});

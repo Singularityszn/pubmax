@@ -388,7 +388,7 @@ export function createApnsPushProvider(deps: ApnsProviderDeps = {}): PushProvide
  * an explicit APNS_ENV exist; speaks HTTP/2 to Apple with an ES256 provider
  * JWT. Uses real node:http2 transport, wall clock, and env credentials.
  */
-export const apnsPushProvider: PushProvider = createApnsPushProvider();
+const apnsPushProvider: PushProvider = createApnsPushProvider();
 
 // ── Web Push / VAPID transport ──────────────────────────────────────────────
 

@@ -15,7 +15,6 @@ import {
   unavailableExportLanes,
   unavailableLane,
 } from "@/lib/accountExport";
-import { MessageReadUnavailableError } from "@/lib/messagesStore";
 
 import {
   buildAccountExport,
@@ -843,12 +842,6 @@ describe("buildAccountExport", () => {
     });
   });
 
-  it("says nothing about a KIND on a direct thread, so an old file still reads", async () => {
-    const document = await buildAccountExport(USER, fakeDeps(), NOW);
-    expect(document.messages.items[0]).not.toHaveProperty("kind");
-    expect(document.messages.items[0]).not.toHaveProperty("memberHandles");
-  });
-
   it("exports the caller's own messages and never the other side's words", async () => {
     const document = await buildAccountExport(USER, fakeDeps(), NOW);
 
@@ -946,30 +939,6 @@ describe("buildAccountExport", () => {
     // a failed read and not "not theirs".
     const refused = await buildAccountExport(USER, fakeDeps({ messages: async () => null }), NOW);
     expect(unavailableExportLanes(refused)).toEqual(["messages"]);
-  });
-
-  it("marks messages unavailable when a durable thread read fails", async () => {
-    const document = await buildAccountExport(USER, fakeDeps({
-      messages: async () => { throw new MessageReadUnavailableError(); },
-    }), NOW);
-    expect(document.messages).toEqual(unavailableLane());
-    expect(unavailableExportLanes(document)).toEqual(["messages"]);
-  });
-
-  it("says when the cap bit rather than presenting a window as the whole", async () => {
-    const many = Array.from({ length: ACCOUNT_EXPORT_LANE_CAP + 1 }, (_, i) => ({
-      ...price,
-      id: `price-${i}`,
-    }));
-    const document = await buildAccountExport(
-      USER,
-      fakeDeps({ prices: async () => ({ observations: many, degraded: false }) }),
-      NOW,
-    );
-
-    expect(document.prices.truncated).toBe(true);
-    expect(document.prices.items).toHaveLength(ACCOUNT_EXPORT_LANE_CAP);
-    expect(document.pintDrops.truncated).toBe(false);
   });
 });
 

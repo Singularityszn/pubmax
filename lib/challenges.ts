@@ -175,7 +175,7 @@ const MONTH_KEY = /^(\d{4})-(\d{2})$/;
  * The challenge of the month for a London month ("2026-11"): a fixed turn
  * through the challenges, so every month has one and nobody picks it.
  */
-export function challengeOfTheMonth(monthKey: string): ChallengeId | null {
+function challengeOfTheMonth(monthKey: string): ChallengeId | null {
   const match = MONTH_KEY.exec(monthKey);
   if (!match) return null;
   const month = Number(match[2]);

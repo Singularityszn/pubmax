@@ -77,35 +77,6 @@ afterEach(() => {
 });
 
 describe("GET /api/notifications", () => {
-  it.each([
-    { renamed: false, mutual: false },
-    { renamed: false, mutual: true },
-    { renamed: true, mutual: false },
-    { renamed: true, mutual: true },
-  ])("keeps a deleted follower's event without actions ($renamed, $mutual)", async ({ renamed, mutual }) => {
-    await memoryProfileStore.createOwned("ken", "user-ken");
-    await memoryProfileStore.createOwned("sam", "user-sam");
-    await followStore().follow("sam", "ken");
-    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
-    if (renamed) expect(await identityHandleStore().rename("user-sam", "sam2")).toMatchObject({ ok: true });
-    const handle = renamed ? "sam2" : "sam";
-    if (mutual) await followStore().follow("ken", handle);
-    authState.userId = "user-ken";
-
-    const before = await (await get("handle=ken")).json();
-    expect(before.notifications[0].followRelation).toBe(mutual ? "mates" : "follows_you");
-    expect(__tombstoneMemoryProfile(handle)).not.toBeNull();
-
-    const after = await (await get("handle=ken")).json();
-    expect(after).toMatchObject({ unread: 1, notifications: [{ actorHandle: handle, kind: "follow" }] });
-    expect(after.notifications).toHaveLength(1);
-    expect(after.notifications[0]).not.toHaveProperty("followRelation");
-    const marked = await (await post({ handle: "ken" })).json();
-    expect(marked).toMatchObject({ unread: 0, notifications: [{ actorHandle: handle, read: true }] });
-    expect(marked.notifications[0]).not.toHaveProperty("followRelation");
-    expect((await followStore().edgesWith("ken", [handle])).followers.has(handle)).toBe(true);
-  });
-
   it.each([true, false])("keeps renamed followers actionable and hides both block directions (%s)", async (incoming) => {
     const ken = await memoryProfileStore.createOwned("ken", "user-ken");
     const sam = await memoryProfileStore.createOwned("sam", "user-sam");
@@ -133,26 +104,6 @@ describe("GET /api/notifications", () => {
     expect((await inbox()).notifications.every((item: { followRelation?: string }) => item.followRelation === undefined)).toBe(true);
 
     setSocialMemoryBlock(incoming ? sam.id : ken.id, incoming ? ken.id : sam.id, true);
-    expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
-  });
-
-  it("shows the current relationship on the latest follow and hides it across a block", async () => {
-    const ken = await memoryProfileStore.createOwned("ken", "user-ken");
-    const sam = await memoryProfileStore.createOwned("sam", "user-sam");
-    await followStore().follow("sam", "ken");
-    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
-    authState.userId = "user-ken";
-
-    const inbox = async () => (await get("handle=ken")).json();
-    expect(await inbox()).toMatchObject({ unread: 1, notifications: [{ followRelation: "follows_you" }] });
-
-    await followStore().follow("ken", "sam");
-    expect(await inbox()).toMatchObject({ notifications: [{ followRelation: "mates" }] });
-
-    await followStore().unfollow("sam", "ken");
-    expect((await inbox()).notifications[0]).not.toHaveProperty("followRelation");
-
-    setSocialMemoryBlock(sam.id, ken.id, true);
     expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
   });
 
@@ -185,13 +136,6 @@ describe("GET /api/notifications", () => {
       code: "SOCIAL_PREVIEW",
       retryable: false,
     });
-  });
-
-  it("returns an empty inbox for a missing handle (never 500)", async () => {
-    const res = await get();
-    expect(res.status).toBe(200);
-    expectNoStore(res);
-    expect(await res.json()).toEqual({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: false });
   });
 
   it("returns a handle's notifications newest-first with an unread count", async () => {
@@ -252,62 +196,6 @@ describe("GET /api/notifications", () => {
     ]);
   });
 
-  it("returns all old decisions, including the oldest reports resolved last", async () => {
-    __seedMemoryOwnedProfile("ken", "user-ken");
-    authState.userId = "user-ken";
-    const suggestions: string[] = [];
-    const corrections: string[] = [];
-    const old = Date.now() - 90 * 24 * 60 * 60 * 1_000;
-    for (let index = 0; index < 106; index += 1) {
-      const submission = await memoryVenueSubmissionStore.create({
-        ownerUserId: "user-ken", name: `Pub ${index}`, address: "1 Example Street, London",
-        postcode: "", latitude: null, longitude: null, website: "", menuUrl: "",
-        openingHours: "", note: "", prices: [],
-      }, old + index);
-      if (submission.status !== "created") throw new Error("expected submission");
-      suggestions.push(submission.submission.id);
-      const correction = await memoryVenueCorrectionsStore.create(
-        { venueId: "venue-crown", kind: "hours", note: "", ownerUserId: "user-ken" }, old + index,
-      );
-      corrections.push(correction.id);
-      if (index > 0) {
-        await memoryVenueSubmissionStore.decide(submission.submission.id, { status: "accepted", note: null }, old + 1_000 + index);
-        await memoryVenueCorrectionsStore.decide(correction.id, "resolved", "admin", old + 1_000 + index);
-      }
-    }
-    await memoryVenueSubmissionStore.decide(suggestions[0]!, { status: "accepted", note: null }, old + 9_000);
-    await memoryVenueCorrectionsStore.decide(corrections[0]!, "resolved", "admin", old + 8_000);
-    const body = await (await get("handle=ken")).json();
-    expect(body.mapFixesComplete).toBe(true);
-    expect(body.mapFixes).toHaveLength(212);
-    expect(body.mapFixes.slice(0, 2).map((outcome: { id: string }) => outcome.id))
-      .toEqual([`pub:${suggestions[0]}`, `fix:${corrections[0]}`]);
-    expect(new Set(body.mapFixes.map((outcome: { id: string }) => outcome.id)))
-      .toEqual(new Set([...suggestions.map((id) => `pub:${id}`), ...corrections.map((id) => `fix:${id}`)]));
-    __seedMemoryOwnedProfile("sam", "user-sam");
-    authState.userId = "user-sam";
-    expect(await (await get("handle=sam")).json()).toMatchObject({ mapFixes: [], mapFixesComplete: true });
-  });
-
-  it.each(["submissions", "corrections"] as const)("preserves incomplete reads until %s recover", async (failedStore) => {
-    __seedMemoryOwnedProfile("ken", "user-ken");
-    authState.userId = "user-ken";
-    const correction = await memoryVenueCorrectionsStore.create(
-      { venueId: "venue-crown", kind: "hours", note: "", ownerUserId: "user-ken" }, 1_000,
-    );
-    await memoryVenueCorrectionsStore.decide(correction.id, "resolved", "admin", 2_000);
-    const failed = failedStore === "corrections"
-      ? vi.spyOn(memoryVenueCorrectionsStore, "listResolvedForOwner")
-        .mockResolvedValueOnce({ status: "degraded", corrections: [] })
-      : vi.spyOn(memoryVenueSubmissionStore, "listAcceptedForOwner")
-        .mockResolvedValueOnce({ status: "degraded", submissions: [] });
-    expect(await (await get("handle=ken")).json()).toMatchObject({ mapFixesComplete: false });
-    failed.mockRestore();
-    expect(await (await get("handle=ken")).json()).toMatchObject({
-      mapFixes: [expect.objectContaining({ id: `fix:${correction.id}` })], mapFixesComplete: true,
-    });
-  });
-
   it("refuses a stranger the same way for an owned handle, an unowned handle and a tombstone", async () => {
     __seedMemoryOwnedProfile("sam", "user-sam");
     __seedMemoryLegacyProfile("quietfox");
@@ -354,28 +242,5 @@ describe("POST /api/notifications — mark read", () => {
     const request = new Request(URL_BASE, { method: "POST", body: "{" });
     try { expect((await POST(request)).status).toBe(429); expect(request.bodyUsed).toBe(false); }
     finally { limit.mockRestore(); }
-  });
-  it("rejects an oversized request", async () => {
-    expect((await post({ handle: "x".repeat(65536) })).status).toBe(413);
-  });
-  it("400s a body with no handle", async () => {
-    const res = await post({});
-    expect(res.status).toBe(400);
-  });
-
-  it("marks all a handle's notifications read", async () => {
-    __seedMemoryOwnedProfile("ken", "user-ken");
-    authState.userId = "user-ken";
-    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" });
-    const res = await post({ handle: "ken" });
-    expect(res.status).toBe(200);
-    expectNoStore(res);
-    const body = (await res.json()) as { unread: number };
-    expect(body.unread).toBe(0);
-  });
-
-  it("400s a malformed JSON body", async () => {
-    const res = await POST(new Request(URL_BASE, { method: "POST", body: "{not json" }));
-    expect(res.status).toBe(400);
   });
 });

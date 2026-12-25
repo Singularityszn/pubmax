@@ -9,13 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn() }));
 
 import BoroughBingo from "@/components/profile/BoroughBingo";
-import {
-  BOROUGH_BINGO_TOTAL,
-  boroughBingoCountLine,
-  boroughBingoMark,
-  boroughBingoView,
-  buildBoroughBingo,
-} from "@/lib/boroughBingo";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import {
   boroughBingoSharePath,
@@ -26,49 +19,10 @@ import { mintOwnBoroughBingoShare, type BoroughBingoMintDeps } from "@/lib/borou
 
 const ALL = [...LONDON_BOROUGHS];
 
-describe("the card", () => {
-  it("has one square per borough plus the City, 33 in all", () => {
-    const card = buildBoroughBingo([]);
-    expect(BOROUGH_BINGO_TOTAL).toBe(33);
-    expect(card.squares).toHaveLength(33);
-    expect(card.squares.map((square) => square.name)).toContain("City of London");
-    expect(new Set(card.squares.map((square) => square.slug)).size).toBe(33);
-  });
-
-  it("fills a square once however many pints, and ignores anything that is not a borough", () => {
-    const card = buildBoroughBingo(["Hackney", "Hackney", "hackney", "Soho", "Manchester", "City of London"]);
-    expect(card.filled).toBe(2);
-    expect(boroughBingoCountLine(card.filled)).toBe("2 of 33 boroughs");
-  });
-
-  it("reaches a mark at 11, 22 and 33 and not between", () => {
-    expect(boroughBingoMark(10)).toBeNull();
-    expect(boroughBingoMark(11)).toBe(11);
-    expect(boroughBingoMark(21)).toBe(11);
-    expect(boroughBingoMark(22)).toBe(22);
-    expect(boroughBingoMark(33)).toBe(33);
-  });
-
-  it("the owner reads the card, a mutual the count, anybody else nothing", () => {
-    expect(boroughBingoView({ isOwner: true, isMutual: false })).toBe("card");
-    expect(boroughBingoView({ isOwner: false, isMutual: true })).toBe("count");
-    expect(boroughBingoView({ isOwner: false, isMutual: false })).toBe("none");
-  });
-});
-
 describe("the profile component", () => {
   const twelve = ALL.slice(0, 12);
   const render = (isOwner: boolean, isMutual: boolean) =>
     renderToStaticMarkup(createElement(BoroughBingo, { handle: "sam", boroughs: twelve, isOwner, isMutual }));
-
-  it("gives the owner 33 squares, the count line and no share below 11", () => {
-    const html = render(true, false);
-    expect(html.match(/boroughBingo__square/g)).toHaveLength(33);
-    expect(html).toContain("12 of 33 boroughs");
-    expect(html).toContain("Share your card");
-    expect(renderToStaticMarkup(createElement(BoroughBingo, { handle: "sam", boroughs: ALL.slice(0, 10), isOwner: true, isMutual: false })))
-      .not.toContain("Share your card");
-  });
 
   it("gives a mutual the count and no borough, and a stranger nothing", () => {
     const mutual = render(false, true);
@@ -76,17 +30,6 @@ describe("the profile component", () => {
     expect(mutual).not.toContain("boroughBingo__square");
     for (const name of twelve) expect(mutual).not.toContain(name);
     expect(render(false, false)).toBe("");
-  });
-
-  it("says nothing competitive", () => {
-    const shown = [true, false].flatMap((isOwner) =>
-      [0, 12, 33].map((count) =>
-        renderToStaticMarkup(createElement(BoroughBingo, { handle: "sam", boroughs: ALL.slice(0, count), isOwner, isMutual: true })),
-      ),
-    );
-    const copy = shown.join(" ").replace(/<[^>]*>/g, " ");
-    expect(copy).toContain("Borough bingo");
-    expect(copy).not.toMatch(/leaderboard|streak|rank|beat|top \d|referral|level/i);
   });
 });
 

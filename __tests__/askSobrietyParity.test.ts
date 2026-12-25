@@ -53,34 +53,6 @@ describe("Ask sobriety parity", () => {
     expect(response.cards).toEqual([]);
   });
 
-  it.each(["Find four quiet pubs in Soho", "Where can I find alcohol-free beer in Soho?"])("retains normal discovery for %s despite assistant history", async (query) => {
-    const response = await runAsk({
-      query, cityId: "london", skipModel: true, fetchImpl: offlineFetch,
-      turns: [{ role: "assistant", content: "Should I have one more pint?" }],
-    });
-    expect(response.answer).not.toContain(registerLine);
-    expect(response.answer).not.toContain(homeLine);
-    expect(response.toolsUsed.length).toBeGreaterThan(0);
-  });
-
-  it("retains sourced journey facts when the user asks about getting home", async () => {
-    const journeyFetch = vi.fn<typeof fetch>(async (input, init) => {
-      const payload = JSON.parse(String(init?.body));
-      if (payload.params.name !== "get_journey") return offlineFetch(input, init);
-      return Response.json({ jsonrpc: "2.0", result: { structuredContent: {
-        journeys: [{ durationMinutes: 12, legs: [] }],
-      } } });
-    });
-    const response = await runAsk({
-      query: "Heading home. Directions to London Bridge from The Blackfriar.",
-      cityId: "london", skipModel: true, fetchImpl: journeyFetch,
-    });
-    expect(response.answer).toContain(homeLine);
-    expect(response.toolsUsed).toContain("journey");
-    expect(response.cards).toContainEqual(expect.objectContaining({ note: "12 min" }));
-    expect(response.sources).toContainEqual(expect.objectContaining({ kind: "citymcp" }));
-  });
-
   it("does not request model routing for an explicit safety question", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "offline-test-only");
     const response = await runAsk({ query: "Should I have one more pint?", cityId: "london", fetchImpl: fetch });

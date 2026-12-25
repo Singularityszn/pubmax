@@ -10,7 +10,6 @@ import {
 } from "@/lib/wetherspoonsMatch";
 
 export {
-  normalizeWetherspoonsMatchName,
   wetherspoonsDirectoryMatcher,
   type WetherspoonsMatchVenue,
 } from "@/lib/wetherspoonsMatch";

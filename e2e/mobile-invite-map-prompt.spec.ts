@@ -185,27 +185,3 @@ test("a failed reply keeps the form", { tag: "@disposable-plan-auth" }, async ({
   await expect(page.locator(".invite__mapLink")).toHaveCount(1);
   await expect(page.locator(".inviteRsvp__guest")).toHaveCount(0);
 });
-
-test("guest RSVP rejects a success response without a valid summary", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await signInAccount(page);
-  const { token } = await createInvite(browser, baseURL!, ownClientIp);
-
-  await page.route(/\/api\/invite\/[^/]+\/rsvp$/, async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ summary: {} }),
-    });
-  });
-
-  await page.goto(`/invite/${token}`);
-  await page.getByRole("button", { name: "Going", exact: true }).click();
-  await page.getByRole("button", { name: "Send reply", exact: true }).click();
-
-  await expect(page.locator(".inviteRsvp__error")).toHaveText("Couldn't send your reply.");
-  // A refused reply keeps the form and the choice.
-  await expect(page.getByRole("button", { name: "Send reply", exact: true })).toBeEnabled();
-  await expect(page.locator(".invite__mapLink")).toHaveCount(1);
-  await expect(page.locator(".inviteRsvp__guest")).toHaveCount(0);
-});

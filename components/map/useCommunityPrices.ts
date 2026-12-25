@@ -60,11 +60,12 @@ import { mapReadChunkSize, singleGroupRetry } from "@/lib/mapReadChunks";
 // An optimistic entry cannot establish account ownership or corroboration.
 // The server response supplies both before the map can use either.
 
-export type CommunitySubmissionFailure = {
+type CommunitySubmissionFailure = {
   ok: false;
   error: string;
   reason: PriceSubmitFailureReason;
   status?: ContributionGateStatus;
+  unconfirmed?: boolean; // No clear refusal came back, so the write may have landed.
 };
 
 type CommunityPriceSubmitResult =
@@ -123,7 +124,7 @@ export function rejectedCommunitySubmission(
     ok: false,
     error: errorMessageFrom({ error }, fallback),
     reason: "rejected",
-    ...(contributionStatus ? { status: contributionStatus } : {}),
+    ...(contributionStatus ? { status: contributionStatus } : {}), ...(status >= 500 ? { unconfirmed: true } : {}),
   };
 }
 
@@ -409,7 +410,7 @@ export function readVenueSignalLoad(value: unknown): VenueSignalLoad {
   return { status: "ready", signals };
 }
 
-export type CategoryPriceIndexLoad =
+type CategoryPriceIndexLoad =
   | { status: "ready"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "degraded"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "invalid"; prices: []; truncated: false };
@@ -429,7 +430,7 @@ export function readCategoryPriceIndexLoad(
   return { status: "ready", prices, truncated };
 }
 
-export type ProvisionalVenueIdsLoad =
+type ProvisionalVenueIdsLoad =
   | { status: "ready"; venueIds: string[] }
   | { status: "degraded"; venueIds: string[] }
   | { status: "invalid"; venueIds: [] };
@@ -1130,8 +1131,8 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
         };
       } catch (error) {
         rollback();
-        const line = photoFitMessage(error, "No signal for that one. Try again in a moment.");
-        return { ok: false, error: line, reason: "offline" };
+        const photoLine = photoFitMessage(error, ""); // Set only when the photo stopped the log before it was sent.
+        return { ok: false, error: photoLine || "No signal for that one. Try again in a moment.", reason: "offline", unconfirmed: !photoLine };
       } finally {
         setSubmitting(false);
       }

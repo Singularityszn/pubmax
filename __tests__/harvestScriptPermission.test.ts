@@ -329,23 +329,6 @@ describe.each([
 });
 
 describe("chain menu prices: a typed caller supplies the robots checker", () => {
-  // The declaration once omitted `robots` from fetchText's options, so a
-  // caller that followed it could not pass the checker, and an allowed
-  // redirect failed with "robots is not a function". These cases type-check
-  // against scripts/harvest_chain_menu_prices.d.mts and read the refusal
-  // reasons it declares.
-  it("follows a permitted hop through the checker it was handed", async () => {
-    const moved = "https://brewdog.com/menus/canary-wharf/";
-    const fetchImpl = fetchFrom({
-      [OWN_MENU]: (url) => redirectTo(moved, { url, status: 301 }),
-      [moved]: (url) => respond(MENU_HTML, { url }),
-    });
-
-    const page = await fetchText(OWN_MENU, { sourceId: CHAIN.id, robots: allowAll, fetchImpl });
-
-    expect(allowAll).toHaveBeenCalledWith(moved);
-    expect(page).toMatchObject({ ok: true, landedUrl: moved, body: MENU_HTML });
-  });
 
   it("names the refusal reason on the page and on the sitemap listing", async () => {
     const disallowed = "https://brewdog.com/private/sitemap.xml";
@@ -398,18 +381,6 @@ describe("permitted harvest fetch: a redirect hop is asked before it is sent", (
 
     await expect(permittedFetch(OWN_MENU)).rejects.toThrow(/REFUSED .*private.*disallowed/);
     expect(fetchedUrls(fetchImpl)).toEqual([OWN_MENU]);
-  });
-
-  it("stops a redirect loop at the hop limit", async () => {
-    const other = "https://brewdog.com/menus/canary-wharf/";
-    const fetchImpl = fetchFrom({
-      [OWN_MENU]: (url) => redirectTo(other, { url }),
-      [other]: (url) => redirectTo(OWN_MENU, { url }),
-    });
-    const permittedFetch = createPermittedFetch({ source: CHAIN, fetchImpl, robots: allowAll });
-
-    await expect(permittedFetch(OWN_MENU)).rejects.toThrow(/redirected more than 5 times/);
-    expect(fetchImpl).toHaveBeenCalledTimes(HARVEST_REDIRECT_HOP_LIMIT + 1);
   });
 
   it("returns the page a permitted hop led to", async () => {

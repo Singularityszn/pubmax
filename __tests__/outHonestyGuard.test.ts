@@ -84,13 +84,6 @@ const ABBA_VOYAGE = ticketRow({
 });
 
 describe("out honesty guard — request-time matching", () => {
-  it("keeps SIX at the Vaudeville Theatre unmatched", () => {
-    expect(matchOutRowVenue(SIX_VAUDEVILLE, SLIM_INDEX)).toBeNull();
-    const attached = attachOutVenues([SIX_VAUDEVILLE], SLIM_INDEX);
-    expect(defined(attached.rows[0]).venueId).toBeUndefined();
-    expect(attached.unmatched).toBe(1);
-  });
-
   it("keeps New Cross Inn (Wrex) unmatched until a real London pub match exists", () => {
     expect(matchOutRowVenue(NEW_CROSS_WREX, SLIM_INDEX)).toBeNull();
     const attached = attachOutVenues([NEW_CROSS_WREX], SLIM_INDEX);

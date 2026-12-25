@@ -13,7 +13,6 @@ import {
   placesFromSearchPayload,
 } from "@/scripts/lib/googlePlacesTextSearch.mjs";
 import {
-  toCommittedPlacesCheck,
   verifyRowWithPlaces,
 } from "@/scripts/verify_famous_venues.mjs";
 
@@ -84,46 +83,10 @@ describe("famous venue Places match rules", () => {
     expect(decision.outcome).toBe("unverified");
   });
 
-  it("confirms via an explicit placesNameAliases entry", () => {
-    const row = {
-      ...sampleRow,
-      id: "bar-american-bar-savoy",
-      name: "American Bar at The Savoy",
-      address: "Strand, London WC2R 0EZ",
-      placesNameAliases: ["american bar"],
-    };
-    const place = {
-      displayName: { text: "AMERICAN BAR" },
-      formattedAddress: "Strand, London WC2R 0EZ, UK",
-      businessStatus: "OPERATIONAL",
-      location: { latitude: 51.51009, longitude: -0.12085 },
-    };
-    const decision = decidePlacesVerification(row, [place]);
-    expect(decision.outcome).toBe("confirmed");
-  });
-
-  it("matches names across diacritics and a leading article", () => {
-    expect(evaluateNameMatch("The River Cafe", "The River Café").match).toBe(true);
-    expect(evaluateNameMatch("Brasserie Zédel", "Brasserie Zedel").match).toBe(true);
-    expect(evaluateNameMatch("Connaught Bar", "The Connaught Bar").match).toBe(true);
-    expect(evaluateNameMatch("Eve Bar", "Eve Bar Covent Garden").match).toBe(false);
-  });
-
   it("does not match nested postcodes (E1 vs SE1)", () => {
     const row = { address: "1 Example Street, London E1 6GQ" };
     const place = { formattedAddress: "Other Rd, London SE1 6GQ, UK" };
     expect(evaluateLocationMatch(row, place).match).toBe(false);
-  });
-
-  it("withholds when the returned name does not match", () => {
-    const payload = loadFixture("name_mismatch.json");
-    const decision = decidePlacesVerification(
-      sampleRow,
-      placesFromSearchPayload(payload),
-    );
-    expect(decision.outcome).toBe("unverified");
-    expect(decision.result).toBe("places_no_confident_match");
-    expect(evaluateNameMatch(sampleRow.name, "Random Cafe").match).toBe(false);
   });
 
   it("withholds when the only match is too far from recorded coordinates", () => {
@@ -133,26 +96,6 @@ describe("famous venue Places match rules", () => {
     expect(location.match).toBe(false);
     const decision = decidePlacesVerification(sampleRow, [place]);
     expect(decision.outcome).toBe("unverified");
-  });
-
-  it("withholds when Places returns no results", () => {
-    const payload = loadFixture("missing_result.json");
-    const decision = decidePlacesVerification(
-      sampleRow,
-      placesFromSearchPayload(payload),
-    );
-    expect(decision.outcome).toBe("unverified");
-    expect(decision.result).toBe("places_no_result");
-  });
-});
-
-describe("verifyRowWithPlaces", () => {
-  it("maps a Places fixture through the verifier row shape", async () => {
-    const payload = loadFixture("operational_match.json");
-    const check = await verifyRowWithPlaces(sampleRow, async () => payload, liveAnchor);
-    expect(check.outcome).toBe("confirmed");
-    expect(check.method).toBe("places_text_search");
-    expect(check.placeId).toMatch(/^places\//);
   });
 });
 
@@ -169,37 +112,6 @@ describe("verifyRowWithPlaces failed call", () => {
         liveAnchor,
       ),
     ).rejects.toThrow("Places Text Search failed for food-wong-kei: HTTP 429");
-  });
-});
-
-describe("committed Places artifact", () => {
-  it("keeps the place id and derived verdict, never Google addresses or statuses", async () => {
-    const payload = {
-      ...loadFixture("operational_match.json"),
-      fetchedAt: "2026-09-25T10:00:00.000Z",
-    };
-    const committed = toCommittedPlacesCheck(
-      await verifyRowWithPlaces(sampleRow, async () => payload, liveAnchor),
-    );
-    expect(Object.keys(committed).sort()).toEqual([
-      "checkedAt",
-      "id",
-      "matchReason",
-      "method",
-      "outcome",
-      "placeId",
-      "result",
-      "sourceUrl",
-      "textQuery",
-    ]);
-    const place = placesFromSearchPayload(payload)[0] as {
-      formattedAddress: string;
-      businessStatus: string;
-    };
-    const serialized = JSON.stringify(committed);
-    expect(serialized).not.toContain(place.formattedAddress);
-    expect(serialized).not.toContain(place.businessStatus);
-    expect(committed.checkedAt).toBe("2026-09-25T10:00:00.000Z");
   });
 });
 

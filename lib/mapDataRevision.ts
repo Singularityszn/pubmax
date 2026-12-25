@@ -59,7 +59,7 @@ function revisionLabel(value: unknown): string {
 }
 
 /** The one sentence a skew report says. Pure, so the fence can read it. */
-export function mapDataRevisionSkewMessage(skew: MapDataRevisionSkew): string {
+function mapDataRevisionSkewMessage(skew: MapDataRevisionSkew): string {
   return `map ${skew.asset} revision skew: expected ${revisionLabel(skew.expected)}, served ${revisionLabel(skew.served)}, ${skew.outcome}`;
 }
 

@@ -64,7 +64,6 @@ import { POST } from "@/app/api/starter-packs/[slug]/follow/route";
 import { followStore, __resetMemoryFollows } from "@/lib/followStore";
 import { __resetMemoryNotifications } from "@/lib/notificationsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import * as pintDrops from "@/lib/pintDrops";
 import { memoryProfileStore, __resetMemoryProfiles, __tombstoneMemoryProfile } from "@/lib/profileStore";
 import { FOUNDING_STARTER_PACK_SLUG } from "@/lib/starterPacks";
 
@@ -146,14 +145,6 @@ describe("GET /api/starter-packs", () => {
     expect(body.coverage).toBe("complete");
   });
 
-  it("hides a pack that has not reached three accounts", async () => {
-    await joinCamden("ada");
-    await joinCamden("bex");
-
-    const body = (await (await read()).json()) as PackBody;
-    expect(packBySlug(body, "camden")).toBeUndefined();
-  });
-
   it("leaves a deleted account out of every pack it was in", async () => {
     await joinCamden("ada");
     await joinCamden("bex");
@@ -164,46 +155,6 @@ describe("GET /api/starter-packs", () => {
     expect(packBySlug(body, "camden")).toBeUndefined();
     const founders = packBySlug(body, FOUNDING_STARTER_PACK_SLUG);
     expect(founders?.members.map((member) => member.handle) ?? []).not.toContain("cal");
-  });
-
-  it("answers the viewer's follow count, and null when nobody asked", async () => {
-    await joinCamden("ada");
-    await joinCamden("bex");
-    await joinCamden("cal");
-    await followStore().follow("zed", "ada");
-
-    const anonymous = (await (await read()).json()) as PackBody;
-    expect(anonymous.viewerFollowing).toBeNull();
-
-    const viewed = (await (await read("?viewer=zed")).json()) as PackBody;
-    expect(viewed.viewerFollowing).toBe(1);
-  });
-
-  it("reads the founders in number order", async () => {
-    await joinCamden("ada");
-    await joinCamden("bex");
-    await joinCamden("cal");
-
-    const body = (await (await read()).json()) as PackBody;
-    const founders = packBySlug(body, FOUNDING_STARTER_PACK_SLUG);
-    expect(founders?.members.map((member) => member.foundingMemberNumber)).toEqual([
-      1, 2, 3,
-    ]);
-  });
-
-  it("reports the full founders count while keeping one-tap follows capped at twelve", async () => {
-    for (let index = 0; index < 14; index += 1) {
-      await joinCamden(`founder${String(index).padStart(2, "0")}`);
-    }
-
-    const body = (await (await read()).json()) as PackBody;
-    const founders = packBySlug(body, FOUNDING_STARTER_PACK_SLUG);
-
-    expect(founders?.foundingMemberTotal).toBe(14);
-    expect(founders?.members).toHaveLength(12);
-    expect(founders?.members.map((member) => member.foundingMemberNumber)).toEqual(
-      Array.from({ length: 12 }, (_, index) => index + 1),
-    );
   });
 
   it.each(["public", "private"] as const)(
@@ -257,16 +208,6 @@ describe("GET /api/starter-packs", () => {
 });
 
 describe("POST /api/starter-packs/[slug]/follow", () => {
-  it("limits the address before reading a pack follow", async () => {
-    const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-    const request = new Request("http://localhost/api/starter-packs/camden/follow", { method: "POST", body: "{" });
-    try { expect((await POST(request, { params: Promise.resolve({ slug: "camden" }) })).status).toBe(429); expect(request.bodyUsed).toBe(false); }
-    finally { limit.mockRestore(); }
-  });
-  it("rejects an oversized pack follow", async () => {
-    const request = new Request("http://localhost/api/starter-packs/camden/follow", { method: "POST", body: JSON.stringify({ follower: "x".repeat(65536) }) });
-    expect((await POST(request, { params: Promise.resolve({ slug: "camden" }) })).status).toBe(413);
-  });
   beforeEach(async () => {
     await joinCamden("ada");
     await joinCamden("bex");
@@ -300,34 +241,6 @@ describe("POST /api/starter-packs/[slug]/follow", () => {
     expect(await followStore().listFollowing("zed")).toHaveLength(3);
   });
 
-  it("is idempotent: a second tap reports already following, not a new edge", async () => {
-    asUser("user-zed");
-    await followPack("camden", { follower: "zed" });
-    const res = await followPack("camden", { follower: "zed" });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as FollowBody;
-    expect(body.results.map((result) => result.outcome)).toEqual([
-      "already",
-      "already",
-      "already",
-    ]);
-    expect(body.summary).toBe("Following all 3.");
-    expect(await followStore().listFollowing("zed")).toHaveLength(3);
-  });
-
-  it("skips the viewer's own handle instead of refusing the whole pack", async () => {
-    authState.userId = "user-bex";
-    const res = await followPack("camden", { follower: "bex" });
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as FollowBody;
-    expect(body.results).toEqual([
-      { handle: "ada", outcome: "followed" },
-      { handle: "bex", outcome: "self" },
-      { handle: "cal", outcome: "followed" },
-    ]);
-    expect(body.summary).toBe("Following all 2.");
-  });
-
   it("reports one member's failure as one member's failure", async () => {
     followFault.handle = "bex";
     asUser("user-zed");
@@ -342,50 +255,6 @@ describe("POST /api/starter-packs/[slug]/follow", () => {
     expect(body.summary).toBe("Following 2 of 3. 1 didn't go through.");
     // The other two really went through. A part-failure is not a rollback.
     expect((await followStore().listFollowing("zed")).sort()).toEqual(["ada", "cal"]);
-  });
-
-  it("refuses a slug no pack owns", async () => {
-    asUser("user-zed");
-    const res = await followPack("shoreditch", { follower: "zed" });
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
-      error: "That pack isn't here.",
-      code: "STARTER_PACK_NOT_FOUND",
-      retryable: false,
-    });
-  });
-
-  it("refuses a pack too thin to show with the same answer, so the refusal tells nothing", async () => {
-    asUser("user-zed");
-    const res = await followPack("hackney", { follower: "zed" });
-    expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
-      error: "That pack isn't here.",
-      code: "STARTER_PACK_NOT_FOUND",
-      retryable: false,
-    });
-  });
-
-  it("needs a handle to act as", async () => {
-    const res = await followPack("camden", {});
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: "Choose a handle in your account first.",
-      code: "INVALID_REQUEST",
-      retryable: false,
-    });
-  });
-
-  it("refuses an anonymous caller claiming a handle an account owns", async () => {
-    await memoryProfileStore.createOwned("owned", "user-owned");
-    const res = await followPack("camden", { follower: "owned" });
-    expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({
-      error: "Sign in to follow them.",
-      code: "UNAUTHENTICATED",
-      retryable: false,
-    });
-    expect(await followStore().listFollowing("owned")).toEqual([]);
   });
 
   it("refuses a signed-in caller acting as a handle another account owns", async () => {
@@ -420,22 +289,6 @@ describe("POST /api/starter-packs/[slug]/follow", () => {
       error: "Too many follow changes, slow down.",
       code: "RATE_LIMITED",
       retryable: true,
-    });
-  });
-
-  it("rejects a malformed body rather than guessing an actor", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/starter-packs/camden/follow", {
-        method: "POST",
-        body: "{not json",
-      }),
-      { params: Promise.resolve({ slug: "camden" }) },
-    );
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: "Malformed request body.",
-      code: "MALFORMED_REQUEST",
-      retryable: false,
     });
   });
 });

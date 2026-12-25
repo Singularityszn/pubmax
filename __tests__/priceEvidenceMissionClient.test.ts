@@ -2,10 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   buildPriceEvidenceMissionUrl,
-  dismissedVenueIds,
   parsePriceEvidenceMissionResponse,
   readPriceEvidenceMissionWithDeadline,
-  startPriceEvidenceMissionRequest,
   type PriceEvidenceMissionRead,
   type PriceEvidenceMissionRequest,
 } from "@/lib/priceEvidenceMissionClient";
@@ -82,38 +80,6 @@ describe("parsePriceEvidenceMissionResponse", () => {
         handle: "night_owl",
       },
     })).toBeNull();
-  });
-});
-
-describe("dismissedVenueIds", () => {
-  it("reads venue IDs from session dismiss keys", () => {
-    expect(dismissedVenueIds(new Set(["venue-a\u0000provisional\u0000beer"])))
-      .toEqual(new Set(["venue-a"]));
-  });
-});
-
-describe("startPriceEvidenceMissionRequest", () => {
-  it("cancels an unread error response body", async () => {
-    let cancelled = false;
-    const fetcher = vi.fn(async () =>
-      new Response(
-        new ReadableStream({
-          start(controller) {
-            controller.enqueue(new TextEncoder().encode("failure"));
-          },
-          cancel() {
-            cancelled = true;
-          },
-        }),
-        { status: 401 },
-      ),
-    );
-    const request = startPriceEvidenceMissionRequest(
-      "/api/price-missions?venueId=venue-a",
-      fetcher,
-    );
-    await expect(request.promise).rejects.toThrow("price evidence mission read failed");
-    await vi.waitFor(() => expect(cancelled).toBe(true));
   });
 });
 

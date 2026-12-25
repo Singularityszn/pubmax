@@ -43,7 +43,7 @@ export {
 /* The cluster                                                         */
 /* ------------------------------------------------------------------ */
 
-export type PostgresAttempt = { ok: boolean; said: string };
+type PostgresAttempt = { ok: boolean; said: string };
 
 export type PostgresSession = {
   /** The resolved psql binary, for a caller that needs to shell out itself. */

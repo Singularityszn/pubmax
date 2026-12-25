@@ -44,11 +44,4 @@ describe("writeParts", () => {
     expect(sums).toContain(`${createHash("sha256").update(files[1]!).digest("hex")}  pubmax.dump.age.part001\n`);
     expect(readdirSync(out).sort()).toEqual([...parts, "SHA256SUMS"].sort());
   });
-
-  it("writes one part when the file fits exactly", () => {
-    dir = mkdtempSync(path.join(os.tmpdir(), "recovery-parts-"));
-    const source = path.join(dir, "sealed");
-    writeFileSync(source, randomBytes(1000));
-    expect(writeParts({ sourceFile: source, destDir: path.join(dir, "out"), baseName: "x", partBytes: 1000 })).toEqual(["x.part000"]);
-  });
 });

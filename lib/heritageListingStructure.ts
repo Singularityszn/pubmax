@@ -15,7 +15,7 @@ export { typesafeConfigured };
 export const HERITAGE_STRUCTURE_ACCEPT_THRESHOLD = 0.8; // fixtures: __tests__/fixtures/typesafe/heritage-structure-probabilities.json
 
 /** Treat as an adjacent structure when P(yes) is at or below this. */
-export const HERITAGE_STRUCTURE_REFUSE_THRESHOLD = 0.35; // fixtures: __tests__/fixtures/typesafe/heritage-structure-probabilities.json
+const HERITAGE_STRUCTURE_REFUSE_THRESHOLD = 0.35; // fixtures: __tests__/fixtures/typesafe/heritage-structure-probabilities.json
 
 export type HeritageStructureState = {
   listing: { name: string };
@@ -55,7 +55,7 @@ const HERITAGE_STRUCTURE_QUESTIONS = {
   }),
 };
 
-export function isHeritageStructureProbability(value: unknown): value is number {
+function isHeritageStructureProbability(value: unknown): value is number {
   return isSamePubProbability(value);
 }
 

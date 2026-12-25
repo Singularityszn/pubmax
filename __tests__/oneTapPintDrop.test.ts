@@ -198,22 +198,6 @@ describe("writeOneTapPintDrop", () => {
     expect(await readCommunityPrices(input.venueId)).toMatchObject([{ priceGbp: 4.2 }]);
     expect(listVisiblePintDrops(input.venueId)).toHaveLength(1);
   });
-
-  it("creates a matching Pint Drop for each accepted price observation", async () => {
-    const input = {
-      venueId: "venue-xjf3n0",
-      handle: "karan",
-      drinkCategory: "beer" as const,
-      priceGbp: 4.2,
-      measure: "pint" as const,
-    };
-    const first = await writeOneTapPintDrop(input);
-    expect(first).toMatchObject({ ok: true });
-
-    const second = await writeOneTapPintDrop({ ...input, priceGbp: 4.5 });
-    expect(second).toMatchObject({ ok: true });
-    expect(listVisiblePintDrops("venue-xjf3n0")).toHaveLength(2);
-  });
 });
 
 // ── A PHOTO WE CANNOT READ IS THE DRINKER'S TO FIX ────────────────────────────

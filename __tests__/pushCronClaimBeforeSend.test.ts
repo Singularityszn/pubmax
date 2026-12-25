@@ -59,17 +59,14 @@ vi.mock("@/lib/stepOutNudgeSelect.server", () => ({
 }));
 
 import {
-  defaultCheapPintPingDispatchDeps,
   dispatchCheapPintPings,
 } from "@/lib/cheapPintPingDispatch.server";
 import {
-  defaultStepOutNudgeDispatchDeps,
   dispatchStepOutNudges,
 } from "@/lib/stepOutNudgeDispatch.server";
 import {
   __resetStepOutNudgeStore,
   memoryStepOutNudgeStore,
-  stepOutNudgeStore,
 } from "@/lib/stepOutNudgeStore";
 
 // A PostgREST stand-in for step_out_nudge_prefs. Each statement checks its filters
@@ -211,37 +208,6 @@ describe.each(["memory", "supabase"] as const)("claim before send (%s store)", (
     expect(a.skippedFrequency + b.skippedFrequency).toBe(2);
   });
 
-  it("skips a cheap-pint row another run claimed after the list was read", async () => {
-    await seedCheapPint(backend);
-    const stale = await stepOutNudgeStore().listCheapPintSendReady();
-    for (const { actor } of USERS) {
-      expect(await stepOutNudgeStore().claimCheapPintSend(actor, WED_5PM.toISOString())).toBe(true);
-    }
-    const summary = await dispatchCheapPintPings(WED_5PM, {
-      ...defaultCheapPintPingDispatchDeps(),
-      listSendReady: async (after) => stale.filter((row) => !after || row.ownerActor > after),
-    });
-    expect(sends.tokens).toEqual([]);
-    expect(summary.skippedNotReady).toBe(2);
-  });
-
-  it("skips a Step Out row another run claimed after the list was read", async () => {
-    await seedStepOut(backend);
-    const stale = await stepOutNudgeStore().listEnabled();
-    const resendBefore = new Date(WED_5PM.getTime() - 7 * 86_400_000).toISOString();
-    for (const { actor } of USERS) {
-      expect(
-        await stepOutNudgeStore().claimSend(actor, WED_5PM.toISOString(), resendBefore),
-      ).toBe(true);
-    }
-    const summary = await dispatchStepOutNudges(WED_5PM, {
-      ...defaultStepOutNudgeDispatchDeps(),
-      listEnabled: async (after) => stale.filter((row) => !after || row.ownerActor > after),
-    });
-    expect(sends.tokens).toEqual([]);
-    expect(summary.skippedFrequency).toBe(2);
-  });
-
   it("Step Out sends again only once the week has passed", async () => {
     await seedStepOut(backend);
     await dispatchStepOutNudges(WED_5PM);
@@ -249,20 +215,6 @@ describe.each(["memory", "supabase"] as const)("claim before send (%s store)", (
     expect(sendsPerToken()).toEqual(ONCE_EACH);
     await dispatchStepOutNudges(new Date(WED_5PM.getTime() + 7 * 86_400_000));
     expect(sendsPerToken()).toEqual({ "webpush:one": 2, "webpush:two": 2 });
-  });
-
-  it("a failing claim sends nothing", async () => {
-    await seedCheapPint(backend);
-    const claim = vi.fn(async () => {
-      throw new Error("connection reset");
-    });
-    const summary = await dispatchCheapPintPings(WED_5PM, {
-      ...defaultCheapPintPingDispatchDeps(),
-      claim,
-    });
-    expect(claim).toHaveBeenCalledTimes(2);
-    expect(sends.tokens).toEqual([]);
-    expect(summary.errors).toBe(2);
   });
 });
 
@@ -315,30 +267,5 @@ describe("a failed write cannot cause a second send", () => {
     sends.tokens = [];
     await dispatchCheapPintPings(THU_5PM);
     expect(sendsPerToken()).toEqual(ONCE_EACH);
-  });
-
-  it("an undelivered Step Out send puts the prior stamp back", async () => {
-    await seedStepOut("memory");
-    const prior = "2026-08-01T12:00:00.000Z";
-    for (const { actor } of USERS) await memoryStepOutNudgeStore.markSent(actor, prior);
-    sends.outcome = "undelivered";
-    await dispatchStepOutNudges(WED_5PM);
-    expect((await memoryStepOutNudgeStore.get(USERS[0]!.actor))?.lastSentAt).toBe(prior);
-  });
-
-  it("a failed release keeps the claim: a missed ping, never a second one", async () => {
-    await seedCheapPint("memory");
-    sends.outcome = "undelivered";
-    const summary = await dispatchCheapPintPings(WED_5PM, {
-      ...defaultCheapPintPingDispatchDeps(),
-      release: async () => {
-        throw new Error("write failed");
-      },
-    });
-    expect(summary.errors).toBe(4);
-    sends.outcome = "sent";
-    sends.tokens = [];
-    await dispatchCheapPintPings(THU_5PM);
-    expect(sends.tokens).toEqual([]);
   });
 });

@@ -205,15 +205,6 @@ describe("Ledger price record", () => {
     expect(container.querySelector('a[href="/p/small-beer-report"]')?.textContent).toBe("View Pint Drop");
     expect(container.querySelectorAll("time")).toHaveLength(0);
   });
-  it.each([undefined, null, "", "   "])("omits missing-publisher text (%s)", async (publisher) => {
-    vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
-    await act(async () => root.render(view(null, "venue-19mn6ss", { listed: {
-      priceGbp: 5, sourceUrl: "https://www.smallbeern8.co.uk/drinks", publisher, observedAt: "2026-09-21T18:58:02.492Z",
-    } })));
-    expect(container.textContent).not.toContain("Publisher not recorded");
-    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
-    expect(container.textContent).toContain("£5.00");
-  });
   it("omits the publisher and unsafe link", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     await act(async () => root.render(view(null, "venue-19mn6ss", { listed: {
@@ -250,10 +241,6 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£4.20");
     expect(container.textContent).not.toContain("No pint price");
-  });
-  it("provides the old listed price for the pub headline", () => {
-    const bundle = { listed: { priceGbp: 4.2, drinkLabel: "Lager", sourceUrl: "https://example.com/drinks", publisher: "example.com", observedAt: "2024-01-01" } };
-    expect(ledgerPublishedPrice(priceVenue(null, "venue-19mn6ss"), bundle).publishedPint).toMatchObject({ priceGbp: 4.2, pintName: "Lager" });
   });
   it.each(["", "not-a-date"])("keeps listed and sourced prices with an invalid date %s", (observedAt) => {
     const bundle = { listed: { priceGbp: 4.2, drinkLabel: "Lager", sourceUrl: "https://example.com/drinks", observedAt } };

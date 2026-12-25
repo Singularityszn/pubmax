@@ -69,7 +69,7 @@ function areaKey(area: string): string {
   return area.toLowerCase();
 }
 
-export const memoryAreaDemandStore: AreaDemandStore = {
+const memoryAreaDemandStore: AreaDemandStore = {
   async record(input, now = Date.now()) {
     const area = normaliseArea(input.area);
     if (!area) return { status: "recorded", failed: true };

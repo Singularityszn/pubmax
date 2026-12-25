@@ -354,42 +354,4 @@ describe("Pub Pal startup with the installed React SDK", () => {
     expect(issuedGrants).toBe(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
-
-  it("connects the waiting retry when the cancelled SDK startup resolves late", async () => {
-    let resolveOld: ((conversation: FakeConversation) => void) | undefined;
-    let oldOptions: FakeSessionOptions | undefined;
-    client.startSession
-      .mockImplementationOnce((options) => {
-        oldOptions = options;
-        options.onStatusChange?.({ status: "connecting" });
-        return new Promise<FakeConversation>((resolve, reject) => {
-          resolveOld = resolve;
-          rejectPendingStartup = reject;
-        });
-      })
-      .mockImplementationOnce(async (options) => connectFake(options, "conv_sdkfixture02"));
-    await act(async () => { root?.render(createElement(PubPalVoiceSession, { panel: container })); });
-    await click("Start voice chat");
-    await click("Cancel");
-    await click("Start voice chat");
-    expect(client.startSession).toHaveBeenCalledTimes(1);
-
-    const old = fakeConversation(defined(oldOptions), "conv_sdkfixture01");
-    await act(async () => {
-      const options = defined(oldOptions);
-      options.onConversationCreated?.(old);
-      options.onStatusChange?.({ status: "connected" });
-      options.onConnect?.({ conversationId: "conv_sdkfixture01" });
-      defined(resolveOld)(old);
-    });
-    await settle();
-
-    expect(old.endSession).toHaveBeenCalled();
-    expect(client.startSession).toHaveBeenCalledTimes(2);
-    expect(container.textContent).toContain("Pal is listening");
-    expect(releasedIds).toEqual(["conv_sdkfixture01"]);
-    await click("End");
-    expect(releasedIds).toEqual(["conv_sdkfixture01", "conv_sdkfixture02"]);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 });

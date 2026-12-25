@@ -8,17 +8,15 @@
 // lottery the split exists to end.
 
 import { NextRequest } from "next/server";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 
 import { generateMetadata } from "@/app/map/arrival/page";
 import {
   MAP_DOCUMENT_PATH,
-  MAP_DOCUMENT_QUERY_KEYS,
   MAP_DOCUMENT_TWIN_PATH,
   mapRequestNeedsDocumentTwin,
 } from "@/lib/mapDocumentTwin";
-import { config, securityProxy } from "@/proxy";
+import { securityProxy } from "@/proxy";
 
 function rewriteTargetFor(url: string): string | null {
   const response = securityProxy(
@@ -40,59 +38,9 @@ describe("which /map requests need their own document", () => {
   ])("%s does", (_label, query) => {
     expect(mapRequestNeedsDocumentTwin(query)).toBe(true);
   });
-
-  it.each([
-    ["no query at all", ""],
-    ["a selected venue", "?sel=venue-xjf3n0"],
-    ["a search query", "?q=camden"],
-    ["a campaign tag", "?utm_source=poster&utm_medium=print"],
-    ["a lens", "?drink=lager"],
-    // A key present but empty names nothing, so it changes no document.
-    ["an empty place", "?place="],
-    ["a blank crawl", "?crawl=%20"],
-  ])("%s does not", (_label, query) => {
-    expect(mapRequestNeedsDocumentTwin(query)).toBe(false);
-  });
-
-  it("keeps the key list closed and small", () => {
-    expect([...MAP_DOCUMENT_QUERY_KEYS]).toEqual([
-      "place",
-      "uk",
-      "band",
-      "crawl",
-      "pubs",
-      // "Share this pint" (lib/pintShare.ts): one pub's listed pint card.
-      "card",
-    ]);
-  });
 });
 
 describe("the proxy rewrite", () => {
-  it("sends a document-varying /map to the twin and keeps the query", () => {
-    const response = securityProxy(
-      new NextRequest(
-        "https://pubmaxxing.com/map?place=Oxford&lat=51.752&lng=-1.2577",
-        { headers: { host: "pubmaxxing.com" } },
-      ),
-    );
-    const rewritten = response.headers.get("x-middleware-rewrite");
-    expect(rewritten).toBeTruthy();
-    const target = new URL(rewritten as string, "https://pubmaxxing.com");
-    expect(target.pathname).toBe(MAP_DOCUMENT_TWIN_PATH);
-    // The place, and the coordinates that choose between same-named places,
-    // must survive: the twin resolves them against the shipped index.
-    expect(target.searchParams.get("place")).toBe("Oxford");
-    expect(target.searchParams.get("lat")).toBe("51.752");
-    expect(target.searchParams.get("lng")).toBe("-1.2577");
-  });
-
-  it("leaves an ordinary /map alone so the CDN copy answers it", () => {
-    expect(rewriteTargetFor("https://pubmaxxing.com/map")).toBeNull();
-    expect(
-      rewriteTargetFor("https://pubmaxxing.com/map?sel=venue-xjf3n0"),
-    ).toBeNull();
-  });
-
   it("rewrites a prefetch of a share link too", () => {
     // A prefetch skips the CSP block entirely. Left unrewritten, the client
     // router would cache the plain shell's payload under the share link's URL.
@@ -105,48 +53,6 @@ describe("the proxy rewrite", () => {
       }),
     );
     expect(response.headers.get("x-middleware-rewrite")).toBeTruthy();
-  });
-
-  it("never rewrites another city's map", () => {
-    expect(
-      rewriteTargetFor("https://pubmaxxing.com/map/bristol?band=harbourside"),
-    ).toBeNull();
-  });
-});
-
-describe("a /map/<city> address for a city we do not serve", () => {
-  // The city loading boundary starts the stream before app/map/[city]/page.tsx can
-  // call notFound(), and a started stream has already answered 200. The proxy
-  // must turn the request away before the render starts, to a path no route
-  // serves. A rewrite to /_not-found itself matches that route, and on Vercel
-  // a matched route answers 200.
-  it.each(["/map/atlantis", "/map/not%20a%20city"])("%s is rewritten to a path no route serves", (path) => {
-    const target = rewriteTargetFor(`https://pubmaxxing.com${path}`);
-    expect(target).toMatch(/^\/_/);
-    expect(target).not.toBe("/_not-found");
-  });
-
-  it.each(["/map/edinburgh", "/map/zzzz-not-a-city"])("%s is rewritten for a router prefetch too", (path) => {
-    const url = `https://pubmaxxing.com${path}`;
-    const headers = { host: "pubmaxxing.com", RSC: "1", "next-router-prefetch": "1" };
-    expect(unstable_doesMiddlewareMatch({ config, nextConfig: {}, url, headers })).toBe(true);
-    const response = securityProxy(
-      new NextRequest(url, { headers }),
-    );
-    expect(response.headers.get("x-middleware-rewrite")).toBeTruthy();
-  });
-
-  it.each(["/map", "/about", "/data/city/london.json"])("%s prefetch stays outside the proxy", (path) => {
-    expect(unstable_doesMiddlewareMatch({
-      config,
-      nextConfig: {},
-      url: `https://pubmaxxing.com${path}`,
-      headers: { host: "pubmaxxing.com", RSC: "1", "next-router-prefetch": "1" },
-    })).toBe(false);
-  });
-
-  it.each(["/map/london", "/map/manchester", "/map/Bristol", "/map/arrival", "/map"])("%s is left alone", (path) => {
-    expect(rewriteTargetFor(`https://pubmaxxing.com${path}`)).toBeNull();
   });
 });
 

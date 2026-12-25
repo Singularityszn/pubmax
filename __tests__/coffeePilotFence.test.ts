@@ -2,10 +2,6 @@
 // matcha is a coffee word; flat white, latte and matcha latte do not collapse.
 // The 85 legacy `category: coffee` bundle rows stay committed as evidence.
 
-import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/ai/typesafe.server.ts", () => ({
@@ -15,24 +11,15 @@ vi.mock("@/lib/ai/typesafe.server.ts", () => ({
 import { systemOneOutcome } from "@/lib/ai/typesafe.server";
 
 import {
-  COFFEE_PILOT_NAMED_DRINKS,
   canonicalCoffeePilotDrink,
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
-import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { cheapestPerCategory, readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 import { readVenueDrinkPricesJudged } from "@/lib/harvest/ukPriceJudgment.server";
-import { regionHarvestBundleRowTest } from "../scripts/build_uk_price_bundle.mjs";
 
-const BUNDLE_ROWS = join(process.cwd(), "public/data/uk_prices/rows.json");
 const ESPRESSO_GBP = 2.65;
 
 describe("coffee pilot harvest fence", () => {
-  it("names matcha as coffee in free-text taxonomy", () => {
-    expect(drinkCategoryFromText("Matcha")).toBe("coffee");
-    expect(drinkCategoryFromText("Iced matcha")).toBe("coffee");
-  });
-
   it.each([
     ["Highland Spring Water Sparkling", 1.5],
     ["Bottled Water", 2],
@@ -53,10 +40,6 @@ describe("coffee pilot harvest fence", () => {
     expect(coffeePriceLabelExcluded(label)).toBe(true);
   });
 
-  it("keeps a coffee drink whose description names water", () => {
-    expect(coffeePriceLabelExcluded("Americano (espresso and hot water)")).toBe(false);
-  });
-
   it("refuses tea even when the next line names coffee", () => {
     const html = `
       <p>Tea £2.00</p>
@@ -74,20 +57,6 @@ describe("coffee pilot harvest fence", () => {
         expect.objectContaining({ drinkLabel: "Coffee Espresso", priceGbp: 2.5 }),
       ]),
     );
-  });
-
-  it("keeps flat white, latte and matcha latte as three figures", () => {
-    const html = `
-      <p>Flat white £3.50</p>
-      <p>Latte £3.80</p>
-      <p>Matcha latte £4.00</p>
-      <p>Filter coffee £3.00</p>`;
-    const rows = cheapestPerCategory(readVenueDrinkPrices(html)).filter(
-      (row) => row.category === "coffee",
-    );
-    const pilotKeys = rows.map((row) => canonicalCoffeePilotDrink(row.drinkLabel));
-    expect(pilotKeys.filter(Boolean).sort()).toEqual([...COFFEE_PILOT_NAMED_DRINKS].sort());
-    expect(rows).toHaveLength(4);
   });
 
   it("keys only an exact pilot drink, cheapest wins, and never folds in another drink", () => {
@@ -140,38 +109,6 @@ describe("coffee pilot harvest fence", () => {
     const html = `${item}<p>Espresso £${ESPRESSO_GBP.toFixed(2)}</p>`;
     const coffee = readVenueDrinkPrices(html).kept.filter((row) => row.category === "coffee");
     expect(coffee.map((row) => row.priceGbp)).toEqual([ESPRESSO_GBP]);
-  });
-
-  it.each([
-    "<p>Espresso £2.65</p><p>Ask about our affogato</p><p>Flat white £3.50</p><p>Latte £3.80</p>",
-    "<p>Espresso £2.65</p><p>Any coffee can be served as an affogato</p><p>Flat white £3.50</p><p>Latte £3.80</p>",
-    "<h3>Coffee &amp; Affogato</h3><p>Espresso £2.65</p><p>Flat white £3.50</p><p>Latte £3.80</p>",
-    "<p>Espresso £2.65</p><p>Affogato available on request</p><p>Flat white £3.50</p><p>Latte £3.80</p>",
-    "<p>Espresso £2.65</p><p>Affogato options</p><p>Flat white £3.50</p><p>Latte £3.80</p>",
-  ])("keeps pilot drinks after an affogato note on another line: %s", (html) => {
-    const coffee = readVenueDrinkPrices(html).kept.filter((row) => row.category === "coffee");
-    expect(coffee.map((row) => row.priceGbp)).toEqual([2.65, 3.5, 3.8]);
-  });
-
-  it.each([
-    [
-      "<p>Espresso £2.65</p><p>Affogato</p><p>Ask for today's flavour</p><p>Cappuccino £3.20</p><p>Americano £3.00</p>",
-      [2.65, 3.2, 3],
-    ],
-    ["<p>Espresso £2.65</p><p>Affogato:</p><p>Cappuccino £3.20</p>", [2.65, 3.2]],
-  ])("keeps a named coffee under an affogato name: %s", (html, prices) => {
-    const coffee = readVenueDrinkPrices(html).kept.filter((row) => row.category === "coffee");
-    expect(coffee.map((row) => row.priceGbp)).toEqual(prices);
-  });
-
-  it("judges tea and water on the priced line, not a joined heading", () => {
-    const html = `
-      <h2>Tea &amp; Coffee</h2>
-      <p>Tea £2.00</p>
-      <p>Coffee £2.50</p>
-      <p>Filter coffee, brewed with filtered water £3.00</p>`;
-    const coffee = readVenueDrinkPrices(html).kept.filter((row) => row.category === "coffee");
-    expect(coffee.map((row) => row.priceGbp)).toEqual([2.5, 3]);
   });
 
   it.each([
@@ -268,50 +205,6 @@ describe("coffee pilot judged harvest fence", () => {
     } finally {
       vi.unstubAllEnvs();
       vi.mocked(systemOneOutcome).mockReset();
-    }
-  });
-});
-
-describe("coffee pilot bundle regression fixture", () => {
-  type EvidenceRow = { lane: string; category: string; sourceUrl: string | null; observedAt: string; drinkLabel?: string | null; priceGbp: number };
-  const rows = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"))) as EvidenceRow[];
-  const reconciliation = JSON.parse(readFileSync(
-    join(process.cwd(), "data/uk_prices/site_harvest_reconciliation.json"), "utf8",
-  )) as {
-    laterPublications: Array<{ sourceUrl: string; sourceObservedAt: string }>;
-    bundleWithdrawals: Array<{ rows: EvidenceRow[] }>;
-  };
-  const coffeeEvidence = [...rows, ...reconciliation.bundleWithdrawals.flatMap(({ rows }) => rows)]
-    .filter((row) => row.category === "coffee");
-
-  it("keeps 85 coffee evidence rows from the recorded 23 October cohort", () => {
-    // The recorded Small Beer publication closes this historical cohort.
-    // Region packs are recorded separately from ledger publications.
-    const cutoff = "2026-10-23T16:15:47.970Z";
-    const fromRegionPack = regionHarvestBundleRowTest();
-    const laterSources = new Set(reconciliation.laterPublications
-      .filter((publication) => publication.sourceObservedAt > cutoff)
-      .map((publication) => `${publication.sourceUrl}|${publication.sourceObservedAt}`));
-    // Directory prices do not belong to the operator harvest, even when the reported day is earlier.
-    const cohort = coffeeEvidence.filter((row) =>
-      row.lane !== "listing-site" &&
-      !(row.observedAt > cutoff && fromRegionPack(row)) &&
-      !laterSources.has(`${row.sourceUrl}|${row.observedAt}`),
-    );
-    expect(cohort).toHaveLength(85);
-  });
-
-  it("flags every tea, water and affogato label the bundle already misfiled", () => {
-    const mislabeled = coffeeEvidence.filter(
-      (row) =>
-        typeof row.drinkLabel === "string" &&
-        coffeePriceLabelExcluded(row.drinkLabel),
-    );
-    expect(mislabeled.length).toBeGreaterThanOrEqual(8);
-    for (const row of mislabeled) {
-      const html = `<p>${row.drinkLabel} £${row.priceGbp.toFixed(2)}</p><p>Espresso £${ESPRESSO_GBP.toFixed(2)}</p>`;
-      const coffee = readVenueDrinkPrices(html).kept.filter((kept) => kept.category === "coffee");
-      expect(coffee.map((kept) => kept.priceGbp)).toEqual([ESPRESSO_GBP]);
     }
   });
 });

@@ -25,6 +25,8 @@ type RouteHeaderProps = {
   searchQuery?: string;
   altStyle: AltCrawlStyle;
   onAltStyleChange: (style: AltCrawlStyle) => void;
+  /** The host already names the plan, so only the link and the crawl style stay. */
+  untitled?: boolean;
 };
 
 export default function RouteHeader({
@@ -38,6 +40,7 @@ export default function RouteHeader({
   searchQuery,
   altStyle,
   onAltStyleChange,
+  untitled = false,
 }: RouteHeaderProps) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -61,7 +64,7 @@ export default function RouteHeader({
   return (
     <>
       <div className="routeHeader">
-        <div>
+        {untitled ? null : <div>
           <p className="eyebrow">{mode === "build" ? "Your plan" : "Suggested plan"}</p>
           <h2>
             {drinkLabel ? crawlName || `${drinkLabel} plan` : mode === "build"
@@ -74,7 +77,7 @@ export default function RouteHeader({
               {crawlBlurb}
             </p>
           ) : null}
-        </div>
+        </div>}
         <button
           type="button"
           className="shareBtn"
@@ -85,7 +88,7 @@ export default function RouteHeader({
           {copied ? "Copied" : "Copy link"}
         </button>
         {copyError ? <p role="status">{copyError}</p> : null}
-        <Route size={24} />
+        {untitled ? null : <Route size={24} />}
       </div>
 
       {drinkLabel && altStyle === "pint" ? null : <div

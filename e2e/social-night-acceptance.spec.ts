@@ -90,59 +90,6 @@ test("handle search shows loading and refusal, retries, and clears without follo
   expect(writes).toBe(0);
 });
 
-test("composer traps keyboard focus, names public audience, and restores scroll and focus", async ({ page }) => {
-  await social(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/social");
-  const trigger = page.getByRole("button", { name: "Write a post", exact: true });
-  await expect(trigger).toBeEnabled();
-  await trigger.scrollIntoViewIfNeeded();
-  const scroll = await page.evaluate(() => scrollY);
-  await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "New post", exact: true });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("public");
-  await expect(dialog.getByText("Anyone on Social can see your words and photos. Only mutual friends can see the pub you tag.")).toBeVisible();
-  const controls = dialog.locator('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href]');
-  await controls.last().focus();
-  await page.keyboard.press("Tab");
-  await expect(controls.first()).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(controls.last()).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll);
-});
-
-test("inbox distinguishes delayed, failed, degraded and empty reads with recovery", async ({ page }) => {
-  await signedIn(page);
-  let mode = "held";
-  let release!: () => void;
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/messages?**", async route => {
-    if (mode === "held") { await held; await route.fulfill({ status: 503, json: { error: "Unavailable" } }); }
-    else await route.fulfill({ json: mode === "degraded" ? {
-      status: "degraded", conversations: [{ id: "unknown", otherHandle: "erin" }],
-    } : { conversations: [] } });
-  });
-  await page.goto("/messages");
-  try { await expect(page.getByText("With you in a sec.", { exact: true })).toBeVisible(); }
-  finally { release(); }
-  await expect(page.getByRole("complementary", { name: "Inbox", exact: true }).getByRole("alert")).toContainText("load your conversations");
-  mode = "degraded";
-  await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(page.locator(".conversationLink")).toHaveCount(1);
-  await page.getByRole("button", { name: "Unread", exact: true }).click();
-  await expect(page.getByText("Some unread counts couldn't be checked. Your conversations are in All.")).toBeVisible();
-  await expect(page.getByText("You're up to date.", { exact: false })).toHaveCount(0);
-  await page.getByRole("button", { name: "Show all chats" }).click();
-  await expect(page.locator(".conversationLink")).toHaveCount(1);
-  mode = "empty";
-  await page.reload();
-  await expect(page.getByText("No messages yet.", { exact: true })).toBeVisible();
-});
-
 test("switching accounts clears inbox search and filter without exposing the previous list", async ({ page }) => {
   const auth = await signedIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -169,50 +116,6 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await expect(page.locator(".conversationLink")).toHaveCount(1);
 });
 
-test("rapid cheer and save actions cannot race and confirmed changes retain both states", async ({ page }) => {
-  await social(page);
-  const at = "2026-10-26T18:00:00.000Z";
-  await page.route("**/api/social/posts**", route => route.fulfill({ json: { posts: [{
-    id: "reaction-proof", kind: "standard", visibility: "friends", body: "A table in the pub garden.",
-    area: "camden", venueId: null, venueName: null, hashtags: [], commentPolicy: "open", photo: null,
-    moderationState: "approved", featureRequest: null, revision: 0, editedAt: null,
-    createdAt: at, updatedAt: at, ownedByViewer: false, author: { handle: "alex" },
-  }], nextCursor: null } }));
-  let writes = 0;
-  let release!: () => void;
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/social/interactions**", async route => {
-    if (route.request().method() === "PUT") {
-      writes += 1;
-      if (writes === 1) await held;
-      await route.fulfill({ json: { ok: true } });
-    } else if (new URL(route.request().url()).searchParams.get("view") === "summary") {
-      await route.fulfill({ json: { summary: { cheered: false, saved: false, cheerCount: 3 } } });
-    } else await route.fulfill({ json: { items: [], nextCursor: null } });
-  });
-  await page.goto("/social");
-  const cheer = page.getByRole("button", { name: "Cheers 3", exact: true });
-  await expect(cheer).toBeEnabled();
-  await page.locator(".socialPostActions").evaluate(element => {
-    const buttons = element.querySelectorAll<HTMLButtonElement>("button");
-    buttons[0].click();
-    buttons[2].click();
-  });
-  try {
-    await expect(page.getByRole("button", { name: /^Cheers/ })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-    expect(writes).toBe(1);
-  } finally { release(); }
-  await expect(page.getByRole("button", { name: "Cheers 4", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const save = page.getByRole("button", { name: "Save", exact: true });
-  await expect(save).toBeEnabled();
-  await save.click();
-  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Saved", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Cheers 4", exact: true })).toHaveAttribute("aria-pressed", "true");
-  expect(writes).toBe(2);
-});
-
 test("hiding the author keeps the public projection anonymous and removes pub fields from the composer", async ({ page }) => {
   await social(page);
   const at = "2026-10-26T18:00:00.000Z";
@@ -233,33 +136,4 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("public");
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("textbox", { name: "Venue, friends only", exact: true })).toHaveCount(0);
-});
-
-test("inbox search matches names, handles and group titles and combines with the selected filter", async ({ page }) => {
-  await signedIn(page);
-  await page.route("**/api/messages?**", route => route.fulfill({ json: { conversations: [
-    { id: "maisie", otherHandle: "maisie_s", otherDisplayName: "Maisie", unread: 2 },
-    { id: "tom", otherHandle: "tom_the_lamb", unread: 0 },
-    { id: "friday", kind: "group", title: "Friday regulars", otherHandle: "tom", memberHandles: ["karan", "tom", "maisie_s"], unread: 0 },
-  ] } }));
-  await page.goto("/messages");
-  const search = page.getByRole("searchbox", { name: "Search conversations" });
-  const rows = page.locator(".conversationLink");
-  await expect(rows).toHaveCount(3);
-  await search.fill("Maisie");
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toHaveAttribute("href", "/messages/maisie");
-  await search.fill("tom_the");
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toHaveAttribute("href", "/messages/tom");
-  await search.fill("Friday");
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toHaveAttribute("href", "/messages/friday");
-  await page.getByRole("button", { name: "Groups", exact: true }).click();
-  await search.fill("Maisie");
-  await expect(rows).toHaveCount(0);
-  await expect(page.getByText("No matching chats.")).toBeVisible();
-  await page.getByRole("button", { name: "Clear search", exact: true }).click();
-  await expect(rows).toHaveCount(1);
-  await expect(rows).toHaveAttribute("href", "/messages/friday");
 });

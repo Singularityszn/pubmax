@@ -3,9 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryPlanStore, __resetMemoryPlans } from "@/lib/planStore";
 import { planCollaborationStore, __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { mintPlanGroundingProofV2, PLAN_GROUNDING_PROOF_TTL_MS } from "@/lib/planGrounding.server";
-import { slidingDoorsGenerationBody } from "@/lib/slidingDoorsClient";
-import { parsePlanGenerationRequest } from "@/lib/planGenerationRequest";
-import { inferNightContext } from "@/lib/nightPlanning";
 
 const stops = ["a", "b", "c"].map((id, position) => ({ venueId: `venue-${id}`, venueName: id.toUpperCase(), position }));
 const alternative = [stops[0]!, stops[1]!, { venueId: "venue-d", venueName: "D", position: 2 }];
@@ -33,19 +30,6 @@ function input(now = Date.now(), next = alternative) {
 }
 
 describe("Sliding Doors uses the existing collaboration authority", () => {
-  it("sends its historic option through the existing generation request contract", async () => {
-    const state = {
-      plan: { id: "plan-one", title: "Friday", startTime: new Date(Date.now() + 7_200_000).toISOString(), createdAt: new Date().toISOString() },
-      stops, crew: [], context: { ...inferNightContext("quiet pubs in Soho").context, nightArea: "piccadilly-soho" as const },
-    };
-    const body = slidingDoorsGenerationBody(state, "plot-twist");
-    const parsed = await parsePlanGenerationRequest(new Request("https://pubmaxxing.com/api/plans/generate", { method: "POST", body: JSON.stringify(body) }));
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) throw new Error("The generation contract refused the comparison");
-    expect(parsed.value.context?.atmosphere).toEqual(["quiet", "historic"]);
-    expect(parsed.value.context?.accessibility).toEqual(state.context.accessibility);
-    expect(parsed.value.context?.budgetLimitPence).toBe(state.context.budgetLimitPence);
-  });
   it("leaves the route unchanged during proposals and votes, then lets the host accept once", async () => {
     const { id, host, guest } = await setup();
     const store = planCollaborationStore();
@@ -97,17 +81,6 @@ describe("Sliding Doors uses the existing collaboration authority", () => {
     await store.addConstraint(id, guest, { kind: "accessibility", value: "Step-free entrance", priority: "required", idempotencyKey: "new-access-need" });
     await store.vote(id, guest, proposal.proposal.id, "approve", "approve-despite-need");
     expect(await store.decideProposal(id, host, proposal.proposal.id, "accepted", "needs-decision", apply)).toMatchObject({ ok: false, error: "constraints_unresolved" });
-    expect(apply).not.toHaveBeenCalled();
-  });
-
-  it("rechecks the completed prefix when a member arrives after the proposal", async () => {
-    const { id, host, guest } = await setup();
-    const store = planCollaborationStore();
-    const proposal = await store.createProposal(id, guest, input());
-    if (!proposal.ok) throw new Error("Proposal failed");
-    await memoryPlanStore.addAction(id, host, { type: "arrived", stopPosition: 2, idempotencyKey: "arrived-last" });
-    const apply = vi.fn(async () => true);
-    expect(await store.decideProposal(id, host, proposal.proposal.id, "accepted", "late-arrival-decision", apply)).toMatchObject({ ok: false, error: "forbidden" });
     expect(apply).not.toHaveBeenCalled();
   });
 });

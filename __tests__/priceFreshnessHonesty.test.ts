@@ -14,7 +14,6 @@ import {
 import {
   formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
-  PINT_DATASET_STALENESS_BUDGET_DAYS,
 } from "@/lib/dataFreshness";
 
 const THIRTY_DAYS_MS = 30 * 86_400_000;
@@ -25,21 +24,6 @@ describe("price freshness honesty (Grok W5.7)", () => {
   const registry = JSON.parse(
     readFileSync(join(ROOT, "data", "freshness_registry.json"), "utf8"),
   ) as FreshnessRegistry;
-
-  it("keeps the release gate on a neglect ceiling, not the drinker-facing window", () => {
-    // The registry budget answers "has nobody re-collected this bundle", so it
-    // is deliberately looser than the price-authority window. Tying it to that
-    // window would turn the CI freshness gate red the moment the bundle passed
-    // 30 days, which for a hand-collected episodic feed is ordinary, not neglect.
-    const gateBudgetMs =
-      PINT_DATASET_STALENESS_BUDGET_DAYS * 24 * 60 * 60 * 1000;
-
-    expect(gateBudgetMs).toBeGreaterThan(THIRTY_DAYS_MS);
-    expect(
-      registry.datasets.find((dataset) => dataset.id === "pint_prices")
-        ?.stalenessBudgetHours,
-    ).toBe(PINT_DATASET_STALENESS_BUDGET_DAYS * 24);
-  });
 
   it("does not alarm the release gate while the bundle is inside its neglect ceiling", () => {
     const observedAt = PINT_DATASET_OBSERVED_AT.toISOString();
@@ -65,7 +49,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
 
     const pastNeglectCeiling = new Date(
       PINT_DATASET_OBSERVED_AT.getTime() +
-        PINT_DATASET_STALENESS_BUDGET_DAYS * 24 * 60 * 60 * 1000 +
+        registry.datasets.find((row) => row.id === "pint_prices")!.stalenessBudgetHours! * 60 * 60 * 1000 +
         60 * 60 * 1000,
     );
     const neglected = evaluateRegistry(

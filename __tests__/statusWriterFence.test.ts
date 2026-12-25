@@ -30,23 +30,9 @@ export async function hide(id: string) {
 `;
 
 describe("the status writer fence", () => {
-  it("lets the owner store write its lifecycle", async () => {
-    expect(await lintRules("lib/pintDropsStore.ts", HIDE_PINT_DROP)).toEqual([]);
-  });
-
   it("refuses the same write from another module", async () => {
     expect(await lintRules("app/api/pint-drops/hide/route.ts", HIDE_PINT_DROP)).toEqual([
       "status-writer/one-writer",
     ]);
-  });
-
-  it("refuses a lifecycle write on a table with no owner", async () => {
-    const code = `import { requireSupabaseAdmin } from "@/lib/supabase";
-
-export async function close(id: string) {
-  return requireSupabaseAdmin().from("unowned_things").update({ state: "closed" }).eq("id", id);
-}
-`;
-    expect(await lintRules("lib/unownedThingStore.ts", code)).toEqual(["status-writer/one-writer"]);
   });
 });

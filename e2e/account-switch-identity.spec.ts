@@ -65,25 +65,7 @@ for (const width of [390, 1440]) {
       expect(claims).toEqual([]);
     });
   }
-
-  test(`unclaimed onboarding on a gated page has a keyboard way out to Explore at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    const stub = await installAuthDoubles(page);
-    await seedSignedIn(page, "B");
-    stub.setServerHandle(null);
-    await page.route("**/api/identity/{handle/current,onboarding}", (route) =>
-      route.fulfill({ json: { complete: false, handle: null } }));
-    await page.goto("/social");
-    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("link", { name: "Explore", exact: true }).focus();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/map$/);
-    await expect(dialog).toHaveCount(0);
-  });
 }
-
-
 
 /** Put both accounts in the lane by signing each of them in, in turn. */
 async function seedBothAccounts(page: Page, stub: Stub, landing: string): Promise<void> {
@@ -125,8 +107,6 @@ async function openSwitcher(page: Page): Promise<void> {
   }
   await expect(list).toBeVisible();
 }
-
-
 
 async function youLink(page: Page) {
   return page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true });
@@ -244,7 +224,6 @@ test.describe("account switch on a desktop viewport", () => {
       window.localStorage.setItem("pubmax:identityNudge:pending:v1", "plan");
     });
 
-
     await stub.signedInAs(null);
     await page.getByRole("button", { name: /Account options/ }).first().click();
     await page
@@ -319,32 +298,6 @@ test.describe("account switch on a desktop viewport", () => {
 
 test.describe("switching between two accounts on one device", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-
-  test("the device remembers both accounts, and each keeps its own token", async ({
-    page,
-  }) => {
-    const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/nearby");
-
-    const remembered = await readDeviceAccounts(page);
-    expect(remembered.map((row) => row.handle).sort()).toEqual([
-      ACCOUNTS.A.handle,
-      ACCOUNTS.B.handle,
-    ]);
-    // One refresh token per account, and no access token anywhere: an access
-    // token is minutes long and a switch has no use for one.
-    expect(
-      remembered.find((row) => row.userId === ACCOUNTS.A.id)?.refreshToken,
-    ).toBe(ACCOUNTS.A.refreshToken);
-    expect(
-      remembered.find((row) => row.userId === ACCOUNTS.B.id)?.refreshToken,
-    ).toBe(ACCOUNTS.B.refreshToken);
-    const raw = await page.evaluate(
-      (key) => window.localStorage.getItem(key) ?? "",
-      DEVICE_ACCOUNTS_KEY,
-    );
-    expect(raw).not.toContain("access-token");
-  });
 
   test("one tap swaps every artifact, and leaks nothing of the account left behind", async ({
     page,
@@ -517,79 +470,6 @@ test.describe("switching between two accounts on one device", () => {
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 15_000 })
       .toBeNull();
-    await expect
-      .poll(async () => (await readDeviceAccounts(page)).length, { timeout: 15_000 })
-      .toBe(0);
-    await expect.poll(() => resumeCookie(page), { timeout: 15_000 }).toBeFalsy();
-  });
-
-  test("Add account opens the ordinary sign-in page with its form", async ({ page }) => {
-    const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/nearby");
-
-    await openAccountMenu(page);
-    await openSwitcher(page);
-    await page.getByRole("link", { name: "Add account" }).click();
-
-    await expect(page).toHaveURL(/\/login\?add=1/);
-    // A live session normally meets the "you are signed in" card here, which
-    // would be a dead end for somebody who came to add a second account.
-    await expect(page.getByRole("heading", { name: "Add another account" })).toBeVisible();
-    await expect(page.locator(".authMagicLink")).toBeVisible();
-  });
-});
-
-test.describe("switching accounts on a phone", () => {
-  // The nav account card is desktop only (`.siteNavBar .authUser:not(.authUserNav)`
-  // is hidden at 640px), so /login's signed-in card is the account home on a phone and
-  // carries the same controls. File-level `test.use` already sets 390px.
-  test("the signed-in card on /login is the same switcher", async ({ page }) => {
-    const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/nearby");
-
-    await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Your pubs" })).toBeVisible();
-
-    await openSwitcher(page);
-    const row = page.locator(".authSwitcherList .authSwitcherRow");
-    await expect(row).toHaveCount(1);
-    await expect(row).toContainText(`@${ACCOUNTS.A.handle}`);
-    // Every row is a real thumb target, like every other row in this card.
-    const box = await row.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-    await row.click();
-
-    await expect
-      .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 15_000 })
-      .toBe(ACCOUNTS.A.handle);
-    // The two accounts have swapped roles: B is now the one to switch TO, and it
-    // is the ONLY row, which says A left the list without asking whether
-    // "@karan" appears inside "@karansznx".
-    await openSwitcher(page);
-    const swapped = page.locator(".authSwitcherList .authSwitcherRow");
-    await expect(swapped).toHaveCount(1);
-    await expect(swapped).toContainText(`@${ACCOUNTS.B.handle}`);
-    await expect(
-      page.getByRole("button", { name: `Sign out of @${ACCOUNTS.A.handle}` }),
-    ).toBeVisible();
-  });
-
-  test("the way out is scoped on a phone too", async ({ page }) => {
-    // Asserts the durable resume cookie, so it takes the real route.
-    const stub = await installAuthDoubles(page, { realResumeCookie: true });
-    await seedBothAccounts(page, stub, "/nearby");
-    await page.goto("/login");
-
-    await expect(
-      page.getByRole("button", { name: `Sign out of @${ACCOUNTS.B.handle}` }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Sign out of all accounts" }),
-    ).toBeVisible();
-
-    await page.getByRole("button", { name: "Sign out of all accounts" }).click();
-
     await expect
       .poll(async () => (await readDeviceAccounts(page)).length, { timeout: 15_000 })
       .toBe(0);

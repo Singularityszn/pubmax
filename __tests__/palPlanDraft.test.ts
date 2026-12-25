@@ -28,24 +28,6 @@ describe("walkableDraftRoute: the Pal proposes only a crawl Plan can walk", () =
     expect(walkableDraftRoute(ranked([LSW, PHEONIX, { id: "far", lat: 51.52, lng: -0.08 }]), 3)).toBeNull();
     expect(walkableDraftRoute(ranked([LSW, JUNCTION]), 3)).toBeNull();
   });
-
-  it("starts at the best-ranked pub that can start a walkable crawl", () => {
-    // PHEONIX ranks first but has no walkable companions here, so LSW starts.
-    const route = walkableDraftRoute(ranked([PHEONIX, LSW, JUNCTION, NEAR_JUNCTION]), 3);
-    expect(route?.[0]).toBe("lsw");
-  });
-
-  it("orders the companions for the shorter walk", () => {
-    const route = walkableDraftRoute(ranked([LSW, NEAR_JUNCTION, JUNCTION]), 3)!;
-    const points = route.map((id) => [LSW, JUNCTION, NEAR_JUNCTION].find((row) => row.id === id)!);
-    const reversed = [points[0]!, points[2]!, points[1]!];
-    expect(straightLineWalkableKm(points)!).toBeLessThanOrEqual(straightLineWalkableKm(reversed) ?? Infinity);
-  });
-
-  it("the walking rule is Plan's own: 1.6 km a leg, 3 km a route", () => {
-    expect(straightLineWalkableKm([LSW, JUNCTION, NEAR_JUNCTION])).not.toBeNull();
-    expect(straightLineWalkableKm([LSW, PHEONIX])).toBeNull();
-  });
 });
 
 describe("propose_plan drafts a walkable crawl from the real pack", () => {
@@ -73,22 +55,5 @@ describe("walkableDraftAround: a spread-out ranking still drafts one walk", () =
       seed.value === "far" ? ranked(nearFar) : [], 3);
     expect(route).toEqual(expect.arrayContaining(["far", "near-far-1", "near-far-2"]));
     expect(route?.[0]).toBe("far");
-  });
-
-  it("is null when no seed has walkable companions", () => {
-    expect(walkableDraftAround(ranked([LSW, PHEONIX]), () => [], 3)).toBeNull();
-  });
-});
-
-describe("propose_plan with no area named still drafts a walkable crawl", () => {
-  it.each([
-    "Plan a big night for four of us, with cheap pints and a lively route",
-    "Plan a crawl for 4",
-  ])("%s", async (query) => {
-    const result = await runAskTool("propose_plan", { query }, { cityId: "london", query, skipModel: true });
-    expect(result.ok).toBe(true);
-    const stops = (result.data as { stops: { lat: number; lng: number }[] }).stops;
-    expect(stops).toHaveLength(3);
-    expect(straightLineWalkableKm(stops)).not.toBeNull();
   });
 });

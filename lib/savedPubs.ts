@@ -98,7 +98,7 @@ export function upsertSaved(list: readonly SavedPub[], entry: SavedPub): SavedPu
 }
 
 // Is (venueId, listType) present in the list?
-export function isSaved(
+function isSaved(
   list: readonly SavedPub[],
   venueId: string,
   listType: string,

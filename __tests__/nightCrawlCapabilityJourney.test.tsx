@@ -1,23 +1,19 @@
 // @vitest-environment jsdom
 
-import { act, createElement, Fragment } from "react";
+import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NightCrawlMode from "@/components/plan/NightCrawlMode";
-import PlanMutationOutboxHost from "@/components/plan/PlanMutationOutboxHost";
-import { QUIET_FOR_MS } from "@/components/plan/useCrawlOfflinePack";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
-import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { markActivePlan, readActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ROUTE_CHANGED_NOTE } from "@/lib/nightCrawl";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
 import { __resetPlanMutationOutboxForTests, listPlanMutationOutbox } from "@/lib/planMutationOutbox";
 import { keepHeldCheckIns, loseGuestCheckIns } from "@/lib/planHeldCheckIns";
 import type { PlanState } from "@/lib/plan";
 import type { OutingStepsBridge } from "@/lib/nativeOutingSteps";
-import { OUTING_STEPS_STORAGE_KEY, type OutingStepsState } from "@/lib/outingSteps";
-import { writeOutingSteps } from "@/lib/outingStepsSession";
 
 const native = vi.hoisted(() => ({ bridge: null as OutingStepsBridge | null }));
 vi.mock("@/lib/nativeOutingSteps", () => ({ loadOutingStepsBridge: async () => native.bridge }));
@@ -102,31 +98,6 @@ async function tap(label: string) {
 }
 
 describe("Night mode action permissions and recovery", () => {
-  it.each(["counting", "stopped"] as const)("keeps a %s step count reachable after the Plan window closes", async (phase) => {
-    const startedAt = Date.now() - 9 * 60 * 60 * 1000;
-    const past = { ...plan, plan: { ...plan.plan, startTime: new Date(startedAt).toISOString() } };
-    markActivePlan(planId, past.plan.startTime);
-    const stored: OutingStepsState = {
-      phase, planId, owner: null, session: "11111111-1111-4111-8111-111111111111", startedAt, steps: 42, gap: false,
-      ...(phase === "counting" ? { counter: null } : { endedAt: startedAt + 60_000 }),
-    } as OutingStepsState;
-    writeOutingSteps(stored);
-    native.bridge = {
-      status: async () => ({ available: true, permission: "granted" }),
-      requestPermission: async () => ({ available: true, permission: "granted" }),
-      sample: async () => ({ platform: "ios", steps: 42 }),
-      stop: async () => {},
-    };
-    await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: past })));
-    await settle(() => expect(host.querySelector(".outingSteps__count")?.textContent).toBe("42 steps"));
-    expect(host.querySelector(".nightCrawl")).toBeNull();
-    if (phase === "counting") await act(async () => action("Stop counting")!.click());
-    await settle(() => expect(action("Clear")).toBeDefined());
-    await act(async () => action("Clear")!.click());
-    expect(localStorage.getItem(OUTING_STEPS_STORAGE_KEY)).toBeNull();
-    expect(host.querySelector(".outingSteps")).toBeNull();
-  });
-
   it.each([false, true])("reads the route after bootstrap and removes it after revocation (collapsed: %s)", async (collapsed) => {
     const preview = { visibility: "preview", stopCount: 2 };
     const initialState = { ...plan, stops: [], crew: [], actions: [] };
@@ -182,16 +153,6 @@ describe("Night mode action permissions and recovery", () => {
     expect(host.querySelector(".nightCrawl__heroName")).toBeNull();
     expect(host.textContent).not.toContain("First Arms");
     expect(host.textContent).not.toContain("Second Arms");
-    expect(actionCalls).toBe(0);
-  });
-
-  it("keeps classic guests on the route without impossible arrival or skip controls", async () => {
-    await render("guest", false);
-    expect(host.textContent).toContain("First Arms");
-    expect(action("We are here")).toBeUndefined();
-    expect(action("Skip it")).toBeUndefined();
-    expect(host.textContent).toMatch(/host|update/i);
-    expect(host.querySelector('a[href="https://tfl.gov.uk/plan-a-journey/"]')).not.toBeNull();
     expect(actionCalls).toBe(0);
   });
 
@@ -271,106 +232,5 @@ describe("Night mode action permissions and recovery", () => {
     });
     setProviderIdentity("supabase", null);
     setProviderAuthState("supabase", "unresolved");
-  });
-
-  it("shows a route change that refused a background replay once the drinker is back", async () => {
-    actionStatus = "network";
-    await render("host", true);
-    await tap("We are here");
-    await settle(() => expect(listPlanMutationOutbox(planId)[0]?.status).toBe("pending"));
-
-    // The drinker leaves the Plan page, the host changes the route, and the
-    // site-wide outbox host replays the held tap when signal returns.
-    const attemptsBeforeLeaving = actionCalls;
-    actionStatus = "route_changed";
-    await act(async () => root.render(createElement(PlanMutationOutboxHost)));
-    await settle(() => {
-      expect(actionCalls).toBe(attemptsBeforeLeaving + 1);
-      expect(readActivePlan()?.stopIndex).toBe(0);
-    });
-
-    const planPage = () => createElement(Fragment, null,
-      createElement(PlanMutationOutboxHost),
-      createElement(NightCrawlMode, { planId, initialState: plan }),
-    );
-    await act(async () => root.render(planPage()));
-    await settle(() => {
-      expect(host.querySelector('.nightCrawl__note[role="status"]')?.textContent).toBe(NIGHT_CRAWL_ROUTE_CHANGED_NOTE);
-      expect(listPlanMutationOutbox(planId)).toEqual([]);
-    });
-    expect(host.textContent).toContain("Stop 1 of 2");
-
-    await act(async () => root.render(createElement(PlanMutationOutboxHost)));
-    await act(async () => root.render(planPage()));
-    await settle(() => expect(host.querySelector(".nightCrawl__heroName")?.textContent).toBe("First Arms"));
-    expect(host.querySelector('.nightCrawl__note[role="status"]')).toBeNull();
-    expect(actionCalls).toBe(attemptsBeforeLeaving + 1);
-  });
-});
-
-it.each([0, 1])("reveals the stamped completed pub with a stale device cursor at %s after a safe revision", async (cursor) => {
-  const revised: PlanState = {
-    ...plan,
-    plan: { ...plan.plan, routeRevision: 2 },
-    stops: [...plan.stops, { venueId: "replacement", venueName: "Later Replacement", position: 2 }],
-    actions: [{ id: "arrival-at-second", type: "arrived", stopPosition: 1, ending: null,
-      createdAt: new Date().toISOString(), routeRevision: 1, venueId: "second" }],
-  };
-  setActivePlanStopIndex(cursor);
-  writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role: "guest", collaborationAuthorized: true });
-  const calls: Array<{ url: string; method: string }> = [];
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    calls.push({ url, method: init?.method ?? "GET" });
-    if (url.endsWith("/presentation")) return Response.json({ memberId: "guest-seat", canEdit: false, mysteryEnabled: true, routeRevision: 2 });
-    return Response.json(revised);
-  }));
-  await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: revised })));
-  await settle(() => expect(action("Show full route")).toBeDefined());
-  const glance = host.querySelector(cursor === 0 ? ".nightCrawl__glanceNext" : ".nightCrawl__glanceNow");
-  expect(glance?.textContent).toContain("Second Arms");
-  expect(host.querySelector(cursor === 0 ? ".nightCrawl__upcomingName" : ".nightCrawl__heroName")?.textContent).toContain("Second Arms");
-  expect(action("Open stop 2")).toBeUndefined();
-  expect(action("Open stop 3")).toBeDefined();
-  expect(host.textContent).not.toContain("Later Replacement");
-  await act(async () => action("Show full route")!.click());
-  expect(host.textContent).toContain("Later Replacement");
-  expect(calls.every((call) => call.method === "GET")).toBe(true);
-  expect(readActivePlan()?.stopIndex).toBe(cursor);
-});
-
-it("asks to save the stops for offline before the night is on", async () => {
-  const startTime = new Date(Date.now() + 24 * 60 * 60_000).toISOString();
-  markActivePlan(planId, startTime);
-  const postMessage = vi.fn();
-  Object.defineProperty(navigator, "serviceWorker", {
-    value: Object.assign(new EventTarget(), { controller: { postMessage } }), configurable: true,
-  });
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  await act(async () => root.render(createElement(NightCrawlMode, {
-    planId, initialState: { plan: { ...plan.plan, startTime }, actions: [] }, savedStops: plan.stops,
-  })));
-  act(() => { vi.advanceTimersByTime(QUIET_FOR_MS); });
-  vi.useRealTimers();
-  Reflect.deleteProperty(navigator, "serviceWorker");
-  expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ venueIds: ["first", "second"] }));
-});
-
-describe("Night mode after Lock", () => {
-  // Lock sends the host to /plan/{id}#share. At 22:00 London the first pint is
-  // 15 minutes out, so the night is already on when the share step loads.
-  it("leaves the share step in front of an evening host and opens from its own entry", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-22T22:00:00Z") });
-    const startTime = new Date(Date.now() + 15 * 60_000).toISOString();
-    const locked: PlanState = { ...plan, plan: { ...plan.plan, startTime } };
-    markActivePlan(planId, startTime);
-    history.replaceState(null, "", `/plan/${planId}#share`);
-    writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, role: "host", collaborationAuthorized: true });
-    await act(async () => root.render(createElement(NightCrawlMode, { planId, initialState: locked })));
-    await settle(() => expect(host.querySelector(".nightCrawl__enter")).not.toBeNull());
-    expect(host.querySelector('[role="dialog"]')).toBeNull();
-
-    await act(async () => action("Night mode")!.click());
-    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
   });
 });

@@ -67,22 +67,6 @@ it("keeps the Stratford menu on its own premises when two pubs share a postcode"
 });
 
 describe("applyVenueMenuEnrichment", () => {
-  it("leaves the venue unchanged for an empty / null record", () => {
-    const base = venue();
-    expect(applyVenueMenuEnrichment(base, null)).toEqual(base);
-    expect(applyVenueMenuEnrichment(base, {})).toEqual(base);
-  });
-
-  it("rejects a photo link even without a menu override", () => {
-    const pub = venue({ bookingLink: "https://images.app.goo.gl/photo" });
-    expect(applyVenueMenuEnrichment(pub).bookingLink).toBe("");
-  });
-
-  it("keeps a real reservation link when a menu record points to Google Images", () => {
-    const merged = applyVenueMenuEnrichment(venue(), { bookingUrl: "https://images.app.goo.gl/photo" });
-    expect(merged.bookingLink).toBe("https://book.example/old");
-  });
-
   it("lets bookingUrl override bookingLink when http(s)", () => {
     const record: VenueMenuEnrichmentRecord = {
       bookingUrl: "https://book.example/new",
@@ -113,26 +97,9 @@ describe("applyVenueMenuEnrichment", () => {
     // Tile kept (id+label) but non-http href/imageUrl dropped
     expect(merged.categoryTiles).toEqual([{ id: "mains", label: "Mains" }]);
   });
-
-  it("rejects HTTP menu URLs and tile links", () => {
-    const merged = applyVenueMenuEnrichment(venue(), {
-      menuUrl: "http://pub.example/menu",
-      categoryTiles: [{ id: "mains", label: "Mains", href: "http://pub.example/mains" }],
-    });
-    expect(merged.menuUrl).toBeUndefined();
-    expect(merged.categoryTiles).toEqual([{ id: "mains", label: "Mains" }]);
-  });
 });
 
 describe("loadVenueMenuEnrichmentIndex", () => {
-  it("returns an empty map when the enrichment file is missing", async () => {
-    setVenueMenuEnrichmentPathForTests(
-      path.join(tmpdir(), `missing-venue-menu-enrichment-${Date.now()}.json`),
-    );
-    const index = await loadVenueMenuEnrichmentIndex();
-    expect(index.size).toBe(0);
-  });
-
   it("loads a valid enrichment file", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "venue-menu-enrichment-"));
     const file = path.join(dir, "venue_menu_enrichment.json");

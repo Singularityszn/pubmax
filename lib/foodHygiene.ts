@@ -61,7 +61,7 @@ type FhrsEstablishment = {
 const POSTCODE_RE = /([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})/i;
 
 /** Pull a normalised "OUTWARD INWARD" UK postcode out of a free-text address. */
-export function extractPostcode(value: string | null | undefined): string | null {
+function extractPostcode(value: string | null | undefined): string | null {
   if (!value) return null;
   const match = value.toUpperCase().match(POSTCODE_RE);
   if (!match) return null;
@@ -93,7 +93,7 @@ const NOISE_WORDS = new Set([
 ]);
 
 /** Lowercase, de-punctuate, expand `&`, drop noise words, collapse whitespace. */
-export function normaliseName(value: string): string {
+function normaliseName(value: string): string {
   return value
     .toLowerCase()
     .normalize("NFKD")
@@ -123,7 +123,7 @@ function bigrams(value: string): Map<string, number> {
  * of the "Arms"/"Tavern" tail differences typical of pub vs. FSA naming, while
  * still separating genuinely different pubs. An identical normalised name is 1.
  */
-export function nameSimilarity(a: string, b: string): number {
+function nameSimilarity(a: string, b: string): number {
   const na = normaliseName(a);
   const nb = normaliseName(b);
   if (!na || !nb) return 0;
@@ -204,7 +204,7 @@ export function matchEstablishment(
 }
 
 /** Fetch every FHRS establishment sharing a postcode (one keyed upstream call). */
-export async function fetchEstablishmentsByPostcode(
+async function fetchEstablishmentsByPostcode(
   postcode: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<FhrsEstablishment[]> {

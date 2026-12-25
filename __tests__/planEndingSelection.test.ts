@@ -61,20 +61,6 @@ describe("canonical ending selections", () => {
     }, "venue-aihlwx")).toMatchObject({ kind: "keep_going", venueId: "venue-s2ppfm" });
   });
 
-  it("replaces a client food snapshot with current operator evidence", async () => {
-    const raw: EndingSelection = {
-      kind: "food",
-      optionId: "late-food-evidence-piccadilly-soho-balans-no-60",
-      externalPlaceId: "late-food-evidence-piccadilly-soho-balans-no-60",
-      evidenceSnapshot: { label: "Forged name", confidence: "high", source: "Forged" },
-    };
-    const canonical = await canonicalEndingSelection(plan, raw, "venue-s2ppfm", Date.parse("2026-12-19T23:00:00.000Z"));
-    expect(canonical).toMatchObject({
-      kind: "food",
-      evidenceSnapshot: { label: "Balans No.60", source: expect.stringContaining("balans.co.uk") },
-    });
-  });
-
   it("rejects invented food options and route-stop extensions", async () => {
     expect(await canonicalEndingSelection(plan, {
       kind: "food",

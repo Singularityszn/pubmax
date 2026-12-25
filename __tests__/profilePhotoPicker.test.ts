@@ -8,7 +8,6 @@
 
 import { act, createElement, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const wire = vi.hoisted(() => ({
@@ -37,14 +36,8 @@ import GroupChatDetailsDialog from "@/components/messages/GroupChatDetailsDialog
 import MessageAttachmentPicker from "@/components/messages/MessageAttachmentPicker";
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import VenuePhotoComposer from "@/components/venue/VenuePhotoComposer";
-import { profileImageCropTarget } from "@/lib/profileImagePicker";
-import { profileImageSlotSpec, PROFILE_IMAGE_SLOTS } from "@/lib/profileImageSlots";
 import { PROFILE_COVER_ADD_LABEL } from "@/lib/profileCovers";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
-
-const { default: ProfileImageCropper } = await vi.importActual<
-  typeof import("@/components/profile/ProfileImageCropper")
->("@/components/profile/ProfileImageCropper");
 
 const CHOSEN = new File(["raw"], "IMG_0001.HEIC", { type: "image/heic" });
 const CROPPED = new File(["jpeg"], "crop.jpg", { type: "image/jpeg" });
@@ -143,11 +136,6 @@ describe("a photo button opens the photo library", () => {
     expect(input.hasAttribute("capture")).toBe(false);
     expect(input.accept.split(",")).toEqual(expect.arrayContaining(["image/jpeg", "image/heic"]));
   });
-
-  it("opens the camera from the message Camera button only", async () => {
-    await mount(message());
-    expect(inputOpenedBy("Camera").getAttribute("capture")).toBe("environment");
-  });
 });
 
 describe("a chosen profile photo is cropped before it is sent", () => {
@@ -169,58 +157,5 @@ describe("a chosen profile photo is cropped before it is sent", () => {
       options: { requiresIdentity: true },
     });
     expect((write!.init.body as FormData).get("photo")).toBe(CROPPED);
-  });
-});
-
-describe("the crop step a person sees", () => {
-  function cropper(slot: (typeof PROFILE_IMAGE_SLOTS)[number]): string {
-    return renderToStaticMarkup(
-      createElement(ProfileImageCropper, {
-        target: profileImageCropTarget(slot),
-        file: new File([new Uint8Array([0xff, 0xd8, 0xff])], "IMG_0001.HEIC", {
-          type: "image/heic",
-        }),
-        onCancel: () => {},
-        onCropped: () => {},
-      }),
-    );
-  }
-
-  it("frames each slot in that slot's own shape", () => {
-    expect(cropper("avatar")).toContain(
-      `aspect-ratio:${profileImageSlotSpec("avatar").aspectRatio}`,
-    );
-    expect(cropper("cover")).toContain(
-      `aspect-ratio:${profileImageSlotSpec("cover").aspectRatio}`,
-    );
-  });
-
-  it("gives the frame a name and a keyboard, and the zoom a label", () => {
-    const markup = cropper("avatar");
-    expect(markup).toContain('tabindex="0"');
-    expect(markup).toContain("arrow keys");
-    expect(markup).toContain('for="pe-avatar-zoom"');
-    expect(markup).toContain(">Zoom</label>");
-    expect(markup).toContain('type="range"');
-  });
-
-  it("adds no visible title over the slot's own label", () => {
-    // "Cover photo" followed by "Position your cover photo" is a subtitle
-    // repeating its label, and it read as two headings stacked at 390px.
-    expect(cropper("cover")).not.toContain("Position your");
-    expect(cropper("cover")).not.toContain("profileCropTitle");
-  });
-
-  it("offers a way out as well as a way on", () => {
-    const markup = cropper("cover");
-    expect(markup).toContain("Use photo");
-    expect(markup).toContain("profileCropCancel");
-    expect(markup).toContain(">Cancel</button>");
-  });
-
-  it("will not confirm a photo it has not measured yet", () => {
-    // Server render has no image and no frame, so the confirm cannot fire on a
-    // transform that means nothing.
-    expect(cropper("avatar")).toMatch(/class="profileCropConfirm"[^>]*disabled/);
   });
 });

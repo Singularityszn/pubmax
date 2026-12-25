@@ -344,7 +344,7 @@ function applySlimLoadEvent(path: string, wire: SlimWire, event: SlimLoadLifecyc
   }
 }
 
-export async function loadSlimVenuesFromPath(
+async function loadSlimVenuesFromPath(
   path: string,
   options: SlimVenueLoadOptions = {},
 ): Promise<SlimVenue[]> {

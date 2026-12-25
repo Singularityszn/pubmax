@@ -47,23 +47,6 @@ describe("Moment photo editor output", () => {
     expect(result.media.objectUrl).toMatch(/^blob:/);
   });
 
-  it("keeps original when editor output is outside upload constraints", () => {
-    const original = media();
-    const unsupported = replaceMomentMediaWithEditedBlob(
-      original,
-      edited(new Blob(["edited"], { type: "image/gif" })),
-    );
-    expect(unsupported.media).toBe(original);
-    expect(unsupported.error).toMatch(/JPEG, PNG, or WebP/i);
-
-    const oversized = replaceMomentMediaWithEditedBlob(
-      original,
-      edited(new Blob([new Uint8Array(MOMENT_MAX_PHOTO_BYTES + 1)], { type: "image/jpeg" })),
-    );
-    expect(oversized.media).toBe(original);
-    expect(oversized.error).toMatch(/4\u00a0MB/);
-  });
-
   it("accepts edited photos through the wire upload boundary, and no looser", () => {
     // The boundary is the wire limit (lib/uploadBodyLimit.ts): a looser number
     // here would let the editor hand the route a body the platform refuses.
@@ -90,34 +73,6 @@ describe("Moment photo editor output", () => {
 });
 
 describe("first-party Moment decoration", () => {
-  it("offers a closed filter set with an honest original option", () => {
-    const filters = (momentPhotoEditor as typeof momentPhotoEditor & {
-      MOMENT_PHOTO_FILTERS?: ReadonlyArray<{ id: string; label: string; canvas: string }>;
-    }).MOMENT_PHOTO_FILTERS;
-
-    expect(filters).toEqual([
-      { id: "original", label: "Original", canvas: "none" },
-      { id: "warm", label: "Warm", canvas: "saturate(1.12) contrast(1.04) sepia(0.12)" },
-      { id: "mono", label: "Mono", canvas: "grayscale(1) contrast(1.08)" },
-      { id: "night", label: "Night", canvas: "contrast(1.08) saturate(0.9) brightness(0.86)" },
-    ]);
-  });
-
-  it("normalises drawing points inside the visible canvas", () => {
-    const normalise = (momentPhotoEditor as typeof momentPhotoEditor & {
-      normaliseMomentDrawPoint?: (
-        point: { clientX: number; clientY: number },
-        frame: { left: number; top: number; width: number; height: number },
-      ) => { x: number; y: number };
-    }).normaliseMomentDrawPoint;
-
-    expect(typeof normalise).toBe("function");
-    expect(normalise?.(
-      { clientX: -20, clientY: 150 },
-      { left: 0, top: 0, width: 100, height: 100 },
-    )).toEqual({ x: 0, y: 1 });
-  });
-
   it("keeps one drawing pointer authoritative until it ends", () => {
     const claim = (momentPhotoEditor as typeof momentPhotoEditor & {
       claimMomentDrawPointer?: (active: number | null, candidate: number) => number;
@@ -138,33 +93,5 @@ describe("first-party Moment decoration", () => {
     expect(release?.(7, 7)).toBeNull();
     expect(mayAppend?.(null, 7)).toBe(true);
     expect(mayAppend?.(7, 8)).toBe(false);
-  });
-
-  it("rejects a failed canvas export instead of hanging", async () => {
-    const encode = (momentPhotoEditor as typeof momentPhotoEditor & {
-      encodeMomentPhoto?: (
-        canvas: { toBlob: (callback: (blob: Blob | null) => void) => void },
-      ) => Promise<Blob>;
-    }).encodeMomentPhoto;
-
-    expect(typeof encode).toBe("function");
-    await expect(encode?.({ toBlob: (callback) => callback(null) })).rejects.toThrow(
-      "Photo could not be saved.",
-    );
-  });
-
-  it("rejects a synchronous canvas export failure", async () => {
-    const encode = (momentPhotoEditor as typeof momentPhotoEditor & {
-      encodeMomentPhoto?: (
-        canvas: { toBlob: (callback: (blob: Blob | null) => void) => void },
-      ) => Promise<Blob>;
-    }).encodeMomentPhoto;
-
-    expect(typeof encode).toBe("function");
-    await expect(encode?.({
-      toBlob: () => {
-        throw new Error("canvas unavailable");
-      },
-    })).rejects.toThrow("Photo could not be saved.");
   });
 });

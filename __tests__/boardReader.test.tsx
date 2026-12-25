@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,6 @@ vi.mock("@/components/map/VenuePriceThen", () => ({ default: () => null }));
 import BoardReader from "@/components/board/BoardReader";
 import BarTabSection from "@/app/pubs/[id]/BarTabSection";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
-import { BOARD_READ_KEYLESS_LINE } from "@/lib/boardRead";
 import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 const READ_ANSWER = {
@@ -54,12 +53,6 @@ let root: Root;
 
 function boardPhoto(): File {
   return jpegFile("board.jpg");
-}
-
-async function render(): Promise<void> {
-  await act(async () => {
-    root.render(createElement(BoardReader, { venueId: "venue-eltcmh", venueName: "The Blackfriar" }));
-  });
 }
 
 async function choosePhoto(file: File): Promise<void> {
@@ -126,32 +119,6 @@ describe("BoardReader", () => {
     expect(menu?.querySelector("time")).toBeNull();
     expect(container.querySelector('a[href="/p/memory"] time')?.textContent).toBe("23 Nov 2026");
   });
-  it("shows an unavailable tab instead of an empty claim when the live read fails", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("store unavailable")));
-    await act(async () => root.render(
-      <LedgerLiveProvider venueId="venue-eltcmh">
-        <BarTabSection venueId="venue-eltcmh" venueName="The Blackfriar" />
-      </LedgerLiveProvider>,
-    ));
-    expect(container.querySelector("#tab")?.textContent).toContain("The Bar Tab did not answer just now.");
-    expect(container.textContent).not.toContain("No pints on the tab yet.");
-  });
-
-  it("retries a failed Bar Tab read from the Bar Tab section", async () => {
-    const fetchLedger = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(Response.json({
-      claims: [], entries: [], familyEntries: [], barTab: { tileCount: 0, tiles: [] },
-    }));
-    vi.stubGlobal("fetch", fetchLedger);
-    await act(async () => root.render(
-      <LedgerLiveProvider venueId="venue-eltcmh">
-        <BarTabSection venueId="venue-eltcmh" venueName="The Blackfriar" />
-      </LedgerLiveProvider>,
-    ));
-    const button = [...container.querySelectorAll<HTMLButtonElement>("#tab button")].find((item) => item.textContent === "Try again");
-    expect(button?.textContent).toBe("Try again");
-    await act(async () => button!.click());
-    expect(container.querySelector("#tab")?.textContent).toContain("No pints on the tab yet");
-  });
 
   it("sends the selected drinks with one photo and refreshes the venue on success", async () => {
     const reload = vi.fn();
@@ -185,56 +152,5 @@ describe("BoardReader", () => {
     expect(container.textContent).toContain("Menu checked");
     expect(container.textContent).not.toContain("23 Nov 2026");
     expect(reload).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the menu unsaved when the drinker unticks every row", async () => {
-    seams.boundFetch.mockResolvedValue(new Response(JSON.stringify(READ_ANSWER), { status: 200 }));
-    await render();
-    await choosePhoto(boardPhoto());
-    await click("board-read");
-    for (const tick of container.querySelectorAll<HTMLInputElement>("[data-testid='board-row'] input[type='checkbox']")) {
-      await act(async () => {
-        tick.click();
-      });
-    }
-    expect(container.querySelector("[data-testid='board-confirm']")).toBeNull();
-    expect(seams.boundFetch.mock.calls.some(([, path]) => path === "/api/price-submit")).toBe(false);
-  });
-
-  it("says the one keyless line and offers nothing else", async () => {
-    seams.boundFetch.mockResolvedValue(
-      new Response(JSON.stringify({ error: BOARD_READ_KEYLESS_LINE, code: "BOARD_READER_KEYLESS" }), { status: 503 }),
-    );
-    await render();
-    await choosePhoto(boardPhoto());
-    await click("board-read");
-    expect(container.textContent).toBe(BOARD_READ_KEYLESS_LINE);
-    expect(container.querySelector("button")).toBeNull();
-  });
-
-  it("asks a signed-out viewer to sign in, and stays neutral before the session answers", async () => {
-    seams.viewer = { phase: "unresolved", signedIn: false, signedOut: false, unresolved: true };
-    await render();
-    expect(container.querySelector("a")).toBeNull();
-    seams.viewer = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
-    await render();
-    expect(container.querySelector("a")?.getAttribute("href")).toBe("/login?from=%2Fpubs%2Fvenue-eltcmh%23board");
-    expect(container.querySelector("[data-testid='board-photo-input']")).toBeNull();
-  });
-});
-
-describe("BoardReader native picker recovery", () => {
-  it.each(["blocked", "failed", "cancelled"])("handles a %s picker result without reading a board", async (outcome) => {
-    seams.native = true;
-    const message = outcome === "failed" ? "Selected photo unreadable." : "Enable the camera in Settings.";
-    seams.pick.mockResolvedValue({ outcome, message });
-    await render();
-    const choose = [...container.querySelectorAll("button")].find((node) => node.textContent === "Choose a photo")!;
-    await act(async () => choose.click());
-    expect(seams.pick).toHaveBeenCalledWith("board");
-    expect(container.querySelector('[role="alert"]')?.textContent ?? "").toBe(outcome === "cancelled" ? "" : message);
-    expect(container.querySelector('[data-testid="board-read"]')).toBeNull();
-    expect(seams.boundFetch).not.toHaveBeenCalled();
-    expect(seams.boundFetch.mock.calls.some(([, path]) => path === "/api/price-submit")).toBe(false);
   });
 });

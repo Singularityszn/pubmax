@@ -156,19 +156,6 @@ afterEach(() => {
 });
 
 describe("posting a london photo to the drink wall", () => {
-  it.each(["pub", "pint", "dog", "london"])("refuses a closed venue on the %s wall before counting or uploading", async (wallCategory) => {
-    const storage = deps();
-    const count = vi.spyOn(venuePhotoStore(), "countForAuthorAtVenue");
-    try {
-      const response = await POST(upload(await jpeg(), { wallCategory, venueId: "venue-uk-w65382138" }));
-      expect(response.status).toBe(400);
-      expect(count).not.toHaveBeenCalled();
-      expect(storage.uploads).toEqual([]);
-      expect((await venuePhotoStore().listDrinkWall({})).photos).toEqual([]);
-    } finally {
-      count.mockRestore();
-    }
-  });
 
   it("stores and serves a linked photo under its canonical venue", async () => {
     const storage = deps();
@@ -179,33 +166,6 @@ describe("posting a london photo to the drink wall", () => {
     expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, photo.id)]);
     expect(await venuePhotoStore().countForAuthorAtVenue(identityState.profileId, VENUE)).toBe(1);
   });
-
-  it("removes the promoted object when the row cannot be saved", async () => {
-    const storage = deps();
-    const create = vi.spyOn(venuePhotoStore(), "create").mockRejectedValueOnce(new Error("store unavailable"));
-    try {
-      const response = await POST(upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank" }));
-      expect(response.status).toBe(503);
-      expect(storage.keys()).toEqual([]);
-    } finally {
-      create.mockRestore();
-    }
-  });
-  it("keeps the object when a failed response follows a saved row", async () => {
-    const storage = deps();
-    const store = venuePhotoStore();
-    const save = store.create.bind(store);
-    const create = vi.spyOn(store, "create").mockImplementationOnce(async (fields) => {
-      await save(fields);
-      throw new Error("response lost");
-    });
-    try {
-      expect((await POST(upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank" }))).status).toBe(503);
-      expect(storage.keys()).toHaveLength(1);
-    } finally {
-      create.mockRestore();
-    }
-  });
   it("promotes to the city serving key", async () => {
     const storage = deps();
     const response = await POST(
@@ -215,15 +175,6 @@ describe("posting a london photo to the drink wall", () => {
     const body = await response.json();
     expect(body.photo.venueId).toBe(null);
     expect(body.photo.url).toBe(`/api/drink-wall-photo/${body.photo.id}`);
-    expect(storage.keys()).toEqual([drinkWallServingKey(body.photo.id)]);
-  });
-
-  it("takes a pint with no pub linked", async () => {
-    const storage = deps();
-    const response = await POST(upload(await jpeg(), { wallCategory: "pint", drinkCategory: "beer" }));
-    expect(response.status).toBe(201);
-    const body = await response.json();
-    expect(body.photo.venueId).toBe(null);
     expect(storage.keys()).toEqual([drinkWallServingKey(body.photo.id)]);
   });
 

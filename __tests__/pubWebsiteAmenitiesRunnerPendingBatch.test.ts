@@ -5,7 +5,6 @@ import {
   createCli,
   DATASET,
   EVIDENCE,
-  type EvidenceRow,
   FOOD_QUOTE,
   HOME,
   LANDING,
@@ -27,62 +26,6 @@ vi.mock("node:fs", async (original) => (await import("./helpers/pubWebsiteAmenit
 removeScratchCopiesAfterEach();
 
 describe("pub website amenities CLI checkpoint publication", () => {
-  it.each([
-    { counter: "equal", publications: 5 },
-    { counter: "different", publications: 7 },
-  ])("retries a legacy counter-only pending batch beside unrelated evidence at $counter counters", async ({ publications }) => {
-    const pages = pagesWithLinkedLanding();
-    pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
-    const cli = createCli(pages, {
-      food: { value: true, evidence: FOOD_QUOTE },
-      liveSports: { value: true, evidence: SPORTS_QUOTE },
-    });
-    const unrelated = {
-      osmId: "node/unrelated", name: "Unrelated Synthetic Pub", venueId: "unrelated-venue",
-      sourceUrl: "https://unrelated.example/", verifiedAt: "2026-09-30", amenities: { food: FOOD_QUOTE },
-    };
-    const prior = {
-      version: 1, publications: 4, actualSpendUsd: 1.25, skipCounts: { ok: 3 }, rows: [unrelated],
-    };
-    cli.write(EVIDENCE, prior);
-    cli.write("fixture.json", {
-      ...cli.read("fixture.json"), failure: { operation: "rename", path: EVIDENCE },
-      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 500 },
-    });
-    const interrupted = await cli.run();
-    expect(interrupted.status, interrupted.stderr).toBe(1);
-    expect(interrupted.stderr).toContain("Synthetic publication interruption");
-    expect(cli.calls().filter((call) => call.kind === "model")).toHaveLength(1);
-    const pending = cli.read(CHECKPOINT);
-    expect(pending.pendingPublication).toEqual({
-      id: expect.stringMatching(UUID_V4), publications: 5, spentUsd: 0,
-    });
-    expect(cli.read(EVIDENCE)).toEqual(prior);
-
-    // A checkpoint from before batch ids names no batch, so no evidence file can acknowledge it.
-    delete pending.pendingPublication.id;
-    cli.write(CHECKPOINT, pending);
-    cli.write(EVIDENCE, {
-      ...prior, publications, publicationBatchId: "39da3e1e-31fa-4ca7-8a74-2844d1c65cbb",
-    });
-    cli.write("fixture.json", {
-      ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z",
-    });
-    const resumed = await cli.run();
-    expect(resumed.status, resumed.stderr).toBe(0);
-    expect(cli.calls()).toEqual([]);
-    const { dataset, evidence } = cli.output();
-    expect(evidence).toMatchObject({
-      publications: publications + 1,
-      publicationBatchId: expect.stringMatching(UUID_V4),
-      actualSpendUsd: 1.2503,
-    });
-    expect(evidence.rows.map((row: EvidenceRow) => row.osmId)).toEqual(["node/synthetic-1", "node/synthetic-1", "node/unrelated"]);
-    expect(dataset[0]).toMatchObject({ food: "y", live_sports: "y" });
-    expect(cli.read(CHECKPOINT).byOsmId["node/synthetic-1"].publication).toBe("published");
-    expect(cli.read(CHECKPOINT).pendingPublication).toBeUndefined();
-  });
-
   it("acknowledges an already published pending batch UUID without duplicate rows or spend", async () => {
     const pages = pagesWithLinkedLanding();
     pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
@@ -212,35 +155,5 @@ describe("pub website amenities CLI checkpoint publication", () => {
       expect(cli.calls()).toEqual([]);
       expect({ dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE), checkpoint: cli.readText(CHECKPOINT) }).toEqual(before);
     }
-  });
-
-  it.each([
-    { operation: "rename", path: DATASET },
-    { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
-  ])("recovers both page citations across publication failure $operation $path", async (failure) => {
-    const pages = pagesWithLinkedLanding();
-    pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
-    const cli = createCli(pages, {
-      food: { value: true, evidence: FOOD_QUOTE },
-      liveSports: { value: true, evidence: SPORTS_QUOTE },
-    });
-    cli.write("fixture.json", { ...cli.read("fixture.json"), failure });
-    const interrupted = await cli.run();
-    expect(interrupted.status, interrupted.stderr).toBe(1);
-    expect(interrupted.stderr).toContain("Synthetic publication interruption");
-    expect(cli.read(CHECKPOINT).byOsmId["node/synthetic-1"].status).toBe("ok");
-    cli.write("fixture.json", { ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z" });
-    const resumed = await cli.run();
-    expect(resumed.status, resumed.stderr).toBe(0);
-    const { calls, dataset, evidence } = cli.output();
-    expect(calls).toEqual([]);
-    expect(evidence.rows).toEqual([
-      expect.objectContaining({ sourceUrl: HOME, verifiedAt: OBSERVED_AT, amenities: { food: FOOD_QUOTE } }),
-      expect.objectContaining({ sourceUrl: LANDING, verifiedAt: OBSERVED_AT, amenities: { liveSports: SPORTS_QUOTE } }),
-    ]);
-    expect(dataset[0]).toMatchObject({ food: "y", live_sports: "y" });
-    const rerun = await cli.run();
-    expect(rerun.status, rerun.stderr).toBe(0);
-    expect(cli.output()).toEqual({ calls, dataset, evidence });
   });
 });

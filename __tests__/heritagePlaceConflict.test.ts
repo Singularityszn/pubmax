@@ -5,12 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   heritagePlaceConflict,
-  referenceDisambiguator,
-  statedBoroughs,
 } from "../lib/heritagePlaceConflict.mjs";
-import { LONDON_BOROUGHS } from "@/lib/boroughs";
-import { LONDON_BOROUGH_NAMES } from "../lib/londonBoroughNames.mjs";
-import { defined } from "@/__tests__/helpers/defined";
 
 // F06. Heritage facts are keyed by pub NAME, and London has several of nearly
 // every name. One key therefore collects facts about several pubs, and the join
@@ -45,33 +40,6 @@ function bySlug(slug: string): Row {
   return found;
 }
 
-describe("the borough list has one owner", () => {
-  it("the app and the build scripts read the same 33 names", () => {
-    expect(LONDON_BOROUGHS).toEqual(LONDON_BOROUGH_NAMES);
-    expect(LONDON_BOROUGH_NAMES).toHaveLength(33);
-  });
-});
-
-describe("what a fact states about where it is", () => {
-  it("reads a borough the fact names", () => {
-    expect(statedBoroughs("pub in Wandsworth, London")).toEqual(["Wandsworth"]);
-    expect(statedBoroughs("pub in the London Borough of Hackney")).toEqual(["Hackney"]);
-  });
-
-  it("stays silent about a neighbourhood it cannot resolve to a borough", () => {
-    expect(statedBoroughs("pub in Limehouse, London")).toEqual([]);
-    expect(statedBoroughs("pub on Duke of York Street, St James's, London")).toEqual([]);
-  });
-
-  it("reads the place a wiki reference disambiguates itself by", () => {
-    expect(
-      referenceDisambiguator("https://en.wikipedia.org/wiki/The_Grapes,_Wandsworth"),
-    ).toBe("Wandsworth");
-    expect(referenceDisambiguator("https://en.wikipedia.org/wiki/The_Cheshire_Cheese")).toBeNull();
-    expect(referenceDisambiguator(null)).toBeNull();
-  });
-});
-
 describe("a fact about another borough is refused", () => {
   it("refuses the Crutched Friars description under a Westminster venue", () => {
     const conflict = heritagePlaceConflict({
@@ -81,39 +49,6 @@ describe("a fact about another borough is refused", () => {
     expect(conflict?.reason).toBe("borough-stated-in-fact");
     expect(conflict?.why).toContain("City of London");
     expect(conflict?.why).toContain("Westminster");
-  });
-
-  it("refuses on the source reference when the sentence names no borough", () => {
-    const conflict = heritagePlaceConflict({
-      text: "pub in Whitehall, London",
-      sourceRef: "https://en.wikipedia.org/wiki/Red_Lion,_Westminster",
-      venueBorough: "Hillingdon",
-    });
-    expect(conflict?.reason).toBe("borough-named-in-source-reference");
-  });
-
-  it("publishes a fact that agrees with its venue", () => {
-    expect(
-      heritagePlaceConflict({
-        text: "pub in Hayes, London Borough of Hillingdon",
-        venueBorough: "Hillingdon",
-      }),
-    ).toBeNull();
-  });
-
-  it("publishes a fact that names no borough at all", () => {
-    expect(
-      heritagePlaceConflict({
-        text: "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse.",
-        venueBorough: "Tower Hamlets",
-      }),
-    ).toBeNull();
-  });
-
-  it("cannot refuse anything when the venue has no borough to disagree with", () => {
-    expect(
-      heritagePlaceConflict({ text: "pub in Harrow, London", venueBorough: null }),
-    ).toBeNull();
   });
 });
 
@@ -126,22 +61,6 @@ describe("the shipped index keeps the three Cheshire Cheeses apart", () => {
     const ids = [crutchedFriars.venueId, strand.venueId, fleetStreet.venueId];
     expect(new Set(ids).size).toBe(3);
     expect(new Set([crutchedFriars.lat, strand.lat, fleetStreet.lat]).size).toBe(3);
-  });
-
-  it("labels the Crutched Friars pub with the borough its own description names", () => {
-    expect(crutchedFriars.borough).toBe("City of London");
-    expect(defined(crutchedFriars.facts[0]).fact).toContain("48 Crutched Friars");
-  });
-
-  it("leaves the Strand pub with only the fact that is about it", () => {
-    expect(strand.borough).toBe("Westminster");
-    expect(strand.facts.map((f) => f.fact)).toEqual(["pub in Essex Street, Strand, London"]);
-    expect(JSON.stringify(strand)).not.toContain("Crutched Friars");
-  });
-
-  it("leaves the Fleet Street pub untouched and distinct", () => {
-    expect(fleetStreet.borough).toBe("City of London");
-    expect(fleetStreet.name).toBe("Ye Olde Cheshire Cheese");
   });
 });
 

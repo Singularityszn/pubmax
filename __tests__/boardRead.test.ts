@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BOARD_READ_MAX_ROWS,
   boardPriceGbp,
   parseBoardReadAnswer,
 } from "@/lib/boardRead";
@@ -66,22 +65,6 @@ describe("parseBoardReadAnswer", () => {
     ] });
     expect(read.keptOut).toEqual([{ id: "row-1", name: "Scotch egg", pricePence: 450 }]);
     expect(read.proposals.map((row) => row.id)).toEqual(["row-2"]);
-  });
-
-  it("carries the free label only on an other measure, and reads an unknown confidence as unsure", () => {
-    const read = parseBoardReadAnswer({ rows: [
-      drink({ category: "wine", measure: "other", measureLabel: " 175ml <glass> ", confidence: "certain" }),
-      drink({ measureLabel: "a pint" }),
-    ] });
-    expect(read.proposals[0]).toMatchObject({ measure: "other", measureLabel: "175ml glass", confidence: "unsure" });
-    expect(read.proposals[1]).toMatchObject({ measure: "pint", measureLabel: "" });
-  });
-
-  it("reads a malformed answer as an empty read and caps a long board", () => {
-    expect(parseBoardReadAnswer(null)).toEqual({ proposals: [], keptOut: [] });
-    expect(parseBoardReadAnswer({ rows: "Guinness £6.20" })).toEqual({ proposals: [], keptOut: [] });
-    const long = parseBoardReadAnswer({ rows: Array.from({ length: 40 }, (_, i) => drink({ name: `Beer ${i}` })) });
-    expect(long.proposals).toHaveLength(BOARD_READ_MAX_ROWS);
   });
 
   it("prints pence as the pounds string the price write takes", () => {

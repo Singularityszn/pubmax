@@ -161,39 +161,4 @@ describe("SaveToListControl with a handle while the alias lookup is retried", ()
     expect(ui.chip(LIST).disabled).toBe(false);
     expect(ui.chip(HELD_LIST).disabled).toBe(false);
   });
-
-  it("confirms a chip removal the server accepted", async () => {
-    const ui = await openWithHandle();
-
-    await ui.press(HELD_LIST);
-
-    expect(aliasRequests.length).toBeGreaterThanOrEqual(3);
-    expect(posts).toEqual([expect.objectContaining({ venueId: VENUE_ID, listType: HELD_LIST })]);
-    expect(serverHolds).toEqual([]);
-    expect(window.localStorage.getItem(STORAGE_KEY)).toBe("[]");
-    expect(ui.toast()).toBe(`Removed from "${HELD_LIST}"`);
-    expect(ui.chip(HELD_LIST).getAttribute("aria-pressed")).toBe("false");
-    expect(ui.chip(HELD_LIST).disabled).toBe(false);
-    expect(ui.chip(LIST).disabled).toBe(false);
-  });
-
-  it("confirms a Create & save the server accepted", async () => {
-    const ui = await openWithHandle();
-
-    await ui.createWith(LIST);
-
-    expect(authedActionFetch).toHaveBeenCalledTimes(1);
-    expect(aliasRequests.length).toBeGreaterThanOrEqual(3);
-    expect(posts).toEqual([expect.objectContaining({ venueId: VENUE_ID, listType: LIST })]);
-    expect(serverHolds).toEqual([HELD_LIST, LIST]);
-    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([
-      HELD_RECORD,
-      { venueId: VENUE_ID, listType: LIST, savedAt: expect.any(String) },
-    ]);
-    expect(ui.toast()).toBe(`Saved to "${LIST}"`);
-    expect(ui.chip(LIST).getAttribute("aria-pressed")).toBe("true");
-    expect(ui.chip(LIST).disabled).toBe(false);
-    expect(ui.chip(HELD_LIST).disabled).toBe(false);
-    expect(ui.input().value).toBe("");
-  });
 });

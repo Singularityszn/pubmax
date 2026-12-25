@@ -22,7 +22,7 @@ export const NEAR_MODE_STORAGE_KEY = "pubmax:near-mode:v1";
 export const NEAR_MODE_QUERY = "mode";
 
 /** Desk-mode kinds. A pub joins only when OSM explicitly states WLAN. */
-export const DESK_MODE_KINDS = [
+const DESK_MODE_KINDS = [
   "cafe",
   "coworking",
   "library",
@@ -343,7 +343,7 @@ export function deskHoursCaption(
  * reached the short list. An independent is never suppressed, so an unlisted
  * name keeps its whole folded self.
  */
-export const DESK_CHAINS: ReadonlyArray<{ key: string; names: readonly string[] }> = [
+const DESK_CHAINS: ReadonlyArray<{ key: string; names: readonly string[] }> = [
   { key: "caffe nero", names: ["caffe nero", "cafe nero", "nero"] },
   { key: "pret", names: ["pret a manger", "pret"] },
   { key: "costa", names: ["costa coffee", "costa"] },
@@ -375,7 +375,7 @@ function foldVenueName(name: string): string {
  * that opens with a listed chain answers to that chain, whatever branch or
  * street follows it, and every other name keeps its folded self.
  */
-export function deskChainKey(name: string): string {
+function deskChainKey(name: string): string {
   const folded = foldVenueName(name);
   if (!folded) return folded;
   for (const chain of DESK_CHAINS) {

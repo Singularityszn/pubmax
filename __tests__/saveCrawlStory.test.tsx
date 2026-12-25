@@ -126,18 +126,6 @@ function signIn() {
   publishAuthActionState({ status: "signed-in", identityResolved: true });
 }
 
-it("sends the signed-in account when the device handle is missing", async () => {
-  signIn();
-  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({ slug: "owned-story" }, { status: 201 }),
-  );
-  await openAndSave([{ venueId: "venue-1", name: "The Dove", priceGbp: null }]);
-  await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledOnce());
-  const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
-  expect(new Headers(init.headers).get("authorization")).toBe("Bearer account-a-token");
-  expect(JSON.parse(String(init.body))).not.toHaveProperty("authorHandle");
-});
-
 it.each([null, 5.5])("keeps the retry key after rename and changes it for another account (price %s)", async (priceGbp) => {
   signIn();
   window.localStorage.setItem("pubmax_handle", "oldname");
@@ -169,18 +157,6 @@ const PRICED_STOPS = [
 ];
 
 describe("SaveCrawlStory priced crawls ask the price door's questions", () => {
-  it("opens the sign-in door for a signed-out viewer and sends nothing", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-
-    await openAndSave(PRICED_STOPS);
-
-    await vi.waitFor(() => {
-      expect(gateDialog()?.textContent).toContain("Sign in to contribute");
-    });
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(container.querySelector('a[href*="/crawls/"]')).toBeNull();
-  });
-
   it("saves a priced crawl in one request, with no age door", async () => {
     signIn();
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(

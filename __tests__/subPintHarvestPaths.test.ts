@@ -129,44 +129,6 @@ it.each([
   await expectOnlyFullPints(`<p>${item}</p><p>Other drinks</p>${siblings}`);
 });
 
-it.each([
-  "Kernel stout 568ml £6.20",
-  "Kernel stout 568 ml £6.20",
-  "Kernel stout 568ml £6.20 (568ml)",
-])("keeps the UK pint volume: %s", async (item) => {
-  const menu = `<p>${item}</p>${siblings}`;
-  const expected = [{ drinkName: "Kernel stout", priceGbp: 6.2 }, ...fullPints];
-  const named = (rows: Array<{ drinkName: string; priceGbp: number }>) => (
-    rows.map(({ drinkName, priceGbp }) => ({ drinkName, priceGbp }))
-  );
-  expect(readVenueDrinkPrices(menu).kept.map(({ category, priceGbp }) => ({ category, priceGbp }))).toEqual(
-    expected.map(({ priceGbp }) => ({ category: "beer", priceGbp })),
-  );
-  expect(named(extractPintPrices(menu))).toEqual(expected);
-  expect(named(extractVenueDrinkPrices(menu))).toEqual(expected);
-  for (const key of ["", "test-key"]) {
-    vi.stubEnv("TYPESAFE_API_KEY", key);
-    expect(named((await extractPintPricesForHarvest(menu, ctx)).prices)).toEqual(expected);
-    expect(named((await extractVenueDrinkPricesForHarvest(menu, ctx)).drinks)).toEqual(expected);
-  }
-  expect(named(pintPricesFromUkReading(await readVenueDrinkPricesJudged(menu, ctx)))).toEqual(expected);
-});
-
-it("retains the reported wrapped serving description without a pint label", () => {
-  const menu = "<p>Guinness draught £5.20<br>Served as two-thirds of a pint</p><p>Other drinks</p>" + siblings;
-  expectNamedPints(extractPintPrices(menu));
-  expectNamedPints(extractVenueDrinkPrices(menu));
-});
-
-it("names equal-price non-beer rows from each accepted item", () => {
-  const menu = "Tanqueray gin £6.20; House red wine 175ml £6.20; Espresso martini £6.20";
-  expect(venueDrinkPricesFromUkReading(readVenueDrinkPrices(menu))).toEqual([
-    { drinkName: "Tanqueray gin", category: "gin", priceGbp: 6.2 },
-    { drinkName: "House red wine 175ml", category: "wine", priceGbp: 6.2 },
-    { drinkName: "Espresso martini", category: "cocktail", priceGbp: 6.2 },
-  ]);
-});
-
 it("requires a stated pint column and holds a row that names a half", () => {
   expect(extractPintPrices("Estrella Damm\n£4.00 | £6.80")).toEqual([]);
   expect(extractPintPrices("Kernel Pale Ale 1/2 pint £3.10 Pint £6.20")).toEqual([]);

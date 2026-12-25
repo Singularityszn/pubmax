@@ -96,7 +96,7 @@ export function formatWeatherObservationFacts(input: WeatherObservationFactsInpu
 // Human "x ago" from an observation timestamp. Floor-based so the label only
 // ever rounds down (never claims fresher than it is). London-agnostic: a
 // duration, not a wall clock.
-export function relativeObservedLabel(observedAtMs: number, nowMs: number): string {
+function relativeObservedLabel(observedAtMs: number, nowMs: number): string {
   const diff = Math.max(0, nowMs - observedAtMs);
   const minutes = Math.floor(diff / 60_000);
   if (minutes < 1) return "just now";

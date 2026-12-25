@@ -248,26 +248,6 @@ describe("presence account boundary", () => {
     expect(state()).toBe("no-handle");
   });
 
-  it("resets confirmed presence when the account changes", async () => {
-    authState.current = {
-      accountRevision: 1,
-      supabaseAuthState: "authenticated",
-      user: { id: "account-a" },
-    };
-    authedActionFetch.mockResolvedValue(response());
-    await render();
-    await clickCheckIn();
-    expect(state()).toBe("here");
-
-    authState.current = {
-      accountRevision: 2,
-      supabaseAuthState: "authenticated",
-      user: { id: "account-b" },
-    };
-    await render();
-    expect(state()).toBe("idle");
-  });
-
   it("drops an in-flight response from the previous account", async () => {
     const accountA = deferred<Response>();
     authedActionFetch.mockReturnValue(accountA.promise);

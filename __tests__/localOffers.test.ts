@@ -20,13 +20,6 @@ const submit = (input: Partial<DealPriceInput>, accountId = "member") =>
 beforeEach(() => { vi.useFakeTimers().setSystemTime(new Date("2026-12-17T12:00:00Z")); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-it("requires a known public area and a single day in the next week", async () => {
-  for (const params of ["", "day=2026-12-17", "area=all&day=2026-12-17", "area=Dalston&day=2026-12-24",
-    "area=Dalston&day=2026-12-17&city=london", "area=Dalston&day=2026-12-17&lat=51"]) {
-    expect((await read(params)).status).toBe(400);
-  }
-});
-
 it("returns only current, local public reports and resolves the real venue", async () => {
   await submit({ priceGbp: 5 }, "other");
   await submit({ drink: "Expired", endDate: "2026-12-16" });

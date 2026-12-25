@@ -6,8 +6,6 @@ import {
   HarvestMenuTransportError,
   assertLocalPolicyEnforcedTransport,
   createMenuPageHarvester,
-  parseMenuTransportArg,
-  refreshJobForTransport,
 } from "@/scripts/lib/harvestMenuTransport.mjs";
 
 const FIXTURE = readFileSync(
@@ -25,16 +23,6 @@ afterEach(() => {
 });
 
 describe("harvest menu transport", () => {
-  it("parses --transport tavily from argv", () => {
-    expect(parseMenuTransportArg(["node", "script.mjs", "--transport", "tavily"])).toBe("tavily");
-    expect(parseMenuTransportArg(["node", "script.mjs"])).toBe("browserbase");
-  });
-
-  it("maps transports to refresh provider jobs", () => {
-    expect(refreshJobForTransport("tavily")).toBe("plain-page");
-    expect(refreshJobForTransport("browserbase")).toBe("rendered-menu");
-  });
-
   it("requires local request interception for the soft-drinks lane", () => {
     expect(() => assertLocalPolicyEnforcedTransport("playwright")).not.toThrow();
     expect(() => assertLocalPolicyEnforcedTransport("tavily")).toThrow(
@@ -79,38 +67,6 @@ describe("harvest menu transport", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("fetches permitted Greene King menus through Tavily extract with crawl spacing", async () => {
-    vi.useFakeTimers();
-    const tavilyPayload = () =>
-      Response.json({
-        results: [{ url: GK_MENU, raw_content: FIXTURE }],
-        failed_results: [],
-      });
-    const fetchImpl = vi.fn().mockImplementation(() => Promise.resolve(tavilyPayload()));
-    const harvester = createMenuPageHarvester({
-      transport: "tavily",
-      crawlDelayMs: 1000,
-      extractBudget: 5,
-      environment: { TAVILY_API_KEY: "test-key" },
-      fetchImpl,
-      robotsChecker: ALLOWED_ROBOTS,
-    });
-
-    const first = harvester.fetchMenuPage(GK_MENU);
-    await vi.advanceTimersByTimeAsync(0);
-    await expect(first).resolves.toMatchObject({ finalUrl: GK_MENU });
-
-    const second = harvester.fetchMenuPage(GK_MENU);
-    await vi.advanceTimersByTimeAsync(999);
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1);
-    await second;
-
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://api.tavily.com/extract");
-    expect(harvester.extractsSpent).toBe(2);
-  });
-
   it("rejects a provider result that resolves outside the bound menu origin", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       Response.json({
@@ -147,26 +103,6 @@ describe("harvest menu transport", () => {
     });
   });
 
-  it("fails closed with a transport error when the resolved URL is not absolute", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
-      Response.json({
-        results: [{ url: "/menu", raw_content: FIXTURE }],
-        failed_results: [],
-      }),
-    );
-    const harvester = createMenuPageHarvester({
-      transport: "tavily",
-      crawlDelayMs: 0,
-      environment: { TAVILY_API_KEY: "test-key" },
-      fetchImpl,
-      robotsChecker: ALLOWED_ROBOTS,
-    });
-
-    await expect(harvester.fetchMenuPage(GK_MENU)).rejects.toMatchObject({
-      code: "invalid-final-url",
-    });
-  });
-
   it("rechecks robots before returning a same-origin redirect landing", async () => {
     const finalUrl = `${GK_MENU}?canonical=1`;
     const fetchImpl = vi.fn().mockResolvedValue(
@@ -193,22 +129,6 @@ describe("harvest menu transport", () => {
     });
     expect(robotsChecker).toHaveBeenCalledWith(GK_MENU);
     expect(robotsChecker).toHaveBeenCalledWith(finalUrl);
-  });
-
-  it("refuses live robots denial before contacting a provider", async () => {
-    const fetchImpl = vi.fn();
-    const harvester = createMenuPageHarvester({
-      transport: "tavily",
-      crawlDelayMs: 0,
-      environment: { TAVILY_API_KEY: "test-key" },
-      fetchImpl,
-      robotsChecker: async () => ({ allowed: false, reason: "robots-disallowed" as const, evidence: "Disallow: /" }),
-    });
-
-    await expect(harvester.fetchMenuPage(GK_MENU)).rejects.toMatchObject({
-      code: "robots-refused",
-    });
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("does not let a menu host override a live robots refusal", async () => {

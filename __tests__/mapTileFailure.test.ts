@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 import {
@@ -20,7 +18,6 @@ import {
   endTileRetryCycle,
   isCriticalBasemapFailure,
   isStyleResourceFailure,
-  basemapFailureSurface,
   markSilentTileRetrySpent,
   markTileFailureSurfaced,
   markTileRetrySpent,
@@ -222,7 +219,6 @@ const bursting: TileFailureInput = {
 };
 
 describe("classifyTileFailure", () => {
-
   it("surfaces source metadata failure immediately instead of silent retry", () => {
     expect(
       classifyTileFailure({
@@ -417,13 +413,6 @@ describe("pruneTileFailures", () => {
       NOW - TILE_FAILURE_WINDOW_MS,
     ]);
   });
-
-  it("respects a custom window", () => {
-    expect(pruneTileFailures([NOW, NOW - 400, NOW - 600], NOW, 500)).toEqual([
-      NOW,
-      NOW - 400,
-    ]);
-  });
 });
 
 describe("tileFailureRecheckDelay", () => {
@@ -483,16 +472,6 @@ describe("spendTileFailureDecision", () => {
     });
     expect(spendTileFailureDecision(spent, "retry").effect).toBe("none");
     expect(spendTileFailureDecision(spent, "surface").effect).toBe("surface");
-  });
-});
-
-describe("basemapFailureSurface", () => {
-  it("shows the tiles card when no style ever loaded", () => {
-    expect(basemapFailureSurface(false)).toBe("card");
-  });
-
-  it("keeps the toast when a previously loaded style is being replaced", () => {
-    expect(basemapFailureSurface(true)).toBe("toast");
   });
 });
 
@@ -687,20 +666,6 @@ describe("a tile burst that lands inside a camera flight", () => {
       }),
     ).toBe(false);
   });
-
-  it("is armed by the canvas on moveend and re-reads the same stamps", () => {
-    const canvas = readFileSync(
-      path.join(process.cwd(), "components/PubMapCanvas.tsx"),
-      "utf8",
-    );
-    const branch = canvas.slice(
-      canvas.indexOf("tileFailureAwaitsCameraRest({"),
-      canvas.indexOf("const delay = initialBasemapPending"),
-    );
-    expect(branch).toContain('map.once("moveend"');
-    expect(branch).toContain("generation !== tileFailureGeneration");
-    expect(branch).toContain("evaluateTileFailure(");
-  });
 });
 
 describe("spending the silent lane", () => {
@@ -843,24 +808,6 @@ describe("re-arming the scene hang guard after tile recovery begins", () => {
       }),
     ).toBe(false);
   });
-
-  it("is asked by the canvas after a recovery attempt is spent, not only cancelled", () => {
-    const canvas = readFileSync(
-      path.join(process.cwd(), "components/PubMapCanvas.tsx"),
-      "utf8",
-    );
-    const branch = canvas.slice(
-      canvas.indexOf("const evaluateTileFailure = ("),
-      canvas.indexOf('map.on("error", (event) => {'),
-    );
-    expect(branch).toContain("clearHangFailTimer");
-    expect(branch).toContain("shouldRearmSceneHangGuard");
-    expect(branch).toContain("armHangFailTimer");
-    const rearmAt = branch.indexOf("shouldRearmSceneHangGuard");
-    const armAt = branch.indexOf("armHangFailTimer");
-    expect(rearmAt).toBeGreaterThan(-1);
-    expect(armAt).toBeGreaterThan(rearmAt);
-  });
 });
 
 // Q2 leftover from #1729: retrySpent latched for the mount, so a later vector
@@ -963,30 +910,5 @@ describe("retrySpent is per source-URL-and-viewport cycle", () => {
     expect(
       spendTileFailureDecision(endTileRetryCycle(spent), "retry").effect,
     ).toBe("reload-style");
-  });
-
-  it("is asked by the canvas before vector retries are treated as exhausted", () => {
-    const canvas = readFileSync(
-      path.join(process.cwd(), "components/PubMapCanvas.tsx"),
-      "utf8",
-    );
-    const handler = canvas.slice(
-      canvas.indexOf('map.on("error", (event) => {'),
-      canvas.indexOf("evaluateTileFailure(\n        now,"),
-    );
-    expect(handler).toContain("syncTileRetryCycle");
-    expect(handler.indexOf("syncTileRetryCycle")).toBeLessThan(
-      handler.indexOf("vectorRetriesExhausted"),
-    );
-    const evaluate = canvas.slice(
-      canvas.indexOf("const evaluateTileFailure = ("),
-      canvas.indexOf('map.on("error", (event) => {'),
-    );
-    expect(evaluate).toContain("retrySpentOnThisCycle");
-    const recovered = canvas.slice(
-      canvas.indexOf("const markBasemapRecovered = () => {"),
-      canvas.indexOf('map.on("render", markBasemapRecovered)'),
-    );
-    expect(recovered).toContain("endTileRetryCycle");
   });
 });

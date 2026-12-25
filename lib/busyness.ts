@@ -58,7 +58,7 @@ const GROUP_SIZE_WORDS = [
 const REPORT_FRESHNESS_MS = 90 * 60 * 1_000;
 
 /** One label for every answer that cannot claim a positive fit. */
-export const GET_IN_CHECK_LABEL = "Check before going";
+const GET_IN_CHECK_LABEL = "Check before going";
 
 // "Four of you" reads honest and specific; past a dozen, spell it as a
 // numeral rather than reaching for words nobody says out loud.

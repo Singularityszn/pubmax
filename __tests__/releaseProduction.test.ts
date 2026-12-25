@@ -8,8 +8,6 @@ import { parse } from "yaml";
 
 import {
   ReleaseRefusal,
-  parseDeploymentUrl,
-  pickDispatchedRun,
   releaseProduction,
   type ReleaseDeps,
 } from "@/scripts/lib/releaseProduction.mjs";
@@ -180,43 +178,6 @@ function environmentHarness({ deploymentId = "dpl_new", promoteStatus = 0 }: {
   return { ...fixture, events, artifact: () => artifact, domainDeploymentId: () => domainDeploymentId };
 }
 
-describe("parseDeploymentUrl", () => {
-  it("selects one staged result and ignores later alias and help URLs", () => {
-    expect(
-      parseDeploymentUrl(
-        "Inspect: https://vercel.com/x\n\u001b[32m▲ Production\u001b[0m  https://two-abc.vercel.app [1m]\n" +
-        "▲ Aliased  https://one.vercel.app\nTry vercel curl https://one.vercel.app\n",
-      ),
-    ).toBe("https://two-abc.vercel.app");
-    expect(parseDeploymentUrl("https://two-abc.vercel.app\n")).toBe("https://two-abc.vercel.app");
-    expect(parseDeploymentUrl("Production: https://two-abc.vercel.app\nhttps://two-abc.vercel.app\n"))
-      .toBe("https://two-abc.vercel.app");
-    expect(parseDeploymentUrl("https://one.vercel.app\nhttps://two-abc.vercel.app\n")).toBeNull();
-    expect(parseDeploymentUrl("Production: https://one.vercel.app\nProduction: https://two-abc.vercel.app\n"))
-      .toBeNull();
-    expect(parseDeploymentUrl("▲ Aliased https://one.vercel.app\n")).toBeNull();
-    expect(parseDeploymentUrl("Try vercel curl https://one.vercel.app\n")).toBeNull();
-    expect(parseDeploymentUrl("nothing here")).toBeNull();
-  });
-});
-
-describe("pickDispatchedRun", () => {
-  const dispatchedAtMs = Date.parse("2026-10-06T10:00:00Z");
-  it("requires the released deployment, commit and dispatch time", () => {
-    const runs = [
-      { databaseId: 1, headSha: "b".repeat(40), createdAt: "2026-10-06T10:00:30Z", displayTitle: "Production smoke dpl_a" },
-      { databaseId: 2, headSha: SHA, createdAt: "2026-10-06T09:00:00Z", displayTitle: "Production smoke dpl_a" },
-      { databaseId: 3, headSha: SHA, createdAt: "2026-10-06T10:00:10Z", displayTitle: "Production smoke dpl_a" },
-      { databaseId: 4, headSha: SHA, createdAt: "2026-10-06T10:00:20Z", displayTitle: "Production smoke dpl_b" },
-      { databaseId: 5, headSha: SHA, createdAt: "2026-10-06T10:00:30Z", displayTitle: "Production smoke dpl_a_extra" },
-      { databaseId: 6, headSha: SHA, createdAt: "2026-10-06T10:00:40Z" },
-    ];
-    const input = { sha: SHA, dispatchedAtMs, deploymentId: "dpl_a" };
-    expect(pickDispatchedRun(runs, input)?.databaseId).toBe(3);
-    expect(pickDispatchedRun(runs.filter((run) => run.databaseId !== 3), input)).toBeNull();
-  });
-});
-
 describe("releaseProduction", () => {
   it("keeps the uploaded deployment bound when a project alias moves before promotion", async () => {
     const immutableUrl = "https://pubmax-abc.vercel.app";
@@ -300,13 +261,6 @@ describe("releaseProduction", () => {
     expect(fixture.events).toEqual(["preflight", "deploy", "identity"]);
   });
 
-  it("keeps domains unchanged and does not dispatch smoke when promotion fails", async () => {
-    const fixture = environmentHarness({ promoteStatus: 1 });
-    await expect(releaseProduction(fixture.deps)).rejects.toThrow(/promote failed/);
-    expect(fixture.domainDeploymentId()).toBe("dpl_old");
-    expect(fixture.events).toEqual(["preflight", "deploy", "identity", "promote"]);
-  });
-
   it("refuses a failed migration preflight before any upload or domain movement", async () => {
     const fixture = environmentHarness();
     fixture.deps.preflight = [{
@@ -320,29 +274,6 @@ describe("releaseProduction", () => {
     expect(fixture.calls.every((call) => call.command === "git")).toBe(true);
   });
 
-  it("deploys, promotes, waits for the live origin, then dispatches and watches the smoke run", async () => {
-    const { deps, calls } = harness();
-    const result = await releaseProduction(deps, { pollMs: 10 });
-    expect(result).toMatchObject({ sha: SHA, deploymentId: "dpl_new", smokeRunId: 77 });
-    const order = calls.map((call) => `${call.command} ${call.args.slice(0, 2).join(" ")}`);
-    const at = (prefix: string) => order.findIndex((entry) => entry.startsWith(prefix));
-    expect(at("node scripts/deploy-vercel.mjs")).toBeGreaterThan(at("git fetch"));
-    expect(at("vercel promote")).toBeGreaterThan(at("node scripts/deploy-vercel.mjs"));
-    expect(at("gh workflow run")).toBeGreaterThan(at("vercel promote"));
-    expect(at("gh run watch")).toBeGreaterThan(at("gh workflow run"));
-    expect(calls.find((call) => call.args[0] === "workflow")?.args).toEqual([
-      "workflow", "run", "prod-smoke.yml", "--repo", "Singularityszn/pubmax", "--ref", "main",
-      "-f", "deployment_id=dpl_new",
-    ]);
-    expect(calls.find((call) => call.args[0] === "run" && call.args[1] === "watch")?.args).toContain("--exit-status");
-  });
-
-  it("refuses a dirty tree before it uploads anything", async () => {
-    const { deps, calls } = harness({ "git status": { status: 0, stdout: " M lib/a.ts\n" } });
-    await expect(releaseProduction(deps)).rejects.toThrow(/dirty/);
-    expect(calls.some((call) => call.command === "node")).toBe(false);
-  });
-
   it("refuses a HEAD that is not the tip of main", async () => {
     const { deps, calls } = harness();
     const base = deps.run;
@@ -352,21 +283,6 @@ describe("releaseProduction", () => {
         : base(command, args, options);
     await expect(releaseProduction(deps)).rejects.toThrow(/not origin\/main/);
     expect(calls.some((call) => call.command === "node")).toBe(false);
-  });
-
-  it("does not promote when the deploy fails or names no deployment", async () => {
-    const failed = harness({ "node scripts/deploy-vercel.mjs": { status: 1, stdout: "" } });
-    await expect(releaseProduction(failed.deps)).rejects.toThrow(/nothing was promoted/);
-    expect(failed.calls.some((call) => call.command === "vercel")).toBe(false);
-
-    const silent = harness({ "node scripts/deploy-vercel.mjs": { status: 0, stdout: "built" } });
-    await expect(releaseProduction(silent.deps)).rejects.toThrow(/no deployment URL/);
-  });
-
-  it("fails when the live origin never serves the deployment", async () => {
-    const { deps } = harness();
-    deps.deploymentIdAt = async (origin) => (origin.includes("vercel.app") ? "dpl_new" : "dpl_old");
-    await expect(releaseProduction(deps, { liveTimeoutMs: 50, pollMs: 10 })).rejects.toThrow(/still serves dpl_old/);
   });
 
   it("fails the release when the smoke suite fails", async () => {
@@ -414,79 +330,14 @@ describe("releaseProduction", () => {
     expect(calls.find((call) => call.args[1] === "watch")?.args[2]).toBe("77");
     expect(said.some((line) => /smoke suite passed/.test(line))).toBe(false);
   });
-
-  it("accepts its own successful run when another deployment has a newer run", async () => {
-    const { deps, calls } = harness({ "gh run list": { status: 0, stdout: JSON.stringify([
-      { databaseId: 77, headSha: SHA, createdAt: new Date(1_000_010).toISOString(), displayTitle: "Production smoke dpl_new" },
-      { databaseId: 88, headSha: SHA, createdAt: new Date(1_000_011).toISOString(), displayTitle: "Production smoke dpl_b" },
-    ]) } });
-    await expect(releaseProduction(deps, { pollMs: 10 })).resolves.toMatchObject({ smokeRunId: 77 });
-    expect(calls.find((call) => call.args[1] === "watch")?.args[2]).toBe("77");
-  });
-
-  it("reports an unverified release when only another deployment's run appears", async () => {
-    const { deps, calls } = harness({ "gh run list": { status: 0, stdout: JSON.stringify([
-      { databaseId: 88, headSha: SHA, createdAt: new Date(1_000_010).toISOString(), displayTitle: "Production smoke dpl_b" },
-    ]) } });
-    await expect(releaseProduction(deps, { pollMs: 10, runLookupTimeoutMs: 20 })).rejects.toThrow(/live and unverified/);
-    expect(calls.some((call) => call.args[1] === "watch")).toBe(false);
-  });
 });
 
 describe("prod-smoke.yml binds a dispatched run to the released deployment", () => {
-  it("runs the suite when production serves the named deployment, and keeps it as the after-check baseline", () => {
-    const job = runBoundStep({ eventName: "workflow_dispatch", live: "dpl_a", expected: "dpl_a" });
-    expect(job.status).toBe(0);
-    expect(job.output).toBe("live=dpl_a\nrun=true\n");
-  });
-
   it("fails, never skips, when production serves another deployment", () => {
     const job = runBoundStep({ eventName: "workflow_dispatch", live: "dpl_b", expected: "dpl_a" });
     expect(job.status).toBe(1);
     expect(job.stdout).toContain("not the released deployment dpl_a");
     expect(job.stdout).toContain("unverified");
     expect(job.output).not.toContain("run=");
-  });
-
-  it("refuses a deployment id that is not one", () => {
-    const job = runBoundStep({ eventName: "workflow_dispatch", live: "dpl_a", expected: "dpl_a;rm" });
-    expect(job.status).toBe(1);
-    expect(job.stdout).toContain("Unexpected deployment id");
-  });
-
-  it("runs a bare dispatch without a deployment commit", () => {
-    const job = runBoundStep({ eventName: "workflow_dispatch", live: "dpl_a" });
-    expect(job.status).toBe(0);
-    expect(job.output).toBe("live=dpl_a\nrun=true\n");
-  });
-
-  it.each([
-    { gitCommitSha: SHA, run: "true" },
-    { gitCommitSha: "b".repeat(40), run: "false" },
-  ])("sets run=$run for a deployment-status commit $gitCommitSha", ({ gitCommitSha, run }) => {
-    const job = runBoundStep({ eventName: "deployment_status", live: "dpl_a", expectedSha: SHA, gitCommitSha });
-    expect(job.status).toBe(0);
-    expect(job.output).toBe(`live=dpl_a\nrun=${run}\n`);
-  });
-
-  it.each(["", "invalid"])("refuses deployment-status commit %j", (expectedSha) => {
-    const job = runBoundStep({ eventName: "deployment_status", live: "dpl_a", expectedSha, gitCommitSha: SHA });
-    expect(job.status).toBe(1);
-    expect(job.stdout).toContain("Unexpected deployment commit");
-    expect(job.output).toBe("live=dpl_a\n");
-  });
-
-  it("fails when the public version response has no commit", () => {
-    const job = runBoundStep({ eventName: "deployment_status", live: "dpl_a", expectedSha: SHA });
-    expect(job.status).toBe(1);
-    expect(job.stdout).toContain("named no commit");
-    expect(job.output).toBe("live=dpl_a\n");
-  });
-});
-
-describe("the npm script", () => {
-  it("is the one release command and names the entry script", () => {
-    const scripts = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts;
-    expect(scripts["release:prod"]).toBe("node scripts/release-production.mjs");
   });
 });

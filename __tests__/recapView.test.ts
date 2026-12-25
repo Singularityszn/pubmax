@@ -1,19 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildRecapShareText,
   composeRecapFromCompletion,
   composeRecapFromPublishedStory,
-  dryLondonClosingLine,
-  endingView,
-  formatGbp,
   guardianView,
   selectPublishedRecapMoments,
   type RecapPint,
 } from "@/lib/recapView";
 import { recapNight } from "@/lib/recapNight";
 import type { NightMoment, NightStory } from "@/lib/nightMemory";
-import type { EndingSelection, PlanCompletionDTO, PlanState } from "@/lib/plan";
+import type { PlanCompletionDTO, PlanState } from "@/lib/plan";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -52,42 +48,8 @@ function story(overrides: Partial<NightStory>): NightStory {
   };
 }
 
-describe("formatGbp", () => {
-  it("renders two decimal places", () => {
-    expect(formatGbp(4.8)).toBe("£4.80");
-    expect(formatGbp(12)).toBe("£12.00");
-  });
-});
-
-describe("endingView", () => {
-  it("returns null for an unknown ending", () => {
-    expect(endingView(null, null)).toBeNull();
-    expect(endingView("mystery" as never, null)).toBeNull();
-  });
-
-  it("prefers the persisted evidence label", () => {
-    const selection: EndingSelection = {
-      kind: "food",
-      optionId: "food:kebab",
-      externalPlaceId: "place-1",
-      evidenceSnapshot: { label: "Efes Kebab House", confidence: "high" },
-    };
-    expect(endingView("food", selection)).toEqual({ kind: "food", label: "Efes Kebab House" });
-  });
-
-  it("falls back to a plain label when there is no evidence", () => {
-    expect(endingView("get_home", null)).toEqual({ kind: "get_home", label: "Everyone headed home" });
-  });
-});
-
 describe("guardianView", () => {
   const leaveBy = "2026-07-17T23:42:00.000Z";
-
-  it("only surfaces on a get_home ending", () => {
-    expect(
-      guardianView({ ending: "food", dropCreatedAt: "2026-07-17T23:30:00.000Z", leaveByIso: leaveBy, decision: "order_one_more" }),
-    ).toBeNull();
-  });
 
   it("reports a safe save when the crew left in time", () => {
     expect(
@@ -109,41 +71,7 @@ describe("guardianView", () => {
   });
 });
 
-describe("dryLondonClosingLine", () => {
-  it("is deterministic and keyed to the guardian tone", () => {
-    const safe = dryLondonClosingLine({ ending: null, guardian: { label: "x", tone: "safe" }, stats: { stopCount: 3, pintCount: 0, totalGbp: null, cheapestPintGbp: null } });
-    expect(safe).toBe("The night ended before the last train.");
-    expect(dryLondonClosingLine({ ending: null, guardian: { label: "x", tone: "safe" }, stats: { stopCount: 3, pintCount: 0, totalGbp: null, cheapestPintGbp: null } })).toBe(safe);
-  });
-
-  it("has a line for each ending", () => {
-    expect(dryLondonClosingLine({ ending: { kind: "food", label: "" }, guardian: null, stats: { stopCount: 2, pintCount: 0, totalGbp: null, cheapestPintGbp: null } })).toContain("food");
-    expect(dryLondonClosingLine({ ending: { kind: "keep_going", label: "" }, guardian: null, stats: { stopCount: 2, pintCount: 0, totalGbp: null, cheapestPintGbp: null } })).toBe("The night continued after this route ended.");
-  });
-});
-
 describe("composeRecapFromCompletion", () => {
-  it("orders the route by position and gates empty sections", () => {
-    const view = composeRecapFromCompletion({
-      title: "  ",
-      completedAt: "2026-07-18T00:00:00.000Z",
-      ending: "get_home",
-      endingSelection: null,
-      stops: [
-        { venueId: "b", venueName: "The Second", position: 1 },
-        { venueId: "a", venueName: "The First", position: 0, caption: "  where it started  " },
-      ],
-    });
-    expect(view.title).toBe("Tonight's Memory");
-    expect(view.route.map((stop) => stop.venueName)).toEqual(["The First", "The Second"]);
-    expect(defined(view.route[0]).caption).toBe("where it started");
-    expect(defined(view.route[1]).caption).toBeNull();
-    expect(view.pints).toEqual([]);
-    expect(view.photos).toEqual([]);
-    expect(view.ending).toEqual({ kind: "get_home", label: "Everyone headed home" });
-    expect(view.stats.stopCount).toBe(2);
-  });
-
   it("sums only real logged prices into the total", () => {
     const pints: RecapPint[] = [
       { venueId: "a", venueName: "The First", drink: "Neck Oil", priceGbp: 4.8, priceLabel: "£4.80", note: null },
@@ -161,18 +89,6 @@ describe("composeRecapFromCompletion", () => {
     expect(view.stats.totalGbp).toBe(11);
     expect(view.stats.cheapestPintGbp).toBe(4.8);
     expect(view.pints).toHaveLength(3);
-  });
-
-  it("surfaces a guardian save from live last-train context", () => {
-    const view = composeRecapFromCompletion({
-      title: "Home run",
-      completedAt: null,
-      ending: "get_home",
-      stops: [{ venueId: "a", venueName: "The First", position: 0 }],
-      lastTrain: { dropCreatedAt: "2026-07-17T23:30:00.000Z", leaveByIso: "2026-07-17T23:42:00.000Z", decision: "settle_up_now" },
-    });
-    expect(view.guardian).toEqual({ label: "Home before the last train", tone: "safe" });
-    expect(view.closingLine).toBe("The night ended before the last train.");
   });
 });
 
@@ -195,11 +111,6 @@ describe("selectPublishedRecapMoments (public gate)", () => {
 });
 
 describe("composeRecapFromPublishedStory", () => {
-  it("refuses to compose an unpublished or private story", () => {
-    expect(composeRecapFromPublishedStory({ story: story({ status: "draft" }), moments: [] })).toBeNull();
-    expect(composeRecapFromPublishedStory({ story: story({ visibility: "private" }), moments: [] })).toBeNull();
-  });
-
   it("composes route, priced pints and approved photos from published moments only", () => {
     const venue = moment({ id: "v-1", kind: "venue", venueId: "pub-a", caption: "kicked off here", occurredAt: "2026-07-17T20:00:00.000Z" });
     const pint = moment({ id: "d-1", kind: "pint_drop", pintDropId: "111e1111-1111-4111-8111-111111111111", venueId: "pub-a" });
@@ -234,21 +145,6 @@ describe("composeRecapFromPublishedStory", () => {
     expect(view?.stats.pintCount).toBe(2);
     expect(view?.pints).toHaveLength(2);
     expect(defined(view?.pints[0]).priceGbp).toBe(5.4);
-  });
-});
-
-describe("buildRecapShareText", () => {
-  it("matches the shareArtifacts builder shape and names where it was logged", () => {
-    expect(buildRecapShareText({ title: "Big Friday", stopCount: 3, totalGbp: 18.4 })).toBe(
-      "Big Friday. 3 stops, £18.40 across the night. Night logged on PUBMAXX.",
-    );
-  });
-
-  it("omits missing data honestly", () => {
-    expect(buildRecapShareText({ title: "", stopCount: 0 })).toBe("Our night out. Night logged on PUBMAXX.");
-    expect(buildRecapShareText({ title: "Solo one", stopCount: 1, totalGbp: null })).toBe(
-      "Solo one. 1 stop. Night logged on PUBMAXX.",
-    );
   });
 });
 

@@ -111,7 +111,7 @@ function mapOnlyCity(
   };
 }
 
-export const CITY_CAPABILITY_PROFILES = {
+const CITY_CAPABILITY_PROFILES = {
   london: {
     cityId: "london",
     releaseTier: "flagship",

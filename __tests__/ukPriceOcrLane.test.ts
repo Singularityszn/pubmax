@@ -11,7 +11,6 @@ import { describe, expect, it } from "vitest";
 
 import { readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 import {
-  OCR_DOCUMENT_OUTCOMES,
   hostsWithUnreadablePdfs,
   rowsFromReadings,
 } from "../scripts/harvest/uk-prices/ocr.mjs";
@@ -223,12 +222,5 @@ Steak and ale pudding £19.00
       "2026-09-04T22:30:00.000Z",
     );
     expect(rows).toEqual([]);
-  });
-
-  it("names every outcome it can report, so a skip is never silently a success", () => {
-    expect(OCR_DOCUMENT_OUTCOMES).toContain("priced");
-    expect(OCR_DOCUMENT_OUTCOMES).toContain("has-text-layer");
-    expect(OCR_DOCUMENT_OUTCOMES).toContain("ocr-failed");
-    expect(new Set(OCR_DOCUMENT_OUTCOMES).size).toBe(OCR_DOCUMENT_OUTCOMES.length);
   });
 });

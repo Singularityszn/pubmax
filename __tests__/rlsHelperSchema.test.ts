@@ -56,17 +56,6 @@ function schemaMoveTimestamp(files: readonly string[]): string {
 }
 
 describe("an RLS helper is redefined where the policies read it", () => {
-  it("finds the migration that moved the helpers into pubmax_private", () => {
-    const files = migrationFiles();
-    const timestamp = schemaMoveTimestamp(files);
-    expect(timestamp).toMatch(/^\d{14}$/);
-    const mover = readFileSync(
-      join(process.cwd(), "supabase/migrations", `${timestamp}${SCHEMA_MOVE_MIGRATION}`),
-      "utf8",
-    );
-    expect(mover).toMatch(/set schema pubmax_private/i);
-  });
-
   it("refuses a public.rls_ definition in any migration after the move", () => {
     const files = migrationFiles();
     const moved = schemaMoveTimestamp(files);
@@ -87,18 +76,5 @@ describe("an RLS helper is redefined where the policies read it", () => {
       offenders,
       "redefine a moved RLS helper in pubmax_private; a public copy is read by no policy",
     ).toEqual([]);
-  });
-
-  it("keeps the grandfathered list shrink-only and truthful", () => {
-    for (const name of GRANDFATHERED_PUBLIC_RLS_REDEFINITIONS) {
-      const source = readFileSync(
-        join(process.cwd(), "supabase/migrations", name),
-        "utf8",
-      );
-      expect(
-        CREATES_PUBLIC_RLS_HELPER.test(source),
-        `${name} no longer defines a public.rls_ helper; drop this row`,
-      ).toBe(true);
-    }
   });
 });

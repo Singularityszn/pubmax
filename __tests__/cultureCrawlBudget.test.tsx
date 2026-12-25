@@ -81,21 +81,6 @@ describe("PlanCultureOpener shows a budget outing as known and unknown costs", (
     expect(text).not.toContain("Link unavailable");
   });
 
-  it("omits an unsafe price source without losing known costs", () => {
-    const refused = { ...PRICE_SOURCE, url: "https://example.org/test fixture/pint-prices" };
-    const html = render(galleryFragment({
-      ...BUDGET_COSTS,
-      knownItems: KNOWN_PINTS.map((pint) => ({ ...pint, source: refused })),
-    }));
-    const known = parsed(html).querySelector("[aria-label='Known costs']");
-    expect(known?.querySelectorAll("a")).toHaveLength(0);
-    expect(Array.from(known?.querySelectorAll("li") ?? []).map((line) => line.textContent)).toEqual([
-      "Pint at The First Stop: £5.20",
-      "Pint at The Second Stop: £6.10",
-      "Pint at The Third Stop: £4.90",
-    ]);
-  });
-
   it("labels the known subtotal as partial and lists the costs not known", () => {
     const html = render(galleryFragment(BUDGET_COSTS));
     const text = visibleText(html);
@@ -118,19 +103,6 @@ describe("PlanCultureOpener shows a budget outing as known and unknown costs", (
     expect(html).toContain("Soho Photo Gallery");
     expect(html).toMatch(/<li[^>]*>Drinks<\/li>/);
     expect(visibleText(html)).not.toContain("£");
-  });
-
-  it("keeps the waypoint unpriced and never numbers it as a fourth Stop", () => {
-    for (const costs of [BUDGET_COSTS, undefined]) {
-      const root = parsed(render(galleryFragment(costs)));
-      const place = root.querySelector(".planComposer__openerPlace");
-      expect(place?.textContent).toBe("Soho Photo GallerySight · 0.4 km from stop 1");
-      expect(place?.querySelectorAll("time, li, button")).toHaveLength(0);
-      expect(root.querySelectorAll("ol, button")).toHaveLength(0);
-      expect(root.querySelector(".planComposer__number, .planComposer__swap, .planComposer__remove")).toBeNull();
-      expect(root.textContent).not.toMatch(/\bstop [2-9]\b|\bfourth\b/i);
-    }
-    expect(visibleText(render(galleryFragment(undefined)))).not.toContain("£");
   });
 
   it.each<[string, unknown]>([

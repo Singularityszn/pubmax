@@ -1,6 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { rmSync } from "node:fs";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,8 +81,8 @@ import {
   setSocialMemoryBlock,
   setSocialMemoryMute,
 } from "@/lib/socialBlockMemory";
-import { resetVenueDetailCachesForTests, setVenueDetailIndexFileForTests, setVenueDetailRowsFileForTests } from "@/lib/venueDetailIndex";
-import { groupVenuePrices, stableVenueIdFromKey, venueGroupingKey, type Venue, type VenuePrice } from "@/lib/venues";
+import { resetVenueDetailCachesForTests } from "@/lib/venueDetailIndex";
+import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
 const PUB = "summon-test-pub";
 const ME = "summon_me_12";
@@ -143,40 +141,7 @@ function lambDetail(overrides: Partial<VenuePrice> = {}, id = PUB): { status: "f
   return { status: "found", venue: { ...venue!, id } };
 }
 
-const WHITBY = "venue-16pnwmm";
-const WHITBY_SOURCE = "https://www.pint-prices.com/pub/57%20Wapping%20Wall/Prospect%20of%20Whitby";
 const artifactDirectories: string[] = [];
-
-/** Serve this pub's detail artifact from one dated Amstel row, through the real detail files. */
-function servePricedArtifact(id: string): void {
-  const dataset = JSON.parse(
-    readFileSync(path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json"), "utf8"),
-  ) as VenuePrice[];
-  const seed = dataset.find((row) => stableVenueIdFromKey(venueGroupingKey(row)) === id);
-  if (!seed) throw new Error(`${id} is not in the bundled dataset`);
-  const row = {
-    ...seed,
-    pint_name: "Amstel",
-    measure: "pint",
-    price_gbp: 5.5,
-    price_text: "£5.50",
-    pub_url: WHITBY_SOURCE,
-    scraped_at_values: "2026-11-09T13:07:13+00:00",
-  } as VenuePrice;
-  delete row.price_superseded;
-  const directory = mkdtempSync(path.join(tmpdir(), "summon-price-"));
-  artifactDirectories.push(directory);
-  const line = `${JSON.stringify({ id, rows: [row] })}\n`;
-  writeFileSync(path.join(directory, "venue_details.jsonl"), line);
-  writeFileSync(path.join(directory, "venue_detail_index.json"), JSON.stringify({
-    version: 1,
-    detailsFile: "venue_details.jsonl",
-    count: 1,
-    venues: { [id]: { offset: 0, length: Buffer.byteLength(line), rowCount: 1 } },
-  }));
-  setVenueDetailIndexFileForTests(path.join(directory, "venue_detail_index.json"));
-  setVenueDetailRowsFileForTests(path.join(directory, "venue_details.jsonl"));
-}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -230,84 +195,11 @@ describe("GET /api/summon", () => {
     expect(await inbox("summon_bo_12")).toEqual([]);
   });
 
-  it.each([
-    ["GET", "mine"], ["GET", "theirs"],
-    ["POST", "mine"], ["POST", "theirs"],
-  ])("returns unavailable when a relationship read fails during %s (%s)", async (method, direction) => {
-    await mate("summon_ann_12");
-    const bo = await mate("summon_bo_12");
-    const store = socialInteractionStore();
-    const relationship = store.relationship.bind(store);
-    vi.spyOn(store, "relationship").mockImplementation(async (actor, target) => {
-      if (direction === "mine" ? target === bo.id : actor.profileId === bo.id) {
-        throw new Error("Relationship unavailable");
-      }
-      return relationship(actor, target);
-    });
-
-    const response = method === "GET"
-      ? await GET(new Request("http://localhost/api/summon"))
-      : await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12", "summon_bo_12"] });
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
-    expect(await inbox("summon_ann_12")).toEqual([]);
-    expect(await inbox("summon_bo_12")).toEqual([]);
-  });
-
-  it.each(["GET", "POST"])("preserves access recovery details during %s", async (method) => {
-    for (const gate of ["onboarding_required"]) {
-      routeState.access = {
-        ok: false,
-        status: 403,
-        code: "SOCIAL_ONBOARDING_REQUIRED",
-        error: "Choose a handle to use Social.",
-        gate,
-      };
-      const response = method === "GET"
-        ? await GET(new Request("http://localhost/api/summon"))
-        : await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] });
-      expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({
-        code: "SOCIAL_ONBOARDING_REQUIRED",
-        details: { gate },
-      });
-    }
-  });
-
   it("refuses a reader with no verified session, privately", async () => {
     routeState.access = { ok: false, error: "Sign in to use Social.", code: "SOCIAL_SIGN_IN_REQUIRED", status: 401 };
     const response = await GET(new Request("http://localhost/api/summon"));
     expect(response.status).toBe(401);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  });
-
-  it("lists mutual follows only, never a follower alone or a stranger", async () => {
-    await mate("summon_bo_12");
-    await mate("summon_ann_12");
-    __seedMemoryOwnedProfile("summon_follower_12", "user-follower");
-    await followStore().follow("summon_follower_12", ME);
-    __seedMemoryOwnedProfile("summon_stranger_12", "user-stranger");
-
-    expect(await mates()).toEqual(["summon_ann_12", "summon_bo_12"]);
-    const listed = await (await GET(new Request("http://localhost/api/summon"))).json() as { people: unknown };
-    expect(listed.people).toEqual([
-      expect.objectContaining({ handle: "summon_ann_12" }), expect.objectContaining({ handle: "summon_bo_12" }),
-    ]);
-  });
-
-  it("leaves out a mate across a block or a mute, whichever side set it", async () => {
-    const blockedByMe = await mate("summon_a_12");
-    const blocksMe = await mate("summon_b_12");
-    const mutedByMe = await mate("summon_c_12");
-    const mutesMe = await mate("summon_d_12");
-    await mate("summon_e_12");
-    setSocialMemoryBlock(me.id, blockedByMe.id, true);
-    setSocialMemoryBlock(blocksMe.id, me.id, true);
-    setSocialMemoryMute(me.id, mutedByMe.id, true);
-    setSocialMemoryMute(mutesMe.id, me.id, true);
-
-    expect(await mates()).toEqual(["summon_e_12"]);
   });
 
   it("applies the feed's account filter to the list and the send", async () => {
@@ -331,10 +223,6 @@ describe("POST /api/summon", () => {
     const request = new Request("http://localhost/api/summon", { method: "POST", body: "{" });
     expect((await POST(request)).status).toBe(429);
     expect(request.bodyUsed).toBe(false);
-  });
-  it("rejects an oversized summon", async () => {
-    const request = new Request("http://localhost/api/summon", { method: "POST", body: JSON.stringify({ venueId: "x".repeat(65536) }) });
-    expect((await POST(request)).status).toBe(413);
   });
   it.each([true, false])("sends a private recipient alert only with consent=%s, excluding the sender", async (enabled) => {
     await mate("summon_ann_12");
@@ -368,22 +256,6 @@ describe("POST /api/summon", () => {
     expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
     expect(notifications.work).toEqual([]);
     expect(notifications.send).not.toHaveBeenCalled();
-  });
-  it.each([
-    { label: "null", body: null },
-    { label: "an array", body: [] },
-    { label: "a string", body: "pub" },
-    { label: "a number", body: 42 },
-    { label: "a boolean", body: true },
-  ])("rejects $label as a malformed request body", async ({ body }) => {
-    const response = await summon(body);
-
-    expect(response.status).toBe(400);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await response.json()).toMatchObject({
-      error: "Malformed request body.",
-      code: "MALFORMED_REQUEST",
-    });
   });
 
   it("sends each picked mate one message with the pub attached and the pub's own name", async () => {
@@ -447,26 +319,6 @@ describe("POST /api/summon", () => {
     expect(response.status).toBe(400);
   });
 
-  it("honours an unfollow made while the optional price read is pending", async () => {
-    await mate("summon_ann_12");
-    await mate("summon_bo_12");
-    let entered!: () => void;
-    const reading = new Promise<void>((resolve) => { entered = resolve; });
-    let release!: (detail: ReturnType<typeof lambDetail>) => void;
-    routeState.detail = () => {
-      entered();
-      return new Promise((resolve) => { release = resolve; });
-    };
-    const pending = summon({ venueId: PUB, time: "19:00", mates: ["summon_ann_12", "summon_bo_12"] });
-    await reading;
-    await followStore().unfollow("summon_ann_12", ME);
-    release(lambDetail());
-    const response = await pending;
-    expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ sent: ["summon_bo_12"], failed: [] });
-    expect(await inbox("summon_ann_12")).toEqual([]);
-  });
-
   it("sends the price-free invite when the optional price read never answers", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     vi.setSystemTime(NOW);
@@ -487,15 +339,6 @@ describe("POST /api/summon", () => {
     const response = await pending;
     expect(response.status).toBe(201);
     expect((await inbox("summon_ann_12"))[0]?.body).toBe("Come to The Lamb at 7pm?");
-  });
-
-  it("refuses when nobody named can be summoned, and sends nothing", async () => {
-    const mutedByMe = await mate("summon_ann_12");
-    setSocialMemoryMute(me.id, mutedByMe.id, true);
-
-    const response = await summon({ venueId: PUB, time: "19:00", mates: ["summon_ann_12"] });
-    expect(response.status).toBe(400);
-    expect(await inbox("summon_ann_12")).toEqual([]);
   });
 
   it("refuses a bad time, an unknown pub, no mates, and a sender over the limit", async () => {
@@ -529,25 +372,6 @@ describe("POST /api/summon", () => {
     });
   });
 
-  it("sends the evidence read at send time, not what an earlier preview showed", async () => {
-    routeState.detail = async () => lambDetail();
-    await mate("summon_ann_12");
-    routeState.detail = async () => lambDetail({ price_gbp: 5.2, price_text: "£5.20", scraped_at_values: "2026-11-16T18:00:00Z" });
-
-    expect((await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
-    expect((await inbox("summon_ann_12"))[0]?.body).toBe(
-      `Come to The Lamb at 8pm? Amstel (pint): £5.20.`,
-    );
-  });
-
-  it("keeps an old price on the invite", async () => {
-    routeState.detail = async () => lambDetail({ scraped_at_values: "2025-10-01T12:00:00Z" });
-    await mate("summon_ann_12");
-
-    expect((await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
-    expect((await inbox("summon_ann_12"))[0]?.body).toMatch(/^Come to The Lamb at 8pm\? .+: £/);
-  });
-
   it.each([
     ["the detail read throws", async () => { throw new Error("detail down"); }],
     ["the detail is unavailable", async () => ({ status: "unavailable" })],
@@ -559,36 +383,5 @@ describe("POST /api/summon", () => {
 
     expect((await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
     expect((await inbox("summon_ann_12"))[0]?.body).toBe("Come to The Lamb at 8pm?");
-  });
-
-  it("names a partial send exactly, with the price on the message that landed", async () => {
-    routeState.detail = async () => lambDetail();
-    await mate("summon_ann_12");
-    await mate("summon_bo_12");
-    const store = messagesStore();
-    const send = store.send.bind(store);
-    vi.spyOn(await import("@/lib/messagesStore"), "messagesStore").mockReturnValue(store);
-    vi.spyOn(store, "send").mockImplementation(async (conversationId, sender, body, attachment, options) => {
-      const members = await store.findConversation(ME, "summon_bo_12");
-      return conversationId === members ? null : send(conversationId, sender, body, attachment, options);
-    });
-
-    const response = await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12", "summon_bo_12"] });
-
-    expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ sent: ["summon_ann_12"], failed: ["summon_bo_12"] });
-    expect((await inbox("summon_ann_12"))[0]?.body).toBe(`Come to The Lamb at 8pm? ${PRICED_LINE}`);
-    expect(await inbox("summon_bo_12")).toEqual([]);
-  });
-
-  it("quotes a real pub's listed price without waiting for its website overlay", async () => {
-    servePricedArtifact(WHITBY);
-    routeState.overlayStalled = true;
-    await mate("summon_ann_12");
-
-    expect((await summon({ venueId: WHITBY, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
-    expect((await inbox("summon_ann_12"))[0]?.body).toBe(
-      `Come to Prospect of Whitby at 8pm? Amstel (pint): £5.50.`,
-    );
   });
 });

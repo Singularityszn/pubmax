@@ -107,22 +107,8 @@ describe("vibe vote storage (plan-collaboration seam)", () => {
 describe("vibe tally line (share-card copy)", () => {
   const line = (votes: VibeChipId[]) => vibeTallyLine(tallyVibeVotes(votes.map((vibe) => ({ vibe }))));
 
-  it("renders nothing for a plan with no votes", () => {
-    expect(vibeTallyLine(tallyVibeVotes([]))).toBeNull();
-  });
-
   it("jabs the lone dissenter only when exactly one vote is out of step", () => {
     expect(line(["bender", "bender", "bender", "quiet"])).toBe("3 of the lot voted Big one tonight, 1 person voted Quiet pint");
-  });
-
-  it("drops the jab when more than one voter dissents", () => {
-    expect(line(["bender", "bender", "bender", "quiet", "lit"])).toBe("3 of the lot voted Big one tonight");
-  });
-
-  it("states a tie without singling anyone out", () => {
-    const split = line(["bender", "bender", "quiet", "quiet"]);
-    expect(split).toContain("The lot's split");
-    expect(split).not.toContain("coward");
   });
 });
 

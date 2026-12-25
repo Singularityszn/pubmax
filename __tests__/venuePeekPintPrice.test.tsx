@@ -118,12 +118,6 @@ describe("held pint evidence while venue details load", () => {
       expect(document.querySelector("small")?.textContent, drinkLabel).toBe("Pint");
     }
   });
-  it("shows only the amount in the compact summary", async () => {
-    const lane = HELD.find((fixture) => fixture.name === "sourced")!.lane;
-    await render({ lane, compact: true });
-    expect(host.querySelector(".priceBadge")?.textContent).toBe("£4.70");
-    expect(host.textContent).toBe("£4.70Pint");
-  });
 
   it("does not give an estimate an unqualified figure in the compact summary", async () => {
     await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });

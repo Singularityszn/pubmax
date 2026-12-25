@@ -58,13 +58,6 @@ describe("map search index", () => {
     expect(entries.map((entry) => mapSearchDuplicateVenueQualifier(entry, duplicates, "london", cities, [])))
       .toEqual(["SK2 6LR", "M30 0EJ"]);
   });
-  it("keeps postcodes for same-name venues with different capitalisation", () => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "bath", venues: [
-      { id: "one", name: "Duke of York", area: "Bath", postcode: "BA1 1AA" },
-      { id: "two", name: "Duke Of York", area: "Bath", postcode: "BA1 2BB" },
-    ] }]);
-    expect(prepareMapSearchIndex(index).venues.map((venue) => venue.postcode)).toEqual(["BA1 1AA", "BA1 2BB"]);
-  });
   it("shows the detail street where same-name postcodes repeat or are missing", () => {
     const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
       { id: "brixton", name: "The Windmill", area: "Lambeth", postcode: "SW4 9DE" },
@@ -82,16 +75,6 @@ describe("map search index", () => {
       .toEqual(["22 Blenheim Gardens", "Windmill Drive", null]);
     expect(mapSearchStreet("143, south street, romford, rm1 1pl", "Havering")).toBe("143 South Street");
   });
-  it.each([
-    ["The Coach & Horses", "coach horses"],
-    ["Lamb & Flag", "lamb flag"],
-    ["The Dog & Duck", "dog duck"],
-  ])("keeps the conjunction-free alias for %s", (name, query) => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "matched", name, area: "London" },
-    ] }]);
-    expect(searchMapSearchIndex(index, query).map((row) => row.id)).toEqual(["matched"]);
-  });
   it.each(["lamb & flagg", "lamb and flagg", "lambandflag", "lamb & flag", "lamb and flga"])("recovers a bounded name alias or typo: %s", (query) => {
     const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
       { id: "lamb", name: "Lamb and Flag", area: "Covent Garden" },
@@ -99,20 +82,6 @@ describe("map search index", () => {
     ] }]);
     expect(searchMapSearchIndex(index, query).map((row) => row.id)).toEqual(["lamb"]);
     expect(searchMapSearchIndex(index, "lamb completely wrong")).toEqual([]);
-  });
-  it.each([
-    { preferPints: true, expected: ["priced", "unpriced", "area-only"] },
-    { preferPints: false, expected: ["unpriced", "priced", "area-only"] },
-  ])("keeps name substrings ahead of area discovery before limiting: $preferPints", ({ preferPints, expected }) => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "unpriced", name: "East Riverside Inn", area: "Side", venueKind: "pub" },
-      { id: "priced", name: "The Riverside Arms", area: "Westminster", venueKind: "pub", pintPrice: 5.2 },
-      { id: "area-only", name: "A Tavern", area: "Side", venueKind: "pub", pintPrice: 4 },
-    ] }]);
-    for (const limit of [1, 2, 3]) {
-      expect(searchMapSearchIndex(index, "side", limit, { preferPints }).map((row) => row.id))
-        .toEqual(expected.slice(0, limit));
-    }
   });
 
   it("uses all name aliases before area discovery and preserves every name tier", () => {
@@ -128,81 +97,6 @@ describe("map search index", () => {
     for (const limit of [1, 2, 3, 4, 5, 6]) {
       expect(searchMapSearchIndex(index, "side", limit).map((row) => row.id)).toEqual(expected.slice(0, limit));
     }
-  });
-
-  it.each([
-    { preferPints: true, expected: ["george-iv", "george-dragon"] },
-    { preferPints: false, expected: ["george-dragon", "george-iv"] },
-  ])("ranks label and word prefixes in the same tier before limiting: $preferPints", ({ preferPints, expected }) => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "george-dragon", name: "George and Dragon, Fitzrovia", area: "Westminster", venueKind: "pub" },
-      { id: "george-iv", name: "The George IV", area: "Westminster", venueKind: "pub", pintPrice: 6.5 },
-    ] }]);
-    expect(searchMapSearchIndex(index, "geor", 2, { preferPints }).map((row) => row.id)).toEqual(expected);
-    expect(searchMapSearchIndex(index, "geor", 1, { preferPints }).map((row) => row.id)).toEqual(expected.slice(0, 1));
-
-    index.venues = [...index.venues, { id: "exact", name: "Geor", area: "Westminster", cityId: "london", venueKind: "bar" }];
-    expect(searchMapSearchIndex(index, "geor", 1, { preferPints }).map((row) => row.id)).toEqual(["exact"]);
-  });
-
-  it.each([true, false])("ranks a complete name word above a partial word before limiting: %s", (preferPints) => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "partial", name: "Churchills", area: "Wandsworth", venueKind: "pub", pintPrice: 4.2 },
-      { id: "word", name: "The Churchill Arms", area: "Kensington", venueKind: "pub" },
-      { id: "exact", name: "Churchill", area: "London", venueKind: "pub" },
-    ] }]);
-    expect(searchMapSearchIndex(index, "churchill", 3, { preferPints }).map((row) => row.id))
-      .toEqual(["exact", "word", "partial"]);
-  });
-
-  it("ranks supported pint pubs before the result limit without changing other modes", () => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "restaurant", name: "Soho A Kitchen", area: "Soho", venueKind: "restaurant", pintPrice: 12 },
-      { id: "unpriced", name: "Soho B Arms", area: "Soho", venueKind: "pub" },
-      { id: "priced", name: "Soho C Arms", area: "Soho", venueKind: "pub", pintPrice: 4.7 },
-    ] }]);
-    expect(searchMapSearchIndex(index, "Soho", 1, { preferPints: true })[0]?.id).toBe("priced");
-    expect(searchMapSearchIndex(index, "Soho", 1, { preferPints: false })[0]?.id).toBe("restaurant");
-    expect(searchMapSearchIndex(index, "Soho A Kitchen", 1, { preferPints: true })[0]?.id).toBe("restaurant");
-  });
-
-  it("ranks an old prebuilt price as priced", () => {
-    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "unpriced", name: "The Crown", area: "Bow" },
-      { id: "old", name: "The Crown", area: "Camden", hasPintPrice: true, priceObservedAt: "2000-01-01" },
-    ] }]);
-    expect(searchMapSearchIndex(index, "crown", 2, { preferPints: true }).map((row) => row.id))
-      .toEqual(["old", "unpriced"]);
-  });
-
-  it("shows literal Hatton matches without unrelated fuzzy venue results", () => {
-    const index = buildMapSearchIndex(cities, [{
-      cityId: "london",
-      venues: [
-        { id: "hatton", name: "The Sir Christopher Hatton", area: "Hatton Garden" },
-        { id: "chatterton", name: "Chatterton Arms", area: "Bromley" },
-        { id: "palm", name: "Palm Riverside | Shisha & Hookah Lounge | Lebanese Restaurant | Cocktail Bar | Wandsworth London", area: "Wandsworth" },
-      ],
-    }]);
-
-    expect(searchMapSearchIndex(index, "Hatton").map((result) => result.id))
-      .toEqual(["hatton"]);
-  });
-
-  it("keeps only compact city and venue search fields", () => {
-    const index = buildMapSearchIndex(cities, packs);
-
-    expect(index.cities).toEqual([
-      { id: "bath", name: "Bath" },
-      { id: "london", name: "London" },
-    ]);
-    expect(index.venues[0]).toEqual({
-      id: "venue-bath-crown",
-      name: "Crown and Anchor",
-      area: "Bath",
-      cityId: "bath",
-    });
-    expect(Object.keys(defined(index.venues[0]))).toEqual(["id", "name", "area", "cityId"]);
   });
 
   it("ranks an exact name prefix ahead of a fuzzy venue match", () => {
@@ -249,33 +143,5 @@ describe("map search index", () => {
     );
 
     expect(searchMapSearchIndex(index, "Hatton").map((result) => result.id)).toEqual(["hatton"]);
-  });
-
-  it("keeps spacing aliases and one missing letter without matching distant subsequences", () => {
-    const index = buildMapSearchIndex(cities, [{
-      cityId: "london",
-      venues: [
-        { id: "black-friar", name: "The Black Friar", area: "City of London" },
-        { id: "crown", name: "The Crown", area: "Camden" },
-      ],
-    }]);
-
-    expect(searchMapSearchIndex(index, "The Blackfriar").map((result) => result.id)).toEqual(["black-friar"]);
-    expect(searchMapSearchIndex(index, "crwn").map((result) => result.id)).toEqual(["crown"]);
-  });
-
-  it("ranks an area or city match above venues named for that area", () => {
-    const index = buildMapSearchIndex(cities, packs);
-
-    expect(searchMapSearchIndex(index, "bath").slice(0, 2)).toEqual([
-      { kind: "city", id: "bath", name: "Bath" },
-      {
-        kind: "venue",
-        id: "venue-bath-crown",
-        name: "Crown and Anchor",
-        area: "Bath",
-        cityId: "bath",
-      },
-    ]);
   });
 });

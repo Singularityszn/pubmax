@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { planStopPrice } from "@/components/plan/planStopPrice";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import type { DraftStop } from "@/components/plan/PlanComposer";
-import { planDrinkName, planStopDrinkPence } from "@/lib/planStopDrinkPrice";
+import { planStopDrinkPence } from "@/lib/planStopDrinkPrice";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { planVenueOptions } from "@/lib/planVenueOptions";
 import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
@@ -38,13 +38,6 @@ describe("a made plan prices a stop only in the plan's drink", () => {
     expect(planStopDrinkPence({ selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: "gin", zeroProof: false })).toBeNull();
     expect(planStopDrinkPence({ listedPint, selectedDrinkPriceEvidence: wineEvidence }, { drinkCategory: null, zeroProof: true }))
       .toBeNull();
-  });
-
-  it("names the plan's drink once", () => {
-    expect(planDrinkName(null)).toBe("Pints");
-    expect(planDrinkName({ drinkCategory: "beer", zeroProof: false })).toBe("Pints");
-    expect(planDrinkName(wine)).toBe("Wine");
-    expect(planDrinkName({ drinkCategory: null, zeroProof: true })).toBe("Alcohol-free");
   });
 });
 

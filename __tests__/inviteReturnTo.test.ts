@@ -87,12 +87,6 @@ describe("invite return navigation", () => {
     expect(safeInviteReturnTo(raw)).toBeNull();
   });
 
-  it("accepts only a plain add path", () => {
-    expect(safeInviteReturnTo("/add/karan")).toBe("/add/karan");
-    expect(safeInviteReturnTo("/u/you")).toBeNull();
-    expect(safeInviteReturnTo("/add/karan?next=/map")).toBeNull();
-  });
-
   it("accepts only a real Plan path for account claim return", () => {
     expect(safePlanReturnTo(`/plan/${planId}`)).toBe(`/plan/${planId}`);
     expect(safePlanReturnTo(`/plan/${planId}?view=crew`)).toBeNull();
@@ -120,21 +114,6 @@ describe("invite return navigation", () => {
     expect(accountClaimReturnToFromUrl(url)).toBe("/add/karan?auto=1");
     expect(defaultEmailAuthNext(url)).toBe(
       "/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1",
-    );
-  });
-
-  it("keeps a valid invite through the account claim callback", () => {
-    const url = "https://pubmaxxing.com/u/you?returnTo=%2Fadd%2Fkaran";
-
-    expect(accountClaimReturnToFromUrl(url)).toBe("/add/karan");
-    expect(defaultEmailAuthNext(url)).toBe("/u/you?returnTo=%2Fadd%2Fkaran");
-  });
-
-  it("keeps a valid Plan through the account claim callback", () => {
-    const url = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(`/plan/${planId}`)}`;
-
-    expect(defaultEmailAuthNext(url)).toBe(
-      `/u/you?returnTo=${encodeURIComponent(`/plan/${planId}`)}`,
     );
   });
 

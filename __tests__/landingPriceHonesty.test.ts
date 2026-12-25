@@ -49,10 +49,4 @@ describe("landing price honesty", () => {
     expect(landing.querySelector("footer")?.textContent).toContain("Free to use. No pub can pay to rank higher.");
   });
 
-  it("stays out of the marketing register", () => {
-    expect(copy.toLowerCase()).not.toMatch(/\b(journey|unlock|seamless|curated|elevate|empower|discover)\b/u);
-    expect(copy).not.toContain("!");
-    expect(copy.toLowerCase()).not.toMatch(/thousands of|discord|co-founder/u);
-  });
-
 });

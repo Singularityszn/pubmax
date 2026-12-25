@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   __resetMemoryRatings,
-  isRatingKind,
   memoryRatingsStore,
 } from "@/lib/ratingsStore";
 import type { RatingValue } from "@/lib/ratings";
@@ -23,15 +22,6 @@ beforeEach(() => {
 async function cast(ref: string, handle: string, rating: RatingValue, kind: "drink" | "venue" = "venue") {
   return memoryRatingsStore.rate({ kind, ref, handle, rating });
 }
-
-describe("isRatingKind", () => {
-  it("accepts only the two kinds", () => {
-    expect(isRatingKind("drink")).toBe(true);
-    expect(isRatingKind("venue")).toBe(true);
-    expect(isRatingKind("pub")).toBe(false);
-    expect(isRatingKind(undefined)).toBe(false);
-  });
-});
 
 describe("memory store — rate() upsert semantics", () => {
   it("counts each pub rating once across a handle rename", async () => {

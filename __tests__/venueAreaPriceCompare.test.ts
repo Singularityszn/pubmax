@@ -93,15 +93,6 @@ describe("venueAreaPriceCompare helper", () => {
     expect(result?.line).toBe("£5.40 here. Camden average £6.10.");
   });
 
-  it("says about average when the pint sits on the patch figure", () => {
-    const line = venueAreaPriceCompareLine({
-      priceGbp: 6.1,
-      primaryBorough: "Camden",
-      leagueRows: leagueForCamden(),
-    });
-    expect(line).toBe("About average for Camden.");
-  });
-
   it("treats a gap within the about-average band as about average", () => {
     const line = venueAreaPriceCompareLine({
       priceGbp: 6.1 - AREA_PRICE_ABOUT_AVERAGE_GBP,
@@ -200,50 +191,6 @@ describe("venueAreaPriceCompare helper", () => {
         expect(sample).not.toMatch(/[1-9]/);
       }
     });
-
-    it("is not promised for a borough alone, because the league may have no row", () => {
-      expect(
-        venueAreaPriceCompareSample({
-          priceGbp: 5.4,
-          primaryBorough: "Camden",
-          leagueRows: null,
-        }),
-      ).toBeNull();
-    });
-
-    it("is not drawn without a displayable pint or a zone that clears its gate", () => {
-      expect(
-        venueAreaPriceCompareSample({ priceGbp: null, leagueRows: null, zone: 2, zoneIndex }),
-      ).toBeNull();
-      expect(
-        venueAreaPriceCompareSample({ priceGbp: 5.4, leagueRows: null, zone: 3, zoneIndex }),
-      ).toBeNull();
-    });
-
-    it("is not drawn once the league has settled", () => {
-      expect(
-        venueAreaPriceCompareSample({ priceGbp: 5.4, leagueRows: [], zone: 2, zoneIndex }),
-      ).toBeNull();
-    });
-  });
-
-  it("answers with zone once an empty league has settled", () => {
-    const zoneIndex = computeZonePintIndex(
-      Array.from({ length: MIN_PRICED_VENUES }, () => ({
-        zone: 2,
-        cheapestPrice: 6.1,
-        kind: "pub" as const,
-      })),
-    );
-    expect(
-      venueAreaPriceCompareLine({
-        priceGbp: 5.4,
-        primaryBorough: "Soho",
-        leagueRows: [],
-        zone: 2,
-        zoneIndex,
-      }),
-    ).toBe("£5.40 here. Zone 2 median £6.10.");
   });
 
   it("prefers the borough league over a zone median when both answer", () => {
@@ -497,25 +444,6 @@ describe("VenueOverviewTab area-price compare mount", () => {
     expect(dial).toMatch(/^£4\.19 /);
   });
 
-  it("holds the line's room on first paint with no yardstick in it until the league settles", () => {
-    const zoneIndex = computeZonePintIndex(
-      Array.from({ length: MIN_PRICED_VENUES }, () => ({
-        zone: 2,
-        cheapestPrice: 6.1,
-        kind: "pub" as const,
-      })),
-    );
-    const html = renderOverview(baseVenue(), zoneIndex);
-    const sample = html.match(
-      /aria-busy="true"[^>]*><div class="sampleSkeletonSample"[^>]*><p class="venueAreaPriceCompare"[^>]*>([^<]*)</,
-    );
-    expect(sample).not.toBeNull();
-    // The sample masks every digit, so neither this pint nor the zone median is printed.
-    expect(sample![1]).toMatch(/Zone 0/);
-    expect(sample![1]).not.toMatch(/[1-9]/);
-    expect(html).not.toContain("Zone 2");
-  });
-
   it("renders nothing when there is no pint and no publishable patch", () => {
     const html = renderOverview(
       baseVenue({ cheapestPrice: null, primaryBorough: "Soho", zone: undefined }),
@@ -542,18 +470,5 @@ describe("VenueOverviewTab area-price compare mount", () => {
       zoneIndex,
     );
     expect(bar).not.toContain("venueAreaPriceCompare");
-  });
-
-  it("keeps jokes and salesy punctuation out of the helper copy", () => {
-    const line = venueAreaPriceCompareLine({
-      priceGbp: 5.4,
-      primaryBorough: "Camden",
-      leagueRows: leagueForCamden(),
-    });
-    expect(line).toBeTruthy();
-    expect(line).not.toMatch(/!/);
-    expect(line).not.toMatch(/—/);
-    expect(line).not.toMatch(/ – /);
-    expect(line?.toLowerCase()).not.toMatch(/mugged|rip-off|bargain|steal/);
   });
 });

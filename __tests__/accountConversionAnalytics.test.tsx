@@ -120,18 +120,6 @@ describe("guest comparison conversion events", () => {
     expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(0);
   });
 
-  it("does not count a result that resolves to signed in before the viewer signs out", async () => {
-    const complete = result(2);
-    await renderResults(complete);
-
-    state.session = { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false };
-    await renderResults(complete);
-    state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
-    await renderResults(complete);
-
-    expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(0);
-  });
-
   it("counts a replacement result once and rejects totals that are marked complete but missing", async () => {
     state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
     await renderResults(result(2));
@@ -192,6 +180,8 @@ describe("bounded pub price source", () => {
       "pint_drop_price_attempted",
       "pub_price_selected",
       "pub_price_sign_in_started",
+      "pub_price_saved_on_phone",
+      "pub_price_posted_after_sign_in",
       "pub_price_attempted",
       "pint_drop_price_submitted",
     ]) {

@@ -1,6 +1,7 @@
 // Personal "nights kept" habit — device-local, mapping/planning framed.
 // Never a drinker streak, never Social DAU, never a points economy.
 
+import { londonNightServiceDate } from "@/lib/nightServiceDay";
 import { londonDayKey } from "@/lib/pintContributions";
 
 const NIGHTS_KEPT_STORAGE_KEY = "pubmax:nights-kept:v1";
@@ -53,16 +54,19 @@ export function readNightsKept(storage: NightsKeptStorage | null): NightsKeptRec
 
 /**
  * Record that a completed night was kept (morning card or recap open).
- * Idempotent per London day + plan id pair for lastPlanId; days stay a set.
+ * The day stored is the London service night the plan was completed in, not the
+ * day the app is reopened. Idempotent per London day + plan id pair for
+ * lastPlanId; days stay a set.
  */
 export function recordNightKept(
   planId: string,
   storage: NightsKeptStorage | null,
+  completedAt: Date,
 ): NightsKeptRecord {
   if (!storage || !planId) return emptyRecord();
   const current = readNightsKept(storage);
-  const day = londonDayKey(new Date());
-  if (!day) return current;
+  if (Number.isNaN(completedAt.getTime())) return current;
+  const day = londonNightServiceDate(completedAt.getTime()).toISOString().slice(0, 10);
   const days = current.days.includes(day) ? current.days : [...current.days, day].sort();
   const next: NightsKeptRecord = {
     version: NIGHTS_KEPT_VERSION,

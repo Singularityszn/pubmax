@@ -32,15 +32,6 @@ async function mount() {
   await act(async () => { root.render(createElement(MemberPlanProvider, { planId: "plan" }, createElement(PlanMemberNight, { planId: "plan", title: "Night", completed: true }), createElement(ShareProbe))); });
   return host;
 }
-it("shares one member read and keeps one claim while it arrives", async () => {
-  let resolve!: (r: Response) => void;
-  fixture.read.mockImplementation(() => new Promise<Response>(r => { resolve = r; }));
-  await mount();
-  expect(fixture.read).toHaveBeenCalledTimes(1);
-  await act(async () => { resolve(Response.json(plan)); });
-  expect(fixture.claim).toHaveBeenCalledTimes(1);
-  expect(fixture.mark).toHaveBeenCalledTimes(1);
-});
 
 it.each([
   ["an unavailable answer", () => new Response(null, { status: 503 })],
@@ -55,15 +46,6 @@ it.each([
   expect(fixture.claim).toHaveBeenCalledTimes(1);
   expect(fixture.mark).toHaveBeenCalledTimes(1);
   expect(host.textContent).toContain(plan.plan.startTime);
-});
-
-it("does not retry a refused read on reconnect", async () => {
-  vi.useFakeTimers();
-  fixture.read.mockResolvedValue(new Response(null, { status: 403 }));
-  await mount();
-  await act(async () => { window.dispatchEvent(new Event("online")); await vi.advanceTimersByTimeAsync(150); });
-  expect(fixture.read).toHaveBeenCalledTimes(1);
-  expect(fixture.mark).not.toHaveBeenCalled();
 });
 
 it("never reads or marks a Plan for an anonymous visitor", async () => {

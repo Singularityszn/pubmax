@@ -209,35 +209,3 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
   await expect(loggedOnce).toHaveCount(0);
   await expect(sheet.getByTestId("confirm-pint-cta")).toHaveCount(0);
 });
-
-test("signed out, the door still reaches the seeded composer and asks for the account at the kept action", async ({
-  page,
-}) => {
-  const stub = await installAuthDoubles(page);
-  await installPintDropLane(page);
-  await page.goto("/");
-  await stub.signedInAs(null);
-
-  await page.goto(`/map?sel=${VENUE_ID}`);
-  const sheet = await openVenueSheet(page);
-  await openPriceDetails(sheet);
-  const door = sheet.getByTestId("confirm-pint-cta");
-  await expect(door).toBeVisible({ timeout: 20_000 });
-
-  const priceStep = page.getByTestId("spill-price-step");
-  await door.click();
-  await expect(priceStep).toBeVisible({ timeout: 25_000 });
-  await expect(priceStep.locator("input").first()).toHaveValue("4.50");
-
-  // The gate is the sign-in link where Log it would be, and it carries the
-  // door back so the account's first kept action lands on this composer.
-  const signIn = page.getByRole("link", { name: "Sign in to post" });
-  await expect(signIn).toBeVisible();
-  const href = await signIn.getAttribute("href");
-  expect(href).toContain("/login?mode=signup&from=");
-  const from = new URL(href ?? "", "http://localhost").searchParams.get("from") ?? "";
-  expect(from).toContain(`sel=${VENUE_ID}`);
-  expect(from).toContain("log=1");
-  expect(from).toContain("price=4.50");
-  await expect(page.getByRole("button", { name: "Log it" })).toHaveCount(0);
-});

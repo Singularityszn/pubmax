@@ -166,14 +166,3 @@ describe("profileIdFromActor", () => {
     expect(profileIdFromActor("a:night_owl")).toBeNull();
   });
 });
-
-describe("categoryIsTrusted", () => {
-  it("uses the community-price predicates, not a second definition", () => {
-    const live = [
-      observation({ id: "obs-a", actor: "profile:aaa" }),
-      observation({ id: "obs-b", actor: "profile:bbb" }),
-    ];
-    expect(categoryIsTrusted(live)).toBe(true);
-    expect(categoryIsTrusted(live.map((row) => ({ ...row, submittedAt: Number.NaN })))).toBe(true);
-  });
-});

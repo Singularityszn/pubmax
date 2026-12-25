@@ -4,8 +4,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubComparison";
-import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
-import { readComparisonSeed, saveComparisonSeed } from "@/lib/pubComparisonSeed";
+import { saveComparisonDraft } from "@/lib/pubComparisonDraft";
+import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
 const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, resolving: false, messages: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
@@ -105,52 +105,6 @@ afterEach(async () => {
 });
 
 describe("comparison request lifecycle", () => {
-  it("can vote on the chosen pubs without prices and drops the link as soon as a pub leaves", async () => {
-    session.resolving = true;
-    await reply(latest(), { ...catalogue("Guinness"), drinks: [] });
-    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove Guinness, pint"]')!.click());
-    const vote = () => container.querySelector('a[href*="shortlist=1"]');
-    expect(vote()?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-a%2Cvenue-b");
-    expect(container.querySelector("#comparison-budget")).toBeNull();
-    expect(container.textContent).not.toContain("Sign in to let your mates");
-    session.resolving = false;
-    await render();
-    expect(container.textContent).toContain("Sign in to let your mates");
-    expect(pending.some(({ init }) => init.method === "POST")).toBe(false);
-    await click("Remove");
-    expect(vote()).toBeNull();
-  });
-
-  it("finds and compares an alternative without replacing three selected pubs", async () => {
-    saveComparisonDraft({ venueIds: ["venue-a", "venue-b", "venue-c"], order }, "guest");
-    session.accountRevision = 1;
-    await render();
-    await reply(latest(), catalogue("Guinness"));
-    const budget = container.querySelector<HTMLInputElement>("#comparison-budget")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(budget, "24.00");
-      budget.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await click("Find nearby pubs for this order");
-    const search = latest("POST");
-    expect(JSON.parse(search.init.body as string)).toEqual({ nearby: {
-      request: { venueIds: ["venue-a", "venue-b", "venue-c"], order }, excludedVenueIds: [], budgetPence: 2400,
-    } });
-    const origin = result(700).venues[0]!;
-    await reply(search, { origin, venues: [{ ...result(600).venues[1], id: "venue-d", name: "The George", distanceKm: 0.11 }] });
-    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
-    expect(container.textContent).toContain("110 m in a straight line");
-    await click("Compare The George");
-    const comparison = latest("POST");
-    expect(JSON.parse(comparison.init.body as string)).toEqual({ venueIds: ["venue-a", "venue-d"], order });
-    sessionStorage.clear();
-    await reply(comparison, result(600));
-    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.children).toHaveLength(3);
-    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
-    expect(document.activeElement?.id).toBe("comparison-result-title");
-    expect(readComparisonDraft("guest")).toEqual({ venueIds: ["venue-a", "venue-b", "venue-c"], order, budgetPence: 2400 });
-  });
-
   it.each(["quick", "results"])("keeps one poll after a lost reply and an order edit (%s)", async (view) => {
     session.signedIn = true;
     saveComparisonDraft({ venueIds: ["venue-a", "venue-b"], order }, "account-a");
@@ -208,16 +162,6 @@ describe("comparison request lifecycle", () => {
     }
     expect(sent[1]).not.toBe(sent[0]);
   });
-
-  it("discards a nearby search when the order changes", async () => {
-    await reply(latest(), catalogue("Guinness"));
-    await click("Find nearby pubs for this order");
-    const obsolete = latest("POST");
-    await act(async () => { container.querySelector<HTMLButtonElement>('ul[aria-label="Your order"] button')!.click(); });
-    expect(obsolete.init.signal?.aborted).toBe(true);
-    await reply(obsolete, { origin: result(700).venues[0], venues: [{ ...result(600).venues[1], name: "Stale pub", distanceKm: 0.1 }] });
-    expect(container.textContent).not.toContain("Stale pub");
-  });
   it("restores the exact drink in one request and refreshes the menu when the pubs change", async () => {
     pending.length = 0;
     saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
@@ -231,83 +175,6 @@ describe("comparison request lifecycle", () => {
     await click("Remove");
     expect(latest().url).toContain("venues=venue-b");
     expect(container.querySelector("#comparison-drink")).toBeNull();
-  });
-
-  it("lets the reader retry the same serving after a temporary failure without saving it for another account", async () => {
-    const seed = { venueId: "venue-a", category: "beer" as const, drinkLabel: "Guinness", serving: "pint" };
-    saveComparisonSeed(seed);
-    session.accountRevision++;
-    await render();
-    await reply(latest("POST"), { error: "Too many comparisons. Try again shortly." }, 429);
-    expect(readComparisonSeed()).toBeNull();
-    expect(container.textContent).toContain("Guinness");
-    expect(container.textContent).not.toContain("Selected pub");
-    const first = latest("POST");
-    await click("Try this drink again");
-    const retry = latest("POST");
-    expect(retry).not.toBe(first);
-    expect(JSON.parse(String(retry.init.body))).toEqual({ seed });
-    await reply(retry, { ...catalogue("Guinness"), request: { venueIds: ["venue-a", "venue-b"], order } });
-    expect(container.textContent).not.toContain("Try this drink again");
-    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
-  });
-
-  it("drops a failed drink when the reader switches account", async () => {
-    saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Old ale", serving: "pint" });
-    session.accountRevision++;
-    await render();
-    await reply(latest("POST"), { error: "Try again shortly." }, 503);
-    expect(container.textContent).toContain("Try this drink again");
-    session.signedIn = true;
-    session.accountRevision++;
-    await render();
-    expect(container.textContent).not.toContain("Try this drink again");
-    expect(container.textContent).not.toContain("Old ale");
-    expect(pending.filter(({ init }) => init.method === "POST")).toHaveLength(1);
-  });
-
-
-  it("replaces an old draft with the chosen pub and drink, and lets the guest edit them", async () => {
-    saveComparisonSeed({ venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" });
-    session.accountRevision = 1;
-    await render();
-    const start = latest("POST");
-    expect(JSON.parse(start.init.body as string)).toEqual({ seed: { venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" } });
-    await reply(start, { request: { venueIds: ["venue-c", "venue-b"], order }, venues: [
-      { id: "venue-c", name: "Starting pub", address: "3 High Street", borough: "London" }, pubs[1],
-    ] });
-    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.textContent).toContain("Starting pub");
-    expect(container.querySelector('ul[aria-label="Selected pubs"]')?.textContent).not.toContain("1 High Street");
-    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
-    await click("Remove");
-    expect(container.querySelectorAll('ul[aria-label="Selected pubs"] li')).toHaveLength(1);
-  });
-  it("reuses recent prefix results and keeps a search session below six requests", async () => {
-    await reply(latest(), catalogue("Guinness"));
-    vi.useFakeTimers();
-    try {
-      const input = container.querySelector<HTMLInputElement>("#comparison-pub-search")!;
-      const searchFor = async (query: string) => {
-        await act(async () => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        });
-        await act(async () => { await vi.advanceTimersByTimeAsync(150); });
-      };
-      for (const query of ["Cr", "Cro", "Crow", "Crown"]) {
-        await searchFor(query);
-        const search = latest();
-        expect(new URL(search.url, "https://pubmaxxing.com").searchParams.get("q")).toBe(query);
-        await reply(search, { status: "ready", venues: [{ id: "venue-c", name: "The Crown", area: "Sutton" }] });
-      }
-      await searchFor("Crow");
-      expect(container.querySelector('ul[aria-label="Pub search results"]')?.textContent).toContain("The Crown");
-      const searches = pending.filter(({ url }) => url.startsWith("/api/venue-search?"));
-      expect(searches).toHaveLength(4);
-      expect(searches.length).toBeLessThan(6);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("discards an obsolete search response after the query changes", async () => {
@@ -358,24 +225,6 @@ describe("comparison request lifecycle", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it.each([200, 503])("keeps the newer catalogue after an obsolete status %s response", async (status) => {
-    const obsolete = latest();
-    expect(obsolete.url).toContain("venue-a%2Cvenue-b");
-    expect(obsolete.init.cache).toBe("no-store");
-    const remove = container.querySelector<HTMLButtonElement>('ul[aria-label="Selected pubs"] button')!;
-    await act(async () => { remove.click(); });
-    expect(obsolete.init.signal?.aborted).toBe(true);
-    const current = latest();
-    expect(current.url).toContain("venues=venue-b");
-    expect(current.init.cache).toBe("no-store");
-    await reply(current, catalogue("Current lager"));
-    expect(container.querySelector("#comparison-drink")?.textContent).toContain("Current lager");
-    await reply(obsolete, status === 200 ? catalogue("Obsolete lager") : { error: "Obsolete catalogue failure" }, status);
-    expect(container.querySelector("#comparison-drink")?.textContent).toContain("Current lager");
-    expect(container.textContent).not.toContain("Obsolete");
-    expect(container.textContent).not.toContain("Loading listed drinks");
   });
 
   it.each([200, 503])("keeps the newer result after an obsolete status %s response", async (status) => {

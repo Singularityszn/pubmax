@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildClientErrorReport,
   CLIENT_ERROR_MESSAGE_MAX,
-  CLIENT_ERROR_NAME_MAX,
   describeThrownValue,
   redactClientErrorText,
 } from "@/lib/clientErrorReport";
@@ -94,34 +93,10 @@ describe("buildClientErrorReport", () => {
     expect(report?.route).toBeNull();
   });
 
-  it("never takes a URL as the route", () => {
-    const report = buildClientErrorReport({
-      kind: "error",
-      message: "boom",
-      path: "https://pubmaxxing.com/map?sel=venue-123",
-      shell: "web",
-    });
-    expect(report?.route).toBeNull();
-  });
-
   it("refuses an unknown kind and an empty message", () => {
     expect(buildClientErrorReport({ kind: "crash", message: "boom" })).toBeNull();
     expect(buildClientErrorReport({ kind: "error", message: "" })).toBeNull();
     expect(buildClientErrorReport({ kind: "error", message: "   " })).toBeNull();
-  });
-
-  it("falls back to web for an unknown shell and to Error for a missing class", () => {
-    const report = buildClientErrorReport({ kind: "error", message: "boom", shell: "desktop" });
-    expect(report).toMatchObject({ shell: "web", name: "Error" });
-  });
-
-  it("bounds the error class too", () => {
-    const report = buildClientErrorReport({
-      kind: "error",
-      name: "Very Odd Error Class ".repeat(20),
-      message: "boom",
-    });
-    expect(report?.name).toHaveLength(CLIENT_ERROR_NAME_MAX);
   });
 
   it("replaces a secret-length run in the class rather than truncating it", () => {

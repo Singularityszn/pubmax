@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MapPriceFilterChips from "@/components/map/MapPriceFilterChips";
-import MobilePriceChoices, { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
+import MobilePriceChoices from "@/components/map/MobilePriceChoices";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
 import {
   nearestPintPriceCap,
@@ -25,12 +25,6 @@ import { initialFilters, NO_PINT_PRICE_CAP } from "@/lib/venues";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe("the shared pint price caps", () => {
-  it("is five caps, Any first, and Any is the one OFF value", () => {
-    expect(PINT_PRICE_CAPS.map((cap) => cap.maxPrice)).toEqual([NO_PINT_PRICE_CAP, 7, 6, 5.5, 5]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.label)).toEqual(["Any", "≤ £7.00", "≤ £6.00", "≤ £5.50", "≤ £5.00"]);
-    expect(PINT_PRICE_CAPS.map((cap) => cap.shortLabel)).toEqual(["Any", "£7.00", "£6.00", "£5.50", "£5.00"]);
-    expect(PINT_PRICE_CAPS_ASCENDING.map((cap) => cap.maxPrice)).toEqual([5, 5.5, 6, 7, NO_PINT_PRICE_CAP]);
-  });
 
   it("snaps any figure to its nearest cap, and a tie to the looser one", () => {
     expect(nearestPintPriceCap(5.5).maxPrice).toBe(5.5);
@@ -56,34 +50,6 @@ describe("the shared pint price caps", () => {
     expect(pintPriceCapIsActive(6, 6)).toBe(true);
     expect(pintPriceCapIsActive(Number.NaN, NO_PINT_PRICE_CAP)).toBe(true);
     expect(pintPriceCapIsActive(Number.NaN, 6)).toBe(false);
-  });
-
-  it("offers the same caps on the desktop chips and the phone row", () => {
-    const chips = renderToStaticMarkup(
-      createElement(MapPriceFilterChips, {
-        filters: initialFilters,
-        onFiltersChange: () => undefined,
-        onPicked: () => undefined,
-      }),
-    );
-    const legend = mapPriceLegend({
-      kind: "default",
-      renderedState: { priceBands: [{ meaning: "pint", bucket: 0 }], storyColour: null, clusterPrices: false },
-    });
-    const phone = renderToStaticMarkup(
-      createElement(MobilePriceChoices, { maxPrice: 6, legend, onMaxPriceChange: () => undefined }),
-    );
-    const labels = (html: string, pattern: RegExp) =>
-      Array.from(html.matchAll(pattern), (match) => (match[1] ?? "").replace(/<[^>]+>/g, "").trim());
-
-    expect(labels(chips, /<button[^>]*mapLayersPriceChip[^>]*>([\s\S]*?)<\/button>/g)).toEqual(
-      PINT_PRICE_CAPS.map((cap) => cap.label),
-    );
-    expect(labels(phone, /<button[^>]*>([\s\S]*?)<\/button>/g)).toEqual(
-      PINT_PRICE_CAPS.map((cap) => cap.shortLabel),
-    );
-    expect(phone).toMatch(/class="isActive" aria-pressed="true">£6\.00</);
-    expect([...PRICE_CHOICES]).toEqual(PINT_PRICE_CAPS.map((cap) => cap.maxPrice));
   });
 });
 

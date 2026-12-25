@@ -32,8 +32,6 @@
 // Pure and browser-safe: it imports one leaf and some types, because the
 // suggestions form reads it in the browser.
 
-import type { Route } from "next";
-
 import { DRINK_MEASURES, type DrinkMeasure } from "@/lib/drinkMeasure";
 import type { NearDrinkRow } from "@/lib/nearCheapestAnything";
 
@@ -70,14 +68,6 @@ export function dryRoundFromSearch(search: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** The planner with the Dry round on, for a door on another surface. */
-export function dryRoundPlanHref(src?: string): Route {
-  const params = new URLSearchParams();
-  params.set(DRY_ROUND_PARAM, "1");
-  if (src) params.set("src", src);
-  return `/plan?${params.toString()}`;
 }
 
 /** One pub's listed alcohol-free price, as the dry round prints it. */

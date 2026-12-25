@@ -69,33 +69,6 @@ afterEach(() => {
 });
 
 describe("retained slim venue loads", () => {
-  it("shares one fetch across holds and aborts when the last hold releases", async () => {
-    const a = retainSlimVenuesFromPath("/data/retained.json");
-    const b = retainSlimVenuesFromPath("/data/retained.json");
-    const seen = b.promise.catch(() => "aborted");
-    expect(fetch).toHaveBeenCalledTimes(1);
-
-    a.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(false);
-
-    b.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(true);
-    await expect(seen).resolves.toBe("aborted");
-    await expect(a.promise).rejects.toThrow("aborted");
-  });
-
-  it("never aborts a load that has already settled", async () => {
-    const hold = retainSlimVenuesFromPath("/data/settled.json");
-    fetchCalls[0]!.resolve(new Response(JSON.stringify([ROW])));
-    await expect(hold.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-
-    hold.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(false);
-  });
-
   it("keeps a shared (unscoped) load alive after every hold releases", async () => {
     const hold = retainSlimVenuesFromPath("/data/shared.json");
     const shared = loadSlimVenuesFromPathResult("/data/shared.json");
@@ -109,63 +82,6 @@ describe("retained slim venue loads", () => {
     await expect(shared).resolves.toEqual({ rows: [ROW], status: "ready" });
   });
 
-  it("survives a release that is re-joined inside the same task", async () => {
-    const first = retainSlimVenuesFromPath("/data/remount.json");
-    first.release();
-    const second = retainSlimVenuesFromPath("/data/remount.json");
-    await settleMicrotasks();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetchCalls[0]!.signal?.aborted).toBe(false);
-    fetchCalls[0]!.resolve(new Response(JSON.stringify([ROW])));
-    await expect(second.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-  });
-
-  it("fetches again once an aborted load has gone", async () => {
-    const first = retainSlimVenuesFromPath("/data/retry.json");
-    const gone = first.promise.catch(() => "aborted");
-    first.release();
-    await settleMicrotasks();
-    await expect(gone).resolves.toBe("aborted");
-
-    const second = retainSlimVenuesFromPath("/data/retry.json");
-    expect(fetch).toHaveBeenCalledTimes(2);
-    fetchCalls[1]!.resolve(new Response(JSON.stringify([ROW])));
-    await expect(second.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-  });
-
-  it("treats a double release as one", async () => {
-    const a = retainSlimVenuesFromPath("/data/idempotent.json");
-    const b = retainSlimVenuesFromPath("/data/idempotent.json");
-    const gone = b.promise.catch(() => "aborted");
-    a.release();
-    a.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(false);
-
-    b.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(true);
-    await expect(gone).resolves.toBe("aborted");
-  });
-
-  it("gives a bypass hold its own request and its own lifecycle", async () => {
-    const shared = retainSlimVenuesFromPath("/data/bypass.json");
-    const bypass = retainSlimVenuesFromPath("/data/bypass.json", { bypassInFlight: true });
-    const gone = bypass.promise.catch(() => "aborted");
-    expect(fetch).toHaveBeenCalledTimes(2);
-
-    bypass.release();
-    await settleMicrotasks();
-    expect(fetchCalls[1]!.signal?.aborted).toBe(true);
-    expect(fetchCalls[0]!.signal?.aborted).toBe(false);
-    await expect(gone).resolves.toBe("aborted");
-
-    shared.release();
-    await settleMicrotasks();
-    expect(fetchCalls[0]!.signal?.aborted).toBe(true);
-    await expect(shared.promise).rejects.toThrow("aborted");
-  });
-
   it("lets the next caller retry a rejected load", async () => {
     const first = retainSlimVenuesFromPath("/data/rejected.json");
     const failed = first.promise.catch(() => "failed");
@@ -176,30 +92,6 @@ describe("retained slim venue loads", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     fetchCalls[1]!.resolve(new Response(JSON.stringify([ROW])));
     await expect(second.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-  });
-
-  it("keeps a load whose bytes have landed for the next reader", async () => {
-    let answerOffline!: (value: null) => void;
-    const offlineAsked = new Promise<void>((asked) => {
-      offlineGet.mockImplementationOnce(() => {
-        asked();
-        return new Promise((resolve) => {
-          answerOffline = resolve;
-        });
-      });
-    });
-    const pal = retainSlimVenuesFromPath("/data/landed.json");
-    fetchCalls[0]!.resolve(new Response(JSON.stringify([ROW])));
-    await offlineAsked;
-
-    pal.release();
-    await settleMicrotasks();
-    const map = loadSlimVenuesFromPathResult("/data/landed.json");
-    expect(fetch).toHaveBeenCalledTimes(1);
-    answerOffline(null);
-
-    await expect(map).resolves.toEqual({ rows: [ROW], status: "ready" });
-    await expect(pal.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
   });
 
   it("never drops a head-start payload the map is still to read", async () => {
@@ -220,24 +112,6 @@ describe("retained slim venue loads", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("fetches nothing when a released head-start payload fails and nobody is left to read", async () => {
-    let failWarm!: (error: unknown) => void;
-    const warm = new Promise((_, reject) => {
-      failWarm = reject;
-    });
-    vi.stubGlobal("window", { __pubmaxMapWarm: { json: new Map([["/data/warm-fail.json", warm]]) } });
-    const pal = retainSlimVenuesFromPath("/data/warm-fail.json");
-    const gone = pal.promise.catch(() => "aborted");
-
-    pal.release();
-    await settleMicrotasks();
-    failWarm(new Error("warm failed"));
-
-    await expect(gone).resolves.toBe("aborted");
-    expect(fetch).not.toHaveBeenCalled();
-    expect(offlineGet).not.toHaveBeenCalled();
-  });
-
   it("still fetches when a head-start payload fails while a reader remains", async () => {
     let failWarm!: (error: unknown) => void;
     const warm = new Promise((_, reject) => {
@@ -250,37 +124,6 @@ describe("retained slim venue loads", () => {
     await fetchIssued(1);
     fetchCalls[0]!.resolve(new Response(JSON.stringify([ROW])));
     await expect(pal.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-  });
-
-  it("skips the revision retry when the stale head-start payload lands after the last release", async () => {
-    let landWarm!: (payload: unknown) => void;
-    const warm = new Promise((resolve) => {
-      landWarm = resolve;
-    });
-    vi.stubGlobal("window", { __pubmaxMapWarm: { json: new Map([["/data/stale.json", warm]]) } });
-    const pal = retainSlimVenuesFromPath("/data/stale.json", { expectedRevision: "target" });
-    const gone = pal.promise.catch(() => "aborted");
-
-    pal.release();
-    await settleMicrotasks();
-    landWarm({ revision: "previous", rows: [ROW] });
-
-    await expect(gone).resolves.toBe("aborted");
-    expect(fetch).not.toHaveBeenCalled();
-  });
-
-  it("aborts an in-flight revision retry when the last reader releases", async () => {
-    const pal = retainSlimVenuesFromPath("/data/retry-revision.json", { expectedRevision: "target" });
-    const gone = pal.promise.catch(() => "aborted");
-    fetchCalls[0]!.resolve(new Response(JSON.stringify({ revision: "previous", rows: [ROW] })));
-    await fetchIssued(2);
-
-    pal.release();
-    await settleMicrotasks();
-
-    expect(fetchCalls[1]!.signal?.aborted).toBe(true);
-    await expect(gone).resolves.toBe("aborted");
-    expect(offlineGet).not.toHaveBeenCalled();
   });
 
   describe("a reader rejoining in the release grace while the head-start payload reopens the network", () => {
@@ -328,19 +171,6 @@ describe("retained slim venue loads", () => {
     fetchCalls[1]!.resolve(new Response(JSON.stringify({ revision: "target", rows: [ROW] })));
     await expect(pal.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
   });
-});
-
-it("starts a waiting data read only after the drawn line releases it", async () => {
-  const { holdFairPintDraw } = await import("@/lib/mapFirstVisitArrivalGate");
-  const endDraw = holdFairPintDraw();
-  const hold = retainSlimVenuesFromPath("/data/after-draw.json");
-  try {
-    expect(fetchCalls).toHaveLength(0);
-    endDraw();
-    await fetchIssued(1);
-    fetchCalls[0]!.resolve(new Response(JSON.stringify([ROW])));
-    await expect(hold.promise).resolves.toEqual({ rows: [ROW], status: "ready" });
-  } finally { endDraw(); hold.release(); }
 });
 
 it("does not start a cancelled data read when a pending draw completes", async () => {

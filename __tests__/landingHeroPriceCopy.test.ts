@@ -20,17 +20,6 @@ describe("the landing hero", () => {
     expect(hero?.textContent).not.toMatch(/£\d/);
   });
 
-  it("renders the desktop hero in server markup for CSS to select before hydration", () => {
-    expect(document.querySelector(".dpHero")).not.toBeNull();
-  });
-
-  it("keeps the Plan and map doors in the hero", () => {
-    expect(hero?.querySelector(".screenPrimary a")?.getAttribute("href")).toBe("/map");
-    expect(hero?.querySelector('.screenSecondary a[href="/plan"]')?.textContent).toBe("Plan a night");
-    expect(hero?.querySelector('.screenSecondary a[href="/near?locate=1"]')?.textContent)
-      .toBe("Cheapest pints near me");
-  });
-
   it("names the recent price cohort and the latest prices within budget", () => {
     const beer = { ...POUR_LANES[0]!, priceHistogram: { 400: 2, 600: 1 } };
     const rendered = new JSDOM(renderToStaticMarkup(

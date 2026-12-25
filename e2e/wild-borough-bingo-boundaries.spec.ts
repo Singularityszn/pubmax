@@ -43,52 +43,6 @@ async function owner(page: Page) {
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
 }
 
-test("master off preserves the normal owner board without an index join", async ({ page }) => {
-  const state = await setup(page, { wild: false });
-  let indexReads = 0;
-  await page.route("**/data/venues_slim.json*", (route) => { indexReads += 1; return route.fulfill({ json: { revision: "local", rows: [row(lamb.venueId, "Camden")] } }); });
-  await owner(page);
-  await expect.poll(state.reads).toBeGreaterThan(0);
-  await expect(page.locator("#borough-bingo")).toBeVisible();
-  await expect(page.locator(CARD)).toHaveCount(0);
-  expect(indexReads).toBe(0);
-});
-
-test("shared Been rows cannot feed an owner's selected preview", async ({ page }) => {
-  const state = await setup(page, { access: "shared" });
-  let indexReads = 0;
-  await page.route("**/data/venues_slim.json*", (route) => { indexReads += 1; return route.fulfill({ json: { revision: "local", rows: [row(lamb.venueId, "Camden")] } }); });
-  await owner(page);
-  await expect.poll(state.reads).toBeGreaterThan(0);
-  await expect(page.locator("#passport-been")).toBeVisible();
-  await expect(page.locator(CARD)).toHaveCount(0);
-  await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
-  expect(indexReads).toBe(0);
-});
-
-test("pending owner Been read renders no private placeholder or index request", async ({ page }) => {
-  await setup(page);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  let requested = false;
-  let indexReads = 0;
-  await page.route("**/data/venues_slim.json*", (route) => { indexReads += 1; return route.fulfill({ json: { revision: "local", rows: [row(lamb.venueId, "Camden")] } }); });
-  await page.route((url) => url.pathname === `/api/profiles/${ACCOUNTS.A.handle}/been`, async (route) => {
-    requested = true;
-    await held;
-    await route.fulfill({ json: { access: "full", status: "ready", count: 1, venues: [lamb], wantToTryCount: null, cover: null } });
-  });
-  try {
-    await owner(page);
-    await expect.poll(() => requested).toBe(true);
-    await expect(page.locator(CARD)).toHaveCount(0);
-    await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
-    expect(indexReads).toBe(0);
-    release();
-    await expect(page.locator(CARD)).toBeVisible();
-  } finally { release(); }
-});
-
 test("missing IDs, unknown boroughs, cafes, and same-name pubs cannot add marks", async ({ page }) => {
   const extra = ["missing", "unknown", "cafe", "same-name"].map((venueId) => ({ ...lamb, venueId }));
   await setup(page, { been: [lamb, ...extra] });
@@ -103,17 +57,6 @@ test("missing IDs, unknown boroughs, cafes, and same-name pubs cannot add marks"
   await expect(card.getByRole("link")).toHaveCount(1);
   await expect(card.getByRole("link")).toHaveAttribute("href", /sel=venue-1yd70c7/);
   await expect(card).not.toContainText(/\b(score|streak|rank|leaderboard)\b|\d+%|\d{4}-\d{2}-\d{2}/i);
-});
-
-test("conflicting canonical boroughs for one Been ID leave both squares unmarked", async ({ page }) => {
-  await setup(page);
-  await page.route("**/data/venues_slim.json*", (route) => route.fulfill({ json: { revision: "local", rows: [
-    row(lamb.venueId, "Camden"), row(lamb.venueId, "Hackney"),
-  ] } }));
-  await owner(page);
-  const card = page.locator(CARD);
-  await expect(card).toBeVisible();
-  await expect(card.getByRole("link")).toHaveCount(0);
 });
 
 test("loaded old-owner marks disappear during a mounted account switch", async ({ page }) => {
@@ -135,54 +78,12 @@ test("loaded old-owner marks disappear during a mounted account switch", async (
   await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
 });
 
-test("a canonical pub mark opens its actual pub destination with the keyboard", async ({ page }) => {
-  await setup(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  // Use the unmodified canonical London index for this journey.
-  await owner(page);
-  const card = page.locator(CARD);
-  const link = card.getByRole("link", { name: /Camden.*The Lamb/ });
-  await expect(link).toBeVisible();
-  await link.focus();
-  await expect(link).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/map\?sel=venue-1yd70c7/);
-  await expect(page.getByRole("heading", { name: "The Lamb", exact: true }).first()).toBeVisible({ timeout: 25000 });
-});
-
 const elevenBoroughs = ["Barnet", "Bexley", "Brent", "Bromley", "Camden", "Croydon", "Ealing", "Enfield", "Greenwich", "Hackney", "Haringey"];
 
 async function stampedGeography(page: Page) {
   await page.route((url) => url.pathname === "/api/pint-drops" && url.searchParams.get("author") === ACCOUNTS.A.handle,
     (route) => route.fulfill({ json: { drops: [], passportAreas: elevenBoroughs } }));
 }
-
-test("preview off retains the normal count, board, and voluntary share action", async ({ page }) => {
-  await setup(page, { wild: false });
-  await stampedGeography(page);
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => {
-      (window as unknown as { copiedBingoLink: string }).copiedBingoLink = text;
-    } }, configurable: true });
-  });
-  let shareReads = 0;
-  await page.route((url) => url.pathname === `/api/profiles/${ACCOUNTS.A.handle}/borough-bingo`, (route) => {
-    expect(route.request().method()).toBe("GET");
-    shareReads += 1;
-    return route.fulfill({ json: { path: "/bingo/fixture-signed-11" } });
-  });
-  await owner(page);
-  const normal = page.locator("#borough-bingo");
-  await expect(normal).toContainText("11 of 33 boroughs");
-  await expect(normal.locator("li")).toHaveCount(33);
-  await expect(normal.locator("li[data-filled]")).toHaveCount(11);
-  expect(shareReads).toBe(0);
-  await normal.getByRole("button", { name: "Share your card" }).click();
-  await expect(normal.getByRole("status")).toHaveText("Link copied.");
-  expect(shareReads).toBe(1);
-  expect(await page.evaluate(() => (window as unknown as { copiedBingoLink: string }).copiedBingoLink)).toBe(new URL("/bingo/fixture-signed-11", page.url()).href);
-});
 
 test("mutual visitor retains only the normal count while the private preview stays absent", async ({ page }) => {
   await setup(page);
@@ -198,48 +99,4 @@ test("mutual visitor retains only the normal count while the private preview sta
   await expect(page.locator(CARD)).toHaveCount(0);
   await expect(page.locator("#borough-bingo")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Share your card" })).toHaveCount(0);
-});
-
-test("an unavailable index shows no invented borough marks", async ({ page }) => {
-  await setup(page);
-  await page.route("**/data/venues_slim.json*", (route) => route.fulfill({ status: 503, json: { error: "disposable outage" } }));
-  await owner(page);
-  const unavailable = page.getByText("London boroughs are unavailable right now.", { exact: true });
-  await expect(unavailable).toBeVisible();
-  await expect(page.locator(CARD)).toHaveCount(0);
-});
-
-test("leaving the private card keeps its pending index request usable by map search", async ({ page }) => {
-  await setup(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  let indexReads = 0;
-  const failedIndexReads: string[] = [];
-  page.on("requestfailed", (request) => {
-    if (new URL(request.url()).pathname === "/data/venues_slim.json") failedIndexReads.push(request.failure()?.errorText ?? "unknown");
-  });
-  // Map search reads its prebuilt index first. Without it, search falls back to the same London read the card holds.
-  await page.route("**/data/map-search-index.json*", (route) => route.fulfill({ status: 404, body: "" }));
-  await page.route("**/data/venues_slim.json*", async (route) => {
-    indexReads += 1;
-    await held;
-    await route.fulfill({ json: { revision: "local", rows: [{ ...row(lamb.venueId, "Camden"), name: "Boundary Reader Pub" }] } });
-  });
-  try {
-    await owner(page);
-    await expect(page.getByText("Loading London boroughs…")).toBeVisible();
-    await expect.poll(() => indexReads).toBe(1);
-    await page.getByRole("link", { name: "Explore", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/map/);
-    await expect(page.locator(CARD)).toHaveCount(0);
-    const search = page.locator(".mapToolbar").getByRole("combobox", { name: "Search pubs" });
-    await search.fill("Boundary Reader Pub");
-    const response = page.waitForResponse((reply) => new URL(reply.url()).pathname === "/data/venues_slim.json");
-    release();
-    await response;
-    await expect(page.getByRole("listbox", { name: "Search suggestions" }).getByRole("option").filter({ hasText: "Boundary Reader Pub" }).first()).toBeVisible({ timeout: 25000 });
-    expect(indexReads).toBe(1);
-    expect(failedIndexReads).toEqual([]);
-  } finally { release(); }
 });

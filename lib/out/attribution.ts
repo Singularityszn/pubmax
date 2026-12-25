@@ -1,6 +1,6 @@
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
-export const OUT_CARD_SOURCES = ["ticketmaster", "common", "venue"] as const;
+const OUT_CARD_SOURCES = ["ticketmaster", "common", "venue"] as const;
 export type OutCardSource = (typeof OUT_CARD_SOURCES)[number];
 
 export type OutSourceCredit = {

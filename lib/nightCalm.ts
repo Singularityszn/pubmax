@@ -46,7 +46,7 @@ export type NightCalmBand = "settled" | "steady" | "aware";
  * the worst we ever do is gently nudge toward main roads. No counts, no colours,
  * no "danger", no em dashes.
  */
-export const NIGHT_CALM_LABELS: Record<NightCalmBand, string> = {
+const NIGHT_CALM_LABELS: Record<NightCalmBand, string> = {
   settled: "Busy, well-used streets",
   steady: "Steady local streets",
   aware: "Quieter streets, keep to the main roads",

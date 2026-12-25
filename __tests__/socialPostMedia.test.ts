@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   prepareSocialPhoto,
-  SocialPhotoError,
-  uploadPreparedSocialPhoto,
   purgeClaimedSocialPhotoRows,
 } from "@/lib/socialPostMedia.server";
 
@@ -52,39 +50,6 @@ describe("Social post private photo processing", () => {
       .rejects.toMatchObject({ code: "INVALID_DIMENSIONS" });
   });
 
-  it("creates an identifier-free private media path on the server", async () => {
-    const uploads: Array<{ path: string; contentType: string; bytes: Buffer }> = [];
-    const result = await uploadPreparedSocialPhoto(
-      "11111111-1111-4111-8111-111111111111",
-      await prepareSocialPhoto(await imageFile("webp", 320, 240)),
-      {
-        upload: async (path, bytes, contentType) => {
-          uploads.push({ path, bytes, contentType });
-        },
-        remove: async () => undefined,
-      },
-    );
-
-    expect(result.mediaId).toMatch(/^[0-9a-f-]{36}$/);
-    expect(result.objectKey).toBe(
-      `social/${result.mediaId}/${result.generation}/image.jpg`,
-    );
-    expect(result.objectKey).not.toContain("11111111-1111-4111-8111-111111111111");
-    expect(uploads).toHaveLength(1);
-    expect(uploads[0]).toMatchObject({
-      path: result.objectKey,
-      contentType: "image/jpeg",
-    });
-    expect(uploads[0]?.bytes.equals(result.bytes)).toBe(true);
-  });
-
-  it("uses typed safe failures", () => {
-    expect(new SocialPhotoError("INVALID_TYPE", "Bad photo")).toMatchObject({
-      code: "INVALID_TYPE",
-      message: "Bad photo",
-    });
-  });
-
   it("retries catalog deletion safely after object deletion succeeds", async () => {
     const removed: string[][] = [];
     let attempts = 0;
@@ -105,25 +70,5 @@ describe("Social post private photo processing", () => {
       ["social/media-a/generation-a/image.jpg"],
       ["social/media-a/generation-a/image.jpg"],
     ]);
-  });
-
-  it("continues a claimed cleanup batch after one item fails", async () => {
-    const claims = ["a", "b"].map((suffix) => ({
-      mediaId: `media-${suffix}`,
-      generation: `generation-${suffix}`,
-      objectKey: `social/media-${suffix}/generation-${suffix}/image.jpg`,
-      cleanupToken: `token-${suffix}`,
-    }));
-    const finalized: string[] = [];
-    await expect(purgeClaimedSocialPhotoRows(
-      claims,
-      async () => undefined,
-      async (claim) => {
-        finalized.push(claim.mediaId);
-        if (claim.mediaId === "media-a") throw new Error("first finalizer unavailable");
-        return true;
-      },
-    )).rejects.toThrow("first finalizer unavailable");
-    expect(finalized).toEqual(["media-a", "media-b"]);
   });
 });

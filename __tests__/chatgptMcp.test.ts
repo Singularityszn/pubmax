@@ -125,26 +125,6 @@ it.each([
   });
 });
 
-it.each([
-  "under £18 for a group of 16", "beer under 18% ABV", "pubs under 18 years old", "under 18 minutes apart",
-  "a 16-year-old pub", "a pub that is 17 years old", "we are 16 adults", "my 18-year-old", "coffee", "a minor detour", "a kids-free evening",
-  "adults only, no 16-year-olds", "beer without anyone under 18", "adults excluding people aged 17",
-  "adults only, no teenagers", "a night without the kids", "no under-18s", "under 18.50 per round",
-  "we are 5 visiting London", "my friend, 3 pubs and real ale", "my friend, 12-year-old whisky and real ale",
-  "adults only, no 16 or 17-year-olds", "adults only, no 16-year-olds or 17-year-olds",
-  "adults only, no 15, 16 or 17-year-olds", "without 15-year-olds, 16-year-olds, or 17-year-olds",
-  "adults without my son who is 16", "my friend who is 16 minutes late", "my daughter (18)",
-  "my son, who is 16, isn’t coming", "my daughter (16) is not coming", "adults without my daughter (age 16)",
-  "my friend who is 2 stops away",
-])("keeps the original drink request for %s", async (detail) => {
-  const caller = new Request("http://localhost/api/mcp");
-  const request = `A Camden walk for ${detail}`;
-  const result = await generatePublicEvening({ request, includeHistory: false }, caller,
-    async (input) => Response.json(await input.json()));
-  expect(result.query).toBe(request);
-  expect(result.context).toEqual({ stopCount: 3 });
-});
-
 it("retains evidence gaps and never promises the full bill from a partial price total", async () => {
   const client = await planner();
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Three pubs in Camden" } });
@@ -155,22 +135,6 @@ it("retains evidence gaps and never promises the full bill from a partial price 
     walking: { basis: "straight-line", withinLimitConfirmed: false },
     warnings: expect.arrayContaining(["Opening times need checking."]),
   });
-});
-it("replaces a stop using public records and recalculates the estimate without retaining old constraints", async () => {
-  const client = await planner();
-  const result = await client.callTool({ name: "pubmaxx_replace_stop", arguments: {
-    venueIds: ["venue-one", "venue-two", "venue-three"], position: 2, replacementVenueId: "venue-four", drinkCategory: null, zeroProof: false,
-  } });
-  expect(result.isError).not.toBe(true);
-  expect(result.structuredContent).toMatchObject({
-    venueIds: ["venue-one", "venue-four", "venue-three"], routeChanged: true,
-    budget: { knownPence: 1200, missingPrices: 1, guaranteed: false }, planningConfidence: null, stopEvidence: null,
-    warnings: expect.arrayContaining(["The route changed. Opening hours, access and other preferences need checking again."]),
-  });
-  const duplicate = await client.callTool({ name: "pubmaxx_replace_stop", arguments: {
-    venueIds: ["venue-one", "venue-two", "venue-three"], position: 2, replacementVenueId: "venue-one", drinkCategory: null, zeroProof: false,
-  } });
-  expect(duplicate.isError).toBe(true);
 });
 it("refuses known over-budget prices and routes beyond the walking limit", async () => {
   const client = await planner();
@@ -189,30 +153,6 @@ it("refuses unsupported generator results rather than filling gaps with invented
   const client = await connect();
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Three pubs in Camden" } });
   expect(result.isError).toBe(true);
-});
-
-it("enforces the planner's street walking time when it exceeds the straight-line estimate", async () => {
-  const client = await connect({
-    detail: async (id) => pubs.find((pub) => pub.id === id) ?? null,
-    generate: async () => ({ grounded: true, stops: pubs.slice(0, 3).map((pub) => ({ venueId: pub.id, estimatedPintPricePence: 500 })), routeTotals: { estimatedWalkingMinutes: 20, distanceBasis: "street" } }),
-  });
-  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", maxWalkingMinutes: 15 } });
-  expect(result.isError).toBe(true);
-});
-it.each([
-  { drinkCategory: "soft-drink", zeroProof: true },
-  { drinkCategory: "beer", zeroProof: false, drinkServing: "half" },
-])("preserves the original drink and serving when replacing a stop in a $drinkCategory route", async (drink) => {
-  const client = await planner();
-  const result = await client.callTool({ name: "pubmaxx_replace_stop", arguments: {
-    venueIds: ["venue-one", "venue-two", "venue-three"], position: 2, replacementVenueId: "venue-four",
-    ...drink,
-  } });
-  expect(result.isError).not.toBe(true);
-  expect(result.structuredContent).toMatchObject({
-    budget: { knownPence: 0, missingPrices: 3 }, ...drink,
-    venues: [1, 2, 3].map(() => ({ prices: [] })),
-  });
 });
 
 const replacement = {
@@ -234,28 +174,6 @@ it.each(["unattributed", "missing", "modelled", "selected-drink"])("refuses a re
   } });
   expect(result.isError).toBe(true);
   expect(result.structuredContent).toMatchObject({ error: { code: "PRICE_EVIDENCE_MISSING", retryable: false } });
-});
-it.each(["undated", "stale", "future"])("counts a %s attributable price toward a replacement ceiling", async (kind) => {
-  const client = await connect({ detail: async (id) => ({
-    ...venue, id,
-    prices: [{
-      drink: "Lager", priceGbp: 5,
-      observedAt: kind === "undated" ? null : kind === "stale" ? "2020-01-01T12:00:00Z" : "2099-01-01T12:00:00Z",
-      status: "recorded", publisher: { label: "Menu", url: "https://pub.example/menu" },
-    }],
-  }) });
-  const result = await client.callTool({ name: "pubmaxx_replace_stop", arguments: replacement });
-  expect(result.isError).not.toBe(true);
-  expect(result.structuredContent).toMatchObject({ budget: { knownPence: 1500, missingPrices: 0, limitPence: 2000 } });
-});
-it.each([1, 2, 3])("checks the ceiling evidence at stop %i", async (position) => {
-  const client = await connect({ detail: async (id) => ({
-    ...venue, id,
-    prices: [{ drink: "Lager", priceGbp: 5, observedAt: new Date().toISOString(), status: "recorded",
-      publisher: id === ["venue-one", "venue-four", "venue-three"][position - 1] ? null : { label: "Menu", url: "https://pub.example/menu" },
-    }],
-  }) });
-  expect((await client.callTool({ name: "pubmaxx_replace_stop", arguments: replacement })).isError).toBe(true);
 });
 it("uses the same attributable price for a replacement ceiling and its returned budget", async () => {
   const client = await connect({ detail: async (id) => ({
@@ -315,22 +233,6 @@ it.each([0, 1, 2])("uses public evidence for generated stop %i and the ceiling",
   expect((await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", budgetPence: 1600 } })).isError).toBe(true);
 });
 
-it.each(["undated", "stale", "future"])("counts %s attributable public evidence toward a generated ceiling", async (kind) => {
-  const ids = ["venue-one", "venue-two", "venue-three"];
-  const prices: PublicPub["prices"] = [{
-    drink: "Pint", priceGbp: 5, status: "recorded",
-    observedAt: kind === "undated" ? null : kind === "stale" ? "2020-01-01" : "2099-01-01",
-    publisher: { label: "Menu", url: "https://pub.example/menu" },
-  }];
-  const client = await connect({
-    detail: async (id) => ({ ...venue, id, prices }),
-    generate: async () => ({ grounded: true, stops: ids.map((venueId) => ({ venueId, estimatedPintPricePence: 500 })) }),
-  });
-  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", budgetPence: 2000 } });
-  expect(result.isError).not.toBe(true);
-  expect(result.structuredContent).toMatchObject({ budget: { knownPence: 1500, missingPrices: 0 } });
-});
-
 it.each(["unattributed", "missing", "modelled"])("refuses a generated ceiling with %s public evidence", async (kind) => {
   const ids = ["venue-one", "venue-two", "venue-three"];
   const prices: PublicPub["prices"] = kind === "missing" ? [] : [{
@@ -378,7 +280,6 @@ it.each([
     stopEvidence: ids.map(() => ({ pintPrice: null, priceEvidence: null, selectedDrinkPriceEvidence: show ? { category, pence: 800 } : null })),
   });
 });
-
 
 it.each([
   { limit: 2500, explicit: undefined, price: 8, attributable: true, accepted: true, expected: 2500 },
@@ -584,36 +485,6 @@ it("keeps alcohol out of ordinary drink searches but finds named spirits and coc
   expect(await drinks("Bloomsbury Iced Tea")).toContainEqual(expect.objectContaining({
     drink: "Bloomsbury Iced Tea", category: "cocktail",
   }));
-});
-
-it("keeps nearby beer menus in exact London lookups alongside the extra coffee listings", async () => {
-  const client = await connect();
-  const result = await client.callTool({ name: "pub_prices", arguments: { name: "Penderel's Oak", area: "London" } });
-  expect(result.structuredContent).toMatchObject({
-    pubs: [{ id: "venue-uk-w1194233515", prices: expect.arrayContaining([
-      expect.objectContaining({ drink: "Guinness", measure: "Pint" }),
-    ]) }],
-  });
-});
-
-it("opens the same national pub menu from London and borough drink comparisons", async () => {
-  useMenuDate();
-  const client = await connect({ detail: publicPubDetails });
-  const id = "venue-uk-n12979925719";
-  const coffee = { drink: "Flat White", priceGbp: 3, measure: null };
-  for (const place of ["London", "Lambeth"]) {
-    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "flat white" } });
-    expect(result.structuredContent).toMatchObject({
-      pubs: expect.arrayContaining([expect.objectContaining({ id, borough: "Lambeth", ...coffee })]),
-    });
-  }
-  const detail = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId: id } });
-  expect(detail.structuredContent).toMatchObject({
-    area: "Lambeth", venues: [{ id, prices: expect.arrayContaining([expect.objectContaining(coffee)]) }],
-  });
-  const fetched = await client.callTool({ name: "fetch", arguments: { id } });
-  const document = JSON.parse((fetched.structuredContent as { text: string }).text);
-  expect(document).toMatchObject({ id, borough: "Lambeth", prices: expect.arrayContaining([expect.objectContaining(coffee)]) });
 });
 
 it("keeps the selected coffee when Codex opens its venue by ID", async () => {

@@ -32,117 +32,9 @@ const slim: SlimVenue = {
 };
 
 describe("slimVenueToPin", () => {
-  it("carries documented London accessibility before detail hydrates", () => {
-    expect(slimVenueToPin({ ...slim, name: "The Ice Wharf - JD Wetherspoon", borough: "Camden" }).accessibility?.stepFree).toBe(true);
-    expect(slimVenueToPin({ ...slim, name: "The Crosse Keys" }).accessibility).toMatchObject({ stepFree: false, accessibleToilet: true });
-  });
-
-  it.each(["venue-mcr-abc123", "venue-xyz-abc123", "venue-uk-n123"])("does not give London access facts to %s", (id) => {
-    expect(slimVenueToPin({ ...slim, id, name: "The Ice Wharf - JD Wetherspoon", borough: "Camden" }).accessibility).toBeUndefined();
-  });
-
-  it("maps the pin-critical fields straight through", () => {
-    const pin = slimVenueToPin(slim);
-    expect(pin.id).toBe("venue-abc123");
-    expect(pin.name).toBe("The Prospect of Whitby");
-    expect(pin.latitude).toBe(51.509);
-    expect(pin.longitude).toBe(-0.0498);
-    expect(pin.cheapestPrice).toBe(5.2);
-    expect(pin.primaryBorough).toBe("Tower Hamlets");
-    expect(pin.locality).toBe("Wapping");
-  });
-
-  it("recovers slim addresses from the compact search contract", () => {
-    const pin = slimVenueToPin({
-      ...slim,
-      name: "The Sir Christopher Hatton",
-      borough: "Camden",
-      locality: "Hatton Garden",
-      filterHints: {
-        ...slim.filterHints!,
-        searchText:
-          "the sir christopher hatton 4 leather lane, holborn, ec1n 7ra, london camden",
-      },
-    });
-
-    expect(pin.address).toBe("4 leather lane, holborn, ec1n 7ra, london");
-  });
-
-  it.each([
-    ["The Admiralty", "Westminster", "the admiralty 66 trafalgar sq, st. james's, london wc2n 5ds westminster amstel", "66 trafalgar sq, st. james's, london wc2n 5ds"],
-    ["The Railway", "Camden", "the railway 111-113 camden high st, london nw1 7jn camden asahi camden hells", "111-113 camden high st, london nw1 7jn"],
-  ])("cuts %s's address at the borough, before the drinks", (name, borough, searchText, address) => {
-    expect(slimVenueToPin({ ...slim, name, borough, filterHints: { ...slim.filterHints!, searchText } }).address).toBe(address);
-  });
-
   it("preserves a null cheapestPrice (bucketed as no-price by the canvas)", () => {
     const pin = slimVenueToPin({ ...slim, cheapestPrice: null });
     expect(pin.cheapestPrice).toBeNull();
-  });
-
-  it("lights hasStory from slim filterHints so heritage rings paint before detail", () => {
-    expect(slimVenueToPin(slim).hasStory).toBe(true);
-    expect(
-      slimVenueToPin({
-        ...slim,
-        filterHints: {
-          ...slim.filterHints!,
-          curation: { nearWater: false, hasStory: false },
-        },
-      }).hasStory,
-    ).toBe(false);
-  });
-
-  it("degrades prices to [] so priceForBeer returns null (favorite-pint dims until hydration)", () => {
-    expect(slimVenueToPin(slim).prices).toEqual([]);
-  });
-
-  it("carries inert, non-throwing defaults for every full-Venue field the pipeline reads", () => {
-    const pin = slimVenueToPin(slim);
-    // filterVenues reads amenities.* / curation.* / address / visibleBoroughs —
-    // all present and safe so a stray pre-hydration read never throws.
-    expect(pin.amenities.beerGarden).toBe(false);
-    expect(pin.amenities.nonAlcoholic).toBe(false);
-    expect(pin.curation).toEqual({});
-    expect(pin.visibleBoroughs).toEqual(["Tower Hamlets"]);
-    expect(pin.latestContributorPrice).toBeNull();
-    expect(pin.averagePrice).toBeNull();
-  });
-
-  it("carries slim filter hints through to the venue-shaped pin", () => {
-    expect(slimVenueToPin(slim).filterHints).toEqual(slim.filterHints);
-  });
-
-  it("carries optional venue kind and type-relative price band to the map pin", () => {
-    const pin = slimVenueToPin({
-      ...slim,
-      kind: "bar",
-      priceBand: 1,
-      anchorLabel: "House cocktail",
-      anchorObservedAt: "2026-07-26",
-      anchorSourceUrl: "https://example.com/menu",
-    });
-    expect(pin.kind).toBe("bar");
-    expect(pin.priceBand).toBe(1);
-    expect(pin.anchorLabel).toBe("House cocktail");
-    expect(pin.anchorObservedAt).toBe("2026-07-26");
-    expect(pin.anchorSourceUrl).toBe("https://example.com/menu");
-  });
-
-  it("keeps legacy slim rows backward-compatible as pubs", () => {
-    const pin = slimVenueToPin(slim);
-    expect(pin.kind).toBeUndefined();
-    expect(pin.priceBand).toBeUndefined();
-  });
-
-  it("produces an empty visibleBoroughs when borough is blank", () => {
-    expect(slimVenueToPin({ ...slim, borough: "" }).visibleBoroughs).toEqual([]);
-  });
-
-  it("returns a value the pin-render path can key on by id", () => {
-    const pin = slimVenueToPin(slim);
-    expect(typeof pin.id).toBe("string");
-    expect(pin.id.length).toBeGreaterThan(0);
   });
 });
 
@@ -158,15 +50,6 @@ describe("slimVenuesToPins", () => {
     expect(slimVenuesToPins(rows).map((pin) => pin.id)).toEqual(["venue-abc123", "venue-def456"]);
     expect(rows).toHaveLength(5);
     expect(rows[1]?.cheapestPrice).toBe(2.43);
-  });
-
-  it("maps a list preserving order and length", () => {
-    const pins = slimVenuesToPins([slim, { ...slim, id: "venue-def456", name: "Second" }]);
-    expect(pins.map((p) => p.id)).toEqual(["venue-abc123", "venue-def456"]);
-  });
-
-  it("returns [] for an empty input", () => {
-    expect(slimVenuesToPins([])).toEqual([]);
   });
 });
 

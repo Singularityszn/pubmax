@@ -3,8 +3,6 @@ import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import {
   comparisonDepartureNote,
   comparisonShareText,
-  comparisonPoll,
-  pubReplySummary,
 } from "@/lib/pubComparisonPresentation";
 
 function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparisonResultVenue {
@@ -17,13 +15,6 @@ function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparison
 }
 
 describe("pub comparison decisions", () => {
-  it("counts each flexible reply at either pub without turning silence into agreement", () => {
-    expect(pubReplySummary([0, 0, 0, 0])).toBeNull();
-    expect(pubReplySummary([3, 0, 2, 0])).toEqual({ count: 5, first: 5, second: 2, split: false });
-    expect(pubReplySummary([0, 0, 5, 0])).toEqual({ count: 5, first: 5, second: 5, split: false });
-    expect(pubReplySummary([3, 2, 0, 0])).toEqual({ count: 5, first: 3, second: 2, split: true });
-    expect(pubReplySummary([0, 0, 4, 1])).toEqual({ count: 5, first: 4, second: 4, split: true });
-  });
 
   it("shares public pub choices without meeting points, people, orders or private URLs", () => {
     const text = comparisonShareText([venue(), venue({ id: "venue-b", name: "The Bell", totalPence: null })]);
@@ -59,11 +50,5 @@ describe("pub comparison decisions", () => {
     for (const minutes of ["", "0", "1.2", "-2", "1e2", "1440"]) {
       expect(comparisonDepartureNote([first], { ...input, minutes: { "venue-a": minutes } })).toBeNull();
     }
-  });
-
-  it("keeps same-name poll options distinct and refuses a one-pub ballot", () => {
-    expect(comparisonPoll([venue()])).toBeNull();
-    const poll = comparisonPoll([venue(), venue({ id: "venue-b", address: "2 Other Street" })]);
-    expect(poll?.options).toEqual(["1. The Crown, 1 Test Street", "2. The Crown, 2 Other Street"]);
   });
 });

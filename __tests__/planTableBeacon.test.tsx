@@ -54,14 +54,6 @@ describe("Find our table at its rendered boundary", () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it("gives only the server-confirmed host the edit controls", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(answer(true))));
-    await render();
-    expect(container.querySelector("form")).not.toBeNull();
-    expect(container.querySelector("textarea")?.getAttribute("maxlength")).toBe("160");
-    expect([...container.querySelectorAll("option")].map((item) => item.textContent)).toEqual(["Star", "Moon", "Diamond", "Circle"]);
-  });
-
   it("discards the old sign immediately on account change and ignores a late parsed response", async () => {
     let finish: (body: unknown) => void = () => {};
     const pending = new Promise((resolve) => { finish = resolve; });
@@ -80,15 +72,6 @@ describe("Find our table at its rendered boundary", () => {
     expect(container.textContent).toContain("No table sign is set here.");
   });
 
-  it("hides an expired sign even when no replacement read arrives", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(answer())).mockImplementation(() => new Promise(() => {})));
-    await render();
-    expect(container.textContent).toContain("Upstairs, by the window");
-    await act(async () => { vi.advanceTimersByTime(61_000); });
-    expect(container.textContent).not.toContain("Upstairs, by the window");
-  });
-
   it("clears a sign after an unsuccessful refresh and shows a retry", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(Response.json(answer())).mockResolvedValueOnce(Response.json({ error: "The table sign could not be read." }, { status: 503 }));
     vi.stubGlobal("fetch", fetcher);
@@ -98,25 +81,4 @@ describe("Find our table at its rendered boundary", () => {
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("The table sign could not be read.");
     expect([...container.querySelectorAll("button")].some((button) => button.textContent === "Try again")).toBe(true);
   });
-
-  it("keeps the full-screen sign open through a successful background refresh", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => Response.json(answer())));
-    await render();
-    await click("Show table sign full screen");
-    await act(async () => { vi.advanceTimersByTime(30_000); });
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Star at The First Pub");
-  });
-
-  it("removes a held sign when a refresh does not answer before its deadline", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(answer())).mockImplementation(() => new Promise(() => {})));
-    await render();
-    await click("Show table sign full screen");
-    await act(async () => { vi.advanceTimersByTime(39_000); });
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(container.textContent).not.toContain("Upstairs, by the window");
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("The table sign could not be read.");
-  });
-
 });

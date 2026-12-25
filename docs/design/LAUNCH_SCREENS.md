@@ -40,8 +40,7 @@ Rules the table obeys:
   17 September 2026, and the surface audit reported coverage for all three
   because two launch-route tests rendered page components no reader can reach.
   Where a redirected address used to land is recorded under the table rather
-  than as a row, and `__tests__/coreUiAudit.test.ts` fails on a row whose route
-  the router redirects.
+  than as a row.
 
 | Route | Kicker | Heading | Primary action | Secondary |
 |---|---|---|---|---|

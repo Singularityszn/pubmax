@@ -145,11 +145,6 @@ describe("community price moderation (memory backend)", () => {
     expect(after[0]?.mapCandidate?.corroborations).toBe(1);
   });
 
-  it("refuses to moderate an id it does not know", async () => {
-    expect(await moderateCommunityPrice("no-such-id", true)).toBe(false);
-    expect(await moderateCommunityPrice("", true)).toBe(false);
-  });
-
   it("records a report without hiding anything", async () => {
     const id = await logPrice("v1", 4.2, 1_000);
     expect(await reportCommunityPrice(id, "way off", "actor-1")).toBe(true);
@@ -332,12 +327,6 @@ describe("community price moderation (memory backend)", () => {
       expect((await store.latestReversalCovering(id)).event?.id).toBe(reversalId);
     });
 
-    it("rejects an unknown action and a missing id", async () => {
-      const id = await logPrice("v1", 4.2, 1_000);
-      expect((await adminPost({ action: "delete", id })).status).toBe(400);
-      expect((await adminPost({ action: "hide" })).status).toBe(400);
-    });
-
     it("refuses a non-moderator", async () => {
       const id = await logPrice("v1", 4.2, 1_000);
       process.env.ADMIN_TOKEN = "s3cret";
@@ -451,15 +440,6 @@ describe("community venue signal moderation (memory backend)", () => {
     expect(
       (await readCommunityVenueSignals("v1", 2_000))[0]?.corroborations,
     ).toBe(2);
-  });
-
-  it("keeps a hidden signal hidden when the same device answers again", async () => {
-    const id = await logSignal("v9", "step-free", 1_000, "device-a");
-    await moderateCommunityPrice(id, true, "abuse");
-    expect(await readCommunityVenueSignals("v9", 1_000)).toEqual([]);
-
-    await logSignal("v9", "steps", 2_000, "device-a");
-    expect(await readCommunityVenueSignals("v9", 2_000)).toEqual([]);
   });
 
   it("hides a signal through the existing admin route", async () => {

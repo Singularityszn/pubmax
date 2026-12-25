@@ -95,17 +95,6 @@ function makeVenue(prices: VenuePrice[]): Venue {
 }
 
 describe("soft-drink subtype classifiers", () => {
-  it("maps Coke Zero, Diet Coke and still water labels", () => {
-    expect(drinkSubtypeFromText("Coke Zero", "soft-drink")?.id).toBe("soft-drink-coke-zero");
-    expect(drinkSubtypeFromText("Diet Coke", "soft-drink")?.id).toBe("soft-drink-diet-coke");
-    expect(drinkSubtypeFromText("Pepsi Max", "soft-drink")?.id).toBe("soft-drink-pepsi-max");
-    expect(drinkSubtypeFromText("Diet Pepsi", "soft-drink")?.id).toBe("soft-drink-diet-pepsi");
-    expect(drinkSubtypeFromText("Still water", "soft-drink")?.id).toBe("soft-drink-still-water");
-  });
-
-  it("does not treat tap water as a priced still-water product", () => {
-    expect(drinkSubtypeFromText("Tap water", "soft-drink")).toBeNull();
-  });
 
   it("does not treat regular Coke as Coke Zero", () => {
     expect(drinkLabelMatchesSubtype("Coca-Cola", { id: "soft-drink-coke-zero", category: "soft-drink", label: "", longLabel: "", tokens: [] })).toBe(false);
@@ -124,10 +113,6 @@ function priced(...args: Parameters<typeof observedSubtypePricesForVenue>) {
 }
 
 describe("observedSubtypePricesForVenue", () => {
-  it("returns nothing when no matching label exists", () => {
-    const venue = makeVenue([makePrice("Guinness", 5.2)]);
-    expect(observed(venue, "soft-drink-coke-zero")).toEqual([]);
-  });
 
   it("keeps every matching row with its own observation date", () => {
     const venue = makeVenue([

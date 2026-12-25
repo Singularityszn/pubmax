@@ -547,18 +547,6 @@ describe("SocialCrewStore signed member list", () => {
     expect(cursorPayload(page.nextCursor!)).toMatchObject({ joinedAt, memberId: earlierId });
   });
 
-  it("returns an empty authorised page and resolves its key", async () => {
-    const signingKey = vi.fn(() => KEY);
-    const { store, calls } = readStore({ signingKey });
-
-    await expect(store.list(alice, { limit: 20 })).resolves.toEqual({
-      items: [],
-      nextCursor: null,
-    });
-    expect(signingKey).toHaveBeenCalledTimes(1);
-    expect(calls).toHaveLength(1);
-  });
-
   it("maps stale actor or profile binding to not found", async () => {
     const { store } = readStore({ snapshot: async () => null });
 

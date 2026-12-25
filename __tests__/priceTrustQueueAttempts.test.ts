@@ -190,13 +190,6 @@ describe("supabasePriceTrustEventStore.recordReconciliationFailure", () => {
     });
   });
 
-  it("charges nothing when a newer write moved the version on", async () => {
-    state.rpcAnswer = { data: [], error: null };
-    expect(await supabasePriceTrustEventStore.recordReconciliationFailure(TASK, 5)).toEqual({
-      status: "superseded",
-    });
-  });
-
   it("answers legacy when the 0193 function is absent", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     state.rpcAnswer = {

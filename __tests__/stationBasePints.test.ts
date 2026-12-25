@@ -91,7 +91,7 @@ describe("national map pints in a station guide", () => {
       ({ ...pub, id: `venue-uk-n${id}`, name, lat: station.lat + metresNorth / 111_000, listedPint });
     vi.mocked(ukBasePubsInBounds).mockResolvedValue([
       pin("1", "Old Name", 300), pin("2", "New Name", 310, [500, "2026-01-02"]),
-      pin("3", "On A Curated Pub", 505, [300, "2026-01-02"]), pin("4", "The Railway", 800, [300, "2026-01-02"]),
+      pin("3", "On A Curated Pub", 505, [300, "2026-01-02"]), pin("4", "The Rail Way", 800, [300, "2026-01-02"]),
       pin("5", "Alone", -400), pin("6", "Too Far", 1100),
       pin("7", "The Railway and Arms", 580, [300, "2026-01-02"]),
     ]);

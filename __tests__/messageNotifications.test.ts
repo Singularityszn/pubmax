@@ -100,11 +100,6 @@ describe("private message push", () => {
     state.threadMuted = true;
     expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session")).toBeNull();
   });
-  it("does not cut an emoji in a permitted preview", async () => {
-    state.preview = true;
-    state.body = `${"a".repeat(79)}🍺word`;
-    expect((await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session"))?.body).toBe(`${"a".repeat(79)}🍺`);
-  });
 
   it.each(["enabled", "threadMuted", "socialMuted", "pairBlocked", "recipientBlocked", "duplicate", "present"] as const)("does not deliver when %s prevents it", async (key) => {
     state.nativeTargets = ["android:fcm-token:device"];

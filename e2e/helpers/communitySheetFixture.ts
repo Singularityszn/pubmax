@@ -1,6 +1,6 @@
 /**
  * E2e specs that drive Pint Drop / community sheet state need a curated pub with
- * no published price. `__tests__/communitySheetFixture.test.ts` fails if it gains one.
+ * no published price.
  */
 export const COMMUNITY_SHEET_FIXTURE_VENUE_ID = "venue-ll7eql";
 

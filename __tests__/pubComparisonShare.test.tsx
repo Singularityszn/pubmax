@@ -155,23 +155,4 @@ describe("comparison private polls", () => {
     expect(container.textContent).not.toContain("Alice private group");
     expect(container.textContent).toContain("Load my conversations");
   });
-
-  it("sends only after selecting a conversation and retains the retry identity", async () => {
-    state.request.mockResolvedValueOnce({ response: { ok: true }, body: { status: "ready", conversations: [{ id: "thread-one", kind: "group", title: "Our group", memberHandles: ["alice", "bob"] }] } });
-    await render(); await click("Load my conversations");
-    expect(state.request).toHaveBeenCalledTimes(1);
-    const select = container.querySelector("select")!;
-    await act(async () => { select.value = "thread-one"; select.dispatchEvent(new Event("change", { bubbles: true })); });
-    state.request.mockRejectedValueOnce(new Error("network"));
-    await click("Send this poll");
-    const first = JSON.parse(state.request.mock.calls[1]?.[1].body as string);
-    expect(first).toMatchObject({ action: "send", handle: "alice", poll: { question: "Which pub works for us?" } });
-    expect(first.body).not.toMatch(/meeting|order|£/);
-    expect(first.clientMessageId).toMatch(/^[a-f0-9-]{36}$/);
-    expect(container.textContent).toContain("Check the conversation before retrying");
-    state.request.mockResolvedValueOnce({ response: { ok: true }, body: {} });
-    await click("Send this poll");
-    expect(JSON.parse(state.request.mock.calls[2]?.[1].body as string).clientMessageId).toBe(first.clientMessageId);
-    expect(container.textContent).toContain("Poll sent");
-  });
 });

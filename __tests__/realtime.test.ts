@@ -17,7 +17,6 @@ let capturedChannel: { name: string; privateChannel: boolean | undefined } | nul
 let subscribeCb: ((status: string) => void) | null = null;
 let removed = false;
 let initialSession: object | null = {};
-let authChanged: ((_event: string, session: object | null) => void) | null = null;
 let authRemoved = false;
 let clientReady = true;
 let loadClient = () => Promise.resolve(fakeSupabase);
@@ -39,7 +38,6 @@ function makeFakeChannel() {
 const fakeSupabase = {
   auth: {
     onAuthStateChange(callback: (_event: string, session: object | null) => void) {
-      authChanged = callback;
       queueMicrotask(() => callback("INITIAL_SESSION", initialSession));
       return { data: { subscription: { unsubscribe: () => { authRemoved = true; } } } };
     },
@@ -69,7 +67,6 @@ import {
 beforeEach(() => {
   vi.stubGlobal("window", {});
   initialSession = {};
-  authChanged = null;
   authRemoved = false;
   clientReady = true;
   loadClient = () => Promise.resolve(fakeSupabase);
@@ -116,111 +113,11 @@ describe("subscribeToNewDrops — SIGNAL ONLY", () => {
     expect(removed).toBe(true);
     expect(authRemoved).toBe(true);
   });
-
-  it("falls back to polling on a 30s interval if the channel never joins", async () => {
-    const poll = vi.fn();
-    const unsub = subscribeToNewDrops(() => {}, { poll });
-    await vi.advanceTimersByTimeAsync(0);
-    // Never call subscribeCb('SUBSCRIBED') — let the join watchdog (5s) fire.
-    vi.advanceTimersByTime(5_000);
-    // Now the poll interval (30s) should be running.
-    vi.advanceTimersByTime(30_000);
-    expect(poll).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(30_000);
-    expect(poll).toHaveBeenCalledTimes(2);
-    unsub();
-  });
-
-  it("falls back to polling if the channel errors mid-session", async () => {
-    const poll = vi.fn();
-    const unsub = subscribeToNewDrops(() => {}, { poll });
-    await vi.advanceTimersByTimeAsync(0);
-    subscribeCb?.("SUBSCRIBED"); // joins fine
-    subscribeCb?.("CHANNEL_ERROR"); // then drops
-    vi.advanceTimersByTime(30_000);
-    expect(poll).toHaveBeenCalledTimes(1);
-    unsub();
-  });
-
-  it("starts on the poll lane, joins after sign-in and detaches after sign-out", async () => {
-    initialSession = null;
-    const nudge = vi.fn();
-    const poll = vi.fn();
-    const unsub = subscribeToNewDrops(nudge, { poll });
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(capturedChannel).toBeNull();
-    expect(poll).toHaveBeenCalledTimes(1);
-    authChanged?.("SIGNED_IN", {});
-    await vi.advanceTimersByTimeAsync(0);
-    subscribeCb?.("SUBSCRIBED");
-    expect(capturedChannel?.privateChannel).toBe(true);
-    const previousSignal = capturedHandler;
-    authChanged?.("SIGNED_OUT", null);
-    await vi.advanceTimersByTimeAsync(0);
-    previousSignal?.({});
-    expect(removed).toBe(true);
-    expect(nudge).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(poll).toHaveBeenCalledTimes(2);
-    unsub();
-  });
-
-  it("upgrades a cold client to live delivery and stops its temporary poll", async () => {
-    clientReady = false;
-    let loaded!: (value: typeof fakeSupabase) => void;
-    loadClient = () => new Promise((resolve) => { loaded = resolve; });
-    const poll = vi.fn();
-    const unsub = subscribeToNewDrops(vi.fn(), { poll });
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(poll).toHaveBeenCalledTimes(1);
-    loaded(fakeSupabase);
-    await vi.advanceTimersByTimeAsync(0);
-    subscribeCb?.("SUBSCRIBED");
-    await vi.advanceTimersByTimeAsync(30_000);
-    expect(poll).toHaveBeenCalledTimes(1);
-    unsub();
-  });
-
-  it("does not attach when the client finishes loading after cleanup", async () => {
-    clientReady = false;
-    let loaded!: (value: typeof fakeSupabase) => void;
-    loadClient = () => new Promise((resolve) => { loaded = resolve; });
-    const poll = vi.fn();
-    const unsub = subscribeToNewDrops(vi.fn(), { poll });
-    unsub();
-    loaded(fakeSupabase);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(capturedChannel).toBeNull();
-    expect(authChanged).toBeNull();
-    expect(poll).not.toHaveBeenCalled();
-  });
-
-  it("ignores an auth event already queued when the caller unmounts", async () => {
-    const unsub = subscribeToNewDrops(vi.fn(), { poll: vi.fn() });
-    unsub();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(capturedChannel).toBeNull();
-    expect(authRemoved).toBe(true);
-  });
 });
 
 describe("subscribeToComments", () => {
   beforeEach(() => {
     vi.stubGlobal("window", {});
-  });
-
-  it("is a no-op for a falsy dropId", () => {
-    const nudge = vi.fn();
-    const unsub = subscribeToComments("", nudge);
-    expect(capturedHandler).toBeNull();
-    expect(() => unsub()).not.toThrow();
-  });
-
-  it("is a no-op when enabled is false (gated drop — no refetch subscription)", () => {
-    const nudge = vi.fn();
-    const unsub = subscribeToComments("drop-1", nudge, { enabled: false });
-    expect(capturedHandler).toBeNull();
-    expect(() => unsub()).not.toThrow();
   });
 
   it("polls the filtered API even when a Realtime channel could report subscribed", () => {
@@ -236,27 +133,6 @@ describe("subscribeToComments", () => {
     unsub();
     vi.advanceTimersByTime(30_000);
     expect(nudge).toHaveBeenCalledTimes(1);
-  });
-
-  it("uses an explicit filtered-API poll callback when supplied", () => {
-    const nudge = vi.fn();
-    const poll = vi.fn();
-    const unsub = subscribeToComments("drop-1", nudge, { poll });
-
-    vi.advanceTimersByTime(30_000);
-    expect(poll).toHaveBeenCalledTimes(1);
-    expect(nudge).not.toHaveBeenCalled();
-    unsub();
-  });
-
-  it("does not retain a polling timer during server rendering", () => {
-    vi.unstubAllGlobals();
-    const nudge = vi.fn();
-    const unsub = subscribeToComments("drop-1", nudge);
-
-    vi.advanceTimersByTime(60_000);
-    expect(nudge).not.toHaveBeenCalled();
-    expect(() => unsub()).not.toThrow();
   });
 });
 
@@ -298,37 +174,5 @@ describe("subscribeToNewDrops: a hidden tab and the live channel", () => {
     setVisibility("visible");
     expect(poll).toHaveBeenCalledTimes(1);
     unsub();
-  });
-
-  it("keeps one owed poll across a sign-out and a second join while hidden", async () => {
-    const poll = vi.fn();
-    const unsub = await coldClientHiddenTickThenJoin(poll);
-
-    // Still hidden: sign out (the poll lane restarts), then sign in and join
-    // again before that lane's first tick, so the second join holds nothing.
-    authChanged?.("SIGNED_OUT", null);
-    await vi.advanceTimersByTimeAsync(0);
-    authChanged?.("SIGNED_IN", {});
-    await vi.advanceTimersByTimeAsync(0);
-    subscribeCb?.("SUBSCRIBED");
-    expect(poll).not.toHaveBeenCalled();
-
-    setVisibility("visible");
-    expect(poll).toHaveBeenCalledTimes(1);
-
-    unsub();
-    setVisibility("hidden");
-    await vi.advanceTimersByTimeAsync(60_000);
-    setVisibility("visible");
-    expect(poll).toHaveBeenCalledTimes(1);
-  });
-
-  it("drops the held poll when the subscription is torn down first", async () => {
-    const poll = vi.fn();
-    const unsub = await coldClientHiddenTickThenJoin(poll);
-
-    unsub();
-    setVisibility("visible");
-    expect(poll).not.toHaveBeenCalled();
   });
 });

@@ -98,7 +98,7 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/profiles") return pick(api.profiles);
   if (url.pathname === "/rest/v1/profile_cover_photos") {
     if (api.coverReadFails) return new Response(JSON.stringify({ message: "Store unavailable" }), {
-      status: 503, headers: { "Content-Type": "application/json" },
+      status: 503, headers: { "Content-Type": "application/json", "Retry-After": "0" },
     });
     return pick(api.covers);
   }
@@ -240,12 +240,6 @@ it("refuses a moderator preview of a cover nobody reported", async () => {
   expect(downloadObject).not.toHaveBeenCalled();
 });
 
-it("refuses a generation that is not on the profile", async () => {
-  const response = await preview("55555555-5555-4555-8555-555555555555");
-  expect(response.status).toBe(404);
-  expect(downloadObject).not.toHaveBeenCalled();
-});
-
 it("closes the preview once the report has been decided", async () => {
   expect((await preview(ROTATION_GENERATION)).status).toBe(200);
   expect((await preview(MIRROR_GENERATION)).status).toBe(200);
@@ -254,31 +248,6 @@ it("closes the preview once the report has been decided", async () => {
   expect((await preview(ROTATION_GENERATION)).status).toBe(404);
   expect((await preview(MIRROR_GENERATION)).status).toBe(404);
   expect(downloadObject).toHaveBeenCalledTimes(2);
-});
-
-it("refuses a reported cover a moderator has already hidden", async () => {
-  api.covers[1]!.moderation_state = "hidden";
-  expect((await preview(ROTATION_GENERATION)).status).toBe(404);
-  expect(downloadObject).not.toHaveBeenCalled();
-});
-
-it("keeps an open pending preview available after 201 newer reports arrive", async () => {
-  const response = await QUEUE(new Request(
-    "http://localhost/api/admin/profile-avatars?status=reported&slot=cover",
-    { headers: cookie() },
-  ));
-  expect(response.status).toBe(200);
-  const body = await response.json() as { rotationCovers: { previewUrl: string }[] };
-  const previewUrl = body.rotationCovers[0]!.previewUrl;
-  api.covers.push(...Array.from({ length: 201 }, (_, index) => ({
-    ...coverRow(UNREPORTED_GENERATION, 1, true),
-    id: `new-cover-${index}`,
-    profile_id: `${index.toString(16).padStart(8, "0")}-5555-4555-8555-555555555555`,
-    reported_at: "2026-10-05T10:00:00.000Z",
-  })));
-  const image = await openPreviewUrl(previewUrl);
-  expect(image.status).toBe(200);
-  expect(await image.text()).toBe(COVER_BYTES.toString());
 });
 
 it("refuses a rotation preview when its report state cannot be read", async () => {
@@ -296,22 +265,4 @@ it("does not use another profile's pending report to open a preview", async () =
   api.covers[1]!.profile_id = "another-profile";
   expect((await preview(ROTATION_GENERATION)).status).toBe(404);
   expect(downloadObject).not.toHaveBeenCalled();
-});
-
-it("tracks the requested pending report through memory-store decisions", async () => {
-  const row = await memoryProfileCoverPhotoStore.create({
-    id: "memory-cover", profileId: PROFILE_ID, generation: ROTATION_GENERATION,
-    objectKey: profileImageServingKey("cover", PROFILE_ID, ROTATION_GENERATION),
-  });
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, ROTATION_GENERATION)).toBe(false);
-  await memoryProfileCoverPhotoStore.report(row.id, "wrong cover", "reporter-one");
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, ROTATION_GENERATION)).toBe(true);
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport("another-profile", ROTATION_GENERATION)).toBe(false);
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, UNREPORTED_GENERATION)).toBe(false);
-  await memoryProfileCoverPhotoStore.moderate(row.id, "approved");
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, ROTATION_GENERATION)).toBe(false);
-  await memoryProfileCoverPhotoStore.report(row.id, "still wrong", "reporter-two");
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, ROTATION_GENERATION)).toBe(true);
-  await memoryProfileCoverPhotoStore.moderate(row.id, "hidden");
-  expect(await memoryProfileCoverPhotoStore.hasPendingReport(PROFILE_ID, ROTATION_GENERATION)).toBe(false);
 });

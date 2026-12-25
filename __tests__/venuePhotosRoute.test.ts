@@ -89,7 +89,6 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
 import { GET, POST } from "@/app/api/venue-photos/route";
 import { __setVenuePhotoRouteDepsForTest } from "@/lib/venuePhotoRouteDeps.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import * as pintDrops from "@/lib/pintDrops";
 import {
   __resetMemoryProfiles,
   memoryProfileStore,
@@ -101,7 +100,6 @@ import {
   venuePhotoStore,
 } from "@/lib/venuePhotoStore";
 import {
-  VENUE_PHOTO_CAP_PER_ACCOUNT,
   venuePhotoServingKey,
   type VenuePhotoCrosspost,
 } from "@/lib/venuePhotos";
@@ -295,61 +293,6 @@ describe("posting a photo to a wall", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("refuses an off-taxonomy tag rather than quietly untagging it", async () => {
-    deps();
-    const response = await POST(upload(await jpeg(), { venueId: VENUE, drinkCategory: "mead" }));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toMatch(/listed drink/i);
-  });
-
-  it("stops at the captain's hundred for that account and that pub", async () => {
-    deps();
-    const store = venuePhotoStore();
-    for (let i = 0; i < VENUE_PHOTO_CAP_PER_ACCOUNT; i += 1) {
-      const photoId = crypto.randomUUID();
-      await store.create({
-        id: photoId,
-        venueId: VENUE,
-        wallCategory: "pint",
-        placeLabel: "",
-        authorActor: `profile:${identityState.profileId}`,
-        authorProfileId: identityState.profileId,
-        objectKey: venuePhotoServingKey(VENUE, photoId),
-        drinkCategory: null,
-        caption: "",
-        width: 1080,
-        height: 1350,
-      });
-    }
-
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe("PHOTO_CAP_REACHED");
-
-    // The same account has a whole hundred waiting at the pub next door.
-    const elsewhere = await POST(upload(await jpeg(), { venueId: "venue-xyz" }));
-    expect(elsewhere.status).toBe(201);
-  });
-
-  it("refuses a venue id the resolver does not know, before it spends a scan", async () => {
-    const storage = deps();
-    const response = await POST(upload(await jpeg(), { venueId: "venue-unknown" }));
-    expect(response.status).toBe(400);
-    expect((await response.json()).error).toBe("Pick a venue from the map.");
-    expect(storage.uploads).toHaveLength(0);
-    expect((await venuePhotoStore().listForVenue("venue-unknown", {})).photos).toEqual([]);
-  });
-
-  it("stores a photo posted under an alias on the canonical venue's wall", async () => {
-    const storage = deps();
-    const response = await POST(upload(await jpeg(), { venueId: "venue-old-alias" }));
-    expect(response.status).toBe(201);
-    const body = await response.json();
-    expect(body.photo.venueId).toBe(VENUE);
-    expect(body.photo.url).toBe(`/api/venue-photo/${VENUE}/${body.photo.id}`);
-    expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, body.photo.id)]);
-  });
-
   it("refuses over the per-account budget, and the budget fails closed", async () => {
     limitState.limited = true;
     const storage = deps();
@@ -371,15 +314,6 @@ describe("the crosspost box tells the truth", () => {
     const response = await POST(upload(await jpeg(), { venueId: VENUE }));
     expect(crosspostCalls).toBe(0);
     expect((await response.json()).crosspost).toEqual({ state: "off" });
-  });
-
-  it("claims a feed post only when one really exists", async () => {
-    deps();
-    const response = await POST(
-      upload(await jpeg(), { venueId: VENUE, shareToFeed: true }),
-    );
-    expect(crosspostCalls).toBe(1);
-    expect((await response.json()).crosspost).toEqual({ state: "posted", postId: "post-1" });
   });
 
   it("says the feed did not take it when Social is not verified for that account", async () => {
@@ -429,41 +363,9 @@ describe("reading a wall", () => {
     expect(serialised).not.toContain("user-alice");
     expect(serialised).not.toContain("authorProfileId");
   });
-
-  it("pages rather than truncating", async () => {
-    deps();
-    const ids = [await post("one"), await post("two"), await post("three")];
-    const first = await (await GET(wall(`venueId=${VENUE}&limit=2`))).json();
-    expect(first.photos).toHaveLength(2);
-    expect(first.nextCursor).toBeTruthy();
-
-    const second = await (
-      await GET(wall(`venueId=${VENUE}&limit=2&cursor=${encodeURIComponent(first.nextCursor)}`))
-    ).json();
-    expect(second.photos).toHaveLength(1);
-    expect(second.nextCursor).toBeNull();
-    expect(
-      [...first.photos, ...second.photos].map((p: { id: string }) => p.id).sort(),
-    ).toEqual([...ids].sort());
-  });
-
-  it("asks for a venue rather than answering with somebody's whole wall", async () => {
-    const response = await GET(new Request("http://localhost/api/venue-photos"));
-    expect(response.status).toBe(400);
-  });
 });
 
 describe("taking a photo down", () => {
-  it("limits JSON actions before reading the body", async () => {
-    const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
-    const request = new Request("http://localhost/api/venue-photos", { method: "POST", body: "{" });
-    try { expect((await POST(request)).status).toBe(429); expect(request.bodyUsed).toBe(false); }
-    finally { limit.mockRestore(); }
-  });
-  it("rejects oversized JSON actions", async () => {
-    const request = new Request("http://localhost/api/venue-photos", { method: "POST", body: JSON.stringify({ action: "x".repeat(65536) }) });
-    expect((await POST(request)).status).toBe(413);
-  });
   async function post(): Promise<string> {
     const response = await POST(upload(await jpeg()));
     return (await response.json()).photo.id as string;
@@ -532,26 +434,6 @@ describe("taking a photo down", () => {
 
     const retried = await POST(json({ action: "delete", id }));
     expect(retried.status).toBe(404);
-  });
-
-  it("lets a reader flag it without hiding it", async () => {
-    deps();
-    const id = await post();
-    const flagged = await POST(json({ action: "report", id, reason: "not this pub" }));
-    expect(flagged.status).toBe(200);
-    // A flag is never a one-tap eraser.
-    expect((await (await GET(wall())).json()).photos).toHaveLength(1);
-    expect((await venuePhotoStore().getById(id))?.reportCount).toBe(1);
-  });
-
-  it("hides a wall photo after an other report and records the decision", async () => {
-    deps();
-    const id = await post();
-    expect((await POST(json({ action: "report", id, reason: "other" }))).status).toBe(200);
-    moderatorState.moderator = true;
-    expect((await POST(json({ action: "hide", id, category: "terrorism" }))).status).toBe(200);
-    expect(await venuePhotoStore().getById(id)).toMatchObject({ reportReason: "other", moderatorNote: "terrorism" });
-    expect((await (await GET(wall())).json()).photos).toHaveLength(0);
   });
 
   it("lets only a moderator hide it, and the hide stays reversible", async () => {

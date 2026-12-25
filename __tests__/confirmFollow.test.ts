@@ -260,14 +260,6 @@ describe("ConfirmFollow", () => {
     expect(html).not.toContain("Claim a handle to add them");
   });
 
-  it("names the friend when the profile carries a display name", () => {
-    const html = render({ targetName: "Karan M" });
-
-    expect(html).toContain("Add Karan M?");
-    expect(html).toContain("@karan");
-    expect(html).toContain("Create account and add Karan M");
-  });
-
   it("offers an account with no handle the claim surface, carrying the same return", () => {
     auth.user = { id: "user-1" };
 

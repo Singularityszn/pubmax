@@ -124,9 +124,9 @@ export function regexFenceIntent(
 }
 
 // Threshold from __tests__/fixtures/typesafe/pubPalFenceProbabilities.json (low bar: FN is harm).
-export const PUB_PAL_FENCE_NOUL_THRESHOLD = 0.33;
+const PUB_PAL_FENCE_NOUL_THRESHOLD = 0.33;
 
-export function pubPalFenceFromNouls(
+function pubPalFenceFromNouls(
   fitToTravel: number,
   getHome: number,
 ): PubPalFenceIntent {

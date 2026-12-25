@@ -15,7 +15,7 @@ import { isRecord } from "@/lib/isRecord";
 export { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 const PLAN_DRAFT_STORAGE_VERSION = 2 as const;
 const PLAN_DRAFT_MAX_RAW_BYTES = 20 * 1024;
-export const PLAN_DRAFT_TTL_MS = DAY_MS;
+const PLAN_DRAFT_TTL_MS = DAY_MS;
 const PLAN_DRAFT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 const PLAN_DRAFT_ORIGINS = [
@@ -57,7 +57,7 @@ export type StoredPlanDraft = {
   };
 };
 
-export function planDraftCityId(draft: StoredPlanDraft | null): CityId | null {
+export function planDraftCityId(draft: Pick<StoredPlanDraft, "cityId" | "acceptedAnchor" | "explicitNightContext" | "stops"> | null): CityId | null {
   if (!draft) return null;
   const areaCity = nightAreaCityIdForSlug(draft.explicitNightContext?.nightArea ?? null);
   const stop = draft.stops.find(({ venueId }) => venueId && !isNationalBaseVenueId(venueId));

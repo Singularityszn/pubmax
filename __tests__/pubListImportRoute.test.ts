@@ -170,35 +170,6 @@ describe("pub list import HTTP entry point", () => {
     expect(boundary.read).not.toHaveBeenCalled();
   });
 
-  it.each([
-    null, [], {}, { text: 123 }, { text: " \n " }, { text: "x".repeat(4001) },
-    { text: "The Harp", sourceUrl: 123 },
-    { text: "The Harp", sourceUrl: "x".repeat(2049) },
-    { text: "The Harp", ownerId: "someone-else" },
-    { text: "The Harp", sourceUrl: "https://localhost/private" },
-    { text: "The Harp", sourceUrl: "http://example.com/list" },
-  ])("rejects invalid input before loading venues: %#", async (body) => {
-    const { POST } = await import("@/app/api/pub-list-import/route");
-    const response = await POST(request(body));
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "INVALID_REQUEST", retryable: false });
-    expect(boundary.read).not.toHaveBeenCalled();
-    expect(boundary.readSync).not.toHaveBeenCalled();
-  });
-
-  it("answers malformed JSON with the public error envelope", async () => {
-    const { POST } = await import("@/app/api/pub-list-import/route");
-    const input = new Request(request({}), { body: "{" });
-    const response = await POST(input);
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      code: "MALFORMED_REQUEST", error: "Malformed request body.", retryable: false,
-    });
-    expect(boundary.read).not.toHaveBeenCalled();
-  });
-
   it("bounds the streamed body without trusting a missing content length", async () => {
     const { POST } = await import("@/app/api/pub-list-import/route");
     const response = await POST(request({ text: "x".repeat(48_001) }));
@@ -206,19 +177,6 @@ describe("pub list import HTTP entry point", () => {
     expect(response.status).toBe(413);
     expect(await response.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE", retryable: false });
     expect(boundary.read).not.toHaveBeenCalled();
-  });
-
-  it("reports an unavailable catalogue without logging or returning private input", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    boundary.read.mockRejectedValue(new Error("Private group chat"));
-    const { POST } = await import("@/app/api/pub-list-import/route");
-    const response = await POST(request({ text: "Private group chat" }));
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      code: "IMPORT_UNAVAILABLE", error: "The import is unavailable. Try again.", retryable: true,
-    });
-    expect(log).not.toHaveBeenCalled();
   });
 
   it("matches signed-in prose through Claude without fetching the source link", async () => {

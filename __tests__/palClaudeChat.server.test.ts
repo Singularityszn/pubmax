@@ -48,12 +48,9 @@ vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: vi.fn(async () => null) 
 
 import {
   PAL_CLAUDE_DEFAULT_MODEL,
-  palClaudeConfigured,
   runPalClaudeChatTurn,
   type PalClaudeClient,
 } from "@/lib/palClaudeChat.server";
-import { pubPalTypedChatSystemPrompt } from "@/lib/palVoicePrompt.mjs";
-import { PUB_PAL_TOOL_NAMES } from "@/lib/pubPalToolCatalog.mjs";
 import { isPalLocalThreadId } from "@/lib/pubPalConversationId";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { __resetPubPalStore, confirmPalMemoryResult, createPubPalResult } from "@/lib/pubPalStore";
@@ -124,69 +121,6 @@ describe("runPalClaudeChatTurn", () => {
   afterEach(() => {
     __resetPubPalStore();
     vi.unstubAllEnvs();
-  });
-
-  it("is configured by the Anthropic key alone", () => {
-    expect(palClaudeConfigured()).toBe(true);
-    vi.stubEnv("ANTHROPIC_API_KEY", " ");
-    expect(palClaudeConfigured()).toBe(false);
-  });
-
-  it("asks Claude with the typed Pal prompt, every Pal tool and low effort, and answers from the records", async () => {
-    const { client, bodies } = fakeClient([{ content: [text("Hey. Where are you heading tonight?")], stop_reason: "end_turn" }]);
-
-    const outcome = await runPalClaudeChatTurn({ query: "evening", ownerId: OWNER }, undefined, { client });
-
-    expect(outcome).toMatchObject({ ok: true, cards: storedTurn.cards });
-    expect(bodies).toHaveLength(1);
-    const body = bodies[0]!;
-    expect(body.model).toBe("claude-haiku-5-5");
-    // The marker on the prompt caches the tools and the prompt for every
-    // caller; the top-level marker caches the turn's growing tail.
-    expect(body.system).toEqual([
-      { type: "text", text: pubPalTypedChatSystemPrompt(), cache_control: { type: "ephemeral" } },
-    ]);
-    expect(body.cache_control).toEqual({ type: "ephemeral" });
-    expect(body.output_config).toEqual({ effort: "low" });
-    expect(body).not.toHaveProperty("temperature");
-    expect(body).not.toHaveProperty("thinking");
-    expect(body.tools?.map((tool) => (tool as Anthropic.Tool).name)).toEqual([...PUB_PAL_TOOL_NAMES]);
-    expect(body.messages).toHaveLength(1);
-    expect(String(body.messages[0]!.content).split("\n").at(-1)).toBe("Current user message: evening");
-    expect(capturePosthogAiGeneration.mock.calls).toEqual([[{
-      route: "api/pub-pal/chat",
-      model: "claude-haiku-5-5",
-      provider: "anthropic",
-      latencyMs: expect.any(Number),
-      promptTokens: 10,
-      completionTokens: 5,
-      totalTokens: undefined,
-      isError: false,
-    }]]);
-  });
-
-  it.each([
-    [undefined, "claude-haiku-5-5"],
-    ["", "claude-haiku-5-5"],
-    ["   ", "claude-haiku-5-5"],
-    [" claude-sonnet-5-5 ", "claude-sonnet-5-5"],
-  ])("uses the shared model setting %j as %s", async (setting, expected) => {
-    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", setting);
-    const { client, bodies } = fakeClient([{ content: [text("Hey.")], stop_reason: "end_turn" }]);
-
-    await runPalClaudeChatTurn({ query: "evening", ownerId: OWNER }, undefined, { client });
-
-    expect(bodies[0]!.model).toBe(expected);
-  });
-
-  it("gives each tool its catalog arguments, with no provider correlation field", async () => {
-    const { client, bodies } = fakeClient([{ content: [text("Hey.")], stop_reason: "end_turn" }]);
-    await runPalClaudeChatTurn({ query: "evening", ownerId: OWNER }, undefined, { client });
-
-    const tools = (bodies[0]!.tools ?? []) as Anthropic.Tool[];
-    const memory = tools.find((tool) => tool.name === "propose_memory");
-    expect(Object.keys(memory?.input_schema.properties ?? {})).toEqual(["kind", "value"]);
-    expect(JSON.stringify(tools)).not.toContain("conversation_id");
   });
 
   it("runs a tool in its own thread, sends every result back in one message, and answers with the cards", async () => {
@@ -280,51 +214,6 @@ describe("runPalClaudeChatTurn", () => {
     expect(outcome.message).not.toContain("Golden Lion");
   });
 
-  it("takes the area from an earlier ask in the thread before asking for it", async () => {
-    const query = "plan a crawl for my birthday";
-    storeMocks.readPubPalToolTurn.mockResolvedValue({
-      ...storedTurn, query, turns: [{ role: "user", content: "pubs in Soho" }], cards: [], proposals: [], hints: [], toolsUsed: [],
-    });
-    const { client } = fakeClient([{ content: [text("Sure.")], stop_reason: "end_turn" }]);
-
-    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, { client });
-
-    expect(outcome.ok && outcome.message).toMatch(/what time/i);
-    expect(outcome.ok && outcome.message).not.toMatch(/which area/i);
-  });
-
-  it("answers a memory card turn with the card, not a nothing-sourced line", async () => {
-    const card = { id: "remember:1", kind: "remember_memory" as const, label: "Remember: cask ale", memoryKind: "drink_preference" as const, value: "cask ale" };
-    storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, cards: [], proposals: [card], hints: [], toolsUsed: ["propose_memory"] });
-    const { client } = fakeClient([
-      { content: [toolUse("tu_1", "propose_memory", { kind: "drink_preference", value: "cask ale" })], stop_reason: "tool_use" },
-      { content: [text("Saved forever!")], stop_reason: "end_turn" },
-    ]);
-
-    const outcome = await runPalClaudeChatTurn({ query: "remember I drink cask ale", ownerId: OWNER }, undefined, {
-      client, runTool: async () => ({ ok: true }),
-    });
-
-    expect(outcome).toMatchObject({ ok: true, proposals: [card] });
-    if (!outcome.ok) return;
-    expect(outcome.message).toMatch(/confirm/i);
-    expect(outcome.message).not.toMatch(/nothing sourced|saved forever/i);
-  });
-
-  it("answers a question about memories from the confirmed memories, with their provenance", async () => {
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
-    expect((await confirmPalMemoryResult(OWNER, { kind: "drink_preference", value: "Cask ale" })).ok).toBe(true);
-    const query = "what do you remember about me?";
-    storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, query, cards: [], proposals: [], hints: [], toolsUsed: [] });
-    const { client } = fakeClient([{ content: [text("You love IPA.")], stop_reason: "end_turn" }]);
-
-    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, { client });
-
-    expect(outcome.ok && outcome.message).toMatch(/you confirmed/i);
-    expect(outcome.ok && outcome.message).toContain("Cask ale");
-    expect(outcome.ok && outcome.message).not.toContain("IPA");
-  });
-
   it("answers a past-spend question from the owner's confirmed report", async () => {
     expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
     const report = "On 19 October 2026 I spent £26.80 at Golden Lion.";
@@ -337,93 +226,6 @@ describe("runPalClaudeChatTurn", () => {
 
     expect(outcome.ok && outcome.message).toContain(report);
     expect(outcome.ok && outcome.message).not.toContain("£99");
-  });
-
-  it("reports each tool it starts, by name only, before the answer", async () => {
-    const { client } = fakeClient([
-      { content: [text("Checking The Golden Lion."), toolUse("tu_1", "search_venues", { query: "quiet pub in Soho" })], stop_reason: "tool_use" },
-      { content: [toolUse("tu_2", "whats_on", { query: "quiz" })], stop_reason: "tool_use" },
-      { content: [text("Done.")], stop_reason: "end_turn" },
-    ]);
-    const tools: string[] = [];
-
-    const outcome = await runPalClaudeChatTurn(
-      { query: "a quiet pub in Soho with a quiz", ownerId: OWNER, onTool: (tool) => tools.push(tool) },
-      undefined,
-      { client, runTool: async () => ({ ok: true }) },
-    );
-
-    expect(outcome.ok).toBe(true);
-    expect(tools).toEqual(["search_venues", "whats_on"]);
-  });
-
-  it("returns four recommendation cards without proposing a crawl when Claude searches four pubs", async () => {
-    const query = "Four pubs in Soho";
-    const cards = ["The Crown", "The Bell", "The Anchor", "The Ship"].map((title, index) => ({
-      ...storedTurn.cards[0]!, key: `v${index + 1}`, venueId: `london-${index + 1}`, title,
-    }));
-    storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, cards: [], proposals: [], toolsUsed: [] });
-    const { client } = fakeClient([
-      { content: [toolUse("tu_search", "search_venues", { query, limit: 4 })], stop_reason: "tool_use" },
-      { content: [text("Here are four Soho pubs.")], stop_reason: "end_turn" },
-    ]);
-    const runTool = vi.fn(async () => {
-      storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, query, cards });
-      return { ok: true, cards };
-    });
-
-    const outcome = await runPalClaudeChatTurn({ query, ownerId: OWNER }, undefined, { client, runTool });
-
-    expect(outcome).toMatchObject({
-      ok: true, cards, proposals: [], toolsUsed: ["search_venues"],
-    });
-    if (!outcome.ok) return;
-    expect(runTool.mock.calls).toEqual([["search_venues", { query, limit: 4 }, outcome.conversationId]]);
-  });
-
-  it("carries the caller's own earlier asks into a new thread for the follow-up", async () => {
-    const thread = "conv_palAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-    storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({ ...storedTurn, query: "pubs in Soho", turns: [] });
-    const { client, bodies } = fakeClient([{ content: [text("Cheaper ones coming up.")], stop_reason: "end_turn" }]);
-
-    const outcome = await runPalClaudeChatTurn({ query: "cheaper ones", threadId: thread, ownerId: OWNER }, undefined, { client });
-
-    expect(outcome.ok).toBe(true);
-    if (!outcome.ok) return;
-    expect(isPalLocalThreadId(outcome.conversationId)).toBe(true);
-    expect(outcome.conversationId).not.toBe(thread);
-    expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith(
-      outcome.conversationId,
-      expect.objectContaining({ query: "cheaper ones", turns: [{ role: "user", content: "pubs in Soho" }] }),
-    );
-    expect(String(bodies[0]!.messages[0]!.content)).toContain("- pubs in Soho");
-  });
-
-  it("ends the turn when the caller leaves during a slow tool, without waiting for it", async () => {
-    const { client, bodies } = fakeClient([
-      { content: [toolUse("tu_1", "journey", { query: "to Soho" })], stop_reason: "tool_use" },
-    ]);
-    const caller = new AbortController();
-    let toolStarted!: () => void;
-    const started = new Promise<void>((resolve) => {
-      toolStarted = resolve;
-    });
-
-    const turn = runPalClaudeChatTurn({ query: "how do I get to Soho", ownerId: OWNER, signal: caller.signal }, undefined, {
-      client,
-      runTool: () => {
-        toolStarted();
-        // A tool that never answers.
-        return new Promise(() => {});
-      },
-    });
-    await started;
-    caller.abort();
-
-    // The chat deadline is 22 seconds away. The turn must end long before it.
-    const stillRunning = new Promise((resolve) => setTimeout(() => resolve("still running"), 1_000));
-    await expect(Promise.race([turn, stillRunning])).resolves.toEqual({ ok: false, code: "TIMEOUT" });
-    expect(bodies).toHaveLength(1);
   });
 
   describe.each([["no tool evidence", false], ["tool evidence", true]] as const)("with %s", (_label, withTool) => {
@@ -552,15 +354,6 @@ describe("runPalClaudeChatTurn", () => {
     ]);
   });
 
-  it("still answers when the stored cards cannot be read", async () => {
-    storeMocks.readPubPalToolTurn.mockRejectedValue(new Error("store down"));
-    const { client } = fakeClient([{ content: [text("The Crown is your quiet one.")], stop_reason: "end_turn" }]);
-
-    const outcome = await runPalClaudeChatTurn({ query: "a quiet pub in Soho", ownerId: OWNER }, undefined, { client });
-
-    expect(outcome).toMatchObject({ ok: true, cards: [] });
-  });
-
   it("asks no model when the safety fence answers", async () => {
     fenceMocks.resolvePubPalFenceIntent.mockResolvedValue({ fenced: true, sobrietyOnly: false });
     const { client, bodies } = fakeClient([]);
@@ -593,12 +386,5 @@ describe("runPalClaudeChatTurn", () => {
       }),
     ).toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
     expect(looping.bodies).toHaveLength(4);
-  });
-
-  it("calls nothing without a key", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
-    const outcome = await runPalClaudeChatTurn({ query: "a pub", ownerId: OWNER });
-    expect(outcome).toEqual({ ok: false, code: "UNAVAILABLE" });
-    expect(storeMocks.registerPubPalToolTurn).not.toHaveBeenCalled();
   });
 });

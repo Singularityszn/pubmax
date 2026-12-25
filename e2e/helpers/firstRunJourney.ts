@@ -11,7 +11,7 @@ export async function answerFromSoho(page: Page): Promise<void> {
 }
 
 /** The budget is a choice the answer offers, and it comes straight back. */
-export async function setFirstRunBudget(page: Page, label: string): Promise<void> {
+async function setFirstRunBudget(page: Page, label: string): Promise<void> {
   await page.getByRole("button", { name: "Set a budget" }).click({ timeout: 45_000 });
   await page.getByRole("button", { name: label }).click();
   await page.getByRole("button", { name: "Continue" }).click();

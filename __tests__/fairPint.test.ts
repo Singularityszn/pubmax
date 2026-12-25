@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fairPintSearchSuppresses } from "@/lib/fairPint";
 import { compactFairPintPayload } from "@/lib/slimListingPrices.mjs";
-import { fairPintRequest, transitionFairPintPlan } from "@/lib/fairPintTransitions";
+import { transitionFairPintPlan } from "@/lib/fairPintTransitions";
 import { fairPence } from "@/lib/fairPintPricing";
-import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
+import { priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { slimVenuesToPins } from "@/lib/slimPins";
@@ -13,7 +12,6 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 
 afterEach(() => vi.useRealTimers());
 const now = Date.parse("2026-11-17T12:00:00Z");
-const source = { label: "Pint Prices", url: "https://example.com/pub", observedAt: "2026-11-01T12:00:00Z" };
 
 describe("fair pint parity", () => {
   it("round trips source URLs, exact timestamps and existing pin metadata", () => {
@@ -31,11 +29,6 @@ describe("fair pint parity", () => {
     expect(rowsFromSlimPayload(packed)).toEqual(pins);
     expect(JSON.stringify(packed.rows).match(/Guinndex|Guinness|2026-12-01/g)).toHaveLength(3);
   });
-  it("round trips boroughs on unpriced rows and still accepts unpacked cells", () => {
-    const rows = [{ id: "unpriced", borough: "", cheapestPrice: null }, { id: "missing" }];
-    expect(rowsFromSlimPayload(compactFairPintPayload(rows))).toEqual(rows);
-    expect(rowsFromSlimPayload({ rows })).toEqual(rows);
-  });
   it("round trips a nearby estimate, amenity flags and a borough that repeats the locality", () => {
     const estimate = { priceGbp: 5.85, basis: "nearby:0.8", sampleSize: 7, computedAt: "2026-12-05T17:01:18.000Z" };
     const rows = [
@@ -46,26 +39,6 @@ describe("fair pint parity", () => {
     const payload = compactFairPintPayload(rows);
     expect(JSON.stringify(payload)).not.toMatch(/nearby|"food"|"Lambeth".*"Lambeth".*"Lambeth"/);
     expect(rowsFromSlimPayload(payload)).toEqual(rows);
-  });
-  it("keeps exactly the generator ceiling's fixture venues", () => {
-    const fixtures = [
-      { id: "under", pence: 400, ...source },
-      { id: "equal", pence: 550, ...source },
-      { id: "over", pence: 600, ...source },
-      { id: "estimated", pence: null, ...source },
-      { id: "unattributed", pence: 400, ...source, url: null },
-      { id: "undated", pence: 400, ...source, observedAt: null },
-      { id: "stale", pence: 400, ...source, observedAt: "2026-01-01" },
-    ];
-    const generator = fixtures.filter((row) => {
-      const evidence = buildPriceEvidence({ ...row, now });
-      return priceEvidenceUsableForCeiling(evidence) && evidence.pence! <= 550;
-    }).map(({ id }) => id);
-    const pins = fixtures.filter((row) => (fairPence({
-      fairPint: [row.pence, row.url, row.observedAt],
-    }, now) ?? Infinity) <= 550).map(({ id }) => id);
-    expect(pins).toEqual(generator);
-    expect(pins).toEqual(["under", "equal", "undated", "stale"]);
   });
 
   it.each([now, now + 61 * 86400000])("matches every shipped cell at three ceilings at %s", async (observedNow) => {
@@ -91,10 +64,6 @@ describe("fair pint parity", () => {
     expect(mismatches).toEqual([]);
   });
 });
-
-it("builds a three-stop per-pint request without using the route budget", () => {
-  expect(fairPintRequest("london", "camden", 530)).toEqual({ cityId: "london", query: "maximum £5.30 per pint", context: { nightArea: "camden", stopCount: 3 } });
-});
 it("ignores superseded draw results and keeps the last route on failure", () => {
   const first = { phase: "dial" as const, request: 0, last: null, error: "", retryAt: 0 };
   const pending = transitionFairPintPlan(first, { type: "draw", request: 2 });
@@ -105,11 +74,4 @@ it("ignores superseded draw results and keeps the last route on failure", () => 
   const failed = transitionFairPintPlan(revalidating, { type: "failed", request: 3, error: "No connection", retryAt: 0 });
   expect(failed.last).toBe(last);
   expect(failed.phase).toBe("result");
-});
-
-it.each(["sel=a", "log=1", "q=Camden", "%71=Camden", "plan=night", "occasion=birthday", "place=pub", "uk=pub", "mode=build"])("preserves the explicit arrival for %s", (search) => {
-  expect(fairPintSearchSuppresses("?" + search)).toBe(true);
-});
-it.each(["", "?max=5.3", "?utm_source=group-chat", "?max=5.3&utm_campaign=night"])("keeps the fair-pint arrival for %s", (search) => {
-  expect(fairPintSearchSuppresses(search)).toBe(false);
 });

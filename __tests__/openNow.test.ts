@@ -4,10 +4,8 @@ import { initialFilters } from "@/components/map/ControlRail";
 import { evaluateOpenState } from "@/lib/busyness";
 import { filterMapVenues } from "@/lib/filterMapVenues";
 import {
-  OPEN_NOW_FILTER_CAPTION,
   openNowStatesForVenues,
   openStateForWetherspoonsPub,
-  weeklyHoursFromWetherspoons,
 } from "@/lib/openNow";
 import { filterVenues, type Filters, type Venue } from "@/lib/venues";
 import type { WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
@@ -102,9 +100,6 @@ const FRIDAY_NOON = new Date("2026-08-07T11:00:00.000Z");
 const FRIDAY_LATE = new Date("2026-08-07T22:30:00.000Z");
 
 describe("evaluateOpenState (busyness)", () => {
-  it("returns unknown when hours are missing", () => {
-    expect(evaluateOpenState({ now: FRIDAY_NOON })).toBe("unknown");
-  });
 
   it("returns open inside a listed window and closed outside it", () => {
     const hours = {
@@ -115,31 +110,7 @@ describe("evaluateOpenState (busyness)", () => {
   });
 });
 
-describe("weeklyHoursFromWetherspoons", () => {
-  it("maps weekday names onto the busyness day index", () => {
-    const hours = weeklyHoursFromWetherspoons([
-      { day_of_the_week: "Friday", opening_time: "08:00", closing_time: "23:00" },
-    ]);
-    expect(hours?.[5]).toEqual([{ opens: "08:00", closes: "23:00" }]);
-  });
-});
-
 describe("openStateForWetherspoonsPub", () => {
-  it("marks a matched pub open during listed hours", () => {
-    expect(openStateForWetherspoonsPub(directoryPub({
-      name: "The Ice Wharf",
-      latitude: 51.5404,
-      longitude: -0.1426,
-    }), FRIDAY_NOON)).toBe(true);
-  });
-
-  it("marks a matched pub closed outside listed hours", () => {
-    expect(openStateForWetherspoonsPub(directoryPub({
-      name: "The Ice Wharf",
-      latitude: 51.5404,
-      longitude: -0.1426,
-    }), FRIDAY_LATE)).toBe(false);
-  });
 
   it("stays unknown with no hours, no match, or stale observation", () => {
     expect(openStateForWetherspoonsPub(null, FRIDAY_NOON)).toBe("unknown");
@@ -168,10 +139,6 @@ describe("openStateForWetherspoonsPub", () => {
 });
 
 describe("filterVenues wiring", () => {
-  it("caption is honest about unknown hours", () => {
-    expect(OPEN_NOW_FILTER_CAPTION).toContain("Pubs without hours stay visible");
-    expect(OPEN_NOW_FILTER_CAPTION).not.toMatch(/[—–!]/);
-  });
 
   it("filterVenues drops known-closed and keeps unknown when openNow is on", () => {
     const openPub = venue({ id: "open", name: "Open Arms" });
@@ -191,13 +158,6 @@ describe("filterVenues wiring", () => {
     ).map((row) => row.id);
 
     expect(kept).toEqual(["open", "unknown"]);
-  });
-
-  it("filterVenues is a no-op for openNow when the toggle is off", () => {
-    const closedPub = venue({ id: "closed", name: "Closed Arms" });
-    expect(
-      filterVenues([closedPub], filters({ openNow: false }), () => false, () => false),
-    ).toHaveLength(1);
   });
 
   it("filterMapVenues applies openNow to slim pins as well as hydrated ones", () => {

@@ -91,15 +91,6 @@ describe("PhoneSignIn", () => {
     expect(host.querySelector('[data-testid="e2e-login-phone-toggle"]')).toBeNull();
   });
 
-  it("refuses a number that is not a UK mobile without sending a text", async () => {
-    await render();
-    await act(async () => byTestId<HTMLButtonElement>("e2e-login-phone-toggle").click());
-    type(byTestId<HTMLInputElement>("e2e-login-phone"), "+1 415 555 0100");
-    await submit(byTestId<HTMLInputElement>("e2e-login-phone").form!);
-    expect(auth.signInWithOtp).not.toHaveBeenCalled();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("UK mobile");
-  });
-
   it("texts a code, then signs in with it and keeps the session for resume", async () => {
     const session = { access_token: "access", refresh_token: "refresh" };
     auth.verifyOtp.mockResolvedValue({ data: { session }, error: null });

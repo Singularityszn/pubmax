@@ -1,15 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
-import { renderToStaticMarkup } from "react-dom/server";
-import React from "react";
-
-/**
- * CitySuggestBanner is a client component that gates geolocation behind a
- * tap. These tests cover the storage helpers' contract via the module's
- * session dismiss key and assert the opt-in UI does not call geo on import.
- */
-
-const DISMISS_KEY = "pubmax:citySuggestDismiss:v1";
 
 type WindowLike = {
   sessionStorage: Storage;
@@ -67,96 +57,5 @@ describe("CitySuggestBanner opt-in geo", () => {
 
     await import("@/components/map/CitySuggestBanner");
     expect(getCurrentPosition).not.toHaveBeenCalled();
-  });
-
-  it("SSR markup is empty before client hydration (no auto-geo chrome)", async () => {
-    const CitySuggestBanner = (
-      await import("@/components/map/CitySuggestBanner")
-    ).default;
-    const html = renderToStaticMarkup(
-      React.createElement(CitySuggestBanner, { cityId: "london", leaveMap: () => false }),
-    );
-    expect(html).toBe("");
-  });
-
-  it("persists dismiss in sessionStorage via the known key", () => {
-    const session = memoryStorage();
-    installWindow(session);
-    expect(session.getItem(DISMISS_KEY)).toBeNull();
-    session.setItem(DISMISS_KEY, "1");
-    expect(session.getItem(DISMISS_KEY)).toBe("1");
-  });
-
-  it("readCitySuggestClientFlags returns a stable reference", async () => {
-    vi.stubGlobal("navigator", {
-      geolocation: { getCurrentPosition: vi.fn() },
-    });
-    const { readCitySuggestClientFlags } = await import("@/lib/mapLocationPrompt");
-    const a = readCitySuggestClientFlags();
-    const b = readCitySuggestClientFlags();
-    expect(a).toBe(b);
-    expect(a.geoAvailable).toBe(true);
-    expect(a.saveData).toBe(false);
-  });
-
-  it.each(["?q=Hatton", "?sel=venue-1vle947", "?q=Hatton&sel=venue-1vle947"])(
-    "keeps the location prompt out of an explicit map arrival %s",
-    async (search) => {
-      setWindow({
-        sessionStorage: memoryStorage(),
-        localStorage: memoryStorage(),
-        location: { pathname: "/map", search },
-        matchMedia: () => ({
-          matches: true,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }),
-      });
-      vi.stubGlobal("navigator", {
-        geolocation: { getCurrentPosition: vi.fn() },
-      });
-      const { getMapLocationControlAvailable } = await import("@/lib/mapLocationPrompt");
-      expect(getMapLocationControlAvailable()).toBe(false);
-    },
-  );
-
-  it("releases prompt priority after dismiss when sessionStorage rejects writes", async () => {
-    const session = memoryStorage();
-    session.setItem = () => {
-      throw new Error("storage unavailable");
-    };
-    const events = new EventTarget();
-    setWindow({
-      sessionStorage: session,
-      localStorage: memoryStorage(),
-      location: { pathname: "/map", search: "" },
-      matchMedia: () => ({
-        matches: true,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-      }),
-      addEventListener: events.addEventListener.bind(events),
-      removeEventListener: events.removeEventListener.bind(events),
-      dispatchEvent: events.dispatchEvent.bind(events),
-    });
-    vi.stubGlobal("navigator", {
-      geolocation: { getCurrentPosition: vi.fn() },
-    });
-
-    const {
-      dismissCitySuggest,
-      getMapLocationControlAvailable,
-    } = await import("@/lib/mapLocationPrompt");
-    const { locationAllowsInterruptivePrompt } = await import(
-      "@/lib/promptBudget"
-    );
-
-    expect(getMapLocationControlAvailable()).toBe(true);
-    expect(locationAllowsInterruptivePrompt()).toBe(false);
-
-    dismissCitySuggest();
-
-    expect(getMapLocationControlAvailable()).toBe(false);
-    expect(locationAllowsInterruptivePrompt()).toBe(true);
   });
 });

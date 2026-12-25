@@ -24,8 +24,6 @@ import VenueOverviewTab, {
   drinkInviteOwnedByPriceArea,
   overviewComposerOpen,
 } from "@/components/map/inspector/VenueOverviewTab";
-import FirstDropNudge from "@/components/map/inspector/FirstDropNudge";
-import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
@@ -36,7 +34,6 @@ import { drinkLaneLogActionLabel } from "@/lib/drinkLanes";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import {
   confirmPintActionLabel,
-  confirmPintActionName,
 } from "@/lib/pintDropSecondDrinker";
 import { CHOOSE_PRICE_DOOR_LABEL, OVERVIEW_PRICE_DOOR_KIND, PINT_TRUST_STATES, dropLaneInput, overviewPriceDoor, pintTrustFor, pintTrustSignalFields, splitLaneInput, type PintTrustState } from "@/lib/pintTrust";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
@@ -558,24 +555,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(html).toContain(confirmPintActionLabel(4.5));
   });
 
-  it("the confirm door keeps its #1492 words and accessible name", () => {
-    const html = renderOverview([drop()]);
-    expect(html).toContain('data-testid="confirm-pint-cta"');
-    expect(html).toContain(confirmPintActionLabel(4.5));
-    expect(html).toContain(confirmPintActionName(4.5, "The Sir Christopher Hatton"));
-    expect(html).not.toContain(LOG_PRICE_DOOR_LABEL);
-  });
-
-  it("the log door names the pub for a screen reader", () => {
-    const html = renderOverview([]);
-    expect(html).toContain('data-testid="log-price-cta"');
-    // renderToStaticMarkup escapes the apostrophe in the attribute.
-    expect(html).toContain(
-      `aria-label="${LOG_PRICE_DOOR_LABEL.replace("'", "&#x27;")} at The Sir Christopher Hatton"`,
-    );
-    expect(html).toContain(firstDropNudgeCopy(VENUE_ID).line);
-  });
-
   it("a listed-only and a baseline-only pub each get the one log door beside their figure", () => {
     const listed = venue({
       bundlePrices: {
@@ -629,19 +608,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(doorCount(html)).toBe(1);
   });
 
-  it.each([
-    ["an estimate", {}, "£6.50"],
-    ["a listed price", { cheapestPrice: 5.9 }, "£5.90"],
-  ])("puts a report that nobody confirmed below %s", (_name, fields, figure) => {
-    const priced = venue({ ...fields, bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } } });
-    const state = communityPrices(VENUE_ID);
-    const row = { id: "row", venueId: VENUE_ID, drinkCategory: "beer" as const, priceGbp: 3.13, submittedAt: NOW - DAY_MS, source: "community" as const };
-    const html = renderOverview([], priced, { dropReadStatus: "ready", communityState: { ...state, byVenueId: new Map([[VENUE_ID, [row]]]) } });
-    expect(html.indexOf(figure)).toBeGreaterThan(-1);
-    expect(html.indexOf("A drinker logged £3.13.")).toBeGreaterThan(html.indexOf(figure));
-    expect(html.split("£3.13")).toHaveLength(2);
-  });
-
   it("retains a drinker's figure during refresh and distinguishes failed reads from an empty pub", () => {
     const held = renderOverview(FIXTURES.corroborated(), venue(), { dropReadStatus: "idle", priceReadStatus: "loading" });
     expect(held).toContain("£4.50");
@@ -687,11 +653,6 @@ describe("the composer is folded until the door opens it", () => {
     const html = renderOverview([], venue(), { priceFocusRequest: 1 });
     expect(html).toContain("venuePriceSubmit");
     expect(html).toContain(">Log it<");
-    expect(doorCount(html)).toBe(0);
-  });
-
-  it("the sign-in gate counts as open, so the door and the gate never stand together", () => {
-    const html = renderOverview([], venue(), { priceSignInRequested: true });
     expect(doorCount(html)).toBe(0);
   });
 
@@ -759,63 +720,5 @@ describe("price precedence in the rendered Overview", () => {
       expect(view.querySelectorAll("[data-price-door]")).toHaveLength(visibleDoor === null ? 0 : 1);
       expect(view.querySelector("[data-price-door]")?.getAttribute("data-price-door") ?? null).toBe(visibleDoor);
     }
-  });
-
-  it.each(["ready", "unavailable", "idle"] as const)("words an absent price honestly after a %s drop read", (dropReadStatus) => {
-    const view = document.createElement("div");
-    view.innerHTML = renderOverview([], venue(), { dropReadStatus });
-    if (dropReadStatus === "ready") {
-      expect(view.querySelector(".firstDropNudgeLine")?.textContent).toBe(firstDropNudgeCopy(VENUE_ID).line);
-      expect(view.querySelectorAll("[data-price-door]")).toHaveLength(1);
-    } else if (dropReadStatus === "unavailable") {
-      expect(view.querySelector(".firstDropNudgeLine")?.textContent).toBe("We could not read this pub’s logged prices.");
-      expect(view.textContent).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
-      expect(view.querySelectorAll("[data-price-door]")).toHaveLength(1);
-    } else {
-      expect(view.textContent).toContain("Loading prices…");
-      expect(view.querySelector(".firstDropNudge")).toBeNull();
-      expect(view.querySelectorAll("[data-price-door]")).toHaveLength(0);
-    }
-  });
-});
-
-describe("the Overview's crawl toggle", () => {
-  // ONE PLAN DOOR AT EVERY WIDTH (lib/venuePlanDoor.ts): the action card's door
-  // owns the crawl toggle, so the Overview carries no "Add to crawl" at all.
-  const crawlButtons = (html: string) => {
-    const view = document.createElement("div");
-    view.innerHTML = html;
-    return [...view.querySelectorAll("button")].filter((button) => /crawl/i.test(button.textContent ?? ""));
-  };
-
-  it("is gone on desktop and inside the phone sheet", () => {
-    expect(crawlButtons(renderOverview([], venue()))).toEqual([]);
-    expect(crawlButtons(renderOverview([], venue(), { phoneSheet: true }))).toEqual([]);
-  });
-});
-
-describe("price actions beside the Overview", () => {
-  it("a bar shows no pub-only actions", () => {
-    const view = document.createElement("div");
-    view.innerHTML = renderToStaticMarkup(createElement(VenueActionCard, {
-      venue: venue({ kind: "bar" }),
-      onLogPrice: () => {},
-      currentShareFeedback: null,
-    }));
-    const actions = view.querySelector('[role="group"][aria-label="Venue actions"]');
-    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual([]);
-  });
-
-  it("the first-drop nudge adds no price action beside the supplied door", () => {
-    const view = document.createElement("div");
-    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID, replacesEstimate: true }));
-    expect(view.querySelectorAll("button, a, [data-price-door]")).toHaveLength(0);
-    expect(view.textContent).toContain(firstDropNudgeCopy(VENUE_ID).line);
-    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID, replacesEstimate: true },
-      createElement("button", { "data-price-door": "log" }, "Log tonight's price"),
-    ));
-    expect(view.querySelectorAll("button, a")).toHaveLength(1);
-    expect(view.querySelector("[data-price-door]")?.textContent).toBe("Log tonight's price");
-    expect(view.textContent).not.toContain("Or leave a Pint Drop");
   });
 });

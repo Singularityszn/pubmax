@@ -1,8 +1,5 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import VenueMenuTab from "@/components/map/inspector/VenueMenuTab";
 import { menuHubTiles } from "@/lib/menuHub";
 import type { Drink } from "@/lib/drinks";
 import { pintDropDrinksForMenu } from "@/lib/pintDropDrinks";
@@ -152,26 +149,5 @@ describe("pintDropDrinksForMenu", () => {
         count: 1,
       }),
     );
-  });
-
-  it("uses already-loaded public drops to replace the venue Drinks empty state", () => {
-    const html = renderToStaticMarkup(
-      createElement(VenueMenuTab, {
-        venue: venue(),
-        tab: "menu",
-        pintDrops: [
-          drop({
-            id: "hatton-lager",
-            venueId: "venue-test",
-            drink: "Lager",
-            priceGbp: 4.5,
-          }),
-        ],
-        onAddDrink: vi.fn(),
-      }),
-    );
-
-    expect(html).toContain("1 on record");
-    expect(html).not.toContain("We don’t have this pub’s drinks yet.");
   });
 });

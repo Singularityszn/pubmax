@@ -132,17 +132,6 @@ export function placesCityRows(): PlacesCityRow[] {
   });
 }
 
-/**
- * City rows whose capability profile permits listed-price browsing.
- *
- * An unavailable capability does not prove that a city has no collected prices.
- * The current list screen opens London directly. Other enabled cities keep
- * their panels (`/places?city=`), maps (`/map/{city}`) and search answers.
- */
-export function placesLiveCityRows(): PlacesCityRow[] {
-  return placesCityRows().filter((row) => row.pricesListed);
-}
-
 /** The pill one row wears. */
 export function placesPricesPill(
   row: Pick<PlacesCityRow, "pricesListed">,

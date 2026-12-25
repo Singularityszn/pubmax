@@ -5,16 +5,10 @@ import MapKey from "@/components/map/MapKey";
 import PintCapMatchSummary from "@/components/map/PintCapMatchSummary";
 import type { MapPriceLegendModel } from "@/lib/mapPriceLegend";
 import type { PintCapMatches } from "@/lib/pintCapMatches";
-import { PINT_PRICE_CAPS, pintPriceCapIsActive, pintPriceCapsFor } from "@/lib/pintPriceCaps";
+import { pintPriceCapIsActive, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 import { Button } from "@/components/ui/button";
 
 import "./mobileFilterDisclosure.css";
-
-/**
- * Base choices only. Render through pintPriceCapsFor so a custom dial value
- * remains selectable alongside these presets.
- */
-export const PRICE_CHOICES: readonly number[] = PINT_PRICE_CAPS.map((cap) => cap.maxPrice);
 
 export default function MobilePriceChoices({
   maxPrice,

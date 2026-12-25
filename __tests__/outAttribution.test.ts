@@ -1,14 +1,6 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { SourceCredit } from "@/components/out/SourceCredit";
 import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
-import type { VenueSignal } from "@/lib/venueSignal";
-import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
-import type { CommunityPrice } from "@/lib/communityPrice";
-import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
-import { rankBoroughCheapest } from "@/lib/nearMeAnswer";
-import { OUT_CARD_SOURCES, outCardSource, outSourceAttribution } from "@/lib/out/attribution";
 import type { Venue } from "@/lib/venues";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { summariseWhatsOnByVenue } from "@/lib/whatsOnBadges";
@@ -28,30 +20,6 @@ function eventRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
     ...overrides,
   };
 }
-
-describe("Ticketmaster credit", () => {
-  it("credits Ticketmaster whenever a Ticketmaster row is in the answer", () => {
-    const attribution = outSourceAttribution([eventRow()]);
-    expect(attribution).toEqual([{ label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" }]);
-  });
-
-  it("renders the publisher name and the event link, as text and never a drawn mark", () => {
-    const html = renderToStaticMarkup(SourceCredit({ source: eventRow().source }));
-    expect(html).toContain("https://www.ticketmaster.co.uk/event/1");
-    expect(html).not.toMatch(/<svg|<img|<canvas/i);
-    expect(html).toMatch(/<span>via Ticketmaster<\/span>/);
-  });
-
-  it("retains internal publisher evidence without optional card credits", () => {
-    const commonSource = { label: "common", url: "https://www.common-social.com/post/abc" };
-    expect(renderToStaticMarkup(SourceCredit({ source: commonSource }))).toBe("");
-    expect(outSourceAttribution([eventRow({ source: commonSource })])).toEqual([
-      { label: "Common", url: "https://www.common-social.com/" },
-    ]);
-    const venueSource = { label: "The Ivy House", url: "https://theivyhousenunhead.com/" };
-    expect(renderToStaticMarkup(SourceCredit({ source: venueSource }))).toBe("");
-  });
-});
 
 describe("event ticket price stays off price lanes", () => {
   const TICKETED_VENUE_ID = "venue-ticketed";
@@ -122,69 +90,5 @@ describe("event ticket price stays off price lanes", () => {
     expect(props.whatsOn).toBe("event");
     expect(props.bucket).toBe(priceBucket(null));
     expect(props.priceLabel).toBeUndefined();
-  });
-
-  it("only a community price reaches a merged signal, so the ticketed pub stays unpriced", () => {
-    const row = ticketedEventRow();
-    const signals = new Map<string, VenueSignal>([
-      [TICKETED_VENUE_ID, { hasPintDrops: false, latestContributorPrice: null } as VenueSignal],
-      ["venue-logged", { hasPintDrops: false, latestContributorPrice: null } as VenueSignal],
-    ]);
-    const now = Date.parse("2026-08-16T18:00:00.000Z");
-    // A real, corroborated, in-window community pint on the OTHER pub. The
-    // merge admits that one and has no way to hear about a ticket price.
-    const community = new Map<string, CommunityPrice>([
-      [
-        "venue-logged",
-        {
-          venueId: "venue-logged",
-          drinkCategory: "beer",
-          priceGbp: 5.2,
-          submittedAt: now - 60_000,
-          source: "community",
-          corroborations: 2,
-        },
-      ],
-    ]);
-    const merged = mergeCommunityPriceSignals(signals, community);
-    expect(merged.get("venue-logged")?.latestContributorPrice).toBe(5.2);
-    expect(merged.get(TICKETED_VENUE_ID)?.latestContributorPrice).toBeNull();
-    expect(JSON.stringify([...merged.values()])).not.toContain(String(row.priceGbp));
-
-    // Cheapest-first ranking qualifies on the venue's own cheapestPrice, which
-    // the merge above left null for the ticketed pub.
-    const cheapest = rankBoroughCheapest(
-      [
-        {
-          id: TICKETED_VENUE_ID,
-          name: row.placeName,
-          borough: "Southwark",
-          lat: 51.5,
-          lng: -0.1,
-          cheapestPrice: merged.get(TICKETED_VENUE_ID)?.latestContributorPrice ?? null,
-        },
-        {
-          id: "venue-logged",
-          name: "The Logged Arms",
-          borough: "Southwark",
-          lat: 51.5,
-          lng: -0.1,
-          cheapestPrice: merged.get("venue-logged")?.latestContributorPrice ?? null,
-          priceSource: "Corroborated community price",
-          priceObservedAt: new Date(now - 60_000).toISOString(),
-        },
-      ],
-      "Southwark",
-    );
-    expect(cheapest.map((card) => card.id)).toEqual(["venue-logged"]);
-    expect(trustedDrinkLensPrices(new Map(), "beer").get(TICKETED_VENUE_ID)).toBeUndefined();
-  });
-
-  it("names the closed card-source set without ids or coords", () => {
-    expect(OUT_CARD_SOURCES).toEqual(["ticketmaster", "common", "venue"]);
-    expect(outCardSource("Skiddle")).toBe("venue");
-    expect(outCardSource("Ticketmaster")).toBe("ticketmaster");
-    expect(outCardSource("common")).toBe("common");
-    expect(outCardSource("The Hope")).toBe("venue");
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearPersistentPlanMutationKey, persistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey } from "@/lib/planMutationKey";
+import { persistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey } from "@/lib/planMutationKey";
 import { readProviderAccountSignal, setProviderIdentity } from "@/lib/authProviderRevision";
 
 function storage() {
@@ -27,15 +27,6 @@ describe("persistent Plan mutation keys", () => {
     expect(sessionStorage.getItem("pubmaxx:plan-mutation:v1:create")).toBe("account-b-key");
     expect(lifetime.signal.aborted).toBe(false);
     setProviderIdentity("supabase", null);
-  });
-
-  it("does not overwrite the next account's key after cancellation during hashing", async () => {
-    const controller = new AbortController();
-    const pending = persistentPlanMutationKey("create", { title: "Account A" }, controller.signal);
-    controller.abort();
-    sessionStorage.setItem("pubmaxx:plan-mutation:v1:create", "account-b-key");
-    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
-    expect(sessionStorage.getItem("pubmaxx:plan-mutation:v1:create")).toBe("account-b-key");
   });
 
   it("reuses one key for the same intent across retries and replaces it when intent changes", async () => {
@@ -68,22 +59,5 @@ describe("persistent Plan mutation keys", () => {
     rememberPlanMutationKey("create", first, boundKey);
     expect((await preparePlanMutationKey("create", payload, { boundKey })).key).toBe(boundKey);
     expect((await preparePlanMutationKey("create", { ...payload, ...change }, { boundKey })).key).not.toBe(boundKey);
-  });
-
-  it("retains the fingerprint of an earlier proof key after another route is sent", async () => {
-    const first = await preparePlanMutationKey("create", { title: "Friday" }, { boundKey: "first-proof-key" });
-    rememberPlanMutationKey("create", first, "first-proof-key");
-    const second = await preparePlanMutationKey("create", { title: "Saturday" }, { boundKey: "second-proof-key", previous: first });
-    rememberPlanMutationKey("create", second, "second-proof-key");
-    const retry = await preparePlanMutationKey("create", { title: "Sunday" }, { boundKey: "first-proof-key", previous: second });
-    expect(retry.key).not.toBe("first-proof-key");
-  });
-
-  it("clears only the matching completed operation", async () => {
-    const key = await persistentPlanMutationKey("join:plan-1", { name: "Crew", inviteToken: null });
-    clearPersistentPlanMutationKey("join:plan-1", "different-key");
-    expect(await persistentPlanMutationKey("join:plan-1", { name: "Crew", inviteToken: null })).toBe(key);
-    clearPersistentPlanMutationKey("join:plan-1", key);
-    expect(await persistentPlanMutationKey("join:plan-1", { name: "Crew", inviteToken: null })).not.toBe(key);
   });
 });

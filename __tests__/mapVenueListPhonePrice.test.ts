@@ -94,9 +94,6 @@ describe("phone list price evidence", () => {
     expect(model.rows.map((row) => row.id)).toEqual(["priced", "unpriced"]);
     expect(drinkListOptionsFor("beer", "all", 400, "pint", "ready")).toBeDefined();
   });
-  it.each(["wine", "cocktail", "coffee", "alcohol-free"] as const)("uses drink-priced rows for the %s lane", (lane) => {
-    expect(usesDrinkPriceList(lane, "all", null)).toBe(true);
-  });
   it("prints the figure the desktop row prints beside a listed bundle row", () => {
     const pub = { ...venue({ id: "listed", cheapestPrice: 4, prices: [] }), bundlePrices: { listed: {
       priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,

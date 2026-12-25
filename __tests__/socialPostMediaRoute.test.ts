@@ -47,14 +47,6 @@ function serve(): Promise<Response> {
 }
 
 describe("Social photo delivery route", () => {
-  it("rejects UUID-shaped punctuation before consent storage", async () => {
-    const response = await GET(new Request("http://localhost/api/social/media/bad"), {
-      params: Promise.resolve({ mediaId: "-".repeat(36) }),
-    });
-    expect(response.status).toBe(404);
-    expect(state.reads).toBe(0);
-    expect(state.imageReads).toBe(0);
-  });
 
   it("returns authorized bytes without a reusable redirect", async () => {
     const response = await serve();

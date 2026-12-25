@@ -70,7 +70,7 @@ const state = { failRead: false, failMembership: false, schema: false, empty: fa
   unknown: false, outsider: false, group: false, failGroupMembers: false, status: 400, mutations: [] as string[], endpoints: [] as string[] };
 
 function json(response: ServerResponse, body: unknown, status = 200): void {
-  response.writeHead(status, { "Content-Type": "application/json" });
+  response.writeHead(status, { "Content-Type": "application/json", "Retry-After": "0" });
   response.end(JSON.stringify(body));
 }
 

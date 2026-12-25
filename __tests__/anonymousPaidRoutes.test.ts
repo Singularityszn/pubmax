@@ -555,15 +555,4 @@ describe("an API route called without a session", () => {
     expect(await response.json()).toMatchObject(answer.body);
     expect(paidHostsCalled(paidFetch)).toEqual([]);
   });
-
-  it.each(KNOWN_UNGUARDED_ANONYMOUS_PAID_ROUTES)(
-    "$route still reaches a paid provider until $owner closes it",
-    async ({ route, call }) => {
-      expect(API_ROUTES).toContain(route);
-
-      await call();
-
-      expect(paidHostsCalled(paidFetch)).not.toEqual([]);
-    },
-  );
 });

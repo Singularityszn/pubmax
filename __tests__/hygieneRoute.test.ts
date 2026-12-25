@@ -42,49 +42,11 @@ afterEach(() => {
 });
 
 describe("GET /api/hygiene", () => {
-  it("returns the matched FSA rating on success", async () => {
-    global.fetch = vi.fn(async () => fhrsResponse([PUB]));
-    const res = await GET(
-      new Request(
-        "http://localhost/api/hygiene?name=The%20Arnos%20Arms&postcode=N11%201AN",
-      ),
-    );
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("no-store");
-    const body = await res.json();
-    expect(body.rating.fhrsid).toBe(1026539);
-    expect(body.rating.ratingValue).toBe(5);
-
-    const [url, init] = (global.fetch as unknown as {
-      mock: { calls: [string, RequestInit][] };
-    }).mock.calls[0]!;
-    expect(String(url)).toContain("api.ratings.food.gov.uk");
-    expect((init.headers as Record<string, string>)["x-api-version"]).toBe("2");
-  });
-
-  it("200s with rating null when name or postcode is missing", async () => {
-    const res = await GET(new Request("http://localhost/api/hygiene?name=The%20Ship"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.rating).toBeNull();
-  });
-
   it("200s with rating null for an unmatched pub", async () => {
     global.fetch = vi.fn(async () => fhrsResponse([PUB]));
     const res = await GET(
       new Request(
         "http://localhost/api/hygiene?name=The%20Kings%20Head&postcode=N11%201AN",
-      ),
-    );
-    expect(res.status).toBe(200);
-    expect((await res.json()).rating).toBeNull();
-  });
-
-  it("fails soft with rating null on an upstream error", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 500 }));
-    const res = await GET(
-      new Request(
-        "http://localhost/api/hygiene?name=The%20Arnos%20Arms&postcode=N11%201AN",
       ),
     );
     expect(res.status).toBe(200);

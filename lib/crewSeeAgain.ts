@@ -1,20 +1,4 @@
-import { OPEN_CRAWL_ARRIVAL_CLOSE_MS } from "@/lib/nightWindows";
 
-const SEE_AGAIN_CHOICE_MS = 72 * 60 * 60 * 1000;
-export const SEE_AGAIN_MUTUAL_MS = 30 * 24 * 60 * 60 * 1000;
-export type SeeAgainPairState = "open" | "mutual" | "closed";
-export type SeeAgainPairEvent = "form" | "withdraw" | "invalidate";
-export function nextSeeAgainPair(state: SeeAgainPairState, event: SeeAgainPairEvent): SeeAgainPairState {
-  switch (event) {
-    case "invalidate": return "closed";
-    case "form": return state === "open" ? "mutual" : state;
-    case "withdraw": return "closed";
-  }
-}
-export function seeAgainWindow(startsAt: number) {
-  const opensAt = startsAt + OPEN_CRAWL_ARRIVAL_CLOSE_MS;
-  return { opensAt, closesAt: opensAt + SEE_AGAIN_CHOICE_MS };
-}
 export type SeeAgainItem = { memberId: string; handle: string; choice: "none" | "chosen" | "withdrawn"; mutual: boolean };
 export type SeeAgainDTO = { open: boolean; closesAt: string; items: SeeAgainItem[] };
 export type SeeAgainOwnRecord = {

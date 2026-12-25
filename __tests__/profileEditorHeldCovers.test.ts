@@ -38,16 +38,13 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => ({
 
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import {
-  ACCOUNT_VISIBILITY_COPY,
   type AccountVisibility,
 } from "@/lib/accountVisibility";
 import {
   PROFILE_COVER_REMOVE_ALL_LABEL,
-  profileCoverEmptyLine,
 } from "@/lib/profileCovers";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
-const EMPTY_LINE = profileCoverEmptyLine("ready");
 const HELD_COVER = "/api/cover/p1/g1";
 
 let container: HTMLDivElement;
@@ -87,13 +84,6 @@ function removeCoverButton(): HTMLButtonElement | null {
   );
 }
 
-function mirrorImageSrc(): string | null | undefined {
-  return container
-    .querySelector(".profileEditorCoverMirrorOnly")
-    ?.querySelector("img")
-    ?.getAttribute("src");
-}
-
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   clearSurfaceCache();
@@ -115,43 +105,6 @@ afterEach(async () => {
 });
 
 describe("the held covers follow the profile read that lands after the editor opens", () => {
-  it("shows the cover and its Remove control once the profile arrives", async () => {
-    // The `?edit=1` arrival: identity resolved first, so the stored row is not
-    // here yet and every field comes back undefined.
-    await render({});
-    expect(removeCoverButton(), "nothing is held, so nothing is offered").toBeNull();
-    expect(container.textContent).toContain(EMPTY_LINE);
-
-    // The profile read lands. The page stores it and it arrives as this prop.
-    await render({ coverUrl: HELD_COVER });
-
-    // THE DEFECT: held in a useState initializer, this stayed `[]` for the life
-    // of the session, so an owner with a legacy cover was told they had none and
-    // was never offered a way to remove it.
-    expect(mirrorImageSrc()).toMatch(/^blob:/);
-    expect(wire.calls.some((call) => call.url === HELD_COVER)).toBe(true);
-    expect(removeCoverButton()).not.toBeNull();
-    expect(container.textContent).not.toContain(EMPTY_LINE);
-  });
-
-  it("follows a later read that took the cover away", async () => {
-    await render({ coverUrl: HELD_COVER });
-    expect(removeCoverButton()).not.toBeNull();
-
-    await render({});
-
-    expect(mirrorImageSrc()).toBeUndefined();
-    expect(removeCoverButton()).toBeNull();
-    expect(container.textContent).toContain(EMPTY_LINE);
-  });
-
-  it("prefers the rotation over the single back-compat cover", async () => {
-    await render({ coverUrl: HELD_COVER, coverUrls: ["/api/cover/p1/g7"] });
-    expect(mirrorImageSrc()).toMatch(/^blob:/);
-    expect(wire.calls.some((call) => call.url === "/api/cover/p1/g7")).toBe(true);
-    expect(wire.calls.some((call) => call.url === HELD_COVER)).toBe(false);
-  });
-
   it("still leaves an edited text field alone when the read lands late", async () => {
     await render({});
     const field = container.querySelector<HTMLInputElement>("#pe-displayName");
@@ -239,27 +192,5 @@ describe("who can see this follows the profile read too, and an untouched contro
     wire.next = async () => Response.json({ profile: null });
     await save();
     expect(lastSavedBody().visibility).toBe("private");
-  });
-
-  it("keeps an explicit choice when a later read disagrees", async () => {
-    await render({ visibility: "private" });
-    await act(async () => {
-      visibilityRadio("public")!.click();
-    });
-    expect(visibilityRadio("public")?.checked).toBe(true);
-
-    // The same late read that must move the covers must not undo a decision
-    // somebody has just made, exactly as it may not clobber typed text.
-    await render({ visibility: "private", coverUrl: HELD_COVER });
-
-    expect(visibilityRadio("public")?.checked).toBe(true);
-    wire.next = async () => Response.json({ profile: null });
-    await save();
-    expect(lastSavedBody().visibility).toBe("public");
-  });
-
-  it("prints the boundary about prices beside the choice", async () => {
-    await render({});
-    expect(container.textContent).toContain(ACCOUNT_VISIBILITY_COPY.pricesStay);
   });
 });

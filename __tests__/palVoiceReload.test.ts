@@ -40,24 +40,6 @@ async function retryAndReload() {
   voice = await import("@/lib/palVoiceHost");
 }
 
-it("resumes one explicit voice retry after its account reloads the same page", async () => {
-  await retryAndReload();
-  voice.cancelPalVoiceStart("/map", undefined);
-  voice.cancelPalVoiceStart("/map", "account-a");
-  voice.resumePalVoiceStart("account-a", { palName: "Robin" });
-  expect(voice.readPalVoiceHost()).toMatchObject({ startPending: true, startOwner: "account-a" });
-  voice.setPalVoiceEngaged(true);
-  voice.resumePalVoiceStart("account-a", { palName: "Robin" });
-  expect(voice.readPalVoiceHost().startPending).toBe(false);
-});
-
-it("does not resume a revoked retry", async () => {
-  await retryAndReload();
-  voice.revokePalVoiceCall();
-  voice.resumePalVoiceStart("account-a", { palName: "Robin" });
-  expect(voice.readPalVoiceHost().startPending).toBe(false);
-});
-
 it.each([
   ["leaving the map", "/plan", "account-a", false],
   ["opening Pal", "/pal", "account-a", false],

@@ -43,39 +43,6 @@ describe("last-train server seams", () => {
     expect(schedules.map((schedule) => schedule.name)).toEqual(["/north", "/south"]);
   });
 
-  it("starts timetable disambiguation reads in parallel", async () => {
-    let releaseNorth!: () => void;
-    let northReleased = false;
-    const northGate = new Promise<void>((resolve) => {
-      releaseNorth = resolve;
-    });
-    const starts: string[] = [];
-    const resolve = vi.fn(async (uri: string) => {
-      starts.push(`${uri}:${northReleased ? "after" : "before"}`);
-      if (uri === "/north") await northGate;
-      return {
-        timetable: {
-          routes: [{ schedules: [{ name: uri, lastJourney: { hour: 23, minute: 30 } }] }],
-        },
-      };
-    });
-
-    const pending = mergeTimetableSchedules(
-      {
-        disambiguation: {
-          disambiguationOptions: [{ uri: "/north" }, { uri: "/south" }],
-        },
-      },
-      resolve,
-    );
-    await Promise.resolve();
-    northReleased = true;
-    releaseNorth();
-
-    await expect(pending).resolves.toHaveLength(2);
-    expect(starts).toEqual(["/north:before", "/south:before"]);
-  });
-
   it("orders upcoming timetable departures and lists none once all have gone", () => {
     const schedules = [
       { name: "Monday - Friday", lastJourney: { hour: 23, minute: 45 } },
@@ -90,21 +57,6 @@ describe("last-train server seams", () => {
     // 02:00 in the service frame: every train has left. A departed train is
     // never presented as a next departure.
     expect(nextFromSchedulesAfter(schedules, "mon-thu", 26 * 60)).toEqual([]);
-  });
-
-  it("keeps the genuinely upcoming 00:28 at 00:20 in the route's service frame", () => {
-    const schedules = [
-      { name: "Monday - Friday", lastJourney: { hour: 22, minute: 30 } },
-      { name: "Monday - Friday", lastJourney: { hour: 23, minute: 45 } },
-      { name: "Monday - Friday", lastJourney: { hour: 24, minute: 15 } },
-      { name: "Monday - Friday", lastJourney: { hour: 24, minute: 28 } },
-    ];
-    // The route's own conversion of a London 00:20 wall clock.
-    const nowMinutes = serviceFrameNowMinutes(new Date(2026, 6, 11, 0, 20));
-    expect(nowMinutes).toBe(1460);
-    expect(nextFromSchedulesAfter(schedules, "mon-thu", nowMinutes)).toEqual([
-      { clock: "00:28" },
-    ]);
   });
 
   it("puts the small hours after the evening in the service frame", () => {

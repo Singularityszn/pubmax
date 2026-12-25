@@ -67,7 +67,7 @@ export function cityStatusAreaFor(input: {
 
 export { generatedMapDrinkLane } from "@/lib/crawlUrl";
 
-export { hasCrawlArrivalParams } from "@/lib/mapUrlIntent";
+
 
 // Issue #15: normalise a landmark's nearest-pub ids into crawl stops — drop
 // blanks, cap at three. Module-level (pure) so the branch lives outside the
@@ -265,8 +265,8 @@ export function ukBaseRestoreFailureNotice(
 }
 
 /** Visible copy for an unknown `?sel=` - empty-state voice, no plumbing. */
-export { UNKNOWN_MAP_SELECTION_NOTE } from "@/lib/mapSelectionNotice";
-export const MAP_SELECTION_LOOKUP_FAILED_NOTE = "We could not check that pub right now.";
+
+const MAP_SELECTION_LOOKUP_FAILED_NOTE = "We could not check that pub right now.";
 
 /**
  * Visible copy for a `?sel=` naming a pub that left OpenStreetMap. A saved pub,
@@ -366,14 +366,6 @@ export function shouldResolveOpeningLocation(input: {
     !input.mapResumeSeed &&
     !input.restoredMobileSession?.viewport
   );
-}
-
-/** City-wide display permission. Contract: docs/CITYMCP_LONDON.md, Runtime API surfaces. */
-export function ambientBannerLaneOpen(
-  mobileViewport: boolean,
-  mapCameraTouched: boolean,
-): boolean {
-  return !mobileViewport && !mapCameraTouched;
 }
 
 /**
@@ -590,6 +582,8 @@ export function venueEntranceOvershootFor(input: {
  */
 export function mapShellClassName(input: {
   planningOpen: boolean;
+  /** The plan stands in the list column, so the map keeps its whole lane. */
+  planColumnOpen?: boolean;
   detailOpen: boolean;
   /**
    * The landmark story is in the LEFT drawer, the planner's frame, so the
@@ -606,6 +600,7 @@ export function mapShellClassName(input: {
 }): string {
   const {
     planningOpen,
+    planColumnOpen = false,
     detailOpen,
     storyOpen = false,
     sheetSnap,
@@ -618,7 +613,7 @@ export function mapShellClassName(input: {
     (detailOpen && sheetSnap === "full") || (planningOpen && plannerSheetSnap === "full");
   return (
     "appShell dark" +
-    (planningOpen ? " planning-open" : "") +
+    (planningOpen ? (planColumnOpen ? " plan-column-open" : " planning-open") : "") +
     (detailOpen ? " detail-open" : "") +
     (storyOpen ? " story-open" : "") +
     (sheetFull ? " sheet-full" : "") +
@@ -891,7 +886,7 @@ function londonLayerPick<Item>(input: {
  * `release` speaks for the pilot alone. A `venue-osm-` id may also be a London
  * restaurant, so the map reads both through `londonVenueSelection`.
  */
-export function coffeePilotSelection<Cafe>(input: {
+function coffeePilotSelection<Cafe>(input: {
   lensOn: boolean;
   selectedVenueId: string;
   status: CoffeePilotStatus;
@@ -907,7 +902,7 @@ export function coffeePilotSelection<Cafe>(input: {
  * only while its layer is shown, so hiding restaurants in the kind filter, or
  * a view that takes the layer off the map, closes its sheet.
  */
-export function londonRestaurantSelection<Restaurant>(input: {
+function londonRestaurantSelection<Restaurant>(input: {
   shown: boolean;
   selectedVenueId: string;
   status: LondonRestaurantStatus;

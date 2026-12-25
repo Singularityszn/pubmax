@@ -92,7 +92,7 @@ import {
   PLAN_HOST_NAME_KEY,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
-import { claimPriceDraft, clearClaimedPriceDraft } from "@/lib/priceDraftHandoff";
+import { claimHeldPrices, heldPriceTicket } from "@/lib/heldPrice";
 import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
@@ -223,7 +223,7 @@ async function prepareAuthCallback(
   currentUrl: string,
   requestedNext?: string,
   replacePendingAttemptIfCurrent?: () => boolean,
-  priceDraft?: string, email?: string,
+  email?: string,
 ): Promise<CanonicalAuthAttemptStart> {
   const attempt = await beginCanonicalAuthAttempt(
     currentUrl,
@@ -233,7 +233,7 @@ async function prepareAuthCallback(
       tabStorage: browserSessionStorage(),
       cryptoProvider: globalThis.crypto,
       lockManager: browserLockManager(),
-      replacePendingAttemptIfCurrent, priceDraft, address: await addressHash(email),
+      replacePendingAttemptIfCurrent, priceDraft: heldPriceTicket(), address: await addressHash(email),
     },
     (url) => window.location.assign(url),
   );
@@ -370,7 +370,6 @@ export function AuthProvider({
       // tab's sessionStorage still belongs to its previous live account.
       const tabOwnerChanged = liveAccountDeparted(previousUserId, nextUserId);
       if (tabOwnerChanged) {
-        clearClaimedPriceDraft();
         const preservePlan = recovering && nextUserId === null && deviceAccountOwner(browserLocalStorage()) === previousUserId;
         try { browserLocalStorage()?.removeItem(PINT_DROP_SIGN_IN_HANDOFF_KEY); } catch {}
         clearDepartedTabSession(browserSessionStorage(), preservePlan);
@@ -900,7 +899,7 @@ export function AuthProvider({
           window.clearTimeout(loadingTimeout);
           updateSession(exchangedSession);
           if (captured.localAttemptOwned && !exchange.failed && !exchange.banned) {
-            claimPriceDraft(priceDraft, captured.cleanUrl, exchangedSession.user.id);
+            claimHeldPrices(priceDraft, exchangedSession.user.id);
           }
           if (!exchange.failed && !exchange.banned) confirmPubVisit(browserLocalStorage(), captured.cleanUrl, exchangedSession.user.id, captured);
           const accountSignal = readProviderAccountSignal();
@@ -1163,7 +1162,7 @@ export function AuthProvider({
     const ownsAccount = () => current() && !accountSignal.aborted &&
       sessionTransitions.current.currentUserId() === result.session.user.id;
     if (!ownsAccount()) return;
-    if (result.captured.localAttemptOwned) claimPriceDraft(draft, result.captured.cleanUrl, result.session.user.id);
+    if (result.captured.localAttemptOwned) claimHeldPrices(draft, result.session.user.id);
     setSessionLoading(false);
     setAuthCallbackError(null);
     let returnUrl = result.captured.cleanUrl;
@@ -1203,7 +1202,7 @@ export function AuthProvider({
   const startNativeIOSOAuth = useCallback(async (
     provider: "google" | "apple" | "azure",
     reservation: NonNullable<ReturnType<typeof claimNativeIOSOAuth>>,
-    next?: string, priceDraft?: string,
+    next?: string,
   ): Promise<AuthStartResult | { useExistingOAuth: true }> => {
     if (!reservation.current()) return { error: null };
     // The provider passed its check, so this start now replaces older native work.
@@ -1235,7 +1234,7 @@ export function AuthProvider({
     const revision = readProviderIdentityRevision();
     if (!await nativeAuthSessionAvailable()) return { error: "Update the iPhone app to use Google, Apple or Microsoft sign-in." };
     if (!ticket.current()) return { error: null };
-    const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
+    const attempt = await prepareAuthCallback(window.location.href, next);
     if ("navigationStarted" in attempt) return { error: null, navigating: true };
     if (!attempt.ok) return { error: attempt.message };
     if (!ticket.current()) {
@@ -1333,7 +1332,7 @@ export function AuthProvider({
     return () => { active = false; stop(); };
   }, [finishNativeSignIn]);
 
-  const startNativeEmail = useCallback(async (email: string | null, next?: string, priceDraft?: string): Promise<MagicLinkResult | { useExistingEmail: true }> => {
+  const startNativeEmail = useCallback(async (email: string | null, next?: string): Promise<MagicLinkResult | { useExistingEmail: true }> => {
     const installation = cancelPendingNativeAuth();
     const ticket = nativeAuthLifetime.current.begin();
     await installation;
@@ -1356,7 +1355,7 @@ export function AuthProvider({
       return { status: "error", message: AUTH_STATE_UNCONFIRMED_MESSAGE };
     }
     const attempt = await prepareAuthCallback(window.location.href, next ?? defaultEmailAuthNext(window.location.href),
-      () => ticket.current() && sessionTransitions.current.currentUserId() === null && readProviderAuthState("supabase") === "signed-out", priceDraft);
+      () => ticket.current() && sessionTransitions.current.currentUserId() === null && readProviderAuthState("supabase") === "signed-out");
     if ("navigationStarted" in attempt) return { status: "error", message: "Continue sign-in on pubmaxxing.com." };
     if (!attempt.ok) return ticket.current() ? { status: "error", message: attempt.message } : NATIVE_EMAIL_SUPERSEDED;
     const config = nativeEmailAuthConfig();
@@ -1401,13 +1400,13 @@ export function AuthProvider({
     [],
   );
 
-  const startSupabaseGoogleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
+  const startSupabaseGoogleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("google", nativeClaim, next, priceDraft);
+      const native = await startNativeIOSOAuth("google", nativeClaim, next);
       if (!("useExistingOAuth" in native)) return native;
     }
-    const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
+    const attempt = await prepareAuthCallback(window.location.href, next);
     if ("navigationStarted" in attempt) return { error: null, navigating: true };
     if (!attempt.ok) return { error: attempt.message };
     const supabase = await ensureSupabaseBrowser().catch(() => null);
@@ -1437,13 +1436,13 @@ export function AuthProvider({
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
-  const startSupabaseAppleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
+  const startSupabaseAppleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("apple", nativeClaim, next, priceDraft);
+      const native = await startNativeIOSOAuth("apple", nativeClaim, next);
       if (!("useExistingOAuth" in native)) return native;
     }
-    const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
+    const attempt = await prepareAuthCallback(window.location.href, next);
     if ("navigationStarted" in attempt) return { error: null, navigating: true };
     if (!attempt.ok) return { error: attempt.message };
     const supabase = await ensureSupabaseBrowser().catch(() => null);
@@ -1472,13 +1471,13 @@ export function AuthProvider({
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
-  const startSupabaseMicrosoftOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
+  const startSupabaseMicrosoftOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("azure", nativeClaim, next, priceDraft);
+      const native = await startNativeIOSOAuth("azure", nativeClaim, next);
       if (!("useExistingOAuth" in native)) return native;
     }
-    const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
+    const attempt = await prepareAuthCallback(window.location.href, next);
     if ("navigationStarted" in attempt) return { error: null, navigating: true };
     if (!attempt.ok) return { error: attempt.message };
     const supabase = await ensureSupabaseBrowser().catch(() => null);
@@ -1507,33 +1506,33 @@ export function AuthProvider({
     }
   }, [handOffToSystemBrowser, startNativeIOSOAuth]);
 
-  const signInWithGoogle = useCallback(async (next?: string, priceDraft?: string): Promise<AuthStartResult> => {
+  const signInWithGoogle = useCallback(async (next?: string): Promise<AuthStartResult> => {
     const nativeClaim = claimNativeIOSOAuth();
     const guarded = await guardSocialAuthProvider(
       "google",
-      () => startSupabaseGoogleOAuth(next, nativeClaim, priceDraft),
+      () => startSupabaseGoogleOAuth(next, nativeClaim),
       () => loadSocialAuthProviders(globalThis.fetch, { fresh: true }),
     );
     setSocialProviders(guarded.availability ?? NO_SOCIAL_AUTH_PROVIDERS);
     return guarded.result;
   }, [claimNativeIOSOAuth, startSupabaseGoogleOAuth]);
 
-  const signInWithApple = useCallback(async (next?: string, priceDraft?: string): Promise<AuthStartResult> => {
+  const signInWithApple = useCallback(async (next?: string): Promise<AuthStartResult> => {
     const nativeClaim = claimNativeIOSOAuth();
     const guarded = await guardSocialAuthProvider(
       "apple",
-      () => startSupabaseAppleOAuth(next, nativeClaim, priceDraft),
+      () => startSupabaseAppleOAuth(next, nativeClaim),
       () => loadSocialAuthProviders(globalThis.fetch, { fresh: true }),
     );
     setSocialProviders(guarded.availability ?? NO_SOCIAL_AUTH_PROVIDERS);
     return guarded.result;
   }, [claimNativeIOSOAuth, startSupabaseAppleOAuth]);
 
-  const signInWithMicrosoft = useCallback(async (next?: string, priceDraft?: string): Promise<AuthStartResult> => {
+  const signInWithMicrosoft = useCallback(async (next?: string): Promise<AuthStartResult> => {
     const nativeClaim = claimNativeIOSOAuth();
     const guarded = await guardSocialAuthProvider(
       "microsoft",
-      () => startSupabaseMicrosoftOAuth(next, nativeClaim, priceDraft),
+      () => startSupabaseMicrosoftOAuth(next, nativeClaim),
       () => loadSocialAuthProviders(globalThis.fetch, { fresh: true }),
     );
     setSocialProviders(guarded.availability ?? NO_SOCIAL_AUTH_PROVIDERS);
@@ -1541,17 +1540,17 @@ export function AuthProvider({
   }, [claimNativeIOSOAuth, startSupabaseMicrosoftOAuth]);
 
   const signInWithEmail = useCallback(
-    async (email: string, next?: string, priceDraft?: string): Promise<MagicLinkResult> => {
+    async (email: string, next?: string): Promise<MagicLinkResult> => {
       if (typeof window === "undefined") {
         return { status: "error", message: "Sign-in is unavailable on this page." };
       }
       if (nativePlatform() === "ios") {
-        const native = await startNativeEmail(email, next, priceDraft);
+        const native = await startNativeEmail(email, next);
         if (!("useExistingEmail" in native)) return native;
       }
       const attempt = await prepareAuthCallback(
         window.location.href,
-        next ?? defaultEmailAuthNext(window.location.href), undefined, priceDraft, email,
+        next ?? defaultEmailAuthNext(window.location.href), undefined, email,
       );
       if ("navigationStarted" in attempt) {
         return {

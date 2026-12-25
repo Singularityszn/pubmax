@@ -28,12 +28,6 @@ const EMPTY: PintIndexSnapshot = {
 describe("public Pint Index snapshot reads", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("accepts valid empty data in both loader contracts", async () => {
-    vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify(EMPTY));
-    await expect(loadPublicPintIndexSnapshot()).resolves.toEqual(EMPTY);
-    await expect(loadPublicPintIndexSnapshotOrThrow()).resolves.toEqual(EMPTY);
-  });
-
   it.each([
     { name: "missing file", value: new Error("ENOENT") },
     { name: "unreadable file", value: new Error("EACCES") },

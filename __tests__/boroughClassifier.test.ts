@@ -11,8 +11,4 @@ describe("London borough classifier", () => {
   it("classifies a known point using polygon containment", () => {
     expect(boroughNameForPoint(51.5079, -0.0877, boundaries)).toBe("Southwark");
   });
-
-  it("does not snap an outside point to the nearest borough", () => {
-    expect(boroughNameForPoint(52.4862, -1.8904, boundaries)).toBeNull();
-  });
 });

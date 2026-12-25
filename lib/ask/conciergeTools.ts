@@ -18,18 +18,13 @@ import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 import {
   OCCUPANCY_LEVEL_LABELS,
-  OCCUPANCY_LEVELS,
   parseOccupancyLevel,
   type OccupancyLevel,
 } from "@/lib/occupancy";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { rowEffectiveEnd } from "@/lib/whatsOn";
 
-export {
-  OCCUPANCY_LEVEL_LABELS,
-  OCCUPANCY_LEVELS,
-  parseOccupancyLevel,
-};
+export { OCCUPANCY_LEVEL_LABELS };
 
 // cheapest_pint_near
 

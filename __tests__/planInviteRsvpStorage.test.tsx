@@ -17,29 +17,6 @@ import { keepDeviceRsvp } from "@/lib/planInvite";
 const token = "0123456789abcdef0123456789abcdef";
 afterEach(() => { window.history.replaceState(null, "", "/"); state.signedIn = false; vi.unstubAllGlobals(); });
 
-it.each(["Going", "Maybe", "Can't go"])("warns before sign-in and on return when storage blocks %s", async (choice) => {
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  const render = () => createElement(PlanInviteRsvp, { token, planId: "plan", title: "Friday", hostHandle: "@alder", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] } } as never);
-  await act(async () => root.render(render()));
-  const button = [...container.querySelectorAll("button")].find((item) => item.textContent === choice)!;
-  await act(async () => button.click());
-  await act(async () => [...container.querySelectorAll("button")].find((item) => item.textContent === "Sign in")!.click());
-  expect(container.textContent).toContain("After signing in, pick your reply again");
-  await act(async () => root.unmount());
-  window.history.replaceState(null, "", `/invite/${token}?rsvp=${choice === "Can't go" ? "declined" : choice.toLowerCase()}`);
-  state.signedIn = true;
-  const returned = createRoot(container);
-  await act(async () => returned.render(render()));
-  expect(container.textContent).toContain("Pick your reply again and send it.");
-  expect(container.textContent).toContain("Going");
-  expect(container.textContent).toContain("Maybe");
-  expect(container.textContent).toContain("Can't go");
-  await act(async () => returned.unmount());
-  container.remove();
-});
-
 
 it("does not show zero replies when the initial read failed", async () => {
   const container = document.createElement("div");

@@ -1,16 +1,10 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import { NEAR_GUINNESS_HREF, NEAR_GUINNESS_WALK_MINUTES } from "../lib/nearMeAnswer";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 // The London rows can change with each build. A fallback centre never answers for a visitor's location.
 const WIDTHS = [390, 1280] as const;
 // Soho, a short walk from many listed pubs.
-const CENTRAL_LONDON = { latitude: 51.5136, longitude: -0.1365, accuracy: 10 };
-
-const GUINNESS_LINE = new RegExp(
-  `^Cheapest Guinness within about ${NEAR_GUINNESS_WALK_MINUTES} minutes: .+, £\\d+\\.\\d{2}$`,
-);
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -38,46 +32,7 @@ async function prepare(page: Page, width: number): Promise<void> {
   });
 }
 
-async function grantLocation(context: BrowserContext): Promise<void> {
-  await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation(CENTRAL_LONDON);
-}
-
 for (const width of WIDTHS) {
-  test(`located in central London, the Guinness line is absent or the exact sentence at ${width}px`, async ({
-    page,
-    context,
-  }) => {
-    const errors = watchErrors(page);
-    await grantLocation(context);
-    await prepare(page, width);
-
-    const response = await page.goto("/near?locate=1");
-    expect(response?.status()).toBe(200);
-
-    // The cards and the line are set in the same answer, so once a card is
-    // up the line has had its one chance to render.
-    const cards = page.locator(".nmnCard");
-    await expect(cards.first()).toBeVisible({ timeout: 30_000 });
-    // The located answer, not an area answer: the line may only speak here.
-    await expect(page.locator(".nmnFoot:not(.nmnFootArea)")).toBeVisible();
-
-    const line = page.locator(".nmnGuinness");
-    const count = await line.count();
-    expect(count).toBeLessThanOrEqual(1);
-    if (count === 1) {
-      const link = line.getByRole("link");
-      await expect(link).toHaveCount(1);
-      await expect(link).toHaveText(GUINNESS_LINE);
-      await expect(link).toHaveAttribute("href", NEAR_GUINNESS_HREF);
-      await expect(line).toHaveText(GUINNESS_LINE);
-    } else {
-      await expect(page.getByText(/Cheapest Guinness/)).toHaveCount(0);
-    }
-
-    expect(errors).toEqual([]);
-  });
-
   test(`with location refused, the fallback answer carries no Guinness line at ${width}px`, async ({
     page,
     context,

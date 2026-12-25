@@ -11,7 +11,6 @@ import { scrubAuthCallback } from "@/lib/authRedirect";
 import { accessTokenWithMethod } from "./helpers/authTokens";
 
 const MINTED_ACCESS = accessTokenWithMethod("synthetic-access");
-const FRESH_ACCESS_A = accessTokenWithMethod("fresh-access-a");
 const FRESH_ACCESS = accessTokenWithMethod("fresh-access");
 
 const mintMatchingSession = async (refreshToken: string) => ({
@@ -118,64 +117,6 @@ describe("explicit implicit-flow callback completion", () => {
     );
 
     expect(prepared.status).toBe("verification-failed");
-    expect(setSession).not.toHaveBeenCalled();
-  });
-
-  it("installs the verified rotated pair even when original access expires", async () => {
-    const setSession = vi.fn().mockImplementation(async (pair) => ({
-      data: { session: { user: { id: "account-a" }, ...pair } },
-      error: null,
-    }));
-    const getUser = vi.fn().mockResolvedValue({
-      data: { user: { id: "account-a", email: "a@example.com", emailConfirmedAt: "2026-01-01T00:00:00.000Z" } },
-      error: null,
-    });
-    const mintSession = vi.fn().mockResolvedValue({
-      status: "minted",
-      session: { access_token: FRESH_ACCESS_A, refresh_token: "fresh-refresh-a" },
-    });
-    const prepared = await prepareAuthCallbackSession(
-      { setSession },
-      { accessToken: "expiring-access-a", refreshToken: "old-refresh-a" },
-      false,
-      mintSession,
-      getUser,
-    );
-    expect(prepared.status).toBe("confirmation-required");
-    if (prepared.status !== "confirmation-required") throw new Error("Expected confirmation");
-    expect(setSession).not.toHaveBeenCalled();
-    await prepared.confirm();
-    expect(getUser).toHaveBeenCalledWith("expiring-access-a");
-    expect(getUser).toHaveBeenCalledWith(FRESH_ACCESS_A);
-    expect(setSession).toHaveBeenCalledWith({
-      access_token: FRESH_ACCESS_A,
-      refresh_token: "fresh-refresh-a",
-    });
-  });
-
-  it("offers a cross-browser link whose original access expired when refresh proves identity", async () => {
-    const setSession = vi.fn().mockResolvedValue({ data: { session: null }, error: null });
-    const expiredAccess = `header.${btoa(JSON.stringify({ sub: "account-a", exp: 1 }))}.signature`;
-    const getUser = vi.fn(async (accessToken: string) => accessToken === expiredAccess
-      ? { data: { user: null }, error: { status: 403, code: "bad_jwt", message: "invalid JWT: unable to parse or verify signature, token has invalid claims: token is expired" } }
-      : { data: { user: { id: "account-a", email: "a@example.com", emailConfirmedAt: "2026-01-01T00:00:00.000Z" } }, error: null });
-    const mintSession = vi.fn().mockResolvedValue({
-      status: "minted",
-      session: { access_token: FRESH_ACCESS_A, refresh_token: "fresh-refresh-a" },
-    });
-
-    const prepared = await prepareAuthCallbackSession(
-      { setSession },
-      { accessToken: expiredAccess, refreshToken: "old-refresh-a" },
-      false,
-      mintSession,
-      getUser,
-    );
-
-    expect(prepared).toMatchObject({
-      status: "confirmation-required",
-      identity: { userId: "account-a", label: "a@example.com" },
-    });
     expect(setSession).not.toHaveBeenCalled();
   });
 

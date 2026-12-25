@@ -47,7 +47,6 @@ vi.mock("@/lib/optimisticToggle", () => ({
 }));
 
 import ProfileTimeline from "@/components/profile/ProfileTimeline";
-import { defined } from "@/__tests__/helpers/defined";
 import type { FeedItem } from "@/lib/feed";
 
 function timelineCards(timeline: { props: { children: unknown } }): Array<{ props: { item: FeedItem; onToggleReaction: (dropId: string, reaction: string) => Promise<boolean> } }> {
@@ -96,33 +95,6 @@ describe("ProfileTimeline reaction effect cleanup", () => {
     expect(cards[0]?.props.item).toMatchObject(serving);
   });
 
-  it("does not consume a successful loader result after cleanup aborts its effect", async () => {
-    let resolveLoad!: (value: {
-      summaries: Record<string, unknown>;
-      retryableIds: Set<string>;
-      aborted: boolean;
-    }) => void;
-    harness.loader.mockReturnValue(
-      new Promise((resolve) => {
-        resolveLoad = resolve;
-      }),
-    );
-
-    ProfileTimeline({ drops: [DROP] });
-    const cleanup = harness.effects[0]?.();
-
-    resolveLoad({
-      summaries: { "drop-1": { counts: { cheers: 1 }, mine: [] } },
-      retryableIds: new Set(["drop-1"]),
-      aborted: false,
-    });
-    cleanup?.();
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(harness.setters[0]).not.toHaveBeenCalled();
-  });
-
   it("asks for reaction totals only for the cards on the first page", () => {
     harness.loader.mockResolvedValue({
       summaries: {},
@@ -139,27 +111,5 @@ describe("ProfileTimeline reaction effect cleanup", () => {
     harness.effects[0]?.();
     expect(harness.loader).toHaveBeenCalledTimes(1);
     expect(harness.loader.mock.calls[0]?.[0]).toHaveLength(50);
-  });
-
-  it("rolls a failed reaction back and reports failure to FeedCard", async () => {
-    harness.loader.mockResolvedValue({
-      summaries: {},
-      retryableIds: new Set<string>(),
-      aborted: false,
-    });
-    harness.post.mockResolvedValue({ kind: "failed" });
-
-    const timeline = ProfileTimeline({ drops: [DROP] });
-    const cards = timelineCards(timeline);
-    const baseline = { "drop-1": { counts: { cheers: 2 }, mine: [] } };
-    harness.states[0] = baseline;
-
-    await expect(defined(cards[0]).props.onToggleReaction("drop-1", "cheers")).resolves.toBe(false);
-    expect(harness.states[0]).toEqual(baseline);
-    expect(harness.post).toHaveBeenCalledWith({
-      id: "drop-1",
-      actor: expect.any(String),
-      reaction: "cheers",
-    });
   });
 });

@@ -250,6 +250,8 @@ type MapToolbarProps = {
   drawerBesideMap: boolean;
   /** The open pub stands in the list column, so it takes no width from the map lane. */
   detailInListColumn?: boolean;
+  /** The plan stands in the list column too. */
+  planInListColumn?: boolean;
   /**
    * The landmark story is in the left drawer, the planner's frame, so the
    * toolbar leaves its lane the way it leaves the planner's. Never true while
@@ -332,6 +334,7 @@ export default function MapToolbar({
   desktopLaneActive,
   drawerBesideMap,
   detailInListColumn = false,
+  planInListColumn = false,
   storyOpen = false,
   onTogglePlanning,
   filters,
@@ -441,7 +444,7 @@ export default function MapToolbar({
       return;
     }
 
-    const leftOpen = planningOpen || storyOpen;
+    const leftOpen = (planningOpen && !planInListColumn) || storyOpen;
     const drawerSelector = detailOpen
       ? ".mapDrawer.right.open"
       : leftOpen
@@ -470,6 +473,7 @@ export default function MapToolbar({
     desktopLaneActive,
     detailOpen,
     jumpLaneOffset,
+    planInListColumn,
     planningOpen,
     storyOpen,
   ]);
@@ -522,7 +526,7 @@ export default function MapToolbar({
     <div
       ref={toolbarRef}
       className="mapToolbar"
-      data-drawer-lane={drawerLaneAttribute(desktopLaneActive, detailInListColumn ? openSurfaces & ~1 : openSurfaces)}
+      data-drawer-lane={drawerLaneAttribute(desktopLaneActive, openSurfaces & ~((detailInListColumn ? 1 : 0) | (planInListColumn ? 2 : 0)))}
       // Beside the side drawer the bar sits in the lane the drawer leaves,
       // drawn at full strength, so it takes clicks and Tab like it looks. It is
       // an exempt surface of the drawer's focus trap (lib/useFocusTrap.ts).

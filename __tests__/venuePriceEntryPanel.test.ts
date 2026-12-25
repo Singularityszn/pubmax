@@ -65,15 +65,11 @@ function renderEntry({
 }
 
 describe("price contribution auth destination", () => {
-  it("allows a price draft before sign-in but withholds submission", () => {
+  it("lets a guest log a price on this device and offers no sign-in yet", () => {
     authState.current = {
       user: null,
       loading: false,
       configured: true,
-      // A SETTLED signed-out drinker. Without this the provider has not
-      // answered, SignInButton withholds itself by design, and the gate would
-      // render its heading over no way in - which is the opposite of what this
-      // test is about.
       supabaseAuthState: "signed-out",
       socialProviders: { google: false, microsoft: false },
       signInWithGoogle: vi.fn(),
@@ -90,8 +86,9 @@ describe("price contribution auth destination", () => {
 
     expect(html).toContain("What did you pay?");
     expect(html).toContain('inputMode="decimal"');
-    expect(html).toContain("We keep the amount while you sign in.");
-    expect(html).toContain("Email me a link");
+    expect(html).toContain("Log it");
+    expect(html).toContain("saved on this device");
+    expect(html).not.toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("One drinker called it rough.");
@@ -137,40 +134,5 @@ describe("price contribution auth destination", () => {
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Add what you noticed");
-  });
-
-  // The panel is a bordered box. The Overview mounts it with includeSignals
-  // false because it renders its own read-first signals block, so a signed-out
-  // reader who has not asked to contribute left three nulls inside a frame: a
-  // 592x30 empty bordered strip above "Save ... to a list", live on the venue
-  // sheet. A frame around nothing is decoration on a trust surface.
-  it("renders nothing at all rather than an empty bordered strip", () => {
-    const html = renderEntry({
-      canSubmitPrice: false,
-      showSignInGate: false,
-      includeSignals: false,
-    });
-
-    expect(html).toBe("");
-    expect(html).not.toContain("venuePriceEntryPanel");
-  });
-
-  it("still draws the frame once it has something to put in it", () => {
-    authState.current = {
-      user: { id: "signed-in-drinker" },
-      loading: false,
-      configured: true,
-    };
-
-    const html = renderEntry({
-      canSubmitPrice: true,
-      showSignInGate: false,
-      includeSignals: false,
-    });
-
-    expect(html).toContain("venuePriceEntryPanel");
-    expect(html).toContain("venuePriceSubmit");
-    // The Overview owns its own signals copy; this instance must not add one.
-    expect(html).not.toContain("What drinkers noticed");
   });
 });

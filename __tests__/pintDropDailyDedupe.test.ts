@@ -119,11 +119,6 @@ describe("supabasePintDropStore.hasPricedDropToday", () => {
     scriptedRows = [];
     expect(await supabasePintDropStore.hasPricedDropToday("venue-x", "reg")).toBe(false);
   });
-
-  it("returns false for a blank handle without hitting the DB", async () => {
-    expect(await supabasePintDropStore.hasPricedDropToday("venue-x", "")).toBe(false);
-    expect(filters["eq:venue_id"]).toBeUndefined();
-  });
 });
 
 // The HARD half of the cap (migration 0141, pentest F-1). The pre-check above

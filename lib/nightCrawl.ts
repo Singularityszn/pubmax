@@ -170,7 +170,7 @@ export function classifyActionOutcome(statusOrError: number | "network"): NightC
 
 /** Whether an outcome keeps the optimistic advance. Confirmed always does;
  * offline only when the client outbox accepted the mutation. */
-export function outcomeKeepsOptimistic(
+function outcomeKeepsOptimistic(
   outcome: NightCrawlOutcome,
   options?: { queued?: boolean },
 ): boolean {

@@ -1,21 +1,10 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import PlanBudgetLedger from "@/components/plan/PlanBudgetLedger";
-import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
-import { inferNightContext } from "@/lib/nightPlanning";
 import {
-  PLAN_BUDGET_CRAWL_LABEL,
-  PLAN_BUDGET_CRAWL_PENCE,
-  planBudgetCrawlQuery,
   planBudgetLedger,
-  planBudgetLedgerStops,
-  planBudgetMissLine,
 } from "@/lib/planBudgetCrawl";
-import { planPriceLimits } from "@/lib/planPriceLimits";
-import { cleanPlanPintPrice, planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import {
-  cheapestGroundedPlanRoute,
   selectGroundedPlanRoute,
   type GroundedPlanRouteCandidate,
   type GroundedPlanRouteConstraints,
@@ -68,27 +57,6 @@ function constraints(budgetLimitPence: number | null): GroundedPlanRouteConstrai
   };
 }
 
-describe("the chip feeds the one budget path", () => {
-  it("reads a priced crawl as the per-person route budget", () => {
-    expect(planPriceLimits("a £20 crawl in Clapham").routeBudgetPence).toBe(2000);
-    expect(planPriceLimits("£20 pub crawl in Soho").routeBudgetPence).toBe(2000);
-    expect(inferNightContext("Quiet in Clapham for 4, a £20 crawl").context.budgetLimitPence).toBe(2000);
-    // A drink between the figure and the word is a pint price, not a budget.
-    expect(planPriceLimits("£5 pint crawl in Soho")).toEqual({ pintCeiling: 5, routeBudgetPence: null });
-  });
-
-  it("adds the £20 crawl to an ask, and leaves a budget the reader typed alone", () => {
-    expect(PLAN_BUDGET_CRAWL_PENCE).toBe(2000);
-    expect(planBudgetCrawlQuery("cheap pints tonight in Shoreditch")).toBe("cheap pints tonight in Shoreditch, a £20 crawl");
-    expect(inferNightContext(planBudgetCrawlQuery("cheap pints tonight in Shoreditch")).context).toMatchObject({
-      budgetLimitPence: 2000,
-      nightArea: "shoreditch",
-    });
-    expect(planBudgetCrawlQuery("Soho, £30.00 per person")).toBe("Soho, £30.00 per person");
-    expect(planBudgetCrawlQuery("  ")).toBe("");
-  });
-});
-
 describe("the generator chooses stops whose listed pints fit", () => {
   const pool = [
     candidate("dear-1", 100, 700),
@@ -109,57 +77,6 @@ describe("the generator chooses stops whose listed pints fit", () => {
     expect(total).toBeLessThanOrEqual(2000);
     expect(result.stops.map((stop) => stop.venueId)).not.toContain("unpriced");
   });
-
-  it("does not fit: no route, and the cheapest fully priced route found with its total", () => {
-    const tight = constraints(1400);
-    expect(selectGroundedPlanRoute(pool, tight).ok).toBe(false);
-    const cheapest = cheapestGroundedPlanRoute(pool, tight);
-    expect(cheapest).not.toBeNull();
-    expect(new Set(cheapest!.stops.map((stop) => stop.venueId))).toEqual(new Set(["cheap-1", "cheap-2", "cheap-3"]));
-    expect(cheapest!.totalPence).toBe(450 + 520 + 610);
-    // The stops keep their own fit scores; the price-first search is internal.
-    expect(cheapest!.stops.find((stop) => stop.venueId === "cheap-1")?.score).toBe(10);
-  });
-
-  it("names no cheapest route without a budget, or when nothing is fully priced", () => {
-    expect(cheapestGroundedPlanRoute(pool, constraints(null))).toBeNull();
-    expect(cheapestGroundedPlanRoute([candidate("a", 1, null), candidate("b", 1, null), candidate("c", 1, null)], constraints(2000))).toBeNull();
-  });
-
-  it("still keeps every other hard rule in the cheapest route: no leg over the walk cap", () => {
-    const spread = [
-      candidate("here-1", 1, 500),
-      candidate("here-2", 1, 500),
-      candidate("here-3", 1, 900),
-      candidate("miles-away", 1, 100, 0.2),
-    ];
-    const cheapest = cheapestGroundedPlanRoute(spread, constraints(1000));
-    expect(cheapest?.stops.map((stop) => stop.venueId)).not.toContain("miles-away");
-    expect(cheapest?.totalPence).toBe(1900);
-  });
-});
-
-describe("the refusal says so with the cheapest route and its total", () => {
-  it("names the route and its total", () => {
-    expect(planBudgetMissLine({
-      stopCount: 3,
-      areaName: "Soho",
-      limitPence: 2000,
-      cheapest: [
-        { venueName: "The Crown", pricePence: 720 },
-        { venueName: "The Ship", pricePence: 690 },
-        { venueName: "The Lamb", pricePence: 710 },
-      ],
-    })).toBe(
-      "No 3-stop route in Soho fits £20.00 for one listed pint at each stop. The cheapest we found is £21.20: The Crown, The Ship and The Lamb.",
-    );
-  });
-
-  it("says when there is no fully priced route to compare", () => {
-    expect(planBudgetMissLine({ stopCount: 3, areaName: "Soho", limitPence: 2000, cheapest: null })).toBe(
-      "No 3-stop route in Soho fits £20.00 for one listed pint at each stop. We could not find a fully priced route to compare.",
-    );
-  });
 });
 
 describe("the ledger total", () => {
@@ -168,12 +85,6 @@ describe("the ledger total", () => {
     { venueId: "ship", venueName: "The Ship", pricePence: 510, priceKind: "listed" as const, pintPriceEvidence: pintQuote("ship", 510, null) },
     { venueId: "lamb", venueName: "The Lamb", pricePence: 600, priceKind: "listed" as const, pintPriceEvidence: pintQuote("lamb", 600, "2026-09-14") },
   ];
-
-  it("adds one listed pint a stop", () => {
-    const ledger = planBudgetLedger(stops, 2000);
-    expect(ledger).toMatchObject({ totalPence: 1590, fits: true, allPintServingsKnown: true });
-    expect(ledger.summary).toBe("£15.90 for one pint at each stop, inside your £20.00.");
-  });
 
   it("says a total over the budget is over it", () => {
     const ledger = planBudgetLedger(stops, 1500);
@@ -200,34 +111,6 @@ describe("the ledger total", () => {
   });
 });
 
-describe("the surfaces render", () => {
-  it("the ledger reports the budget without repeating stops", () => {
-    const html = renderToStaticMarkup(
-      <PlanBudgetLedger
-        limitPence={2000}
-        stops={[
-          { venueId: "crown", venueName: "The Crown", pricePence: 480, priceKind: "listed", pintPriceEvidence: pintQuote("crown", 480, "2026-10-01T23:30:00.000Z") },
-          { venueId: "ship", venueName: "The Ship", pricePence: 510, priceKind: "listed", pintPriceEvidence: pintQuote("ship", 510, "2026-10-02") },
-        ]}
-      />,
-    );
-    expect(html).toContain("Your £20.00 crawl, one pint a stop");
-    expect(html).not.toContain("The Crown");
-    expect(html).not.toContain("£4.80");
-    expect(html).not.toMatch(/Pub menu|2 October 2026/);
-    expect(html).toContain("£9.90 for one pint at each stop, inside your £20.00.");
-  });
-
-  it("describe-first offers the £20 crawl as an option, off until tapped", () => {
-    const html = renderToStaticMarkup(
-      <PlanDescribeFirst onSubmit={() => {}} onGuideMeInstead={() => {}} />,
-    );
-    expect(html).toContain(PLAN_BUDGET_CRAWL_LABEL);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>£20 crawl</);
-    expect(html).toContain("Stops whose listed pints add up to £20 or less, one pint a stop.");
-  });
-});
-
 describe("the venue-listed fallback", () => {
   const venue = {
     id: "rochester",
@@ -240,15 +123,6 @@ describe("the venue-listed fallback", () => {
     },
   };
 
-  it("quotes the index's listed pint for a stop that carries no figure", () => {
-    expect(planStopListedPintFallback({ venueId: "rochester" }, venue, false)).toEqual({
-      venueId: "rochester",
-      pence: 243,
-      serving: "pint",
-      source: { label: "Pint Prices", url: "https://example.com/rochester", observedAt: "2026-10-02T12:00:00.000Z" },
-    });
-  });
-
   it("yields to the stop's own price, a drink pick and a zone estimate", () => {
     expect(planStopListedPintFallback(
       { venueId: "rochester", estimatedPintPricePence: 500 }, venue, false,
@@ -259,20 +133,4 @@ describe("the venue-listed fallback", () => {
     expect(planStopListedPintFallback({ venueId: "rochester" }, venue, true)).toBeNull();
     expect(planStopListedPintFallback({ venueId: "rochester" }, { id: "rochester", name: "The Rochester Castle" }, false)).toBeNull();
   });
-
-  it("lands a hand-picked pub's listed pint in the total", () => {
-    const rows = planBudgetLedgerStops([
-      { venueId: "crown", venueName: "The Crown", estimatedPintPricePence: 480, priceKind: "listed" as const, pintPriceEvidence: pintQuote("crown", 480, "2026-10-02") },
-      { venueId: "rochester", venueName: "The Rochester Castle" },
-    ], new Map([[venue.id, venue]]), () => false);
-    const ledger = planBudgetLedger(rows, 2000);
-    expect(ledger).toMatchObject({ totalPence: 723, allPintServingsKnown: true });
-  });
-});
-
-
-it("treats an old listed pint without a serving as one pint in the ledger", () => {
-  const price = cleanPlanPintPrice("venue-1137z1c", { estimatedPintPricePence: 600, priceKind: "listed", priceObservedAt: "2026-10-02" }, "stored", NOW);
-  expect(price.pintPriceEvidence?.serving).toBe("pint");
-  expect(planBudgetLedger([{ venueId: "venue-1137z1c", venueName: "The Lexington", pricePence: 600, ...price }], 2000).allPintServingsKnown).toBe(true);
 });

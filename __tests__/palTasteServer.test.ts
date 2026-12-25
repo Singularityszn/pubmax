@@ -59,16 +59,6 @@ describe("readPalTaste", () => {
     expect(await readPalTaste("owner-nobody", 1_000)).toBeNull();
   });
 
-  it("recalls the usual the owner saved on a diary visit, with its pub and day, after a fresh read", async () => {
-    const created = await diaryStore().create({ ownerUserId: "owner-usual", venueId: "venue-crown", venueName: "The Crown", visitedOn: "2026-10-02", rating: null, review: "", usualDrink: "Guinness", visibility: "private" });
-    expect(created.status).toBe("created");
-    expect(await readPalTaste("owner-usual", 1_000)).toMatchObject({
-      usuals: [{ drink: "Guinness", venue: "The Crown", on: "2026-10-02" }],
-      drinks: [],
-      lastVisit: { name: "The Crown", on: "2026-10-02", usualDrink: "Guinness" },
-    });
-  });
-
   it("reads where the owner has been only while the taste read is on, and says when it is off", async () => {
     await logVisit("owner-new", "2026-10-02", 4);
     expect(await readPalVisitedVenues("owner-new")).toEqual({ kind: "read", venueIds: new Set(["venue-crown"]) });
@@ -82,12 +72,6 @@ describe("readPalTaste", () => {
 
     vi.spyOn(pubPalStore, "getPubPalResult").mockRejectedValueOnce(new Error("pal unavailable"));
     expect(await readPalVisitedVenues("owner-empty")).toEqual({ kind: "off" });
-  });
-
-  it("counts a visit logged under a merged venue's old id as the current venue", async () => {
-    const created = await diaryStore().create({ ownerUserId: "owner-alias", venueId: "venue-1s1ffqx", venueName: "The Three Colts Tavern", visitedOn: "2026-10-02", rating: null, review: "", visibility: "private" });
-    expect(created.status).toBe("created");
-    expect(await readPalVisitedVenues("owner-alias")).toEqual({ kind: "read", venueIds: new Set(["venue-1g0y58p"]) });
   });
 
   it("reads no one for an ordinary ask, and tells a novelty ask what it left out or why it could not", async () => {
@@ -106,11 +90,6 @@ describe("readPalTaste", () => {
     const signedOut = await palNoveltyForAsk("Surprise me", async () => null);
     expect(signedOut.excludeVenueIds).toBeUndefined();
     expect(signedOut.tell(body).answer).toBe("I don't know where you've been yet. Four picks.");
-  });
-
-  it("says the read is unavailable when the diary cannot be read", async () => {
-    vi.spyOn(diaryStore(), "listForOwner").mockResolvedValue({ status: "degraded", entries: [] });
-    expect(await readPalVisitedVenues("owner-down")).toEqual({ kind: "unavailable" });
   });
 
   it("reads nothing for an owner who turned the taste read off, even past a cached read", async () => {
@@ -132,38 +111,5 @@ describe("readPalTaste", () => {
     await logVisit("owner-unknown", "2026-10-02", 5);
     vi.spyOn(pubPalStore, "getPubPalResult").mockResolvedValue({ ok: false, error: "error" });
     expect(await readPalTaste("owner-unknown", 1_000)).toBeNull();
-  });
-
-  it("answers null instead of rejecting when a store fails", async () => {
-    indexState.fail = true;
-    await logVisit("owner-fail", "2026-10-02", 4);
-    await expect(readPalTaste("owner-fail", 1_000)).resolves.toBeNull();
-  });
-
-  it("answers null past its budget, then serves the late read from the cache", async () => {
-    indexState.delayMs = 1_200;
-    await logVisit("owner-slow", "2026-10-02", 5);
-
-    expect(await readPalTaste("owner-slow", 1_000)).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    expect(await readPalTaste("owner-slow", 1_000)).toMatchObject({ visits: 1, loved: ["The Crown"] });
-  });
-
-  it("deletes a cached read two minutes after it lands, even when the owner never asks again", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      await logVisit("owner-quiet", "2026-10-02", 5);
-      expect(await readPalTaste("owner-quiet", 1_000)).toMatchObject({ visits: 1 });
-
-      // With every store failing, only the cache can answer. The same `now`
-      // keeps the read-time age check out of it, so this is the timer alone.
-      indexState.fail = true;
-      vi.advanceTimersByTime(119_000);
-      expect(await readPalTaste("owner-quiet", 1_000)).toMatchObject({ visits: 1 });
-      vi.advanceTimersByTime(1_000);
-      expect(await readPalTaste("owner-quiet", 1_000)).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

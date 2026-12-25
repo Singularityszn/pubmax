@@ -3,7 +3,7 @@
 
 export type PalVoiceSound = "start" | "end" | "map";
 
-export const PAL_VOICE_SOUND_SRC: Record<PalVoiceSound, string> = {
+const PAL_VOICE_SOUND_SRC: Record<PalVoiceSound, string> = {
   start: "/sounds/pal/voice-start.mp3",
   end: "/sounds/pal/voice-end.mp3",
   map: "/sounds/pal/open-map.mp3",

@@ -33,11 +33,11 @@ export const VENUE_RETRY_BACKOFF_MS = [30 * 60_000, 6 * 60 * 60_000, 24 * 60 * 6
  * retry time nobody can reproduce is one nobody can reason about during an
  * incident, and a deterministic offset spreads a batch just as well.
  */
-export const VENUE_RETRY_JITTER_RATIO = 0.25;
+const VENUE_RETRY_JITTER_RATIO = 0.25;
 
 /** Bounded lists. Operational state is not an archive, and a row has a size. */
-export const MAX_DEFERRED_VENUES = 50;
-export const MAX_TERMINAL_VENUES = 50;
+const MAX_DEFERRED_VENUES = 50;
+const MAX_TERMINAL_VENUES = 50;
 
 /**
  * Is this failure about US rather than about the venue we asked after?
@@ -97,7 +97,7 @@ export function venueRetryDue(entry: DeferredVenue, now: number): boolean {
 }
 
 /** The nominal step for this attempt: the CEILING of the jitter band. */
-export function backoffMsForAttempts(attempts: number): number {
+function backoffMsForAttempts(attempts: number): number {
   const step = Math.min(Math.max(attempts, 1), VENUE_RETRY_BACKOFF_MS.length) - 1;
   return VENUE_RETRY_BACKOFF_MS[step] ?? lastOf(VENUE_RETRY_BACKOFF_MS);
 }
@@ -123,7 +123,7 @@ function retryJitterFraction(osmId: string, attempts: number): number {
  * failed batch therefore come due minutes apart rather than together, and
  * neither ever waits longer than the table promises.
  */
-export function jitteredBackoffMs(osmId: string, attempts: number): number {
+function jitteredBackoffMs(osmId: string, attempts: number): number {
   const base = backoffMsForAttempts(attempts);
   const reduction = base * VENUE_RETRY_JITTER_RATIO * retryJitterFraction(osmId, attempts);
   return Math.max(0, Math.round(base - reduction));

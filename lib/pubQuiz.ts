@@ -24,7 +24,7 @@ export type PubQuizQuestion = {
   sourceUrl: string;
 };
 
-export const PUB_QUIZ_GRADES = ["Grade I", "Grade II*", "Grade II"] as const;
+const PUB_QUIZ_GRADES = ["Grade I", "Grade II*", "Grade II"] as const;
 
 const HISTORIC_ENGLAND_ENTRY =
   /^https:\/\/historicengland\.org\.uk\/listing\/the-list\/list-entry\/\d+$/;

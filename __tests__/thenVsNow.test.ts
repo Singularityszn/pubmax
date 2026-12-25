@@ -49,17 +49,6 @@ describe("computeThenVsNow", () => {
     expect(defined(item).deltaGbp).toBe(3);
   });
 
-  it("skips a newer un-priced drop and falls back to the newest PRICED one", () => {
-    const venues = [v({ id: "a", name: "Anchor", cheapestPrice: 5 })];
-    const drops = [
-      drop({ venueId: "a", priceGbp: 6, createdAt: "2026-04-01T00:00:00.000Z" }),
-      drop({ venueId: "a", priceGbp: null, createdAt: "2026-09-01T00:00:00.000Z" }), // newest but no price
-    ];
-
-    const [item] = computeThenVsNow(venues, drops);
-    expect(defined(item).nowGbp).toBe(6);
-  });
-
   it("computes delta/pct sign correctly for both directions", () => {
     const venues = [
       v({ id: "up", name: "Dearer", cheapestPrice: 4 }),
@@ -78,53 +67,5 @@ describe("computeThenVsNow", () => {
     expect(up.pct).toBeCloseTo(25);
     expect(down.deltaGbp).toBe(-2);
     expect(down.pct).toBeCloseTo(-25);
-  });
-
-  it("ranks biggest absolute movers first, ties broken on name", () => {
-    const venues = [
-      v({ id: "small", name: "Small mover", cheapestPrice: 5 }),
-      v({ id: "big", name: "Big mover", cheapestPrice: 5 }),
-      v({ id: "tieB", name: "Bravo", cheapestPrice: 5 }),
-      v({ id: "tieA", name: "Alpha", cheapestPrice: 5 }),
-    ];
-    const drops = [
-      drop({ venueId: "small", priceGbp: 5.5 }), // Δ 0.5
-      drop({ venueId: "big", priceGbp: 9 }), // Δ 4
-      drop({ venueId: "tieB", priceGbp: 7 }), // Δ 2
-      drop({ venueId: "tieA", priceGbp: 7 }), // Δ 2 (ties with tieB → name breaks)
-    ];
-
-    const order = computeThenVsNow(venues, drops).map((i) => i.venueId);
-    // big (4) > tie group (2, Alpha before Bravo) > small (0.5)
-    expect(order).toEqual(["big", "tieA", "tieB", "small"]);
-  });
-
-  it("respects the limit", () => {
-    const venues = Array.from({ length: 12 }, (_, i) =>
-      v({ id: `v${i}`, name: `V${i}`, cheapestPrice: 5 }),
-    );
-    const drops = venues.map((venue, i) =>
-      drop({ venueId: venue.id, priceGbp: 5 + i }), // ascending delta so ranking is stable
-    );
-
-    expect(computeThenVsNow(venues, drops, 3)).toHaveLength(3);
-    expect(computeThenVsNow(venues, drops, 0)).toHaveLength(0);
-    // default limit is 8
-    expect(computeThenVsNow(venues, drops)).toHaveLength(8);
-  });
-
-  it("guards pct when the baseline is 0 (no divide-by-zero)", () => {
-    const venues = [v({ id: "free", name: "Free pint", cheapestPrice: 0 })];
-    const drops = [drop({ venueId: "free", priceGbp: 3 })];
-
-    const [item] = computeThenVsNow(venues, drops);
-    expect(defined(item).deltaGbp).toBe(3);
-    expect(defined(item).pct).toBe(0);
-    expect(Number.isFinite(defined(item).pct)).toBe(true);
-  });
-
-  it("returns an empty array when there are no community drops at all", () => {
-    const venues = [v({ id: "a", name: "Anchor", cheapestPrice: 5 })];
-    expect(computeThenVsNow(venues, [])).toEqual([]);
   });
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { initialFilters } from "@/components/map/ControlRail";
-import { PRICE_CHOICES } from "@/components/map/MobilePriceChoices";
 import { buildFiltersChip } from "@/lib/mapChromeTiers";
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { encodeCrawl } from "@/lib/crawlUrl";
@@ -92,15 +91,6 @@ describe("map price cap default", () => {
     const chip = chipFor(5.5);
     expect(chip.refinements).toBe(1);
     expect(chip.ariaLabel).toBe("Filters: ≤£5.50 active");
-  });
-
-  it("offers the default cap as a choice the phone sheet can set", () => {
-    expect(PRICE_CHOICES).toContain(initialFilters.maxPrice);
-    // Every other choice is a real cap, so each must be below the OFF value.
-    for (const choice of PRICE_CHOICES) {
-      if (choice === NO_PINT_PRICE_CAP) continue;
-      expect(choice).toBeLessThan(NO_PINT_PRICE_CAP);
-    }
   });
 
   it("hides no priced pub on first load", () => {

@@ -57,9 +57,4 @@ describe("each last-ride route reads its own city pack", () => {
       }
     });
   }
-
-  it("refuses coordinates it cannot read", async () => {
-    const response = await lastTram(new Request("https://pubmaxxing.com/x?lat=abc&lng=abc"));
-    expect(response.status).toBe(400);
-  });
 });

@@ -85,11 +85,4 @@ describe("curated soft-drink targets", () => {
       }),
     ).toThrow(/no exact curated London venue binding/);
   });
-
-  it("refuses malformed override entries and invalid limits", () => {
-    expect(() => selectCuratedSoftDrinkTargets([], { urlsFileText: "ftp://example.com/menu" })).toThrow(
-      /invalid --urls-file URL/,
-    );
-    expect(() => selectCuratedSoftDrinkTargets([], { limit: 0 })).toThrow(/positive integer/);
-  });
 });

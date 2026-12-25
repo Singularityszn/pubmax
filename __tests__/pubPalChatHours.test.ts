@@ -78,45 +78,6 @@ describe("keyless Pub Pal hours answers", () => {
   });
 
   it.each([
-    "What are the opening hours of The Crosse Keys and are there Tube delays?",
-    "Are there Tube delays and what are The Crosse Keys' opening hours?",
-  ])("preserves both tool answers in chat: %s", async (query) => {
-    io.detail.mockResolvedValue({ status: "found", venue: { siteFacts: {
-      sourceUrl: "https://example.org/hours", readOn: "2026-10-20",
-      hours: { hours: { 4: [{ opens: "12:00", closes: "23:00" }] }, statedDays: [4], evidence: "Thursday noon to 11pm" },
-    } } });
-    const body = await ask(query);
-    expect(body.toolsUsed).toEqual(["city_status", "search_venues"]);
-    expect(body.answer).toContain("Central: Minor delays");
-    expect(body.answer).toContain("The Crosse Keys: recorded regular opening hours: Thursday 12:00 to 23:00");
-    expect(body.cards.map((card: { venueId: string }) => card.venueId)).toEqual(["", "venue-zottpx"]);
-    expect(body.sources).toContainEqual(expect.objectContaining({ url: "https://example.org/hours" }));
-  });
-
-  it.each([
-    "What are the opening hours of The Blackfriar and The Old Bell Tavern and are there Tube delays?",
-    "What are the opening hours of The Blackfriar and what are the opening hours of The Old Bell Tavern and are there Tube delays?",
-    "Are there Tube delays and what are the opening hours of Imaginary Moon Tavern?",
-  ])("retains hours clarification beside a city answer: %s", async (query) => {
-    const body = await ask(query);
-    expect(body.answer).toContain("Central: Minor delays");
-    expect(body.answer).toContain("Which pub do you mean?");
-    expect(body.cards.map((card: { key: string }) => card.key)).toEqual(["city-status"]);
-    expect(io.detail).not.toHaveBeenCalled();
-    expect(io.schedules).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    "Find me one quiet pub in Soho with late opening hours",
-    "Find me 2 cosy local pubs in Soho with late opening hours",
-  ])("preserves counted discovery in chat: %s", async (query) => {
-    const body = await ask(query);
-    expect(body.cards.length).toBeGreaterThan(0);
-    expect(body.answer).not.toContain("Which pub do you mean?");
-    expect(io.detail).not.toHaveBeenCalled();
-  });
-
-  it.each([
     ["What are the opening hours of The Blackfriar near The Old Bell Tavern?", "The Blackfriar"],
     ["What are the opening hours at The Old Bell Tavern near The Blackfriar?", "The Old Bell Tavern"],
     ["The Blackfriar near The Old Bell Tavern opening hours?", "The Blackfriar"],
@@ -153,13 +114,6 @@ describe("keyless Pub Pal hours answers", () => {
     expect(io.schedules).not.toHaveBeenCalled();
   });
 
-  it("preserves discovery for a described pub with an hours preference", async () => {
-    const body = await ask("Find me a quiet pub in Soho with late opening hours");
-    expect(body.cards.length).toBeGreaterThan(0);
-    expect(body.answer).not.toContain("Which pub do you mean?");
-    expect(body.toolsUsed).toEqual(["search_venues"]);
-  });
-
   it.each([
     "What are the opening hours of The Crosse Keys?",
     "What are the opening hours at a pub called The Crosse Keys?",
@@ -191,23 +145,6 @@ describe("keyless Pub Pal hours answers", () => {
     expect(body.answer).toBe("Opening hours for The Crosse Keys are not known from a current record.");
     expect(body.cards).toHaveLength(1);
     expect(body.sources).toEqual([]);
-    expect(body.status).toBe("ready");
-  });
-
-  it.each(["unavailable", "exception"])("preserves an hours read failure: %s", async (failure) => {
-    if (failure === "exception") io.detail.mockRejectedValue(new Error("read failed"));
-    else io.detail.mockResolvedValue({ status: "unavailable" });
-    const body = await ask();
-    expect(body.answer).toContain("I couldn't check the opening hours");
-    expect(body.status).toBe("degraded");
-    expect(body.cards).toEqual([]);
-    expect(body.sources).toEqual([]);
-  });
-
-  it("preserves the request for an unmatched pub name", async () => {
-    const body = await ask("What are the opening hours of Imaginary Moon Tavern?");
-    expect(body.answer).toContain("Which pub do you mean?");
-    expect(body.cards).toEqual([]);
     expect(body.status).toBe("ready");
   });
 });

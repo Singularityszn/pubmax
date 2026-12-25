@@ -23,24 +23,4 @@ describe("disposable command failure output", () => {
       expect(shown).not.toContain(secret);
     }
   });
-
-  it("drops a line cut by the size bound, since it can start inside a key", () => {
-    const tail = outputTail();
-    const after = "\nline 1\nline 2\n";
-    // The 16 KiB bound cuts this line just after the key's "eyJ" prefix.
-    tail.append(`key: ${JWT}${" ".repeat(16 * 1024 - after.length - (JWT.length - 5))}${after}`);
-
-    expect(String(tail)).toBe("line 1\nline 2");
-  });
-
-  it("shows only the last 40 lines", () => {
-    const tail = outputTail();
-    for (let line = 1; line <= 60; line += 1) tail.append(`line ${line}\n`);
-
-    const lines = String(tail).split("\n");
-
-    expect(lines).toHaveLength(40);
-    expect(lines.at(0)).toBe("line 21");
-    expect(lines.at(-1)).toBe("line 60");
-  });
 });

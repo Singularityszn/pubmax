@@ -1,6 +1,6 @@
 import type { VenueNameMatchInput } from "@/lib/ask/venueResolution";
 
-export type VenueResolutionFixtureCase = {
+type VenueResolutionFixtureCase = {
   id: string;
   query: string;
   /** Expected venue id, or null when none is the right answer. */
@@ -62,6 +62,7 @@ export const VENUE_RESOLUTION_POOL: VenueNameMatchInput[] = [
   { id: "venue-waggon-horses", name: "Waggon & Horses", area: "Kingston upon Thames", searchText: "surbiton hill road" },
 ];
 
+/** @public scripts/record_venue_resolution_probs.ts reads these. */
 export const VENUE_RESOLUTION_CASES: VenueResolutionFixtureCase[] = [
   { id: "exact-railway-bell", query: "The Railway Bell", expectedId: "venue-railway-bell", kind: "exact" },
   { id: "exact-shy-horse", query: "The Shy Horse", expectedId: "venue-shy-horse", kind: "exact" },

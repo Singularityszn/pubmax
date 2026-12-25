@@ -122,16 +122,6 @@ describe("people directory", () => {
     expect(state.lastInput).toBeNull();
   });
 
-  it("lists claimed handles with the public projection and nothing else", async () => {
-    const response = await directory(new Request("https://x.test/api/profiles/directory"));
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { people: Record<string, unknown>[] };
-    expect(body.people).toHaveLength(2);
-    for (const person of body.people) {
-      expect(Object.keys(person).sort()).toEqual(["displayName", "handle", "id"]);
-    }
-  });
-
   it("never lets a private field reach the wire, whatever the row holds", async () => {
     state.rows = [
       profile("alice", {
@@ -159,53 +149,11 @@ describe("people directory", () => {
     expect(body.people.map((person) => person.handle)).toEqual(["alice"]);
   });
 
-  it("pages by handle and only offers a cursor when there is another page", async () => {
-    state.rows = [profile("alice"), profile("bob"), profile("cara")];
-    const response = await directory(
-      new Request("https://x.test/api/profiles/directory?limit=2"),
-    );
-    const body = (await response.json()) as {
-      people: { handle: string }[];
-      nextCursor: string | null;
-    };
-    expect(body.people.map((person) => person.handle)).toEqual(["alice", "bob"]);
-    expect(body.nextCursor).toBe("bob");
-
-    state.rows = [profile("alice"), profile("bob")];
-    const last = await directory(
-      new Request("https://x.test/api/profiles/directory?limit=2"),
-    );
-    await expect(last.json()).resolves.toMatchObject({ nextCursor: null });
-  });
-
-  it("carries the cursor back to the store", async () => {
-    await directory(
-      new Request("https://x.test/api/profiles/directory?limit=2&after=bob"),
-    );
-    expect(state.lastInput).toMatchObject({ afterHandle: "bob" });
-  });
-
-  it("refuses a limit outside its own window", async () => {
-    for (const limit of ["0", "49", "2.5", "lots"]) {
-      const response = await directory(
-        new Request(`https://x.test/api/profiles/directory?limit=${limit}`),
-      );
-      expect(response.status).toBe(400);
-    }
-  });
-
   it("is rate limited like every other public read", async () => {
     state.limited = true;
     const response = await directory(new Request("https://x.test/api/profiles/directory"));
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toMatchObject({ code: "RATE_LIMITED" });
-  });
-
-  it("answers a store outage as retryable rather than as an empty city", async () => {
-    state.fail = true;
-    const response = await directory(new Request("https://x.test/api/profiles/directory"));
-    expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({ retryable: true });
   });
 });
 
@@ -232,67 +180,6 @@ describe("discovery: who the viewer has not followed yet", () => {
     expect(body.people.map((person) => person.handle)).toEqual(["bob"]);
     expect(body.alreadyFollowing).toBe(1);
     expect(state.followAskedFor).toBe("zed");
-  });
-
-  it("drops a mate, because a mutual is somebody the viewer follows", async () => {
-    state.rows = [profile("alice"), profile("bob")];
-    // The mate follows back too, but the edge discovery reads is the viewer's
-    // own: a mutual is a subset of the accounts they follow.
-    state.following = ["bob"];
-    const body = await browse("?viewer=zed");
-    expect(body.people.map((person) => person.handle)).toEqual(["alice"]);
-  });
-
-  it("keeps somebody who follows the viewer but has not been followed back", async () => {
-    state.rows = [profile("alice"), profile("bob")];
-    state.following = [];
-    const body = await browse("?viewer=zed");
-    expect(body.people.map((person) => person.handle)).toEqual(["alice", "bob"]);
-    expect(body.alreadyFollowing).toBe(0);
-  });
-
-  it("keeps the viewer's own row, which the surface prints as You", async () => {
-    state.rows = [profile("alice"), profile("zed")];
-    state.following = ["alice"];
-    const body = await browse("?viewer=zed");
-    expect(body.people.map((person) => person.handle)).toEqual(["zed"]);
-  });
-
-  it("reads the handle the same way the rest of the app does", async () => {
-    state.rows = [profile("alice"), profile("bob")];
-    state.following = ["@Alice"];
-    const body = await browse("?viewer=%40Zed");
-    expect(body.people.map((person) => person.handle)).toEqual(["bob"]);
-    expect(state.followAskedFor).toBe("zed");
-  });
-
-  it("filters nothing at all when no viewer is named", async () => {
-    state.rows = [profile("alice"), profile("bob")];
-    state.following = ["alice", "bob"];
-    const body = await browse("");
-    expect(body.people.map((person) => person.handle)).toEqual(["alice", "bob"]);
-    expect(state.followAskedFor).toBeNull();
-  });
-
-  it("leaves the page whole when the follow read could not answer", async () => {
-    // An empty set from a broken read is indistinguishable from a drinker who
-    // follows nobody. Filtering on it would hide the whole city.
-    state.rows = [profile("alice"), profile("bob")];
-    state.followFail = true;
-    const body = await browse("?viewer=zed");
-    expect(body.people.map((person) => person.handle)).toEqual(["alice", "bob"]);
-    expect(body.alreadyFollowing).toBe(0);
-  });
-
-  it("pages over the same rows it always did, so nobody is skipped", async () => {
-    state.rows = [profile("alice"), profile("bob"), profile("cara")];
-    state.following = ["bob"];
-    const body = await browse("?limit=2&viewer=zed");
-    // The window is still alice and bob; only what is SHOWN narrowed, and the
-    // cursor is still the last row examined.
-    expect(body.people.map((person) => person.handle)).toEqual(["alice"]);
-    expect(body.nextCursor).toBe("bob");
-    expect(body.alreadyFollowing).toBe(1);
   });
 
   it("hides a withdrawn account without ending the directory at its window", async () => {

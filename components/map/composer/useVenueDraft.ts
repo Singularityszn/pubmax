@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import {
   PINT_DROP_SIGN_IN_RETURN_PARAM,
@@ -48,6 +48,8 @@ type UseVenueDraftArgs = {
    */
   priceSeed?: string | null;
   accountId: string | null;
+  /** Set once a saved price filled the form. Its drink is the person's own answer, also when they named none. */
+  savedInForm: RefObject<string | null>;
 };
 
 /**
@@ -69,6 +71,7 @@ export function useVenueDraft({
   transientVoiceNoteBaseline,
   priceSeed = null,
   accountId,
+  savedInForm,
 }: UseVenueDraftArgs) {
   const revision = readDeviceAccountSessionRevision();
   const [beerReport, setBeerReport] = useState(false);
@@ -135,7 +138,7 @@ export function useVenueDraft({
             if (!drink || readLastLoggedDrink(safeLocalStorage(), ownedAccount)) return;
             writeLastLoggedDrink(safeLocalStorage(), ownedAccount, drink);
             setDropForm((current) => {
-              if (current.drink !== expectedDrink) return current;
+              if (current.drink !== expectedDrink || savedInForm.current) return current;
               seededDrink.current = drink;
               const next = { ...current, drink };
               if (untouched.current.has(current)) untouched.current.set(next, null);
@@ -148,7 +151,7 @@ export function useVenueDraft({
     return () => {
       active = false;
     };
-  }, [venueId, priceSeed, accountId, resetComposer, setDropForm, setVisibility, setVibeTags, setRating]);
+  }, [venueId, priceSeed, accountId, savedInForm, resetComposer, setDropForm, setVisibility, setVibeTags, setRating]);
 
   useEffect(() => {
     if (revision !== readDeviceAccountSessionRevision() || draftReadyVenueId !== venueId) return;

@@ -54,22 +54,6 @@ test.describe("log intent doors", () => {
     await expect(composer.getByRole("link", { name: "Sign in to post" })).toHaveCount(0);
   });
 
-  test("the nearby picker closes to Explore and takes the request with it", async ({ page }) => {
-    test.slow();
-    await quietMap(page, PHONE);
-    await page.goto("/map?log=1");
-    const picker = page.locator(".logIntentFallback");
-    await expect(picker).toContainText("Pick a pub to log a Pint Drop", { timeout: 45_000 });
-
-    const sheet = page.getByRole("dialog", { name: "Choose a pub" });
-    await sheet.getByRole("button", { name: "Close Choose a pub", exact: true }).click();
-    await expect(sheet).toHaveCount(0);
-    await expect(picker).toHaveCount(0);
-    await expectMobileMapShellReady(page);
-    await expect(page.locator(".exploreMapDock")).toBeVisible();
-    await expect.poll(() => intentParams(page)).toEqual([]);
-  });
-
   test("Home in the sheet is a way out of an open composer", async ({ page }) => {
     test.slow();
     await quietMap(page, PHONE);

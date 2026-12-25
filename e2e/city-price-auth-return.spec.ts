@@ -28,6 +28,14 @@ async function preparePage(page: Page, baseURL: string | undefined) {
     await route.fulfill({ response });
   });
   await installAuthDoubles(page);
+  // The doubles reseed the session on every document. Keep the account that the callback installed.
+  await page.addInitScript(({ authStorageKey, accountId }) => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === authStorageKey && value.includes(accountId)) setItem.call(this, "__e2e_signed_in_account", "A");
+      return setItem.call(this, key, value);
+    };
+  }, { authStorageKey: AUTH_STORAGE_KEY, accountId: ACCOUNTS.A.id });
   await installDeterministicMapBasemap(page);
 }
 
@@ -62,7 +70,12 @@ for (const { city, drink, newTab } of [
     await expect(sheet).toContainText(venueName!);
     const price = sheet.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) });
     await price.fill("5.20");
-    await expect(sheet.getByRole("button", { name: "Log it" })).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Log it" }).click();
+    const savedPrice = sheet.getByRole("region", { name: "Saved price" });
+    await expect(savedPrice).toContainText("£5.20");
+    await expect(savedPrice).toContainText("It isn’t on this pub’s page yet.");
+    await page.reload();
+    await expect(savedPrice).toContainText("£5.20", { timeout: 45_000 });
     let emailRedirect = "";
     await page.route("https://pubmaxx-e2e.supabase.co/auth/v1/otp**", async (route) => {
       const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
@@ -70,10 +83,14 @@ for (const { city, drink, newTab } of [
       emailRedirect = new URL(route.request().url()).searchParams.get("redirect_to") ?? "";
       await route.fulfill({ status: 200, headers, json: {} });
     });
-    await sheet.locator('input[type="email"]').fill("drinker@example.test");
-    await sheet.getByRole("button", { name: "Email me a link" }).click();
-    await expect(sheet.getByRole("button", { name: "Link sent", exact: true })).toBeVisible();
-    const returnUrl = new URL(page.url());
+    const signInLink = savedPrice.getByRole("link", { name: "Sign in" });
+    const loginUrl = new URL((await signInLink.getAttribute("href"))!, "https://pubmaxxing.com");
+    const returnUrl = new URL(loginUrl.searchParams.get("from")!, loginUrl.origin);
+    await signInLink.click();
+    const signIn = page.getByRole("dialog", { name: /Sign in/ });
+    await signIn.locator('input[type="email"]').fill("drinker@example.test");
+    await signIn.getByRole("button", { name: "Email me a link" }).click();
+    await expect.poll(() => emailRedirect).not.toBe("");
     expect(returnUrl.pathname).toBe(`/map/${city}`);
     expect(returnUrl.searchParams.get("drink")).toBe(drink);
     expect(returnUrl.searchParams.get("sel")).toBeTruthy();
@@ -99,6 +116,8 @@ for (const { city, drink, newTab } of [
       token_type: "bearer",
     }).toString();
     await callbackPage.goto(landing.toString());
+    // A new account passes through the handle page on its way back to the pub.
+    await callbackPage.waitForURL((url) => url.pathname === `/map/${city}`);
 
     await expect
       .poll(() =>
@@ -121,13 +140,12 @@ for (const { city, drink, newTab } of [
     await expect(
       callbackPage.getByRole("alert").filter({ hasText: "Sign in as" }),
     ).toHaveCount(0);
-    await expect.poll(() => callbackPage.url()).not.toContain("access_token");
+    expect(callbackPage.url()).not.toContain("access_token");
     expect(callbackPage.url()).not.toContain("refresh_token");
     expect(callbackPage.url()).not.toContain("_authCallback");
     const finalUrl = new URL(callbackPage.url());
     expect(finalUrl.hash).toBe("");
     expect(finalUrl.searchParams.has("_authAttempt")).toBe(false);
-    expect(finalUrl.pathname).toBe(`/map/${city}`);
     expect(finalUrl.searchParams.get("drink")).toBe(drink);
     expect(finalUrl.searchParams.get("sel")).toBe(venueId);
     await expect(

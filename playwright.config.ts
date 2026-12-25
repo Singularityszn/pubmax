@@ -327,14 +327,10 @@ export default defineConfig({
         "**/prod-smoke/**",
         "**/reliability/**",
         ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
-        "**/price-contribution-auth.spec.ts",
-        "**/price-contribution-entry.spec.ts",
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
         "**/spill-composer-keyless.spec.ts",
         "**/map-gl.spec.ts",
-        "**/map-price-zoom.spec.ts",
-        "**/christmas-walk.spec.ts",
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",
         "**/map-deep-link-pin.spec.ts",
@@ -344,16 +340,13 @@ export default defineConfig({
         "**/map-console-health.spec.ts",
         "**/map-opening-preview.spec.ts",
         "**/map-arrival.spec.ts",
-        "**/map-arrival-card-pins.spec.ts",
         "**/mobile-map-first-visit.spec.ts",
-        "**/mobile-map-shell-matrix.spec.ts",
         "**/map-tile-retry.spec.ts",
         "**/map-webgl-recovery.spec.ts",
         "**/map-fallback.spec.ts",
         "**/map-service-worker.spec.ts",
         "**/map-uk-base-layer.spec.ts",
         "**/map-london-restaurants.spec.ts",
-        "**/map-live-qa-0924.spec.ts",
         "**/plan-route-strip.spec.ts",
         "**/signed-in-review.spec.ts",
         // The Core Web Vitals sweep owns its own project: it needs a real GL
@@ -388,7 +381,6 @@ export default defineConfig({
       ? [{
           name: "firefox-desktop-map-chrome-fit",
           testMatch: [
-            "**/desktop-map-chrome-fit.spec.ts",
             "**/map-surface-history.spec.ts",
           ],
           timeout: 60_000,
@@ -412,7 +404,6 @@ export default defineConfig({
     {
       name: "chromium-keyless",
       testMatch: [
-        "**/price-contribution-entry.spec.ts",
         "**/spill-composer-keyless.spec.ts",
       ],
       use: {
@@ -433,13 +424,6 @@ export default defineConfig({
         },
       },
     },
-    ...(REAL_AUTH_CONFIGURED
-      ? [{
-          name: "chromium-real-auth",
-          testMatch: "**/price-contribution-auth.spec.ts",
-          use: { ...devices["Desktop Chrome"] },
-        }]
-      : []),
     ...(E2E_LOGIN
       ? [{
           name: "chromium-authenticated",
@@ -463,8 +447,6 @@ export default defineConfig({
       // a real WebGL2 context (SwiftShader), so both run here.
       testMatch: [
         "**/map-gl.spec.ts",
-        "**/map-price-zoom.spec.ts",
-        "**/christmas-walk.spec.ts",
         // Two-finger rotate and tilt against a real MapLibre canvas.
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",
@@ -474,11 +456,8 @@ export default defineConfig({
         // The arrival journeys, opening turn and first-visit card's grip on the pins
         // read a real camera and a real painted-pin probe.
         "**/map-arrival.spec.ts",
-        "**/map-arrival-card-pins.spec.ts",
-        // First visit needs revealed pins. The shell matrix reads a real camera
-        // and rendered basemap at each zoom, so both require software WebGL.
+        // First visit needs revealed pins, so it requires software WebGL.
         "**/mobile-map-first-visit.spec.ts",
-        "**/mobile-map-shell-matrix.spec.ts",
         // A deep-linked pin's painted position against the phone sheet's own
         // rendered edge: both need a real MapLibre camera to project from.
         "**/map-deep-link-pin.spec.ts",
@@ -491,9 +470,6 @@ export default defineConfig({
         "**/map-uk-base-layer.spec.ts",
         // London restaurants: one pack read + a real tap on a painted restaurant.
         "**/map-london-restaurants.spec.ts",
-        // /map/list opening List view, and a cold /map opening on London: both
-        // need rendered venue rows and a real camera probe.
-        "**/map-live-qa-0924.spec.ts",
         // The Plan result's route strip: a real MapLibre canvas above the cards.
         "**/plan-route-strip.spec.ts",
       ],

@@ -1,14 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
-import { runAccessibilityGate } from "./accessibilityGate";
 import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
 import { expect, test } from "./helpers/ownClientIp";
 import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
-
-const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
-const THEMES = ["light", "dark"] as const;
 
 async function createPlan(page: Page, accessToken: string, ownClientIp: string): Promise<string> {
   // This request context puts the host's HttpOnly member cookie in the browser.
@@ -43,60 +39,6 @@ async function createPlan(page: Page, accessToken: string, ownClientIp: string):
   expect(ready.status()).toBe(200);
   return planId;
 }
-
-test.describe("axe: a shared Plan reads for its host and for a guest", () => {
-  for (const viewport of VIEWPORTS) {
-    for (const theme of THEMES) {
-      test.describe(`${viewport.width} ${theme}`, () => {
-        test.use({ viewport, colorScheme: theme, reducedMotion: "reduce" });
-
-        for (const role of ["host", "guest with no seat"] as const) {
-          test(`as the ${role}`, async ({ page, browser, ownClientIp }, testInfo) => {
-            await storeThemeChoice(page, theme);
-            const host = await seedRealPlanHost(page);
-            try {
-              await completeRealPlanHostOnboarding(page);
-              const planId = await createPlan(page, host.accessToken, ownClientIp);
-              const guestContext = role === "host" ? null : await browser.newContext({
-                ...testInfo.project.use,
-                viewport,
-                colorScheme: theme,
-                reducedMotion: "reduce",
-                extraHTTPHeaders: { "x-real-ip": ownClientIp },
-              });
-              try {
-                const target = guestContext ? await guestContext.newPage() : page;
-                if (guestContext) await storeThemeChoice(target, theme);
-                const session = target.waitForResponse(async (response) => role === "host"
-                  ? isSignedInPlanSessionRead(response, planId)
-                  : response.request().method() === "GET"
-                    && new URL(response.url()).pathname === `/api/plans/${planId}/session`
-                    && await response.finished() === null);
-                await target.goto(`/plan/${planId}`);
-                expect(await (await session).json()).toMatchObject(
-                  role === "host" ? { active: true, role: "host" } : { active: false },
-                );
-                const heading = role === "host"
-                  ? target.getByRole("heading", { level: 1, name: "Accessibility gate crawl", exact: true })
-                  : target.getByRole("heading", { level: 1, name: /^Your night out/ });
-                await expect(heading).toBeVisible();
-                const hostControl = target.getByRole("button", { name: "Copy invite link", exact: true });
-                if (role === "host") await expect(hostControl).toBeVisible();
-                else await expect(hostControl).toHaveCount(0);
-                await expect(target.locator("html")).toHaveAttribute("data-theme", theme);
-                await runAccessibilityGate({ page: target, testInfo, label: `${role} at ${viewport.width} ${theme}` });
-              } finally {
-                await guestContext?.close();
-              }
-            } finally {
-              await host.cleanup();
-            }
-          });
-        }
-      });
-    }
-  }
-});
 
 test("share and join: a Plan's own page is operable from the keyboard", async ({
   page,

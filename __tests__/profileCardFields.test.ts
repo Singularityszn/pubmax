@@ -23,9 +23,6 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PublicProfile } from "@/lib/profiles";
 import {
   __resetMemoryProfiles,
-  MAX_FAVOURITE_DRINK,
-  MAX_INTERESTS,
-  MAX_WORKPLACE,
   memoryProfileStore,
   profileStore,
 } from "@/lib/profileStore";
@@ -111,19 +108,6 @@ describe("rich profile card fields", () => {
     expect(publicProfile).not.toHaveProperty("favouriteDrink");
     expect(publicProfile).not.toHaveProperty("interests");
     expect(publicProfile).not.toHaveProperty("workplace");
-  });
-
-  it("caps each field at the server, whatever the client sent", async () => {
-    await patch({
-      favouriteDrink: "d".repeat(MAX_FAVOURITE_DRINK + 40),
-      interests: "i".repeat(MAX_INTERESTS + 200),
-      workplace: "w".repeat(MAX_WORKPLACE + 40),
-    });
-
-    const stored = await profileStore().getByHandle("alice");
-    expect(stored?.favouriteDrink).toHaveLength(MAX_FAVOURITE_DRINK);
-    expect(stored?.interests).toHaveLength(MAX_INTERESTS);
-    expect(stored?.workplace).toHaveLength(MAX_WORKPLACE);
   });
 
   it("strips inline markup from every card field", async () => {

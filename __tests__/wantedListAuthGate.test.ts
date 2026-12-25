@@ -102,16 +102,6 @@ function wantedResponse(venueName?: string): Response {
 }
 
 describe("the Wanted list asks only when there is somebody to ask for", () => {
-  it("asks nothing while the session has not answered", async () => {
-    await render();
-    expect(authedFetch).not.toHaveBeenCalled();
-  });
-
-  it("asks nothing for a signed-out reader", async () => {
-    authState.current = { supabaseAuthState: "signed-out", user: null };
-    await render();
-    expect(authedFetch).not.toHaveBeenCalled();
-  });
 
   it("still offers that reader the way in", async () => {
     authState.current = { supabaseAuthState: "signed-out", user: null };

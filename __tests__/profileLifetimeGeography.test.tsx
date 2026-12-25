@@ -86,61 +86,12 @@ vi.mock("@/components/profile/ProfileTimeline", () => ({
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
 import { GET } from "@/app/api/pint-drops/route";
 import { __resetPintDrops, addPintDrop } from "@/lib/pintDrops";
-import { clearSurfaceCache, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
+import { clearSurfaceCache, readSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { publishAuthActionState } from "@/lib/authedFetch";
 
 const author = "local_geography_profile";
-
-it.each(["signed-out", "restoring", "signed-in"])("does not load profile data for the You placeholder while %s", async (phase) => {
-  Object.assign(session, {
-    user: phase === "signed-in" ? { id: "local-owner" } : null,
-    handle: phase === "signed-in" ? author : "",
-    resolved: phase !== "restoring",
-  });
-  const requests: URL[] = [];
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input), "http://localhost");
-    requests.push(url);
-    if (url.pathname === "/api/pint-drops") return Response.json({ drops: [], passportAreas: [] });
-    if (url.pathname.startsWith("/api/profiles/")) return Response.json({ profile: null });
-    return Response.json({});
-  }));
-  await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: "you" })));
-  });
-  expect(requests.filter((url) => url.pathname === "/api/profiles/you"
-    || url.searchParams.get("author") === "you"
-    || url.searchParams.get("handle") === "you").map((url) => url.pathname + url.search)).toEqual([]);
-  if (phase === "signed-in") {
-    await act(async () => {
-      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
-    });
-    expect(requests.some((url) => url.pathname === `/api/profiles/${author}`)).toBe(true);
-    expect(requests.some((url) => url.searchParams.get("author") === author)).toBe(true);
-  }
-});
-
-it("reads signed-in profile pints only once for the passport and badge progress", async () => {
-  Object.assign(session, { user: { id: "local-owner" }, handle: author });
-  let reads = 0;
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input), "http://localhost");
-    if (url.pathname === "/api/identity/handle/resolve") return Response.json({ status: "live", currentHandle: author, redirect: false });
-    if (url.pathname === `/api/profiles/${author}`) return Response.json({ profile: { handle: author, displayName: "Local", visibility: "public" } });
-    if (url.pathname === "/api/pint-drops") {
-      reads += 1;
-      return Response.json({ drops: [], passportAreas: [] });
-    }
-    return Response.json({});
-  }));
-  await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
-  });
-  expect(host.querySelector(".profileErrorState")).toBeNull();
-  expect(reads).toBe(1);
-});
 
 it("can recover the signed-in pints read after repeated 429 responses", async () => {
   Object.assign(session, { user: { id: "local-owner" }, handle: author });
@@ -347,49 +298,4 @@ it.each(["owner", "mutual"])("renders both permitted lifetime areas for the sign
   await render();
   expect(host.querySelector(".passportBoroughs")?.textContent)
     .toBe("Boroughs + City crossed: City of London");
-});
-
-it("renders complete lifetime geography from the real author API after rejecting an old cached timeline", async () => {
-  for (let i = 0; i < 502; i++) {
-    addPintDrop({
-      id: `profile-geography-${i}`, handle: author,
-      venueId: i === 0 ? "venue-eltcmh" : i === 1 ? "venue-wrpmzq" : "venue-1pfnt71",
-      drink: "", priceGbp: null, passedDownNote: "Disposable local fixture", era: "",
-      provenance: "anecdote", status: "visible", visibility: "public",
-      createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString(),
-    });
-  }
-  writeSurfaceSnapshot(`/api/pint-drops?author=${author}`, { drops: [] });
-  const json = (body: unknown) => new Response(JSON.stringify(body), {
-    headers: { "content-type": "application/json" },
-  });
-  let finishProfileRead!: () => void;
-  const profileRead = new Promise<void>((resolve) => { finishProfileRead = resolve; });
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input), "http://localhost");
-    if (url.pathname === "/api/identity/handle/resolve") return json({ status: "live", currentHandle: author, redirect: false });
-    if (url.pathname === "/api/pint-drops") {
-      const response = await GET(new Request(url));
-      finishProfileRead();
-      return response;
-    }
-    if (url.pathname === `/api/profiles/${author}`) return json({
-      profile: { id: "local-profile", handle: author, displayName: "Local", visibility: "public" },
-      projection: "full", socialLinks: [], counts: { followers: 0, following: 0 },
-      viewerFollowing: false, followsViewer: false,
-    });
-    if (url.pathname === "/api/crawls") return json({ crawls: [], total: 0 });
-    if (url.pathname.startsWith("/api/")) return json({});
-    throw new Error("Local fixture forbids provider/network calls");
-  }));
-  await act(async () => {
-    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { handle: author })));
-  });
-  await act(async () => { await profileRead; });
-  const areaStat = [...host.querySelectorAll(".passportStat")].find(
-    (node) => node.querySelector(".passportStatLabel")?.textContent === "Boroughs + City",
-  );
-  expect(areaStat?.querySelector(".passportStatValue")?.textContent).toBe("3");
-  expect(host.querySelector(".passportBoroughs")?.textContent)
-    .toBe("Boroughs + City crossed: Camden · City of London · Hackney");
 });

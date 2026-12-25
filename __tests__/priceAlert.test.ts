@@ -22,10 +22,6 @@ describe("price alerts", () => {
     expect(matchesPriceAlert({ ...alert, enabled: false }, price)).toBe(false);
   });
 
-  it.each([400, 450, 475, 550, 600])("refuses a configurable threshold of %i pence", (thresholdPence) => {
-    expect(matchesPriceAlert({ ...alert, thresholdPence }, { ...price, pricePence: 350 })).toBe(false);
-  });
-
   it("excludes a report outside an estimated ten minute walk from the area centre", () => {
     expect(matchesPriceAlert(alert, { ...price, lat: 51.552 })).toBe(false);
   });

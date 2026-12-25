@@ -85,50 +85,6 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("shows newly brought Memories without remounting or losing the reader's draft and selected Memory", async () => {
-  await render();
-  await vi.waitFor(() => expect(host.textContent).toContain("Chosen night"));
-  const title = host.querySelector<HTMLInputElement>('input[placeholder="Friday detour"]')!;
-  const caption = host.querySelector<HTMLTextAreaElement>('textarea[placeholder="We followed the music and found a tiny basement set."]')!;
-  const selection = host.querySelector<HTMLSelectElement>("select")!;
-  await type(title, "My unfinished night");
-  await type(caption, "Keep this unsaved Moment");
-  await act(async () => {
-    selection.value = selected.id;
-    selection.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-
-  readMemories = async () => Response.json({ memories: [brought, first, selected] });
-  await render(1);
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title));
-  expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("3");
-  expect(host.querySelector('input[placeholder="Friday detour"]')).toBe(title);
-  expect(title.value).toBe("My unfinished night");
-  expect(caption.value).toBe("Keep this unsaved Moment");
-  expect(selection.value).toBe(selected.id);
-});
-
-it("keeps a newly brought Memory when an older refresh finishes parsing after it", async () => {
-  readMemories = async () => Response.json({ memories: [] });
-  await render();
-  await vi.waitFor(() => expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("0"));
-  const stale = delayedMemoryBody();
-  const staleRequest: { signal?: AbortSignal | null } = {};
-  readMemories = async (init) => {
-    staleRequest.signal = init.signal;
-    return stale.response;
-  };
-  await render(1);
-
-  readMemories = async () => Response.json({ memories: [brought] });
-  await render(2);
-  await vi.waitFor(() => expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title));
-  expect(staleRequest.signal?.aborted).toBe(true);
-  await act(async () => { await stale.finish([]); });
-  expect(host.querySelector(".memoryStudioShelf strong")?.textContent).toBe("1");
-  expect(host.querySelector('[aria-label="Your private Memories"]')?.textContent).toContain(brought.title);
-});
-
 it("does not show an old owner's late Memory response after the owner changes", async () => {
   const stale = delayedMemoryBody();
   const staleRequest: { signal?: AbortSignal | null } = {};

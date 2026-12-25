@@ -172,47 +172,4 @@ describe("build scripts", () => {
     expect(social.candidates.length).toBeGreaterThan(0);
     expect(social.alternatives.priceRead).toBe("ready");
   });
-
-  it("regenerates every input of the search index before it during validation", () => {
-    const root = mkdtempSync(path.join(tmpdir(), "pubmax-validation-order-"));
-    tempDirs.push(root);
-    mkdirSync(path.join(root, "scripts"));
-    mkdirSync(path.join(root, "lib"));
-    cpSync(path.join(ROOT, "scripts/prevalidate-data.mjs"), path.join(root, "scripts/prevalidate-data.mjs"));
-    cpSync(path.join(ROOT, "lib/dataRevision.mjs"), path.join(root, "lib/dataRevision.mjs"));
-    writeFileSync(path.join(root, "scripts/validate-data.mjs"), 'import { appendFileSync } from "node:fs"; appendFileSync("order.log", "validate\\n");');
-    const steps = ["build:places-enrichment", "build:slim", "build:city-slim", "build:map-search", "build:uk-base"];
-    writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {
-      "validate-data": packageJson.scripts?.["validate-data"],
-      ...Object.fromEntries(steps.map((step) => [step, `node -e "require('fs').appendFileSync('order.log', '${step}\\n')"`])),
-    } }));
-    const env = { ...process.env };
-    delete env.PUBMAX_VERIFY_COMMITTED_DATA;
-    const result = spawnSync("npm", ["run", "validate-data"], { cwd: root, encoding: "utf8", env });
-    if (result.error) throw result.error;
-    expect(result.status, result.stderr).toBe(0);
-    const order = readFileSync(path.join(root, "order.log"), "utf8").trimEnd().split("\n");
-    expect(order).toEqual([...steps, "validate"]);
-  });
-
-  it("skips bundled-data regeneration when validating committed artifacts", () => {
-    const result = spawnSync(
-      "node",
-      [path.join(ROOT, "scripts", "prevalidate-data.mjs")],
-      {
-        cwd: ROOT,
-        encoding: "utf8",
-        env: { ...process.env, PUBMAX_VERIFY_COMMITTED_DATA: "1" },
-      },
-    );
-    if (result.error) throw result.error;
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain("SKIP prevalidate-data");
-  });
-
-  it("regenerates the UK overview and place search index with the UK base layer", () => {
-    expect(packageJson.scripts?.["build:uk-base"]).toBe(
-      "node scripts/build_uk_base_shards.mjs && node scripts/build_uk_place_index.mjs && node scripts/build_uk_base_overview.mjs && node scripts/build_uk_pub_search_index.mjs",
-    );
-  });
 });

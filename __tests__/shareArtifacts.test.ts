@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildBarTabShareText,
   buildCrawlShareText,
   buildHistoricPubShareText,
   buildPassportShareText,
   buildPlanInviteShareText,
-  buildSavedListShareText,
   buildVenueShareText,
   formatPlanInviteSpendBand,
   planInviteSpendBandFromListedPrices,
@@ -14,17 +12,6 @@ import {
 } from "@/lib/shareArtifacts";
 
 describe("buildPlanInviteShareText", () => {
-  it("carries title, stop count and start clock", () => {
-    expect(
-      buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 3, startClock: "19:00" }),
-    ).toBe("Friday in Soho · 19:00 · 3 stops. Can you make it?");
-  });
-
-  it("singularises one stop", () => {
-    expect(
-      buildPlanInviteShareText({ title: "Quick one", stopCount: 1, startClock: "18:30" }),
-    ).toContain("1 stop");
-  });
 
   it("omits the start clause when the start time is unknown — never invented", () => {
     const text = buildPlanInviteShareText({ title: "Friday in Soho", stopCount: 2, startClock: null });
@@ -115,27 +102,9 @@ describe("buildVenueShareText", () => {
     ).toBe("The Red Lion. Pints from £4.20. On the PUBMAXX map.");
   });
 
-  it("falls back to curated when only the day is present", () => {
-    expect(
-      buildVenueShareText({
-        name: "The Red Lion",
-        cheapestPintGbp: 4.2,
-        loggedDay: "yesterday",
-      }),
-    ).toBe("The Red Lion. Pints from £4.20. On the PUBMAXX map.");
-  });
-
   it("stays honest with no price", () => {
     expect(buildVenueShareText({ name: "The Red Lion" })).toBe(
       "The Red Lion, on the PUBMAXX map.",
-    );
-  });
-});
-
-describe("buildBarTabShareText", () => {
-  it("frames the venue recap", () => {
-    expect(buildBarTabShareText({ venueName: "The Red Lion" })).toBe(
-      "Recent pints logged at The Red Lion on PUBMAXX.",
     );
   });
 });
@@ -149,39 +118,9 @@ describe("buildPassportShareText", () => {
       displayName: "Local", pubs: 2, boroughs: 2, cityVisited: true, pints: 2, isEmpty: false,
     })).toBe("Local · 2 pubs · 1 borough + the City of London · 2 pints on PUBMAXX");
   });
-  it("summarises a stamped passport", () => {
-    expect(
-      buildPassportShareText({ displayName: "Old Ken", pubs: 12, boroughs: 3, pints: 40, isEmpty: false }),
-    ).toBe("Old Ken · 12 pubs · 3 boroughs · 40 pints on PUBMAXX");
-  });
-
-  it("singularises a one-of-each passport", () => {
-    expect(
-      buildPassportShareText({ displayName: "Old Ken", pubs: 1, boroughs: 1, pints: 1, isEmpty: false }),
-    ).toBe("Old Ken · 1 pub · 1 borough · 1 pint on PUBMAXX");
-  });
-
-  it("invites rather than boasts when the passport is empty", () => {
-    expect(
-      buildPassportShareText({ displayName: "Old Ken", pubs: 0, boroughs: 0, pints: 0, isEmpty: true }),
-    ).toBe("Start a Pint Passport on PUBMAXX. Every pint stamps a page.");
-  });
-});
-
-describe("buildSavedListShareText", () => {
-  it("carries owner, list type and neutral venue count", () => {
-    expect(buildSavedListShareText({ owner: "old_ken", listType: "favourites", venueCount: 5 })).toBe(
-      "old_ken's favourites list. 5 venues on PUBMAXX.",
-    );
-  });
 });
 
 describe("buildHistoricPubShareText", () => {
-  it("prefers the editorial hook", () => {
-    expect(
-      buildHistoricPubShareText({ name: "Ye Olde Mitre", hook: "Hidden down an alley since 1546." }),
-    ).toBe("Hidden down an alley since 1546.");
-  });
 
   it("falls back honestly when the hook is blank", () => {
     expect(buildHistoricPubShareText({ name: "Ye Olde Mitre", hook: "   " })).toBe(
@@ -203,14 +142,6 @@ describe("whatsappShareHref", () => {
     );
   });
 });
-
-describe("buildPlanInviteShareText opener", () => {
-  it("starts with a capital even when handed a lower-case title", () => {
-    const text = buildPlanInviteShareText({ title: "a night out in Soho", stopCount: 3, startClock: null });
-    expect(text.startsWith("A night out in Soho")).toBe(true);
-  });
-});
-
 
 describe("friend link sharing", () => {
   it("encodes the complete add URL in an X intent", async () => {

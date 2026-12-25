@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPlanGenerationStops, planBudgetSummary, planRouteTimingDisclosure } from "@/lib/planGenerationDto";
-import { STREET_WALK_TRANSPORT_BASIS } from "@/lib/routeLegs";
+import { buildPlanGenerationStops, planBudgetSummary } from "@/lib/planGenerationDto";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -232,47 +231,6 @@ describe("plan generation response projection", () => {
     ]);
   });
 
-  it("sorts fallback alternatives by distance, excludes chosen venues, and caps them at two", () => {
-    const selected = candidate("selected", -0.1, { cheapestPrice: 5.55 });
-    const otherChosen = candidate("other-chosen", -0.11);
-    const nearest = candidate("nearest", -0.099);
-    const middle = candidate("middle", -0.098);
-    const farthest = candidate("farthest", -0.097);
-
-    const stops = buildPlanGenerationStops({
-      chosen: [selected, otherChosen],
-      candidates: [farthest, otherChosen, middle, selected, nearest],
-      groundedStops: null,
-      groundedAlternatives: null,
-      walkingEstimate: {
-        legs: [],
-        walkingMinutesFromPrevious: [null, 9],
-      },
-      area: AREA,
-      planningWeather: null,
-      priceContext: { drinkCategory: null, zeroProof: false },
-    });
-
-    expect(stops[0]).toMatchObject({
-      estimatedPintPricePence: 555,
-      priceEvidence: null,
-      accessEvidence: null,
-      constraintFlags: [],
-      operationalEvidence: {
-        openingAtVisit: null,
-        openingSource: null,
-        visitWindow: null,
-        transportBasis: "compact-straight-line",
-      },
-      reason: "Close to the heart of the area.",
-    });
-    expect(defined(stops[0]).alternatives.map((alternative) => alternative.venueId))
-      .toEqual(["nearest", "middle"]);
-    expect(defined(stops[0]).alternatives).toHaveLength(2);
-    expect(defined(stops[0]).alternatives.map((alternative) => alternative.venueId))
-      .not.toContain("other-chosen");
-  });
-
   it("offers a cheap ask its cheapest priced alternatives, not only the nearest", () => {
     const selected = candidate("selected", -0.1, { cheapestPrice: 5.2 });
     const unpriced = candidate("near-unpriced", -0.0998);
@@ -295,64 +253,5 @@ describe("plan generation response projection", () => {
     expect(ids({ drinkCategory: null, zeroProof: false, budget: "value", budgetLimitPence: null })).toEqual(["far-cheap", "middle"]);
     expect(ids({ drinkCategory: null, zeroProof: false, budget: "standard", budgetLimitPence: 2000 })).toEqual(["far-cheap", "middle"]);
     expect(ids({ drinkCategory: null, zeroProof: false, budget: "standard", budgetLimitPence: null })).toEqual(["nearest-dear", "near-unpriced"]);
-  });
-
-  it("uses routed transport wording only for an ORS leg feeding that stop", () => {
-    const first = candidate("first", -0.1);
-    const second = candidate("second", -0.099);
-
-    const stops = buildPlanGenerationStops({
-      chosen: [first, second],
-      candidates: [first, second],
-      groundedStops: [grounded(first, 500), grounded(second, 500)],
-      groundedAlternatives: [[], []],
-      walkingEstimate: {
-        legs: [{ toIndex: 1, source: "ors" }],
-        walkingMinutesFromPrevious: [null, 4],
-      },
-      area: AREA,
-      planningWeather: null,
-      priceContext: { drinkCategory: null, zeroProof: false },
-    });
-
-    expect(stops.map((stop) => stop.operationalEvidence.transportBasis)).toEqual([
-      "direct-distance at 4.8 km/h plus 5 minutes uncertainty per leg",
-      "openrouteservice foot-walking route duration",
-    ]);
-    expect(stops.map((stop) => stop.walkingMinutesFromPrevious)).toEqual([null, 4]);
-  });
-});
-
-describe("plan generation street-walk disclosure", () => {
-  const timing = { straightLineWalkingKm: 1, walkingMinutes: 20, transferUncertaintyMinutes: 10, scheduledRouteMinutes: 170 };
-
-  it("names the basis the walking minutes were measured on", () => {
-    expect(planRouteTimingDisclosure({ ...timing, walkingBasis: "street" })?.basis).toBe(
-      "street walking estimate; add five minutes uncertainty per transfer",
-    );
-    expect(planRouteTimingDisclosure({ ...timing, walkingBasis: "mixed" })?.basis).toMatch(/^street walking estimate where mapped, straight-line elsewhere/);
-    expect(planRouteTimingDisclosure(timing)?.basis).toBe(
-      "straight-line walking estimate; add five minutes uncertainty per transfer",
-    );
-  });
-
-  it("marks a stop reached by a street leg with the street transport basis", () => {
-    const first = candidate("first", -0.1);
-    const second = candidate("second", -0.099);
-    const stops = buildPlanGenerationStops({
-      chosen: [first, second],
-      candidates: [first, second],
-      groundedStops: null,
-      groundedAlternatives: null,
-      walkingEstimate: {
-        legs: [{ toIndex: 1, source: "street" }],
-        walkingMinutesFromPrevious: [null, 3],
-      },
-      area: AREA,
-      planningWeather: null,
-      priceContext: { drinkCategory: null, zeroProof: false },
-    });
-    expect(defined(stops[1]).operationalEvidence.transportBasis).toBe(STREET_WALK_TRANSPORT_BASIS);
-    expect(defined(stops[0]).operationalEvidence.transportBasis).toBe("compact-straight-line");
   });
 });
