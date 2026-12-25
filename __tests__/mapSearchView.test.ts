@@ -4,6 +4,8 @@ import type { CheaperNearbyEvidence } from "@/lib/cheaperNearby";
 import {
   mapSearchAnswer,
   namedBeerList,
+  searchBudgetPence,
+  withoutSearchLimit,
   readMapSearchView,
   withoutSearchDrinkWords,
   searchAnswerMode,
@@ -71,6 +73,16 @@ function priced(prices: Record<string, number>) {
 function answerMode(query: string) {
   return searchAnswerMode(readMapSearchView(query));
 }
+
+it("carries a typed limit into the budget picker and removes only that limit on a new choice", () => {
+  const query = "Camden Hells in Camden up to £7";
+  expect(searchBudgetPence(readMapSearchView(query).priceLimit, null)).toBe(700);
+  expect(searchBudgetPence(readMapSearchView("Guinness under £6").priceLimit, null)).toBe(599);
+  expect(searchBudgetPence(readMapSearchView(query).priceLimit, 550)).toBe(550);
+  expect(withoutSearchLimit(query)).toBe("Camden Hells in Camden");
+  expect(withoutSearchLimit("UNDER £6  Neck Oil")).toBe("Neck Oil");
+  expect(withoutSearchLimit("The Seven Stars")).toBe("The Seven Stars");
+});
 
 it("keeps the comparison list inside the beer search area and price limit", () => {
   const camden = readMapSearchView("Camden Hells in Camden").area!.centre;

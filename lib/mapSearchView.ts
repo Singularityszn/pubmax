@@ -35,12 +35,24 @@ const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("lon
   [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
 LONDON_AREAS.set("london", null);
 
-const PRICE_LIMIT = /(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)|£?(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)/;
+const PRICE_LIMIT = /(?:^|\s)(?:(under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)|£?(\d{1,3}(?:\.\d{1,2})?)\s+or less)(?=\s|$)/i;
 
 export type SearchPriceLimit = { kind: "under" | "up to"; gbp: number };
 
 export function matchesSearchLimit(gbp: number, limit: SearchPriceLimit): boolean {
   return limit.kind === "under" ? gbp < limit.gbp : gbp <= limit.gbp;
+}
+
+/** The picker includes its last penny. "Under £6" stops at £5.99. */
+export function searchBudgetPence(limit: SearchPriceLimit | null, chosen: number | null): number | null {
+  if (!limit) return chosen;
+  const pence = Math.round(limit.gbp * 100) - (limit.kind === "under" ? 1 : 0);
+  return chosen === null ? pence : Math.min(chosen, pence);
+}
+
+export function withoutSearchLimit(query: string): string {
+  if (!readMapSearchView(query).priceLimit) return query;
+  return trimTypedSearch(query).replace(/\s+/g, " ").replace(PRICE_LIMIT, " ").trim().replace(/\s+/g, " ");
 }
 
 export function searchLimitLabel(limit: SearchPriceLimit): string {

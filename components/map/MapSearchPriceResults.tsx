@@ -6,7 +6,7 @@ import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import { searchLimitLabel, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
+import { searchBudgetPence, searchLimitLabel, type SearchPriceLimit, type SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { formatPrice } from "@/lib/venues";
@@ -64,7 +64,8 @@ export default function MapSearchPriceResults({ rows, laneLabel, beerLabel, load
   const label = beerLabel ?? laneLabel;
   const drink = beerLabel ?? laneLabel.toLowerCase();
   const max = pintBudget && pintBudget.maxPence / 100;
-  const useBudget = max !== undefined && (!priceLimit || max < priceLimit.gbp);
+  const typedMax = searchBudgetPence(priceLimit, null);
+  const useBudget = max !== undefined && (typedMax === null || max < typedMax / 100);
   const limit = useBudget ? searchLimitLabel({ kind: "up to", gbp: max }) : priceLimit ? searchLimitLabel(priceLimit) : "";
   const head = limit ? `${label} ${limit}` : `Cheapest ${drink}`;
   const recovery = loading ? undefined : onRetry ?? (useBudget ? pintBudget?.clear : undefined);

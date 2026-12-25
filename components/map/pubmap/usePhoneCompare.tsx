@@ -12,7 +12,7 @@ import { filtersForPintBrand, filtersForSearchView } from "@/lib/drinkLanes";
 import { filterMapVenues, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { drinkCompareRows } from "@/lib/mapDrinkCompare";
 import { buildUkBasePubListModel, projectedItemIdsInViewport, type UkBasePubListModel } from "@/lib/mapVenueList";
-import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
+import { namedBeerList, readMapSearchView, withoutSearchDrinkWords, withoutSearchLimit } from "@/lib/mapSearchView";
 import type { MapOverlay } from "@/lib/mobileShell";
 import { NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { mapPinFilters } from "@/lib/pubMap";
@@ -51,10 +51,13 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
   const drink = namedBeer?.label ?? (pintsOnly ? "pint" : activeLensNoun?.toLowerCase() ?? "drink");
 
   const setBudget = useCallback((pence: number | null) => {
-    if (budgetLane === "beer") setFilters((current) => ({ ...current, maxPrice: pence === null ? NO_PINT_PRICE_CAP : pence / 100 }));
+    if (budgetLane === "beer") setFilters((current) => ({
+      ...current, maxPrice: pence === null ? NO_PINT_PRICE_CAP : pence / 100,
+      query: namedBeer ? withoutSearchLimit(current.query) : current.query,
+    }));
     else setDrinkMaxPence(pence);
     onHome();
-  }, [budgetLane, onHome, setDrinkMaxPence, setFilters]);
+  }, [budgetLane, namedBeer, onHome, setDrinkMaxPence, setFilters]);
 
   // A filter the count cannot repeat leaves the limits without a count.
   const countable = pintsOnly && mapBounds !== null && !savedOnly && !nearbyMapResultForView && !priceBanded.narrowed
@@ -72,8 +75,9 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     };
     const uncapped = filterMapVenues(venues, { ...mapPinFilters(effectiveMapFilters), maxPrice: NO_PINT_PRICE_CAP },
       (id) => Boolean(venueSignals.get(id)?.hasPintDrops), undefined, venueSignals);
+    const inArea = namedBeer ? namedBeerList(uncapped, withoutSearchLimit(effectiveMapFilters.query), namedBeer.prices) : uncapped;
     const prices = drinkCompareRows({
-      venues: inView(filterVenuesByKind(uncapped, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
+      venues: inView(filterVenuesByKind(inArea, venueKindVisibility), (venue) => [venue.longitude, venue.latitude]),
       baseRows: countsBasePubs
         ? buildUkBasePubListModel(inView(residentUkBasePubs.filter((pub) => !baseKindFilter?.hides(pub)), (pub) => [pub.lng, pub.lat]), null).rows : [],
       origin: [0, 0], lensPrices: namedBeer?.prices ?? null, signals: venueSignals, zoneIndex, maxPence: null, pintLabel,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { readMapSearchView, searchBudgetPence, withoutSearchLimit } from "@/lib/mapSearchView";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
 import { filterVenuesByDrinkMax, isDrinkBudgetCapActive } from "@/lib/pourBudgetFilter";
 import { trustedDrinkLensPrices, type CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
@@ -50,6 +51,7 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   maxPrice: Filters["maxPrice"];
   /** The one beer the filter names, whose own prices own the map. */
   namedBeer?: NamedBeerLens | null;
+  query?: string;
   experienceLensActive: boolean;
   setDrinkMaxPence: (value: number | null) => void;
   setFilters: (updater: (current: Filters) => Filters) => void;
@@ -69,8 +71,9 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
     : activeLane === "alcohol-free" ? "af"
       : activeLane === "wine" || activeLane === "cocktail" || activeLane === "coffee" ? activeLane : null;
   const effectiveBeerMaxPrice = experienceLensActive ? NO_PINT_PRICE_CAP : maxPrice;
+  const chosen = hasPintPriceCap(effectiveBeerMaxPrice) ? Math.round(effectiveBeerMaxPrice * 100) : null;
   const activeBudgetPence = budgetLane === "beer"
-    ? hasPintPriceCap(effectiveBeerMaxPrice) ? Math.round(effectiveBeerMaxPrice * 100) : null
+    ? searchBudgetPence(namedBeer ? readMapSearchView(options.query ?? "").priceLimit : null, chosen)
     : hasBudgetLane ? maxPence : null;
   const filterMaxPence = hasBudgetLane ? maxPence : namedBeer ? activeBudgetPence : null;
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) => {
@@ -82,9 +85,9 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const capActive = isDrinkBudgetCapActive(activeBudgetPence);
   const onClear = useCallback(() => {
     if (budgetLane === "beer") {
-      setFilters((current) => ({ ...current, maxPrice: NO_PINT_PRICE_CAP }));
+      setFilters((current) => ({ ...current, maxPrice: NO_PINT_PRICE_CAP, query: namedBeer ? withoutSearchLimit(current.query) : current.query }));
     } else setDrinkMaxPence(null);
-  }, [budgetLane, setDrinkMaxPence, setFilters]);
+  }, [budgetLane, namedBeer, setDrinkMaxPence, setFilters]);
   const budgetReadStatus = namedServingBudget ? listedStatus : "ready";
   return { retry, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues, capActive, budgetLane, activeBudgetPence, onClear, pricePence };
 }
