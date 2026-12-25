@@ -108,6 +108,7 @@ import { __resetTableRequests, memoryTableRequestsStore } from "@/lib/tableReque
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 
 const TOMORROW = londonCalendarDate(Date.now() + 24 * 60 * 60 * 1000);
+const DAY_AFTER_TOMORROW = londonCalendarDate(Date.now() + 48 * 60 * 60 * 1000);
 const SAM_CONTACT = "sam.crew@example.com";
 
 let ipCounter = 0;
@@ -358,7 +359,7 @@ describe("POST /api/table-requests: the two ways out", () => {
 
   it.each(["error", "stamp"])("does not resend an old pending attempt after a %s failure", async (failure) => {
     await verifyOperator(OPERATOR, "venue-crown");
-    const payload = request({ requestKey: "test-key-llllllllllllllll" });
+    const payload = request({ requestKey: "test-key-llllllllllllllll", date: DAY_AFTER_TOMORROW });
     const stamp = failure === "stamp"
       ? vi.spyOn(memoryTableRequestsStore, "markEmailed").mockRejectedValue(new Error("stamp unavailable"))
       : null;

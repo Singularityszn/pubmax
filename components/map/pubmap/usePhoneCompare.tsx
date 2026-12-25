@@ -101,7 +101,7 @@ export function usePhoneCompare(model: LiveMapModel, { base, pinsRevealed, onOve
     setFilters((current) => {
       const view = readMapSearchView(current.query);
       const sameBeer = brandId && view.beer?.id === brandId;
-      const next = brandId ? filtersForPintBrand(current, brandId, { clearRefinements: true }) : filtersForSearchView(current);
+      const next = brandId ? filtersForPintBrand(current, brandId) : filtersForSearchView(current);
       // A place word on its own matches pub names. Keep the area question for its radius.
       return {
         ...next,
