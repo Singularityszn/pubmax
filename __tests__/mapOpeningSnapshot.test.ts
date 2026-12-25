@@ -2,12 +2,16 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import { MAP_STYLES } from "@/components/map/canvas/tokens";
+import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { MAP_OPENING_PREVIEW_CAMERA, projectAtCamera } from "@/lib/mapOpeningPreview";
+import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import mapOpeningSnapshot from "@/lib/mapOpeningSnapshot.json";
 import {
   groundRectCovers,
@@ -19,6 +23,7 @@ import {
   resolveOpeningGround,
   visibleGround,
   type MapOpeningSnapshotMeta,
+  type OpeningGround,
 } from "@/lib/mapOpeningSnapshot";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
 
@@ -213,5 +218,50 @@ describe("where the picture may show", () => {
     expect(css).toContain(
       `${ground} :is(.mapSkeleton, .mapLoading) :is(.pintLoaderFill, .pintLoaderBubble) {\n      animation: none;`,
     );
+  });
+});
+
+describe("the opening basemap picture under the discs", () => {
+  const DISC: OpeningPreviewDisc = {
+    id: 161, lng: -0.1325, lat: 51.5134, x: -50, y: 30, priceGbp: 5.2,
+    figure: "£5.20", count: 93, figureBand: 0, priceKey: 5200,
+  };
+  const GROUND: OpeningGround = {
+    rect: { x: -322, y: -848, width: 644, height: 1356 },
+    light: "/landing/map-opening/london-light.webp?v=abc",
+    dark: "/landing/map-opening/london-dark.webp?v=def",
+    wide: {
+      rect: { x: -1082, y: -950, width: 2164, height: 1518 },
+      light: "/landing/map-opening/london-light-wide.webp",
+      dark: "/landing/map-opening/london-dark-wide.webp",
+    },
+  };
+
+  it("ships in the document, decorative, on the discs' own camera, behind them", () => {
+    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: GROUND }));
+    expect(html.indexOf('class="mapOpeningGround"')).toBeGreaterThanOrEqual(0);
+    // Before the discs' layer in the document, and a sibling of it rather than
+    // a child of its 3-D context, so it can never cut through a disc.
+    expect(html.indexOf('class="mapOpeningGround"')).toBeLessThan(html.indexOf('class="mapOpeningPreview"'));
+    expect(html).toMatch(/class="mapOpeningGround" aria-hidden="true"/);
+    expect(html).toContain(`--map-preview-pitch:${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`);
+    expect(html).toContain("--x:-322px");
+    expect(html).toContain("--y:-848px");
+    expect(html).toContain("--w:644px");
+    expect(html).toContain("--h:1356px");
+    // Both themes are named; the stylesheet asks for the one in use only.
+    expect(html).toContain("london-light.webp?v=abc");
+    expect(html).toContain("london-dark.webp?v=def");
+    expect(html).not.toContain("<img");
+  });
+
+  it("is left out when the build has no picture for this camera", () => {
+    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: null }));
+    expect(html).not.toContain("mapOpeningGround");
+    expect(html).toContain('class="mapOpeningPreview"');
+  });
+
+  it("is left out with the discs when the build found no discs", () => {
+    expect(renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [], ground: GROUND }))).toBe("");
   });
 });

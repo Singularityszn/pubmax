@@ -53,7 +53,9 @@
     }, 8000);
   }
   if (root.dataset.mapPreview !== "on") return warmEngine();
-  if (!root.dataset.mapGround || location.search) return afterPrices(warmEngine);
+  var tag = new RegExp(config.linkTag);
+  var named = Array.from(new URLSearchParams(location.search).keys()).some((key) => !tag.test(key));
+  if (!root.dataset.mapGround || named) return afterPrices(warmEngine);
   var wide = root.dataset.mapGround === "wide";
   var streets = wide ? config.streets.wide : config.streets;
 
