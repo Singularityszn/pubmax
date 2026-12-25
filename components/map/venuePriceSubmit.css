@@ -17,17 +17,6 @@
   color: var(--color-text-muted);
 }
 
-/* The dated half of the stamp - sits inline with the price, not on its own
-   line like the longer provenance note beneath it. */
-.contributorPrice.communityPriceRow .communityPriceStamp {
-  flex: 0 0 auto;
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 /* The complaint affordance. Deliberately the quietest thing in the row: it
    must be findable by someone who thinks a price is wrong, and invisible to
    everyone else - it sits on its own line, right-aligned, below the provenance

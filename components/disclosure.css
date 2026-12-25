@@ -12,13 +12,11 @@
 
 /* The Overview's folds: Details and practical info, and the getting-home fold
    (venueSheet.css joins the two into one list). */
-.venueOverviewMore,
 .venueGettingHome {
   margin: 12px 0;
   border-block: 1px solid var(--line);
 }
 
-.venueOverviewMore > summary,
 .venueGettingHome > summary {
   min-height: 44px;
   display: flex;
@@ -29,7 +27,6 @@
   cursor: pointer;
 }
 
-.venueOverviewMore > summary::after,
 .venueGettingHome > summary::after {
   content: "+";
   margin-left: auto;
@@ -37,12 +34,10 @@
   font-size: var(--text-md);
 }
 
-.venueOverviewMore[open] > summary::after,
 .venueGettingHome[open] > summary::after {
   content: "−";
 }
 
-.venueOverviewMoreBody,
 .venueGettingHomeBody {
   padding: 2px 0 14px;
 }
