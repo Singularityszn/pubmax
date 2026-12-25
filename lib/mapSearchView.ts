@@ -34,7 +34,7 @@ const LONDON_AREAS = new Map<string, NightArea | null>(getNightAreasForCity("lon
   [area.name, ...area.aliases].map((label) => [normalizeSearchText(label), area] as const)));
 LONDON_AREAS.set("london", null);
 
-const UNDER_PRICE = /(?:^|\s)(?:under|below)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?=\s|$)/;
+const UNDER_PRICE = /(?:^|\s)(?:under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3}(?:\.\d{1,2})?)(?:\s+or less)?(?=\s|$)/;
 
 export type MapSearchView = {
   /** The query, normalised, without the price phrase. */
@@ -43,7 +43,7 @@ export type MapSearchView = {
   nameText: string;
   /** The drink a drink word borrows, or null. */
   drink: DrinkCategory | null;
-  /** The one beer the query names, alone or before a place ("guinness in soho" needs a price word). */
+  /** The one beer the query names, alone or before a place. */
   beer: Beer | null;
   /** "cheapest pint": a price question that names no drink. */
   anyPint: boolean;
@@ -58,7 +58,7 @@ type Question = Pick<MapSearchView, "nameText" | "drink" | "beer" | "anyPint">;
 function readQuestion(typed: readonly string[]): Question {
   const asksPrice = typed.some((word) => PINT_WORDS.has(word));
   const unnamed = asksPrice ? typed.filter((word) => word !== "the") : typed;
-  const beer = beerNamed(unnamed.filter((word) => !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
+  const beer = beerNamed(typed.filter((word) => word !== "the" && !SERVE_WORDS.has(word) && !PINT_WORDS.has(word)).join(" "));
   const drinkWord = typed.find((word) => SEARCH_DRINK_WORDS.has(word));
   const namesNothing = beer !== null || unnamed.every((word) =>
     SEARCH_DRINK_WORDS.has(word) || SERVE_WORDS.has(word) || PINT_WORDS.has(word));
@@ -72,17 +72,19 @@ function readQuestion(typed: readonly string[]): Question {
   };
 }
 
-/** "cheapest guinness in soho" and "cheap pint camden": a pint question, then the London area it is about. */
+/** "guinness in soho", "cheap pint camden": a named beer or pint question, then the London area it is about. */
 function readAreaQuestion(words: readonly string[]): (Question & Pick<MapSearchView, "area">) | null {
   for (let split = 1; split < words.length; split += 1) {
     const place = words.slice(split).join(" ");
     const area = LONDON_AREAS.get(place);
     if (area === undefined) continue;
     const asked = words.slice(0, PLACE_JOINS.has(words[split - 1]!) ? split - 1 : split);
-    if (!asked.some((word) => PINT_WORDS.has(word))) return null;
+    if (asked.length === 0) continue;
     const question = readQuestion(asked);
+    const pintQuestion = asked.some((word) => PINT_WORDS.has(word));
+    if (!question.beer && !pintQuestion) continue;
     // "cider" borrows the pint, and a pint price answers no question about cider.
-    if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) return null;
+    if (question.nameText || !(question.beer || question.anyPint || question.drink === "wine")) continue;
     return { ...question, nameText: area ? place : "", area };
   }
   return null;
