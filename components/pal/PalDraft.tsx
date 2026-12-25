@@ -122,7 +122,7 @@ export default function PalDraft({
                   prefetch={false}
                   className="palDraftTable"
                   href={venueTableRequestUrl(stop.venueId, tablePartySize)}
-                  aria-label={`Ask ${stop.name} for a table`}
+                  aria-label={`${TABLE_REQUEST_ACTION_LABEL} at ${stop.name}`}
                 >
                   {TABLE_REQUEST_ACTION_LABEL}
                 </Link>

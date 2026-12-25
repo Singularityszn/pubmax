@@ -27,6 +27,12 @@ const state = vi.hoisted(() => ({
   noProvider: false,
   send: null as EmailProvider["send"] | null,
   sent: [] as EmailMessage[],
+  live: true,
+}));
+
+vi.mock("@/lib/tableRequests", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/tableRequests")>(),
+  get TABLE_REQUESTS_LIVE() { return state.live; },
 }));
 
 vi.mock("@/lib/authServer", () => ({
@@ -171,6 +177,7 @@ beforeEach(() => {
   state.sent.length = 0;
   state.sendResult = "sent";
   state.noProvider = false;
+  state.live = true;
   withHandle(ALICE, "alice");
   withHandle(OPERATOR, "landlord");
   withHandle(STRANGER, "stranger");
@@ -178,6 +185,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/table-requests: who may ask", () => {
+  it("sends nothing until pubs join, even to a pub with a verified operator", async () => {
+    await verifyOperator(OPERATOR, "venue-crown");
+    state.live = false;
+    const response = await POST(post(request()));
+    expect([response.status, await response.json()]).toEqual([200, { outcome: "not_sent" }]);
+    expect(state.sent).toHaveLength(0);
+  });
+
   it("answers 401 in the envelope to a signed-out request and sends nothing", async () => {
     state.caller = null;
     const response = await POST(post(request()));

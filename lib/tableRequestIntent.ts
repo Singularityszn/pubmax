@@ -2,8 +2,8 @@
 // 7 item 3): reading a crew size out of a Pal question, and consuming the
 // `/map?sel=<id>&table=<n>` deep link Pal's answer cards build
 // (lib/venueMapUrl.ts). A crew is 6 to 20, the same doors the form and the
-// route share (lib/tableRequests.ts). Nothing here opens anything: the venue
-// sheet's action card decides, behind its sign-in gate.
+// route share (lib/tableRequests.ts). VenueActionCard decides which dialog
+// to open and whether sign-in is necessary.
 
 import type { Route } from "next";
 import { parseCityId } from "@/lib/cities";

@@ -764,7 +764,8 @@ Christmas (launch plan, section 10).
 > - Once you're checked, you can send us a correction, an event, an offer or a
 >   reply. We read each one before it goes up, and an accepted one shows as
 >   "From the pub" on your page and on Tonight.
-> - Crews can ask you for a table, and the request comes to you. That is free.
+> - Soon, crews will be able to ask you for a table here, and the request comes to
+>   you.
 >
 > What you can't buy: a better price, a higher place in a list, or a different
 > pin colour. Prices come from what's listed or logged, never from who pays.
@@ -781,7 +782,8 @@ Christmas (launch plan, section 10).
 
 Notes for the captain:
 
-- "Ask for a table" emails the request to a checked operator once the Resend
+- Table requests are off (`TABLE_REQUESTS_LIVE`) until pubs join. When on, they
+  email the request to a checked operator once the Resend
   keys are set in production. [CAPTAIN: confirm before you promise email.]
 - "From the pub" and "Ask for a table" need migrations 0217 and 0219 on
   production. [CAPTAIN: check the migration ledger before the first visit.]

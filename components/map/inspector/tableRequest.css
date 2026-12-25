@@ -145,6 +145,25 @@
   justify-self: center;
 }
 
+.tableRequestSoon {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+
+.tableRequestSoonNow {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.tableRequestSoonNow p {
+  margin: 0;
+}
+
+.tableRequestSoonNow a {
+  width: 100%;
+}
+
 .tableRequestOutcome {
   display: grid;
   gap: 0.7rem;

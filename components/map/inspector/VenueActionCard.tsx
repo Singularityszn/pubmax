@@ -12,7 +12,7 @@ import { useSheetFooterSlot } from "@/components/mobile/sheetFooterContext";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import type { ContributionGateStatus } from "@/lib/contributionGateStatus";
 import { readProviderAccountRevision, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
-import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
+import { TABLE_REQUEST_ACTION_LABEL, TABLE_REQUESTS_LIVE } from "@/lib/tableRequests";
 import { consumeTableRequestIntent } from "@/lib/tableRequestIntent";
 import { venueTableRequestUrl } from "@/lib/venueMapUrl";
 import {
@@ -29,6 +29,7 @@ import "./venueActionCard.css";
 
 // The form is its own chunk: most sheets never open it.
 const TableRequestDialog = dynamic(() => import("./TableRequestDialog"), { ssr: false });
+const TableSoonDialog = dynamic(() => import("./TableSoonDialog"), { ssr: false });
 const SummonMatesDialog = dynamic(() => import("./SummonMatesDialog"), { ssr: false });
 
 function subscribeArrivalSearch(onChange: () => void): () => void {
@@ -59,6 +60,7 @@ export default function VenueActionCard({
   const { configured, loading, user, handle } = useAuth();
   const accountRevision = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
   const pub = isPubVenue(venue);
+  const tableGated = TABLE_REQUESTS_LIVE && configured;
   const search = useSearchParams();
   // Map-owned history retains Next's marker, so router search can lag the address bar.
   const arrivalSearch = useSyncExternalStore(subscribeArrivalSearch, readArrivalSearch, () => search?.toString() ?? "");
@@ -81,11 +83,11 @@ export default function VenueActionCard({
   // still resolving opens the form too: the route gates the send.
   function askForTable(partySize?: number): void {
     setInitialPartySize(partySize);
-    if (configured && !loading && !user) {
+    if (tableGated && !loading && !user) {
       setGate({ venueId: venue.id, status: "sign_in_required" });
       return;
     }
-    if (configured && !loading && user && !handle) {
+    if (tableGated && !loading && user && !handle) {
       setGate({ venueId: venue.id, status: "onboarding_required" });
       return;
     }
@@ -110,14 +112,10 @@ export default function VenueActionCard({
     setGate(null);
   }
 
-  // The Pal handoff: /map?sel=<id>&table=<n> opens this pub's form with the
-  // crew size prefilled, behind the same gate as the card's own button. The
-  // sign-in gate keeps the ask in the address, because sign-in leaves the
-  // page and the return reads the address again; every other outcome consumes
-  // it at once. Auth still resolving waits, so a settled answer, not the
-  // arrival order, picks the door.
+  // Sign-in can leave the page, so the gate needs the URL for the return.
+  // Consume ungated links immediately so a later auth update cannot reopen the dialog.
   const openTableArrival = useEffectEvent((partySize: number, consumedSearch: string) => {
-    if (configured && (!user || !handle)) {
+    if (tableGated && (!user || !handle)) {
       askForTable(partySize);
       return;
     }
@@ -125,7 +123,7 @@ export default function VenueActionCard({
     askForTable(partySize);
   });
   useEffect(() => {
-    if (loading) return;
+    if (tableGated && loading) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
@@ -138,7 +136,7 @@ export default function VenueActionCard({
       openTableArrival(intent.partySize, intent.search);
     });
     return () => { active = false; };
-  }, [venue.id, pub, loading, user?.id, handle]);
+  }, [venue.id, pub, tableGated, loading, user?.id, handle]);
 
   const card = (
     <div
@@ -235,7 +233,10 @@ export default function VenueActionCard({
           </span>
         ) : null}
       </div>
-      {tableOpen ? (
+      {tableOpen && !TABLE_REQUESTS_LIVE ? (
+        <TableSoonDialog key={venue.id} venue={venue} onClose={() => setTableVenueId(null)} />
+      ) : null}
+      {tableOpen && TABLE_REQUESTS_LIVE ? (
         <TableRequestDialog
           key={venue.id}
           venue={venue}
@@ -251,7 +252,7 @@ export default function VenueActionCard({
         <ContributionGateDialog
           mode={gateStatus}
           purpose="table_request"
-          tableRequest={{ venueName: venue.name, bookingHref: venue.bookingLink || null, websiteHref: venue.website || null }}
+          tableVenue={venue}
           error={null}
           onClose={closeGate}
           returnTo={initialPartySize === undefined ? undefined : venueTableRequestUrl(venue.id, initialPartySize)}

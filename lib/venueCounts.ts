@@ -1,4 +1,5 @@
-import { analyticsCollectionAllowed, posthogDropsAutomatedBrowser, sendEventsBeacon } from "@/lib/analytics";
+import { analyticsCollectionAllowed, posthogDropsAutomatedBrowser, sendEventsBeacon, trackEvent } from "@/lib/analytics";
+import type { BookingResolution } from "@/lib/venueExternalActions";
 import type { VenueSignal } from "@/lib/venueSignals";
 
 // One page load adds one to a pub's total for each signal, so a second look at
@@ -20,4 +21,9 @@ export function countVenueSignal(venueId: string | undefined, signal: VenueSigna
   } catch {
     /* A count must never break a tap. */
   }
+}
+
+export function trackBookingClick(venueId: string, tier: BookingResolution["tier"]): void {
+  countVenueSignal(venueId, "booking");
+  trackEvent("booking_click", { tier });
 }

@@ -37,7 +37,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { deliverTableRequest } from "@/lib/tableRequestDelivery.server";
-import { TABLE_REQUEST_OUTCOMES, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
+import { TABLE_REQUEST_OUTCOMES, TABLE_REQUESTS_LIVE, tableRequestKey, toOperatorTableRequest, validateTableRequest } from "@/lib/tableRequests";
 import { tableRequestsStore } from "@/lib/tableRequestsStore";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -113,6 +113,9 @@ async function requestedPub(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // A form left open from before the switch still posts: keep nothing it sent, and say so.
+  if (!TABLE_REQUESTS_LIVE) return jsonNoStore({ outcome: "not_sent" });
+
   const requester = await resolveContributionIdentity(request);
   if (!requester.ok) return gateRefusal(requester);
 

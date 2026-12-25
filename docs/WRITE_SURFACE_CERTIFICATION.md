@@ -952,9 +952,10 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 
 ### `app/api/table-requests` - a crew asks a pub for a table
 
-- **Route / method:** `POST app/api/table-requests/route.ts` accepts a group
-  table request. The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent)
-  own its delivery outcomes, retry keys, retention and manual-contact fallback.
+- **Route / method:** The POST checks below apply only when
+  `POST app/api/table-requests/route.ts` accepts new requests.
+  The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent)
+  define the switch, disabled response, delivery outcomes, retry keys, retention and manual-contact fallback.
   The `GET ?venueId=` read lists that pub's emailed requests to a verified
   operator of that pub alone (401 signed out, 403 anybody else), without the
   requester's account id.
