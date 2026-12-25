@@ -47,3 +47,11 @@
 .siteNavMoreMenu button:disabled {
   cursor: default;
 }
+
+/* The streamed page replaces the loading bar, taking any open menu with it.
+   Keep its space until the durable trigger arrives. Without JS the bar stays. */
+@media (scripting: enabled) {
+  .routeLoadingShell .siteNavMore {
+    visibility: hidden;
+  }
+}
