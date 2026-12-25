@@ -577,6 +577,28 @@ describe("MapOpeningPreview", () => {
     }
   });
 
+  it("holds the document's map past the backstop while the app's map code downloads, until it fails", async () => {
+    // The document's map reveals priced pins first. Standing down before the app's map mounted left a bare skeleton.
+    vi.useFakeTimers();
+    const skeleton = Object.assign(document.createElement("main"), { className: "mapSkeleton" });
+    const failure = Object.assign(document.createElement("aside"), { className: "fairPintCard", role: "alert" });
+    document.body.append(skeleton);
+    try {
+      Object.assign(document.documentElement.dataset, { mapPreview: "on", mapBoot: "pubs" });
+      await mount();
+      await act(() => window.dispatchEvent(new Event(PINS_VISIBLE_EVENT)));
+      await act(() => vi.advanceTimersByTime(30_000));
+      expect(document.documentElement.dataset.mapBoot).toBe("pubs");
+      await act(async () => skeleton.after(failure));
+      expect(document.documentElement.dataset.mapBoot).toBeUndefined();
+    } finally {
+      skeleton.remove();
+      failure.remove();
+      delete document.documentElement.dataset.mapBoot;
+      vi.useRealTimers();
+    }
+  });
+
   it("turns with the arrival turn instead of standing down", async () => {
     document.documentElement.dataset.mapPreview = "on";
     await mount();
