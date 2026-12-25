@@ -4,12 +4,22 @@ import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { compareDrinkFor } from "@/components/map/VenueCompareDrink";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import { PRICE_PENDING_LINE, venuePriceLane } from "@/lib/venuePriceLane";
 import { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { slimVenueToPin } from "@/lib/slimPins";
 
 type Props = ComponentProps<typeof VenuePeekPintPrice>;
+
+it("does not send someone from a different pint to a regular Peroni comparison", () => {
+  const map = { brand: null, laneLabel: "Pint", namesBeers: true };
+  const venue = { cheapestPint: "Peroni GF" };
+  expect(compareDrinkFor(venue, map)).toEqual({ brandId: null, label: "pint" });
+  const brand = { brandId: "peroni", label: "Peroni" };
+  expect(compareDrinkFor({ cheapestPint: "Peroni Nastro Azzurro" }, map)).toEqual(brand);
+  expect(compareDrinkFor(venue, { ...map, brand })).toEqual(brand);
+});
 
 const NOW = "2026-10-10T12:00:00.000Z";
 const estimate = {
