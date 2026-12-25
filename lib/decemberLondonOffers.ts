@@ -13,7 +13,7 @@ export const decemberLondonOffers: PubOffer[] = [
     source: "https://www.thepriorypubn8.com/happy-hour",
     title: "£4 selected pints",
     terms: "Ask at the bar which beers are included.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "11:00", end: "18:00" }],
+    windows: [{ pintDeal: true, days: [1, 2, 3, 4, 5], start: "11:00", end: "18:00" }],
     exceptions: holidays,
   },
   {
@@ -44,8 +44,8 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£6 draught pints and two-for-one cocktails",
     terms: "All draught pints included. No skating ticket needed.",
     windows: [
-      { days: [1, 2, 3, 4], start: "16:00", end: "19:00" },
-      { days: [5], start: "16:00", end: "22:00",
+      { pintDeal: true, days: [1, 2, 3, 4], start: "16:00", end: "19:00" },
+      { pintDeal: true, days: [5], start: "16:00", end: "22:00",
         terms: "Free open mic and karaoke starts at 18:00. Friday happy hour continues past 19:00 during the event, until the usual 22:00 close." },
     ],
     exceptions: holidays,
@@ -215,7 +215,7 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£4 selected pints and house spirits",
     terms: "Ask at the bar which pints and house spirits are included.",
     // The pub advertises weekdays but closes on Mondays and Tuesdays except for events.
-    windows: [{ days: [3, 4, 5], start: "16:00", end: "19:00" }],
+    windows: [{ pintDeal: true, days: [3, 4, 5], start: "16:00", end: "19:00" }],
     exceptions: holidays,
   },
   {
@@ -335,7 +335,7 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£5 Monday cocktails",
     terms: "Cocktails are £5 all day on Mondays.",
     dayDeals: [{ days: [1] }, belushisStudentPints],
-    windows: [{ ...belushisHappyHour, source: "https://belushis.com/london-bridge/happy-hour/" }],
+    windows: [{ pintDeal: true, ...belushisHappyHour, source: "https://belushis.com/london-bridge/happy-hour/" }],
     exceptions: holidays,
   },
   {
@@ -351,7 +351,7 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "£5 East London Brewing pints",
     terms: "Any East London Brewing pint on Mondays and Tuesdays.",
     windows: [
-      { days: [1, 2], start: "16:00", end: "23:00" },
+      { pintDeal: true, days: [1, 2], start: "16:00", end: "23:00" },
       { days: [4, 5], start: "16:00", end: "20:00",
         title: "£6 Tommy’s margaritas", terms: "Tommy’s margaritas only." },
     ],
@@ -387,7 +387,7 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "House pints from £4",
     terms: "Choose house lager or cider. Prices start at £4.",
     windows: [
-      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
+      { pintDeal: true, days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
       {
         days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "spritz",
         title: "Two spritzes for £13",
@@ -416,7 +416,7 @@ export const decemberLondonOffers: PubOffer[] = [
     source: "https://www.ignition.beer/the-taproom",
     title: "Any pint for £4",
     terms: "Happy hour covers any pint in the taproom.",
-    windows: [{ days: [3, 4, 5], start: "17:00", end: "18:00" }],
+    windows: [{ pintDeal: true, days: [3, 4, 5], start: "17:00", end: "18:00" }],
     exceptions: holidays,
   },
   {
