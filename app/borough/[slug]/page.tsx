@@ -279,7 +279,7 @@ export default async function BoroughPage({ params }: PageProps) {
       <SiteNav active="borough" />
 
       <BoroughScreen
-        kicker={name}
+        kicker={name === "City of London" ? name : `Borough guide · ${name}`}
         title={answer ? `Cheapest pints in ${name}` : `Pubs in ${name}.`}
         titleId="boroughHeading"
         lede={
