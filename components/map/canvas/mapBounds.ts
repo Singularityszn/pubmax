@@ -25,7 +25,20 @@ export function openingMaxBounds(maxBounds: Box, center: readonly [number, numbe
   return maxBounds === UK_BOUNDS && center[0] < UK_BOUNDS[0][0] ? UK_AND_IRELAND_BOUNDS : maxBounds;
 }
 
-/** Ireland joins the UK box once the opening has framed, so a reader can pan west. */
+/** Maps still inside the box they opened in. */
+const openingBoxes = new WeakSet<maplibregl.Map>();
+
+/**
+ * Ireland joins the UK box when the opening ends: at the map's first idle, or
+ * just before the app first aims the camera elsewhere. MapLibre clamps a move
+ * to the box it starts in, so a link to a Galway pub must widen before it flies.
+ */
 export function widenBoundsAfterOpening(map: maplibregl.Map, maxBounds: Box): void {
-  if (maxBounds === UK_BOUNDS) map.once("idle", () => map.setMaxBounds(UK_AND_IRELAND_BOUNDS));
+  if (maxBounds !== UK_BOUNDS) return;
+  openingBoxes.add(map);
+  map.once("idle", () => widenOpeningBounds(map));
+}
+
+export function widenOpeningBounds(map: maplibregl.Map): void {
+  if (openingBoxes.delete(map)) map.setMaxBounds(UK_AND_IRELAND_BOUNDS);
 }

@@ -112,7 +112,7 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import { openingStyle } from "@/lib/mapEngineWarm";
 import { openingStreetRequests } from "@/lib/openingStreetTiles";
 import {
-  MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS, openingMaxBounds, widenBoundsAfterOpening,
+  MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS, openingMaxBounds, widenBoundsAfterOpening, widenOpeningBounds,
   OSM_ATTRIBUTION,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
   PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
@@ -1225,7 +1225,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const map = mapRef.current;
     if (userCameraInteractionRef.current || map.isMoving()) return;
     try {
-      map.jumpTo({
+      widenOpeningBounds(map); map.jumpTo({
         center: resumeViewport.center,
         zoom: resumeViewport.zoom,
         pitch: resumeViewport.pitch,
@@ -1870,7 +1870,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       recoveryViewRef.current = null;
       const applyRecoveryCamera = () => {
         try {
-          map.jumpTo({
+          widenOpeningBounds(map); map.jumpTo({
             center: pendingRecovery.center,
             zoom: pendingRecovery.zoom,
             pitch: pendingRecovery.pitch,

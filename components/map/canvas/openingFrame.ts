@@ -1,4 +1,5 @@
 import * as maplibregl from "maplibre-gl";
+import { widenOpeningBounds } from "./mapBounds";
 import { keepLastMapPicture, openUnderLastMapPicture } from "./lastMapPicture";
 import { prepareOpeningStreets } from "./openingStreets";
 
@@ -119,6 +120,7 @@ export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View
  * pixels at the screen edges as the move begins.
  */
 export function releaseOpeningFrame(map: maplibregl.Map): void {
+  widenOpeningBounds(map);
   if (!heldOpeningFrames.delete(map)) return;
   const container = map.getContainer();
   const x = container.clientWidth / 2;
