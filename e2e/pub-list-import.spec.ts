@@ -4,7 +4,7 @@ import { installAuthDoubles } from "./helpers/authDoubles";
 
 const venue = (id: string, name: string, area: string) => ({ id, name, area, layer: "curated" });
 
-test("reviews a pasted list at 390px with keyboard, honest states and private saving", async ({ page }, testInfo) => {
+test("reviews a pasted list at 390px with keyboard, honest states and private saving", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const auth = await installAuthDoubles(page);
@@ -52,7 +52,6 @@ test("reviews a pasted list at 390px with keyboard, honest states and private sa
   await expect(dialog.getByLabel("Paste your pub list")).toHaveCount(0);
   const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   expect(results.violations).toEqual([]);
-  await page.screenshot({ path: testInfo.outputPath("pub-list-import-390-review.png"), fullPage: true, style: "nextjs-portal { visibility: hidden; }" });
   const size = await dialog.evaluate((node) => ({ left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right, overflow: node.scrollWidth > node.clientWidth }));
   expect(size.left).toBeGreaterThanOrEqual(0);
   expect(size.right).toBeLessThanOrEqual(390);
@@ -74,7 +73,6 @@ test("reviews a pasted list at 390px with keyboard, honest states and private sa
   await dialog.getByRole("status").scrollIntoViewIfNeeded();
   await expect(dialog.getByRole("status")).toBeInViewport({ ratio: 1 });
   expect(savedBodies).toEqual([{ action: "save", importId: imported.importId, venueIds: ["harp", "crown-soho", "national"] }]);
-  await page.screenshot({ path: testInfo.outputPath("pub-list-import-390.png"), fullPage: true, style: "nextjs-portal { visibility: hidden; }" });
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(door).toBeFocused();

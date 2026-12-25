@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 // Contract tests for Explore launch, native onboarding and explicit
 // destinations. Session revisits retain the existing Home behavior.
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   consumeDeepLinkBootEntry,
   decideEntry,
@@ -12,18 +13,6 @@ import {
   ONBOARDING_PATH,
   type EntryContext,
 } from "@/lib/entryDecision";
-
-function makeMemoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, value); },
-  };
-}
 
 const WEB_ROOT: EntryContext = {
   path: "/",
@@ -174,14 +163,14 @@ describe("isAppShell", () => {
 
 describe("session-entry flag (owner amendment 2026-07-21)", () => {
   it("reads false until marked, then true for the rest of the session", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     expect(hasConsumedSessionEntry(storage)).toBe(false);
     markSessionEntryConsumed(storage);
     expect(hasConsumedSessionEntry(storage)).toBe(true);
   });
 
   it("opens Explore on native cold start and keeps a later Home tap", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     const cold = decideEntry({
       ...WEB_ROOT,
       isNativeShell: true,
@@ -218,7 +207,7 @@ describe("session-entry flag (owner amendment 2026-07-21)", () => {
 
 describe("consumeDeepLinkBootEntry", () => {
   it("a non-root boot consumes the session entry, so the home tap stays", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     expect(consumeDeepLinkBootEntry("/map", storage)).toBe(true);
     expect(hasConsumedSessionEntry(storage)).toBe(true);
     // First wordmark tap to "/" now reads as a session revisit, not a cold
@@ -233,7 +222,7 @@ describe("consumeDeepLinkBootEntry", () => {
   });
 
   it("a root boot does NOT stamp — the cold-start decision stays with AppEntryRoute", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     expect(consumeDeepLinkBootEntry("/", storage)).toBe(false);
     expect(hasConsumedSessionEntry(storage)).toBe(false);
     expect(

@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
@@ -8,10 +7,8 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 // The Pal on the map (components/map/canvas/palMarker.ts): the reader's own
 // Pub Pal perches beside the pub they open, takes no taps from the pins under
 // it, and is never made for a Pal the reader hid. On tonight's plan it waits at
-// the next stop as the one button it ever is, and a tap opens that pub. Shots land in
-// artifacts/pal-map-marker/ (gitignored).
+// the next stop as the one button it ever is, and a tap opens that pub.
 
-const SHOTS = process.env.PUBMAX_TEST_EVIDENCE_DIR ?? "artifacts/pal-map-marker";
 // Three Soho stops from the "Victorian Soho" curated crawl.
 const CRAWL = "venue-1ufn31x,venue-1t8siin,venue-xiesdn";
 const PLAN_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -66,10 +63,8 @@ test.describe("the Pal on the map", () => {
     const canvas = await page.locator(".maplibregl-canvas").elementHandle();
     expect(oldMarker).not.toBeNull();
     expect(canvas).not.toBeNull();
-    await mkdir(SHOTS, { recursive: true });
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 60_000 });
     await expect(marker).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/pal-account-a.png` });
     await switchRememberedAccount(page, "A", "B");
     await expect(marker).toHaveCount(0);
     expect(await oldMarker!.evaluate((element) => element.isConnected)).toBe(false);
@@ -83,9 +78,7 @@ test.describe("the Pal on the map", () => {
     await expect(page).toHaveURL(url);
     expect(await canvas!.evaluate((element) => element.isConnected)).toBe(true);
     await expect(marker).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/pal-account-b.png` });
     await oldMarker!.dispose();
     await canvas!.dispose();
   });
 });
-

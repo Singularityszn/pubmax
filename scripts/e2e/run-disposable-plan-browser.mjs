@@ -107,7 +107,6 @@ async function run() {
       PW_PORT: String(port),
       PW_SKIP_WEBSERVER: "0",
       PW_SKIP_KEYLESS_WEBSERVER: "1",
-      PW_SCREENSHOTS: "",
       PUBMAX_E2E_LOGIN: "0",
       PW_NEXT_DIST_DIR: DIST_DIR,
       NEXT_PUBLIC_SUPABASE_URL: adapter.url,

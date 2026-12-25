@@ -47,8 +47,7 @@ test.use({ serviceWorkers: "block" });
 //     are levers; this is the one a drinker feels, and a route can hold every
 //     lever and still paint late.
 //
-// HOW it is measured is e2e/helpers/perfMeasurement.ts, shared with the UX lane
-// report so the two sets of figures are taken the same way and stay comparable.
+// HOW it is measured is e2e/helpers/perfMeasurement.ts.
 //
 // Gated on PUBMAX_PERF_BUDGET so the ordinary browser suite does not pay for
 // it; the CI job that owns it sets the variable.

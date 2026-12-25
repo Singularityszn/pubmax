@@ -19,7 +19,7 @@ const OPTIONAL_PULL_REQUEST = ["speed-score.yml"];
 const BROWSER_JOBS = [
   "ci.yml / law-pins", "e2e.yml / full-suite", "e2e.yml / full-suite-gl",
   "e2e.yml / layout-pins-1", "e2e.yml / layout-pins-2", "e2e.yml / layout-pins-3",
-  "performance.yml / performance-budget", "performance.yml / ux-lane-performance", "prod-smoke.yml / smoke",
+  "performance.yml / performance-budget", "prod-smoke.yml / smoke",
 ];
 
 export function lintWorkflows(workflows, actions = []) {

@@ -13,7 +13,6 @@ test.describe.configure({ timeout: 120_000 });
 
 const PLAN_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const STOPS = ['venue-1ufn31x', 'venue-1t8siin', 'venue-xiesdn'];
-const EVIDENCE = process.env.PUBMAX_TEST_EVIDENCE_DIR;
 const pal = {
   ...DEFAULT_PAL_DRAFT, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', ownerId: ACCOUNTS.A.id,
   name: 'Ripley', muted: false, hidden: false,
@@ -59,12 +58,6 @@ async function openPalPage(page: Page) {
   await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
   await expect(page).toHaveURL(/\/pal$/);
 }
-async function shot(page: Page, name: string) {
-  if (EVIDENCE) {
-    await expect(page.locator(".mapLoading")).toBeHidden({timeout:60_000});
-    await page.screenshot({path:`${EVIDENCE}/${name}.png`});
-  }
-}
 
 test('account B opens Plan without account A\'s saved request or accessibility answers', async ({ page }) => {
   await seed(page);
@@ -90,7 +83,6 @@ test('account B opens Plan without account A\'s saved request or accessibility a
     }
   }, {intake,stops:STOPS});
   await expect(query).toHaveValue('A private outing in Soho');
-  await shot(page, 'plan-private-account-a');
   await page.goto('/pal/chat');
   await switchToB(page);
   for (const key of ['pubmaxx:plan-draft:v1','pubmax:plan-draft:v2']) {
@@ -103,7 +95,6 @@ test('account B opens Plan without account A\'s saved request or accessibility a
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.B.name,exact:true})).toBeVisible();
   await expect(await openPlanDescribe(page)).toHaveValue('');
   await expect(page.getByRole('button',{name:/Step.free/i,pressed:true})).toHaveCount(0);
-  await shot(page, 'plan-private-account-b');
 });
 
 // #2539: the test above leaves /plan before the switch. This one keeps the form
@@ -119,9 +110,7 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   });
   await query.fill('A private outing in Soho');
   await expect.poll(savedRequest).toBe('A private outing in Soho');
-  await shot(page, 'plan-mounted-account-a');
   await switchToB(page);
-  await shot(page, 'plan-mounted-switched-to-b');
   expect(await savedRequest()).toBeNull();
   // The mounted composer starts again as B's blank builder.
   const bQuery = await openPlanDescribe(page);
@@ -130,7 +119,6 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await expect.poll(savedRequest).toBe('Two pubs near Borough');
   const stored = await page.evaluate(() => JSON.stringify({...sessionStorage})+JSON.stringify({...localStorage}));
   expect(stored).not.toContain('A private outing in Soho');
-  await shot(page, 'plan-mounted-account-b');
 });
 
 // F12 is the oracle: personal shortcuts and portraits belong to the live account.
@@ -148,7 +136,6 @@ test('provider sign-out retires the open map marker while retaining the owner st
   const oldMarker = await marker.elementHandle();
   const canvas = await page.locator('.maplibregl-canvas').elementHandle();
   await expect(page.locator('.palSummon')).toContainText('Ripley');
-  await shot(page,'provider-before');
   await page.evaluate(key => {
     localStorage.removeItem(key);
     const channel = new BroadcastChannel(key);
@@ -165,7 +152,6 @@ test('provider sign-out retires the open map marker while retaining the owner st
   await oldMarker!.evaluate(el=>{(el as HTMLElement).click();el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
   await expect(page).toHaveURL(url);
   expect(await canvas!.evaluate(el=>el.isConnected)).toBe(true);
-  await shot(page,'provider-after');
 });
 
 test('chat uses the server Pal and removes it when its cache retires during a failed refresh', async ({ page }) => {
@@ -176,12 +162,10 @@ test('chat uses the server Pal and removes it when its cache retires during a fa
   const companion = page.locator('.palChatCompanion');
   await expect(companion.getByRole('img',{name:/Server Raven/})).toBeVisible();
   await expect(companion.locator('.palPortrait')).toHaveAttribute('data-pal-state','sleeping');
-  await shot(page,'chat-server-wins');
   failed = true;
   await page.evaluate(()=>{localStorage.removeItem('pubmax_pub_pal_v1');window.dispatchEvent(new Event('pubmax:local-pal-changed'));});
   await expect(companion.getByRole('img',{name:/Server Raven/})).toHaveCount(0);
   await expect(companion.locator('[data-genome]')).toHaveCount(0);
-  await shot(page,'chat-cache-retired');
 });
 
 test('chat discards account A while account B waits for its own server answer', async ({ page }) => {
@@ -199,7 +183,6 @@ test('chat discards account A while account B waits for its own server answer', 
   await switchToB(page);
   await expect(companion.getByRole('img',{name:/Server Raven/})).toHaveCount(0);
   await expect(companion.locator('[data-genome]')).toHaveCount(0);
-  await shot(page,'chat-account-b');
 });
 
 test('a mounted venue price portrait retires on an account switch', async ({ page }) => {
@@ -209,11 +192,9 @@ test('a mounted venue price portrait retires on an account switch', async ({ pag
   const needle=page.getByTestId('venue-pint-needle').first();
   await expect(needle.locator('.venuePintNeedlePal')).toBeAttached({timeout:60000});
   await needle.scrollIntoViewIfNeeded();
-  await shot(page,'needle-account-a');
   await switchToB(page);
   await expect(needle.locator('.venuePintNeedlePal')).toHaveCount(0);
   await expect(needle).toBeAttached();
-  await shot(page,'needle-account-b');
 });
 
 test('a mounted nearby price quest retires on an account switch', async ({ page }) => {
@@ -222,10 +203,8 @@ test('a mounted nearby price quest retires on an account switch', async ({ page 
   await page.goto('/near?patch=soho');
   const quest=page.getByTestId('pal-quest');
   await expect(quest).toContainText('Ripley',{timeout:60000});
-  await shot(page,'quest-account-a');
   await switchToB(page);
   await expect(quest).toHaveCount(0);
-  await shot(page,'quest-account-b');
 });
 
 test('a mounted crawl celebration retires on an account switch', async ({ page }) => {
@@ -242,10 +221,8 @@ test('a mounted crawl celebration retires on an account switch', async ({ page }
   await panel.getByRole('button',{name:'Mark complete',exact:true}).click();
   const cheer=page.getByTestId('crawl-celebration').getByTestId('pal-cheer');
   await expect(cheer).toContainText('Ripley');
-  await shot(page,'celebration-account-a');
   await switchToB(page);
   await expect(cheer).toHaveCount(0);
-  await shot(page,'celebration-account-b');
 });
 
 // The real Plan seat belongs to A even when B takes over the same browser.
@@ -310,7 +287,6 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
     const visited = plan.stops.slice(0, 2).map(stop => stop.venueName);
     await expect(postcard.getByRole('img', { name: `The route: ${visited.join(', then ')}.`, exact: true })).toBeVisible();
     await postcard.scrollIntoViewIfNeeded();
-    await shot(page,'postcard-account-a');
     await page.getByRole('button',{name:`Account options for @${handleA}`,exact:true}).click();
     const menu=page.locator('.authAccountMenu');
     await menu.getByRole('button',{name:'Switch account',exact:true}).click();
@@ -319,7 +295,6 @@ test('a mounted private recap postcard retires on an account switch', { tag: '@d
     await expect(postcard).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Private recap', exact: true })).toBeVisible();
     await expect(page.getByText('Privacy test night', { exact: false })).toHaveCount(0);
-    await shot(page,'postcard-account-b');
   } finally {
     await otherContext.close();
     for (const host of hosts) await host.cleanup();
@@ -335,7 +310,6 @@ for (const state of ['hidden','deleted'] as const) {
     await expect(companion).toBeVisible();
     await expect(page.locator('.siteNavBar .palDoor')).toHaveAttribute('aria-label','Pub Pal, Ripley');
     await expect(companion.locator('[data-genome]')).toHaveCount(0);
-    await shot(page,`chat-server-${state}`);
   });
 }
 
@@ -346,11 +320,9 @@ test('the Pal page retires personal memories when the live account changes', asy
   await page.goto('/pal');
   await expect(page.getByRole('heading',{name:'Ripley',exact:true})).toBeVisible();
   await expect(page.getByText('Private account A memory',{exact:true})).toBeVisible();
-  await shot(page,'pal-private-account-a');
   await switchToB(page);
   await expect(page.getByRole('heading',{name:'Ripley',exact:true})).toHaveCount(0);
   await expect(page.getByText('Private account A memory',{exact:true})).toHaveCount(0);
-  await shot(page,'pal-private-account-b');
 });
 
 // F12 requires raw cache transitions to retire a server portrait even when both
@@ -379,7 +351,6 @@ for (const transition of ['hidden', 'removed'] as const) {
       window.dispatchEvent(new Event('pubmax:local-pal-changed'));
     },{transition,pal});
     await expect(companion.locator('[data-genome]')).toHaveCount(0);
-    await shot(page, `chat-hidden-to-${transition}`);
   });
 }
 
@@ -416,7 +387,6 @@ test('B opens Pal and returns to the map without inheriting A\'s night', async (
   await expect(page.locator('.palSummon small')).not.toContainText(/Stop|kept/i);
   await expect(page.locator('.palMapMarker[role="button"]')).toHaveCount(0);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('pubmax_active_plan')!).ownerId)).toBe(ACCOUNTS.A.id);
-  await shot(page,'map-b-no-inherited-night');
 });
 
 test('B receives a clean choice for the same leg after A chose a way on the map', async ({page})=>{
@@ -436,7 +406,6 @@ test('B receives a clean choice for the same leg after A chose a way on the map'
   await page.locator('.nightWays__option').click();
   await expect(page).toHaveURL(/\/map/);
   await expect(page.locator('.palMapMarkerSay')).toHaveText("TfL won't say the fare. Bold choice.",{timeout:60000});
-  await shot(page,'chosen-way-account-a');
   await switchToB(page);
   // Install B's disposable active plan with the identical leg without reloading
   // the document. A reload would erase module state and conceal the regression.
@@ -454,10 +423,8 @@ test('B receives a clean choice for the same leg after A chose a way on the map'
   await page.getByRole('button',{name:"Show tonight's plan"}).click();
   await page.getByRole('button',{name:'Ways to get there',exact:true}).click();
   await expect(page.locator('.nightWays__option')).toHaveAttribute('aria-pressed','false');
-  await shot(page,'chosen-way-account-b-clean');
   await page.locator('.nightWays__option').click();
   await expect(page.locator('.palMapMarkerSay')).toHaveText("TfL won't say the fare. Bold choice.",{timeout:60000});
-  await shot(page,'chosen-way-account-b-own-choice');
 });
 
 test('crew portraits retire with A\'s active night when B signs in', async ({page})=>{
@@ -469,10 +436,8 @@ test('crew portraits retire with A\'s active night when B signs in', async ({pag
   await page.goto('/map');
   const crew=page.locator('.palMapMarker[data-pal-crew]');
   await expect(crew).toHaveCount(1,{timeout:60000});
-  await shot(page,'crew-private-account-a');
   await switchToB(page);
   await expect(crew).toHaveCount(0);
-  await shot(page,'crew-private-account-b');
 });
 
 test('the voice panel and written chat reject A\'s next-stop shortcut for B', async ({page})=>{
@@ -503,5 +468,4 @@ test('the voice panel and written chat reject A\'s next-stop shortcut for B', as
   await page.getByRole('button',{name:'Ask',exact:true}).click();
   await expect(page).not.toHaveURL(/\/map/);
   await expect.poll(()=>questions).toBe(2);
-  await shot(page,'pal-shortcuts-account-b');
 });

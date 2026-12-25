@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import VenueGettingHomeTab from "@/components/map/inspector/VenueGettingHomeTab";
 import {
   SAFE_NIGHT_DISMISS_PREFIX,
@@ -18,25 +19,11 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 const PLAN_ID = "11111111-2222-4333-8444-555555555555";
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
-function installWindow(session = makeMemoryStorage()): Storage {
+function installWindow(session = memoryStorage()): Storage {
   const w = globalThis as { window?: unknown };
   w.window = {
     sessionStorage: session,
-    localStorage: makeMemoryStorage(),
+    localStorage: memoryStorage(),
     location: { origin: "http://localhost:3000" },
     navigator: {},
   };

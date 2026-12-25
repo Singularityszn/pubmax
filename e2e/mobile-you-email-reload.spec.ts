@@ -23,7 +23,7 @@ test.afterEach(async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`warm email return retains the canonical You anchor after reload in ${theme}`, async ({ page, baseURL }, testInfo) => {
+  test(`warm email return retains the canonical You anchor after reload in ${theme}`, async ({ page, baseURL }) => {
     test.setTimeout(90_000);
     // Production initiates auth only on its canonical origin. Serve that origin
     // from this run's private app, including assets, without contacting the site.
@@ -137,7 +137,6 @@ for (const theme of ["light", "dark"] as const) {
     const you = page.getByRole("link", { name: "You", exact: true });
     await expect(you).toHaveAttribute("href", `/u/${handle}`);
     expect(await you.evaluate((anchor: HTMLAnchorElement) => anchor.href)).toBe(`https://pubmaxxing.com/u/${handle}`);
-    await page.screenshot({ path: testInfo.outputPath(`restored-you-${theme}.png`) });
     // The first activation after reload must retain the current owner's profile.
     await you.click();
     await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));

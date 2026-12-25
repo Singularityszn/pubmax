@@ -92,23 +92,21 @@ Lead with the positioning line, then the job, then the honesty bar. Keep it unde
 
 ## Screenshot shot-list
 
-Maps to the Gate Z mobile set produced by [`npm run shots`](../README.md) (390 wide, both themes;
-lead the store with dark, keep light as the alternate). Rubric: one clear idea per
+Capture each surface with `npm run proof:design` (390 wide, both themes. Lead the store with dark and
+keep light as the alternate). `npm run gen:store-screenshots` renders the upload sizes. Rubric: one clear idea per
 shot, provenance visible where a card is scraped, a caption with no em dash.
 Ship six; shots 7 and 8 are the overflow slots for stores that allow more.
 
-| # | Surface | Source screenshot (390) | Caption |
-| --- | --- | --- | --- |
-| 1 | Hero / landing | `landing-dark-390.png` | One app for the whole night out |
-| 2 | Map, clean | `map-clean-dark-390.png` | See the pint price before you set off |
-| 3 | Tonight lane | `w1-tonight-lane-dark-390.png` | What is on tonight, near you |
-| 4 | Tonight sheet | `w1-tonight-sheet-dark-390.png` | Quiz, sport, music, and deals |
-| 5 | Plan | `plan-dark-390.png` | Plan the route, share one link |
-| 6 | Venue sheet | `map-sheet-dark-390.png` | Every claim shows where it came from |
-| 7 | Feed / your lot | `feed-dark-390.png` | Your lot, their nights, private by default |
-| 8 | Passport / profile | `profile-you-dark-390.png` | Every pint stamps a page |
-
-Light-theme alternates use the matching `*-light-390.png` file for each row.
+| # | Surface | Caption |
+| --- | --- | --- |
+| 1 | Hero / landing | One app for the whole night out |
+| 2 | Map, clean | See the pint price before you set off |
+| 3 | Tonight lane | What is on tonight, near you |
+| 4 | Tonight sheet | Quiz, sport, music, and deals |
+| 5 | Plan | Plan the route, share one link |
+| 6 | Venue sheet | Every claim shows where it came from |
+| 7 | Feed / your lot | Your lot, their nights, private by default |
+| 8 | Passport / profile | Every pint stamps a page |
 
 Caption bank (swap without breaking the voice rules, no em dashes):
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   discardPendingPlanRecap,
   ensurePendingPlanRecap,
@@ -18,18 +19,6 @@ import {
 } from "@/lib/planRecapClaim";
 
 const PLAN_ID = "6ab5ca40-836b-4970-9477-d1779fdd31ab";
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, value); },
-  };
-}
 
 const completion: PlanCompletionDTO = {
   id: "11111111-2222-4333-8444-555555555555",
