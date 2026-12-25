@@ -65,6 +65,7 @@ export type CommunitySubmissionFailure = {
   error: string;
   reason: PriceSubmitFailureReason;
   status?: ContributionGateStatus;
+  unconfirmed?: boolean; // No clear refusal came back, so the write may have landed.
 };
 
 type CommunityPriceSubmitResult =
@@ -123,7 +124,7 @@ export function rejectedCommunitySubmission(
     ok: false,
     error: errorMessageFrom({ error }, fallback),
     reason: "rejected",
-    ...(contributionStatus ? { status: contributionStatus } : {}),
+    ...(contributionStatus ? { status: contributionStatus } : {}), ...(status >= 500 ? { unconfirmed: true } : {}),
   };
 }
 
@@ -1130,8 +1131,8 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
         };
       } catch (error) {
         rollback();
-        const line = photoFitMessage(error, "No signal for that one. Try again in a moment.");
-        return { ok: false, error: line, reason: "offline" };
+        const photoLine = photoFitMessage(error, ""); // Set only when the photo stopped the log before it was sent.
+        return { ok: false, error: photoLine || "No signal for that one. Try again in a moment.", reason: "offline", unconfirmed: !photoLine };
       } finally {
         setSubmitting(false);
       }

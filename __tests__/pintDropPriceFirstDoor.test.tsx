@@ -65,8 +65,10 @@ import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { takePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { heldPriceFor } from "@/lib/heldPrice";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: null, loading: false, configured: true, supabaseAuthState: "signed-out" }) }));
 vi.mock("@/components/map/inspector/PintDropsList", () => ({ default: () => null }));
 
 const VENUE_ID = "venue-test1";
@@ -77,7 +79,7 @@ type StateOverrides = {
   authConfigured?: boolean;
   signedIn?: boolean;
   identityReady?: boolean;
-  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string }>;
+  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string; measureLabel: string }>;
   vibeTags?: string[];
   dropMsg?: PintDropsState["dropMsg"];
   submitDrop?: PintDropsState["submitDrop"];
@@ -106,6 +108,7 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     toggleVibeTag: () => {},
     visibility: "public",
     setVisibility: () => {},
+    setDropMsg: () => {},
     pintPhoto: null,
     venuePhoto: null,
     pintInputRef: { current: null },
@@ -304,24 +307,26 @@ describe("price-first Pint Drop door", () => {
     expect(container.querySelector('[role="radiogroup"]')).toBeTruthy();
   });
 
-  it("signed out shows the same door with the sign-in gate where submit would be", async () => {
-    await render(makeState({ authConfigured: true, signedIn: false }));
-
-    // The same price-first door.
-    expect(container.querySelector('[data-testid="spill-price-step"]')).toBeTruthy();
-
-    // No submit button; the gate is the sign-in link, above the extras toggle.
-    expect(container.querySelector('button[type="submit"]')).toBeNull();
-    const gate = container.querySelector("a.spillSubmitLink");
-    expect(gate).toBeTruthy();
-    expect(gate!.getAttribute("href")).toContain("/login?mode=signup");
-    expect(gate!.getAttribute("href")).toContain(encodeURIComponent(VENUE_ID));
-    expect(
-      gate!.compareDocumentPosition(extrasToggle("Add a story")) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    // And the door says so up front, in words that name the account rule.
-    expect(container.textContent).toContain("Set the price now. Sign in to post it.");
+  it("signed out logs the price on this device first, then offers sign-in once", async () => {
+    localStorage.clear();
+    const submitDrop = vi.fn();
+    await render(makeState({ authConfigured: true, submitDrop, dropForm: { price: "4.80", drink: "Guinness", measure: "pint", measureLabel: "" } }));
+    expect(container.querySelector("a.spillSubmitLink")).toBeNull();
+    const button = container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(button.textContent).toContain(SPILL_LOG_ACTION_LABEL);
+    await act(async () => button.click());
+    expect(submitDrop).not.toHaveBeenCalled();
+    expect(heldPriceFor(VENUE_ID, "beer", null)).toMatchObject({ priceGbp: "4.80", serving: { drink: "Guinness" } });
+    const card = container.querySelector(".heldPriceCard")!;
+    expect(card.textContent).toContain("It isn’t on this pub’s page yet.");
+    expect(document.activeElement?.textContent).toContain("Your price £4.80");
+    const press = (name: string) => act(async () => Array.from(container.querySelectorAll("button")).find((item) => item.textContent === name)!.click());
+    await press("Not now");
+    expect(container.querySelector(".heldPriceCard")?.textContent).not.toContain("Not now");
+    expect(document.activeElement?.className).toBe("heldPriceCardPrice");
+    await press("Remove");
+    expect(container.querySelector(".heldPriceCard")).toBeNull();
+    expect(heldPriceFor(VENUE_ID, "beer", null)).toBeNull();
   });
 
   it("counts one deliberate price edit and ignores the seed", async () => {
@@ -334,12 +339,13 @@ describe("price-first Pint Drop door", () => {
 
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
-    await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness" } }));
+    await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness", measure: "pint", measureLabel: "" } }));
     expect(container.textContent).toContain("Add a bill or photo after you sign in.");
     await act(async () => extrasToggle("Add a story").click());
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(container.querySelector("textarea")).toBeTruthy();
-    const gate = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink")!;
+    await act(async () => container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+    const gate = Array.from(container.querySelectorAll("a")).find((link) => link.textContent === "Sign in")!;
     gate.addEventListener("click", (event) => event.preventDefault());
     await act(async () => gate.click());
     expect(track).toHaveBeenCalledWith("pint_drop_price_sign_in_clicked");

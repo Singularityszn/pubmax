@@ -60,6 +60,8 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `price_submit_outcome` | `category`, `outcome`, `source` (`pub`, `food_place`) |
 | `pint_drop_price_opened` | _(none)_ |
 | `pub_price_selected` | _(none)_ |
+| `pub_price_saved_on_phone` | _(none)_ |
+| `pub_price_posted_after_sign_in` | _(none)_ |
 | `pub_price_sign_in_started` | _(none)_ |
 | `pub_price_attempted` | _(none)_ |
 | `pint_drop_price_selected` | _(none)_ |

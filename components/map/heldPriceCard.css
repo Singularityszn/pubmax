@@ -1,0 +1,41 @@
+/* A price saved on this device and not posted yet. */
+.heldPriceCard {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heldPriceCard p,
+.heldPriceNote p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.heldPriceCard .heldPriceCardPrice {
+  color: var(--ink);
+  font-size: var(--text-base);
+}
+
+.heldPriceCardPrice strong {
+  font-family: var(--font-data);
+}
+
+.heldPriceCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.heldPriceNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.heldPriceNote a {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}

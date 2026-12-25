@@ -229,9 +229,10 @@ test("signed out, the door still reaches the seeded composer and asks for the ac
   await expect(priceStep).toBeVisible({ timeout: 25_000 });
   await expect(priceStep.locator("input").first()).toHaveValue("4.50");
 
-  // The gate is the sign-in link where Log it would be, and it carries the
-  // door back so the account's first kept action lands on this composer.
-  const signIn = page.getByRole("link", { name: "Sign in to post" });
+  // Log it keeps the price on this device. The sign-in offered after that carries
+  // the door back, so the account's first kept action lands on this composer.
+  await page.getByRole("button", { name: "Log it" }).click();
+  const signIn = page.getByRole("region", { name: "Saved price" }).getByRole("link", { name: "Sign in" });
   await expect(signIn).toBeVisible();
   const href = await signIn.getAttribute("href");
   expect(href).toContain("/login?mode=signup&from=");
@@ -239,5 +240,4 @@ test("signed out, the door still reaches the seeded composer and asks for the ac
   expect(from).toContain(`sel=${VENUE_ID}`);
   expect(from).toContain("log=1");
   expect(from).toContain("price=4.50");
-  await expect(page.getByRole("button", { name: "Log it" })).toHaveCount(0);
 });

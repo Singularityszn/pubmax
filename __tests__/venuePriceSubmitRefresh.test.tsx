@@ -3,9 +3,9 @@
 import { trackEvent } from "@/lib/analytics";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { claimPriceDraft } from "@/lib/priceDraftHandoff";
 import { beginAuthAttempt, cancelAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
-import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
+import { noteGuestTab } from "@/lib/guestPlanProof";
+import { claimHeldPrices, heldPriceFor, heldPriceTicket, holdPrice, removeHeldPrice, startHeldPost } from "@/lib/heldPrice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const submit = vi.hoisted(() => vi.fn());
@@ -25,6 +25,8 @@ vi.mock("@/components/identity/ContributionGateDialog", () => ({
   }),
 }));
 
+const auth = vi.hoisted(() => ({ current: { user: null, loading: false, configured: true, supabaseAuthState: "signed-out" } as { user: { id: string } | null } & Record<string, unknown> }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => auth.current }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/map/PriceContributionImpact", () => ({
   default: () => null,
@@ -32,6 +34,8 @@ vi.mock("@/components/map/PriceContributionImpact", () => ({
 
 import { attachBill } from "./helpers/oneTapBill";
 
+import HeldPriceCard from "@/components/map/HeldPriceCard";
+import { useHeldPrice } from "@/components/map/useHeldPrice";
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 
@@ -69,78 +73,158 @@ afterEach(async () => {
 
 describe("Pint Drop sheet refresh", () => {
   const next = "/map?sel=venue-1&drink=wine&contribute=price";
-  const read = (userId = "alice") => takePriceAfterSignIn("venue-1", "wine", userId);
+  const mine = (owner: string | null = "alice") => heldPriceFor("venue-1", "wine", owner)?.priceGbp ?? null;
+  const save = () => holdPrice({ venueId: "venue-1", drinkCategory: "wine", priceGbp: 5.2 }, { owner: null })!;
+  const signIn = (id: string) => { auth.current = { ...auth.current, user: { id } }; };
+  const form = () => createElement(VenuePriceSubmit, { venueId: "venue-1", venueName: "The Test Arms", communityPrices, laneCategory: "wine" });
+  const open = async (target = root) => {
+    await act(async () => target.render(form()));
+    await act(async () => { await new Promise(requestAnimationFrame); });
+  };
+  const log = (from: ParentNode = container) => from.querySelector<HTMLButtonElement>(".vpsubLog")!;
+  const typed = () => container.querySelector<HTMLInputElement>(".vpsubInput")?.value;
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    submit.mockReset();
+    vi.mocked(trackEvent).mockClear();
+    auth.current = { ...auth.current, user: null };
+    noteGuestTab(sessionStorage, null, null);
+  });
+
   function start() {
     const attempt = beginAuthAttempt("https://pubmaxxing.com/map", next, {
-      persistentStorage: localStorage, tabStorage: sessionStorage, cryptoProvider: crypto,
-      priceDraft: priceDraftForSignIn("venue-1", "wine", "5.20", next),
+      persistentStorage: localStorage, tabStorage: sessionStorage, cryptoProvider: crypto, priceDraft: heldPriceTicket(),
     });
     if (!attempt.ok) throw new Error(attempt.message);
     expect(attempt.callbackUrl).not.toContain("5.20");
     return attempt.id;
   }
 
-  async function complete(id: string, target = next) {
-    const url = `https://pubmaxxing.com${target}&_authCallback=1&_authAttempt=${id}#access_token=a&refresh_token=r`;
+  async function complete(id: string) {
+    const url = `https://pubmaxxing.com${next}&_authCallback=1&_authAttempt=${id}#access_token=a&refresh_token=r`;
     const captured = await captureAuthCallback(url, {
       persistentStorage: localStorage, tabStorage: sessionStorage,
       lockManager: { request: async (_name: string, run: () => void) => run() } as unknown as LockManager,
     });
-    const draft = releaseAuthAttempt(id, localStorage, sessionStorage);
-    if (captured?.localAttemptOwned) claimPriceDraft(draft, captured.cleanUrl, "alice");
+    const ticket = releaseAuthAttempt(id, localStorage, sessionStorage);
+    if (captured?.localAttemptOwned) claimHeldPrices(ticket, "alice");
     captured?.releaseCoordination();
   }
 
-  it("never restores an abandoned, cancelled or failed price attempt", async () => {
+  it("gives the saved price to nobody when the sign-in is cancelled or fails", async () => {
+    save();
     const cancelled = start();
-    expect(read()).toBeNull();
     cancelAuthAttempt(localStorage, sessionStorage);
     await complete(cancelled);
-    expect(read()).toBeNull();
     const failed = start();
     releaseAuthAttempt(failed, localStorage, sessionStorage);
     await complete(failed);
-    expect(read()).toBeNull();
+    expect([mine(), mine(null)]).toEqual([null, "5.20"]);
   });
 
-  it("restores a signed-out draft once for review, without submitting it", async () => {
-    await complete(start());
-    await act(async () => root.render(createElement(VenuePriceSubmit, {
-      venueId: "venue-1", venueName: "The Test Arms", communityPrices,
-      laneCategory: "wine", restoreSignInPrice: "alice",
-    })));
-    await act(async () => { await new Promise(requestAnimationFrame); });
-    expect(container.querySelector<HTMLInputElement>(".vpsubInput")?.value).toBe("5.20");
-    expect(submit).not.toHaveBeenCalled();
-    expect(read()).toBeNull();
-  });
-
-  it("restores only the matching email attempt in a separate tab", async () => {
+  it("gives the saved price to the account whose emailed link opens in another tab", async () => {
+    save();
     const id = start();
     window.sessionStorage.clear();
     await complete("a".repeat(32));
-    expect(read()).toBeNull();
+    expect(mine()).toBeNull();
     await complete(id);
-    expect(read()).toBe("5.20");
-    await complete(id);
-    expect(read()).toBeNull();
+    expect([mine(), mine(null), mine("bob")]).toEqual(["5.20", null, null]);
   });
 
-  it("discards drafts for another account, destination, drink or venue and expired drafts", async () => {
-    await complete(start());
-    expect(read("bob")).toBeNull();
-    await complete(start(), next.replace("venue-1", "venue-2"));
-    expect(read()).toBeNull();
-    await complete(start());
-    expect(takePriceAfterSignIn("venue-1", "beer", "alice")).toBeNull();
-    await complete(start());
-    expect(takePriceAfterSignIn("venue-2", "wine", "alice")).toBeNull();
-    await complete(start());
-    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 15 * 60_000);
+  it("does not bring back a price that was removed while the link was on its way", async () => {
+    const held = save();
+    const id = start();
+    removeHeldPrice(held.id);
+    await complete(id);
+    expect(mine()).toBeNull();
+  });
+
+  it("gives the price to nobody because a tab showed it, only when the person taps Sign in on its card", async () => {
+    save();
+    sessionStorage.clear();
+    noteGuestTab(sessionStorage, null, null);
+    const Card = () => {
+      const held = useHeldPrice("venue-1", "wine");
+      return held && createElement(HeldPriceCard, { held, returnTo: next, onRemove: vi.fn() });
+    };
+    await act(async () => root.render(createElement(Card)));
+    expect(container.textContent).toContain("Saved here earlier: £5.20");
+    expect(container.textContent).not.toContain("Your price");
+    expect(heldPriceTicket()).toBeUndefined();
+    const signInToPost = Array.from(container.querySelectorAll("a")).find((link) => link.textContent === "Sign in to post it")!;
+    signInToPost.addEventListener("click", (event) => event.preventDefault());
+    await act(async () => signInToPost.click());
+    expect(heldPriceTicket()).toBeDefined();
+    signIn("bob");
+    await open();
+    expect(typed()).toBe("");
+    expect(submit).not.toHaveBeenCalled();
+    expect(mine(null)).toBe("5.20");
+  });
+
+  it("posts the saved price once: a double tap, a second tab and a reload send nothing more", async () => {
+    const held = save();
+    claimHeldPrices(heldPriceTicket(), "alice");
+    signIn("alice");
+    let finish!: (value: unknown) => void;
+    submit.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const other = document.body.appendChild(document.createElement("div"));
+    const otherRoot = createRoot(other);
     try {
-      expect(read()).toBeNull();
+      await open();
+      await open(otherRoot);
+      expect(typed()).toBe("5.20");
+      expect(submit).not.toHaveBeenCalled();
+      await act(async () => { log().click(); log().click(); });
+      await act(async () => log(other).click());
+      expect(other.textContent).toContain("already going up");
+      await act(async () => finish({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null }));
+      await act(async () => log(other).click());
+      expect(other.textContent).toContain("already gone up");
     } finally {
-      clock.mockRestore();
+      await act(async () => otherRoot.unmount());
+      other.remove();
+    }
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(startHeldPost(held.id, "alice")).toBe("gone");
+    expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pub_price_posted_after_sign_in")).toHaveLength(1);
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await open();
+    expect(typed()).toBe("");
+  });
+
+  it("keeps the price for another try when the post fails", async () => {
+    save();
+    claimHeldPrices(heldPriceTicket(), "alice");
+    signIn("alice");
+    submit.mockResolvedValue({ ok: false, error: "No signal.", reason: "offline", unconfirmed: true });
+    await open();
+    await act(async () => log().click());
+    expect(container.querySelector(".heldPriceNote")?.textContent).toContain("may already be up");
+    expect(container.querySelector(".heldPriceNote a")?.getAttribute("href")).toBe("/pubs/venue-1");
+    expect([typed(), mine()]).toEqual(["5.20", "5.20"]);
+    await act(async () => log().click());
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("never posts yesterday's price as today's, and forgets it after 24 hours", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-10T23:50:00Z"));
+    try {
+      const held = save();
+      claimHeldPrices(heldPriceTicket(), "alice");
+      vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-11T00:10:00Z"));
+      expect(startHeldPost(held.id, "alice")).toBe("old");
+      signIn("alice");
+      await open();
+      expect(typed()).toBe("");
+      vi.mocked(Date.now).mockReturnValue(Date.parse("2026-12-11T23:50:00Z"));
+      expect(mine()).toBeNull();
+    } finally {
+      vi.mocked(Date.now).mockRestore();
     }
   });
 
