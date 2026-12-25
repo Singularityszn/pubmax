@@ -30,7 +30,7 @@ import { isMapLensDrinkCategory, trustedNoAlcoholLensPrices, type CategoryPriceI
 import { loadSpoonsValueLane } from "@/lib/spoonsValueLane";
 import { spoonsValueLensRequested, spoonsValueLensView, spoonsValueReadForToggle, type SpoonsValueLensState, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { type DrinkCategory } from "@/lib/drinks";
-import { activeDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { activeDrinkLane, DEFAULT_DRINK_LANE, searchChoosesPint } from "@/lib/drinkLanes";
 import { defaultPoiHiddenForViewport } from "@/lib/poiToggleGroups";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { withCityCameraAttitude, type MapViewportSnapshot, type NearbyMapResult } from "@/lib/mobileShell";
@@ -359,7 +359,9 @@ export function useMapPriceInputs(
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? filters.drinkBrand : null);
+  const search = readMapSearchView(filters.query);
+  const beerId = search.beer?.id ?? filters.drinkBrand;
+  const namedBeer = useNamedBeerLens(isLondon && experienceLens === "all" && activeMapDrinkLane === "beer" ? beerId : null);
   const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, namedBeer, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = namedBeer?.status ?? combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // A phone list opens on the lowest price once the reader names a drink or a limit, until they choose an order.
@@ -381,9 +383,7 @@ export function useMapPriceInputs(
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
   useLiveDrops(pintDrops.refreshAllDrops);
 
-  // A beer named in the search box is the question, so the stored favourite
-  // stops deciding which pins stay lit until the box is cleared.
-  const pinFavoritePint = namedBeer || readMapSearchView(filters.query).beer ? null : favoritePint;
+  const pinFavoritePint = namedBeer || searchChoosesPint(search) ? null : favoritePint;
 
   return {
     storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
