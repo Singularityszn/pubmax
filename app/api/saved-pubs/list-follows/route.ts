@@ -9,6 +9,7 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction } from "@/lib/profileOwnership";
+import { profileHiddenFromCaller } from "@/lib/profileVisibilityBoundary.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import {
   cleanListType,
@@ -60,6 +61,9 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (!follower) return jsonNoStore({ followedLists: [] }, { status: 200 });
+    if (await profileHiddenFromCaller(request, follower)) {
+      return publicApiError("This account is private.", "PRIVATE_ACCOUNT", 403);
+    }
     const followedLists = await store(ownHandle).listFollowedBy(follower);
     return jsonNoStore({ followedLists }, { status: 200 });
   } catch {

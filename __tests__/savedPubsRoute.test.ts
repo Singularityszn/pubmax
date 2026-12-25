@@ -14,8 +14,16 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 
-import { POST } from "@/app/api/saved-pubs/route";
+vi.mock("@/lib/authServer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/authServer")>()),
+  callerUserId: async (request: Request) => request.headers.get("x-test-user"),
+}));
+
+import { GET as GET_FOLLOWED } from "@/app/api/saved-pubs/list-follows/route";
+import { GET, POST } from "@/app/api/saved-pubs/route";
+import { followStore } from "@/lib/followStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
 import * as venueIndex from "@/lib/venueIndex";
 import { getVenueIndex } from "@/lib/venueIndex";
@@ -62,6 +70,34 @@ beforeEach(() => {
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   __resetMemorySavedPubs();
   __resetPintDrops();
+});
+
+describe("a private account's lists", () => {
+  it("answers the owner and a mate, and refuses everybody else", async () => {
+    await post({ handle: "quietkev", venueId: REAL_VENUE_ID, listType: "Want to Visit", note: "Back room" });
+    const row = { id: "p1", handle: "quietkev", userId: "owner", visibility: "private" } as ProfileRecord;
+    const profile = vi.spyOn(profileStore(), "getByHandle").mockResolvedValue(row);
+    const names = vi.spyOn(profileStore(), "getHandleByUserId").mockImplementation(async (id) => id);
+    const follows = vi.spyOn(followStore(), "isFollowing").mockImplementation(async (a, b) => [a, b].includes("mate"));
+    const read = (user: string | null, query: string, handler = GET) =>
+      handler(new Request(`${URL_BASE}?${query}`, { headers: user ? { "x-test-user": user } : {} }));
+    try {
+      for (const user of [null, "stranger"]) {
+        for (const response of [await read(user, "handle=quietkev"), await read(user, "handle=quietkev&lists=1"),
+          await read(user, "follower=quietkev", GET_FOLLOWED)]) {
+          expect(response.status).toBe(403);
+          expect(await response.text()).not.toContain(REAL_VENUE_ID);
+        }
+      }
+      for (const user of ["owner", "mate"]) {
+        expect((await (await read(user, "handle=quietkev")).json()).saved).toMatchObject([{ venueId: REAL_VENUE_ID }]);
+      }
+      profile.mockRejectedValueOnce(new Error("down"));
+      expect((await read(null, "handle=quietkev")).status).toBe(503);
+    } finally {
+      for (const spy of [profile, names, follows]) spy.mockRestore();
+    }
+  });
 });
 
 describe("POST /api/saved-pubs (toggle)", () => {
