@@ -183,6 +183,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/area/clapham/drink/guinness",
     // The named crawl pages joined on 2026-10-30 (captain's call).
     "/routes/victorian-soho",
+    "/stations/hornchurch",
   ];
   const CDN_CACHED = [...CDN_CACHED_EXACT, ...CDN_CACHED_SEO];
   // One from each family the decision explicitly keeps strict.
@@ -209,6 +210,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     // search params, and a deeper path is another route (an OG image).
     "/historic",
     "/borough",
+    "/stations",
     "/drink",
     "/area",
     "/area/clapham/drink",
@@ -251,6 +253,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
         "/places/[city]",
         "/places/[city]/drink/[brand]",
         "/routes/[slug]",
+        "/stations/[slug]",
         "/stations/[slug]/drink/[brand]",
       ],
     );

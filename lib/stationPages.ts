@@ -35,14 +35,17 @@ export function stationPintVenues(venues: readonly Venue[], index: ReadonlyMap<s
 }
 
 export const STATION_RADIUS_METRES = 1000;
+/** At or below this many listed pints, a guide is quiet and offers more pubs. */
+export const FEW_LISTED_PINTS = 3;
+const MORE_PLACES = 6;
 
-export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
+export function nearbyStationPubs(station: Station, venues: readonly Venue[], withinMetres = STATION_RADIUS_METRES) {
   return venues.flatMap((venue) => {
     if (isNonPublicVenue(venue)) return [];
     if (!isPubVenueKind(venue.kind) && !(venue.kind === "bar" && venue.legacyOsmBar)) return [];
     if (!Number.isFinite(venue.latitude) || !Number.isFinite(venue.longitude)) return [];
     const straight = haversineMeters(station.lat, station.lng, venue.latitude, venue.longitude);
-    if (straight > STATION_RADIUS_METRES) return [];
+    if (straight > withinMetres) return [];
     const price = comparableVenuePint(venue);
     if (price === null) return [];
     const street = walkStationNames.has(station.name)
@@ -53,7 +56,7 @@ export function nearbyStationPubs(station: Station, venues: readonly Venue[]) {
 }
 
 // Map choices are ordered by distance, never included in the price comparison.
-// If there are no comparable pints, show nearby pubs as well as bars.
+// If few pubs have a comparable pint, show the other pubs as well as bars.
 export function nearbyStationPlaces(
   station: Station,
   venues: Iterable<VenueRef>,
@@ -62,9 +65,10 @@ export function nearbyStationPlaces(
 ) {
   if (!selectable) return [];
   const ranked = new Set(pubs.map(({ venue }) => venue.id));
+  const quiet = ranked.size <= FEW_LISTED_PINTS;
   const places: { venue: VenueRef; distanceMetres: number }[] = [];
   for (const venue of venues) {
-    if (venue.kind !== "bar" && (ranked.size || !isPubVenueKind(venue.kind))) continue;
+    if (venue.kind !== "bar" && (!quiet || !isPubVenueKind(venue.kind))) continue;
     if (venue.retired || ranked.has(venue.id) || !selectable.has(venue.id) || isNonPublicVenue(venue)) continue;
     const distanceMetres = haversineMeters(station.lat, station.lng, venue.lat, venue.lng);
     if (distanceMetres <= STATION_RADIUS_METRES && !isVerifiedClosedCuratedVenue(venue.id)) places.push({ venue, distanceMetres });
@@ -76,16 +80,13 @@ export function nearbyStationPlaces(
     if (names.has(venue.name)) return false;
     names.add(venue.name);
     return true;
-  }).slice(0, 3);
+  }).slice(0, quiet ? MORE_PLACES : 3);
 }
 
-// Do not widen an empty guide's 1 km radius. Offer a separate guide only
-// when the other station is close and has a price comparison of its own.
-export function nearbyPricedStation(station: Station, venues: readonly Venue[]) {
-  const nearby = stations
-    .map((other) => ({ other, distanceMetres: haversineMeters(station.lat, station.lng, other.lat, other.lng) }))
-    .filter(({ other, distanceMetres }) => other.name !== station.name && distanceMetres <= 3000)
+/** The other stations, nearest first. */
+export function stationsByDistance(station: Station) {
+  return stations
+    .filter((other) => other.name !== station.name)
+    .map((other) => ({ station: other, distanceMetres: haversineMeters(station.lat, station.lng, other.lat, other.lng) }))
     .sort((a, b) => a.distanceMetres - b.distanceMetres);
-  const match = nearby.find(({ other }) => nearbyStationPubs(other, venues).length > 0);
-  return match && { name: match.other.name, slug: stationSlug(match.other.name), distanceMetres: match.distanceMetres };
 }

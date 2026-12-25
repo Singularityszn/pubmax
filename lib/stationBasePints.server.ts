@@ -10,9 +10,9 @@ import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 
-// Reviewed station links only. The national map owns the identities and
-// figures. Do not promote these records into the curated London index.
-// Exclude airside venues, uncertain addresses and duplicate identities.
+// Reviewed station links. The national map owns the identities and figures.
+// Do not promote these records into the curated London index. A quiet guide
+// adds the pubs that stationMapPubs finds by rule.
 const reviewed: Readonly<Record<string, readonly string[]>> = {
   "Acton Main Line": ["venue-uk-n288353870"],
   "Alperton": ["venue-uk-n1765203848"],
@@ -46,9 +46,9 @@ const reviewed: Readonly<Record<string, readonly string[]>> = {
   "West Harrow": ["venue-uk-n896383686"],
 };
 
-export async function stationBasePints(station: Station) {
-  const ids = reviewed[station.name];
-  if (!ids) return [];
+export async function stationBasePints(station: Station, foundIds: readonly string[] = [], withinMetres = STATION_RADIUS_METRES) {
+  const ids = [...new Set([...(reviewed[station.name] ?? []), ...foundIds])];
+  if (!ids.length) return [];
   const [pubs, bundle] = await Promise.all([lookupUkBasePubs(ids), ukPriceBundleReader()]);
   if (bundle.status !== "ready") return [];
 
@@ -58,7 +58,7 @@ export async function stationBasePints(station: Station) {
     const pub = lookup.pub;
     if (pub.id !== id || pub.curatedVenueId || pub.unnamed || !isPublicRankablePub(pub) || !pub.listedPint) return [];
     const distanceMetres = haversineMeters(station.lat, station.lng, pub.lat, pub.lng);
-    if (!Number.isFinite(distanceMetres) || distanceMetres > STATION_RADIUS_METRES) return [];
+    if (!Number.isFinite(distanceMetres) || distanceMetres > withinMetres) return [];
 
     // Never borrow a drink label from a different serving, listing or day.
     const [pence, day] = pub.listedPint;

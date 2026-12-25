@@ -122,6 +122,7 @@ export const CDN_CACHED_DOCUMENT_ROUTES: ReadonlySet<string> = new Set([
   "/area/[slug]",
   "/area/[slug]/drink/[brand]",
   "/borough/[slug]/drink/[brand]",
+  "/stations/[slug]",
   "/stations/[slug]/drink/[brand]",
   "/places/[city]",
   "/places/[city]/drink/[brand]",
