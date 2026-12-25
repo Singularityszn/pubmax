@@ -33,13 +33,7 @@ import {
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { requireVenueAliasResolver } from "@/lib/venueAliases";
-import {
-  admin,
-  createSchemaMissWarner,
-  missingTables,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { admin, selectStore } from "@/lib/storeBackend";
 
 
 
@@ -68,12 +62,6 @@ const TABLES: Record<RatingKind, { table: string; refColumn: string }> = {
   drink: { table: "drink_ratings", refColumn: "drink_ref" },
   venue: { table: "venue_ratings", refColumn: "venue_id" },
 };
-
-const isMissingRatingsSchema = missingTables("drink_ratings", "venue_ratings");
-const { warn: warnSchemaMiss } = createSchemaMissWarner(
-  "ratings",
-  "apply migration 0020",
-);
 
 const EMPTY_SUMMARY: RatingSummary = {
   average: null,
@@ -186,24 +174,10 @@ const supabaseRatingsStore: RatingsStore = {
       created_at: new Date().toISOString(),
     };
     if (input.kind === "drink") row.venue_id = input.venueId ?? null;
-    try {
-      const { error } = await admin()
-        .from(table)
-        .upsert(row, { onConflict: `${refColumn},handle` });
-      if (error) throw new Error(error.message);
-    } catch (err) {
-      if (isMissingRatingsSchema(err)) {
-        warnSchemaMiss("rate", err);
-        // Off production only: a rating held in one instance's memory is gone
-        // on the next cold start, so production refuses instead of answering 200.
-        return onMissingDurableWrite({
-          storeTag: "ratings",
-          migrationHint: "apply the ratings migration",
-          fallback: () => memoryRatingsStore.rate(input),
-        });
-      }
-      throw err;
-    }
+    const { error } = await admin()
+      .from(table)
+      .upsert(row, { onConflict: `${refColumn},handle` });
+    if (error) throw new Error(error.message);
     const summaries = await this.summaryFor(input.kind, [input.ref]);
     return summaries[input.ref] ?? { ...EMPTY_SUMMARY };
   },
@@ -233,10 +207,6 @@ const supabaseRatingsStore: RatingsStore = {
       }
       return out;
     } catch (err) {
-      if (isMissingRatingsSchema(err)) {
-        warnSchemaMiss("summaryFor", err);
-        return memoryRatingsStore.summaryFor(kind, refs);
-      }
       console.error(
         "[ratings] summaryFor failed — returning empty summaries:",
         err instanceof Error ? err.message : err,

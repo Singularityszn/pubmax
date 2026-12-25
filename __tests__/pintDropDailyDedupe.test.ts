@@ -122,16 +122,6 @@ describe("supabasePintDropStore.create - the daily cap guard", () => {
     );
     expect(defined(insertedRows[0]).price_day).toBeNull();
   });
-
-  it("keeps the drop when 0141 is not applied yet, unstamped", async () => {
-    scriptedInsertErrors = [
-      { code: "PGRST204", message: "Could not find the 'price_day' column of 'pint_drops'" },
-    ];
-    await supabasePintDropStore.create(drop(), NO_PHOTOS, CAPPED);
-    expect(insertedRows).toHaveLength(2);
-    expect(insertedRows[0]).toHaveProperty("price_day");
-    expect(insertedRows[1]).not.toHaveProperty("price_day");
-  });
 });
 
 // The lane the cap does NOT govern. POST /api/price-submit pairs a Pint Drop

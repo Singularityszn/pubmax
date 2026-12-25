@@ -2,26 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The Supabase half of lib/operatorFactsStore.ts against an in-memory fluent
 // mock (no network): the publish is ONE upsert keyed on the proposal, a
-// withdrawal only moves a published row, every read drops a withdrawn row even
-// when a query lets one through, and a missing table falls back to memory
-// outside production.
+// withdrawal only moves a published row, and every read drops a withdrawn row
+// even when a query lets one through.
 
 type Row = Record<string, unknown>;
 
 const db = vi.hoisted(() => ({
   rows: [] as Row[],
-  schemaMiss: false,
   failWrites: false,
   upserts: [] as { row: Row; onConflict: unknown }[],
   ignoreWithdrawnFilter: false,
 }));
 
-vi.mock("@/lib/deploymentEnv", () => ({ isDeployedProduction: () => false }));
-
 vi.mock("@/lib/supabase", async () => {
   const { createStoreQuery } = await import("./helpers/storeQuery");
-  const TABLE_MISSING = "Could not find the table 'public.operator_facts' in the schema cache";
-
   function makeQuery() {
     const state: {
       op: "select" | "upsert" | "update";
@@ -32,7 +26,6 @@ vi.mock("@/lib/supabase", async () => {
     } = { op: "select", row: null, patch: null, filters: [], single: false };
 
     const run = () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
       if (state.op === "upsert") {
         if (db.failWrites) return { data: null, error: { message: "upsert boom" } };
         const row = state.row ?? {};
@@ -101,7 +94,6 @@ function proposal(over: Partial<OperatorProposal> = {}): OperatorProposal {
 beforeEach(() => {
   db.rows = [];
   db.upserts = [];
-  db.schemaMiss = false;
   db.failWrites = false;
   db.ignoreWithdrawnFilter = false;
   __resetOperatorFacts();
@@ -125,14 +117,5 @@ describe("the Supabase operator facts store", () => {
     const night = await supabaseOperatorFactsStore.listPublishedForDay("2026-11-01");
     expect(night.status).toBe("ready");
     expect(night.facts.map((f) => f.title)).toEqual(["Quiz night"]);
-  });
-
-  it("falls back to memory when the table is missing outside production", async () => {
-    db.schemaMiss = true;
-    const fact = await supabaseOperatorFactsStore.publish(proposal(), NOW);
-    expect(fact.title).toBe("Quiz night");
-    const read = await supabaseOperatorFactsStore.listPublishedForVenue("venue-synthetic");
-    expect(read.facts.map((f) => f.id)).toEqual([fact.id]);
-    expect(await supabaseOperatorFactsStore.withdraw(proposal().id, NOW)).toBe(true);
   });
 });

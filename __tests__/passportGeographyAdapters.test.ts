@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const database = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
-  missingVisibility: false,
   failLaterPage: false,
 }));
 
@@ -17,7 +16,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
         let sortBy = "id";
         let ascending = true;
         let cap = Infinity;
-        let hasVisibility = false;
         let laterPage = false;
         const query = {
           eq(key: string, value: unknown) {
@@ -25,7 +23,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
             return query;
           },
           neq(key: string, value: unknown) {
-            hasVisibility = key === "visibility";
             predicates.push((row) => row[key] !== value);
             return query;
           },
@@ -54,9 +51,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
           },
           limit(value: number) { cap = value; return query; },
           then(resolve: (value: unknown) => unknown) {
-            if (database.missingVisibility && hasVisibility) {
-              return Promise.resolve({ data: null, error: { code: "42703", message: "column visibility does not exist" } }).then(resolve);
-            }
             if (database.failLaterPage && laterPage) {
               return Promise.resolve({ data: null, error: { message: "Disposable second-page failure" } }).then(resolve);
             }
@@ -103,7 +97,6 @@ function seed(index: number, overrides: Partial<PintDrop> = {}): PintDrop {
 afterEach(() => {
   database.rows = [];
   database.failLaterPage = false;
-  database.missingVisibility = false;
   __resetPintDrops();
   __resetMemoryProfileWithdrawals();
   __resetMemoryProfiles();

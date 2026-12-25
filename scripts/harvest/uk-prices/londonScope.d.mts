@@ -1,9 +1,5 @@
 export function hostOfWebsite(website: string): string | null;
 
-export function filterHostEntriesToGreaterLondon<T extends { pubs?: Array<{ lat?: number; lng?: number }> }>(
-  hostEntries: T[],
-): T[];
-
 export function venueCoordsFromSlim(filePath?: string): Map<string, { lat: number; lng: number }>;
 
 export function applyMenuEnrichmentSeeds(

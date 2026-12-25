@@ -5,9 +5,9 @@
 // The registry itself lives in data/freshness_registry.json (the single source
 // of truth for cadence + staleness budgets). This module holds the PURE logic
 // that turns a registry entry plus its artifact's observed timestamp into a
-// status — no disk access, so it unit-tests on fixed Dates. The Node CLI mirror
-// (scripts/check_freshness.mjs) re-implements the same tiny rules dependency-
-// free, exactly the way validate-data mirrors the app's row rules.
+// status — no disk access, so it unit-tests on fixed Dates. The Node CLI
+// (scripts/check_freshness.mjs) imports these rules, so this file may not import
+// anything plain Node cannot load.
 
 export type FreshnessStampSpec =
   | { readonly kind: "field"; readonly pointer: string }
@@ -133,9 +133,6 @@ type FreshnessStatus =
  *   • `stalenessBudgetHours` is the outer NEGLECT ceiling that alarms the
  *     release gate. Naming a snapshot must never move that gate, so this rule
  *     only ever renames what would otherwise have been reported "fresh".
- *
- * Mirrored dependency-free in scripts/check_freshness.mjs, like every other
- * rule in this module.
  */
 export const SNAPSHOT_AFTER_DAYS = 30;
 
@@ -219,7 +216,6 @@ export interface StampResolution {
  * parseable expiry, counting the rows already past theirs at `now`. `*` walks an
  * array or an object's values; any other segment is a key. A value that is not
  * a parseable date is not a row with an expiry.
- * Mirrored dependency-free in scripts/check_freshness.mjs.
  */
 export function readRowExpiry(path: string, json: unknown, now: Date = new Date()): RowExpiryReading {
   let nodes: unknown[] = [json];
@@ -376,8 +372,7 @@ export function resolveStamp(spec: FreshnessStampSpec, read: ArtifactRead): Stam
  * Resolve the observed timestamp for a "store" stamp from what the caller read
  * off the durable store, reporting the reason when it cannot. Mirrors
  * `resolveStamp`'s shape so both feed the same "unknown" branch in
- * `evaluateDataset`, and mirrored again dependency-free in
- * scripts/check_freshness.mjs. A spec that is not a store stamp resolves to
+ * `evaluateDataset`. A spec that is not a store stamp resolves to
  * null with no reason, matching `resolveStamp`'s treatment of a store spec.
  */
 export function resolveStoreStamp(spec: FreshnessStampSpec, read: StoreRead): StampResolution {

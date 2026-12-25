@@ -20,11 +20,9 @@ import {
   createDualBackendStore,
   createFailSoftGuard,
   isUniqueViolation,
-  onMissingDurableWrite,
 } from "@/lib/storeBackend";
 
 const TABLE = "diary_entries";
-const MIGRATION_HINT = "apply migration 0174";
 
 /** A second log of the same pub on the same London day is refused, never merged. */
 type DiaryCreateResult =
@@ -128,11 +126,7 @@ const memoryDiaryStore: DiaryStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({
-  tag: "diary",
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "diary" });
 
 /** PostgREST's answer for a column a migration (0205, 0207) has not added yet. */
 function isMissingColumn(error: { code?: string; message?: string }, column: string): boolean {
@@ -174,12 +168,6 @@ const supabaseDiaryStore: DiaryStore = {
   async create(fields, now = Date.now()) {
     return guard({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "diary",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryDiaryStore.create(fields, now),
-        }),
       run: async () => {
         const row: Record<string, unknown> = {
           owner_user_id: fields.ownerUserId,
@@ -216,12 +204,6 @@ const supabaseDiaryStore: DiaryStore = {
   async update(ownerUserId, id, patch) {
     return guard({
       context: "update",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "diary",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryDiaryStore.update(ownerUserId, id, patch),
-        }),
       run: async () => {
         const columns: Record<string, unknown> = {};
         if (patch.visitedOn !== undefined) columns.visited_on = patch.visitedOn;
@@ -248,12 +230,6 @@ const supabaseDiaryStore: DiaryStore = {
   async delete(ownerUserId, id) {
     return guard({
       context: "delete",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "diary",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryDiaryStore.delete(ownerUserId, id),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -270,7 +246,6 @@ const supabaseDiaryStore: DiaryStore = {
   async get(id) {
     return guard({
       context: "get",
-      onSchemaMiss: async () => memoryDiaryStore.get(id),
       run: async () => {
         const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
         if (error) throw new Error(error.message);
@@ -280,9 +255,8 @@ const supabaseDiaryStore: DiaryStore = {
   },
 
   async listForOwner(ownerUserId, window) {
-    return guard({
+    return guard<DiaryListResult>({
       context: "list",
-      onSchemaMiss: async () => memoryDiaryStore.listForOwner(ownerUserId, window),
       onError: async () => ({ status: "degraded" as const, entries: [] }),
       message: "list failed",
       run: async () => {

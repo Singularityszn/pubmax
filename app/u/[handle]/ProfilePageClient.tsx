@@ -54,17 +54,10 @@ import {
 import { syncDeviceHandle } from "@/lib/identityClient";
 import { isPubmaxxHandleImpersonationBlock } from "@/lib/pubmaxxIdentity";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
-import { BADGE_EVENTS } from "@/lib/badgeEvents";
 import { beenHereRevision, subscribeBeenHere } from "@/lib/beenHere";
-import {
-  BADGE_EVENT_OPT_INS_STORAGE_KEY,
-  addBadgeEventOptIn,
-  parseBadgeEventOptIns,
-} from "@/lib/badgeEventOptIn";
 import type { FollowCounts } from "@/lib/followStore";
 import { buildPassport, hasPassportAreas } from "@/lib/passport";
 import { badgeVisitsFrom, type BadgeVisits } from "@/lib/visitBadges";
-import { buildProfileBadgeEventOptions } from "@/lib/profileBadgeEventGate";
 import { discardBody } from "@/lib/responseBody";
 import { revealWhenMounted } from "@/lib/revealWhenMounted";
 import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
@@ -88,7 +81,6 @@ import {
   type ListType,
   type SavedPubDTO,
 } from "@/lib/savedPubs";
-import { currentMode, modeEnablesLegacy } from "@/lib/viewMode";
 
 import UnclaimedProfile from "../UnclaimedProfile";
 import { ProfileCrawls, ownCrawlsRead, useProfileCrawlCount } from "./ProfileCrawls";
@@ -159,62 +151,6 @@ type ProfileGeographyRead = {
   areas: string[];
   badgeVisits?: BadgeVisits;
 };
-
-const BADGE_EVENT_IDS = BADGE_EVENTS.map((event) => event.id);
-const BADGE_EVENT_OPT_IN_CHANGED = "pubmax-badge-event-opt-ins-changed";
-
-function subscribeBadgeEventOptIns(onChange: () => void): () => void {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(BADGE_EVENT_OPT_IN_CHANGED, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(BADGE_EVENT_OPT_IN_CHANGED, onChange);
-  };
-}
-
-function currentBadgeEventOptInRaw(): string {
-  try {
-    return localStorage.getItem(BADGE_EVENT_OPT_INS_STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function subscribeLegacyMode(onChange: () => void): () => void {
-  const el = document.documentElement;
-  const mo = new MutationObserver(onChange);
-  mo.observe(el, { attributes: true, attributeFilter: ["data-mode", "data-legacy"] });
-  window.addEventListener("storage", onChange);
-  return () => {
-    mo.disconnect();
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-function currentLegacyMode(): boolean {
-  if (typeof document !== "undefined" && document.documentElement.dataset.legacy === "1") {
-    return true;
-  }
-  try {
-    return modeEnablesLegacy(currentMode());
-  } catch {
-    return false;
-  }
-}
-
-function isEventActive(event: (typeof BADGE_EVENTS)[number], now: string): boolean {
-  const time = Date.parse(now);
-  const startsAt = Date.parse(event.startsAt);
-  const endsAt = Date.parse(event.endsAt);
-  return (
-    Number.isFinite(time) &&
-    Number.isFinite(startsAt) &&
-    Number.isFinite(endsAt) &&
-    startsAt < endsAt &&
-    time >= startsAt &&
-    time < endsAt
-  );
-}
 
 // "you" is the nav's sentinel for the current viewer, never a real person's handle.
 const YOU_SENTINEL = "you";
@@ -457,18 +393,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
   const { count: postCount, receiveCount: receivePostCount } = useProfilePostCount(routeHandle);
   const viewerSession = useViewerSession();
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
-  const storedBadgeEventOptInRaw = useSyncExternalStore(
-    subscribeBadgeEventOptIns,
-    currentBadgeEventOptInRaw,
-    () => "",
-  );
-  const legacyMode = useSyncExternalStore(subscribeLegacyMode, currentLegacyMode, () => true);
-  const [badgeEventOptInOverride, setBadgeEventOptInOverride] = useState<string | null>(null);
-  const [badgeEventsNow, setBadgeEventsNow] = useState(() => new Date().toISOString());
-  const badgeEventOptIns = parseBadgeEventOptIns(
-    badgeEventOptInOverride ?? storedBadgeEventOptInRaw,
-    BADGE_EVENT_IDS,
-  );
 
   const geographyIdentityReady = identityResolved && !viewerSession.unresolved;
   const geographyUserId = user?.id ?? "";
@@ -1034,13 +958,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     state,
   });
   const passportIsOwn = isOwnProfile || (isYouRoute && isAnonymous);
-  const joinedBadgeEventIds = new Set(badgeEventOptIns.optedInEventIds);
-  const joinableBadgeEvents =
-    passportIsOwn && !legacyMode
-      ? BADGE_EVENTS.filter(
-          (event) => isEventActive(event, badgeEventsNow) && !joinedBadgeEventIds.has(event.id),
-        )
-      : [];
 
   // Pint Passport geography covers the complete visible author history. The
   // other drop statistics use the bounded timeline. Crawls is the header's
@@ -1054,42 +971,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
     storyPosts: ownCrawls.unavailable ? null : ownCrawls.count ?? storyCount,
-    badgeEvents: buildProfileBadgeEventOptions({
-      isOwnPassport: passportIsOwn,
-      legacyMode,
-      now: badgeEventsNow,
-      optIns: badgeEventOptIns,
-    }),
   });
-
-  function joinBadgeEvent(eventId: string) {
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const event = BADGE_EVENTS.find((candidate) => candidate.id === eventId);
-    // Re-check the window at click time: a Join button rendered before the
-    // event ended must not persist a post-expiry opt-in (badgeEventsNow is
-    // captured at mount and can be stale).
-    setBadgeEventsNow(nowIso);
-    if (!event || !isEventActive(event, nowIso)) return;
-    const next = addBadgeEventOptIn(
-      badgeEventOptInOverride ?? currentBadgeEventOptInRaw(),
-      eventId,
-      now,
-      BADGE_EVENT_IDS,
-    );
-    let persisted = false;
-    try {
-      window.localStorage.setItem(BADGE_EVENT_OPT_INS_STORAGE_KEY, next.serialized);
-      persisted = true;
-    } catch {
-      // Storage disabled/private mode — keep the opt-in for this mounted session.
-    }
-    // Clear the optimistic override once the write lands so the store (which
-    // also sees cross-tab "storage" updates) is the source of truth; only keep
-    // the override as a session fallback when the write failed.
-    setBadgeEventOptInOverride(persisted ? null : next.serialized);
-    window.dispatchEvent(new Event(BADGE_EVENT_OPT_IN_CHANGED));
-  }
 
   // Claim this handle: an anonymous visitor adopts the route handle as their own
   // demo identity (localStorage `pubmax_handle`), the same identity that authors
@@ -1380,36 +1262,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
     );
   }
 
-  function seasonalBadgeSection() {
-    return (
-      !youSignedOut && joinableBadgeEvents.length ? (
-        <section className="passportQuestOptIn" aria-labelledby="questOptInHeading">
-          <div>
-            <p className="passportQuestOptInKicker">Optional events</p>
-            <h2 id="questOptInHeading" className="passportQuestOptInTitle">
-              Seasonal badges
-            </h2>
-            <p className="passportQuestOptInCopy">
-              Join only if you want them. Progress starts from the moment you join.
-            </p>
-          </div>
-          <div className="passportQuestOptInActions">
-            {joinableBadgeEvents.map((event) => (
-              <button
-                key={event.id}
-                type="button"
-                className="passportCta passportCtaPrimary"
-                onClick={() => joinBadgeEvent(event.id)}
-              >
-                Join {event.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null
-    );
-  }
-
   function editingSection() {
     return (
       isOwnProfile && editing ? (
@@ -1641,7 +1493,6 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           <NextBadgeChips handle={routeHandle} drops={drops} badgeVisits={badgeVisits} showCrawlsWalked={isOwnProfile} />
         ) : null}
 
-        {seasonalBadgeSection()}
       </div>
     );
   }

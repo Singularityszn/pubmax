@@ -62,6 +62,7 @@ function directive(policy: string, name: string): string | undefined {
 }
 
 describe("Clerk publishable key decoding", () => {
+
   it("opens Clerk only for a real publishable key", () => {
     // Without this gate, @clerk/nextjs keyless mode can embed an sk_test_*
     // secretKey into RSC/HTML on routes that never asked for Clerk.
@@ -212,9 +213,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/historic/the-gun",
     "/borough/haringey",
     "/landmark/big-ben",
-    // The Ledger joined on 2026-10-17 (option a): the document holds the pub's
-    // bundled facts, and the logbook and Family Table load after it.
-    "/ledger/venue-xjf3n0",
     "/drink/guinness",
     // The area pages joined on 2026-10-30, with the floor of 15.
     "/area/piccadilly-soho",
@@ -253,7 +251,7 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     "/historic/the-gun/opengraph-image",
     "/area/clapham/drink/guinness/opengraph-image",
     "/ledger",
-    "/ledger/venue-xjf3n0/extra",
+    "/ledger/venue-xjf3n0",
     "/routes",
     "/routes/victorian-soho/extra",
   ];
@@ -345,6 +343,7 @@ describe("the CSP once a Clerk key is configured", () => {
 });
 
 describe("the canonical-host redirect survives the Clerk composition", () => {
+
   it("sends /sign-in to /login and keeps the query", () => {
     const response = securityProxy(
       new NextRequest("https://pubmaxxing.com/sign-in?from=/today", {
@@ -475,6 +474,7 @@ describe("the middleware gate needs BOTH keys", () => {
 });
 
 describe("the proxy export Next.js actually runs", () => {
+
   it("matches Clerk's own frontend API path", () => {
     expect(config.matcher).toContainEqual({ source: "/__clerk/:path*" });
     expect(

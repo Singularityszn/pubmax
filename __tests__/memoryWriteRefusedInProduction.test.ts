@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A message, a report or a rating written while its table is missing used to
 // land in one instance's memory and answer success, even in production, so it
-// was lost on the next cold start (reliability audit, 18 Oct 2026). Production
-// now refuses through each store's own failure value; preview keeps memory.
+// was lost on the next cold start (reliability audit, 18 Oct 2026). Each store
+// now refuses through its own failure value.
 const MISSING = {
   data: null,
   error: { code: "42P01", message: 'relation "public.messages" does not exist' },
@@ -88,6 +88,6 @@ describe("a write that meets a missing table", () => {
     reply = MISSING_RATINGS;
     await expect(
       ratingsStore().rate({ kind: "venue", ref: "venue-1", handle: "ripley", rating: 5 }),
-    ).rejects.toThrow(/refusing process-memory write fallback/);
+    ).rejects.toThrow(/venue_ratings/);
   });
 });

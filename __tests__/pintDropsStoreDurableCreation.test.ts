@@ -107,34 +107,8 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
   };
 }
 
-// Additive-column rollout safety (migration 0005): create() must survive a live
-// DB where the `vibe_tags` column isn't applied yet. Normal path includes the
-// column; a missing-column error triggers ONE retry without it and still succeeds.
-describe("supabasePintDropStore.create (vibe_tags rollout resilience)", () => {
+describe("supabasePintDropStore.create inserts", () => {
   const noPhotos = { pint: null, venue: null, receipt: null };
-
-  it("missing measure columns: a HALF is refused rather than stored as a pint", async () => {
-    insertMock.mockReset();
-    // Dropping the column here would publish £2.60 for a half as a pint price -
-    // battle test D04 reintroduced by a retry. The refusal is the whole point.
-    insertMock.mockResolvedValueOnce({
-      error: {
-        code: "PGRST204",
-        message:
-          "Could not find the 'measure' column of 'visit_reports' in the schema cache",
-      },
-    });
-
-    await expect(
-      supabasePintDropStore.create(
-        drop({ measure: "half", priceGbp: 2.6 }) as Parameters<
-          typeof supabasePintDropStore.create
-        >[0],
-        noPhotos,
-      ),
-    ).rejects.toThrow(/migration 0147/);
-    expect(insertMock).toHaveBeenCalledTimes(1);
-  });
 
   // Captain decision 9 (1 Nov 2026), migration 0218. The store EARNS a priced
   // drop's evidence from what arrived, and a typed price with no bill is the

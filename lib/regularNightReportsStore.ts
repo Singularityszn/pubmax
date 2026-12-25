@@ -29,11 +29,7 @@ const memoryRegularNightReportsStore: RegularNightReportsStore = {
   },
 };
 
-const { guard } = createFailSoftGuard({
-  tag: "regular-night-reports",
-  tables: [TABLE],
-  migrationHint: "apply migration 0206",
-});
+const { guard } = createFailSoftGuard({ tag: "regular-night-reports" });
 
 function readText(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -63,9 +59,8 @@ function fromRow(row: Record<string, unknown>): RegularNightReportOwnerFields | 
 
 const supabaseRegularNightReportsStore: RegularNightReportsStore = {
   async listForOwner(reporterUserId, limit) {
-    return guard({
+    return guard<RegularNightReportsRead>({
       context: "list-owner",
-      onSchemaMiss: () => memoryRegularNightReportsStore.listForOwner(reporterUserId, limit),
       onError: async () => ({ status: "degraded" as const, reports: [] }),
       message: "owner list failed",
       run: async () => {

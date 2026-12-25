@@ -11,11 +11,7 @@ import {
   type ReferralMilestone,
   type ReferralMilestoneEvent,
 } from "@/lib/referrals";
-import {
-  createFailSoftGuard,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { createFailSoftGuard, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 const MAX_MEMORY_CODES = 50_000;
@@ -415,32 +411,7 @@ export const memoryReferralStore: ReferralStore = {
   },
 };
 
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "referrals",
-  tables: [
-    "referral_erasure_blocks",
-    "referral_invite_codes",
-    "referral_edges",
-    "referral_qualification_events",
-    // Both names on purpose: 0101 renames the ledger, and this list only
-    // matches the table name inside a missing-schema error. Naming one name
-    // would send a real schema miss down the wrong branch either side of the
-    // migration landing.
-    "referral_milestone_ledger",
-    "pro_feature_unlock_ledger",
-  ],
-  migrationHint: "apply migrations 0060 and 0101",
-});
-
-function missingReferralStorageFallback<T>(
-  fallback: () => Promise<T>,
-): Promise<T> {
-  return onMissingDurableWrite({
-    storeTag: "referrals",
-    migrationHint: "apply migrations 0060 and 0101",
-    fallback,
-  });
-}
+const { guard } = createFailSoftGuard({ tag: "referrals" });
 
 function objectRow(data: unknown): Record<string, unknown> {
   if (Array.isArray(data)) return (data[0] ?? {}) as Record<string, unknown>;
@@ -478,10 +449,6 @@ const supabaseReferralStore: ReferralStore = {
   async getOrCreateInviteCode(inviterUserId, now = Date.now()) {
     return guard({
       context: "invite-code",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.getOrCreateInviteCode(inviterUserId, now)
-        ),
       run: async () => {
         const rawCode = opaqueToken(18);
         const { data, error } = await requireSupabaseAdmin().rpc(
@@ -508,10 +475,6 @@ const supabaseReferralStore: ReferralStore = {
   async claimCode(input) {
     return guard({
       context: "claim-code",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.claimCode(input)
-        ),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin().rpc(
           "claim_referral_code",
@@ -539,14 +502,6 @@ const supabaseReferralStore: ReferralStore = {
   async recordEdge(inviterUserId, inviteeUserId, attributedAt = Date.now()) {
     return guard({
       context: "record-edge",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.recordEdge(
-            inviterUserId,
-            inviteeUserId,
-            attributedAt,
-          )
-        ),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin().rpc(
           "record_referral_edge",
@@ -565,10 +520,6 @@ const supabaseReferralStore: ReferralStore = {
   async getInviterForInvitee(inviteeUserId) {
     return guard({
       context: "inviter-for-invitee",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.getInviterForInvitee(inviteeUserId)
-        ),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin()
           .from("referral_edges")
@@ -586,10 +537,6 @@ const supabaseReferralStore: ReferralStore = {
   async qualify(input) {
     return guard({
       context: "qualify",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.qualify(input)
-        ),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin().rpc(
           "qualify_referral_from_contribution",
@@ -622,10 +569,6 @@ const supabaseReferralStore: ReferralStore = {
   async privateStatus(inviterUserId) {
     return guard({
       context: "private-status",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.privateStatus(inviterUserId)
-        ),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin().rpc(
           "read_private_referral_status",
@@ -652,10 +595,6 @@ const supabaseReferralStore: ReferralStore = {
   async eraseAccount(userId) {
     return guard({
       context: "erase-account",
-      onSchemaMiss: () =>
-        missingReferralStorageFallback(() =>
-          memoryReferralStore.eraseAccount(userId)
-        ),
       run: async () => {
         const { error } = await requireSupabaseAdmin().rpc(
           "erase_referral_account",
@@ -679,5 +618,4 @@ export function __resetMemoryReferrals(): void {
   qualificationsByEdge.clear();
   ledgerByInviter.clear();
   erasedReferralIdentities.clear();
-  resetWarnings();
 }

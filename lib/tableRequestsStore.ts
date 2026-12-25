@@ -12,8 +12,7 @@
 // It is never a booking and never a payment, and nothing that ranks, colours,
 // bands or orders a venue may import it.
 //
-// A HARD durable write failure THROWS. A missing table in production is
-// refused on the write path (onMissingDurableWrite).
+// A HARD durable write failure THROWS.
 
 import "server-only";
 
@@ -37,13 +36,11 @@ import {
   admin,
   createDualBackendStore,
   createFailSoftGuard,
-  onMissingDurableWrite,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "table_requests";
-const MIGRATION_HINT = "apply migration 0241";
 const STORE_TAG = "table-requests";
 
 /** Bounded reads: the operator panel lists at most this many requests. */
@@ -150,11 +147,7 @@ export const memoryTableRequestsStore: TableRequestsStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: [TABLE],
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 function readText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value : null;
@@ -240,11 +233,6 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
   async findForRequester(id, requesterUserId) {
     return guard({
       context: "find-requester",
-      onSchemaMiss: () => onMissingDurableWrite({
-        storeTag: STORE_TAG,
-        migrationHint: MIGRATION_HINT,
-        fallback: () => memoryTableRequestsStore.findForRequester(id, requesterUserId),
-      }),
       run: async () => {
         const { data, error } = await admin().from(TABLE).select("*")
           .eq("id", id).eq("requester_user_id", requesterUserId).maybeSingle();
@@ -260,12 +248,6 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
   async create(fields, now = Date.now(), id = randomUUID(), initial = "pending") {
     return guard({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryTableRequestsStore.create(fields, now, id, initial),
-        }),
       // No onError: a hard write failure THROWS.
       run: async () => {
         const request: TableRequest = {
@@ -293,11 +275,6 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     if (next === request) return null;
     return guard({
       context: "transition",
-      onSchemaMiss: () => onMissingDurableWrite({
-        storeTag: STORE_TAG,
-        migrationHint: MIGRATION_HINT,
-        fallback: () => memoryTableRequestsStore.transition(request, event, now),
-      }),
       run: async () => {
         const { data, error } = await admin().rpc("transition_table_request", {
           p_id: request.id,
@@ -318,16 +295,7 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
 
   async markEmailed(id, now = Date.now(), revision = 0) {
     const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
-    if (error) {
-      return guard({
-        context: "mark-emailed",
-        onSchemaMiss: () => onMissingDurableWrite({
-          storeTag: STORE_TAG, migrationHint: MIGRATION_HINT,
-          fallback: () => memoryTableRequestsStore.markEmailed(id, now, revision),
-        }),
-        run: async () => { throw new Error(error.message); },
-      });
-    }
+    if (error) throw new Error(error.message);
     const request = data ? fromRow(data as Record<string, unknown>) : null;
     return request ? (await supabaseTableRequestsStore.transition({ ...request, revision }, "confirm_sent", now)) !== null : false;
   },
@@ -335,7 +303,6 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
   async discard(id) {
     return guard({
       context: "discard",
-      onSchemaMiss: () => memoryTableRequestsStore.discard(id),
       run: async () => {
         const { data, error } = await admin().from(TABLE).delete().eq("id", id).select("id");
         if (error) throw new Error(error.message);
@@ -344,14 +311,9 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
     });
   },
 
-  async answer(id, venueId, from, to, now = Date.now()) {
+  async answer(id, venueId, from, to) {
     return guard({
       context: "answer",
-      onSchemaMiss: () => onMissingDurableWrite({
-        storeTag: STORE_TAG,
-        migrationHint: "apply migration 0326",
-        fallback: () => memoryTableRequestsStore.answer(id, venueId, from, to, now),
-      }),
       run: async () => {
         const { data, error } = await admin().rpc("answer_table_request", {
           p_id: id,
@@ -366,9 +328,8 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
   },
 
   async listEmailedForVenue(venueId) {
-    return guard({
+    return guard<TableRequestsRead>({
       context: "list-venue",
-      onSchemaMiss: () => memoryTableRequestsStore.listEmailedForVenue(venueId),
       onError: async () => ({ status: "degraded" as const, requests: [] }),
       message: "venue read failed",
       run: async () => {
@@ -390,9 +351,8 @@ export const supabaseTableRequestsStore: TableRequestsStore = {
   },
 
   async listForRequester(requesterUserId, limit = MAX_OWNER_ROWS) {
-    return guard({
+    return guard<TableRequestsRead>({
       context: "list-requester",
-      onSchemaMiss: () => memoryTableRequestsStore.listForRequester(requesterUserId, limit),
       onError: async () => ({ status: "degraded" as const, requests: [] }),
       message: "requester read failed",
       run: async () => {
@@ -422,5 +382,4 @@ export const tableRequestsStore = createDualBackendStore(
 /** Test-only: clear the in-memory requests and the deduped warnings between cases. */
 export function __resetTableRequests(): void {
   byId.clear();
-  resetWarnings();
 }

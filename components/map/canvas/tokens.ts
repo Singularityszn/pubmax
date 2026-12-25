@@ -237,7 +237,7 @@ const MAP_THEME_TOKEN_PROPERTIES = {
 let heldTokens: { key: string; tokens: Tokens } | null = null;
 
 // Everything a theme token can follow, read without a style recalc: the
-// attributes on <html> (data-theme, data-mode, data-legacy, class, style), the
+// attributes on <html> (data-theme, class, style), the
 // stylesheets in the page and the system colour scheme.
 function themeInputsKey(): string {
   const root = document.documentElement;

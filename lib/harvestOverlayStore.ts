@@ -4,12 +4,7 @@ import "server-only";
 // Writes are idempotent upserts. Reads distinguish unknown from unavailable.
 // The fold CLI is fail-loud; this store does not invent.
 
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  isMissingTableSchema,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   canonicalOsmId,
@@ -18,7 +13,6 @@ import {
 } from "@/lib/harvestFold";
 
 const TABLE = "harvest_venue_overlays";
-const MIGRATION_HINT = "apply migration 0123";
 const STORE_TAG = "harvest-overlay";
 const UPSERT_BATCH = 500;
 // The pub page waits for this read, which only adds links and lore. The whole live page takes about 0.2 s.
@@ -61,11 +55,7 @@ const memoryHarvestOverlayStore: HarvestOverlayStore = {
   },
 };
 
-const { guard } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 type OverlaySqlRow = {
   osm_id: string;
@@ -123,18 +113,11 @@ const supabaseHarvestOverlayStore: HarvestOverlayStore = {
       for (let i = 0; i < rows.length; i += UPSERT_BATCH) {
         const chunk = rows.slice(i, i + UPSERT_BATCH).map((row) => toSql(row, foldedAt));
         const { error } = await client.from(TABLE).upsert(chunk, { onConflict: "osm_id" });
-        if (error) throw error;
+        if (error) throw new Error(error.message);
         written += chunk.length;
       }
       return { written };
     } catch (error) {
-      if (isMissingTableSchema(error, TABLE)) {
-        return {
-          written: 0,
-          failed: true,
-          failure: `${MIGRATION_HINT}: ${error instanceof Error ? error.message : String(error)}`,
-        };
-      }
       return {
         written: 0,
         failed: true,
@@ -161,7 +144,6 @@ const supabaseHarvestOverlayStore: HarvestOverlayStore = {
         if (!overlay) return { status: "degraded" as const, overlay: null };
         return { status: "ready" as const, overlay };
       },
-      onSchemaMiss: async () => ({ status: "degraded" as const, overlay: null }),
       onError: () => ({ status: "degraded" as const, overlay: null }),
     });
   },
@@ -174,7 +156,7 @@ const getHarvestOverlayStore = createDualBackendStore(
 
 export function harvestOverlayStore(options?: { requireDurable?: boolean }): HarvestOverlayStore {
   if (options?.requireDurable && !isSupabaseConfigured()) {
-    throw new Error(`${MIGRATION_HINT}: Supabase is required for non-dry harvest folds.`);
+    throw new Error("Supabase is required for non-dry harvest folds.");
   }
   return getHarvestOverlayStore();
 }

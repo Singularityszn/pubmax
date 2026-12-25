@@ -8,6 +8,7 @@ import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import { defined } from "@/__tests__/helpers/defined";
 
 describe("uk price harvest London scope", () => {
+
   describe("curated London websites as candidate hosts", () => {
     const curated = (pubName: string, website: string, latitude = 51.5424525, longitude = -0.0076175) => ({
       pub_name: pubName,

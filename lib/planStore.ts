@@ -13,7 +13,7 @@ import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
 import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
 import { completionFromRow, memberFromRow, planFromRow, stopFromRow } from "@/lib/planRows";
-import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
+import { selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
@@ -198,9 +198,7 @@ async function readCrewRows(id: string) {
 
 async function readActionRows(id: string) {
   const admin = requireSupabaseAdmin();
-  const read = await admin.from(ACTIONS).select("id,type,stop_position,ending,created_at,route_revision,venue_id").eq("plan_id", id).order("created_at");
-  if (read.error?.code !== "42703") return read;
-  return admin.from(ACTIONS).select("id,type,stop_position,ending,created_at").eq("plan_id", id).order("created_at");
+  return admin.from(ACTIONS).select("id,type,stop_position,ending,created_at,route_revision,venue_id").eq("plan_id", id).order("created_at");
 }
 
 async function readSupabasePlanState(
@@ -292,21 +290,11 @@ export const supabasePlanStore: PlanStore = {
         p_outcome: anchor?.outcome ?? null,
       };
       const { p_stops, p_anchor_venue_id, p_anchor_source, p_outcome, ...commonArgs } = createArgs;
-      let { data, error } = options.shortlist
+      const { data, error } = options.shortlist
         ? await admin.rpc("create_plan_shortlist_atomic", { ...commonArgs, p_options: options.shortlist.options, p_context: clean.context })
         : await admin.rpc("create_plan_with_context_idempotent_atomic", {
           ...commonArgs, p_stops, p_anchor_venue_id, p_anchor_source, p_outcome, p_context: clean.context,
         });
-      if (!options.shortlist && error && isMissingDatabaseFunction(error)) {
-        // Migration 0106 has not been applied yet. Creating the Plan without
-        // its Night Context beats refusing every Plan creation on the site,
-        // and the composer writes the context it holds straight afterwards
-        // through PATCH /api/plans/[id] once it sees the created Plan came
-        // back without one. Only a missing FUNCTION may take this path: a
-        // genuine write failure must stay a refusal.
-        console.warn("[plans] create context RPC missing; creating without night context");
-        ({ data, error } = await admin.rpc("create_plan_idempotent_atomic", createArgs));
-      }
       if (error) throw new Error(error.message);
       if (data === "conflict") return { ok: false, error: "conflict" };
       if (data !== "created" && data !== "replayed") return { ok: false, error: "error" };
