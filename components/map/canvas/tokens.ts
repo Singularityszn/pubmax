@@ -46,7 +46,7 @@ export const LONDON_VIEW = {
   pitch: 42,
   bearing: -12,
 };
-export { UK_BOUNDS } from "./mapBounds";
+export { UK_AND_IRELAND_BOUNDS, UK_BOUNDS, openingMaxBounds, widenBoundsAfterOpening } from "./mapBounds";
 
 
 // M1 selection spotlight — non-selected pub pins ease down to this opacity so

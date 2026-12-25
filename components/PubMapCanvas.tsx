@@ -112,7 +112,7 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import { openingStyle } from "@/lib/mapEngineWarm";
 import { openingStreetRequests } from "@/lib/openingStreetTiles";
 import {
-  MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
+  MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS, openingMaxBounds, widenBoundsAfterOpening,
   OSM_ATTRIBUTION,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
   PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
@@ -1681,7 +1681,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const options: maplibregl.MapOptions = {
         container,
         style: style.url, transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
-        ...mapViewRef.current, maxBounds: maxBoundsRef.current,
+        ...mapViewRef.current, maxBounds: openingMaxBounds(maxBoundsRef.current, mapViewRef.current.center),
         transformRequest: openingStreetRequests(maplibregl),
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
         fadeDuration: 0,
@@ -1717,7 +1717,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       paceSoftwareDraws(map);
       markPubmaxTiming("pubmax:map-constructed");
       stopFollowingPixelRatio = followMapPixelRatio(map);
-      holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
+      holdOpeningFrame(map, mapViewRef.current, cityViewRef.current); widenBoundsAfterOpening(map, maxBoundsRef.current);
       lightenSlowMotion(map);
       onBasemapProviderChangeRef.current?.(null);
       onMapConstructedRef.current?.();
