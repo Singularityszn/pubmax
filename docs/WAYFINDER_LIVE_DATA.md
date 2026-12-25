@@ -25,7 +25,7 @@ page, official API, open data) supports.
 
 | Data class | Current source | Refresh path (today) | Actual cadence today | Gate | Freshest honest cadence | Staleness budget |
 |---|---|---|---|---|---|---|
-| **TfL last-train / last-drink** | `api.tfl.gov.uk` (keyless) | `app/api/last-train` fetches **per request** through the shared `lib/tflClient.server.ts` client, never disk-cached | Live | none (`TFL_APP_KEY` only raises limits) | Live (real-time arrivals) | live |
+| **TfL last-train / last-drink** | `api.tfl.gov.uk` (keyless) | [`/api/last-train`](../lib/lastTrain.server.ts) uses the [TfL client](../lib/tflClient.server.ts) and caches stations and timetables in memory. | Stable and live requests share line status for up to 60 seconds per server instance. Only live requests fetch Arrivals. | none (`TFL_APP_KEY` only raises limits) | Live (real-time arrivals) | live |
 | **TfL nearby bus departures** | `api.tfl.gov.uk` (keyless) | `app/api/nearby-bus-departures` fetches **per request** through the same client: stops inside 500 m, capped at 4, asked concurrently inside one 15 s route budget | Live | none (`TFL_APP_KEY` only raises limits) | Live (real-time arrivals) | live |
 | **Weather** | Open-Meteo (keyless) | Vercel `refresh-weather` cron to durable weather store | Every 6 h | none | Every 6 h | 48 h |
 | **Night signals** | Staged candidate claims, offline-reviewed | Manual approved publish to `night_signals/latest.json` through `scripts/refresh_night_signal_claims.mjs` | Advances only on human publish | **human review always** | Human-gated episodic | untracked |

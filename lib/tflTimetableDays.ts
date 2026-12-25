@@ -1,10 +1,8 @@
 import { isBankHoliday } from "@/lib/lastOrders";
 import { SERVICE_DAY_ROLLBACK_HOUR } from "@/lib/tfl";
 
-// TfL's timetable feed keeps printing the normal weekday on these dates. No
-// train runs on Christmas Day, and the days around it finish early with no
-// Night Tube, so a clock from the feed could leave somebody without a way home.
-// Other bank holidays run a weekend service, also under the weekday's clocks.
+// TfL can return an ordinary timetable for a holiday with reduced or no service.
+// Keep the festive dates even when the bank holiday moves to a substitute day.
 const DAYS_OFF_THE_TIMETABLE: ReadonlySet<string> = new Set(["12-24", "12-25", "12-26", "01-01"]);
 
 export const HOLIDAY_TIMETABLE_NOTE = "Holiday timetable. Check TfL for tonight's last train.";

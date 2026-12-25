@@ -48,10 +48,8 @@ export function cachedLastTrainValue<T>(
   return promise;
 }
 
-// A shared producer may outlive its first request so a later request can reuse
-// it. Keep that orphan work finite: three seconds gives the latency test's
-// two-second producer time to help a second waiter, while avoiding the default
-// nine-second read plus retry (up to eighteen seconds without a waiter).
+// Allow a later request to reuse a read after the first request times out.
+// Give the read its own deadline so it stops even if all callers leave.
 export const LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS = 3_000;
 
 export function runSharedProducer<T>(

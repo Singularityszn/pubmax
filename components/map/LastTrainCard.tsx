@@ -6,8 +6,6 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // React 19 rules: the shared sheet-open prefetch resolves in an effect, and
 // setState only ever runs inside the async resolution/catch. Unmounted readers
 // ignore the shared result without cancelling it for the next consumer.
-// Provenance-honest: live copy is scoped to live departures only, while the
-// Last Pint decision stays timetable-based; failures get a warm fallback.
 
 import { useEffect, useState } from "react";
 
@@ -81,9 +79,8 @@ export function currentLastTrainState(
   return state;
 }
 
-// The API always 200s (even on TfL failure) with either a result or an { error }
-// shape; treat anything without a station as "empty" so the card shows the
-// friendly note rather than a half-populated panel.
+// An empty train list can still carry a station and a disruption warning.
+// Keep that result visible if the other request fails.
 function toState(
   data: Partial<LastTrainResult> & { error?: string },
   requestKey: string,
@@ -135,8 +132,7 @@ function lastRideDecisionCopy(
   }
 }
 
-// A colour cue per state (amber for relaxed, ink for urgent) using the
-// same CSS custom properties the rest of the map panel reads from.
+// Use the theme's text colours for warnings so they stay legible at night.
 const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   order_one_more: "var(--accent-good, #2f7a3d)",
   half_pint_only: "var(--amber)",
@@ -145,6 +141,7 @@ const DECISION_COLOUR: Record<LastPintDecisionKind, string> = {
   live_data_unavailable: "var(--ink-soft, #6b726a)",
 };
 
+// A TfL caption must describe only the times on screen, even if the live request fails.
 export function lastRideTimingCopy(
   cityId: CityId,
   { trains, departures, decision, staticFallback, provenance }: LastRideResult,
@@ -425,8 +422,6 @@ export default function LastTrainCard({
     });
     void dispatchCrewShare(shareText).then(setShareState);
   }
-  // Provenance honesty (H5): prefer provider-supplied copy (Metrolink static);
-  // London still scopes the live claim to departures only.
   const timing = readyData ? lastRideTimingCopy(cityId, readyData) : null;
   const walkCopy = readyData ? stationWalkCopy(readyData) : null;
 
