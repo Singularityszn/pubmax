@@ -60,8 +60,8 @@ export function pubNameKey(name: string) {
   return name.toLowerCase().replace(/^the /, "").replace(/[^a-z0-9]+/g, "");
 }
 
-// Some curated records hold rounded coordinates, so two records of one pub can stand this far apart.
-const REPEATED_PUB_METRES = 1500;
+// Different pubs share a name from about 600 m apart, so a repeat must stand closer than that.
+const REPEATED_PUB_METRES = 500;
 
 /** Most pubs mapped at an airport are past security. */
 export function isAirportStation(station: Station) {
