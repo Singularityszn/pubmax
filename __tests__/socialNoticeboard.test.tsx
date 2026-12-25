@@ -50,7 +50,7 @@ async function mountFeed(initialState: SocialPostsShellState = { valid: true, ta
   root = createRoot(host);
   document.body.appendChild(host);
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState, rivalry: [], heritageCrawls: [],
+    initialState, heritageCrawls: [],
   })));
 }
 
@@ -130,7 +130,7 @@ it.each(["view", "remount"])("retains a four-page window and its continuation af
   }
   if (mode === "view") {
     await act(async () => root.render(createElement(SocialPageClient, {
-      initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, rivalry: [], heritageCrawls: [],
+      initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, heritageCrawls: [],
     })));
   } else {
     await act(async () => root.unmount());
@@ -138,7 +138,7 @@ it.each(["view", "remount"])("retains a four-page window and its continuation af
   }
 
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState: { valid: true, tab: "posts", feed: "following", area: null }, rivalry: [], heritageCrawls: [],
+    initialState: { valid: true, tab: "posts", feed: "following", area: null }, heritageCrawls: [],
   })));
 
   expect(host.querySelectorAll(".socialPostCard")).toHaveLength(4);
@@ -171,11 +171,11 @@ it.each(["nearby", "discover"])("expires a detached deep window after visiting %
       initialState: selection === "nearby"
         ? { valid: true, tab: "posts", feed: "nearby", area: null }
         : { valid: true, tab: "discover", feed: null, area: null },
-      rivalry: [], heritageCrawls: [],
+      heritageCrawls: [],
     })));
     version = "Fresh";
     await act(async () => root.render(createElement(SocialPageClient, {
-      initialState: { valid: true, tab: "posts", feed: "following", area: null }, rivalry: [], heritageCrawls: [],
+      initialState: { valid: true, tab: "posts", feed: "following", area: null }, heritageCrawls: [],
     })));
     expect(host.textContent).toContain("Fresh page 1");
     expect(host.textContent).not.toContain("Original page");
@@ -259,7 +259,7 @@ for (const door of ["card", "Outbox"] as const) {
     expect(host.textContent).toContain("Page 5");
     await act(async () => root.unmount());
     root = createRoot(host);
-    await act(async () => root.render(createElement(SocialPageClient, { initialState: state, rivalry: [], heritageCrawls: [] })));
+    await act(async () => root.render(createElement(SocialPageClient, { initialState: state, heritageCrawls: [] })));
     expect(host.querySelectorAll(".socialPostCard")).toHaveLength(count + 1);
     if (!retained) expect(host.textContent).not.toContain("Accepted edit");
   });
@@ -287,7 +287,7 @@ for (const door of ["unselected Outbox", "active Outbox", "active card"] as cons
     const more = async () => act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "Load more")!.click());
     for (let page = 0; page < 3; page += 1) await more();
     await act(async () => root.render(createElement(SocialPageClient, {
-      initialState: { valid: true, tab: "posts", feed: door === "unselected Outbox" ? "nearby" : "following", area: null }, rivalry: [], heritageCrawls: [],
+      initialState: { valid: true, tab: "posts", feed: door === "unselected Outbox" ? "nearby" : "following", area: null }, heritageCrawls: [],
     })));
     if (door !== "unselected Outbox") {
       for (let page = 0; page < 3; page += 1) await more();
@@ -302,7 +302,7 @@ for (const door of ["unselected Outbox", "active Outbox", "active card"] as cons
       await more();
       expect(host.textContent).toContain("Page 5");
     }
-    await act(async () => root.render(createElement(SocialPageClient, { initialState: state, rivalry: [], heritageCrawls: [] })));
+    await act(async () => root.render(createElement(SocialPageClient, { initialState: state, heritageCrawls: [] })));
     expect(host.querySelectorAll(".socialPostCard")).toHaveLength(1);
     expect(host.textContent).not.toContain("Page 4");
     await more();
@@ -330,11 +330,11 @@ it.each([
   for (let page = 0; page < 3; page += 1) await more();
   const pendingSave = composer.outbox!;
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, rivalry: [], heritageCrawls: [],
+    initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, heritageCrawls: [],
   })));
   post = { ...post, ...edit };
   await act(async () => pendingSave(post));
-  await act(async () => root.render(createElement(SocialPageClient, { initialState: state, rivalry: [], heritageCrawls: [] })));
+  await act(async () => root.render(createElement(SocialPageClient, { initialState: state, heritageCrawls: [] })));
   expect(host.querySelectorAll(".socialPostCard")).toHaveLength(1);
   for (let page = 0; page < 3; page += 1) await more();
   if (edit.visibility === "private") expect(host.textContent).not.toContain("Page 4");
@@ -368,7 +368,7 @@ it.each([
   });
   const current: SocialPostsShellState = { valid: true, tab: "posts", feed: "following", area: null };
   const origin: SocialPostsShellState = { valid: true, tab: "posts", feed: "discover", area: null };
-  const render = async (state: SocialPostsShellState) => act(async () => root.render(createElement(SocialPageClient, { initialState: state, rivalry: [], heritageCrawls: [] })));
+  const render = async (state: SocialPostsShellState) => act(async () => root.render(createElement(SocialPageClient, { initialState: state, heritageCrawls: [] })));
   const more = async () => act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "Load more")!.click());
   try {
     await mountFeed(current);
@@ -416,7 +416,7 @@ it("ignores an edit acknowledgement from a previous committed actor", async () =
   const pendingSave = composer.outbox!;
   actor.id = "other";
   actor.revision = 2;
-  await act(async () => root.render(createElement(SocialPageClient, { initialState: { valid: true, tab: "posts", feed: "following", area: null }, rivalry: [], heritageCrawls: [] })));
+  await act(async () => root.render(createElement(SocialPageClient, { initialState: { valid: true, tab: "posts", feed: "following", area: null }, heritageCrawls: [] })));
   const key = "social-posts:other:2:/api/social/posts?lane=following&limit=20";
   const before = readSurfaceSnapshot(key);
   expect(before).not.toBeNull();
@@ -564,11 +564,11 @@ it("keeps the warm Following window while visiting a view with no feed request",
   });
   await mountFeed();
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, rivalry: [], heritageCrawls: [],
+    initialState: { valid: true, tab: "posts", feed: "nearby", area: null }, heritageCrawls: [],
   })));
 
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState: { valid: true, tab: "posts", feed: "following", area: null }, rivalry: [], heritageCrawls: [],
+    initialState: { valid: true, tab: "posts", feed: "following", area: null }, heritageCrawls: [],
   })));
 
   expect(host.querySelector(".socialPostCard")?.textContent).toBe("A warm post");
@@ -647,7 +647,7 @@ it("keeps posts after a failed next page and reads new posts on focus without a 
   root = createRoot(host);
   document.body.appendChild(host);
   await act(async () => root.render(createElement(SocialPageClient, {
-    initialState: { valid: true, tab: "posts", feed: "following", area: null }, rivalry: [], heritageCrawls: [],
+    initialState: { valid: true, tab: "posts", feed: "following", area: null }, heritageCrawls: [],
   })));
   expect(host.querySelectorAll(".socialPostCard")).toHaveLength(1);
   await act(async () => [...host.querySelectorAll("button")].find(button => button.textContent === "Load more")!.click());
@@ -673,7 +673,7 @@ it.each(["following", "discover"] as const)("says why an empty %s feed is empty 
   await act(async () => {
     root.render(createElement(SocialPageClient, {
       initialState: { valid: true, tab: "posts", feed: feedLane, area: null, tag: feedLane === "discover" ? "guinness" : null },
-      rivalry: [], heritageCrawls: [],
+      heritageCrawls: [],
     }));
   });
   const feed = host.querySelector('[aria-label="Social posts"]');

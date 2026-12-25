@@ -495,7 +495,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `plan_invite_link_rotated` | The link was rotated. |
 | `invite_page_viewed` | The public invite page was seen, and whether it already had replies. |
 | `invite_rsvp_submitted` | Somebody replied, whether it changed an earlier reply, and whether they used a first name or an account. |
-| `invite_reaction_toggled` | A reaction was added or removed. |
 | `invite_map_opened` | The invite sent somebody to the Map. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
 | `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |

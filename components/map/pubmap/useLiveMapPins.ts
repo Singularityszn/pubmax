@@ -9,7 +9,6 @@ import type { NearMeFilterRead, NearMeFilters } from "@/lib/nearMeFilteredPints"
 import { openNowStatesForVenues } from "@/lib/openNow";
 import { venuesWithinPintCap } from "@/lib/pintCapMatches";
 import { type WetherspoonsMatchVenue } from "@/lib/wetherspoonsMatch";
-import { parsePriceUpdates, type PriceUpdate } from "@/lib/priceUpdates";
 import { NEAR_ME_MAP_MIN_VENUES, nearMeMapVenues, withinNearMeRing } from "@/lib/nearMeMapFrame";
 import { type PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
 import { drinkListOptionsFor } from "@/lib/mapDrinkList";
@@ -66,28 +65,7 @@ export function useLiveMapPins(
     recoveryView, mapRecoverySlow,
   } = viewport;
 
-  // Sourced price-refresh layer (issue #23): London-only JSON; community drops
-  // always outrank it inside mergePriceUpdates. Skip the fetch for other cities
-  // and ignore any stale London updates while viewing them (no setState clear).
-  const [priceUpdates, setPriceUpdates] = useState<PriceUpdate[]>([]);
-  useEffect(() => {
-    if (cityId !== "london") return;
-    let cancelled = false;
-    fetch("/data/price_updates/latest.json")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((raw) => {
-        if (cancelled || !raw) return;
-        setPriceUpdates(parsePriceUpdates(raw));
-      })
-      .catch(() => {
-        // No update file (or bad JSON) — baseline + community prices stand.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [cityId]);
-
-  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId);
+  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId);
   const pubVenues = useMemo(() => venues.filter(isPubVenue), [venues]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
   // Field time-to-pins for this visit (map_load_timing, consent-gated).

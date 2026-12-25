@@ -85,7 +85,6 @@ async function prepare(page: Page, width: number, options: {
     json: { rows: [], servedAt: new Date().toISOString() },
   }));
   if (options.fixtureIndex === false) return errors;
-  await page.route("**/data/price_updates/latest.json*", (route) => route.fulfill({ json: { updates: [] } }));
 
   // The filtered map answers "nearest", but the separate city pack ranks pints.
   const priced = rows.flatMap<CheapestPintRow>(pub => pub.cheapestPrice === null ? [] : [{

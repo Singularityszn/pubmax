@@ -32,7 +32,6 @@ import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
 import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
-import AddRegularNight from "@/components/tonight/AddRegularNight";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
@@ -712,9 +711,6 @@ async function renderPub(venue: Venue) {
 
           <AddToThisPub venueId={venue.id} venueName={venue.name}>
             {isPub ? <BoardSection venueId={venue.id} venueName={venue.name} /> : null}
-            <section className="pubPage__section" aria-label="Regular nights">
-              <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
-            </section>
             {isPublicRankablePub(venue) ? <NoiseNote key={venue.id} venueId={venue.id} venueName={venue.name} /> : null}
             <OperatorRailPanel venueId={venue.id} venueName={venue.name} />
           </AddToThisPub>

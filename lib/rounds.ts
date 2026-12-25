@@ -105,8 +105,8 @@ export type RoundMemberDTO = {
 /**
  * Where a drink line's figure came from. "round" is the drinker's own claim,
  * so a signed-in account may send it to the community price store. "demo" is a
- * figure lifted straight off a seeded demo menu (lib/drinkSeeds): it is a real
- * part of the night's diary and nobody's observation, so it stops here.
+ * figure lifted straight off a seeded demo menu, which older clients could show:
+ * it is part of the night's diary and nobody's observation, so it stops here.
  * Provenance is the gate, never the figure itself: a drinker who genuinely paid
  * a price a demo menu happens to quote is still observing it.
  *

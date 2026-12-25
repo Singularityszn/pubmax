@@ -58,6 +58,7 @@ html[data-map-boot="shown"] .mapEarlyCamera { display:none; }
 html[data-map-boot] .mapStage { z-index:auto; }
 html[data-map-boot] .mapCanvasWrap { pointer-events:none; }
 html[data-map-boot="held"] .mapCanvasWrap .maplibregl-canvas { pointer-events:auto; }
+.mapHeldPrices ~ .donut-cluster-marker { visibility:hidden; }
 html[data-map-boot] .mapSoftRetry { pointer-events:auto; }
 html[data-map-boot="adopted"] .mapEarly { display:block; }
 html[data-map-boot] .mapOpeningGround { display:block; }

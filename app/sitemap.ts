@@ -99,10 +99,23 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // loadHistoricPubs() swallows read errors to [] (shared lib contract), and the
+  // historic index is never empty in practice (346 cited pubs), so an empty read
+  // here means the pack is missing or unreadable. Refuse the build: this file is
+  // baked once and then served from the CDN until the next deploy, so a
+  // generation that quietly dropped every /historic/{slug} URL would stand as
+  // the published sitemap and read to a crawler as those pages being removed.
+  // It is read before the slow packs, so the refusal costs one file read.
+  const historicPubs = await loadHistoricPubs();
+  if (historicPubs.length === 0) {
+    throw new Error(
+      "sitemap: historic pub dataset is empty, refusing to build a truncated sitemap",
+    );
+  }
+
   const [
     venues,
     londonIndex,
-    historicPubs,
     historicModified,
     pintIndexSnapshot,
     pintIndexEditions,
@@ -116,7 +129,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
-    loadHistoricPubs(),
     dataFileModified("historic_pubs.json"),
     loadPublicPintIndexSnapshotOrThrow(),
     loadPintIndexArchive(),
@@ -132,18 +144,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
     : undefined;
   const pintIndexPublished = new Date(pintIndexSnapshot.generatedAt);
-
-  // loadHistoricPubs() swallows read errors to [] (shared lib contract), and the
-  // historic index is never empty in practice (346 cited pubs), so an empty read
-  // here means the pack is missing or unreadable. Refuse the build: this file is
-  // baked once and then served from the CDN until the next deploy, so a
-  // generation that quietly dropped every /historic/{slug} URL would stand as
-  // the published sitemap and read to a crawler as those pages being removed.
-  if (historicPubs.length === 0) {
-    throw new Error(
-      "sitemap: historic pub dataset is empty, refusing to build a truncated sitemap",
-    );
-  }
 
   const entries: MetadataRoute.Sitemap = [];
   const readTimes = new Map(venues.map((venue) => [venue.id, venueReadTime(venue)]));

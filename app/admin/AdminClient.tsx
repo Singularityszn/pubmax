@@ -39,7 +39,6 @@ import {
 import SiteNav from "@/components/nav/SiteNav";
 import { moveTablistFocus } from "@/components/ui/tabs";
 import AdminSessionEntry from "./AdminSessionEntry";
-import RegularNightModeration from "./RegularNightModeration";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";
 import BillCheckModeration from "./BillCheckModeration";
 import { EmptyQueue, readQueue, rowsRead, type QueueStates } from "./moderationQueues";
@@ -188,20 +187,16 @@ export function mergeProfileCoverQueue(avatars: ModeratorProfileAvatar[], covers
 type AdminTab =
   | "moderation"
   | "bills"
-  | "import"
   | "operators"
   | "pubs"
-  | "corrections"
-  | "regular-nights";
+  | "corrections";
 
 const ADMIN_TABS: ReadonlyArray<{ key: AdminTab; label: string }> = [
   { key: "moderation", label: "Moderation" },
   { key: "bills", label: "Bills" },
-  { key: "import", label: "Import note" },
   { key: "operators", label: "Operators" },
   { key: "pubs", label: "Added pubs" },
   { key: "corrections", label: "Corrections" },
-  { key: "regular-nights", label: "Regular nights" },
 ];
 
 function AdminTabs({ tab, onSelect }: { tab: AdminTab; onSelect: (next: AdminTab) => void }) {
@@ -244,17 +239,6 @@ type OperatorProposalRow = {
   createdAt: string;
 };
 
-type ImportNoteRow = {
-  id: string;
-  body: string;
-  venueId: string | null;
-  venueName: string | null;
-  provenance: "sourced" | "contributor";
-  status: "queued" | "dismissed";
-  createdAt: string;
-  dismissedAt?: string;
-};
-
 type AdminQueue =
   | "reportedDrops"
   | "hiddenDrops"
@@ -269,8 +253,7 @@ type AdminQueue =
   | "reportedCovers"
   | "hiddenCovers"
   | "operatorClaims"
-  | "operatorProposals"
-  | "importNotes";
+  | "operatorProposals";
 
 const SESSION_FETCH: RequestInit = { credentials: "include" };
 
@@ -433,20 +416,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
   const [communityPriceLoading, setCommunityPriceLoading] = useState(false);
   const [communityPricePendingId, setCommunityPricePendingId] = useState<string | null>(null);
 
-  // Import notes (Wave F3) — durable queue + dismiss/restore.
-  const [importBody, setImportBody] = useState("");
-  const [importVenueId, setImportVenueId] = useState("");
-  const [importVenueName, setImportVenueName] = useState("");
-  const [importProvenance, setImportProvenance] = useState<"sourced" | "contributor">(
-    "sourced",
-  );
-  const [importPending, setImportPending] = useState(false);
-  const [importMsg, setImportMsg] = useState<AdminNotice | null>(null);
-  const [importNotes, setImportNotes] = useState<ImportNoteRow[]>([]);
-  const [importLoading, setImportLoading] = useState(false);
-  const [importShowDismissed, setImportShowDismissed] = useState(false);
-  const [importActionIds, setImportActionIds] = useState<BusyRows>(NO_BUSY_ROWS);
-
   // Operator rail (Wayfinder 3.5) — pending claims + proposals review.
   const [operatorClaims, setOperatorClaims] = useState<OperatorClaimRow[]>([]);
   const [operatorProposals, setOperatorProposals] = useState<OperatorProposalRow[]>([]);
@@ -495,54 +464,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     const result = await retryWithFreshSession(() => fetch(path, { ...SESSION_FETCH, ...init }));
     return result.kind === "response" ? result.response : null;
   }, [ensureAdminSession, retryWithFreshSession]);
-
-  const loadImportNotes = useCallback(async (opts?: { includeDismissed?: boolean }) => {
-    setImportLoading(true);
-    setImportMsg(null);
-    const showDismissed = opts?.includeDismissed ?? importShowDismissed;
-    let state: "ready" | "failed" = "failed";
-    try {
-      // Prefer the httpOnly session cookie (same as drop/comment moderation) —
-      // never send the raw ADMIN_TOKEN as a request header from the browser.
-      const session = await ensureAdminSession();
-      if (session.status !== "open") {
-        setImportNotes([]);
-        setImportMsg(adminAlert(session.message));
-        return;
-      }
-      const qs = showDismissed ? "?includeDismissed=1" : "";
-      const retryResult = await retryWithFreshSession(() =>
-        fetch(`/api/admin/import-notes${qs}`, SESSION_FETCH),
-      );
-      if (retryResult.kind === "session-expired") {
-        setImportNotes([]);
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      const res = retryResult.response;
-      if (res.status === 403) {
-        discardBody(res);
-        setImportNotes([]);
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      if (!res.ok) {
-        discardBody(res);
-        setImportNotes([]);
-        setImportMsg(adminAlert("Could not load import notes."));
-        return;
-      }
-      const body = (await res.json()) as { notes?: ImportNoteRow[] };
-      setImportNotes(body.notes ?? []);
-      state = "ready";
-    } catch {
-      setImportNotes([]);
-      setImportMsg(adminAlert("Could not reach the server."));
-    } finally {
-      setQueueStates((current) => ({ ...current, importNotes: state }));
-      setImportLoading(false);
-    }
-  }, [ensureAdminSession, importShowDismissed, retryWithFreshSession]);
 
   const loadCommunityPriceQueues = useCallback(
     async (authenticatedSession?: AdminSessionSubmitOutcome): Promise<ModeratorCommunityPrice[] | null> => {
@@ -691,13 +612,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     ensureVenueNames,
     loadCommunityPriceQueues,
   ]);
-
-  const resumeImportSession = useCallback(async () => {
-    setSessionEstablished(true);
-    setSessionRecoveryNeeded(false);
-    setImportMsg(null);
-    await loadImportNotes();
-  }, [loadImportNotes]);
 
   const decideComment = useCallback(async (id: string, action: "restore" | "keep_hidden") => {
     setPendingIds(withRow(id));
@@ -1041,100 +955,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
     [loadCommunityPriceQueues, retryWithFreshSession],
   );
 
-  async function submitImportNote() {
-    setImportPending(true);
-    setImportMsg(null);
-    try {
-      const session = await ensureAdminSession();
-      if (session.status !== "open") {
-        setImportMsg(adminAlert(session.message));
-        return;
-      }
-      const retryResult = await retryWithFreshSession(() =>
-        fetch("/api/admin/import-notes", {
-          ...SESSION_FETCH,
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            body: importBody,
-            venueId: importVenueId.trim() || undefined,
-            venueName: importVenueName.trim() || undefined,
-            provenance: importProvenance,
-          }),
-        }),
-      );
-      if (retryResult.kind === "session-expired") {
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      const res = retryResult.response;
-      const payload = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        message?: string;
-      };
-      if (res.status === 403) {
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      if (!res.ok) {
-        setImportMsg(adminAlert(errorMessageFrom(payload, "Could not queue the note.")));
-        return;
-      }
-      setImportMsg(adminStatus(payload.message ?? "Queued for review"));
-      setImportBody("");
-      setImportVenueId("");
-      setImportVenueName("");
-      await loadImportNotes();
-    } catch {
-      setImportMsg(adminAlert("Could not reach the server."));
-    } finally {
-      setImportPending(false);
-    }
-  }
-
-  async function decideImportNote(id: string, action: "dismiss" | "restore") {
-    setImportActionIds(withRow(id));
-    setImportMsg(null);
-    try {
-      const session = await ensureAdminSession();
-      if (session.status !== "open") {
-        setImportMsg(adminAlert(session.message));
-        return;
-      }
-      const retryResult = await retryWithFreshSession(() =>
-        fetch("/api/admin/import-notes", {
-          ...SESSION_FETCH,
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id, action }),
-        }),
-      );
-      if (retryResult.kind === "session-expired") {
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      const res = retryResult.response;
-      const payload = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        message?: string;
-      };
-      if (res.status === 403) {
-        setImportMsg(adminAlert("Not authorised. Check the admin token."));
-        return;
-      }
-      if (!res.ok) {
-        setImportMsg(adminAlert(errorMessageFrom(payload, "Action failed. Try again.")));
-        return;
-      }
-      setImportMsg(adminStatus(payload.message ?? (action === "dismiss" ? "Note dismissed." : "Note restored.")));
-      await loadImportNotes();
-    } catch {
-      setImportMsg(adminAlert("Could not reach the server."));
-    } finally {
-      setImportActionIds(withoutRow(id));
-    }
-  }
-
   // ── Operator rail review (Wayfinder 3.5) ─────────────────────────────────────
   const loadOperators = useCallback(async () => {
     setOperatorLoading(true);
@@ -1277,7 +1097,7 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
       <SiteNav />
 
       <h1>Admin</h1>
-      <p className="admin-sub">Review reports, claims and notes.</p>
+      <p className="admin-sub">Review reports and claims.</p>
       <Link className="adminMapCallout" href="/map">
         Back to the map
       </Link>
@@ -1288,7 +1108,6 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
         tab={tab}
         onSelect={(next) => {
           setTab(next);
-          if (next === "import") void loadImportNotes();
           if (next === "operators") void loadOperators();
         }}
       />
@@ -1874,172 +1693,12 @@ export default function AdminClient({ activityMetrics }: { activityMetrics?: Acc
             </div>
           )}
         </>
-      ) : tab === "import" ? (
-        <>
-          <h2 className="admin-section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
-            Import note
-          </h2>
-          <p className="admin-sub">
-            Queue a URL or research note for moderated review. Staff-entered only.
-            No Reddit/X polling. Notes persist on disk when the server can write
-            <code> .data/</code>.
-          </p>
-
-          {importMsg ? (
-            <div className="admin-msg" role={importMsg.tone}>
-              {importMsg.text}
-            </div>
-          ) : null}
-          {sessionRecoveryNeeded ? (
-            <AdminSessionEntry
-              submitLabel="Resume import"
-              onOpened={resumeImportSession}
-            />
-          ) : null}
-
-          <form
-            className="admin-import-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitImportNote();
-            }}
-          >
-            <label className="admin-field">
-              <span>URL or note text</span>
-              <textarea
-                value={importBody}
-                onChange={(e) => setImportBody(e.target.value)}
-                rows={5}
-                required
-                placeholder="https://… or a short research note"
-                aria-label="URL or note text"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Venue id (optional)</span>
-              <input
-                type="text"
-                value={importVenueId}
-                onChange={(e) => setImportVenueId(e.target.value)}
-                placeholder="venue-…"
-                aria-label="Optional venue id"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Venue name (optional)</span>
-              <input
-                type="text"
-                value={importVenueName}
-                onChange={(e) => setImportVenueName(e.target.value)}
-                placeholder="The Example Arms"
-                aria-label="Optional venue name"
-              />
-            </label>
-            <label className="admin-field">
-              <span>Source type</span>
-              <select
-                value={importProvenance}
-                onChange={(e) =>
-                  setImportProvenance(e.target.value as "sourced" | "contributor")
-                }
-                aria-label="Source type"
-              >
-                <option value="sourced">sourced</option>
-                <option value="contributor">contributor</option>
-              </select>
-            </label>
-            <button className="admin-btn" type="submit" disabled={importPending}>
-              {importPending ? "Queuing…" : "Submit for review"}
-            </button>
-          </form>
-
-          <div className="admin-import-queue">
-            <div className="admin-import-queue-head">
-              <h3 className="admin-section" style={{ marginTop: 28 }}>
-                Review queue
-              </h3>
-              <div className="admin-import-queue-actions">
-                <label className="admin-field admin-inline-check">
-                  <input
-                    type="checkbox"
-                    checked={importShowDismissed}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setImportShowDismissed(checked);
-                      void loadImportNotes({ includeDismissed: checked });
-                    }}
-                  />
-                  <span>Show dismissed</span>
-                </label>
-                <button
-                  type="button"
-                  className="admin-btn"
-                  onClick={() => void loadImportNotes()}
-                  disabled={importLoading}
-                >
-                  {importLoading ? "Loading…" : "Refresh"}
-                </button>
-              </div>
-            </div>
-            {importNotes.length === 0 ? (
-              <EmptyQueue state={queueStates.importNotes} subject="import notes" busy={importLoading} onRetry={() => void loadImportNotes()}>
-                No notes in the queue.
-              </EmptyQueue>
-            ) : (
-              <ul className="admin-import-list">
-                {importNotes.map((note) => (
-                  <li key={note.id} className="admin-import-item">
-                    <div className="admin-import-meta">
-                      <span className={`admin-import-status admin-import-status-${note.status}`}>
-                        {note.status}
-                      </span>
-                      <span className="admin-import-prov">{note.provenance}</span>
-                      <time dateTime={note.createdAt}>
-                        {new Date(note.createdAt).toLocaleString()}
-                      </time>
-                    </div>
-                    <p className="admin-import-body">{note.body}</p>
-                    {note.venueName || note.venueId ? (
-                      <p className="admin-import-venue">
-                        {note.venueName ?? "Venue"}
-                        {note.venueId ? ` · ${note.venueId}` : ""}
-                      </p>
-                    ) : null}
-                    <div className="admin-actions">
-                      {note.status === "queued" ? (
-                        <button
-                          type="button"
-                          className="admin-btn admin-keep"
-                          onClick={() => void decideImportNote(note.id, "dismiss")}
-                          disabled={importActionIds.has(note.id)}
-                        >
-                          {importActionIds.has(note.id) ? "Working…" : "Dismiss"}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="admin-btn admin-restore"
-                          onClick={() => void decideImportNote(note.id, "restore")}
-                          disabled={importActionIds.has(note.id)}
-                        >
-                          {importActionIds.has(note.id) ? "Working…" : "Restore"}
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
       ) : tab === "pubs" ? (
         <VenueSubmissionModeration request={adminRequest} />
       ) : tab === "corrections" ? (
         <VenueCorrectionModeration request={adminRequest} />
       ) : tab === "bills" ? (
         <BillCheckModeration request={adminRequest} />
-      ) : tab === "regular-nights" ? (
-        <RegularNightModeration request={adminRequest} />
       ) : (
         <>
           <h2 className="admin-section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>

@@ -1,8 +1,8 @@
 "use client";
 
 // Wave I1 — Memory Timeline on /u/[handle]. Reuses FeedCard + normalizePintDrop
-// so a profile's drops read as the same Spill timeline as /feed, not a separate
-// photo grid. Reaction toggles mirror the feed page (batch summarize + optimistic).
+// so a profile's drops read as a Spill timeline, not a separate photo grid.
+// Reaction toggles batch summarize and update optimistically.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 

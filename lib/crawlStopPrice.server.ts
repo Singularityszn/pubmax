@@ -2,16 +2,11 @@ import "server-only";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
-import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { CRAWL_PINT_DROP_SOURCE, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { pintTrustFor } from "@/lib/pintTrust";
-import { observationOrderOf } from "@/lib/priceObservationDate";
 import { REPORTED_PINT_LABEL } from "@/lib/overviewDisplayablePint";
 import type { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
-import { parsePriceUpdates } from "@/lib/priceUpdates";
-import { venueUpdateKey } from "@/lib/pubMap";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 
 export type CrawlPriceSnapshot = {
   priceGbp: number;
@@ -81,28 +76,20 @@ async function snapshotStopPrice(
   }
   const indexed = match(comparablePint(slimVenue), slimVenue.priceSource, slimVenue.priceObservedAt);
   if (expected && indexed) return indexed;
-  const updates = cityIdFromVenueId(canonicalId) || isNationalBaseVenueId(canonicalId)
-    ? [] : parsePriceUpdates(rawPriceUpdates, now);
-  const lookupSourced = (key: string) => updates.find((update) => update.venueKey === key);
-  const update = lookupSourced(canonicalId);
-  const sourced = update ? match(update.price, update.source.label, update.observedAt) : null;
-  if (expected && sourced) return sourced;
 
   const { pintDropsStore } = await import("@/lib/pintDropsStore");
   const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
   const trust = pintTrustFor(drops, now);
   const drop = trust.state === "confirmed" || trust.state === "corroborated" ? trust.drop : null;
   const community = drop ? match(drop.priceGbp, CRAWL_PINT_DROP_SOURCE, drop.createdAt) : null;
-  if (drop && community && (!sourced || !update || observationOrderOf(drop.createdAt, now) >= observationOrderOf(update.observedAt, now))) return community;
-  if (sourced || indexed) return sourced ?? indexed;
+  if (community) return community;
+  if (indexed) return indexed;
 
   const { lookupVenueDetail } = await import("@/lib/venueDetailIndex");
   const detail = await lookupVenueDetail(canonicalId);
   if (detail.status !== "found") return null;
-  const detailUpdate = lookupSourced(venueUpdateKey(detail.venue));
-  const detailSourced = detailUpdate ? match(detailUpdate.price, detailUpdate.source.label, detailUpdate.observedAt) : null;
   const evidence = selectedComparableVenuePint(detail.venue, null, false);
-  return detailSourced ?? (evidence
+  return evidence
     ? match(comparablePint(evidence), evidence.priceSource ?? undefined, evidence.priceObservedAt ?? undefined)
-    : null);
+    : null;
 }

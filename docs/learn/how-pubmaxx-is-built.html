@@ -519,7 +519,7 @@ The brief referenced an "<b>eager-KB</b> CI gate," "<b>Lighthouse</b> as a CI ga
   <tr><td><b>Durable rate limit</b></td><td>Is this keyless caller abusing us / burning provider cost?</td><td>Events, discovery proxies, Pint Drops, Plan creation</td></tr>
   <tr><td><b>Account</b></td><td>Is this a signed-in owner of the thing?</td><td>Night Memories, Pub Pal, profiles</td></tr>
   <tr><td><b>Capability</b></td><td>Does this caller possess a narrow, server-validated grant?</td><td>Plan actions, invites, completion</td></tr>
-  <tr><td><b>Moderator</b></td><td>Is this a staff operator?</td><td>Import notes, moderation</td></tr>
+  <tr><td><b>Moderator</b></td><td>Is this a staff operator?</td><td>Moderation</td></tr>
   <tr><td><b>Confirmation</b></td><td>Has a one-use token been presented for this consequential act?</td><td>Night Story publication</td></tr>
 </table>
 <p>And the <b>failure posture</b> is defined per class, which is the part most systems forget: paid-spend and Plan creation <em>fail closed</em> (reject when the durable limiter is unavailable); public community writes fall back to a tightened degraded budget; account/moderator/capability routes reject missing authority <em>before</em> persistence, never after. Deciding, up front, whether each surface fails open or fails closed — and writing it into a certification doc plus a test — is what turns "we have auth" into "we have a defensible authorization model."</p>

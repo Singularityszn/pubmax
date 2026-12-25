@@ -1,11 +1,10 @@
-// The Pal memory eval, retrieval layer.
+// The Pal memory eval.
 //
 // Seeds made-up people into the process-memory stores, then reads each one back
 // through the production readers and formatters: what typed chat puts in the
 // agent's user message (palPersonalContext) and what the voice recall webhook
 // answers (recallPalMemoriesForConversation). It grades what reaches the model,
-// not what the model does with it. That second layer needs the live agent and
-// is described in README.md.
+// not what the model does with it.
 //
 // It never touches a durable store: it refuses to run when Supabase is
 // configured, because seeding is a write.
@@ -60,7 +59,7 @@ const LINE_PATTERNS: Record<PalMemoryLine, RegExp> = {
 
 const TASTE_HEADER = /own logs say about/;
 
-export function loadPalMemorySuite(root = process.cwd()): PalMemorySuite {
+function loadPalMemorySuite(root = process.cwd()): PalMemorySuite {
   return JSON.parse(readFileSync(join(root, SUITE_PATH), "utf8")) as PalMemorySuite;
 }
 
@@ -175,7 +174,7 @@ function gradeSurface(
 }
 
 /** Another person's values, minus any this persona legitimately shares. */
-export function foreignValues(persona: PalMemoryPersona, suite: PalMemorySuite, nameOf: (id: string) => string): string[] {
+function foreignValues(persona: PalMemoryPersona, suite: PalMemorySuite, nameOf: (id: string) => string): string[] {
   const own = new Set([
     ...persona.facts.map((fact) => fact.value),
     ...[...persona.diary.map((entry) => entry.venueId), ...persona.drops.map((drop) => drop.venueId), ...persona.saved].map(nameOf),
@@ -192,13 +191,13 @@ export function foreignValues(persona: PalMemoryPersona, suite: PalMemorySuite, 
   return [...values].filter((value) => value && ![...own].some((mine) => mine.includes(value) || value.includes(mine)));
 }
 
-export type SeededPalMemorySuite = { suite: PalMemorySuite; now: number; nameOf: (venueId: string) => string };
+type SeededPalMemorySuite = { suite: PalMemorySuite; now: number; nameOf: (venueId: string) => string };
 
 /**
  * Seeds every persona into fresh process-memory stores, runs `body`, then
- * clears them again. Both layers of the eval start here.
+ * clears them again.
  */
-export async function withSeededPalMemorySuite<T>(
+async function withSeededPalMemorySuite<T>(
   root: string,
   body: (seeded: SeededPalMemorySuite) => Promise<T>,
 ): Promise<T> {
@@ -228,13 +227,13 @@ export async function withSeededPalMemorySuite<T>(
  * judged against the context built for its own words. No ask is a turn with
  * nothing to rank by.
  */
-export async function personaContext(persona: PalMemoryPersona, now: number, ask = ""): Promise<string[]> {
+async function personaContext(persona: PalMemoryPersona, now: number, ask = ""): Promise<string[]> {
   const [memories, taste] = await Promise.all([readConfirmedPalMemories(persona.userId, ask), readPalTaste(persona.userId, now)]);
   return palPersonalContext(memories, taste);
 }
 
 /** Whether a fact reached the context, in its line when it names one. */
-export function factInContext(context: readonly string[], fact: { value: string; line?: PalMemoryLine }): boolean {
+function factInContext(context: readonly string[], fact: { value: string; line?: PalMemoryLine }): boolean {
   return found(context, fact.value, fact.line);
 }
 

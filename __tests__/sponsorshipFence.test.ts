@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // fails loudly.
 //
 // Three guards:
-//   (a) No ranking module (lib/forYou.ts, lib/nearMeAnswer.ts, and every
+//   (a) No ranking module (lib/nearMeAnswer.ts, and every
 //       lib/concierge/*.ts seam) may import lib/sponsorship.ts or name a
 //       sponsored/sponsorship token. A sponsor can never buy organic position.
 //   (b) Any future component under app/ or components/ that references
@@ -44,7 +44,6 @@ function walk(dir: string): string[] {
 // The rankers the fence protects. lib/concierge/*.ts is enumerated at test time
 // so a future concierge ranker seam is fenced the moment it lands.
 const RANKERS: readonly string[] = [
-  "lib/forYou.ts",
   "lib/nearMeAnswer.ts",
   ...walk("lib/concierge").filter((f) => f.endsWith(".ts")),
 ];

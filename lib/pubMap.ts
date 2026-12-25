@@ -8,7 +8,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 // @/components/map/useCrawlUrl re-export) so this module never pulls a client
 // boundary in.
 
-import { venueGroupingKey, type CrawlMode, type Filters, type Venue } from "@/lib/venues";
+import type { CrawlMode, Filters, Venue } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import {
   pointInCityBounds,
@@ -281,11 +281,6 @@ export function mapSelectionNoticeCopy(notice: MapSelectionNotice, retiredName: 
   if (notice === "unknown") return UNKNOWN_MAP_SELECTION_NOTE;
   if (notice === "retired" && retiredName) return retiredMapSelectionNote(retiredName);
   return MAP_SELECTION_LOOKUP_FAILED_NOTE;
-}
-
-export function venueUpdateKey(venue: Venue): string {
-  const firstPrice = venue.prices[0];
-  return firstPrice ? venueGroupingKey(firstPrice) : venue.id;
 }
 
 export function normaliseTonightVenueLookup(value: string): string {
