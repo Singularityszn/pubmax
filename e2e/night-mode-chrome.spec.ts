@@ -10,7 +10,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 for (const width of [390, 1440]) {
   for (const ending of ["keep_going", "food", "get_home"] as const) {
-  test(`Night ${ending} ending requires explicit confirmation at ${width}px`, async ({ page }, testInfo) => {
+  test(`Night ${ending} ending requires explicit confirmation at ${width}px`, async ({ page }) => {
     const id = "11111111-1111-4111-8111-111111111111";
     // The evidence is valid only from when it was observed, so read it at that moment.
     const observedAt = Date.parse(lateFoodEvidence.areas.clapham.options[0]!.source.observedAt);
@@ -67,7 +67,6 @@ for (const width of [390, 1440]) {
     expect(completions).toHaveLength(1);
     expect(completions[0]).toMatchObject({ ending, terminalVenueId: "venue-1jbkio1", expectedRouteRevision: 1, endingSelection: { kind: ending, ...(ending === "keep_going" ? { venueId: "venue-12x0p9j" } : ending === "food" ? { optionId: food.id } : {}) } });
     if (ending === "keep_going") await expect(page.getByRole("link", { name: "Open The Stonhouse on the map", exact: true })).toHaveAttribute("href", /sel=venue-12x0p9j/);
-    await page.screenshot({ path: testInfo.outputPath(`night-ending-${ending}-${width}.png`) });
   });
   }
 }

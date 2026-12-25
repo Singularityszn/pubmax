@@ -18,10 +18,6 @@ async function record(name: string, value: unknown) {
   if (EVIDENCE) await writeFile(`${EVIDENCE}/${name}.json`, JSON.stringify(value, null, 2));
 }
 
-async function shot(page: Page, name: string) {
-  if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: false });
-}
-
 // Loaded, then idle: every load-time effect has had its turn.
 async function settled(page: Page) {
   await page.waitForLoadState("load");
@@ -159,13 +155,11 @@ for (const width of [390, 1280]) {
       // The sinks that run off Vercel are live while the switch is on.
       await expect.poll(() => sent.some((event) => event.sink === "posthog" && event.name === "$pageview")).toBe(true);
       await expect.poll(() => sent.some((event) => event.sink === "named")).toBe(true);
-      await shot(page, `consent-allowed-local-${width}`);
       const offAt = await page.evaluate(() => Date.now());
       await toggle.click();
       await expect(toggle).toHaveAttribute("aria-checked", "false");
       await expect(settings.getByRole("status")).toContainText("Usage analytics off.");
       expect(await sdkState()).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
-      await shot(page, `consent-withdrawn-local-${width}`);
       await page.locator('a[href="/privacy"]').first().click();
       await expect(page).toHaveURL(/\/privacy$/);
       await settled(page);
@@ -199,7 +193,6 @@ for (const width of [390, 1280]) {
       analytics: { type: "pageview", url: page.url() },
       speed: { type: "vital", url: page.url(), route: "/privacy" },
     });
-    await shot(page, `consent-allowed-${width}`);
     await page.goBack();
     await expect(page).toHaveURL(/\/u\/you$/);
     await toggle.click();
@@ -212,7 +205,6 @@ for (const width of [390, 1280]) {
     const before = await sdkState();
     expect(before.pageviews).toBeGreaterThan(0);
     expect(before.speedRoute).toBe("/u/[handle]");
-    await shot(page, `consent-withdrawn-${width}`);
     await page.locator('a[href="/privacy"]').first().click();
     await expect(page).toHaveURL(/\/privacy$/);
     await settled(page);
@@ -243,6 +235,5 @@ test("signing out cancels pending badge reads and prevents signed-out polling", 
   expect(state.requests.length).toBe(count);
   await expect(state.messages).toHaveCount(0);
   await expect(state.activity).toHaveCount(0);
-  await shot(page, "badges-signed-out");
   await record("badge-signout", { requests: state.requests, aborts: await page.evaluate(() => (window as BadgeWindow).__badgeAborts), finalBadgeCount: await page.locator("a.siteNavBell").count() });
 });

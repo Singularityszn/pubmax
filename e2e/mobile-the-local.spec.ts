@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
 
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
@@ -53,17 +52,4 @@ test("mobile Plan a pub crawl builds one grounded route without camera flicker",
   // One intent hands the generated crawl to the map; a second may follow when
   // walking totals upgrade. The guard is against flicker, not a single fly.
   expect(routeIntents).toBeLessThanOrEqual(2);
-
-  if (process.env.PUBMAX_GATE_Z_SHOTS) {
-    const directory = "artifacts/screenshots/the-local-gate-z";
-    await mkdir(directory, { recursive: true });
-    await planner.getByRole("button", { name: "Expand sheet" }).click();
-    await expect(planner).toHaveClass(/sheet-full/);
-    await planner.locator(".mobilePlannerRouteTotal").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${directory}/activation-route-390x844-light.png` });
-    const cameraIntents = await page.evaluate(() => (
-      (window as Window & { __cameraIntents?: Array<{ kind: string; sequence: number }> }).__cameraIntents ?? []
-    ));
-    await writeFile(`${directory}/camera-intents.json`, `${JSON.stringify({ cameraIntents, routeIntents }, null, 2)}\n`);
-  }
 });

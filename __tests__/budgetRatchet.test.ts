@@ -240,8 +240,8 @@ describe("the shipped budget file", () => {
     }
   });
 
-  it("holds the front door and the product to the programme's own 1500", () => {
-    for (const path of ["/", "/map"]) {
+  it("holds the front door, the map and Pal to the programme's own 1500", () => {
+    for (const path of ["/", "/map", "/pal"]) {
       const route = PERFORMANCE_BUDGETS.routes.find((entry) => entry.path === path);
       expect(route?.lcpMs, path).toBeLessThanOrEqual(1500);
     }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   PASSWORD_PROMPT_DESTINATION,
   PASSWORD_PROMPT_EVENT,
@@ -10,20 +11,6 @@ import {
   subscribePasswordPrompt,
   type PasswordPromptInputs,
 } from "@/lib/passwordPrompt";
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(
   storage: Storage | null,
@@ -103,7 +90,7 @@ describe("password prompt answered marker", () => {
   let storage: Storage;
 
   beforeEach(() => {
-    storage = makeMemoryStorage();
+    storage = memoryStorage();
     installWindow(storage);
   });
 
@@ -150,7 +137,7 @@ describe("password prompt answered marker", () => {
   });
 
   it("does not throw when the store refuses a write", () => {
-    const refusing = makeMemoryStorage();
+    const refusing = memoryStorage();
     refusing.setItem = () => {
       throw new Error("private mode");
     };

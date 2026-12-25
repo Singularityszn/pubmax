@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addSessionHint } from "./helpers/authDoubles";
 import { readPriceSubmission } from "./helpers/priceBill";
+import { seedSignedInSession as seedSession } from "./helpers/signedInSession";
 
 /**
  * The whole way through on a phone. A new member claims a handle with NO date
@@ -14,7 +15,6 @@ import { readPriceSubmission } from "./helpers/priceBill";
  */
 
 const VENUE_ID = "venue-16pnwmm";
-const AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
 const HANDLE = "undated_owl";
 
@@ -29,30 +29,7 @@ type Boundary = {
 
 async function seedSignedInSession(page: Page): Promise<void> {
   await addSessionHint(page, String(test.info().project.use.baseURL));
-  await page.addInitScript(
-    ({ authStorageKey, userId }) => {
-      window.localStorage.setItem(
-        authStorageKey,
-        JSON.stringify({
-          access_token: "pubmaxx-e2e-access-token",
-          refresh_token: "pubmaxx-e2e-refresh-token",
-          expires_at: Math.floor(Date.now() / 1000) + 86_400,
-          expires_in: 86_400,
-          token_type: "bearer",
-          user: {
-            id: userId,
-            aud: "authenticated",
-            role: "authenticated",
-            email: "undated-e2e@example.test",
-            app_metadata: {},
-            user_metadata: {},
-            created_at: "2026-09-05T00:00:00.000Z",
-          },
-        }),
-      );
-    },
-    { authStorageKey: AUTH_STORAGE_KEY, userId: AUTH_USER_ID },
-  );
+  await seedSession(page, { userId: AUTH_USER_ID, email: "undated-e2e@example.test" });
 }
 
 /**

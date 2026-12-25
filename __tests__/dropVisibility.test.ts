@@ -18,7 +18,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
     requiresSupabaseStore: () => false,
   };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   return {

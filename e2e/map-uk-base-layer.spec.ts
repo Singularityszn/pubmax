@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { paintedPoints, readCamera, type PaintedPoint } from "./helpers/mapCameraProbe";
 import { attachBill } from "./helpers/priceBill";
 import { expectMapLoadingFrameReleased, openMobileMapLayers } from "./helpers/mobileMapShell";
+import { seedSignedInSession } from "./helpers/signedInSession";
 
 // The UK base layer's two load-bearing promises, asserted in a real browser
 // with a real MapLibre canvas (this spec runs in the `chromium-gl` project):
@@ -19,34 +20,6 @@ import { expectMapLoadingFrameReleased, openMobileMapLayers } from "./helpers/mo
 
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
-
-async function seedSignedInSession(page: Page): Promise<void> {
-  await page.addInitScript(({ authStorageKey, userId }) => {
-    window.localStorage.setItem(
-      authStorageKey,
-      JSON.stringify({
-        access_token: "pubmaxx-e2e-access-token",
-        refresh_token: "pubmaxx-e2e-refresh-token",
-        expires_at: Math.floor(Date.now() / 1000) + 86_400,
-        expires_in: 86_400,
-        token_type: "bearer",
-        user: {
-          id: userId,
-          aud: "authenticated",
-          role: "authenticated",
-          email: "price-e2e@example.test",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-07-29T00:00:00.000Z",
-        },
-      }),
-    );
-  }, {
-    authStorageKey: E2E_AUTH_STORAGE_KEY,
-    userId: E2E_AUTH_USER_ID,
-  });
-}
 
 function ukBaseRequests(page: Page): string[] {
   const urls: string[] = [];
@@ -73,7 +46,7 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   page,
 }) => {
   test.setTimeout(180_000);
-  await seedSignedInSession(page);
+  await seedSignedInSession(page, { userId: E2E_AUTH_USER_ID, email: "price-e2e@example.test" });
   await page.route("https://pubmaxx-e2e.supabase.co/**", async (route) => {
     await route.fulfill({
       status: 200,

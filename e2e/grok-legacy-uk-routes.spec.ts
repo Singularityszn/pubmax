@@ -14,6 +14,5 @@ for (const route of ["/map/uk", "/map/uk/1"]) {
     await expect(page).toHaveURL(/\/map\?uk=1$/);
     await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-uk-base-status", "zoom_required", { timeout: 30_000 });
     await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-uk-base-count", "0");
-    await page.screenshot({ path: test.info().outputPath("national-map.png") });
   });
 }

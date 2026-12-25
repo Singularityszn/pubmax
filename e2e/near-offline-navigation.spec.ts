@@ -71,7 +71,7 @@ test("a chosen area reopens without a network or a map, and can be forgotten", a
 // Oracle: nearby navigation requires a connection and must explain its absence.
 // Real cached homepage and nearby documents must not answer under /near offline.
 for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
-  test(`offline ${path} explains the missing connection despite cached pages`, async ({ page, context }, info) => {
+  test(`offline ${path} explains the missing connection despite cached pages`, async ({ page, context }) => {
     test.setTimeout(90_000);
     await prepareOfflineNavigation(page);
     await page.evaluate(async ({ name, path }) => {
@@ -88,8 +88,6 @@ for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
       expect(new URL(page.url()).search).toBe(new URL(path, "https://example.test").search);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're offline.");
       await expect(page.getByText("Reconnect for live prices and last-train times.")).toBeVisible();
-      await page.screenshot({ path: info.outputPath("near-offline.png"), fullPage: true });
-      await info.attach("offline-nearby", { path: info.outputPath("near-offline.png"), contentType: "image/png" });
       await page.getByRole("link", { name: "Back to the map" }).click();
       await expect(page).toHaveURL(/\/map$/);
       await expect(page).not.toHaveTitle("You're offline. PUBMAXX");
@@ -99,7 +97,7 @@ for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
   });
 }
 
-test("offline nearby returns an explicit 503 when its explanation is not cached", async ({ page, context }, info) => {
+test("offline nearby returns an explicit 503 when its explanation is not cached", async ({ page, context }) => {
   test.setTimeout(90_000);
   await prepareOfflineNavigation(page);
   await page.evaluate(async () => {
@@ -117,14 +115,12 @@ test("offline nearby returns an explicit 503 when its explanation is not cached"
     expect(response?.headers()["content-type"]).toBe("text/plain; charset=utf-8");
     expect(response?.headers().location).toBeUndefined();
     await expect(page.locator("body")).toHaveText("You're offline and nothing is cached yet.");
-    await page.screenshot({ path: info.outputPath("near-no-cache.png"), fullPage: true });
-    await info.attach("missing-offline-document", { path: info.outputPath("near-no-cache.png"), contentType: "image/png" });
   } finally {
     await context.setOffline(false);
   }
 });
 
-test("nearby recovers to its live page when the connection returns", async ({ page, context }, info) => {
+test("nearby recovers to its live page when the connection returns", async ({ page, context }) => {
   test.setTimeout(90_000);
   await prepareOfflineNavigation(page);
   await context.setOffline(true);
@@ -136,6 +132,4 @@ test("nearby recovers to its live page when the connection returns", async ({ pa
   await expect(page).toHaveTitle(/Find my pint/);
   await expect(page.getByRole("heading", { name: "Cheapest listed around Soho" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change area", exact: true })).toBeVisible();
-  await page.screenshot({ path: info.outputPath("near-online.png"), fullPage: true });
-  await info.attach("nearby-reconnected", { path: info.outputPath("near-online.png"), contentType: "image/png" });
 });

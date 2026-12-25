@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   cleanBusyness,
   cleanNoise,
@@ -21,22 +22,6 @@ import {
 import { claimPromptBudget, hasPromptBudgetFor } from "@/lib/promptBudget";
 
 const NOW = new Date("2026-07-21T20:00:00Z");
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
-
 
 describe("visit report vocab coercion", () => {
   it("accepts allowlist values case-insensitively, rejects the rest", () => {
@@ -248,7 +233,7 @@ describe("toVisitReportDTO", () => {
 
 describe("prompt budget respect", () => {
   it("uses a stable surface id that competes for the shared session budget", () => {
-    const s = makeMemoryStorage();
+    const s = memoryStorage();
     expect(VISIT_REPORT_PROMPT_SURFACE).toBe("visit-report");
     // Free budget → the visit-report ask may show and claims it.
     expect(hasPromptBudgetFor(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(true);
@@ -258,7 +243,7 @@ describe("prompt budget respect", () => {
   });
 
   it("stands down when another surface already spent the budget", () => {
-    const s = makeMemoryStorage();
+    const s = memoryStorage();
     expect(claimPromptBudget("first-run-tour", s)).toBe(true);
     // The visit-report ask must not stack on top of the first-run tour.
     expect(hasPromptBudgetFor(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(false);

@@ -9,6 +9,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The board reader (round 5 A4) from the venue sheet, keyless.
 //
@@ -24,12 +25,6 @@ import {
 const WIDTHS = [390, 1280] as const;
 const BOARD_PATH = `/board/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`;
 const VENUE_BOARD_PATH = `/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}#board`;
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await stubSocialAuthProviders(page);

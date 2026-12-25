@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { PAL_ONBOARDING_SPECIES } from "../lib/pubPal";
 import { signInForPlanner } from "./helpers/authDoubles";
@@ -40,12 +39,6 @@ test("route-first Pal chooser shows every companion and restores its five-step d
 
   for (const species of PAL_ONBOARDING_SPECIES) {
     await expect(page.getByRole("button", { name: new RegExp(`^${SPECIES_TITLES[species]}`) })).toBeVisible();
-  }
-  if (process.env.PUBMAX_GATE_Z_SHOTS) {
-    const directory = "artifacts/screenshots/the-local-gate-z";
-    await mkdir(directory, { recursive: true });
-    await page.getByRole("button", { name: /^Greyhound/ }).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${directory}/pal-cast-320x568-light.png` });
   }
   await page.getByRole("button", { name: /^Pigeon/ }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Beacon");

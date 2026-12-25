@@ -50,7 +50,7 @@ async function searchFixture(page: Page, loaded: FixtureVenue[], indexed: Fixtur
 }
 
 for (const width of [1280, 390]) {
-  test(`Pints ranks a sourced pub above nearer unpriced pubs, bars and food at ${width}px`, async ({ page }, info) => {
+  test(`Pints ranks a sourced pub above nearer unpriced pubs, bars and food at ${width}px`, async ({ page }) => {
     const rows: FixtureVenue[] = [
       { id: "venue-kind-bar", name: "Fixture Cocktails", area: "Westminster", venueKind: "bar", pintPrice: 10, lat: 51.52 },
       { id: "venue-kind-food", name: "Fixture Kitchen", area: "Westminster", venueKind: "restaurant", pintPrice: 12, lat: 51.52 },
@@ -67,7 +67,6 @@ for (const width of [1280, 390]) {
     await expect(options.filter({ hasText: "Fixture Kitchen" })).toContainText("Restaurant");
     await search.press("ArrowDown");
     await expect(search).toHaveAttribute("aria-activedescendant", await options.first().getAttribute("id") ?? "");
-    await page.screenshot({ path: info.outputPath("pints-kind-order.png"), fullPage: true });
   });
 }
 

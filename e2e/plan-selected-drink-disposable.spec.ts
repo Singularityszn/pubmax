@@ -7,7 +7,7 @@ for (const journey of [
   { category: "wine", query: "Quiet wine in Clapham for 2, not pricey", name: "Disposable Wine", venueId: "venue-11e0hkh", pence: 675 },
   { category: "cocktail", query: "Cheap cocktails in Clapham for 2", name: "Disposable Cocktail", venueId: "venue-11e0hkh", pence: 895 },
 ] as const) {
-  test(`${journey.category} browser saves and reloads corroborated disposable PostgREST price`, async ({ page }, testInfo) => {
+  test(`${journey.category} browser saves and reloads corroborated disposable PostgREST price`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {
@@ -33,7 +33,6 @@ for (const journey of [
     });
     await expect(page.locator(".planComposer__stopReason").filter({ hasText: "community report" })).toBeVisible();
     await page.locator(".planComposer__stopReason").filter({ hasText: "community report" }).first().scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath(`${journey.category}-priced-preview.png`), animations: "disabled" });
 
     const creation = page.waitForResponse((response) => response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/plans");
@@ -79,7 +78,6 @@ for (const journey of [
     await expect(page.locator(".planRoute")).toContainText("community report");
     await expect(page.locator(".planRoute__signal--loading")).toHaveCount(0);
     await page.locator(".planRoute").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath(`${journey.category}-priced-reloaded.png`), animations: "disabled" });
 
     const submitted = createdResponse.request().postDataJSON() as Record<string, unknown> & {
       stops: Array<{ venueId: string; selectedDrinkPriceEvidence?: unknown }>;
