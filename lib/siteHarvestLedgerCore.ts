@@ -12,6 +12,13 @@ import {
   type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
 
+// The price build and the next operator search must see the same published menus.
+export const REGION_HARVEST_FILES = [
+  "london_scrape.jsonl",
+  "towns_scrape.jsonl",
+  "operator_menus_2026_12.jsonl",
+] as const;
+
 export type SiteHarvestLedgerRow = {
   venueId?: string;
   category?: string;

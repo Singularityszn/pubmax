@@ -55,6 +55,7 @@ import {
   siteHarvestPriceKey,
 } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
+import { REGION_HARVEST_FILES } from "../../../lib/siteHarvestLedgerCore.ts";
 import { cleanContextDevRow, compactContextDevMarkdown } from "./contextDevRowCleanup.mjs";
 import { PUB_SITE_MENU_PAGES, renderedMenuLinks, singlePubSiteTargets } from "./pubSites.mjs";
 
@@ -74,7 +75,7 @@ const OSM_PACKS = IS_IE
   : [path.join(ROOT, "data/osm/uk/uk_osm_pubs.json")];
 const BASE_MANIFEST = path.join(ROOT, "public/data/uk_base/manifest.json");
 const BUNDLE_ROWS = path.join(ROOT, "public/data/uk_prices/rows.json");
-const PRIOR_SCRAPES = IS_IE ? [] : ["site_harvest.jsonl", "london_scrape.jsonl", "towns_scrape.jsonl"].map((file) =>
+const PRIOR_SCRAPES = IS_IE ? [] : ["site_harvest.jsonl", ...REGION_HARVEST_FILES].map((file) =>
   path.join(ROOT, "data/uk_prices", file),
 );
 const NO_PRICE_SITES = IS_IE ? null : path.join(ROOT, "data/uk_prices/no_price_sites.jsonl");
