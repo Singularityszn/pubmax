@@ -79,7 +79,7 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
   const fromPrice = page.locator(".drinkBrandDirectory__from strong");
   const summary = page.locator(".drinkBrandDirectory__summary");
   const primaryAction = page.getByRole("link", {
-    name: `Open the cheapest ${AREA_NAME} pint on the map`,
+    name: `Show the cheapest ${BRAND_LABEL} on the map`,
     exact: true,
   });
   const rows = page.locator(".drinkBrandDirectory__row");
@@ -155,7 +155,7 @@ async function assertExactMapJourneys(page: Page, venueId: string): Promise<void
   };
 
   const primaryAction = page.getByRole("link", {
-    name: `Open the cheapest ${AREA_NAME} pint on the map`,
+    name: `Show the cheapest ${BRAND_LABEL} on the map`,
     exact: true,
   });
   await Promise.all([

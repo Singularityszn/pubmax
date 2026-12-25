@@ -263,19 +263,17 @@ describe("priced landing map arrivals", () => {
       pricedLandingAreaMapCta({
         brandSlug: "guinness",
         brandLabel: "Guinness",
-        areaName: "Clapham",
         row: first,
         selectable: new Set([first.venueId]),
       }),
     ).toEqual({
       href: "/map?sel=outer-1&brand=guinness",
-      label: "Open the cheapest Clapham pint on the map",
+      label: "Show the cheapest Guinness on the map",
     });
     expect(
       pricedLandingAreaMapCta({
         brandSlug: "guinness",
         brandLabel: "Guinness",
-        areaName: "Clapham",
         row: first,
         selectable: new Set<string>(),
       }),
