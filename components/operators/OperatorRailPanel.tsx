@@ -16,11 +16,13 @@
 // Trusted data is never touched here: a proposal is a REQUEST an admin reviews.
 // All writes use authedActionFetch so the server binds the account to the verified JWT.
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
+import { BUSINESS_PATH } from "@/lib/businessRoute";
 import { londonDayKey } from "@/lib/londonHour";
 import {
   OPERATOR_EVIDENCE_KINDS,
@@ -218,8 +220,8 @@ function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
             <p className="operatorRailBody">One moment…</p>
           ) : !signedIn ? (
             <p className="operatorRailBody">
-              Sign in with the account that runs {venueName}, then send a claim.
-              Once we approve your claim, you can propose updates.
+              Tell people what’s on, reward your regulars and see how many looked you up.{" "}
+              <Link<string> prefetch={false} href={BUSINESS_PATH}>Set up your pub</Link>
             </p>
           ) : !checked ? (
             <p className="operatorRailBody">Checking your status…</p>
