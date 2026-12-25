@@ -59,7 +59,12 @@ describe("one stop of a Pal draft", () => {
 
     expect((await propose(query + " per pint"))?.pintLimitGbp).toBe(6);
     const base = "Plan a pub crawl with 3 pubs in Camden, ";
-    expect((await propose(base + "max 6 a pint"))?.pintLimitGbp).toBe(6);
+    for (const words of ["max 6 a pint", "keep the pints under £6", "£6 max", "£6 or less"]) {
+      expect((await propose(base + words))?.pintLimitGbp, words).toBe(6);
+    }
+    for (const words of ["budget £20, max 6 a pint", "£6 or less a pint, under £20"]) {
+      expect(await propose(base + words), words).toMatchObject({ pintLimitGbp: 6, routeBudgetPence: 2000 });
+    }
     const cocktails = await propose(base + "cocktails under £12");
     expect(cocktails?.showPints).toBe(false);
     expect(cocktails?.stops?.map((stop) => stop.note).join(" ")).not.toMatch(/within budget/i);

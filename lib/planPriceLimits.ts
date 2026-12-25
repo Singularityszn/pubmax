@@ -19,7 +19,7 @@ const VENUE_ITEM = String.raw`(?:${DRINK_SUBJECT}|${PLAN_FOOD_ITEM})`;
 const VENUE_ITEM_JOIN = String.raw`(?:\b(?:and|plus)\b|[+&])`;
 export const PLAN_VENUE_ITEM_LIMIT_PREFIX = String.raw`\bserves\s+${VENUE_ITEM}\b(?:\s*${VENUE_ITEM_JOIN}\s*${VENUE_ITEM}\b)*\s*${VENUE_ITEM_JOIN}\s*${LIMIT}\s*`;
 const PLAN_DRINK_BEFORE_PRICE = new RegExp(String.raw`\b(${DRINK_SUBJECT})\b\s+(?:(?:priced|cost(?:s|ing)?)\s+)?(?:(?:for|at)\s+)?(?:${LIMIT}\s*)?$`, "i");
-const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:for|per|each)\s+)?(${DRINK_SUBJECT})\b`, "i");
+const PLAN_DRINK_AFTER_PRICE = new RegExp(String.raw`^\s*(?:(?:or less|max)\s+(?=(?:a|per)\s+pint\b))?(?:(?:for|per|each)\s+)?(${DRINK_SUBJECT})\b`, "i");
 const SUPPORTED_DRINK_SUBJECT = new RegExp(String.raw`^(?:(?:an?|each|one|1)\s+)?(?:${PLAN_DRINK_ITEM}|pint\s+of\s+(?:the\s+)?beer)$`, "i");
 const EXPLICIT_ROUTE_BUDGET = new RegExp(String.raw`\b(?:(?:pubs?(?:\s+route)?|bars?|stops?|crawl|route|total|per[ -]person)\s+budget|(?:pubs?|crawl|route)\s+total)(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
 const ROUTE_BUDGET_PREFIX = new RegExp(String.raw`\bbudget(?:\s+of)?(?:\s+${LIMIT})?\s*$`, "i");
@@ -63,6 +63,8 @@ function planPriceLocationSpans(value: string): Array<{ start: number; end: numb
 
 export function planPriceSubjectText(value: string): string {
   value = value.replace(/(\d),(?=\d)/g, "$1.");
+  // In "max 6 a pint" the unit is explicit. Keep every offset into the original clause.
+  value = value.replace(new RegExp(String.raw`(\b${LIMIT}\s*)\s(?=\d+(?:\.\d{1,2})?\s+(?:a|per)\s+pint\b)`, "gi"), "$1£");
   value = value.replace(/\bserving\b/gi, (word: string, index: number) => {
     const before = value.slice(0, index).split(/,(?!\d)|[;!?]|\.(?!\d)/).at(-1) ?? "";
     const after = value.slice(index + word.length);
@@ -115,8 +117,9 @@ export function planPriceAmounts(query: string): Array<{
       drink: beforeDrink || afterDrink ? {
         beforeStart: beforeDrink?.index ?? null,
         afterEnd: afterDrink?.[0].length ?? null,
-        perServing: /^\s*(?:per|a|each)\s+/i.test(afterDrink?.[0] ?? ""),
-        supported: [beforeDrink, afterDrink].every((match) => !match || SUPPORTED_DRINK_SUBJECT.test(match[1]!)),
+        perServing: /^\s*(?:(?:or less|max)\s+)?(?:per|a|each)\s+/i.test(afterDrink?.[0] ?? ""),
+        supported: (!beforeDrink || SUPPORTED_DRINK_SUBJECT.test(beforeDrink[1]!.replace(/^the\s+/i, "")))
+          && (!afterDrink || SUPPORTED_DRINK_SUBJECT.test(afterDrink[1]!)),
       } : null,
     };
   });
