@@ -12,7 +12,8 @@ export async function readBasePubsNear(lat: number, lng: number, km: number): Pr
 /** The pub's recorded pint as the cheapest list holds it. */
 export function basePubPintRow(pub: UkBasePub): CheapestPintRow | null {
   const pint = basePubPint(pub);
-  if (!pint) return null;
+  // The cheapest list ranks pounds. A euro price sits it out.
+  if (!pint || pub.currency === "EUR") return null;
   const [pence, on] = pint;
   return { id: pub.id, name: pub.name, area: pub.address, priceGbp: pence / 100, on, at: [pub.lat, pub.lng] };
 }

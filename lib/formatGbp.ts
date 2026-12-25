@@ -60,3 +60,11 @@ export function formatPinPriceLabel(
   if (pence <= 0) return null;
   return formatMoneyPence(pence, currency);
 }
+
+/**
+ * A price that may join a sum, a cheapest pick, a £ limit or a £ share text.
+ * An Irish venue's figure is in euros and has no honest place there: null.
+ */
+export function poundFigureFor(venueId: string | null | undefined, price: number | null): number | null {
+  return typeof venueId === "string" && currencyForVenueId(venueId) === "EUR" ? null : price;
+}

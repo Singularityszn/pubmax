@@ -28,7 +28,7 @@ import prefetchVenue from "@/lib/prefetchVenue";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 import { lastTrainBadge } from "@/lib/lastTrainBadge";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { formatGbp } from "@/lib/formatGbp";
+import { currencyForVenueId, formatMoney } from "@/lib/formatGbp";
 
 // For .cheersGatePrompt — the claim-a-handle failure prompt style (U2), now
 // rendered beside the reaction row.
@@ -130,7 +130,7 @@ function feedPriceLabel(item: FeedItem): string | null {
     ? drinkMeasureName(item.measure, item.measureLabel)
     : "Measure unknown";
   return typeof item.priceGbp === "number"
-    ? `${formatGbp(item.priceGbp)}${item.measure === "pint" ? "" : ` · ${measureLabel}`}`
+    ? `${formatMoney(item.priceGbp, currencyForVenueId(item.venueId))}${item.measure === "pint" ? "" : ` · ${measureLabel}`}`
     : null;
 }
 
@@ -200,7 +200,7 @@ function FeedCard({
   })();
   const chaos = computeChaosScore({
     stopCount: 1,
-    prices: typeof item.priceGbp === "number" ? [item.priceGbp] : [],
+    prices: typeof item.priceGbp === "number" && currencyForVenueId(item.venueId) === "GBP" ? [item.priceGbp] : [],
     vibeTags: item.vibeTags,
     lastDropHour: dropHour,
   });
@@ -217,7 +217,7 @@ function FeedCard({
   const { category, resolved: categoryResolved } = resolveCategory(item.drink);
   const catStyle = { ["--feed-cat" as string]: categoryColor(category) };
   const priceBandFor = (priceGbp: number) =>
-    category === "beer" && item.measure === "pint"
+    category === "beer" && item.measure === "pint" && currencyForVenueId(item.venueId) === "GBP"
       ? priceBand(priceGbp, priceBandAreaForVenue(item.venueId))
       : null;
   const priceLabel = feedPriceLabel(item);
@@ -477,7 +477,7 @@ function FeedCard({
             url={`/p/${item.id}`}
             title={`${shownHandle}'s pint at ${item.venueName}`}
             text={`${shownHandle} found a pint at ${item.venueName}${
-              typeof item.priceGbp === "number" ? `, ${formatGbp(item.priceGbp)}` : ""
+              typeof item.priceGbp === "number" ? `, ${formatMoney(item.priceGbp, currencyForVenueId(item.venueId))}` : ""
             }. Logged on PUBMAXX.`}
           />
 

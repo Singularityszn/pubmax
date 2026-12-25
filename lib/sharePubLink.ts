@@ -1,3 +1,4 @@
+import { poundFigureFor } from "@/lib/formatGbp";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -8,7 +9,7 @@ export async function sharePubLink(pub: { id: string; name: string; priceGbp: nu
   const url = new URL(`/pubs/${encodeURIComponent(pub.id)}`, PRODUCTION_SITE_ORIGIN).href;
   const outcome = await shareNightObject({
     title: pub.name, url, surface: "venue",
-    text: buildVenueShareText({ name: pub.name, cheapestPintGbp: pub.priceGbp }),
+    text: buildVenueShareText({ name: pub.name, cheapestPintGbp: poundFigureFor(pub.id, pub.priceGbp) }),
   });
   if (outcome === "shared" || outcome === "whatsapp") countVenueSignal(pub.id, "shared");
   if (outcome !== "failed") return null;

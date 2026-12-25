@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { poundFigureFor } from "@/lib/formatGbp";
 import { searchPubPages } from "@/lib/searchPubPages.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -49,7 +50,8 @@ async function readBasePintCard(id: string): Promise<PintCard> {
   const page = pages?.get(pub.id);
   return {
     venue: { id: pub.id, name: pub.name, area: page?.borough ?? page?.town ?? "" },
-    priceGbp: listedPrice(pints?.get(pub.id) ?? null),
+    // The card stamps pounds. An Irish pub's euro figure stays off it.
+    priceGbp: poundFigureFor(pub.id, listedPrice(pints?.get(pub.id) ?? null)),
   };
 }
 

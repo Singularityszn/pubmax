@@ -716,9 +716,11 @@ export function ukBasePubsToGeoJSON(
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
           ...(listed ? {
-            listedPriceGbp: listed[0] / 100,
             listedPriceLabel: formatMoneyPence(listed[0], pub.currency ?? "GBP"),
-            ...(pub.currency === "EUR" ? {} : { listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
+            // A euro figure never feeds a pound band, a pound limit or the £20 count.
+            ...(pub.currency === "EUR"
+              ? { listedPriceEur: listed[0] / 100 }
+              : { listedPriceGbp: listed[0] / 100, listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id, pub)) }),
           } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
@@ -741,7 +743,9 @@ export function ukBasePubsForDrawableVenues(
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
     const pint = basePubPint(pub);
-    return !pint || pint[0] <= maxPence;
+    if (!pint) return true;
+    // A pound limit has no honest answer for a euro price: the pub sits it out.
+    return pub.currency !== "EUR" && pint[0] <= maxPence;
   });
   return showListedPints ? drawable : drawable.map((pub) => basePubPint(pub) ? { ...pub, listedPint: undefined, loggedPint: undefined } : pub);
 }

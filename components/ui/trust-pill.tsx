@@ -22,7 +22,8 @@ export default function TrustPill({
 }) {
   const { standing } = decision;
   const figure = priceStandingFigure(decision, currency);
-  const band = figure ? priceBand(decision.priceGbp, area) : null;
+  // The band cuts pound prices against pound terciles. A euro figure stays neutral.
+  const band = figure && currency === "GBP" ? priceBand(decision.priceGbp, area) : null;
   const classes = ["trustPill", priceBandClass(band), className].filter(Boolean).join(" ");
 
   return (

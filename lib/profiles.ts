@@ -9,7 +9,7 @@ import {
 } from "@/lib/accountVisibility";
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, poundFigureFor } from "@/lib/formatGbp";
 import { normalizeHandle } from "@/lib/profileHandle";
 import { badgeVisitTally, type BadgeVisits } from "@/lib/visitBadges";
 
@@ -326,7 +326,7 @@ function isPositivePrice(price: unknown): price is number {
 // logged but never the cheapest pint, as in the venue pint lane.
 function pintPriceOf(drop: ProfileDrop): number | null {
   return measureIsPint(drop.measure) && !isCiderLabel(drop.drink) && isPositivePrice(drop.priceGbp)
-    ? drop.priceGbp
+    ? poundFigureFor(drop.venueId, drop.priceGbp)
     : null;
 }
 
