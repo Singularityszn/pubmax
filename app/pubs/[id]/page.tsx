@@ -60,6 +60,7 @@ import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
+import { heldPubPrices, withPubSentRows } from "@/lib/pubSentPrices.server";
 import { pintShareCardImageUrl, pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { isIrelandBaseId, ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
@@ -141,9 +142,11 @@ function shortlistAreaForVenue(venue: Venue) {
     : null;
 }
 
+const sentPrices = cache((venueId: string) => withinWait(heldPubPrices(venueId), []));
+
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
-  const record = await readPublishedPubPrice(venue);
+  const record = await readPublishedPubPrice(venue, await sentPrices(venue.id));
   const recorded = pubPintRows(venue.prices);
   const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
   const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
@@ -383,7 +386,13 @@ async function pubSearchDetails(venue: Venue, location: string) {
   };
 }
 
-const basePubPrices = cache((id: string) => isIrelandBaseId(id) ? iePriceBundleRowsFor(id) : ukPriceBundleRowsFor(id));
+const basePubPrices = cache(async (pub: UkBasePub) => {
+  const [prices, sent] = await Promise.all([
+    isIrelandBaseId(pub.id) ? iePriceBundleRowsFor(pub.id) : ukPriceBundleRowsFor(pub.id),
+    sentPrices(pub.id),
+  ]);
+  return { ...prices, rows: withPubSentRows(pub, prices.rows, sent) };
+});
 const basePint = cache(shownBasePint);
 
 async function searchPage(id: string) {
@@ -401,7 +410,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
     title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
   };
-  const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), basePint(pub)]);
+  const [{ rows }, read] = await Promise.all([basePubPrices(pub), basePint(pub)]);
   const pints = rows.filter((row) => row.standing === "listed" && isBeerPintBundleRow(row));
   const beers = [...new Set(pints.map((row) => pintDisplayName(row.drinkLabel ?? "")).filter(plainDrinkName))].slice(0, 2);
   const drinks = [...beers, ...menuExamples(rows)];
@@ -540,7 +549,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
-    const prices = await basePubPrices(read.pub.id);
+    const prices = await basePubPrices(read.pub);
     return renderBasePub(read.pub, prices, await searchPage(read.pub.id));
   }
   if (read.status !== "found") notFound();

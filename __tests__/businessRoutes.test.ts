@@ -1,6 +1,6 @@
 // PubMaxx for Business reads: an account sees its own pubs, and only a verified operator reads a pub's figures.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ caller: null as string | null }));
 vi.mock("@/lib/authServer", () => ({
@@ -27,6 +27,12 @@ import { PATCH as answerRequest } from "@/app/api/table-requests/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
 import { priceCorrection } from "@/lib/businessPrices";
 import { summariseBusiness, type VenueCountRow } from "@/lib/businessSummary";
+import { drivesMap, mapCandidateOf, pubActor } from "@/lib/communityPrice";
+import {
+  __resetCommunityPrices, listCommunityPriceObservationsForActor, memoryCommunityPriceStore, readCommunityPrices, submitCommunityPrice,
+} from "@/lib/communityPriceStore";
+import { PUB_SENT_SOURCE } from "@/lib/crawlPriceEvidence";
+import { readLoggedPints } from "@/lib/loggedPints.server";
 import { londonDayKey } from "@/lib/londonHour";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetOperatorProposals, operatorProposalsStore } from "@/lib/operatorProposalsStore";
@@ -48,6 +54,14 @@ beforeEach(() => {
   __resetVenueOperators();
   __resetTableRequests();
   __resetOperatorProposals();
+  __resetCommunityPrices();
+  vi.stubEnv("ADMIN_TOKEN", "test-admin-secret");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("PubMaxx for Business reads", () => {
@@ -134,6 +148,10 @@ describe("a pub's two weeks", () => {
 });
 
 describe("Prices a pub sends", () => {
+  const decide = (action: "accept" | "decline", id: string) => propose(new Request("https://pubmaxxing.com/api/operator-proposals", {
+    method: "POST", headers: { "x-admin-token": "test-admin-secret" }, body: JSON.stringify({ action, id }),
+  }));
+
   it("shows its operator our list and what became of each new price, and shows a rival neither", async () => {
     const pub = "venue-1yd70c7";
     const prices = async () => {
@@ -155,7 +173,58 @@ describe("Prices a pub sends", () => {
     expect((await send(field, 6.2)).status).toBe(201);
     expect((await prices()).body.sent).toEqual([{ field, price: 6.2, status: "pending" }]);
     const [filed] = await operatorProposalsStore().listCorrectionsForVenue(pub);
-    await operatorProposalsStore().decide(filed!.id, "accepted");
-    expect((await prices()).body.sent).toEqual([{ field, price: 6.2, status: "accepted" }]);
+    expect((await decide("accept", filed!.id)).status).toBe(200);
+    expect((await prices()).body).toMatchObject({
+      drinks: expect.arrayContaining([{ field, price: 6.2 }]), sent: [{ field, price: 6.2, status: "accepted" }],
+    });
+    expect(await readLoggedPints()).toMatchObject([{ venueId: pub, publisher: PUB_SENT_SOURCE, confirmed: true }]);
+  });
+
+  it("puts the pub's cheapest approved pint on the map until two newer drinkers agree on another", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const pub = "venue-uk-n1";
+    const later = () => vi.setSystemTime(Date.now() + 60_000);
+    const file = async (field: string, price: number) =>
+      (await operatorProposalsStore().create({ venueId: pub, accountId: "alice", ...priceCorrection(field, price) })).id;
+    const onMap = async () => {
+      later();
+      const [row] = await readCommunityPrices(pub);
+      const candidate = row && mapCandidateOf(row);
+      return candidate && drivesMap(candidate) ? candidate.priceGbp : null;
+    };
+    const lager = await file("Harp, pint", 5.4);
+    const guinness = await file("Guinness, pint", 6.2);
+    await decide("accept", await file("House red, 175 ml", 4.1));
+    await decide("accept", await file("Aspall Cyder, pint", 4.3));
+    expect(await onMap()).toBeNull();
+
+    await decide("accept", guinness);
+    expect(await onMap()).toBe(6.2);
+    await decide("accept", lager);
+    expect(await onMap()).toBe(5.4);
+    await decide("decline", lager);
+    expect(await onMap()).toBe(6.2);
+
+    await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 6.4, actor: "anon:3" });
+    expect(await onMap()).toBe(6.2);
+    await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 5, actor: "anon:1" });
+    expect(await onMap()).toBe(6.2);
+    await submitCommunityPrice({ venueId: pub, drinkCategory: "beer", priceGbp: 5, actor: "anon:2" });
+    expect(await onMap()).toBe(5);
+
+    await decide("decline", guinness);
+    expect(await listCommunityPriceObservationsForActor(pubActor(pub), 5)).toMatchObject({ observations: [{ hidden: true }] });
+    await decide("accept", await file("Guinness, pint", 5.9));
+    expect(await listCommunityPriceObservationsForActor(pubActor(pub), 5)).toMatchObject({ observations: [{ hidden: false, priceGbp: 5.9 }] });
+  });
+
+  it("answers a failed map save as an error, and the same decision again finishes it", async () => {
+    const pub = "venue-uk-n1";
+    const { id } = await operatorProposalsStore().create({ venueId: pub, accountId: "alice", ...priceCorrection("Guinness, pint", 6.2) });
+    vi.spyOn(memoryCommunityPriceStore, "submit").mockResolvedValueOnce({ price: null, failed: true });
+    expect((await decide("accept", id)).status).toBe(503);
+    expect(await readCommunityPrices(pub)).toEqual([]);
+    expect((await decide("accept", id)).status).toBe(200);
+    expect(await readCommunityPrices(pub)).toMatchObject([{ priceGbp: 6.2, fromPub: true }]);
   });
 });
