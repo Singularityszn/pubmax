@@ -37,9 +37,6 @@ vi.mock("@/components/nav/SiteNav", () => ({
 vi.mock("@/components/landing/DesktopPourHero", () => ({
   default: () => null,
 }));
-vi.mock("@/lib/landingAnswers.server", () => ({
-  loadLandingAnswers: async () => null,
-}));
 vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
 import Home from "@/app/page";

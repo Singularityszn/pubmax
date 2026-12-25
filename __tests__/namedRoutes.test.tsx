@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
 import { curatedCrawlById } from "@/lib/curatedCrawls";

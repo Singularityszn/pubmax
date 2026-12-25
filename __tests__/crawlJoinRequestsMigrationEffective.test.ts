@@ -1,10 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
-
-vi.mock("server-only", () => ({}));
 
 import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 

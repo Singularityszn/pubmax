@@ -4,8 +4,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const { generate } = vi.hoisted(() => ({ generate: vi.fn<(request: Request) => Promise<Response>>() }));
 vi.mock("@/app/api/plans/generate/route", () => ({ POST: generate }));
 

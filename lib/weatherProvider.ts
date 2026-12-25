@@ -24,22 +24,9 @@ import { conditionForCode } from "@/lib/weatherCondition.mjs";
 // cron re-runs well inside this window). Mirrors the legacy script's 12h.
 const OBSERVATION_TTL_HOURS = 12;
 
-/** Injectable fetch so route/store tests stay hermetic (no live network). */
-export type WeatherFetch = (url: string) => Promise<{
-  ok: boolean;
-  status: number;
-  json: () => Promise<unknown>;
-}>;
-
 // One hung area must not hold the whole batch past the cron's time limit, so
 // each area's read gives up on its own and `Promise.allSettled` moves on.
 export const WEATHER_FETCH_TIMEOUT_MS = 8_000;
-
-const defaultFetch: WeatherFetch = (url) =>
-  fetch(url, {
-    headers: { accept: "application/json", "user-agent": "PUBMAXX-weather-cron/1" },
-    signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS),
-  });
 
 function openMeteoUrl(lat: number, lng: number): string {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
@@ -56,10 +43,12 @@ function openMeteoUrl(lat: number, lng: number): string {
 
 async function observationFor(
   nightArea: LondonNightAreaSlug,
-  doFetch: WeatherFetch,
 ): Promise<NightAreaWeatherObservation | null> {
   const url = openMeteoUrl(...LONDON_NIGHT_AREA_COORDS[nightArea]);
-  const response = await doFetch(url);
+  const response = await fetch(url, {
+    headers: { accept: "application/json", "user-agent": "PUBMAXX-weather-cron/1" },
+    signal: AbortSignal.timeout(WEATHER_FETCH_TIMEOUT_MS),
+  });
   if (!response.ok) throw new Error(`${nightArea}: Open-Meteo returned ${response.status}`);
   const body = (await response.json()) as {
     current?: { time?: unknown; apparent_temperature?: unknown; weather_code?: unknown; wind_speed_10m?: unknown };
@@ -102,11 +91,9 @@ export type FetchObservationsResult = {
  * contract-failing payload is counted in `skipped`, and the caller decides
  * whether the surviving set is worth persisting. Never persists fake data.
  */
-export async function fetchNightAreaObservations(
-  doFetch: WeatherFetch = defaultFetch,
-): Promise<FetchObservationsResult> {
+export async function fetchNightAreaObservations(): Promise<FetchObservationsResult> {
   const settled = await Promise.allSettled(
-    LONDON_NIGHT_AREA_SLUGS.map((slug) => observationFor(slug, doFetch)),
+    LONDON_NIGHT_AREA_SLUGS.map((slug) => observationFor(slug)),
   );
   const observations: NightAreaWeatherObservation[] = [];
   const skipped: LondonNightAreaSlug[] = [];

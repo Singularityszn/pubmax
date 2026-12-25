@@ -12,10 +12,6 @@ vi.mock("@/components/auth/authContext", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => "/pal",
-}));
 const crew = vi.hoisted(() => ({
   token: "0123456789abcdef0123456789abcdef" as string | null,
   // When set, the token read waits on this until the test resolves it.

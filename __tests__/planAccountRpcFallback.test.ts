@@ -23,7 +23,6 @@ function chainBuilder(): Record<string, unknown> {
   return builder;
 }
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   hashActor: (value: string) => value,
   isSupabaseConfigured: () => true,

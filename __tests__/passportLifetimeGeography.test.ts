@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 import { GET } from "@/app/api/pint-drops/route";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import { resetVenueIndexForTests } from "@/lib/venueIndex";

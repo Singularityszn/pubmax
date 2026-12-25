@@ -143,9 +143,8 @@ function lastCrewWindowDays(crew: LastCrew, now = new Date()): number {
 export function nextNightCommittedProps(
   source: NextNightCommittedSource,
   crew: LastCrew | null,
-  now = new Date(),
 ): { source: NextNightCommittedSource; windowDays?: number } {
   const props: { source: NextNightCommittedSource; windowDays?: number } = { source };
-  if (crew) props.windowDays = lastCrewWindowDays(crew, now);
+  if (crew) props.windowDays = lastCrewWindowDays(crew, new Date());
   return props;
 }

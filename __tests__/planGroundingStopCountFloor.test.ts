@@ -16,11 +16,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const { mintMock } = vi.hoisted(() => ({ mintMock: vi.fn() }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/public/data/weather/latest.json", () => ({
   default: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", observations: [] },
 }));

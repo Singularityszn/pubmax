@@ -19,11 +19,6 @@ vi.mock("@/lib/pintDrops", () => ({
   isLimited: vi.fn(async () => limitState.limited),
 }));
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-
 import { POST } from "@/app/api/pub-pal/tools/[toolName]/route";
 import {
   readConfirmedPalMemories,

@@ -1,10 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/social",
-  useRouter: () => ({ prefetch: () => undefined, push: () => undefined }),
-  useSearchParams: () => new URLSearchParams(),
-}));
+import { describe, expect, it } from "vitest";
 
 import {
   parseSocialShellSearch,
@@ -12,6 +6,7 @@ import {
 } from "@/lib/socialShell";
 
 describe("the tag in the Social address", () => {
+
   it("reads a tag on Across town only, and carries it to the feed request", () => {
     const state = parseSocialShellSearch("feed=discover&tag=%23Camden");
     expect(state).toMatchObject({ valid: true, tab: "posts", feed: "discover", tag: "camden" });

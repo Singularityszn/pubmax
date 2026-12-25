@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  WORK_FRIENDLY_VENUE_KINDS,
   cheapestNearEmptyLine,
   CONCIERGE_TOOL_DEFINITIONS,
-  isWorkFriendlyVenueKind,
   venueDrinksAnswerLine,
   venueDrinksEmptyLine,
 } from "@/lib/ask/conciergeTools";
@@ -33,6 +31,7 @@ describe("cheapest_pint_near policy", () => {
 });
 
 describe("venue_drinks policy", () => {
+
   it("names a failed read even when a figure is still on record", () => {
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 2, read: "ready" }),
@@ -47,15 +46,5 @@ describe("venue_drinks policy", () => {
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 0, read: "unavailable" }),
     ).toBe(venueDrinksEmptyLine("The Lamb", "unavailable"));
-  });
-});
-
-describe("find_desk policy", () => {
-  it("answers only from work-friendly kinds, never a pub", () => {
-    expect(WORK_FRIENDLY_VENUE_KINDS).toEqual(["cafe", "coworking", "library"]);
-    expect(isWorkFriendlyVenueKind("pub")).toBe(false);
-    expect(isWorkFriendlyVenueKind("bar")).toBe(false);
-    expect(isWorkFriendlyVenueKind("cafe")).toBe(true);
-    expect(isWorkFriendlyVenueKind(undefined)).toBe(false);
   });
 });

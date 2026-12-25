@@ -27,11 +27,7 @@ export function noteCrawlBingoAction(kind: CrawlBingoNoteKind, venueId: string, 
   if (!ref || !isPlanActiveNow(ref, now)) return;
   if (notes.some((note) => note.planId === ref.id && note.venueId === venueId && note.kind === kind)) return;
   notes = [...notes, { planId: ref.id, venueId, kind, at: now }].slice(-MAX_NOTES);
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // The note is kept; a listener reads it on its next mount.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Every note in this tab. The array is replaced on change, never mutated. */

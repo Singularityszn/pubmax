@@ -48,16 +48,13 @@ import {
   isSupabaseConfigured,
   requiresSupabaseStore,
 } from "@/lib/supabase";
+import { readString } from "@/lib/textClean";
 
 assertServerEnv();
 
 /** A pack follow is a deliberate act, so the budget is small and per-actor. */
 const PACK_FOLLOW_LIMIT = 6;
 const PACK_FOLLOW_WINDOW_MS = 60_000;
-
-function readString(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value : undefined;
-}
 
 function notFound(): Response {
   return publicApiError("That pack isn't here.", "STARTER_PACK_NOT_FOUND", 404);

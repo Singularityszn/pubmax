@@ -4,11 +4,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 // A new @handle and a removed tag go through the With tag store's one consent
 // path (`editDiaryTags`), in the name of the session's own Social account.
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const state = vi.hoisted(() => ({
   identity: { ok: true as const, accountId: "acct-alice", actor: "profile:social-alice", handle: "alice" },
   social: { ok: true, actor: { accountId: "acct-alice", profileId: "social-alice", handle: "alice" } } as

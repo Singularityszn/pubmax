@@ -9,7 +9,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => (
 vi.mock("@/lib/planSessionCapability", () => ({
   fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init), planCapabilityEvent: () => "capability", readPlanCapabilitySnapshot: () => "|0|", parsePlanCapabilitySnapshot: () => ({ token: "", role: null }), restorePlanCapability: async () => null, clearPlanCapability: vi.fn(), writePlanCapability: vi.fn() }));
 vi.mock("@/lib/safeStorage", () => ({ safeLocalStorage: () => ({ getItem: () => null, setItem: () => { throw new Error("blocked"); }, removeItem: () => {} }) }));
-vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
 
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import { keepDeviceRsvp } from "@/lib/planInvite";

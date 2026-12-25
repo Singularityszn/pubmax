@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the walk-route leg cache. The memory
-// backend is exercised directly (including TTL expiry via fake timers); the
-// Supabase backend runs against an in-memory fluent mock of the admin client
-// (no network), proving the durable path's upsert + freshness-filtered read
-// match the memory contract and that a schema-miss fails soft to memory.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). A schema miss fails soft to memory.
 
 import {
   __resetWalkRouteStore,

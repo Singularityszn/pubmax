@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentity: async () => ({ ok: false }) }));
 

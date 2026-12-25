@@ -6,8 +6,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const supabase = vi.hoisted(() => ({ from: vi.fn() }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => ({

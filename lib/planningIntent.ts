@@ -100,12 +100,7 @@ const VENUE_ID_PATTERN = /^[A-Za-z0-9:_-]{1,128}$/;
 
 function announcePlanningIntentChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(PLANNING_INTENT_CHANGED_EVENT));
-  } catch {
-    // A browser that refuses the dispatch still holds the written envelope;
-    // only the live refresh is lost, and the next read still finds it.
-  }
+  window.dispatchEvent(new Event(PLANNING_INTENT_CHANGED_EVENT));
 }
 
 function currentTime(now: PlanningIntentOptions["now"]): number {
@@ -122,7 +117,7 @@ function selectedStorage(
   return options.storage === undefined ? defaultStorage() : options.storage;
 }
 
-function hasExactKeys(
+export function hasExactKeys(
   record: Record<string, unknown>,
   keys: readonly string[],
 ): boolean {
@@ -172,7 +167,7 @@ function parseArea(value: unknown): PlanningIntentArea | undefined {
   return undefined;
 }
 
-function canonicalTimestamp(value: unknown): { value: string; time: number } | null {
+export function canonicalTimestamp(value: unknown): { value: string; time: number } | null {
   if (typeof value !== "string") return null;
   const time = Date.parse(value);
   if (!Number.isFinite(time) || new Date(time).toISOString() !== value) return null;

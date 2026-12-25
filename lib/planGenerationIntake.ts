@@ -18,6 +18,7 @@ import type { Budget, NightAreaSlug } from "@/lib/nightPlanning";
 import { isPlanStopCount, normalizePlanStopCount } from "@/lib/planStopCount";
 import { DAY_MS } from "@/lib/dayMs";
 import { isPlainRecord } from "@/lib/isRecord";
+import { hasExactKeys } from "@/lib/planningIntent";
 
 const PLAN_GENERATION_HORIZON_DAYS = 14;
 const PLAN_GENERATION_HORIZON_MS = PLAN_GENERATION_HORIZON_DAYS * DAY_MS;
@@ -57,11 +58,6 @@ export type ParsedPlanGenerationIntake = {
 export type PlanIntakeParseResult =
   | { ok: true; value: ParsedPlanGenerationIntake }
   | PlanIntakeParseFailure;
-
-function hasExactKeys(record: Record<string, unknown>, keys: readonly string[]): boolean {
-  const actual = Object.keys(record);
-  return actual.length === keys.length && actual.every((key) => keys.includes(key));
-}
 
 function hasIntakeKeys(record: Record<string, unknown>): boolean {
   return hasExactKeys(record, INTAKE_KEYS) || hasExactKeys(record, LEGACY_INTAKE_KEYS);

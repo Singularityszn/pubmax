@@ -1,14 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const seams = vi.hoisted(() => ({
   state: vi.fn(),
   completion: vi.fn(),
   update: vi.fn(),
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => undefined }));
 vi.mock("@/lib/planStore", () => ({
   planStateResult: seams.state,
   planCompletionResult: seams.completion,

@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 // sitemap.test.ts builds every listing. These four snapshots only vary the Pint Index hub.
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenuesOrThrow: async () => [],

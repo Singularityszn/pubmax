@@ -5,7 +5,6 @@ const state = vi.hoisted(() => ({
   admin: null as unknown,
   identity: null as null | { memberId: string; role: "host" | "guest"; collaborationAuthorized: boolean },
 }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/authServer", async original => ({
   ...await original<typeof import("@/lib/authServer")>(),
   verifyCallerAuth: (await import("./helpers/inviteRsvpAccount")).testAccountVerification,

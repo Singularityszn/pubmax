@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 // THE DRY ROUND THROUGH THE ONE GENERATION PATH (lib/dryRound.ts). Every stop
 // and every swap lists an alcohol-free price, each carries its pint beside it,
 // too few listed pubs is a sentence naming them, and a read that failed is
@@ -21,7 +19,6 @@ const {
   resolvePlanningAnchorMock: vi.fn(),
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/public/data/weather/latest.json", () => ({
   default: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", observations: [] },
 }));

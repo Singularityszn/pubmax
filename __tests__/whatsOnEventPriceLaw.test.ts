@@ -24,9 +24,6 @@ vi.mock("@/components/out/useOutListings", () => ({
   useOutListings: () => ({ body: null, failed: false, pending: false, retry: () => {} }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 
 import TonightClient from "@/app/tonight/TonightClient";
 import { stopEventChips } from "@/lib/planWhatsOn";

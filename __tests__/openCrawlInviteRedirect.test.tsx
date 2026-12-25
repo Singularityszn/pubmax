@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("server-only", () => ({}));
 
 const OPEN_CREW = "3f2b8c1e-6a4d-4c9b-8e7f-1a2b3c4d5e6f";
 

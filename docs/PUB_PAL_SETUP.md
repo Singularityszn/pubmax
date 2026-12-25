@@ -665,9 +665,9 @@ Do not gate the concierge tools behind any of this. `cheapest_pint_near`,
 keylessly from lanes we already hold. One of them is honest about holding
 nothing yet, and one writes only on a confirm:
 
-- **`find_desk`** answers only from cafe, co-working and library rows. The
-  London pack carries none of those today, so it says "No seat data yet" rather
-  than offering a pub as a desk.
+- **`find_desk`** answers only from the London desk pack. No other city holds
+  work spots, so there it says "No seat data yet" rather than offering a pub as
+  a desk.
 - **`report_occupancy`** proposes a crowd report (empty / some seats / full)
   and writes nothing until the reader confirms. Confirm POSTs
   `/api/venues/[id]/occupancy`. `occupancyStoreState()` is the one switch

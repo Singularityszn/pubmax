@@ -10,12 +10,7 @@ export function isSoftPlanOccasionId(value: unknown): value is SoftPlanOccasionI
 }
 
 export function parsePlanOccasionIdFromSearch(search: string): string | null {
-  let params: URLSearchParams;
-  try {
-    params = new URLSearchParams(search);
-  } catch {
-    return null;
-  }
+  const params = new URLSearchParams(search);
   const occasion = params.get(PLAN_OCCASION_PARAM);
   if (isSoftPlanOccasionId(occasion) || isCultureCrawlChipId(occasion)) {
     return occasion;

@@ -8,12 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // seat, so a refused seat answers exactly like a wrong one and is never an
 // existence oracle.
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };

@@ -13,7 +13,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 import { POST } from "@/app/api/saved-pubs/route";
 import { __resetPintDrops } from "@/lib/pintDrops";

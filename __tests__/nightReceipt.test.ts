@@ -5,8 +5,6 @@ const auth = vi.hoisted(() => ({
   userId: "",
 }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // A durable store whose rows the test sets. Off by default: the memory store runs.
 const durable = vi.hoisted(() => {
   const state = {

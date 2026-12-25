@@ -1,7 +1,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/venueIndex", () => ({
   resolveVenue: async (id: string) => (id === "venue-abc" ? { id, name: "The Anchor" } : null),
   lookupCanonicalVenue: async (id: string) =>
@@ -9,11 +8,6 @@ vi.mock("@/lib/venueIndex", () => ({
       ? { status: "found", canonicalId: "venue-abc", venue: { id: "venue-abc", name: "The Anchor", kind: "pub" } }
       : { status: "missing" },
 }));
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 
 const limitState = vi.hoisted(() => ({
   limited: false,

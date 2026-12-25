@@ -1,12 +1,10 @@
 import { generateKeyPairSync, verify as cryptoVerify } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // Apple asks every app with Sign in with Apple to revoke the person's Apple
 // token when they delete their account (App Review 5.1.1(v)). The revoke call
 // needs a client secret, an ES256 JWT signed with the Sign in with Apple key,
 // minted fresh for each call. Apple's endpoint is never called from a test.
-
-vi.mock("server-only", () => ({}));
 
 import {
   APPLE_REVOKE_URL,

@@ -1,7 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const { pack } = vi.hoisted(() => ({ pack: { venues: [] as unknown[] } }));
 
 vi.mock("@/lib/concierge/venues.server", async (importOriginal) => {

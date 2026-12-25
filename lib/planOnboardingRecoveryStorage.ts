@@ -2,6 +2,7 @@ import { PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } f
 import { noteTabSave } from "@/lib/planOwnerHold";
 import { noteTabMoved } from "@/lib/planSignIn";
 import { transitionPlanRecovery, type OnboardingAlternative, type PlanRecoveryRecords } from "@/lib/planOnboardingRecovery";
+import { isRecord } from "@/lib/isRecord";
 
 const KEY = PLAN_ONBOARDING_ALTERNATIVE_KEY;
 function serialize(value: OnboardingAlternative): string { return JSON.stringify({ version: 3, ...value }); }
@@ -29,21 +30,18 @@ function readRecords(session: Storage, local: Storage): PlanRecoveryRecords {
 function emptyRecords(): PlanRecoveryRecords {
   return { session: Object.fromEntries(PLAN_SESSION_KEYS.map((key) => [key, null])), local: Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, null])) };
 }
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 function requestId(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
 function valid(records: unknown): records is PlanRecoveryRecords {
-  if (!record(records) || !record(records.session) || !record(records.local)) return false;
+  if (!isRecord(records) || !isRecord(records.session) || !isRecord(records.local)) return false;
   const session = records.session;
   const local = records.local;
   return [...PLAN_SESSION_KEYS.map((key) => session[key]), ...PLAN_LOCAL_KEYS.map((key) => local[key])]
     .every((item) => item === null || typeof item === "string");
 }
 function readReady(value: unknown, owner: string | null, legacy: boolean): Extract<OnboardingAlternative, { phase: "ready" }> | null {
-  if (!record(value) || value.owner !== owner || !valid(value.other)) return null;
+  if (!isRecord(value) || value.owner !== owner || !valid(value.other)) return null;
   if (legacy && value.active !== "old" && value.active !== "new") return null;
   const ids = legacy
     ? { requestId: null, currentRequestId: null, otherRequestId: null }
@@ -53,7 +51,7 @@ function readReady(value: unknown, owner: string | null, legacy: boolean): Extra
   if (!Array.isArray(entries)) return null;
   const archived = [];
   for (const candidate of entries) {
-    if (!record(candidate) || !valid(candidate.records)) return null;
+    if (!isRecord(candidate) || !valid(candidate.records)) return null;
     const id = legacy ? null : candidate.requestId;
     if (!requestId(id)) return null;
     archived.push({ records: candidate.records, requestId: id });
@@ -75,7 +73,7 @@ function writeRecords(records: PlanRecoveryRecords, session: Storage, local: Sto
 export function readOnboardingAlternative(session: Storage | null, owner: string | null): OnboardingAlternative | null {
   try {
     const raw: unknown = JSON.parse(session?.getItem(KEY) ?? "null");
-    if (!record(raw) || (raw.version !== undefined && raw.version !== 2 && raw.version !== 3)) return null;
+    if (!isRecord(raw) || (raw.version !== undefined && raw.version !== 2 && raw.version !== 3)) return null;
     const legacy = raw.version !== 3;
     const base = readReady(raw, owner, legacy);
     if (!base) return null;
@@ -86,7 +84,7 @@ export function readOnboardingAlternative(session: Storage | null, owner: string
     }
     if (raw.phase === "ready") return base;
     if ((raw.phase !== "pending" && raw.phase !== "deferred") || !valid(raw.before) || !valid(raw.target)
-      || !record(raw.rollback) || raw.rollback.phase !== "ready") return null;
+      || !isRecord(raw.rollback) || raw.rollback.phase !== "ready") return null;
     const rollback = readReady(raw.rollback, owner, legacy);
     return rollback ? { ...base, phase: raw.phase, before: raw.before, target: raw.target, rollback } : null;
   } catch { return null; }

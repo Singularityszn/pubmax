@@ -61,11 +61,7 @@ function readBool(key: string): boolean {
 
 function notify(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(WEB_PUSH_PROMPT_EVENT));
-  } catch {
-    // The storage change remains authoritative in older environments.
-  }
+  window.dispatchEvent(new Event(WEB_PUSH_PROMPT_EVENT));
 }
 
 /** Browser support + product boundary for this prompt. Ordinary tabs and the

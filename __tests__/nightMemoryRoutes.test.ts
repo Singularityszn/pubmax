@@ -50,10 +50,6 @@ vi.mock("@/lib/nightMemoryStore", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/authServer", () => ({
   verifyCallerAuth: async (request: Request, options?: { allowDeletedAccount?: boolean }) => {
     if (options?.allowDeletedAccount) authState.deletedAccountCalls += 1;

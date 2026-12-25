@@ -11,11 +11,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailMessage, EmailProvider } from "@/lib/emailProvider";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const ALICE = "a1111111-1111-4111-8111-111111111111";
 const OPERATOR = "o1111111-1111-4111-8111-111111111111";
 const STRANGER = "c1111111-1111-4111-8111-111111111111";

@@ -17,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // We seed follows through the memory followStore's PUBLIC api (follow(...)) — the
 // same seam the route reads from — never by reaching into store internals.
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // These reads need a verified Social account. That gate is proved in
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({

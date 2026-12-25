@@ -7,7 +7,6 @@ import { parseRobotsTxt, robotsAllows } from "@/lib/harvest/robots";
 // but keep the house pattern available if a sibling pulls serverEnv later.
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // Layout / page imports pull server-only modules; stub like cityMapMetadata.
-vi.mock("server-only", () => ({}));
 // next/font is not runnable under vitest; stub faces so the root layout can
 // export metadata without constructing real font CSS.
 // The root layout reads each Google face's generated fallback from

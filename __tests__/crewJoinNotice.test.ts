@@ -5,8 +5,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushProvider } from "@/lib/pushProvider";
 
-vi.mock("server-only", () => ({}));
-
 const lifecycle = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),

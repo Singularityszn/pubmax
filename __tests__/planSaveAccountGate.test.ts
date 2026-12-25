@@ -1,9 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: () => undefined }));
-vi.mock("@/lib/supabase", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/authServer")>(),
   verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),

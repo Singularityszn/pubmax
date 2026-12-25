@@ -8,14 +8,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 const caller = vi.hoisted(() => ({ id: null as string | null }));
 const limited = vi.hoisted(() => ({ value: false }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   return { ...actual, callerUserId: () => Promise.resolve(caller.id) };
-});
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
 });
 vi.mock("@/lib/profileStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/profileStore")>();

@@ -6,7 +6,6 @@ const fixture = vi.hoisted(() => ({
   aliases: [] as Array<Record<string, unknown>>,
   aliasReadFails: false,
 }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", async (original) => {
   const { admin } = await import("@/lib/storeBackend");
   return { ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => true, requireSupabaseAdmin: admin };

@@ -17,11 +17,7 @@ const wire = vi.hoisted(() => ({
 vi.mock("next/image", () => ({
   default: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }),
 }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/map" }));
 vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => false }));
-vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "user-1" }, handle: "alice", configured: true }),
-}));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/authedFetch")>()),
   authedActionFetch: async (url: string, init: RequestInit = {}, options?: unknown) => {

@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
 const dataset = vi.hoisted(() => ({ venues: [] as Venue[] }));
-vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "test-nonce" }) }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => dataset.venues,

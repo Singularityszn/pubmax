@@ -6,8 +6,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 import type { SocialPostActor } from "@/lib/socialPostStore";
 
 const ALICE_ACCOUNT_ID = "10000000-0000-4000-8000-000000000001";
@@ -97,6 +95,7 @@ beforeEach(() => {
 });
 
 describe("see your crews", () => {
+
   it("passes a cursor and a limit through untouched", async () => {
     store.list.mockResolvedValue({ items: [], nextCursor: null });
     await listCrews(
@@ -119,6 +118,7 @@ describe("see your crews", () => {
 });
 
 describe("start a crew", () => {
+
   it("refuses without the host capability, so a crew can never outrun its night", async () => {
     const response = await createCrew(
       writeRequest("https://x.test/api/social/crews", "POST", {
@@ -132,6 +132,7 @@ describe("start a crew", () => {
 });
 
 describe("invite a mate", () => {
+
   it("reads a non-mutual target as not found, which is what the picker must say", async () => {
     store.invite.mockRejectedValue(
       new SocialCrewStoreError("NOT_FOUND", 404, "nope"),
@@ -149,6 +150,7 @@ describe("invite a mate", () => {
 });
 
 describe("leave", () => {
+
   it("reads a host's refusal as a conflict, matching the copy that hides the control", async () => {
     store.leave.mockRejectedValue(
       new SocialCrewStoreError("CONFLICT", 409, "owner cannot leave"),

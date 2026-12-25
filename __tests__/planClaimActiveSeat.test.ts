@@ -37,7 +37,6 @@ function chainBuilder(): Record<string, unknown> {
   return builder;
 }
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => true,
   requireSupabaseAdmin: () => ({ rpc: supabase.rpc, from: () => chainBuilder() }),

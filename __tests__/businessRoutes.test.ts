@@ -2,11 +2,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-  requiresSupabaseStore: () => false,
-}));
 const state = vi.hoisted(() => ({ caller: null as string | null }));
 vi.mock("@/lib/authServer", () => ({
   callerAuthIdentity: async () => (state.caller ? { id: state.caller } : null),

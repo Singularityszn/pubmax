@@ -139,11 +139,6 @@ export default function VenueBuzz({
     if (!ready || !isLondon) return;
     if (!venueName || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
     const generation = ++generationRef.current;
-    // Reset immediately on venue change so the previous pub's buzz never
-    // lingers (React 19: defer the setState off the effect body).
-    void Promise.resolve().then(() => {
-      if (generationRef.current === generation) setBuzz(null);
-    });
 
     const controller = new AbortController();
     (async () => {
@@ -170,9 +165,7 @@ export default function VenueBuzz({
         const next = await fetchBuzz(best.id, controller.signal);
         if (controller.signal.aborted || !next) return;
 
-        void Promise.resolve().then(() => {
-          if (generationRef.current === generation) setBuzz(next);
-        });
+        if (generationRef.current === generation) setBuzz(next);
       } catch {
         // Fail-soft: no buzz block is fine.
       }

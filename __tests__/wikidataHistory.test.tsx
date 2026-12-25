@@ -181,7 +181,6 @@ describe("the heritage read", () => {
       facts: venueId === "venue-uk-n1" ? [exact] : [],
     }));
     vi.doMock("@/lib/wikidataHistory.server", () => ({ packWikidataHistoryForVenueWithStatus: read }));
-    vi.doMock("@/lib/serverEnv", () => ({ assertServerEnv: () => {}, assertProductionSecrets: () => {} }));
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     const { retrieveHeritageWithStatus } = await import("@/lib/heritage");

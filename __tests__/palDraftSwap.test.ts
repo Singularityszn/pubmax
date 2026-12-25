@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 const priceReads = vi.hoisted(() => ({ degraded: false }));
 vi.mock("@/lib/communityPriceStore", async (load) => {
   const actual = await load<typeof import("@/lib/communityPriceStore")>();

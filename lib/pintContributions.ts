@@ -149,7 +149,6 @@ export type ContributionInput = {
 export function summariseContributions(
   handle: string,
   drops: readonly ContributionInput[],
-  now: Date = new Date(),
 ): ContributionSummary {
   const priced = drops.filter((d) => typeof d.priceGbp === "number");
   return {
@@ -158,7 +157,7 @@ export function summariseContributions(
     total: drops.length,
     streak: contributionStreak(
       drops.map((d) => d.createdAt),
-      now,
+      new Date(),
     ),
     byBorough: tallyByBorough(priced),
   };

@@ -2,8 +2,6 @@ import { createHmac } from "node:crypto";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const supabase = vi.hoisted(() => ({ rpc: vi.fn() }));
 const trusted = vi.hoisted(() => ({
   signingKey: vi.fn(() => Buffer.from("social-crew-read-store-test-key-0001", "utf8")),

@@ -13,7 +13,6 @@ import { describe, expect, it, vi } from "vitest";
 // another track owns stubbed to nothing, so the count
 // is a fact about the page a reader sees, not about the source.
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/dynamic", () => ({
   default: () => () => null,
 }));
@@ -27,10 +26,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/brand/PubmaxxWordmark", () => ({ default: () => null }));
-vi.mock("@/components/nav/MessagesLink", () => ({ default: () => null }));
-vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({
   analyticsCollectionAllowed: () => false,
   trackEvent: vi.fn(),
@@ -43,7 +38,6 @@ vi.mock("@/lib/cityPreference", () => ({
   writePreferredCity: () => undefined,
 }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -62,7 +56,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({
     unresolved: false,
   }),
 }));
-vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));

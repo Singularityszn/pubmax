@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const seen = vi.hoisted(() => ({ props: [] as Array<Record<string, unknown>> }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/map/fairpint/FairPintMap", () => ({
   default: (props: Record<string, unknown>) => {

@@ -17,10 +17,6 @@ import { describe, expect, it, vi } from "vitest";
 // pages read their bundled packs from disk, the way a request does; a dynamic
 // route renders one shipped slug, named in its test.
 
-vi.mock("server-only", () => ({}));
-vi.mock("next/dynamic", () => ({
-  default: () => () => null,
-}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "test-nonce" }),
 }));
@@ -41,24 +37,11 @@ vi.mock("next/navigation", () => ({
   // cell the poster test may fill; every other route meets an empty query.
   useSearchParams: () => new URLSearchParams(SEARCH.current),
 }));
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/brand/PubmaxxWordmark", () => ({ default: () => null }));
-vi.mock("@/components/nav/MessagesLink", () => ({ default: () => null }));
-vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({
   analyticsCollectionAllowed: () => false,
   trackEvent: vi.fn(),
 }));
-vi.mock("@/lib/cityPreference", () => ({
-  mapHrefForCity: () => "/map",
-  preferredCityMapHref: () => "/choose-city",
-  readPreferredCity: () => null,
-  subscribePreferredCity: () => () => {},
-  writePreferredCity: () => undefined,
-}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -77,12 +60,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({
     unresolved: false,
   }),
 }));
-vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
-vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
-vi.mock("@/components/pal/PalPortrait", () => ({ default: () => null }));
 
 const SEARCH = vi.hoisted(() => ({ current: "" }));
 

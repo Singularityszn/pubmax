@@ -22,15 +22,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
     callerUserId: async () => authState.userId,
   };
 });
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return {
-    ...actual,
-    isSupabaseConfigured: () => false,
-    requiresSupabaseStore: () => false,
-  };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async (id: string) => ({
     status: "found" as const,

@@ -77,6 +77,7 @@ describe("priceBucket", () => {
 });
 
 describe("route time bubbles", () => {
+
   it("reads a routed leg as walked minutes, and skips a leg with no middle or no length", () => {
     const fc = routeLegTimes([
       { distanceKm: 0.5, source: "ors", midpoint: [-0.13, 51.51] },
@@ -89,6 +90,7 @@ describe("route time bubbles", () => {
 });
 
 describe("routeToLine", () => {
+
   it("returns a single LineString with coords in order for >=2", () => {
     const a = makeVenue({ id: "a", longitude: -0.1, latitude: 51.5 });
     const b = makeVenue({ id: "b", longitude: -0.2, latitude: 51.6 });
@@ -116,6 +118,65 @@ describe("pubsToGeoJSON", () => {
     expect(props?.bucket).toBe(priceBucket(null)); // no lens, no beer price
     const searched = (ids: string[]) => pubsToGeoJSON([venue], signals, null, null, null, null, null, null, null, 0, new Set(ids)).features[0]?.properties?.serves;
     expect([searched([]), searched(["no-beer"])]).toEqual([false, true]);
+  });
+
+  it("defaults a hintless pub to the pint glyph, never a synthetic accent (The Black Friar)", () => {
+    // venue-1sw9ofl's id hashes to the "cocktail" accent, which previously
+    // painted this ale-led heritage pub with a martini pin. With no recorded
+    // drinkCategories the resting pin must fall back to the honest pint glyph.
+    const venue = makeVenue({ id: "venue-1sw9ofl", cheapestPrice: 6 });
+    const props = pubsToGeoJSON([venue], signals, null).features[0]?.properties;
+    expect(props?.drinkKind).toBe("pint");
+  });
+
+  it("uses venue-type glyphs and type-relative bands for curated non-pubs", () => {
+    const bar = makeVenue({
+      id: "bar",
+      kind: "bar",
+      priceBand: 1,
+      cheapestPrice: 18,
+    });
+    const food = makeVenue({
+      id: "food",
+      kind: "food",
+      priceBand: 0,
+      cheapestPrice: 12,
+    });
+    const restaurant = makeVenue({
+      id: "restaurant",
+      kind: "restaurant",
+      priceBand: 2,
+      cheapestPrice: 35,
+    });
+    const club = makeVenue({ id: "club", kind: "club" });
+    const [barFeature, foodFeature, restaurantFeature, clubFeature] = pubsToGeoJSON(
+      [bar, food, restaurant, club],
+      signals,
+      null,
+    ).features;
+    expect(barFeature?.properties).toMatchObject({
+      kind: "bar",
+      drinkKind: "coupe",
+      bucket: 1,
+    });
+    expect(foodFeature?.properties).toMatchObject({
+      kind: "food",
+      drinkKind: "skewer",
+      bucket: 0,
+    });
+    expect(String(barFeature?.properties?.icon)).toContain("coupe-1");
+    expect(String(foodFeature?.properties?.icon)).toContain("skewer-0");
+    expect(restaurantFeature?.properties).toMatchObject({
+      kind: "restaurant",
+      drinkKind: "fork",
+      bucket: 2,
+    });
+    expect(String(restaurantFeature?.properties?.icon)).toContain("fork-2");
+    expect("priceLabel" in (restaurantFeature?.properties ?? {})).toBe(false);
+    expect(clubFeature?.properties).toMatchObject({
+      kind: "club",
+      drinkKind: "coupe",
+    });
   });
 });
 

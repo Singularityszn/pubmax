@@ -6,10 +6,6 @@ vi.mock("@/lib/authServer", () => ({
 }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/ai/typesafe.server", () => ({ systemOne: vi.fn() }));
-vi.mock("@/lib/supabase", async (original) => ({
-  ...await original<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-}));
 
 import { POST } from "@/app/api/pub-pal/chat/route";
 import { systemOne } from "@/lib/ai/typesafe.server";

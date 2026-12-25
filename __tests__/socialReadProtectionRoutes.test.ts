@@ -6,7 +6,6 @@ const VERIFIED: VerifiedSocialActorResolution = { ok: true, actor: { profileId: 
 const state = vi.hoisted(() => ({ limited: true, mediaReads: 0, imageReads: 0, venueReads: 0, graphReads: 0, access: null as unknown }));
 vi.mock("@/lib/socialAccessServer", () => ({ requireVerifiedSocialActor: async () => state.access }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => state.limited }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/supabase")>()),
   hashActor: () => "actor-hash",

@@ -28,6 +28,7 @@ import {
 import { cleanPlanPintPrice, type RawPlanPintPriceFields } from "@/lib/planPintPrice";
 import { routeSummaryLine, type RouteViewStop } from "@/lib/planRouteView";
 import { isPlanStopCount } from "@/lib/planStopCount";
+import { asRecord } from "@/lib/isRecord";
 
 /** A shipped describe chip (lib/describeFirstChips.ts), so its priced route is already promised. */
 export const PLAN_STARTER_ASK = "cheap pints tonight in Shoreditch";
@@ -55,21 +56,17 @@ export function planStarterRequestBody(ask: string): PlanGenerationIntakeBody {
   return buildPlanGenerationIntakeBody(intake, ask, null, context);
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
-}
-
 /**
  * What the page prints from a generation: display fields only, so nothing
  * bound to one request (the grounding proof, its operation key) is baked into
  * a document every visitor shares.
  */
 export function planStarterView(ask: string, body: unknown, now = Date.now()): PlanStarterView | null {
-  const value = record(body);
+  const value = asRecord(body);
   if (value?.grounded !== true || !Array.isArray(value.stops)) return null;
   const stops: RouteViewStop[] = [];
   for (const raw of value.stops) {
-    const row = record(raw);
+    const row = asRecord(raw);
     const venueId = typeof row?.venueId === "string" ? row.venueId.trim() : "";
     const venueName = typeof row?.venueName === "string" ? row.venueName.trim() : "";
     if (!row || !venueId || !venueName || row.selectedDrinkPriceEvidence) return null;
@@ -77,7 +74,7 @@ export function planStarterView(ask: string, body: unknown, now = Date.now()): P
     if (price.priceKind !== "listed" || !price.pintPriceEvidence) return null;
     stops.push({ venueId, venueName, ...price });
   }
-  const context = record(value.inferredContext);
+  const context = asRecord(value.inferredContext);
   const area = tryGetNightArea(typeof context?.nightArea === "string" ? context.nightArea : null);
   if (!area || !isPlanStopCount(stops.length)) return null;
   const focus = nightAreaFocusFromQuery(area.slug, ask);

@@ -36,11 +36,8 @@ export function readLocalPal(accountId: string | null): PubPal | null {
 const LOCAL_PAL_CHANGED_EVENT = "pubmax:local-pal-changed";
 
 export function announceLocalPalChange(): void {
-  try {
-    window.dispatchEvent(new Event(LOCAL_PAL_CHANGED_EVENT));
-  } catch {
-    // No window, no reader to tell.
-  }
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(LOCAL_PAL_CHANGED_EVENT));
 }
 
 /** Call `onChange` when the stored Pal changes in this tab or another. */

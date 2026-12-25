@@ -19,11 +19,7 @@
 // catches and degrades. Results (including null) are cached in a small
 // capped in-process Map so venue-sheet reopens don't hammer the upstream.
 
-import {
-  callCityMcpTool,
-  CityMcpError,
-  type CityMcpCallOptions,
-} from "./client";
+import { callCityMcpTool, CityMcpError } from "./client";
 
 type CityBuzzMention = { label: string; url: string };
 
@@ -130,16 +126,13 @@ export function trimCityBuzz(raw: unknown): CityBuzz | null {
  * in-process for ~10min per id (null results cached too — "no buzz" is a
  * valid answer). Throws CityMcpError on transport failure; callers fail-soft.
  */
-export async function fetchCityBuzz(
-  id: string,
-  opts: CityMcpCallOptions = {},
-): Promise<CityBuzz | null> {
+export async function fetchCityBuzz(id: string): Promise<CityBuzz | null> {
   if (!id) throw new CityMcpError("get_place buzz: id is required", "empty");
   const now = Date.now();
   const cached = buzzCache.get(id);
   if (cached && cached.expiresAt > now) return cached.value;
 
-  const result = await callCityMcpTool<unknown>("get_place", { id, deep: true }, opts);
+  const result = await callCityMcpTool<unknown>("get_place", { id, deep: true });
   const trimmed = trimCityBuzz(result.structuredContent);
   setCappedCache(id, { value: trimmed, expiresAt: now + BUZZ_TTL_MS });
   return trimmed;

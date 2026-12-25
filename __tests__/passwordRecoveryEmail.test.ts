@@ -2,7 +2,6 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const reset = vi.hoisted(() => vi.fn());
 const report = vi.hoisted(() => vi.fn());
-vi.mock("server-only", () => ({}));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { resetPasswordForEmail: reset } }) }));
 vi.mock("@/lib/log", () => ({ log: report }));
 import { sendPasswordRecoveryEmail } from "@/lib/passwordRecovery.server";

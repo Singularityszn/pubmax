@@ -5,7 +5,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prerequisite, requestUrl } from "./helpers/planComposerHarness";
 
-vi.mock("server-only", () => ({}));
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@/components/plan/usePlanActionAccount", () => ({

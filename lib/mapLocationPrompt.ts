@@ -60,11 +60,7 @@ export function dismissCitySuggest(): void {
   } catch {
     // Storage may be unavailable while the page remains usable.
   }
-  try {
-    window.dispatchEvent(new Event(CITY_SUGGEST_DISMISS_EVENT));
-  } catch {
-    // Older environments re-evaluate on the next render.
-  }
+  window.dispatchEvent(new Event(CITY_SUGGEST_DISMISS_EVENT));
 }
 
 function isDesktopMap(): boolean {

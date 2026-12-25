@@ -23,7 +23,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
     requiresSupabaseStore: () => false,
   };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // These reads need a verified Social account. That gate is proved in
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({

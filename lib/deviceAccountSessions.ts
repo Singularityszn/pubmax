@@ -313,11 +313,7 @@ export function deviceAccountLabel(account: DeviceAccountRecord): string {
 /** Announce a lane change to same-tab readers, which `storage` never does. */
 export function emitDeviceAccountSessionsChanged(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(DEVICE_ACCOUNT_SESSIONS_CHANGED_EVENT));
-  } catch {
-    // Older engines without an Event constructor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(DEVICE_ACCOUNT_SESSIONS_CHANGED_EVENT));
 }
 
 /** Subscribe to same-tab writes plus the cross-tab `storage` event. */

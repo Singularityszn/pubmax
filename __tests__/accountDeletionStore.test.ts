@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => {
     throw new Error("the default deps must not be reached by this file");

@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { slimVenueToPin } from "@/lib/slimPins";
 import {
@@ -57,6 +55,7 @@ describe("the wheel holds only priced pubs", () => {
 });
 
 describe("the walk is a limit", () => {
+
   it("never spins a pub past the walk, whatever the seed", () => {
     for (let seed = 0; seed < 50; seed += 1) {
       const pick = spinPintRoulette(here.lat, here.lng, [near, edge, far], [], { random: seededRouletteRandom(seed) });
@@ -81,6 +80,7 @@ describe("the price cap", () => {
 });
 
 describe("the dry line is only what is stored", () => {
+
   it("prints no line at all when nothing is stored", () => {
     expect(pintRouletteFactLine(undefined, false)).toBeNull();
     expect(pintRouletteFactLine(["x", null, null], false)).toBeNull();
@@ -108,6 +108,7 @@ describe("the dry line is only what is stored", () => {
 });
 
 describe("the server facts (stored data only)", () => {
+
   it("joins grades and dates onto priced pubs only", async () => {
     const facts = await pintRouletteFacts(
       [

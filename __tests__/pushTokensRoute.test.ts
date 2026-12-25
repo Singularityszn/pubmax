@@ -18,16 +18,11 @@ const { isLimitedMock } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 const identity = vi.hoisted(() => ({ resolve: undefined as undefined | ((value: string) => void) }));
 vi.mock("@/lib/authServer", async (original) => {
   const actual = await original<typeof import("@/lib/authServer")>();
   return { ...actual, callerUserId: (request: Request) => request.headers.get("x-slow") ? new Promise<string>(resolve => { identity.resolve = resolve; }) : Promise.resolve(request.headers.get("x-user") ?? "11111111-1111-4111-8111-111111111111") };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: isLimitedMock };

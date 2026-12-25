@@ -72,4 +72,21 @@ describe("reconnect recovery", () => {
     expect(reload).toHaveBeenCalledTimes(1);
     stop();
   });
+
+  it("cancels a pending recovery during cleanup", () => {
+    const windowTarget = makeWindow();
+    const documentTarget = makeDocument();
+    const reload = vi.fn();
+    const stop = subscribeToReconnectRecovery(reload, {
+      windowTarget,
+      documentTarget,
+      debounceMs: 25,
+    });
+
+    windowTarget.dispatchEvent(new Event("online"));
+    stop();
+    vi.advanceTimersByTime(25);
+
+    expect(reload).not.toHaveBeenCalled();
+  });
 });

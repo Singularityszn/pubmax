@@ -6,7 +6,6 @@ import type { PintFactStats } from "@/lib/pintFacts";
 
 const fixture = vi.hoisted(() => ({ stats: null as PintFactStats | null, venues: [] as Venue[] }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({ loadPintPriceLandingVenues: async () => fixture.venues }));
 vi.mock("@/lib/pintFacts", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/pintFacts")>(),

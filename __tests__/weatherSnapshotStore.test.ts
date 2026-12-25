@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the weather snapshot store. The memory
-// backend is exercised directly; the Supabase backend runs against an in-memory
-// fluent mock of the admin client (no network), proving the upsert/read round-
-// trip and that a schema-miss fails soft to memory.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). A schema miss fails soft to memory.
 
 import {
   __resetWeatherSnapshotStore,

@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { seedCrawlState } from "@/lib/crawlSeed";
 import { DEFAULT_DRINK_LANE, activeDrinkLane } from "@/lib/drinkLanes";

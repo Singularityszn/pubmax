@@ -119,11 +119,7 @@ function readPending(): IdentityNudgeTrigger | null {
 
 function notify(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(IDENTITY_NUDGE_EVENT));
-  } catch {
-    // Older environments without an Event ctor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(IDENTITY_NUDGE_EVENT));
 }
 
 /** True for a web crawler / prerender agent — never nudge those. SSR-safe. */

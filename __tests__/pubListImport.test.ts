@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 import { importPubList } from "@/lib/pubListImport.server";
 
 describe("pub list import", () => {

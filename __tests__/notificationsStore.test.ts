@@ -112,6 +112,7 @@ describe("drop author notification addressing", () => {
 });
 
 describe("cleanNotification — normalisation + self-notify guard", () => {
+
   it("drops a self-directed notification (you don't get notified about yourself)", () => {
     expect(
       cleanNotification({ recipientHandle: "ken", actorHandle: "ken", kind: "follow" }),

@@ -27,10 +27,6 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/planSessionCapability", () => ({
   restorePlanCapability: async () => null,
 }));
-vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
-vi.mock("@/components/plan/PlanSavedStopEditor", () => ({ default: () => null }));
-vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto: async (file: File) => ({ outcome: "ok", file }) }));
-vi.mock("next/image", () => ({ default: (props: Record<string, unknown>) => createElement("img", props) }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: (...args: unknown[]) => fetches.authedActionFetch(...args),
   AuthActionSessionError: class AuthActionSessionError extends Error {},

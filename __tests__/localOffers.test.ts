@@ -3,7 +3,6 @@ import { GET } from "@/app/api/vibes/offers/route";
 import { dealPriceStore } from "@/lib/dealPriceStore";
 import type { DealPriceInput } from "@/lib/dealPrice";
 
-vi.mock("@/lib/supabase", async (original) => ({ ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false, requiresSupabaseStore: () => false }));
 vi.mock("@/lib/pintDropAuthority.server", () => ({ pintDropAuthorityKey: (_id: string, account: string) => "private-" + account }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/communityPriceActor", () => ({ deriveCommunityPriceActor: () => "reader" }));

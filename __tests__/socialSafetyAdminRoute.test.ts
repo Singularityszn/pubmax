@@ -6,8 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // with ADMIN_TOKEN unset). The database is the second door and is proved by
 // socialSafetyModerationMigrationEffective; here the RPC is the seam.
 
-vi.mock("server-only", () => ({}));
-
 const TOKEN = "safety-admin-token";
 const STAFF_ROLE = "5afe0000-0000-4000-8000-000000000001";
 const PROFILE = "5afe0000-0000-4000-8000-000000000002";

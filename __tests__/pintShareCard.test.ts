@@ -11,10 +11,6 @@ vi.mock("@/lib/venueDetailIndex", async (importOriginal) => {
   lookupVenueDetail.mockImplementation(actual.lookupVenueDetail);
   return { ...actual, lookupVenueDetail };
 });
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 
 import { GET as nearPriceTrust } from "@/app/api/near-price-trust/route";
 import { GET as pintCard } from "@/app/api/pint-card/route";

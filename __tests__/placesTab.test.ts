@@ -32,10 +32,6 @@ vi.mock("@/components/nav/SiteNavMore", () => ({
   siteNavMoreItems: () => [],
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
-vi.mock("@/components/command/CommandPaletteProvider", () => ({
-  useCommandPalette: () => ({ open: () => {} }),
-}));
 
 type WindowLike = { localStorage: Storage };
 

@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const { isLimitedMock, priceFixture } = vi.hoisted(() => ({
   isLimitedMock: vi.fn(async () => false),
   // When on, every canonical pint price is a labelled test fixture observed
@@ -10,7 +8,6 @@ const { isLimitedMock, priceFixture } = vi.hoisted(() => ({
   priceFixture: { on: false },
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // Hermetic weather: the live refresh workflow rewrites the shipped snapshot,
 // and this file only ever asserts the culture opener beside the route.
 vi.mock("@/public/data/weather/latest.json", () => ({

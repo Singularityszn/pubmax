@@ -9,8 +9,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => nav.pathname,
 }));
-vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
-vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: false }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: auth.userId ? { id: auth.userId } : null, getCurrentUserId: () => auth.userId }) }));
 
 import { PalNavButton, palForNav } from "@/components/nav/PalNavButton";

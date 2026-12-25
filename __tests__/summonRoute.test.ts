@@ -20,7 +20,6 @@ vi.mock("@/lib/messagesBroadcast.server", () => ({
 }));
 vi.mock("@/lib/pushProvider", () => ({ selectPushProvider: () => ({ send: notifications.send }) }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async () => routeState.access,
 }));

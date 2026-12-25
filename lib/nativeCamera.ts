@@ -48,9 +48,8 @@ function nativePhotoMediaType(format: string | undefined): string {
 function nativePhotoFileName(
   surface: NativePhotoSurface,
   format: string | undefined,
-  now: number = Date.now(),
 ): string {
-  return `${surface}-${now}.${(format || "jpeg").toLowerCase()}`;
+  return `${surface}-${Date.now()}.${(format || "jpeg").toLowerCase()}`;
 }
 
 /**

@@ -1,5 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 import { getNightArea, isNightAreaRouteReady } from "@/lib/nightAreas";
 import { listDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding";
 import { listDrinkBrandLandings } from "@/lib/drinkBrandLanding";
@@ -7,6 +6,7 @@ import { listAreaLandings } from "@/lib/areaLanding";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 
 describe("unverified Night Area reviews", () => {
+
   it("publishes priced area-brand pages without certifying a route review", async () => {
     const venues = await loadPintPriceLandingVenues();
     const landings = listDrinkBrandAreaLandings(venues);

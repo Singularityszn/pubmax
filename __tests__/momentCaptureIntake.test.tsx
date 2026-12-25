@@ -36,7 +36,6 @@ const drafts = vi.hoisted(() => ({
 }));
 const editor = vi.hoisted(() => ({ props: null as EditorProps | null }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/dynamic", () => ({
   default: () => {
     const EditorStub = (props: EditorProps) => {

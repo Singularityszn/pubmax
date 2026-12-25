@@ -11,7 +11,6 @@ vi.mock("@/lib/authServer", () => ({
     return state.owner ? { status: "verified", identity: { id: state.owner, email: null, createdAt: null } } : { status: "invalid" };
   },
 }));
-vi.mock("@/lib/supabase", async (original) => ({ ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false }));
 vi.mock("@/lib/palTaste.server", async (original) => ({
   ...await original<typeof import("@/lib/palTaste.server")>(),
   readPalTaste: async () => null,

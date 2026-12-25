@@ -4,8 +4,6 @@
 // degraded instead of serving the bundled fallback as "ready".
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const durable = vi.hoisted(() => ({
   load: vi.fn(),
 }));

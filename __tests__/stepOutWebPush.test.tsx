@@ -23,7 +23,6 @@ vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => signedInAuth }
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({ signedIn: true, signedOut: false, unresolved: false }),
 }));
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch }));
 vi.mock("@/lib/webPush", () => ({
   registerWebPush,

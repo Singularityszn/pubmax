@@ -46,9 +46,7 @@ export default function VenueListedBuilding({ venueId, venueName }: Props) {
       try {
         const next = await fetchListed(venueId, venueName, controller.signal);
         if (controller.signal.aborted || !next) return;
-        void Promise.resolve().then(() => {
-          if (generationRef.current === generation) setListed(next);
-        });
+        if (generationRef.current === generation) setListed(next);
       } catch {
         // Fail-soft: no line is fine.
       }

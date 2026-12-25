@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // memory backend deterministically. Mock serverEnv to a no-op and pin
 // @/lib/supabase so isSupabaseConfigured()/requiresSupabaseStore() both read
 // false — the memory followStore is selected regardless of Vercel's env timing.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // These reads need a verified Social account. That gate is proved in
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({

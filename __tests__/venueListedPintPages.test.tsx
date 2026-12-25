@@ -9,7 +9,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
-vi.mock("server-only", () => ({}));
 const reader = vi.hoisted(() => ({ userAgent: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));

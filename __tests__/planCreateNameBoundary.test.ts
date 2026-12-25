@@ -1,10 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { CREW_NAME_MAX } from "@/lib/crew";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";

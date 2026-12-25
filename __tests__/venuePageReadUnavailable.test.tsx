@@ -22,7 +22,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VENUE_ALIAS_FILES } from "@/lib/venueAliasesFile.mjs";
 
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
-vi.mock("server-only", () => ({}));
 const venueLookup = vi.hoisted(() => ({ throwNext: false }));
 
 vi.mock("next/headers", () => ({

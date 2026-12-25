@@ -232,6 +232,8 @@ function renderOverview(
   );
 }
 
+const doorCount = (html: string) => html.split('data-price-door="').length - 1;
+
 describe("renewed venue price reads", () => {
   type ReadRequest = {
     path: string;
@@ -402,6 +404,7 @@ describe("renewed venue price reads", () => {
 });
 
 describe("overviewPriceDoor: one door per trust state", () => {
+
   it("asks WHICH over a split, offering every recorded figure and naming none of them the answer", () => {
     const split: VenuePriceLane = {
       lane: "disputed",
@@ -441,6 +444,7 @@ describe("overviewPriceDoor: one door per trust state", () => {
 });
 
 describe("the rendered Overview carries exactly one price door", () => {
+
   it("an unchecked price is offered the same confirm door, over its own figure", () => {
     // Captain decision 9: a second drinker's agreeing report is the only way a
     // typed price with no bill reaches the map, so it gets "Still £4.50?".
@@ -448,6 +452,16 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(html).toContain('data-pint-trust="unchecked"');
     expect(html).toContain('data-price-door="confirm"');
     expect(html).toContain(confirmPintActionLabel(4.5));
+  });
+});
+
+describe("the composer is folded until the door opens it", () => {
+
+  it("the door opens the form and folds away, so the form is then the one price action", () => {
+    const html = renderOverview([], venue(), { priceFocusRequest: 1 });
+    expect(html).toContain("venuePriceSubmit");
+    expect(html).toContain(">Log it<");
+    expect(doorCount(html)).toBe(0);
   });
 });
 

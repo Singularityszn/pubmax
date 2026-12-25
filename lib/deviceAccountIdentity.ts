@@ -591,11 +591,7 @@ export function captureDeviceAccount(
 /** Announce a device-identity change to same-tab readers. */
 export function emitDeviceIdentityChanged(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(DEVICE_IDENTITY_CHANGED_EVENT));
-  } catch {
-    // Older engines without an Event constructor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(DEVICE_IDENTITY_CHANGED_EVENT));
 }
 
 const DEVICE_IDENTITY_STORAGE_KEYS: ReadonlySet<string> = new Set([

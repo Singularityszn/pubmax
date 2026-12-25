@@ -155,14 +155,11 @@ export function rememberNativeFirstRunPatch(id: string | null): void {
  * decision replaces `/` with `/onboarding`. Session scope prevents a URL from
  * carrying eligibility, and the timestamp bounds abandoned transitions.
  */
-export function issueNativeFirstRunHandoff(
-  storage?: Storage | null,
-  now: number = Date.now(),
-): void {
+export function issueNativeFirstRunHandoff(storage?: Storage | null): void {
   const store = resolveSessionStorage(storage);
   if (!store) return;
   try {
-    store.setItem(HANDOFF_KEY, String(now));
+    store.setItem(HANDOFF_KEY, String(Date.now()));
   } catch {
     // Storage unavailable. The guarded route will fail closed to /tonight.
   }
@@ -186,7 +183,6 @@ export function clearNativeFirstRunHandoff(storage?: Storage | null): void {
 export function consumeNativeFirstRunHandoff(
   isNative: boolean = isNativeApp(),
   storage?: Storage | null,
-  now: number = Date.now(),
 ): boolean {
   const store = resolveSessionStorage(storage);
   if (!store) return false;
@@ -202,7 +198,7 @@ export function consumeNativeFirstRunHandoff(
     return false;
   }
   if (!isNative || issuedAt === null) return false;
-  const age = now - issuedAt;
+  const age = Date.now() - issuedAt;
   return age >= 0 && age <= NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS;
 }
 

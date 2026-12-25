@@ -16,7 +16,6 @@ import type { Route } from "next";
 
 import {
   coffeePilotDrinkLabel,
-  type CoffeePilotDrink,
   type CoffeePilotRow,
 } from "@/lib/coffeePilot";
 import { formatSnapshotFrom } from "@/lib/dataFreshness";
@@ -195,11 +194,10 @@ export type TodayCoffeePilotRow = CoffeePilotRow & { venueName?: string };
 export function buildTodayCoffee(
   rows: readonly TodayCoffeePilotRow[],
   areaLabel: string,
-  drink: CoffeePilotDrink = "flat white",
 ): TodayCoffeeModule | null {
   const byCafe = new Map<string, TodayCoffeeRow>();
   for (const row of rows) {
-    if (row.drink !== drink || !row.venueName) continue;
+    if (row.drink !== "flat white" || !row.venueName) continue;
     if (!Number.isFinite(row.priceGbp) || row.priceGbp <= 0) continue;
     if (!httpsUrl(row.sourceUrl) || !/^\d{4}-\d{2}-\d{2}$/.test(row.observedAt)) continue;
     const held = byCafe.get(row.venueId);
@@ -207,7 +205,7 @@ export function buildTodayCoffee(
     byCafe.set(row.venueId, {
       venueId: row.venueId,
       name: row.venueName,
-      drinkLabel: coffeePilotDrinkLabel(drink),
+      drinkLabel: coffeePilotDrinkLabel("flat white"),
       priceGbp: row.priceGbp,
       sourceUrl: row.sourceUrl,
     });

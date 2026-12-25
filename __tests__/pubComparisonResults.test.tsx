@@ -5,7 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { PubComparisonResponse } from "@/lib/pubComparison";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: null, handle: null, accountRevision: 0 }) }));
 

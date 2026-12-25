@@ -4,11 +4,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-
 import VenueMenuTab from "@/components/map/inspector/VenueMenuTab";
 import { GET as getVenue } from "@/app/api/venue/[id]/route";
 import { stableVenueIdFromKey, venueFromDetailPayload } from "@/lib/venues";

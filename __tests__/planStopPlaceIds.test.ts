@@ -4,8 +4,6 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 vi.mock("@/lib/concierge/venues.server", () => ({
   loadConciergeVenues: vi.fn(async (cityId: string) =>
     cityId === "london"

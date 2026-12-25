@@ -13,7 +13,6 @@ const auth = vi.hoisted(() => ({ user: null as { id: string } | null, loading: f
 const shell = vi.hoisted(() => ({ native: false, pick: vi.fn() }));
 const fitMomentPhoto = vi.hoisted(() => vi.fn());
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ prefetch: () => Promise.resolve(), push: () => undefined, replace: () => undefined }),
   useSearchParams: () => new URLSearchParams(),

@@ -2,11 +2,13 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import SocialLondonEmpty from "@/app/social/SocialLondonEmpty";
+import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import { buildSocialAlternatives } from "@/lib/socialAlternatives";
 import { parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
@@ -28,6 +30,61 @@ function pricesSection(venue: Parameters<typeof buildSocialAlternatives>[0][numb
 }
 
 describe("Social first view dated pints", () => {
+  it("keeps the crawl link usable after an empty read", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    let finish!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
+    try {
+      await act(async () => { root.render(createElement(SocialLondonEmpty)); });
+      const link = host.querySelector<HTMLAnchorElement>('a[href="/crawls"]');
+      expect(link).not.toBeNull();
+      link?.focus();
+      await act(async () => finish(Response.json({ status: "ready", crawls: [] })));
+      expect(host.querySelector('a[href="/crawls"]')).toBe(link);
+      expect(document.activeElement).toBe(link);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each<{ label: string; openTable?: FeaturedOpenTableResult }>([
+    { label: "no featured night" },
+    { label: "an unavailable featured night", openTable: { status: "unavailable" } },
+    {
+      label: "a prefetched featured night",
+      openTable: {
+        status: "upcoming",
+        table: {
+          crewId: "crew-1", hostHandle: "alice", meetingPubName: "The Fox",
+          startsAt: "2026-11-21T18:00:00Z", placesLine: null, price: null,
+        },
+      },
+    },
+  ])("hides crawl invitations after rollback with $label", async ({ openTable }) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    let finish!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
+    try {
+      await act(async () => { root.render(createElement(SocialLondonEmpty, { openTable })); });
+      expect(host.querySelector(".socialOpenTableAction")).not.toBeNull();
+      await act(async () => finish(Response.json({ status: "preview", crawls: [] })));
+      expect(host.querySelector(".socialOpenTable")).toBeNull();
+      expect(host.querySelector(".socialOpenTableAction")).toBeNull();
+      expect(host.querySelector("section[aria-labelledby='social-empty-prices']")).not.toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
   it("includes newer attributed pint observations from the published venue data", () => {
     const venueRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/pint_prices_app_dataset.json"), "utf8")) as VenuePrice[];
     const venues = groupVenuePrices(venueRows);

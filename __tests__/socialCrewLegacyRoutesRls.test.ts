@@ -6,7 +6,6 @@ import { startRlsSession, type RlsSession } from "../scripts/rls/session-harness
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   verifyCallerAuth: async (request: Request) => {

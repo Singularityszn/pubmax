@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 import sitemap from "@/app/sitemap";

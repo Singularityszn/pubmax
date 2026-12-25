@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/profileStore", () => ({ profileStore: () => ({ getHandleByUserId: async () => "verified-guest" }) }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({ ...(await importOriginal<object>()), isSupabaseConfigured: () => false }));
 

@@ -61,11 +61,7 @@ export function markPriceAnswerMoment(kind: PriceAnswerKind, storage?: Storage |
     return;
   }
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // No Event constructor: the write still landed.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 export function subscribePriceAnswerMoment(onChange: () => void): () => void {

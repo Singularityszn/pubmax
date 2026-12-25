@@ -34,10 +34,5 @@ export const BRIEFING_PUSH_URL =
  */
 export function arrivedFromBriefingPush(search: string | null | undefined): boolean {
   if (!search) return false;
-  try {
-    return new URLSearchParams(search).get(BRIEFING_ARRIVAL_PARAM) === BRIEFING_ARRIVAL_VALUE;
-  } catch {
-    // A search string a browser would not have produced is not an arrival.
-    return false;
-  }
+  return new URLSearchParams(search).get(BRIEFING_ARRIVAL_PARAM) === BRIEFING_ARRIVAL_VALUE;
 }

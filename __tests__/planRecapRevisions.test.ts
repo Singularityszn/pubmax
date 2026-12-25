@@ -1,12 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/supabase")>(),
-  isSupabaseConfigured: () => false,
-  requiresSupabaseStore: () => false,
-}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/authServer", () => ({ callerUserId: async (request: Request) => request.headers.get("x-test-user") }));
 const network = vi.hoisted(() => ({ send: null as null | ((init: RequestInit) => Promise<Response>) }));

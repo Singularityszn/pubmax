@@ -21,6 +21,7 @@ beforeEach(() => {
 });
 
 describe("the ballot is cleaned once, at the door", () => {
+
   it("reads a stored ballot back, and refuses one that no longer parses", () => {
     expect(readStoredPollOptions(["a", "b"])).toEqual(["a", "b"]);
     expect(readStoredPollOptions('["a","b"]')).toEqual(["a", "b"]);

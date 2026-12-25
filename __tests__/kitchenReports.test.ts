@@ -1,12 +1,7 @@
 // "Is the kitchen still open?" (A1): the closed vocabulary, the read copy, the
-// tap rule and the process-memory store behind it.
+// tap rule and the window a stored report must still be inside.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   kitchenReportOwnerFields,

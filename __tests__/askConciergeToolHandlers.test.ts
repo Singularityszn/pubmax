@@ -4,7 +4,6 @@ import { CAMDEN_TOWN, venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import type { DeskVenueRead } from "@/lib/ask/deskVenues.server";
 import type { Venue, VenuePrice } from "@/lib/venues";
 import type { VenueFeatureObservation, VenueFeatureSource } from "@/lib/venueFeatureEvidence";
 const state = {
@@ -18,7 +17,6 @@ const state = {
   amenityRows: [] as unknown[],
   amenityThrows: false,
   chainPages: { version: 1, pages: [], quotes: [], readers: {}, quoteReaders: [] } as unknown,
-  desk: { venues: [], status: "ready" } as DeskVenueRead,
 };
 
 vi.mock("@/lib/concierge/venues.server", () => ({
@@ -72,10 +70,6 @@ vi.mock("@/lib/whatsOnStore", async () => {
   };
 });
 
-vi.mock("@/lib/ask/deskVenues.server", () => ({
-  loadDeskVenues: vi.fn(async () => state.desk),
-}));
-
 import { CHEAPEST_NEAR_NO_ANCHOR, VENUE_DRINKS_NO_VENUE } from "@/lib/ask/conciergeTools";
 import { refineRoutedAskQuery, routeAskDeterministically } from "@/lib/ask/router";
 import { runAskTool } from "@/lib/ask/tools";
@@ -123,10 +117,10 @@ beforeEach(() => {
   state.whatsOn = { rows: [], kindObservedAt: {} };
   state.whatsOnThrows = false;
   state.whatsOnReadStatus = "ready";
-  state.desk = { venues: [], status: "ready" };
 });
 
 describe("place-based pub search", () => {
+
   it.each(["Not near Bank, find pubs near Richmond", "Never near Bank, find pubs near Richmond", "Not too close to Bank, find pubs near Richmond", "Never very near Bank, find pubs near Richmond"])
     ("continues to a positive occurrence after an excluded place: %s", async (query) => {
       state.venues = [
@@ -188,6 +182,7 @@ describe("place-based pub search", () => {
 });
 
 describe("original-question tool authority", () => {
+
   it("returns a dated quiz listing in the asked area and leaves other areas out", async () => {
     const quiz = (id: string, placeName: string): WhatsOnRow => ({
       id,
@@ -613,6 +608,7 @@ describe("propose_plan hard requirements", () => {
 });
 
 describe("cheapest_pint_near", () => {
+
   it.each([{ area: "Camden" }, { area: "London" }, { venueName: "The Lamb" }])("keeps a future-dated sourced pint for %j", async (args) => {
     state.venues = [
       venue({ id: "anchor", name: "The Lamb", cheapestPrice: null }),
@@ -829,6 +825,7 @@ describe("tonight_now", () => {
 });
 
 describe("venue_drinks", () => {
+
   it.each([
     [{ priceObservedAt: "2026-07-03" }, "Pub menu."],
     [{ priceSource: undefined, priceObservedAt: undefined }, "On record"],
@@ -934,39 +931,14 @@ describe("venue_drinks", () => {
 });
 
 describe("find_desk", () => {
-  it("never asserts absence in an area the places list does not name", async () => {
-    state.desk = {
-      status: "ready",
-      venues: [
-        { id: "c1", name: "Bean Counter", area: "Islington", lat: 51.53, lng: -0.1, kind: "cafe" },
-      ],
-    };
+  it("says no seat data yet outside London", async () => {
     const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
+    expect(result.ok).toBe(true);
     expect(result.cards).toHaveLength(0);
-    expect(result.answerHint).not.toContain("No seat data yet");
-    expect(result.answerHint).toContain("Angel");
-    expect(result.answerHint).toMatch(/don't know an area/i);
+    expect(result.answerHint).toContain("No seat data yet");
+    expect(result.answerHint).not.toContain("Tyburnia");
   });
 
-  it("answers from work-friendly rows and still admits the missing facts", async () => {
-    state.desk = {
-      status: "ready",
-      venues: [
-        { id: "c1", name: "Bean Counter", area: "Angel", lat: 51.53, lng: -0.1, kind: "cafe" },
-      ],
-    };
-    const result = await runAskTool("find_desk", { area: "Angel" }, ctx({ cityId: "manchester" }));
-    expect(result.cards).toHaveLength(1);
-    expect(result.cards[0]?.note).toContain("no seat or wifi report on record");
-    expect(result.answerHint).toContain("No seat or wifi report on any of them yet.");
-  });
-
-  it("degrades when the pack could not be read", async () => {
-    state.desk = { venues: [], status: "unavailable" };
-    const result = await runAskTool("find_desk", {}, ctx({ cityId: "manchester" }));
-    expect(result.degraded).toBe(true);
-    expect(result.answerHint).toContain("couldn't read the places list");
-  });
 });
 
 describe("report_occupancy", () => {

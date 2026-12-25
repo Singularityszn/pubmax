@@ -1564,17 +1564,13 @@ function planRouteRevealBehavior(reducedMotion: boolean): ScrollBehavior {
  * Reveal and focus the error first so a failed request cannot appear silent.
  * Errors move immediately, even when ordinary route feedback uses smooth scrolling.
  */
-function revealPlanRouteStatus(
-  root: ParentNode | Document = document,
-  reducedMotion?: boolean,
-): void {
-  const status = root.querySelector("#plan-composer-error") ?? root.querySelector("#plan-route-status");
+function revealPlanRouteStatus(): void {
+  const status = document.querySelector("#plan-composer-error") ?? document.querySelector("#plan-route-status");
   if (!(status instanceof HTMLElement) || !status.textContent?.trim()) return;
   const reduce =
-    reducedMotion ??
-    (typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const target = status.id === "plan-route-status" ? status.closest(".planResult") ?? status : status;
   target.scrollIntoView?.({
     behavior: status.id === "plan-composer-error" ? "instant" : planRouteRevealBehavior(reduce),

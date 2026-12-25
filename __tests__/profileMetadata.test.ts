@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // On Vercel vitest reads as production without test-scoped Supabase vars, so the
 // import would throw — mock it to a no-op, exactly like every sibling route test
 // (see __tests__/opsFreeze.test.ts).
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 const resolveHandle = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/identityHandleStore", () => ({

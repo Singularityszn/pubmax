@@ -6,8 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // `accountExport.test.ts` pin the shape; this pins that the default seams
 // (`storeDeps`) are wired to the stores that actually hold those rows.
 
-vi.mock("server-only", () => ({}));
-
 import { buildAccountExport } from "@/lib/accountExport.server";
 import { __resetMemoryOccupancyReports, occupancyStore } from "@/lib/occupancyStore";
 import { profileStore } from "@/lib/profileStore";

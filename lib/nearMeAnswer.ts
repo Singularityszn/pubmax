@@ -417,11 +417,10 @@ export function pricedWithinWalk(
   lat: number,
   lng: number,
   venues: PricedPoint[],
-  walkableRadiusKm: number = WALKABLE_RADIUS_KM,
 ): number[] {
   return venues
     .filter((point) => qualifies(point))
-    .filter((point) => haversineKm([lng, lat], [point.lng, point.lat]) <= walkableRadiusKm)
+    .filter((point) => haversineKm([lng, lat], [point.lng, point.lat]) <= WALKABLE_RADIUS_KM)
     .map((point) => point.cheapestPrice as number);
 }
 
@@ -578,7 +577,6 @@ export function cheapestGuinnessNearby(
   lng: number,
   venues: readonly PricedPoint[],
   prices: readonly NearGuinnessPrice[],
-  maxWalkMinutes: number = NEAR_GUINNESS_WALK_MINUTES,
 ): NearGuinnessAnswer | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || prices.length === 0) return null;
   const byVenue = new Map<string, NearGuinnessPrice>();
@@ -598,7 +596,7 @@ export function cheapestGuinnessNearby(
     if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) continue;
     const km = haversineKm([lng, lat], [point.lng, point.lat]);
     const walkMinutes = walkMinutesFromKm(km);
-    if (walkMinutes > maxWalkMinutes) continue;
+    if (walkMinutes > NEAR_GUINNESS_WALK_MINUTES) continue;
     const priceGbp = entry[1];
     if (!best || priceGbp < best.priceGbp || (priceGbp === best.priceGbp && km < bestKm)) {
       best = { id: point.id, name: point.name, priceGbp, observedOn: entry[2] ?? null, walkMinutes };

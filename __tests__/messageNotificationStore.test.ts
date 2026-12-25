@@ -1,5 +1,4 @@
 import { afterEach, describe, it, vi } from "vitest";
-vi.mock("server-only", () => ({}));
 import { memoryMessageNotificationStore as store } from "@/lib/messageNotificationStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 

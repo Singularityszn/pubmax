@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { metadata as homeMetadata } from "@/app/page";

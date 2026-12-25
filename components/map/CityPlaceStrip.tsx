@@ -172,11 +172,6 @@ export default function CityPlaceStrip({
     if (!ready || !isLondon) return;
     if (!venueName || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
     const generation = ++generationRef.current;
-    // Reset immediately on venue change so the previous strip never lingers
-    // (React 19: defer the setState off the effect body).
-    void Promise.resolve().then(() => {
-      if (generationRef.current === generation) setEnrichment(null);
-    });
 
     const controller = new AbortController();
     (async () => {
@@ -206,9 +201,7 @@ export default function CityPlaceStrip({
         const place = await fetchPlace(best.id, controller.signal);
         if (controller.signal.aborted || !place) return;
 
-        void Promise.resolve().then(() => {
-          if (generationRef.current === generation) setEnrichment(place);
-        });
+        if (generationRef.current === generation) setEnrichment(place);
       } catch {
         // Fail-soft: no strip is fine.
       }

@@ -271,9 +271,8 @@ export function rankCompassTargets(
   origin: CompassPoint,
   venues: readonly CompassVenue[],
   minutes: number = DEFAULT_COMPASS_WALK_MINUTES,
-  max: number = MAX_COMPASS_TARGETS,
 ): CompassAnswer {
-  const take = Math.max(1, Math.floor(max));
+  const take = MAX_COMPASS_TARGETS;
   const near = targetsWithin(origin, venues, walkRadiusKm(minutes), take);
   if (near.length > 0) return { targets: near, minutes, widened: false };
   const wider = minutes * WIDEN_FACTOR;

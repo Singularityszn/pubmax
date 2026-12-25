@@ -9,8 +9,6 @@
 import { createMessageReadAdmin, type Recorded } from "@/__tests__/helpers/messageReadAdmin";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const state = vi.hoisted(() => ({
   queries: [] as Recorded[],
   answer: (() => ({ data: null, error: null })) as (q: Recorded) => { data: unknown; error: { code?: string; message: string } | null },

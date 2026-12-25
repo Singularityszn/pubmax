@@ -47,12 +47,7 @@ export function writeWildMode(on: boolean): void {
  * Returns the stored state, or null when the query does not mention the switch.
  */
 function adoptWildModeParam(search: string): boolean | null {
-  let value: string | null = null;
-  try {
-    value = new URLSearchParams(search).get(WILD_MODE_PARAM);
-  } catch {
-    return null;
-  }
+  const value = new URLSearchParams(search).get(WILD_MODE_PARAM);
   if (value === "1" || value === "on") {
     writeWildMode(true);
     return true;

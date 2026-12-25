@@ -376,15 +376,13 @@ export function panDeltaBetween(
 export function padBoundsForPan(
   bounds: MapBounds,
   pan: PanDelta | null,
-  padRatio = BOUNDS_PAD_RATIO,
-  panAheadRatio = PAN_AHEAD_PAD_RATIO,
 ): MapBounds {
-  const padded = padBounds(bounds, padRatio);
+  const padded = padBounds(bounds, BOUNDS_PAD_RATIO);
   if (!pan) return padded;
   const lonSpan = Math.abs(bounds.east - bounds.west);
   const latSpan = Math.abs(bounds.north - bounds.south);
-  const aheadLon = lonSpan * panAheadRatio;
-  const aheadLat = latSpan * panAheadRatio;
+  const aheadLon = lonSpan * PAN_AHEAD_PAD_RATIO;
+  const aheadLat = latSpan * PAN_AHEAD_PAD_RATIO;
   return {
     west: padded.west - (pan.dLng < 0 ? aheadLon : 0),
     east: padded.east + (pan.dLng > 0 ? aheadLon : 0),

@@ -1,9 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import {
   buildDrinkBrandLanding,
@@ -121,6 +119,7 @@ function venue(
 }
 
 describe("governed drink brand landings", () => {
+
   it("keeps only valid pub rows and binds one cheapest exact row per pub", () => {
     const model = buildDrinkBrandLanding("guinness", [
         venue("non-pub", [priceRow()], { kind: "bar" }),

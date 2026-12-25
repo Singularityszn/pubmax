@@ -129,21 +129,14 @@ export default function VenueHygiene({ venueId, venueName, address }: Props) {
   useEffect(() => {
     if (!ready || !venueId) return;
     const generation = ++generationRef.current;
-    // Reset immediately on venue change so the previous pub's rating never
-    // lingers (React 19: defer the setState off the effect body).
-    void Promise.resolve().then(() => {
-      if (generationRef.current === generation) setRating(null);
-    });
 
     const controller = new AbortController();
     (async () => {
       try {
         const next = await fetchBadge(venueId, venueName, address, controller.signal);
         if (controller.signal.aborted || !next) return;
-        void Promise.resolve().then(() => {
-          if (generationRef.current !== generation) return;
-          setRating(next);
-        });
+        if (generationRef.current !== generation) return;
+        setRating(next);
       } catch {
         // Fail-soft: no badge is fine.
       }

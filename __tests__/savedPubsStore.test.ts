@@ -41,6 +41,7 @@ async function aRealVenue(): Promise<{ id: string; name: string }> {
 }
 
 describe("savedPubsStore() — seam selection", () => {
+
   it("reads saved pubs for several handles in one keyed result", async () => {
     const { id } = await aRealVenue();
     await memorySavedPubsStore.toggleSaved({
@@ -103,6 +104,7 @@ describe("memory store — round-trip (add → list → remove)", () => {
 });
 
 describe("uniqueness on (owner, venue, list)", () => {
+
   it("allows the same venue under different lists", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();

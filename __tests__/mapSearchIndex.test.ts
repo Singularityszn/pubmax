@@ -75,6 +75,14 @@ describe("map search index", () => {
       .toEqual(["22 Blenheim Gardens", "Windmill Drive", null]);
     expect(mapSearchStreet("143, south street, romford, rm1 1pl", "Havering")).toBe("143 South Street");
   });
+  it.each(["lamb & flagg", "lamb and flagg", "lambandflag", "lamb & flag", "lamb and flga"])("recovers a bounded name alias or typo: %s", (query) => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+      { id: "lamb", name: "Lamb and Flag", area: "Covent Garden" },
+      { id: "lamp", name: "Lamp and Castle", area: "London" },
+    ] }]);
+    expect(searchMapSearchIndex(index, query).map((row) => row.id)).toEqual(["lamb"]);
+    expect(searchMapSearchIndex(index, "lamb completely wrong")).toEqual([]);
+  });
 
   it("uses all name aliases before area discovery and preserves every name tier", () => {
     const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [

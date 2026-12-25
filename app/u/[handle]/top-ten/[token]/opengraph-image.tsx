@@ -5,6 +5,7 @@ import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from 
 import { clampOgText } from "@/lib/ogCardText";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { topTenTitle } from "@/lib/profilePassport";
+import { decodeShareParam } from "@/lib/shareCardPresence.server";
 
 // The top-ten share card. It draws the signed list the owner shared and
 // nothing else: ten names in their order, each with the band of its listed
@@ -27,17 +28,9 @@ const BAND_HUE: Record<PriceBand, string> = {
 
 type ImageProps = { params: Promise<{ handle: string; token: string }> };
 
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 export default async function Image({ params }: ImageProps) {
   const { handle, token } = await params;
-  const card = await readTopTenCard(handle, decode(token)).catch(() => null);
+  const card = await readTopTenCard(handle, decodeShareParam(token)).catch(() => null);
   const title = clampOgText(card ? topTenTitle(card.handle) : "A top ten", 48, "A top ten");
   const rows = card?.rows ?? [];
   const columns = [rows.slice(0, 5), rows.slice(5, 10)].filter((column) => column.length);

@@ -14,14 +14,12 @@ vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({
   invalidateContributionAuth: vi.fn(),
 }) }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => "alice" }));
-vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: true, signedOut: false }) }));
-vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/nativeHaptics", () => ({ haptic: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => true }));
 
 import OutTonightBoard from "@/components/profile/OutTonightBoard";
+import OutTonightToggle from "@/components/profile/OutTonightToggle";
 import { publishAuthActionState } from "@/lib/authedFetch";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -57,6 +55,12 @@ afterEach(async () => {
 });
 
 describe("private check-in client reads", () => {
+  it("restores the signed-in owner's active mark instead of offering to turn it on again", async () => {
+    await act(async () => root.render(createElement(OutTonightToggle, { handle: "alice" })));
+    expect(container.querySelector(".beaconOnLine")?.textContent).toContain("You're out tonight");
+    expect(container.textContent).not.toContain("Turn on out tonight");
+  });
+
   it("shows the verified reader's mate board rather than a false empty state", async () => {
     await act(async () => root.render(createElement(OutTonightBoard, { viewerHandle: "ben" })));
     expect(container.querySelector('a[href="/u/alice"]')).not.toBeNull();

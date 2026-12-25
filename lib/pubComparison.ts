@@ -2,6 +2,7 @@ import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { isRecord } from "@/lib/isRecord";
 import { priceStandingFor } from "@/lib/priceTier";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 
@@ -97,15 +98,12 @@ export type PubComparisonCatalogue = {
   coverage: "ready" | "partial";
 };
 
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 function onlyKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 
 export function parseNearbyPubComparisonRequest(value: unknown): NearbyPubComparisonRequest | null {
-  if (!record(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence", "sort"])) return null;
+  if (!isRecord(value) || !onlyKeys(value, ["request", "excludedVenueIds", "budgetPence", "sort"])) return null;
   if (value.sort !== undefined && value.sort !== "distance") return null;
   const request = parsePubComparisonRequest(value.request);
   const excludedVenueIds = parseComparisonVenueIds(value.excludedVenueIds, true);
@@ -121,7 +119,7 @@ function text(value: unknown, max: number): string | null {
 }
 
 export function parsePubComparisonSeed(value: unknown): PubComparisonSeed | null {
-  if (!record(value) || !onlyKeys(value, ["venueId", "category", "drinkLabel", "serving"])) return null;
+  if (!isRecord(value) || !onlyKeys(value, ["venueId", "category", "drinkLabel", "serving"])) return null;
   const ids = parseComparisonVenueIds([value.venueId]);
   const drinkLabel = text(value.drinkLabel, DRINK_LABEL_MAX);
   const serving = value.serving === undefined ? undefined : text(value.serving, SERVING_MAX);
@@ -156,13 +154,13 @@ export function acceptsSecondChoice(category: DrinkCategory): boolean {
 }
 
 export function parsePubComparisonRequest(value: unknown): PubComparisonRequest | null {
-  if (!record(value) || !onlyKeys(value, ["venueIds", "order", "meetingPointId"])) return null;
+  if (!isRecord(value) || !onlyKeys(value, ["venueIds", "order", "meetingPointId"])) return null;
   const venueIds = parseComparisonVenueIds(value.venueIds);
   if (!venueIds || !Array.isArray(value.order) || value.order.length < 1 || value.order.length > PUB_COMPARISON_MAX_LINES) return null;
   const order: PubComparisonOrderLine[] = [];
   const identities = new Set<string>();
   for (const raw of value.order) {
-    if (!record(raw) || !onlyKeys(raw, ["category", "drinkLabel", "serving", "quantity", "alternativeLabel"]) || !isDrinkCategory(raw.category)) return null;
+    if (!isRecord(raw) || !onlyKeys(raw, ["category", "drinkLabel", "serving", "quantity", "alternativeLabel"]) || !isDrinkCategory(raw.category)) return null;
     const drinkLabel = text(raw.drinkLabel, DRINK_LABEL_MAX);
     const serving = text(raw.serving, SERVING_MAX);
     if (!drinkLabel || !serving || !Number.isInteger(raw.quantity) || (raw.quantity as number) < 1 || (raw.quantity as number) > PUB_COMPARISON_MAX_QUANTITY) return null;

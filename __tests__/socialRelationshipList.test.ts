@@ -4,11 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // GET /api/social/interactions?view=relationships. It answers what THIS account
 // set and nothing else: never another account's list, never who blocked it.
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const ALICE = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
 const BOB = { accountId: "account-b", profileId: "profile-b", handle: "bob" };
 const accessState = vi.hoisted(() => ({

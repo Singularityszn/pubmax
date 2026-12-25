@@ -34,7 +34,6 @@ const MAP_ROUTE = MAP_DOCUMENT_TWIN_PATH;
 // in a function too.
 const root = join(__dirname, "..");
 
-vi.mock("server-only", () => ({}));
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof fs>();
   return { ...actual, readFileSync: vi.fn(actual.readFileSync) };

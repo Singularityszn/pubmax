@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the area-demand store. The memory backend
-// is exercised directly; the Supabase backend runs against an in-memory fluent
-// mock of the admin client (no network), proving the durable path's insert +
-// count-by-area-key match the process-memory contract, while schema misses fall
-// back only outside deployed production.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network). Schema misses fall back only outside deployed production.
 
 import {
   __resetAreaDemand,

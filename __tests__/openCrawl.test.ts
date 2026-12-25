@@ -3,8 +3,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 import {
   OPEN_CRAWL_DESCRIPTION_CONTACT_LINE,
   checkOpenCrawlDescription,
