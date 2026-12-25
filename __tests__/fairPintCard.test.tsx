@@ -452,6 +452,26 @@ it.each([
   }
 });
 
+it.each(["/map", "/map/manchester"])("expires map-use dismissal after 30 days without a fair-pint card (%s)", async (path) => {
+  vi.resetModules();
+  const { dismissMapFirstVisitArrivalOnMapUse, hasDismissedMapFirstVisitArrival, MAP_FIRST_VISIT_ARRIVAL_KEY } = await import("@/lib/mapFirstVisitArrival");
+  const { clearEarlyFairPint, setFairPintSession } = await import("@/lib/fairPint");
+  const answeredAt = Date.UTC(2026, 10, 21);
+  localStorage.clear(); clearEarlyFairPint(); setFairPintSession(false);
+  history.replaceState(null, "", path);
+  vi.useFakeTimers(); vi.setSystemTime(answeredAt);
+  try {
+    dismissMapFirstVisitArrivalOnMapUse();
+    expect(localStorage.getItem(MAP_FIRST_VISIT_ARRIVAL_KEY)).toBe(`dismissed:${answeredAt}`);
+    expect(hasDismissedMapFirstVisitArrival()).toBe(true);
+    vi.setSystemTime(answeredAt + 30 * 24 * 60 * 60 * 1000);
+    expect(hasDismissedMapFirstVisitArrival()).toBe(false);
+  } finally {
+    vi.useRealTimers(); localStorage.clear();
+    history.replaceState(null, "", "/map");
+  }
+});
+
 it.each(["/map", "/map?utm_source=group-chat", "/map/london?utm_source=group-chat", "/map?max=5.3"])("keeps an early HTML gesture until the live flow takes ownership (%s)", async (path) => {
   vi.stubEnv("NEXT_RUNTIME", "nodejs");
   const { bootFairPintCard, fairPintValueText, takeEarlyFairPint, validFairPint, FAIR_PINT_INTENT_PARAMS, FAIR_PINT_PATH_PATTERN, fairPintArrivalPence } = await import("@/lib/fairPint");

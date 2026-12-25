@@ -44,7 +44,7 @@ function storageFixture(table: string, failLaterPage = false) {
           const cursor = filter?.startsWith("gt.") ? filter.slice(3) : undefined;
           const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
           if (failLaterPage && cursor !== undefined) {
-            return Response.json({ message: "media read unavailable" }, { status: 503 });
+            return Response.json({ message: "media read unavailable" }, { status: 503, headers: { "Retry-After": "0" } });
           }
           if (table === "social_stories") {
             expect(url.searchParams.get("author_profile_id")).toBe("eq.profile-259");

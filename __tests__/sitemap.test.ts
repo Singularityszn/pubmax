@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll, vi } from "vitest";
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 import sitemap from "@/app/sitemap";
+import { DATA_CREDITS_PATH } from "@/lib/dataCredits";
 import { searchablePintPub } from "@/lib/searchPubPagesBuild.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
@@ -86,6 +87,10 @@ describe("sitemap()", () => {
     } finally {
       updates.pop();
     }
+  });
+
+  it("lists the credits page", () => {
+    expect(urls).toContain(`${SITE}${DATA_CREDITS_PATH}`);
   });
 
   it("advertises no token / UGC / auth surface", () => {

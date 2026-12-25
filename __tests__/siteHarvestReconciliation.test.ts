@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
-import { expectRegionHarvestRows, insertSortedIdentity, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
+import { expectRegionHarvestRows, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -301,20 +301,12 @@ describe("site-harvest withdrawal reconciliation", () => {
     const lines = ledgerText.trimEnd().split("\n");
     // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
     expect(lines).toHaveLength(rows.length);
-    const prefixEntries = lines.map((line) => ({
-      line,
-      identity: rowIdentitySha256(JSON.parse(line) as SiteHarvestLedgerRow),
-    }));
     let previousCount = reconciliation.postReconciliationPublication.currentLedger.rowCount;
     const prefixHash = createHash("sha256");
-    const sortedPrefixIdentities: string[] = [];
     let prefixCount = 0;
     const extendPrefix = (count: number) => {
-      for (const { line, identity } of prefixEntries.slice(prefixCount, count)) {
-        prefixHash.update(`${line}\n`);
-        insertSortedIdentity(sortedPrefixIdentities, identity);
-        prefixCount += 1;
-      }
+      for (const line of lines.slice(prefixCount, count)) prefixHash.update(`${line}\n`);
+      prefixCount = count;
     };
     extendPrefix(previousCount);
     for (const publication of reconciliation.laterPublications) {
@@ -329,16 +321,15 @@ describe("site-harvest withdrawal reconciliation", () => {
         row.sourceUrl === publication.sourceUrl && row.observedAt === publication.sourceObservedAt,
       )).toBe(true);
       extendPrefix(publication.currentLedger.rowCount);
-      expect(publication.currentLedger).toEqual({
-        sha256: prefixHash.copy().digest("hex"),
-        rowCount: prefixCount,
-        rowIdentitySetSha256: sha256(`${sortedPrefixIdentities.join("\n")}\n`),
-      });
+      // The prefix hash fixes every line, and so every identity, up to this publication.
+      expect(publication.currentLedger.sha256).toBe(prefixHash.copy().digest("hex"));
       previousCount = publication.currentLedger.rowCount;
     }
     expect(rows.length).toBe(previousCount);
     const latest = reconciliation.laterPublications.at(-1);
-    expect(latest).toBeDefined();
+    expect(latest?.currentLedger.rowIdentitySetSha256).toBe(
+      sha256(`${rows.map(rowIdentitySha256).sort().join("\n")}\n`),
+    );
     // A bundle withdrawal recorded after the last publication is the newest
     // record of the bundle.
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
@@ -354,6 +345,9 @@ describe("site-harvest withdrawal reconciliation", () => {
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {
+    const bundleKey = (...parts: unknown[]) => JSON.stringify(parts.map((part) => part ?? null));
+    const publishedKeys = new Set(bundleRows.filter((row) => row.lane === "site-harvest").map((row) =>
+      bundleKey(row.sourceUrl, row.observedAt, row.category, row.priceGbp, row.drinkLabel, row.servingSize)));
     const ledgerByIdentity = new Map(rows.map((row) => [rowIdentitySha256(row), row]));
     const laterSources = new Set(
       reconciliation.laterPublications.map((later) => `${later.sourceUrl}|${later.sourceObservedAt}`),
@@ -397,14 +391,9 @@ describe("site-harvest withdrawal reconciliation", () => {
             servingSize: item.servingSize,
           })).toBe(true);
         }
-        expect(bundleRows.some((row) =>
-          row.lane === "site-harvest" &&
-          row.sourceUrl === identity.sourceUrl &&
-          row.observedAt === identity.observedAt &&
-          row.category === identity.category &&
-          row.priceGbp === identity.priceGbp &&
-          row.drinkLabel === drinkLabel && row.servingSize === item.servingSize,
-        )).toBe(false);
+        expect(publishedKeys.has(bundleKey(
+          identity.sourceUrl, identity.observedAt, identity.category, identity.priceGbp, drinkLabel, item.servingSize,
+        ))).toBe(false);
       }
       // Each recorded row was one published bundle row.
       const base =

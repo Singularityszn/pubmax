@@ -1,7 +1,7 @@
 import { promises as fsPromises, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/venue/[id]/route";
 import { resetVenueDetailCachesForTests } from "@/lib/venueDetailIndex";
@@ -73,12 +73,13 @@ async function resolvablePubWithRows(): Promise<{ id: string; key: string }> {
   throw new Error("no overlay row the detail index can resolve");
 }
 
-beforeEach(() => {
+/** Only a case about a cold read needs this: parsing the national packs again costs a second. */
+function forgetLoadedPacks() {
   resetVenueDetailCachesForTests();
   resetVenueAliasesForTests();
   bundles.resetUkPriceBundleForTests();
   resetVenuePriceUpdatesForTests();
-});
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -336,6 +337,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("shows reviewed Bundobust prices without reading base shards", async () => {
+    forgetLoadedPacks();
     const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail("venue-lds-1qq0i8s");
     expect(status).toBe(200);
@@ -364,6 +366,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("publishes an empty pair for a pub the packs hold no row about", async () => {
+    forgetLoadedPacks();
     const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail(PUB_WITH_NO_ROWS);
     expect(status).toBe(200);

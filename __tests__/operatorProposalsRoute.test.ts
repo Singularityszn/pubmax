@@ -81,6 +81,14 @@ describe("POST /api/operator-proposals (create)", () => {
     expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
   });
 
+  it("400s an incomplete payload for the type", async () => {
+    auth.identity = { id: "acct-1", email: null };
+    await verifyOperator("acct-1", "v1");
+    // correction requires field + body; omit body.
+    const res = await POST(req({ venueId: "v1", type: "correction", payload: { field: "hours" } }));
+    expect(res.status).toBe(400);
+  });
+
   it("a verified operator of ONE venue cannot propose for ANOTHER", async () => {
     auth.identity = { id: "acct-1", email: null };
     await verifyOperator("acct-1", "v1");

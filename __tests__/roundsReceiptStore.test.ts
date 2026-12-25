@@ -59,7 +59,7 @@ function createRoundFixture(state: NonNullable<typeof creation>) {
         }
         return new Response(null, { status: 201 });
       }
-      return state.failMemberRead ? new Response(null, { status: 503 }) : Response.json(state.members);
+      return state.failMemberRead ? new Response(null, { status: 503, headers: { "Retry-After": "0" } }) : Response.json(state.members);
     }
     throw new Error(`Unexpected creation fixture path: ${url.pathname}`);
   };
@@ -73,7 +73,7 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     return createRoundFixture(creation)(url, method, init);
   }
   if (url.pathname === "/rest/v1/rounds") {
-    if (failReadAfterInsert && rows.length) return new Response(null, { status: 503 });
+    if (failReadAfterInsert && rows.length) return new Response(null, { status: 503, headers: { "Retry-After": "0" } });
     return Response.json({
       id: ROUND_ID,
       code: CODE,

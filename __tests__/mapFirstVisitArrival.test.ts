@@ -85,3 +85,26 @@ describe("mapFirstVisitArrival", () => {
     expect(claimPromptBudget("a2hs", session)).toBe(true);
   });
 });
+
+describe("the Pal sign-in on a first visit", () => {
+  // The hold is document state, so each case starts from a fresh document.
+  async function freshDocument() {
+    vi.resetModules();
+    const gate = await import("@/lib/mapFirstVisitArrivalGate");
+    const policy = await import("@/lib/mapFirstVisitArrival");
+    return { ...gate, ...policy };
+  }
+
+  it("keeps waiting for the rest of the document once the reader answers the ask", async () => {
+    const { dismissMapFirstVisitArrival: dismiss, mapFirstVisitHoldsPalSignIn } = await freshDocument();
+    const live = memoryStorage();
+    vi.stubGlobal("window", { localStorage: live, dispatchEvent: () => true });
+    try {
+      dismiss();
+      expect(live.getItem(MAP_FIRST_VISIT_ARRIVAL_KEY)).toMatch(/^dismissed:/);
+      expect(mapFirstVisitHoldsPalSignIn()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

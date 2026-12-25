@@ -4,7 +4,7 @@
 //
 // ONE TABLE, AND THE DATA HOLDS IT TO ITSELF. A committed pack that declares a
 // licence must belong to an entry here by licence and publisher
-// (__tests__/dataCredits.test.tsx), so a new source cannot ship its data
+// (__tests__/dataCredits.test.ts), so a new source cannot ship its data
 // without its credit.
 //
 // The words are the publishers' own where they ask for exact words, and plain

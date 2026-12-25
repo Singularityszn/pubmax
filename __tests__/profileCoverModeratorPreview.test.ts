@@ -98,7 +98,7 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/profiles") return pick(api.profiles);
   if (url.pathname === "/rest/v1/profile_cover_photos") {
     if (api.coverReadFails) return new Response(JSON.stringify({ message: "Store unavailable" }), {
-      status: 503, headers: { "Content-Type": "application/json" },
+      status: 503, headers: { "Content-Type": "application/json", "Retry-After": "0" },
     });
     return pick(api.covers);
   }

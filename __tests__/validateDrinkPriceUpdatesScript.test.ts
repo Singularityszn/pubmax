@@ -31,8 +31,6 @@ const POSTCODE_CONSISTENCY_MODULE = resolve(
     join(ROOT, "scripts", "lib", "postcodeCoordinateConsistency.mjs"),
 );
 
-const tempDirs: string[] = [];
-
 // The 37 MB of bundled datasets the validator reads are the SAME bytes for every
 // case; only the small drink_price_updates/ bodies and a handful of mutated files
 // differ. So the copy happens ONCE (`beforeAll`) and each case gets a hard-linked
@@ -274,13 +272,19 @@ function linkTree(from: string, to: string): void {
 }
 
 /**
- * A per-case scratch tree: the base datasets hard-linked in, plus exactly the
- * given drink_price_updates/ bodies.
+ * The scratch tree a case edits: the base datasets hard-linked in, plus exactly
+ * the given drink_price_updates/ bodies. Cases run in order, so one tree is put
+ * back to the base before each. Its path stays the same, so the validator, which
+ * reads its data on each call, loads once for the file.
  */
 function setupScratch(files: Record<string, unknown>): string {
-  const scratchRoot = mkdtempSync(join(tmpdir(), "validate-data-test-"));
-  tempDirs.push(scratchRoot);
-  linkTree(baseScratchRoot, scratchRoot);
+  const scratchRoot = `${baseScratchRoot}-case`;
+  if (!existsSync(scratchRoot)) linkTree(baseScratchRoot, scratchRoot);
+  // The code is the same for every case. Only the data is put back.
+  for (const data of ["data", join("public", "data")]) {
+    rmSync(join(scratchRoot, data), { recursive: true, force: true });
+    linkTree(join(baseScratchRoot, data), join(scratchRoot, data));
+  }
   const drinkDir = join(scratchRoot, "public", "data", "drink_price_updates");
   mkdirSync(drinkDir, { recursive: true });
   for (const [name, body] of Object.entries(files)) {
@@ -305,8 +309,7 @@ function writeScratchFile(
 type DatasetResult = { id: string; ok: boolean; required: boolean };
 
 /**
- * Runs only the named dataset checks of the scratch copy, in this process. Each
- * scratch tree is a new module path, so its module reads that tree's data. The
+ * Runs only the named dataset checks of the scratch copy, in this process. The
  * spawned smoke cases below keep the full run, its exit code and its summary.
  */
 async function validateInProcess(
@@ -428,15 +431,9 @@ beforeAll(() => {
 }, 300_000);
 
 afterAll(() => {
-  // Cases run concurrently, so each one's scratch tree is torn down at the END of
-  // the file rather than after each case: an afterEach purge would delete a tree a
-  // sibling case is still validating. A tree is hard links plus the few files a
-  // case rewrote, so 36 of them cost inodes, not 36 copies of the datasets.
-  while (tempDirs.length > 0) {
-    const dir = tempDirs.pop();
-    if (dir) rmSync(dir, { recursive: true, force: true });
-  }
-  if (baseScratchRoot) rmSync(baseScratchRoot, { recursive: true, force: true });
+  if (!baseScratchRoot) return;
+  rmSync(`${baseScratchRoot}-case`, { recursive: true, force: true });
+  rmSync(baseScratchRoot, { recursive: true, force: true });
 });
 
 const GOOD_ROW = {
