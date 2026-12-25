@@ -75,9 +75,15 @@ function Figure({ children }: { children: string }) {
   return <span className="aboutFigure">{children}</span>;
 }
 
-/** A pint price in a sentence wears its band, like every pint price. */
-function Pint({ gbp }: { gbp: number | null }) {
-  return <PriceBadge band={priceBand(gbp)}>{fmtGbp(gbp)}</PriceBadge>;
+/** A pint price in a sentence wears its band, like every pint price. The
+    punctuation after it stays on its line. */
+function Pint({ gbp, after }: { gbp: number | null; after: string }) {
+  return (
+    <span className="aboutPint">
+      <PriceBadge band={priceBand(gbp)}>{fmtGbp(gbp)}</PriceBadge>
+      {after}
+    </span>
+  );
 }
 
 /** How many pints the founder story's round holds. */
@@ -288,10 +294,10 @@ export default async function AboutPage() {
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
               boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint in our London records is " : <>the cheapest London pint listed in the past 12 months is{" "}
-              <Pint gbp={stats.cheapestPint} />. The dearest pint in our London records is{" "}</>}
-              <Pint gbp={stats.dearestPint} />. The average listed pint across{" "}
+              <Pint gbp={stats.cheapestPint} after="." /> The dearest pint in our London records is{" "}</>}
+              <Pint gbp={stats.dearestPint} after="." /> The average listed pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}
-              <Pint gbp={stats.averagePint} />, taken from each pub&rsquo;s cheapest pint.
+              <Pint gbp={stats.averagePint} after="," /> taken from each pub&rsquo;s cheapest pint.
             </p>
             {leagueReady ? (
               <p className="aboutBody">

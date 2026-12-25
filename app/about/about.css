@@ -97,11 +97,16 @@
 }
 
 .aboutPriceLine {
-  margin: 0;
+  margin: 0 0 var(--space-3);
   max-width: 62ch;
   font-size: var(--text-base);
   line-height: 2;
   color: var(--ink-soft);
+}
+
+/* A price and the punctuation after it wrap as one word. */
+.aboutPint {
+  white-space: nowrap;
 }
 
 /* ── Press kit ──────────────────────────────────────────────── */
