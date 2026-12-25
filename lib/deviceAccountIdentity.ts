@@ -33,6 +33,7 @@ import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
+import { dropHeldPricesOfOthers, forgetHeldPrices, HELD_PRICE_SEEN_KEY } from "@/lib/heldPrice";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX } from "@/lib/planStorageKeys";
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
@@ -131,6 +132,8 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:arrival-welcome:v1",
   // Somebody else's draft went at this account's arrival. The next person was not there.
   GUEST_PRICE_CLEARED_KEY,
+  // Which saved prices a guest of this tab saw (lib/heldPrice.ts).
+  HELD_PRICE_SEEN_KEY,
   "pubmaxx:price-mission-dismiss:v1",
   // Which of this tab's history entries belong to this account's saved crawls.
   SAVED_CRAWLS_TAB_KEY,
@@ -316,7 +319,7 @@ export function readStrangerArrivals(): number {
 const GUEST_PLAN_SESSION_KEYS = [
   ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
 ] as const;
-const GUEST_WORK_SESSION_KEYS = ["pubmax:wild-round-rota:v1", "pubmax:referral-follow-handle"] as const;
+const GUEST_WORK_SESSION_KEYS = [HELD_PRICE_SEEN_KEY, "pubmax:wild-round-rota:v1", "pubmax:referral-follow-handle"] as const;
 
 /** Drops a guest's Plan and their other unfinished work before the account that reached this tab can read it. */
 export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
@@ -418,6 +421,7 @@ export function bindDeviceAccountOwner(
 ): boolean {
   if (!userId) return false;
   dropPlanCopiesOfOthers(local, userId);
+  dropHeldPricesOfOthers(userId, local);
   // Read before the stamp: the tab that takes this copy removes it only after it wrote the stamp.
   const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
@@ -486,6 +490,7 @@ export function releaseDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
+  forgetHeldPrices(local);
   removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);

@@ -216,9 +216,11 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tap(pint, "Pint");
   await expect(pint).toHaveAttribute("aria-checked", "true");
 
+  const savedPrice = page.getByRole("region", { name: "Your saved price" });
+  await tapUntil(composer.getByRole("button", { name: "Log it" }), "Log it", savedPrice);
   await tapUntil(
-    composer.getByRole("link", { name: "Sign in to post" }),
-    "Sign in to post",
+    savedPrice.getByRole("link", { name: "Sign in" }),
+    "Sign in",
     page.getByRole("dialog", { name: "Sign in to keep your prices", exact: true }),
   );
   await tapUntil(

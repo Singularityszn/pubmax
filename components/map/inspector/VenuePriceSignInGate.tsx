@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import VenuePriceField from "../VenuePriceField";
+import HeldPriceCard from "../HeldPriceCard";
+import type { HeldPriceHere } from "../useHeldPrice";
 import type { DrinkCategory } from "@/lib/drinks";
-import { priceDraftForSignIn } from "@/lib/priceSignInDraft";
-import SignInButton from "@/components/auth/SignInButton";
 import { trackEvent } from "@/lib/analytics";
-import { priceContributionSignInReturnTo } from "@/lib/priceContributionIntent";
+import { HELD_PRICE_BLOCKED_LINE, HELD_PRICE_INVITE_LINE, holdPrice } from "@/lib/heldPrice";
+import { haptic } from "@/lib/nativeHaptics";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
 export default function VenuePriceSignInGate({
@@ -17,18 +19,25 @@ export default function VenuePriceSignInGate({
   loading,
   category,
   focusOnOpen,
+  held,
+  owner,
+  returnTo,
 }: {
   venueName: string;
   venueId: string;
   loading: boolean;
   category: DrinkCategory;
   focusOnOpen: boolean;
+  held: HeldPriceHere | null;
+  /** An account with no handle yet, or null for a guest. */
+  owner: string | null;
+  returnTo: string;
 }) {
   const [price, setPrice] = useState("");
+  const [blocked, setBlocked] = useState(false);
   const selected = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const result = validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: price });
-  const next = typeof window === "undefined" ? null : priceContributionSignInReturnTo(window.location.href, venueId);
   useEffect(() => {
     if (!focusOnOpen) return;
     const frame = requestAnimationFrame(() => {
@@ -42,12 +51,15 @@ export default function VenuePriceSignInGate({
     return () => cancelAnimationFrame(frame);
   }, [focusOnOpen, venueId]);
 
-  useEffect(() => {
-    if (!loading) {
-      trackEvent("contribution_gate", { step: "sign_in_required" });
-    }
-  }, [loading]);
+  function logPrice() {
+    if (!result.ok) return;
+    if (!holdPrice({ venueId, category, priceGbp: price, owner })) return setBlocked(true);
+    trackEvent("pub_price_saved_on_phone");
+    haptic("contribution-kept");
+    setPrice("");
+  }
 
+  const saved = held?.fromToday === true;
   return (
     <section
       className="venuePriceSignInGate"
@@ -55,32 +67,35 @@ export default function VenuePriceSignInGate({
       aria-labelledby="venuePriceSignInTitle"
     >
       <h3 ref={title} id="venuePriceSignInTitle" tabIndex={-1}>
-        {loading ? "Checking your account" : "What did you pay?"}
+        {loading ? "Checking your account" : saved ? "Your price is saved" : "What did you pay?"}
       </h3>
       {loading ? null : (
         <>
-          <VenuePriceField
-            category={category}
-            venueName={venueName}
-            value={price}
-            errorId={price && !result.ok ? "draftPriceError" : undefined}
-            onChange={(value) => {
-              setPrice(value);
-              if (!selected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: value }).ok) {
-                selected.current = true;
-                trackEvent("pub_price_selected");
-              }
-            }}
-          />
-          <p>Post your price at {venueName} with a free account. We keep the amount while you sign in.</p>
-          {price && !result.ok ? <p id="draftPriceError" role="status">{result.error}</p> : (
-            <SignInButton
-              onSignInStart={() => {
-                trackEvent("pub_price_sign_in_started");
-                return priceDraftForSignIn(venueId, category, price, next);
-              }}
-              next={next ?? "/map"}
-            />
+          {held ? <HeldPriceCard held={held} returnTo={returnTo} /> : null}
+          {saved ? null : (
+            <>
+              <VenuePriceField
+                category={category}
+                venueName={venueName}
+                value={price}
+                errorId={price && !result.ok ? "draftPriceError" : undefined}
+                onChange={(value) => {
+                  setPrice(value);
+                  if (!selected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: value }).ok) {
+                    selected.current = true;
+                    trackEvent("pub_price_selected");
+                  }
+                }}
+                submit={{ log: logPrice, disabled: !result.ok, checking: false, logging: false }}
+              />
+              {price && !result.ok ? <p id="draftPriceError" role="status">{result.error}</p> : <p>{HELD_PRICE_INVITE_LINE}</p>}
+              {blocked ? (
+                <p role="alert">
+                  {HELD_PRICE_BLOCKED_LINE}{" "}
+                  <Link<string> href={`/login?mode=signup&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>
+                </p>
+              ) : null}
+            </>
           )}
         </>
       )}

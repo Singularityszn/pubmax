@@ -65,15 +65,11 @@ function renderEntry({
 }
 
 describe("price contribution auth destination", () => {
-  it("allows a price draft before sign-in but withholds submission", () => {
+  it("lets a guest log a price on this phone and offers no sign-in yet", () => {
     authState.current = {
       user: null,
       loading: false,
       configured: true,
-      // A SETTLED signed-out drinker. Without this the provider has not
-      // answered, SignInButton withholds itself by design, and the gate would
-      // render its heading over no way in - which is the opposite of what this
-      // test is about.
       supabaseAuthState: "signed-out",
       socialProviders: { google: false, microsoft: false },
       signInWithGoogle: vi.fn(),
@@ -90,8 +86,9 @@ describe("price contribution auth destination", () => {
 
     expect(html).toContain("What did you pay?");
     expect(html).toContain('inputMode="decimal"');
-    expect(html).toContain("We keep the amount while you sign in.");
-    expect(html).toContain("Email me a link");
+    expect(html).toContain("Log it");
+    expect(html).toContain("saved on this phone");
+    expect(html).not.toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("One drinker called it rough.");

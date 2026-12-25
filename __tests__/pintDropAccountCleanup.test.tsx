@@ -745,3 +745,13 @@ it.each(["", "Lager"])("preserves price edits while the latest drink fills an un
   await act(async () => answerHistory!(new Response(JSON.stringify({ latestDrink: "Pale ale" }), { status: 200 })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", note: "My note", drink: editedDrink || "Pale ale" });
 });
+
+it("never leaves one account's saved price to the next, and sign-out takes every one", () => {
+  const row = (id: string, owner: string | null) => ({ id, owner, venueId: "venue-1", category: "beer", priceGbp: "4.80", typedAt: Date.now() });
+  localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+  localStorage.setItem("pubmax:held-price:v1", JSON.stringify([row("a", "user-a"), row("b", "user-b"), row("guest", null)]));
+  bindDeviceAccountOwner("user-b", localStorage);
+  expect(JSON.parse(localStorage.getItem("pubmax:held-price:v1")!).map((held: { id: string }) => held.id)).toEqual(["b", "guest"]);
+  releaseDeviceAccountOwner(localStorage);
+  expect(localStorage.getItem("pubmax:held-price:v1")).toBeNull();
+});

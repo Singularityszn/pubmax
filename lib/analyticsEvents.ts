@@ -219,6 +219,10 @@ export const ANALYTICS_EVENTS = {
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
   price_submit_outcome: ["category", "outcome", "source"],
+  // A signed-out person logged a price and it is only on their own phone. Not a submission.
+  pub_price_saved_on_phone: [],
+  // That price went through the signed-in route. It fires beside the ordinary submit event.
+  pub_price_posted_after_sign_in: [],
   pub_price_sign_in_started: [],
   pub_price_selected: [],
   pub_price_attempted: [],

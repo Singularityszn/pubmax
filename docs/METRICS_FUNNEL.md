@@ -173,8 +173,14 @@ first visible price step in that form.
   no handle, Venue, price, category, or free text.
 - `contribution_gate` - `{ step }`. Fires when required identity adds
   friction. The closed steps are `sign_in_required` and
-  `onboarding_required`. No handle, account id, birth date, venue or price is
+  `onboarding_required`. On a pub, `sign_in_required` fires after a signed-out
+  person has saved a price, not when the form opens. No handle, account id, birth date, venue or price is
   sent.
+- `pub_price_saved_on_phone` - no properties. A signed-out person logged a
+  price and it is only on their own phone. It is not a submission.
+- `pub_price_posted_after_sign_in` - no properties. That price went through the
+  signed-in route. It fires once per saved price, beside the ordinary submit
+  event.
 - `sign_in_initiated` - `{ provider }`. Its fixed provider values are `google`,
   `apple`, `microsoft`, and `email`, so magic-link dependence remains measurable while
   social providers are disabled.
@@ -188,6 +194,9 @@ price_impact_open_rate = count(price_impact_opened)
 
 required_sign_in_cost = count(contribution_gate where step = sign_in_required)
                       / count(price_submit_viewed)
+
+saved_price_sign_in_rate = count(pub_price_posted_after_sign_in)
+                         / count(pub_price_saved_on_phone)
 
 onboarding_cost = count(contribution_gate where step = onboarding_required)
                 / count(price_submit_viewed)
@@ -376,6 +385,8 @@ price_submit_outcome: ["category", "outcome", "source"],
 pint_drop_price_submitted: [],
 price_impact_opened: [],
 contribution_gate: ["step"],
+pub_price_saved_on_phone: [],
+pub_price_posted_after_sign_in: [],
 ```
 
 The price evidence missions (§5b) added six more, with their own scoped

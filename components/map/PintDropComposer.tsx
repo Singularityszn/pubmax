@@ -20,6 +20,7 @@ import {
   type SpillDestination,
 } from "@/lib/spillPreview";
 import { trackEvent } from "@/lib/analytics";
+import { haptic } from "@/lib/nativeHaptics";
 import { hasPositivePrice, isPricedWrite } from "@/lib/pintDropReceipt";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import type { LastPintDecision } from "@/lib/tfl";
@@ -42,7 +43,11 @@ import { pintDropAuthorValue } from "@/lib/pintDropComposerIdentity";
 import { isPintDropRating } from "@/lib/pintDropRating";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM, pintDropDraftForPersistence, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { pintDropDoorHref } from "@/lib/landingHero";
+import { heldPostRefusal, HELD_POST_REFUSED, HELD_PRICE_BLOCKED_LINE, holdPrice } from "@/lib/heldPrice";
+import { pintComposerReturn } from "@/lib/heldPriceDoor";
+import { validateCommunityPrice } from "@/lib/communityPrice";
+import HeldPriceCard, { HeldPriceNote } from "@/components/map/HeldPriceCard";
+import { useHeldPrice } from "@/components/map/useHeldPrice";
 import {
   forgetGuestPriceWasCleared,
   guestPriceWasCleared,
@@ -75,16 +80,6 @@ function subscribeMapLocation(onChange: () => void): () => void {
 }
 function readMapLocation(): string { return `${window.location.pathname}${window.location.search}`; }
 function serverMapLocation(): string { return "/map"; }
-
-function signInReturnDoor(venueId: string, price: string, location: string): string {
-  const typed = Number(price);
-  const url = new URL(pintDropDoorHref(venueId, Number.isFinite(typed) && typed > 0 ? typed : undefined), "https://pubmaxxing.com");
-  const source = new URL(location, url.origin);
-  if (/^\/map\/[^/]+$/.test(source.pathname)) url.pathname = source.pathname;
-  const drink = source.searchParams.get("drink");
-  if (drink) url.searchParams.set("drink", drink);
-  return `${url.pathname}${url.search}`;
-}
 
 export default function PintDropComposer(props: PintDropComposerProps) {
   const revision = useSyncExternalStore(
@@ -175,6 +170,24 @@ function AccountPintDropComposer({
     priceSeed,
     accountId,
   });
+
+  const held = useHeldPrice(venueId, "beer");
+  const saved = held?.fromToday ? held : null;
+  // The saved price on this form. It outlives the record, so a tap after another tab posted it is refused.
+  const [formSavedId, setFormSavedId] = useState<string | null>(null);
+  if (saved?.owner && formSavedId !== saved.id) setFormSavedId(saved.id);
+  useEffect(() => {
+    if (!draftReady || !saved) return;
+    setDropForm((form) => form.price === "" || (form.drink === "" && Number(form.price) === Number(saved.priceGbp))
+      ? { ...form, price: saved.priceGbp, ...saved.serving }
+      : form);
+  }, [draftReady, saved, setDropForm]);
+  // A price from another day must not wait in the form, one tap from going up as today's.
+  const stalePrice = held && !saved ? held.priceGbp : null;
+  useEffect(() => {
+    if (draftReady && stalePrice) setDropForm((form) => Number(form.price) === Number(stalePrice) ? { ...form, price: "" } : form);
+  }, [draftReady, stalePrice, setDropForm]);
+  const clearPrice = () => setDropForm((form) => ({ ...form, price: "" }));
 
   const mobile = useIsMobileComposer();
 
@@ -295,8 +308,39 @@ function AccountPintDropComposer({
   // Account at the first kept action: the sign-in returns the reader to THIS
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
-  const signedOutReturnDoor = signInReturnDoor(venueId, dropForm.price, mapLocation);
+  const signedOutReturnDoor = pintComposerReturn(venueId, dropForm.price, mapLocation);
   const needsAccount = signedOutGate || handleGate;
+  const signInToPost = `${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`;
+  function keepDraftForSignIn() {
+    writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
+      rating: draftRating,
+      form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
+    }, transientVoiceNoteBaseline), handoffToken);
+    if (hasPositivePrice(dropForm.price)) trackEvent("pint_drop_price_sign_in_clicked");
+  }
+  // A story with no price has nothing to save on the phone, so it still goes through sign-in first.
+  const storyOnly = hasSubmissionEvidence && !isPricedWrite(dropForm.price);
+
+  function savePriceOnPhone() {
+    const { price, drink, measure, measureLabel } = dropForm;
+    const typed = validateCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: price });
+    if (!typed.ok) return setDropMsg({ ok: false, text: typed.error });
+    const kept = holdPrice({ venueId, category: "beer", priceGbp: price, owner: null, serving: { drink, measure, measureLabel } });
+    if (!kept) return setDropMsg({ ok: false, text: HELD_PRICE_BLOCKED_LINE, links: [{ href: `/login?mode=signup&from=${encodeURIComponent(signedOutReturnDoor)}`, label: "Sign in" }] });
+    setDropMsg(null);
+    haptic("contribution-kept");
+    trackEvent("pub_price_saved_on_phone");
+  }
+
+  if (signedOutGate && saved) {
+    return (
+      <div className="dropComposer spillComposer">
+        <div className="spillComposerIntro"><strong>{venueName ?? "This pub"}</strong></div>
+        <HeldPriceCard held={saved} returnTo={signInToPost} onSignIn={keepDraftForSignIn} onRemove={clearPrice} />
+      </div>
+    );
+  }
+
   const ratingField = <SpillStarField rating={rating} setRating={setRating} />;
 
   return (
@@ -306,7 +350,18 @@ function AccountPintDropComposer({
       aria-label="Pint Drop composer"
       onSubmit={(event) => {
         if (holdsSubmit(event)) return;
-        void submitDrop(event, venueId, { venueName, lastTrainDecision });
+        if (signedOutGate) {
+          event.preventDefault();
+          return savePriceOnPhone();
+        }
+        const refusal = formSavedId && !resendOf(venueId) ? heldPostRefusal(formSavedId, accountId) : null;
+        if (refusal) {
+          event.preventDefault();
+          setFormSavedId(null);
+          clearPrice();
+          return setDropMsg({ ok: false, text: HELD_POST_REFUSED[refusal] });
+        }
+        void submitDrop(event, venueId, { venueName, lastTrainDecision }, formSavedId ?? undefined);
         // A rated post keeps its form open, and its spoken words must still not be stored.
         if (rating === null) setTransientVoiceNote(null);
       }}
@@ -321,6 +376,9 @@ function AccountPintDropComposer({
           <p className="spillSignedOutNote" role="status">We cleared an unfinished price from this tab to keep it private.</p>
         ) : null}
       </div>
+
+      {held && !saved ? <HeldPriceCard held={held} returnTo={signedOutReturnDoor} /> : null}
+      {saved?.owner && author.canSubmit ? <HeldPriceNote held={saved} onRemove={() => { setFormSavedId(null); clearPrice(); }} /> : null}
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep
@@ -371,17 +429,11 @@ function AccountPintDropComposer({
       {resend?.notice ? <p className="spillSignedOutNote" role="status">{resend.notice}</p> : null}
 
       <div className="composerActions">
-        {signedOutGate ? (
+        {signedOutGate && storyOnly ? (
           <Link
-            href={`/login?mode=signup&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
+            href={`/login?mode=signup&from=${encodeURIComponent(signInToPost)}`}
             className="spillSubmitLink"
-            onClick={() => {
-              writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
-                rating: draftRating,
-                form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
-              }, transientVoiceNoteBaseline), handoffToken);
-              if (hasPositivePrice(dropForm.price)) trackEvent("pint_drop_price_sign_in_clicked");
-            }}
+            onClick={keepDraftForSignIn}
           >
             Sign in to post
           </Link>
@@ -390,7 +442,7 @@ function AccountPintDropComposer({
         ) : farAsk ? (
           <VenuePriceFarAsk {...farAsk} />
         ) : (
-          <button type="submit" disabled={submitting || Boolean(dropMsg?.retry?.ownsForm && resend) || !author.canSubmit || !hasSubmissionEvidence}>
+          <button type="submit" disabled={submitting || Boolean(dropMsg?.retry?.ownsForm && resend) || !(author.canSubmit || signedOutGate) || !hasSubmissionEvidence}>
             <Send size={14} /> {submitting ? SPILL_LOG_ACTION_BUSY_LABEL : SPILL_LOG_ACTION_LABEL}
           </button>
         )}

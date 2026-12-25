@@ -5,13 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PriceEditorHandoff, PriceEditorScope } from "@/components/map/inspector/PriceEditorHandoff";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
-import { claimPriceDraft } from "@/lib/priceDraftHandoff";
-import { priceDraftForSignIn } from "@/lib/priceSignInDraft";
+import { holdPrice } from "@/lib/heldPrice";
 import { trackEvent } from "@/lib/analytics";
 import { attachBill } from "./helpers/oneTapBill";
 
 const account = vi.hoisted(() => ({ user: { id: "account-a" } as { id: string } | null, accountRevision: 7, storeRevision: 0 }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => account }));
 vi.mock("@/lib/authProviderRevision", async (original) => ({ ...await original<typeof import("@/lib/authProviderRevision")>(), readProviderAccountRevision: () => account.storeRevision }));
 const submit = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
@@ -91,8 +90,7 @@ it("keeps the wine price and bill when the layout changes", async () => {
 it("clears a restored beer price and its bill when another account opens the same pub", async () => {
   category = "beer";
   venueId = "venue-uk-n123";
-  const next = `/map?sel=${venueId}&contribute=price`;
-  claimPriceDraft(priceDraftForSignIn(venueId, category, "5.20", next), next, "account-a");
+  holdPrice({ venueId, category, priceGbp: "5.20", owner: "account-a" });
   const price = () => host.querySelector<HTMLInputElement>(".vpsubInput")?.value;
   await act(async () => root.render(renderLayout()));
   await act(async () => { await new Promise(requestAnimationFrame); });

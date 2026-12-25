@@ -20,6 +20,7 @@ import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
 import { safePubSectionReturnTo } from "@/lib/pubSectionReturn";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import { displayHandle } from "@/lib/handleDisplay";
+import { safePriceContributionReturnTo } from "@/lib/priceContributionIntent";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
@@ -94,6 +95,7 @@ export function addLinkAwareDestination(
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePubVisitReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
+    ?? safePriceContributionReturnTo(from)
     ?? safePubSaveReturnTo(from)
     ?? safePubSectionReturnTo(from)
     ?? safeSocialReturnTo(from)

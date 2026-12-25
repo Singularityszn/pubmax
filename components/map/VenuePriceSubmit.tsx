@@ -14,7 +14,6 @@ import {
   type CommunityPriceAttribution,
   type CommunityPriceMapReach,
 } from "@/lib/communityPrice";
-import { takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { drinkLaneNoun, submitCategoriesForLane } from "@/lib/drinkLanes";
 import { confirmationOutcomeLine } from "@/lib/pintDropSecondDrinker";
 import {
@@ -42,6 +41,11 @@ import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PhotoChoice } from "@/components/map/PhotoChoice";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
+import { useAuth } from "@/components/auth/authContext";
+import { HeldPriceNote } from "@/components/map/HeldPriceCard";
+import { heldPricePosted } from "@/components/map/heldPricePost";
+import { useHeldPrice } from "@/components/map/useHeldPrice";
+import { endHeldPost, HELD_POST_REFUSED, startHeldPost } from "@/lib/heldPrice";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
@@ -111,7 +115,6 @@ type VenuePriceSubmitProps = {
    * rum, vodka), because a lane you cannot see is a lane you cannot log.
    */
   laneCategory?: DrinkCategory;
-  restoreSignInPrice?: string;
   /**
    * A ranked evidence mission. Locks the known category, leaves the price
    * blank, and hides one-tap agreement chips. Receipts come from the
@@ -175,7 +178,6 @@ export default function VenuePriceSubmit({
   mapReach = "paint",
   focusRequest = 0,
   laneCategory = DEFAULT_SUBMIT_CATEGORY,
-  restoreSignInPrice,
   mission = null,
   missionPending = false,
   onLogged,
@@ -232,18 +234,29 @@ export default function VenuePriceSubmit({
   const [farAsked, setFarAsked] = useState(false);
 
   const priceSelected = useRef(false);
+  const { user } = useAuth();
+  const savedHere = useHeldPrice(venueId, laneCategory);
+  const savedPrice = savedHere?.owner && savedHere.fromToday ? savedHere : null;
+  const { id: savedId, priceGbp: savedGbp } = savedPrice ?? {};
+  // The saved price on this form. It outlives the record, so a tap after another tab posted it is refused.
+  const [formSavedId, setFormSavedId] = useState<string | null>(null);
   useEffect(() => {
-    if (!restoreSignInPrice) return;
+    if (!savedId || !savedGbp) return;
     const frame = requestAnimationFrame(() => {
       if (priceInputRef.current?.value !== "") return;
-      const draft = takePriceAfterSignIn(venueId, laneCategory, restoreSignInPrice);
-      if (!draft) return;
       priceSelected.current = true;
       setHeldCategory(laneCategory);
-      setPrice(draft);
+      setPrice(savedGbp);
+      setFormSavedId(savedId);
     });
     return () => cancelAnimationFrame(frame);
-  }, [restoreSignInPrice, venueId, laneCategory]);
+  }, [savedId, savedGbp, laneCategory]);
+
+  function clearSavedPrice() {
+    setFormSavedId(null);
+    setPrice("");
+    setHeldCategory(null);
+  }
 
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
@@ -392,6 +405,12 @@ export default function VenuePriceSubmit({
     // synchronously, so the second tap of the same tick sees the first one's
     // claim. Same idiom as PlanSummary's save.
     if (logInFlight.current) return;
+    const postingSaved = category === laneCategory ? formSavedId : null;
+    const refusal = postingSaved ? startHeldPost(postingSaved, user?.id ?? null) : null;
+    if (refusal) {
+      if (refusal !== "busy") clearSavedPrice();
+      return setError(HELD_POST_REFUSED[refusal]);
+    }
     logInFlight.current = true;
     setRequestPending(Boolean(onDraftChange));
     setError(null);
@@ -420,6 +439,8 @@ export default function VenuePriceSubmit({
           return;
         }
         trackEvent("price_submitted", { category, source: "pub" });
+        if (postingSaved) heldPricePosted(postingSaved);
+        setFormSavedId(null);
         // A Pint Drop is the action this whole product is built around, so it
         // gets the one two-beat tap in the vocabulary. Fire-and-forget: the
         // receipt below never waits on a vibrator (lib/nativeHaptics.ts).
@@ -491,6 +512,7 @@ export default function VenuePriceSubmit({
       // Released whatever the outcome: a refused or failed write must leave
       // the drinker able to try again.
       logInFlight.current = false;
+      if (postingSaved) endHeldPost(postingSaved);
       setRequestPending(false);
     }
   }
@@ -654,6 +676,10 @@ export default function VenuePriceSubmit({
       </div>
 
       {renderDrinkChooser()}
+
+      {savedPrice && savedPrice.id === formSavedId && category === laneCategory ? (
+        <HeldPriceNote held={savedPrice} onRemove={clearSavedPrice} />
+      ) : null}
 
       {asksMeasure ? (
         // ABOVE the price field, in the composer's own order: the closed

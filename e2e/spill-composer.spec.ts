@@ -194,27 +194,25 @@ test.describe("price-first Spill composer", () => {
     expect(errors).toEqual([]);
   });
 
-  test("signed out, the same door renders with the sign-in gate at submit", async ({
+  test("signed out, the same door logs the price on this phone and asks for no account yet", async ({
     page,
   }) => {
     // The submit round trip needs a keyless build (typed handle) and lives in
     // e2e/spill-composer-keyless.spec.ts. This server is auth-shaped, so the
     // signed-out contract is the one to pin here (report D2): the same
-    // price-first door, the account rule named up front, and the sign-in link
-    // where submit would be. No typed handle exists on this build at all.
+    // price-first door, and a "Log it" that keeps the price on this phone.
+    // No typed handle exists on this build at all.
     const errors = watchPageErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
 
     const { form } = await openComposer(page);
 
     await expect(form.locator(".spillSignedOutNote")).toContainText(
-      "Set the price now. Sign in to post it.",
+      "Log your price now. Sign in later to post it.",
     );
     await expect(form.locator('[data-testid="spill-price-step"]')).toBeVisible();
-    const gate = form.locator("a.spillSubmitLink");
-    await expect(gate).toBeVisible();
-    await expect(gate).toHaveAttribute("href", /\/login\?mode=signup&from=/);
-    await expect(form.locator('button[type="submit"]')).toHaveCount(0);
+    await expect(form.locator("a.spillSubmitLink")).toHaveCount(0);
+    await expect(form.getByRole("button", { name: "Log it" })).toBeDisabled();
     await expect(form.getByLabel("Handle")).toHaveCount(0);
 
     expect(errors).toEqual([]);
