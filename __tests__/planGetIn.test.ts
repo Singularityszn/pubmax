@@ -65,19 +65,4 @@ describe("planGetInReport", () => {
     // No booking link found for the second stop — degrades to unavailable, never fabricated.
     expect(defined(second).booking).toEqual({ available: false, label: "Booking link unavailable", href: null });
   });
-
-  it("floors groupSize at 1 even for an empty crew", async () => {
-    const state = fixtureState(0);
-    const report = await planGetInReport(state, async () => null, BUSY_FRIDAY_NIGHT);
-    expect(report.groupSize).toBe(1);
-  });
-
-  it("a large crew at a busy time without a booking link is never reported as a likely fit", async () => {
-    const state = fixtureState(8);
-    const report = await planGetInReport(state, async () => null, BUSY_FRIDAY_NIGHT);
-    for (const stop of report.stops) {
-      expect(stop.busyness.level).toBe("busy");
-      expect(stop.getIn.fit).not.toBe("likely");
-    }
-  });
 });

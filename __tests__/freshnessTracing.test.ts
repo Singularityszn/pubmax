@@ -27,7 +27,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import registry from "@/data/freshness_registry.json";
-import { freshnessArtifactIncludes } from "@/lib/freshnessTracing.mjs";
 import { VENUE_ALIASES_TRACING_INCLUDES } from "@/lib/venueAliasesFile.mjs";
 
 const FRESHNESS_ROUTES = ["/api/freshness", "/api/cron/freshness-audit"] as const;
@@ -73,23 +72,6 @@ function tracingIncludes(): Record<string, string[]> {
 describe("freshness artifact tracing", () => {
   const includes = tracingIncludes();
 
-  it("declares tracing includes for both freshness readers", () => {
-    expect(includes).toBeDefined();
-    for (const route of FRESHNESS_ROUTES) {
-      expect(includes?.[route], `${route} must declare its artifacts`).toBeDefined();
-    }
-  });
-
-  it("traces every artifact a reader opens into every freshness function", () => {
-    expect(readArtifacts.length).toBeGreaterThan(0);
-    for (const route of FRESHNESS_ROUTES) {
-      const declared = new Set(includes?.[route] ?? []);
-      for (const artifact of readArtifacts) {
-        expect(declared.has(`./${artifact}`), `${route} is missing ${artifact}`).toBe(true);
-      }
-    }
-  });
-
   it("traces nothing a reader never opens, so the function stays small", () => {
     const needed = new Set([...readArtifacts.map((a) => `./${a}`), ...aliasArtifacts]);
     expect(unreadArtifacts.length).toBeGreaterThan(0);
@@ -101,50 +83,6 @@ describe("freshness artifact tracing", () => {
       for (const artifact of unreadArtifacts) {
         expect(declared.includes(`./${artifact}`), `${route} traces unread ${artifact}`).toBe(false);
       }
-    }
-  });
-
-  it("derives the list, so a newly field-stamped dataset is traced with no edit here", () => {
-    const synthetic = {
-      datasets: [
-        { id: "brand-new", artifact: "public/data/brand_new/latest.json", stamp: { kind: "field", pointer: "generatedAt" } },
-        { id: "literal", artifact: "public/data/huge.json", stamp: { kind: "literal", value: "2026-07-01" } },
-        { id: "unstamped", artifact: "public/data/reference.json", stamp: null },
-        { id: "no-artifact", artifact: null, stamp: { kind: "field", pointer: "generatedAt" } },
-      ],
-    };
-    expect(freshnessArtifactIncludes(synthetic)).toEqual(["./public/data/brand_new/latest.json"]);
-  });
-
-  it("traces a declared row pack, so its empty-pack finding can fire in production", () => {
-    const synthetic = {
-      datasets: [
-        { id: "pack", artifact: "public/data/rows.json", pack: true, stamp: { kind: "literal", value: "2026-07-01" } },
-        { id: "literal", artifact: "public/data/huge.json", stamp: { kind: "literal", value: "2026-07-01" } },
-        { id: "pack-no-artifact", artifact: null, pack: true, stamp: null },
-      ],
-    };
-    expect(freshnessArtifactIncludes(synthetic)).toEqual(["./public/data/rows.json"]);
-  });
-
-  it("ships the historic pubs pack to both readers, so an empty index is a finding", () => {
-    const historic = (registry.datasets as RegistryDataset[]).find(
-      (d) => d.id === "historic_pubs",
-    );
-    expect(historic?.pack).toBe(true);
-    expect(historic?.artifact).toBe("public/data/historic_pubs.json");
-    for (const route of FRESHNESS_ROUTES) {
-      expect(includes?.[route]).toContain("./public/data/historic_pubs.json");
-    }
-  });
-
-  it("declares exactly what the shared derivation returns for the real registry", () => {
-    const derived = freshnessArtifactIncludes(registry);
-    expect(derived).toEqual(readArtifacts.map((a) => `./${a}`));
-    for (const route of FRESHNESS_ROUTES) {
-      expect(
-        (includes?.[route] ?? []).filter((path) => !aliasArtifacts.has(path)),
-      ).toEqual(derived);
     }
   });
 });

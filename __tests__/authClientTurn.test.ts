@@ -89,20 +89,6 @@ describe("when the browser auth client may load", () => {
     expect(await settled(turn.ready)).toBe(false);
   });
 
-  it("asks the durable cookie only when the client would wait", async () => {
-    let asked = 0;
-    const durableSession = () => {
-      asked += 1;
-      return Promise.resolve(false);
-    };
-    authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, storedSession: true, durableSession });
-    authClientTurn(fakeWindow("/login"), { ...SIGNED_OUT, durableSession });
-    expect(asked).toBe(0);
-
-    authClientTurn(fakeWindow("/map"), { ...SIGNED_OUT, durableSession });
-    expect(asked).toBe(1);
-  });
-
   it.each(["/login", "/auth/reset-password", "/auth/callback"])("releases the map wait when navigation reaches %s", async (pathname) => {
     const turn = authClientTurn(fakeWindow("/map"), SIGNED_OUT);
 

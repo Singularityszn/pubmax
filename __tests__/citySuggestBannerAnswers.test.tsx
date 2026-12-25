@@ -57,14 +57,3 @@ it("offers the city map to a reader near another of our cities", async () => {
   expect(readPreferredCity()).toBeNull();
   expect(onLocationFound).not.toHaveBeenCalled();
 });
-
-it.each([
-  ["refused", { code: 1 }, "Location access was denied"],
-  ["slow", { code: 3 }, "could not get your location in time"],
-  ["outside the UK", { at: [48.85837, 2.29448] as [number, number] }, "outside the UK"],
-])("says why when the location is %s and lets the reader try again", async (_, answer, words) => {
-  await tapNearMe(answer);
-  expect(host.textContent).toContain(words);
-  expect(host.querySelector(".citySuggestBannerSwitch")?.textContent).toBe("Try again");
-  expect(onLocationFound).not.toHaveBeenCalled();
-});

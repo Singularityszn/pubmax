@@ -76,7 +76,7 @@ export const VENUE_PHOTO_PAGE_SIZE = 24;
 export const VENUE_PHOTO_PAGE_SIZE_MAX = 48;
 
 /** The rendered shape of a wall tile and of the crop that fills it. */
-export const VENUE_PHOTO_ASPECT_RATIO = 4 / 5;
+const VENUE_PHOTO_ASPECT_RATIO = 4 / 5;
 export const VENUE_PHOTO_OUTPUT_WIDTH = 1_080;
 export const VENUE_PHOTO_OUTPUT_HEIGHT = Math.round(
   VENUE_PHOTO_OUTPUT_WIDTH / VENUE_PHOTO_ASPECT_RATIO,
@@ -204,7 +204,7 @@ export function venuePhotoServingKey(venueId: string, photoId: string): string {
   return `${VENUE_PHOTO_STORAGE_PREFIX}/${venueId}/${photoId}.jpg`;
 }
 
-export function venuePhotoStagingKey(venueId: string, photoId: string): string {
+function venuePhotoStagingKey(venueId: string, photoId: string): string {
   return `${VENUE_PHOTO_STORAGE_PREFIX}/${venueId}/${photoId}.staging.jpg`;
 }
 
@@ -249,7 +249,7 @@ export function photoStagingKey(photoId: string, venueId: string | null): string
 }
 
 /** Public serve path for an approved pub-tied wall photo. */
-export function venuePhotoServePath(venueId: string, photoId: string): string {
+function venuePhotoServePath(venueId: string, photoId: string): string {
   return `/api/venue-photo/${encodeURIComponent(venueId)}/${encodeURIComponent(photoId)}`;
 }
 

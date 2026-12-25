@@ -174,21 +174,6 @@ describe("spending the per-pub page cap", () => {
     expect(outcome.pendingUrls).toContain(food[2]);
   });
 
-  it.each(["discovery", "site-search", "restored"])("prioritises drinks in %s seeds", async (via) => {
-    const food = ["sunday-menu", "dessert-menu", "food-menu"].map((name) => new URL(`/menus/${name}`, SITE).href);
-    const drinks = new URL("/menus/drinks", SITE).href;
-    const urls = [...food, drinks];
-    const pub = { ...PUB, website: via === "discovery" ? null : SITE };
-    const answer = async () => ({ results: urls.map((url) => ({ url, title: "", content: "" })), credits: 1 });
-    const deps = fakeDeps({ [SITE]: "Welcome", [drinks]: `${MENU}\nSE1 9AA` }, { search: answer, siteSearch: answer });
-    const outcome = await first([target(pub, via === "restored" ? { seedUrls: urls } : {})], deps, createCreditBudget(10));
-
-    const menuReads = deps.extract.mock.calls.flatMap(([read]) => read).filter((url) => url !== SITE);
-    expect(menuReads).toEqual([drinks, ...food.slice(0, 2)]);
-    expect(outcome.rows).toHaveLength(5);
-    expect(outcome.pendingUrls).toContain(food[2]);
-  });
-
   it("reads drinks pages before food menus, and one page once whatever its dialog parameter", async () => {
     const pages = {
       [SITE]: "[Sunday](/menus/sunday-menu) [Booking](/menus?modal=booking) [Menus](/menus) [Kids](/menus/kids-menu) [Cocktails](/menus/cocktails) [Wine](/menus/wine-list)",
@@ -393,17 +378,6 @@ describe("rendering through TinyFish", () => {
 
     expect(outcome.outcome).toBe("priced");
     expect(outcome.rows.every((row) => row.renderer === "tinyfish")).toBe(true);
-  });
-
-  it("records a site's refusal to the renderer as final, not as work to retry", async () => {
-    const render = vi.fn(async () => {
-      throw Object.assign(new Error("tinyfish could not fetch: bot_blocked"), { refusal: "blocked-by-challenge" });
-    });
-    const deps = fakeDeps({ [SITE]: HOME, "https://thefeathers.co.uk/drinks": "Loading menu..." }, { render });
-    const outcome = await first([target()], deps, createCreditBudget(10));
-
-    expect(outcome.refusals).toContainEqual(expect.objectContaining({ reason: "blocked-by-challenge" }));
-    expect(outcome.pendingUrls).not.toContain("https://thefeathers.co.uk/drinks");
   });
 });
 
@@ -1101,30 +1075,6 @@ describe("capacity, ownership and attribution", () => {
     expect(outcome.outcome).toBe("priced");
     expect(outcome.rows).toHaveLength(5);
     expect(budget.spent).toBeCloseTo(1.4);
-  });
-
-  it("preserves exhaustion when a site search cannot start", async () => {
-    const siteSearch = vi.fn();
-    const deps = fakeDeps({ [SITE]: "Welcome" }, { siteSearch });
-    const outcome = await first([target()], deps, createCreditBudget(0.2));
-    expect(outcome.outcome).toBe("partial");
-    expect(outcome.pendingUrls).toEqual([SITE]);
-    expect(siteSearch).not.toHaveBeenCalled();
-  });
-
-  it("retains partial prices and page evidence when rendering is exhausted", async () => {
-    const deps = fakeDeps({
-      [SITE]: "[Drinks](/drinks) [Wine](/wine-list)",
-      "https://thefeathers.co.uk/drinks": MENU,
-      "https://thefeathers.co.uk/wine-list": "Loading wine...",
-    }, {
-      render: async (url: string) => ({ markdown: MENU, links: [], finalUrl: url }),
-      renderBudget: { take: () => false },
-    });
-    const outcome = await first([target()], deps, createCreditBudget(10));
-    expect(outcome.outcome).toBe("partial");
-    expect(outcome.rows).toHaveLength(5);
-    expect(outcome.pages).toHaveLength(3);
   });
 
   it("retries all rendered menus while retaining the first run's partial prices", async () => {

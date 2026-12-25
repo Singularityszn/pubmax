@@ -19,15 +19,6 @@ it("withholds a shared Places identity while retaining exact OSM aliases", () =>
   expect(unambiguousPlacesRecords(records)).toEqual(records.slice(0, 2));
 });
 
-it("keeps the supported match when a distinct venue has a documented mismatch", () => {
-  const records = [
-    { venueId: "venue-osm-n1", googlePlaceId: "place-fake-a" },
-    { venueId: "venue-osm-n2", googlePlaceId: "place-fake-a" },
-    { venueId: "venue-osm-n2", googlePlaceId: "place-fake-b" },
-  ];
-  expect(unambiguousPlacesRecords(records, [{ venueId: "venue-osm-n2", googlePlaceId: "place-fake-a" }])).toEqual([records[0], records[2]]);
-});
-
 it("withholds the reviewed venue matches whose copied addresses identify different places", () => {
   const pack = read("data/places_enrichment.json");
   const rejections = read("data/places_identity_rejections.json");

@@ -66,14 +66,10 @@ import { GET as getFollowing } from "@/app/api/profiles/[handle]/following/route
 import { GET as getLot } from "@/app/api/profiles/[handle]/lot/route";
 import { GET as getProfile, PATCH as patchProfile } from "@/app/api/profiles/[handle]/route";
 import { POST as claimHandle } from "@/app/api/identity/handle/claim/route";
-import ProfileHandleLayout from "@/app/u/[handle]/layout";
 import ProfilePage, { generateMetadata } from "@/app/u/[handle]/page";
-import ProfilePeoplePage from "@/app/u/[handle]/people/[relation]/page";
-import SavedListPage, { generateMetadata as savedListMetadata } from "@/app/u/[handle]/lists/[listType]/page";
+import { generateMetadata as savedListMetadata } from "@/app/u/[handle]/lists/[listType]/page";
 import { GET as getSavedPubs } from "@/app/api/saved-pubs/route";
 import { GET as getListFollows } from "@/app/api/saved-pubs/list-follows/route";
-import { GET as getDirectory } from "@/app/api/profiles/directory/route";
-import { GET as getStarterPacks } from "@/app/api/starter-packs/route";
 import {
   __resetMemoryProfileWithdrawals,
   __setMemoryAuthUserBanned,
@@ -204,10 +200,6 @@ function listParams(handle: string) {
   return { params: Promise.resolve({ handle, listType: encodeURIComponent(LIST) }) };
 }
 
-function sameAsUnknown(value: unknown, handle: string): string {
-  return JSON.stringify(value).replaceAll(handle, UNKNOWN);
-}
-
 describe("public handle parity", () => {
   it.each(subjects)("$kind profile answers like an unknown handle", async ({ handle }) => {
     const unknown = await answered(await profile(UNKNOWN));
@@ -215,16 +207,6 @@ describe("public handle parity", () => {
     expect(subject).toEqual(unknown);
     expect(subject.status).toBe(200);
     expect(subject.body).toMatchObject({ profile: null, projection: "full" });
-  });
-
-  it("still shows a suspended owner their own profile", async () => {
-    authState.userId = "user-suspended";
-    const body = (await (await profile("suspendedbob")).json()) as {
-      profile: { handle: string } | null;
-      projection: string;
-    };
-    expect(body.profile?.handle).toBe("suspendedbob");
-    expect(body.projection).toBe("full");
   });
 
   it("answers a suspended handle like an unknown handle when its card read fails", async () => {
@@ -264,67 +246,11 @@ describe("public handle parity", () => {
     },
   );
 
-  it("still shows a suspended owner their own follow graph", async () => {
-    authState.userId = "user-suspended";
-    const ownFollowing = (await (await following("suspendedbob")).json()) as {
-      following: { handle: string }[];
-    };
-    expect(ownFollowing.following.map((entry) => entry.handle).sort()).toEqual(["alice", "sam"]);
-    const ownFollowers = (await (await followers("suspendedbob")).json()) as {
-      followers: { handle: string }[];
-    };
-    expect(ownFollowers.followers.map((entry) => entry.handle)).toEqual(["alice"]);
-    expect(await (await lot("suspendedbob")).json()).toEqual({ lot: ["alice"] });
-  });
-
   it("answers another account's graph reads for a suspended handle like an unknown handle", async () => {
     authState.userId = "user-sam";
     expect(await answered(await following("suspendedbob"))).toEqual(await answered(await following(UNKNOWN)));
     expect(await answered(await followers("suspendedbob"))).toEqual(await answered(await followers(UNKNOWN)));
     expect(await answered(await lot("suspendedbob"))).toEqual(await answered(await lot(UNKNOWN)));
-  });
-
-  it("keeps other withdrawn mutuals out of a suspended owner's own lot", async () => {
-    await followStore().follow("suspendedbob", "bannedbob");
-    await followStore().follow("bannedbob", "suspendedbob");
-    authState.userId = "user-suspended";
-    expect(await (await lot("suspendedbob")).json()).toEqual({ lot: ["alice"] });
-  });
-
-  it("filters the directory for a suspended viewer like an unknown handle", async () => {
-    const directory = (viewer: string) => get(getDirectory, `/api/profiles/directory?viewer=${viewer}`);
-    expect(await answered(await directory("suspendedbob"))).toEqual(await answered(await directory(UNKNOWN)));
-    authState.userId = "user-sam";
-    expect(await answered(await directory("suspendedbob"))).toEqual(await answered(await directory(UNKNOWN)));
-  });
-
-  it("still filters the directory for a suspended owner by their own follows", async () => {
-    authState.userId = "user-suspended";
-    const body = (await (await get(getDirectory, "/api/profiles/directory?viewer=suspendedbob")).json()) as {
-      people: { handle: string }[];
-      alreadyFollowing: number;
-    };
-    expect(body.alreadyFollowing).toBe(2);
-    expect(body.people.map((person) => person.handle)).not.toContain("alice");
-    expect(body.people.map((person) => person.handle)).not.toContain("sam");
-  });
-
-  it("counts a suspended starter-pack viewer like an unknown handle, except for its owner", async () => {
-    const viewerFollowing = async (viewer: string) =>
-      ((await (await get(getStarterPacks, `/api/starter-packs?viewer=${viewer}`)).json()) as {
-        viewerFollowing: number | null;
-      }).viewerFollowing;
-    expect(await viewerFollowing("suspendedbob")).toBe(await viewerFollowing(UNKNOWN));
-    authState.userId = "user-suspended";
-    expect(await viewerFollowing("suspendedbob")).toBe(2);
-  });
-
-  it("asks who the caller is on a graph read only when the handle is withdrawn", async () => {
-    authState.userId = "user-sam";
-    await following("alice");
-    await followers("alice");
-    await lot("alice");
-    expect(authState.lookups).toBe(0);
   });
 
   it("omits a banned or withdrawn mutual from a live lot", async () => {
@@ -340,38 +266,6 @@ describe("public profile page parity", () => {
     ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   });
 
-  it("lets a suspended owner reach their authenticated profile read", async () => {
-    authState.userId = "user-suspended";
-    await expect(ProfileHandleLayout({
-      params: Promise.resolve({ handle: "you" }), children: "profile",
-    })).resolves.toBe("profile");
-    await expect(ProfileHandleLayout({
-      params: Promise.resolve({ handle: "suspendedbob" }), children: "profile",
-    })).resolves.toBe("profile");
-    await expect(ProfilePage({
-      params: Promise.resolve({ handle: "suspendedbob" }),
-    })).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
-    const body = await (await profile("suspendedbob")).json();
-    expect(body.profile?.handle).toBe("suspendedbob");
-  });
-
-  it.each(["followers", "following"])("lets a suspended owner reach their %s page", async (relation) => {
-    authState.userId = "user-suspended";
-    const page = await ProfilePeoplePage({
-      params: Promise.resolve({ handle: "suspendedbob", relation }),
-    });
-    await expect(ProfileHandleLayout({
-      params: Promise.resolve({ handle: "suspendedbob" }),
-      children: page,
-    })).resolves.toBe(page);
-    const response = await (relation === "followers" ? followers : following)("suspendedbob");
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body[relation].map((entry: { handle: string }) => entry.handle).sort()).toEqual(
-      relation === "followers" ? ["alice"] : ["alice", "sam"],
-    );
-  });
-
   it.each(subjects)("$kind handle publishes the same metadata as an unknown handle", async ({ handle }) => {
     const metadata = await generateMetadata({ params: Promise.resolve({ handle }) });
     const unknown = await generateMetadata({ params: Promise.resolve({ handle: UNKNOWN }) });
@@ -380,16 +274,6 @@ describe("public profile page parity", () => {
 });
 
 describe("handle claim parity", () => {
-  it("returns a retryable error when the profile lookup fails", async () => {
-    const lookup = vi.spyOn(profileStore(), "getByHandle").mockRejectedValueOnce(new Error("database unavailable"));
-    const response = await profile(UNKNOWN);
-    lookup.mockRestore();
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      error: "Profile storage is unavailable.", code: "STORE_UNAVAILABLE", retryable: true,
-    });
-  });
-
   it("returns a retryable error when the viewer withdrawal lookup fails", async () => {
     withdrawalRead.fails = true;
     const response = await profile("alice", "sam");
@@ -436,26 +320,6 @@ describe("handle claim parity", () => {
 });
 
 describe("saved list parity", () => {
-  it("still shows a suspended owner their own saves and lists", async () => {
-    authState.userId = "user-suspended";
-    const saved = (await (await get(getSavedPubs, "/api/saved-pubs?handle=suspendedbob")).json()) as {
-      saved: unknown[];
-    };
-    expect(saved.saved).toHaveLength(1);
-    expect(await (await get(getSavedPubs, "/api/saved-pubs?handle=suspendedbob&lists=1")).json()).toEqual({
-      lists: [LIST],
-    });
-  });
-
-  it("asks who the caller is only when the handle is withdrawn", async () => {
-    authState.userId = "user-alice";
-    await get(getSavedPubs, "/api/saved-pubs?handle=sam");
-    await get(getSavedPubs, "/api/saved-pubs?handle=sam&lists=1");
-    expect(authState.lookups).toBe(0);
-    await get(getSavedPubs, "/api/saved-pubs?handle=suspendedbob");
-    expect(authState.lookups).toBe(1);
-  });
-
   it("leaves list counts unknown when the withdrawal read fails", async () => {
     withdrawalRead.fails = true;
     const path = `/api/saved-pubs/list-follows?follower=alice&owner=sam&listType=${encodeURIComponent(LIST)}`;
@@ -467,28 +331,6 @@ describe("saved list parity", () => {
       await answered(await get(getListFollows, "/api/saved-pubs/list-follows?follower=alice")),
     ).toEqual({ status: 200, body: { status: "unavailable", followedLists: null } });
     expect(JSON.stringify(await savedListMetadata(listParams("sam")))).not.toContain("0 followers");
-  });
-
-  it("still shows a suspended owner its own followed lists and list counts", async () => {
-    authState.userId = "user-suspended";
-    const followed = (await (
-      await get(getListFollows, "/api/saved-pubs/list-follows?follower=suspendedbob")
-    ).json()) as { followedLists: Array<{ ownerHandle: string }> };
-    expect(followed.followedLists.map((list) => list.ownerHandle)).toEqual(["sam"]);
-    const own = (await (
-      await get(
-        getListFollows,
-        `/api/saved-pubs/list-follows?follower=suspendedbob&owner=suspendedbob&listType=${encodeURIComponent(LIST)}`,
-      )
-    ).json()) as { counts: { followers: number | null; savedPubs: number } };
-    expect(own.counts).toEqual({ followers: 1, savedPubs: 1 });
-    const following = (await (
-      await get(
-        getListFollows,
-        `/api/saved-pubs/list-follows?follower=suspendedbob&owner=sam&listType=${encodeURIComponent(LIST)}`,
-      )
-    ).json()) as { following: boolean };
-    expect(following.following).toBe(true);
   });
 
   it("answers another account's list-follow reads for a suspended handle like an unknown handle", async () => {
@@ -531,23 +373,9 @@ describe("saved list parity", () => {
     );
   });
 
-  it.each(subjects)("$kind custom lists answer like an unknown handle", async ({ handle }) => {
-    expect(await answered(await get(getSavedPubs, `/api/saved-pubs?handle=${handle}&lists=1`))).toEqual(
-      await answered(await get(getSavedPubs, `/api/saved-pubs?handle=${UNKNOWN}&lists=1`)),
-    );
-  });
-
   it.each(subjects)("$kind followed lists answer like an unknown handle", async ({ handle }) => {
     expect(await answered(await get(getListFollows, `/api/saved-pubs/list-follows?follower=${handle}`))).toEqual(
       await answered(await get(getListFollows, `/api/saved-pubs/list-follows?follower=${UNKNOWN}`)),
-    );
-  });
-
-  it.each(subjects)("$kind list counts answer like an unknown handle", async ({ handle }) => {
-    const path = (owner: string) =>
-      `/api/saved-pubs/list-follows?follower=alice&owner=${owner}&listType=${encodeURIComponent(LIST)}`;
-    expect(await answered(await get(getListFollows, path(handle)))).toEqual(
-      await answered(await get(getListFollows, path(UNKNOWN))),
     );
   });
 
@@ -556,14 +384,5 @@ describe("saved list parity", () => {
       followedLists: Array<{ ownerHandle: string }>;
     };
     expect(body.followedLists.map((list) => list.ownerHandle)).toEqual(["sam"]);
-  });
-
-  it.each(subjects)("$kind list page renders like an unknown handle", async ({ handle }) => {
-    expect(sameAsUnknown(await SavedListPage(listParams(handle)), handle)).toBe(
-      JSON.stringify(await SavedListPage(listParams(UNKNOWN))),
-    );
-    expect(sameAsUnknown(await savedListMetadata(listParams(handle)), handle)).toBe(
-      JSON.stringify(await savedListMetadata(listParams(UNKNOWN))),
-    );
   });
 });

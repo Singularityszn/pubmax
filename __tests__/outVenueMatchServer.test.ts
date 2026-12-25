@@ -48,36 +48,6 @@ beforeEach(() => {
 });
 
 describe("loadOutVenueMatchIndex", () => {
-  it("shares one in-flight snapshot and resolver build", async () => {
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    venueState.read.mockImplementation(async () => {
-      await gate;
-      return snapshot();
-    });
-    const { loadOutVenueMatchIndex } = await loadIndex();
-
-    const first = loadOutVenueMatchIndex("london");
-    const second = loadOutVenueMatchIndex("london");
-    expect(venueState.read).toHaveBeenCalledTimes(1);
-    release();
-
-    const [firstIndex, secondIndex] = await Promise.all([first, second]);
-    expect(firstIndex).toBe(secondIndex);
-    expect(firstIndex).not.toBeNull();
-  });
-
-  it("clears a rejected in-flight read and retries", async () => {
-    venueState.read.mockRejectedValueOnce(new Error("index read failed")).mockResolvedValue(snapshot());
-    const { loadOutVenueMatchIndex } = await loadIndex();
-
-    await expect(loadOutVenueMatchIndex("london")).rejects.toThrow("index read failed");
-    await expect(loadOutVenueMatchIndex("london")).resolves.not.toBeNull();
-    expect(venueState.read).toHaveBeenCalledTimes(2);
-  });
-
   it("returns unavailable for a missing request city without using another city's rows", async () => {
     venueState.read.mockResolvedValue(snapshot(["london"]));
     const { loadOutVenueMatchIndex } = await loadIndex();

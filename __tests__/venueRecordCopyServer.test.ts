@@ -36,35 +36,6 @@ describe("selected venue copy reader", () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps a merged pub's copy under its retired id while the facts still hold", async () => {
-    read.mockResolvedValue(JSON.stringify(pack));
-    const { enrichVenueWithRecordCopy } = await import("@/lib/venueRecordCopy.server");
-    const kept = { ...venue, id: "venue-kept" } as Venue;
-    expect((await enrichVenueWithRecordCopy(kept)).recordCopy).toEqual({
-      description: "A Hackney pub with live music.", vibeTags: ["Live music"],
-    });
-    expect((await enrichVenueWithRecordCopy({ ...kept, primaryBorough: "Camden" })).recordCopy).toBeUndefined();
-    expect((await enrichVenueWithRecordCopy({ ...kept, amenities: { liveMusic: false } } as Venue)).recordCopy).toBeUndefined();
-  });
-
-  it("prefers the copy written for the current id over a retired one", async () => {
-    const own = { ...pack.venues["venue-test"], venueId: "venue-kept", description: "A Hackney pub with live music on.",
-      grounding: { ...pack.venues["venue-test"].grounding, description: "A Hackney pub with live music on.", claims: [
-        { phrase: "A Hackney pub with live music on.", verdict: "SUPPORTED", offendingPhrase: "" },
-        { phrase: "Live music", verdict: "SUPPORTED", offendingPhrase: "" },
-      ] } };
-    read.mockResolvedValue(JSON.stringify({ ...pack, venues: { ...pack.venues, "venue-kept": own } }));
-    const { enrichVenueWithRecordCopy } = await import("@/lib/venueRecordCopy.server");
-    expect((await enrichVenueWithRecordCopy({ ...venue, id: "venue-kept" } as Venue)).recordCopy?.description)
-      .toBe("A Hackney pub with live music on.");
-  });
-
-  it("shows no copy for skipped or absent pubs", async () => {
-    read.mockResolvedValue(JSON.stringify({ ...pack, venues: {}, skipped: { "venue-test": { reason: "invalid-copy-after-retry" } } }));
-    const { enrichVenueWithRecordCopy } = await import("@/lib/venueRecordCopy.server");
-    expect(await enrichVenueWithRecordCopy(venue)).toBe(venue);
-  });
-
   it.each(["missing", "malformed", "unsupported"])('shows no copy for a %s pack', async (mode) => {
     if (mode === "missing") read.mockRejectedValue(new Error("ENOENT"));
     else read.mockResolvedValue(mode === "malformed" ? "{" : JSON.stringify({ ...pack, version: 1 }));

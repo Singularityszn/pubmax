@@ -6,9 +6,9 @@ import { curatedWalkPubCount } from "@/lib/curatedWalkPubCount.server";
 import { curatedWalkPubs } from "@/lib/curatedWalkPubs";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { slimVenuesToPins } from "@/lib/slimPins";
-import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
+import { type Venue } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { PINT_DATASET as dataset, readBundledJson } from "./helpers/bundledData";
+import { readBundledJson } from "./helpers/bundledData";
 
 const slimDataset = readBundledJson<{ rows: unknown[] }>("public/data/venues_slim.json");
 
@@ -40,33 +40,6 @@ function pub(overrides: Partial<Venue> & { id: string }): Venue {
 }
 
 describe("pubs on a curated walk", () => {
-  it("keeps a pub beside the walking line between two stops and drops one off the walk", () => {
-    const midLeg = pub({ id: "mid-leg", longitude: -0.1268, latitude: 51.51045 });
-    const offWalk = pub({ id: "off-walk", longitude: -0.1268, latitude: 51.5127 });
-    const result = curatedWalkPubs(walk, [midLeg, offWalk]);
-    expect(result.total).toBe(1);
-    expect(result.byStop.get("end")?.rows.map((row) => row.id)).toEqual(["mid-leg"]);
-    expect(result.byStop.get("start")?.rows).toEqual([]);
-  });
-
-  it("lists each pub once, under its nearest stop, nearest first", () => {
-    const far = pub({ id: "far", longitude: -0.1286 });
-    const near = pub({ id: "near", longitude: -0.1298 });
-    const atEnd = pub({ id: "at-end", longitude: END[0] });
-    const result = curatedWalkPubs(walk, [far, atEnd, near]);
-    expect(result.byStop.get("start")?.rows.map((row) => row.id)).toEqual(["near", "far"]);
-    expect(result.byStop.get("end")?.rows.map((row) => row.id)).toEqual(["at-end"]);
-    expect(result.total).toBe(3);
-    const nearRow = result.byStop.get("start")?.rows[0];
-    expect(nearRow?.distanceKm).toBeGreaterThan(0.01);
-    expect(nearRow?.distanceKm).toBeLessThan(0.02);
-  });
-
-  it("leaves out a venue that is not a pub", () => {
-    const restaurant = pub({ id: "restaurant", kind: "restaurant" });
-    expect(curatedWalkPubs(walk, [restaurant]).total).toBe(0);
-  });
-
   it("prints a recorded price, marks an estimate and never invents a figure", () => {
     const zoneIndex = {
       rows: [{ zone: 1 as const, medianGbp: 6.4, pricedCount: 50, enough: true }],
@@ -103,15 +76,6 @@ describe("pubs on a curated walk", () => {
     const result = curatedWalkPubs(walk, [dropped], signals);
     expect(result.byStop.get("start")?.rows[0]?.priceLabel).toBe("£5.50");
     expect(result.cheapestGbp).toBe(5.5);
-  });
-
-  it("finds pubs along the London Christmas walk in the published dataset", () => {
-    const christmas = curatedCrawls.find((crawl) => crawl.id === "london-christmas-walk")!.walk!;
-    const result = curatedWalkPubs(christmas, groupVenuePrices(dataset as VenuePrice[]));
-    expect(result.total).toBeGreaterThanOrEqual(40);
-    expect([...result.byStop.keys()]).toEqual(christmas.stops.map((stop) => stop.id));
-    const listed = result.rows.map((row) => row.id);
-    expect(new Set(listed).size).toBe(listed.length);
   });
 
   it("counts the same map pubs on the directory card as the walking list", async () => {

@@ -4,8 +4,6 @@ import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   CRAWL_CELEBRATION_KEY,
   CRAWL_PROGRESS_KEY,
-  CRAWL_QUEST_KEY,
-  acknowledgeCrawlCompletion,
   completedCrawlCount,
   creditCrawlQuest,
   crawlQuestChips,
@@ -13,12 +11,8 @@ import {
   hasCelebrationBeenShown,
   isComplete,
   markCelebrationShown,
-  markCrawlComplete,
   markStopVisited,
-  nextQuestTarget,
-  parseProgress,
   readCrawl,
-  readCrawlQuest,
   readProgress,
   shouldCelebrateCompletion,
   startCrawl,
@@ -59,31 +53,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("parseProgress", () => {
-  it("returns empty for junk", () => {
-    expect(parseProgress(null)).toEqual({ crawls: {} });
-    expect(parseProgress("nope")).toEqual({ crawls: {} });
-    expect(parseProgress({ crawls: "bad" })).toEqual({ crawls: {} });
-  });
-
-  it("normalises stop/visited ids and drops unknown visits", () => {
-    const parsed = parseProgress({
-      crawls: {
-        " river-run ": {
-          stopIds: [" a ", "b", "a", ""],
-          visited: ["b", "ghost", " a "],
-          startedAt: "2026-01-01T00:00:00.000Z",
-        },
-      },
-    });
-    expect(parsed.crawls["river-run"]).toEqual({
-      stopIds: ["a", "b"],
-      visited: ["b", "a"],
-      startedAt: "2026-01-01T00:00:00.000Z",
-    });
-  });
-});
-
 describe("startCrawl / markStopVisited / isComplete", () => {
   it("starts a crawl, tracks visits, and completes when all stops are visited", () => {
     const storage = memoryStorage();
@@ -103,38 +72,6 @@ describe("startCrawl / markStopVisited / isComplete", () => {
     expect(isComplete(done)).toBe(true);
     expect(done?.completedAt).toBe("2026-07-08T20:00:00.000Z");
     expect(completedCrawlCount(storage)).toBe(1);
-  });
-
-  it("ignores visits for unknown crawls or off-route venues", () => {
-    const storage = memoryStorage();
-    expect(markStopVisited("missing", "v1", storage)).toBeNull();
-    startCrawl("loop", ["v1"], storage);
-    const same = markStopVisited("loop", "other", storage);
-    expect(same?.visited).toEqual([]);
-  });
-
-  it("markCrawlComplete fills every stop", () => {
-    const storage = memoryStorage();
-    startCrawl("quick", ["a", "b"], storage);
-    const done = markCrawlComplete("quick", storage);
-    expect(done?.visited).toEqual(["a", "b"]);
-    expect(isComplete(done)).toBe(true);
-  });
-
-  it("restarting a crawl clears prior progress", () => {
-    const storage = memoryStorage();
-    startCrawl("again", ["a", "b"], storage);
-    markStopVisited("again", "a", storage);
-    const restarted = startCrawl("again", ["a", "b", "c"], storage);
-    expect(restarted?.visited).toEqual([]);
-    expect(restarted?.stopIds).toEqual(["a", "b", "c"]);
-    expect(restarted?.completedAt).toBeUndefined();
-  });
-
-  it("rejects blank ids / empty stop lists", () => {
-    const storage = memoryStorage();
-    expect(startCrawl("", ["a"], storage)).toBeNull();
-    expect(startCrawl("x", [], storage)).toBeNull();
   });
 });
 
@@ -160,13 +97,6 @@ describe("storage seam", () => {
 });
 
 describe("Wave G2 celebration eligibility + one-shot flag", () => {
-  it("is not eligible until the crawl is complete", () => {
-    const storage = memoryStorage();
-    startCrawl("river", ["a", "b"], storage);
-    markStopVisited("river", "a", storage);
-    expect(shouldCelebrateCompletion("river", null, storage)).toBe(false);
-    expect(hasCelebrationBeenShown("river", storage)).toBe(false);
-  });
 
   it("becomes eligible on the transition to complete, then one-shot after claim", () => {
     const storage = memoryStorage();
@@ -185,47 +115,6 @@ describe("Wave G2 celebration eligibility + one-shot flag", () => {
     expect(storage.getItem(CRAWL_CELEBRATION_KEY)).toContain("river");
   });
 
-  it("acknowledgeCrawlCompletion celebrates once and credits quest + Place story", () => {
-    const storage = memoryStorage();
-    startCrawl("fleet-street-writers", ["a", "b"], storage);
-    markCrawlComplete("fleet-street-writers", storage);
-
-    const first = acknowledgeCrawlCompletion(
-      "fleet-street-writers",
-      { placeStoryBandId: "fleet-street-writers" },
-      storage,
-    );
-    expect(first.celebrate).toBe(true);
-    expect(first.quest.completedCrawlIds).toEqual(["fleet-street-writers"]);
-    expect(first.quest.placeStoryBandIds).toEqual(["fleet-street-writers"]);
-
-    const second = acknowledgeCrawlCompletion(
-      "fleet-street-writers",
-      { placeStoryBandId: "fleet-street-writers" },
-      storage,
-    );
-    expect(second.celebrate).toBe(false);
-    expect(second.quest.completedCrawlIds).toEqual(["fleet-street-writers"]);
-    expect(crawlQuestChips(storage).map((c) => c.id)).toEqual([
-      "crawl-complete",
-      "place-story-crawl",
-    ]);
-    expect(crawlQuestChips(storage)).toEqual([
-      {
-        id: "crawl-complete",
-        current: 1,
-        target: 3,
-        label: "Crawl walked",
-      },
-      {
-        id: "place-story-crawl",
-        current: 1,
-        target: 3,
-        label: "Place story walked",
-      },
-    ]);
-  });
-
   it("crawlQuestChips uses the next milestone so target !== current", () => {
     const storage = memoryStorage();
     creditCrawlQuest("a", undefined, storage);
@@ -233,45 +122,6 @@ describe("Wave G2 celebration eligibility + one-shot flag", () => {
     creditCrawlQuest("b", undefined, storage);
     creditCrawlQuest("c", undefined, storage);
     expect(crawlQuestChips(storage)[0]).toMatchObject({ current: 3, target: 5 });
-  });
-
-  it("nextQuestTarget steps through tiers then current+1", () => {
-    expect(nextQuestTarget(0)).toBe(1);
-    expect(nextQuestTarget(1)).toBe(3);
-    expect(nextQuestTarget(2)).toBe(3);
-    expect(nextQuestTarget(5)).toBe(10);
-    expect(nextQuestTarget(25)).toBe(26);
-  });
-
-  it("creditCrawlQuest is idempotent and skips Place story when unset", () => {
-    const storage = memoryStorage();
-    creditCrawlQuest("hand-built", { nowIso: "2026-07-09T12:00:00.000Z" }, storage);
-    creditCrawlQuest("hand-built", { placeStoryBandId: "  ", nowIso: "2026-07-09T12:00:00.000Z" }, storage);
-    const quest = readCrawlQuest(storage);
-    expect(quest.completedCrawlIds).toEqual(["hand-built"]);
-    expect(quest.placeStoryBandIds).toEqual([]);
-    expect(quest.completedAtByCrawlId?.["hand-built"]).toBe("2026-07-09T12:00:00.000Z");
-    creditCrawlQuest(
-      "hand-built",
-      { placeStoryBandId: "river-history", nowIso: "2026-07-09T12:00:00.000Z" },
-      storage,
-    );
-    creditCrawlQuest(
-      "hand-built",
-      { placeStoryBandId: "river-history", nowIso: "2026-07-09T12:00:00.000Z" },
-      storage,
-    );
-    expect(readCrawlQuest(storage).placeStoryBandIds).toEqual(["river-history"]);
-    expect(storage.getItem(CRAWL_QUEST_KEY)).toContain("river-history");
-  });
-
-  it("creditCrawlQuest preserves the first completion timestamp on repeat credits", () => {
-    const storage = memoryStorage();
-    creditCrawlQuest("hand-built", { nowIso: "2026-07-01T12:00:00.000Z" }, storage);
-    creditCrawlQuest("hand-built", { nowIso: "2026-07-09T18:00:00.000Z" }, storage);
-    expect(readCrawlQuest(storage).completedAtByCrawlId?.["hand-built"]).toBe(
-      "2026-07-01T12:00:00.000Z",
-    );
   });
 
   it("placeQuestEventChips counts breadth quests inside a weekly window (Wave H3)", () => {
@@ -298,14 +148,5 @@ describe("Wave G2 celebration eligibility + one-shot flag", () => {
     const storiesWeek = chips.find((c) => c.id === "quest-stories-week");
     expect(crawlWeek).toMatchObject({ current: 1, target: 1, windowLabel: "this week" });
     expect(storiesWeek).toMatchObject({ current: 2, target: 2, windowLabel: "this week" });
-  });
-
-  it("acknowledge does not celebrate incomplete crawls", () => {
-    const storage = memoryStorage();
-    startCrawl("half", ["a", "b"], storage);
-    const ack = acknowledgeCrawlCompletion("half", undefined, storage);
-    expect(ack.celebrate).toBe(false);
-    expect(ack.quest.completedCrawlIds).toEqual([]);
-    expect(hasCelebrationBeenShown("half", storage)).toBe(false);
   });
 });

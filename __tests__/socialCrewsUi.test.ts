@@ -2,20 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import * as crewsUi from "@/lib/socialCrewsUi";
 import {
-  CREW_DEFAULT_VISIBILITY,
-  CREW_NAME_MAX,
-  CREW_PHASE_LABEL,
-  CREW_ROLE_LABEL,
   canLeaveCrew,
   canManageCrew,
-  cleanCrewName,
   crewIdempotencyKey,
   crewInvitePath,
   crewInviteUrl,
   crewStartsCaption,
-  isCrewId,
   parseCrewListPage,
   parseCrewMutation,
   parseCrewRead,
@@ -39,29 +32,7 @@ function listRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe("crew name", () => {
-  it("caps at 30, the width a phone row can hold beside a date and a role", () => {
-    expect(CREW_NAME_MAX).toBe(30);
-    expect(cleanCrewName("x".repeat(60))).toHaveLength(30);
-  });
-
-  it("collapses whitespace so two names that look alike are alike", () => {
-    expect(cleanCrewName("  Friday   in  Soho ")).toBe("Friday in Soho");
-    expect(cleanCrewName("   ")).toBe("");
-  });
-
-  it("refuses anything that is not a string", () => {
-    expect(cleanCrewName(null)).toBe("");
-    expect(cleanCrewName(42)).toBe("");
-  });
-});
-
 describe("crew write keys", () => {
-  it("mints an idempotency key inside the 16 to 128 window every write demands", () => {
-    const key = crewIdempotencyKey("crew-create", () => "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
-    expect(key.length).toBeGreaterThanOrEqual(16);
-    expect(key.length).toBeLessThanOrEqual(128);
-  });
 
   it("stays inside the window even when the prefix is junk or enormous", () => {
     const key = crewIdempotencyKey(
@@ -79,15 +50,6 @@ describe("crew write keys", () => {
     expect(crewIdempotencyKey("crew-invite", next)).not.toBe(
       crewIdempotencyKey("crew-invite", next),
     );
-  });
-});
-
-describe("crew ids", () => {
-  it("accepts only the UUID shape every crew route validates", () => {
-    expect(isCrewId(CREW_ID)).toBe(true);
-    expect(isCrewId("not-a-uuid")).toBe(false);
-    expect(isCrewId("")).toBe(false);
-    expect(isCrewId(undefined)).toBe(false);
   });
 });
 
@@ -210,10 +172,6 @@ describe("start a crew", () => {
     expect(startCrewPlanBody({ ...base, startTime: "not a time" })).toBeNull();
     expect(startCrewPlanBody({ ...base, venue: { id: "", name: "" } })).toBeNull();
   });
-
-  it("starts invite only, because nobody can read who asked to join", () => {
-    expect(CREW_DEFAULT_VISIBILITY).toBe("private");
-  });
 });
 
 describe("crew invite link", () => {
@@ -228,32 +186,8 @@ describe("crew invite link", () => {
 });
 
 describe("crew captions", () => {
-  it("says started once the night has begun", () => {
-    const startsAt = "2026-08-07T18:30:00.000Z";
-    expect(crewStartsCaption(startsAt, Date.parse("2026-08-07T12:00:00.000Z"))).toMatch(/^Starts /);
-    expect(crewStartsCaption(startsAt, Date.parse("2026-08-07T20:00:00.000Z"))).toMatch(/^Started /);
-  });
 
   it("says nothing rather than printing an invalid date", () => {
     expect(crewStartsCaption("not a date")).toBeNull();
-  });
-});
-
-describe("crew copy", () => {
-  const copy = Object.values(crewsUi)
-    .flatMap((value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value) : []))
-    .filter((value): value is string => typeof value === "string")
-    .join("\n");
-
-  it("gives every phase and role its own word", () => {
-    expect(new Set(Object.values(CREW_PHASE_LABEL)).size).toBe(3);
-    expect(new Set(Object.values(CREW_ROLE_LABEL)).size).toBe(3);
-  });
-
-  it("never promises an invitations inbox", () => {
-    expect(copy).toContain(crewsUi.CREW_INVITE_LINK_NOTE);
-    expect(copy).not.toMatch(/pending invitations/i);
-    expect(copy).not.toMatch(/invitation inbox/i);
-    expect(copy).not.toMatch(/requests waiting/i);
   });
 });

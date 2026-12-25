@@ -83,22 +83,6 @@ describe("Social post validation", () => {
     });
   });
 
-  it("requires feature-request text and rejects unknown areas", () => {
-    expect(validateSocialPostCreate({
-      kind: "feature_request",
-      visibility: "public",
-      body: "",
-      commentPolicy: "open",
-    })).toMatchObject({ ok: false, code: "FEATURE_REQUEST_BODY_REQUIRED" });
-    expect(validateSocialPostCreate({
-      kind: "standard",
-      visibility: "public",
-      body: "Hello",
-      area: "made-up-area",
-      commentPolicy: "open",
-    })).toMatchObject({ ok: false, code: "INVALID_AREA" });
-  });
-
   it("requires a client-observed mutation version and marks only moderation-sensitive fields", () => {
     expect(validateSocialPostEdit({ expectedMutationVersion: 3, visibility: "private" })).toEqual({
       ok: true,

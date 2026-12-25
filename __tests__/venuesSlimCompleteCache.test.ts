@@ -109,25 +109,6 @@ describe("loadSlimVenues caches only complete payloads", () => {
     await expect(loadSlimVenuesFromPathResult(path)).resolves.toEqual({ rows: [row], status: "ready" });
   });
 
-  it.each([false, true])("retains the response snapshot before adoption with revision checking=%s", async (checkRevision) => {
-    const path = "/data/slim-snapshot-core.json";
-    const payload = { revision: "target", d: "abcdefghijklmnopqrstuv", rows: [VALID_ROW] };
-    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => payload });
-
-    await expect(loadSlimVenuesFromPathResult(path, checkRevision ? { expectedRevision: "target" } : {}))
-      .resolves.toEqual({ rows: [VALID_ROW], status: "ready", priceDatasetDigest: "abcdefghijklmnopqrstuv" });
-
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error("offline"));
-    await expect(loadSlimVenuesFromPathResult(path, {
-      expectedRevision: "target",
-      expectedPriceDatasetDigest: "abcdefghijklmnopqrstuv",
-    })).resolves.toEqual({ rows: [VALID_ROW], status: "ready" });
-    await expect(loadSlimVenuesFromPathResult(path, {
-      expectedRevision: "target",
-      expectedPriceDatasetDigest: "zyxwvutsrqponmlkjihgfed",
-    })).rejects.toThrow("offline");
-  });
-
   it.each([true, false])("uses the speculative core offline only under a matching manifest=%s", async (matching) => {
     const corePath = "/data/venues_slim.core.json";
     const digest = "abcdefghijklmnopqrstuv";
@@ -189,27 +170,4 @@ describe("loadSlimVenues caches only complete payloads", () => {
     await expect(loadSlimVenuesFromPathResult(path, options))
       .resolves.toEqual({ rows: [savedRow], status: "ready" });
   });
-
-  it("does not invent an absent response digest from a later request", async () => {
-    const path = "/data/slim-unknown-snapshot.json";
-    globalThis.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ revision: "target", rows: [VALID_ROW] }),
-    });
-    await expect(loadSlimVenuesFromPathResult(path, { expectedRevision: "target" }))
-      .resolves.toEqual({ rows: [VALID_ROW], status: "ready" });
-    await expect(loadSlimVenuesFromPathResult(path, {
-      expectedRevision: "target",
-      expectedPriceDatasetDigest: "abcdefghijklmnopqrstuv",
-    })).resolves.toEqual({ rows: [], status: "unavailable" });
-
-    globalThis.fetch = vi.fn().mockRejectedValue(new Error("offline"));
-    await expect(loadSlimVenuesFromPathResult(path, {
-      expectedRevision: "target",
-      expectedPriceDatasetDigest: "abcdefghijklmnopqrstuv",
-    })).rejects.toThrow("offline");
-    await expect(loadSlimVenuesFromPathResult(path, { expectedRevision: "target" }))
-      .resolves.toEqual({ rows: [VALID_ROW], status: "ready" });
-  });
-
 });

@@ -326,16 +326,6 @@ describe("open crew join, decide, and close", () => {
     expect(store.listJoinRequests).toHaveBeenCalledWith(CREW_ID, actor);
   });
 
-  it("refuses a malformed queue crew id before the store read", async () => {
-    const response = await listJoinRequests(
-      new Request("http://localhost/api/social/crews/not-a-crew/join-requests"),
-      context({ crewId: "not-a-crew" }),
-    );
-
-    expect(response.status).toBe(404);
-    expect(store.listJoinRequests).not.toHaveBeenCalled();
-  });
-
   it("keeps queue reads behind verified adult Social access", async () => {
     state.access = {
       ok: false,

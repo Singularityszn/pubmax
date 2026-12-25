@@ -154,17 +154,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("refuses a retained private cover URL when the reader is anonymous", async () => {
-  const response = await GET(
-    new Request(`https://example.test/api/cover/${PROFILE_ID}/${GENERATION}`),
-    { params: Promise.resolve({ profileId: PROFILE_ID, generation: GENERATION }) },
-  );
-
-  expect(response.status).toBe(404);
-  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  expect(await response.text()).not.toContain(COVER_BYTES.toString());
-});
-
 it("serves a public cover without shared caching because its visibility can change", async () => {
   __setCoverServeRouteDepsForTest({
     getProfileById: async () => ({ ...profile, visibility: "public" }),

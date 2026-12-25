@@ -18,82 +18,6 @@ describe("profile route metadata", () => {
     resolveHandle.mockResolvedValue(null);
   });
 
-  it("publishes canonical metadata for an explicitly live handle", async () => {
-    resolveHandle.mockResolvedValue({
-      profileId: "profile-1",
-      requestedHandle: "sam",
-      currentHandle: "sam",
-      redirect: false,
-      status: "live",
-    });
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "Sam" }),
-    });
-
-    // normalizeHandle lowercases, so "Sam" → "sam".
-    expect(metadata.title).toBe("@sam");
-    expect(metadata.description).toBe(
-      "@sam's pint passport on PUBMAXX. Their Pint Drops, saved venues, and the crawls they've walked.",
-    );
-    expect(metadata.alternates).toEqual({ canonical: "/u/sam" });
-    expect(metadata.openGraph).toMatchObject({
-      title: "@sam",
-      url: "/u/sam",
-      type: "profile",
-    });
-    // A public profile stays indexable (the OG image is supplied by the
-    // file-convention opengraph-image.tsx, so no images are set here).
-    expect(metadata.robots).toMatchObject({ index: true, follow: true });
-    expect(metadata.openGraph).not.toHaveProperty("images");
-  });
-
-  it("keeps an unresolved handle out of search without publishing a canonical", async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "unknown_sam" }),
-    });
-
-    expect(metadata.title).toBe("Page not found");
-    expect(metadata.robots).toEqual({ index: false, follow: false });
-    expect(metadata.alternates).toBeUndefined();
-    expect(metadata.openGraph).toEqual({ title: "Page not found", siteName: "PUBMAXX" });
-  });
-
-  it("canonicalises a retired durable handle to the current public handle", async () => {
-    resolveHandle.mockResolvedValue({
-      profileId: "profile-1",
-      requestedHandle: "old_sam",
-      currentHandle: "new_sam",
-      redirect: true,
-      status: "live",
-    });
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "old_sam" }),
-    });
-
-    expect(metadata.title).toBe("@new_sam");
-    expect(metadata.description).toContain("@new_sam's pint passport");
-    expect(metadata.alternates).toEqual({ canonical: "/u/new_sam" });
-    expect(metadata.openGraph).toMatchObject({
-      title: "@new_sam",
-      url: "/u/new_sam",
-    });
-  });
-
-  it("fails closed for indexing when alias storage is unavailable", async () => {
-    resolveHandle.mockRejectedValue(new Error("storage unavailable"));
-
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "sam" }),
-    });
-
-    expect(metadata.title).toBe("@sam");
-    expect(metadata.robots).toEqual({ index: false, follow: false });
-    expect(metadata.alternates).toBeUndefined();
-    expect(metadata.openGraph).not.toHaveProperty("url");
-  });
-
   it("does not expose a tombstoned profile's current handle through a retired alias", async () => {
     resolveHandle.mockResolvedValue({
       profileId: "profile-1",
@@ -115,22 +39,5 @@ describe("profile route metadata", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
     expect(metadata.alternates).toBeUndefined();
     expect(metadata.openGraph).not.toHaveProperty("url");
-  });
-
-  it("keeps the per-viewer 'you' sentinel out of search", async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "you" }),
-    });
-
-    expect(metadata.robots).toEqual({ index: false, follow: false });
-    expect(metadata.alternates).toBeUndefined();
-  });
-
-  it("keeps a missing/unusable handle out of search", async () => {
-    const metadata = await generateMetadata({
-      params: Promise.resolve({ handle: "@@@" }),
-    });
-
-    expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 });

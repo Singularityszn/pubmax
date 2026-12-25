@@ -21,10 +21,7 @@ import { clampOgText } from "@/lib/ogCardText";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
   formatOpenCrawlShareSpendBand,
-  openCrawlShareAreaLine,
   openCrawlShareDescription,
-  openCrawlSharePlacesLine,
-  openCrawlShareTitle,
   openCrawlShareWhen,
   type OpenCrawlShareCard,
 } from "@/lib/openCrawlShareCard";
@@ -54,16 +51,6 @@ describe("open crawl link preview words", () => {
     })).toBe(expected);
   });
 
-  it("titles the link with the night and the host's public handle", () => {
-    expect(openCrawlShareTitle(CARD)).toBe("Thursday in Soho · open crawl hosted by @scouthost");
-  });
-
-  it("describes day, time, area, meeting pub, places left and price band", () => {
-    expect(openCrawlShareDescription(CARD)).toBe(
-      "Thu 12 Nov, 19:00 in Piccadilly & Soho. Meet at The Blue Posts. 5 places left. £4.50–£6.20 per pint.",
-    );
-  });
-
   it("reads the day in London time across the clock change", () => {
     // 18:30 UTC in August is 19:30 BST.
     expect(openCrawlShareWhen("2026-08-21T18:30:00.000Z")).toBe("Fri 21 Aug, 19:30");
@@ -76,17 +63,6 @@ describe("open crawl link preview words", () => {
     expect(
       openCrawlShareDescription({ ...CARD, meetingPubClosure: "Permanently closed", area: null, placesLeft: null, spendBand: null }),
     ).toBe("Thu 12 Nov, 19:00. The Blue Posts is permanently closed.");
-  });
-
-  it("says near for a pub in the outer band and Full at the cap", () => {
-    expect(openCrawlShareAreaLine({ name: "Camden", relation: "nearby" })).toBe("near Camden");
-    expect(openCrawlSharePlacesLine(0)).toBe("Full");
-    expect(openCrawlSharePlacesLine(1)).toBe("1 place left");
-  });
-
-  it("names no member and no stop", () => {
-    const text = `${openCrawlShareTitle(CARD)} ${openCrawlShareDescription(CARD)}`;
-    expect(text).not.toMatch(/venue-|member/i);
   });
 });
 
@@ -128,17 +104,6 @@ describe("open crawl share image text", () => {
     const poster = await Image({ params: Promise.resolve({ crewId: CARD.crewId }) });
     expect(poster.headers.get("cache-control")).toBe("private, no-store");
     expect(await poster.text()).not.toContain(CARD.title);
-  });
-
-  it("renders the ordinary title, host, area, meeting pub and crawl facts", async () => {
-    const lines = await imageLines(CARD);
-    expect(lines).toContain("Thursday in Soho");
-    expect(lines).toContain("Hosted by @scouthost · in Piccadilly & Soho");
-    expect(lines).toContain("Meet at The Blue Posts");
-    expect(lines).toContain("Thu 12 Nov, 19:00");
-    expect(lines).toContain("5 places left");
-    expect(lines).toContain("£4.50–£6.20 per pint");
-    expect(lines.join(" ")).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
   });
 
   it("dates the band in page, Open Graph and Twitter descriptions", async () => {

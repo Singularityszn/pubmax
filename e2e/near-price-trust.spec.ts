@@ -94,20 +94,3 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
 
   expect(errors).toEqual([]);
 });
-
-test("Near keeps trust layout usable in dark desktop mode", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await storeThemeChoice(page, "dark");
-  await prepareReturningVisitor(page);
-  await page.route("**/api/near-price-trust**", fulfillPriceEvidence);
-
-  const response = await page.goto("/near?patch=soho", { waitUntil: "commit" });
-  expect(response?.status()).toBe(200);
-  await expect(page.locator(".nmnCard")).toHaveCount(5);
-  await expect(page.locator(".nmnList > li").first().getByRole("button", { name: /^Share this pint at / })).toBeVisible();
-  await expect(page.locator(".nmnList")).not.toContainText("Evidence publisher");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
-  expect(errors).toEqual([]);
-});

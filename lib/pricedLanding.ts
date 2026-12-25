@@ -80,7 +80,7 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
 export type PricedLandingFamily = keyof typeof PRICED_LANDING_PUBLICATION_FLOORS;
 
 /** Rows a page may print. A page never prints more than it can rank honestly. */
-export const PRICED_LANDING_ROW_LIMIT = 20;
+const PRICED_LANDING_ROW_LIMIT = 20;
 
 /** Cheapest first, then name, then id, so one dataset gives one order. */
 function comparePricedLandingRows(

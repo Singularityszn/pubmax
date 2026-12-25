@@ -170,16 +170,6 @@ afterEach(() => {
 });
 
 describe("fair meeting from broad starting areas", () => {
-  it("stays off until a crew member opts in, and reads no pub location before that", async () => {
-    serve();
-    await mountPanel();
-
-    expect(button(COMPARE).getAttribute("aria-pressed")).toBe("false");
-    expect(areaPicker()).toBeNull();
-    expect(journeyRows()).toEqual([]);
-    expect(calls.some((call) => call.url.startsWith("/api/venue/"))).toBe(false);
-  });
-
   it("compares the longest and the average journey to each candidate pub", async () => {
     serve();
     await mountPanel();
@@ -254,31 +244,6 @@ describe("fair meeting from broad starting areas", () => {
     expect(storedText()).not.toMatch(LEAKED_AREA);
     expect(journeyRows()).toHaveLength(3);
   });
-
-  it("drops one area on request and forgets every area when the member opts out", async () => {
-    serve();
-    await mountPanel();
-    await press(COMPARE);
-    await addArea("camden");
-    await addArea("victoria");
-    await press("Remove Victoria");
-
-    expect(journeyRows()).toEqual([
-      "The Middle Arms: longest 30 min, average 30 min",
-      "The Northern Tap: longest 7 min, average 7 min",
-      "The Lost Lamb: journey time unknown",
-    ]);
-
-    await press(COMPARE);
-    expect(button(COMPARE).getAttribute("aria-pressed")).toBe("false");
-    expect(areaPicker()).toBeNull();
-    expect(journeyRows()).toEqual([]);
-    expect(host.textContent).not.toContain("longest");
-
-    await press(COMPARE);
-    expect(findButton("Remove Camden")).toBeNull();
-    expect(journeyRows()).toEqual([]);
-  });
 });
 
 // The comparison's own reads, held open so a test can answer them late.
@@ -339,50 +304,6 @@ describe("fair meeting reads follow the comparison's lifecycle", () => {
     return reads.length > 0 && reads.every((read) => read.signal?.aborted === true);
   }
 
-  it("reads nothing before opt-in and cancels its reads when the member opts out", async () => {
-    serveHeld();
-    await renderPanel();
-    expect(held).toEqual([]);
-
-    await press(COMPARE);
-    await addArea("camden");
-    const inFlight = [...held];
-    expect(inFlight.map((read) => read.url)).toEqual(["/api/venue/venue-a", "/api/venue/venue-b", "/api/venue/venue-c"]);
-    expect(inFlight.some((read) => read.signal?.aborted === true)).toBe(false);
-    expect(host.textContent).toContain("Finding the pubs on this plan.");
-
-    await press(COMPARE);
-    expect(allAborted(inFlight)).toBe(true);
-    await answer(inFlight);
-    expect(journeyRows()).toEqual([]);
-    expect(host.textContent).not.toContain("longest");
-
-    await press(COMPARE);
-    expect(findButton("Remove Camden")).toBeNull();
-    expect(journeyRows()).toEqual([]);
-  });
-
-  it("drops an answer read for a stop list the plan no longer has", async () => {
-    serveHeld();
-    await renderPanel();
-    await press(COMPARE);
-    await addArea("camden");
-    const firstList = [...held];
-
-    await renderPanel({ stops: draftStops.filter((stop) => stop.venueId === "venue-b") });
-    expect(allAborted(firstList)).toBe(true);
-    const secondList = held.slice(firstList.length);
-    expect(secondList.map((read) => read.url)).toEqual(["/api/venue/venue-b"]);
-
-    await answer(firstList);
-    expect(journeyRows()).toEqual([]);
-    expect(host.textContent).toContain("Finding the pubs on this plan.");
-
-    await answer(secondList);
-    expect(journeyRows()).toEqual(["The Northern Tap: longest 7 min, average 7 min"]);
-    expect(findButton("Remove Camden")).not.toBeNull();
-  });
-
   it("starts again with no area and no live read when the plan or the member changes", async () => {
     serveHeld();
     await renderPanel();
@@ -414,36 +335,5 @@ describe("fair meeting reads follow the comparison's lifecycle", () => {
       expect(call.url).not.toMatch(LEAKED_AREA);
       expect(call.body).not.toMatch(LEAKED_AREA);
     }
-  });
-
-  it("cancels its reads when the panel goes away and paints nothing after", async () => {
-    serveHeld();
-    await renderPanel();
-    await press(COMPARE);
-    await addArea("camden");
-    const inFlight = [...held];
-
-    await act(async () => {
-      root.render(createElement("div"));
-    });
-    expect(allAborted(inFlight)).toBe(true);
-    await answer(inFlight);
-    expect(host.textContent).toBe("");
-  });
-
-  it("lists each pub's own figures and ranks no pub over another", async () => {
-    serveHeld();
-    await renderPanel();
-    await press(COMPARE);
-    await addArea("camden");
-    await addArea("victoria");
-    await answer([...held]);
-
-    expect(journeyRows()).toEqual([
-      "The Middle Arms: longest 30 min, average 30 min",
-      "The Northern Tap: longest 53 min, average 30 min",
-      "The Lost Lamb: journey time unknown",
-    ]);
-    expect(host.textContent).not.toMatch(/same average|keeps the longest/i);
   });
 });

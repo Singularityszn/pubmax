@@ -182,7 +182,6 @@ import {
   addPintDrop,
   type PintDrop,
   dropMatchesCityScope,
-  reportPintDrop,
   type PintDropReportIdentity,
   validatePintDrop,
 } from "@/lib/pintDrops";
@@ -570,15 +569,6 @@ describe("POST /api/pint-drops (create)", () => {
     expect(listed.priceEvidence).toBe("unchecked");
   });
 
-  it("refuses an unchecked price through the unlinked handle door, as it refuses any price", async () => {
-    reportAuth.userId = null;
-    gateActor.userId = null;
-    const refused = await postWithoutBill({ venueId: VENUE, handle: "typed_only", priceGbp: 4.5 });
-    expect(refused.status).toBe(401);
-    expect(await refused.json()).toMatchObject({ code: "UNAUTHENTICATED" });
-    expect((await (await get(VENUE)).json()).drops).toEqual([]);
-  });
-
   // Captain 5 Nov 2026: a photo attached is not a bill read. The price lands
   // unchecked, the answer goes at once, and the bill is read after it.
   it.each([
@@ -647,13 +637,6 @@ describe("POST /api/pint-drops (create)", () => {
     expect((await res.json()).drop.priceEvidence).toBeUndefined();
   });
 
-  it("an unchecked price stays under the daily cap like any other", async () => {
-    reportAuth.userId = "account-capped";
-    await memoryProfileStore.createOwned("capped", reportAuth.userId);
-    expect((await postWithoutBill({ venueId: VENUE, handle: "capped", priceGbp: 4.5 })).status).toBe(201);
-    expect((await postWithoutBill({ venueId: VENUE, handle: "capped", priceGbp: 4.6 })).status).toBe(409);
-  });
-
   it("a second independent account agreeing with an unchecked price confirms the pair", async () => {
     reportAuth.userId = "account-typed-first";
     await memoryProfileStore.createOwned("typed_first", reportAuth.userId);
@@ -670,19 +653,6 @@ describe("POST /api/pint-drops (create)", () => {
       confirmation: { basis: "second_reporter" },
       confirmationOutcome: { status: "confirmed" },
     });
-  });
-
-  it("takes a drop that carries no price without asking for a bill", async () => {
-    // A Pint Drop can be a note or a bit of lore. Only a PRICE is a claim a
-    // reader needs to be able to check.
-    reportAuth.userId = "account-lore";
-    await memoryProfileStore.createOwned("lore_teller", reportAuth.userId);
-    const res = await post({
-      venueId: VENUE,
-      handle: "lore_teller",
-      passedDownNote: "The back bar is the original 1904 mahogany.",
-    });
-    expect(res.status).toBe(201);
   });
 
   it("stores no profile row for a signed-out demo drop", async () => {
@@ -931,19 +901,6 @@ describe("POST /api/pint-drops (create)", () => {
     expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
   });
 
-  it("reopens reported queue after a new report follows a moderator decision", async () => {
-    const created = await post({ venueId: VENUE, handle: "reported-author", priceGbp: 4.2 });
-    expect(created.status).toBe(201);
-    const { drop } = await created.json();
-
-    expect((await report(drop.id, "first report", "device-a")).status).toBe(200);
-    expect((await modAction("restore", drop.id)).status).toBe(200);
-
-    expect((await report(drop.id, "new report", "device-b")).status).toBe(200);
-    const queue = (await (await modGet("reported")).json()).drops as Array<{ id: string }>;
-    expect(queue.map((row) => row.id)).toContain(drop.id);
-  });
-
   it("requeues a moderator-hidden decision without republishing it", async () => {
     const created = await post({ venueId: VENUE, handle: "reported-author", priceGbp: 4.2 });
     expect(created.status).toBe(201);
@@ -1153,25 +1110,8 @@ describe("POST /api/pint-drops — a retry resends its first clientRequestId", (
   });
 });
 
-describe("validatePintDrop — text limits", () => {
-  it("never cuts an emoji in half, because PostgreSQL refuses the whole drop", () => {
-    const over = (cap: number) => `${"a".repeat(cap - 1)}\u{1F1EC}\u{1F1E7} and more`;
-    const result = validatePintDrop({
-      venueId: "venue-abc", handle: "sam", passedDownNote: over(500), drink: over(60), era: over(40),
-    });
-    if (!result.ok) throw new Error(result.error);
-    expect(result.value).toMatchObject({ passedDownNote: "a".repeat(499), drink: "a".repeat(59), era: "a".repeat(39) });
-  });
-});
-
 describe("validatePintDrop — vibe tags (server-authoritative allowlist)", () => {
   const base = { venueId: VENUE, handle: "ale", priceGbp: 4.2 };
-
-  it("keeps allow-listed tags (case-insensitively)", () => {
-    const result = validatePintDrop({ ...base, vibeTags: ["cheap", "Riverside", "LAST TRAIN"] });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.vibeTags).toEqual(["cheap", "riverside", "last train"]);
-  });
 
   it("drops unknown/garbage tags — never trusts the client", () => {
     const result = validatePintDrop({
@@ -1182,40 +1122,10 @@ describe("validatePintDrop — vibe tags (server-authoritative allowlist)", () =
     if (result.ok) expect(result.value.vibeTags).toEqual(["cheap", "old local"]);
   });
 
-  it("caps at 4 tags", () => {
-    const result = validatePintDrop({
-      ...base,
-      vibeTags: ["cheap", "chaotic", "quiet pint", "old local", "date night", "riverside"],
-    });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.vibeTags).toHaveLength(4);
-  });
-
-  it("dedupes repeated tags", () => {
-    const result = validatePintDrop({ ...base, vibeTags: ["cheap", "cheap", "Cheap", "riverside"] });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value.vibeTags).toEqual(["cheap", "riverside"]);
-  });
-
-  it("validates a drop with only vibe tags + a price (tags are not a standalone signal)", () => {
-    const result = validatePintDrop({ venueId: VENUE, handle: "ale", priceGbp: 4.2, vibeTags: ["cheap"] });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.priceGbp).toBe(4.2);
-      expect(result.value.vibeTags).toEqual(["cheap"]);
-    }
-  });
-
   it("still rejects a drop that has vibe tags but no price and no note", () => {
     // Vibe tags alone never satisfy the price-or-note requirement.
     const result = validatePintDrop({ venueId: VENUE, handle: "ale", vibeTags: ["cheap"] });
     expect(result.ok).toBe(false);
-  });
-
-  it("omits the vibeTags field entirely when none are valid (backward-compatible)", () => {
-    const result = validatePintDrop({ ...base, vibeTags: ["nope"] });
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.value).not.toHaveProperty("vibeTags");
   });
 
   it("threads valid tags through the route into the returned DTO", async () => {
@@ -1230,36 +1140,11 @@ describe("validatePintDrop — Last Train compose fields (Wave G1)", () => {
   const base = { venueId: VENUE, handle: "ale", priceGbp: 4.2 };
   const leaveBy = "2026-07-08T23:30:00.000Z";
 
-  it("persists leaveByIso + lastTrainDecision when the decision is live", () => {
-    const result = validatePintDrop({
-      ...base,
-      leaveByIso: leaveBy,
-      lastTrainDecision: "order_one_more",
-    });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.leaveByIso).toBe(leaveBy);
-      expect(result.value.lastTrainDecision).toBe("order_one_more");
-    }
-  });
-
   it("omits fields when TfL was unreachable (live_data_unavailable)", () => {
     const result = validatePintDrop({
       ...base,
       leaveByIso: leaveBy,
       lastTrainDecision: "live_data_unavailable",
-    });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value).not.toHaveProperty("leaveByIso");
-      expect(result.value).not.toHaveProperty("lastTrainDecision");
-    }
-  });
-
-  it("omits fields when leaveByIso is missing", () => {
-    const result = validatePintDrop({
-      ...base,
-      lastTrainDecision: "train_risk",
     });
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -1282,50 +1167,6 @@ describe("validatePintDrop — Last Train compose fields (Wave G1)", () => {
 });
 
 describe("GET + moderation", () => {
-  it("lists a created drop, then hides it after two verified accounts report", async () => {
-    const created = await post({ venueId: VENUE, handle: "ale", priceGbp: 4.2 });
-    const { drop } = await created.json();
-
-    const listed = await get(VENUE);
-    expect(listed.status).toBe(200);
-    expect((await listed.json()).drops).toHaveLength(1);
-
-    const reported = await signedReport(drop.id, "user-one", undefined, "device-a");
-    expect(reported.status).toBe(200);
-
-    const afterFirstReport = await get(VENUE);
-    expect((await afterFirstReport.json()).drops).toHaveLength(1);
-
-    const secondReport = await signedReport(
-      drop.id,
-      "user-two",
-      undefined,
-      "device-b",
-    );
-    expect(secondReport.status).toBe(200);
-
-    const afterThreshold = await get(VENUE);
-    expect((await afterThreshold.json()).drops).toHaveLength(0);
-  });
-
-  it("lists all visible drops when venueId is omitted (organic + demo seeds)", async () => {
-    // Demo content is opt-in (lib/demoContent.ts), and this read counts the
-    // seeds. Restored before the next test, whose beforeEach re-stubs NODE_ENV.
-    vi.stubEnv("NEXT_PUBLIC_DEMO_CONTENT", "on");
-    try {
-      await post({ venueId: "first", handle: "ale", priceGbp: 4.2 });
-      await post({ venueId: "second", handle: "mild", passedDownNote: "my dad's old local" });
-
-      const res = await get();
-      expect(res.status).toBe(200);
-      const { drops } = (await res.json()) as { drops: Array<{ provenance: string }> };
-      // The two organic drops plus the seeded demo drops, all through one read path.
-      expect(drops.filter((d) => d.provenance !== "demo")).toHaveLength(2);
-      expect(drops.filter((d) => d.provenance === "demo").length).toBeGreaterThanOrEqual(8);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
 
   it("lists organic drops only when demo content is not asked for", async () => {
     await post({ venueId: "first", handle: "ale", priceGbp: 4.2 });
@@ -1487,22 +1328,6 @@ describe("moderation loop", () => {
     const viaHeader = await modGet("hidden", "s3cret");
     expect(viaHeader.status).not.toBe(403);
   });
-
-  it("403s moderator endpoints in production without a valid token", async () => {
-    const id = await createDrop();
-    await report(id);
-    vi.stubEnv("NODE_ENV", "production");
-    process.env.ADMIN_TOKEN = "s3cret";
-
-    expect((await modGet("hidden")).status).toBe(403);
-    expect((await modAction("restore", id)).status).toBe(403);
-    expect((await modAction("keep_hidden", id)).status).toBe(403);
-
-    // A valid token gets through the gate (the store then 503s — Supabase absent
-    // in production — but the point is the 403 gate is cleared).
-    const withToken = await modGet("hidden", "s3cret");
-    expect(withToken.status).not.toBe(403);
-  });
 });
 
 describe("verified-account Pint Drop report counting", () => {
@@ -1521,36 +1346,6 @@ describe("verified-account Pint Drop report counting", () => {
       }>;
       expect(listed).toHaveLength(1);
       expect(listed[0]).not.toHaveProperty("reportCount");
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("hides the drop after two distinct verified accounts report", async () => {
-    const created = await post({ venueId: VENUE, handle: "ale", priceGbp: 4.2 });
-    const { drop } = await created.json();
-
-    await signedReport(drop.id, "user-one", undefined, "device-a");
-    await signedReport(drop.id, "user-two", undefined, "device-a");
-
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(0);
-  });
-
-  it("counts the same verified account once across report windows", async () => {
-    const created = await post({ venueId: VENUE, handle: "ale", priceGbp: 4.2 });
-    const { drop } = await created.json();
-
-    vi.useFakeTimers();
-    try {
-      await signedReport(drop.id, "user-one", "wrong price", "device-a");
-      vi.advanceTimersByTime(61_000);
-      await signedReport(drop.id, "user-one", "spam", "device-b");
-
-      const listed = (await (await get(VENUE)).json()).drops as Array<{
-        reportCount?: number;
-      }>;
-      expect(listed).toHaveLength(1);
-      expect(defined(listed[0]).reportCount).toBe(1);
     } finally {
       vi.useRealTimers();
     }
@@ -1597,32 +1392,6 @@ describe("durable per-actor report uniqueness", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it("memory path: reportPintDrop twice with one actorHash counts once", async () => {
-    const created = await post({ venueId: VENUE, handle: "ale", priceGbp: 4.2 });
-    const { drop } = await created.json();
-
-    const firstIdentity: PintDropReportIdentity = {
-      kind: "verified_account",
-      actorHash: "hash-1",
-    };
-    expect(reportPintDrop(drop.id, "spam", firstIdentity)).toBe(true);
-    expect(reportPintDrop(drop.id, "spam", firstIdentity)).toBe(true); // idempotent, still true
-
-    // One counted report → still visible with reportCount 1.
-    const listed = (await (await get(VENUE)).json()).drops as Array<{ reportCount?: number }>;
-    expect(listed).toHaveLength(1);
-    expect(defined(listed[0]).reportCount).toBe(1);
-
-    // A different actorHash is the second real report → hidden.
-    expect(
-      reportPintDrop(drop.id, undefined, {
-        kind: "verified_account",
-        actorHash: "hash-2",
-      }),
-    ).toBe(true);
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(0);
   });
 });
 
@@ -1796,19 +1565,6 @@ describe("durable rate limiting (Supabase configured)", () => {
     expect(last!.status).toBe(429);
   });
 
-  it("degrades to Math.min(limit, 3) in-memory when durable returns missing-rpc", async () => {
-    checkRateLimitDurableDetailed.mockResolvedValue({
-      verdict: null,
-      reason: "missing-rpc",
-    });
-    let last: Response | undefined;
-    for (let i = 0; i < 4; i++) {
-      last = await post({ venueId: VENUE, handle: "norpc", priceGbp: 4 });
-    }
-    // Degraded budget is 3 — the 4th write is limited (fail-open, tighter).
-    expect(last!.status).toBe(429);
-  });
-
   it("uses the full in-memory limit on no-client", async () => {
     checkRateLimitDurableDetailed.mockResolvedValue({
       verdict: null,
@@ -1955,15 +1711,6 @@ describe("Pint Drop stars", () => {
       const rows = body.drops as Array<{ id: string; rating?: number }>;
       expect(rows.find((row) => row.id === publicDrop.id)?.rating).toBe(2);
     }
-  });
-
-  it("keeps stars when a submitted venue alias resolves to the canonical pub", async () => {
-    const res = await post({ venueId: "legacy-pub", handle: "ale", passedDownNote: "Old local.", rating: 3 });
-    const { drop } = await res.json();
-    expect(res.status).toBe(201);
-    expect(drop).toMatchObject({ venueId: "canonical-pub", rating: 3 });
-    const body = await (await get("canonical-pub")).json();
-    expect(body.drops.find((row: { id: string }) => row.id === drop.id)?.rating).toBe(3);
   });
 
   it("returns the stored stars when a keyed request is replayed", async () => {

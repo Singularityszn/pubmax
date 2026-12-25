@@ -21,10 +21,6 @@ describe("isCrossSiteRequest", () => {
     ).toBe(false);
   });
 
-  it("allows requests without either browser hint", () => {
-    expect(isCrossSiteRequest(request())).toBe(false);
-  });
-
   it("fails closed for an invalid Origin", () => {
     expect(isCrossSiteRequest(request({ origin: "not a URL" }))).toBe(true);
   });

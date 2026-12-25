@@ -52,7 +52,7 @@ function deviceStorage(): Storage | null {
   }
 }
 
-export function ArrivalWelcomeLine({
+function ArrivalWelcomeLine({
   line,
   leaving,
   onDismiss,

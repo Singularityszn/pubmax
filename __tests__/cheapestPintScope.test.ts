@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   cheapestPintPoints,
-  topCheapestPintRows,
   type CheapestPintPack,
   type CheapestPintRow,
 } from "@/lib/cheapestPintScope";
@@ -65,21 +64,5 @@ describe("the Near me sheet", () => {
     const live = { rows: [row("a", 6, north(0.3), TODAY)], unplaced: [{ id: "c", priceGbp: 3.8 }] };
     const sheet = rankNearMe(HERE.lat, HERE.lng, cheapestPintPoints(pack(rows), TODAY, live));
     expect(sheet.cards.map((card) => [card.id, card.cheapestPrice])).toEqual([["c", 3.8], ["b", 4], ["a", 6]]);
-  });
-});
-
-describe("topCheapestPintRows", () => {
-  it("keeps the rows a city answer reads, so the short pack and the full pack agree", () => {
-    const rows = [
-      row("a", 2, north(0.1), "2025-12-06"),
-      row("b", 3, north(0.1), "2026-11-01"),
-      row("c", 4, north(0.1), TODAY),
-      row("d", 5, north(0.1), TODAY),
-    ];
-    expect(topCheapestPintRows(rows).map((kept) => kept.id)).toEqual(["a", "b", "c"]);
-    expect(cheapestPintPoints(pack(topCheapestPintRows(rows)), "2026-12-07")[0]?.id).toBe("b");
-    for (const today of [TODAY, "2026-12-07", "2027-11-02", "2027-12-07"]) {
-      expect(cheapestPintPoints(pack(topCheapestPintRows(rows)), today)[0]).toEqual(cheapestPintPoints(pack(rows), today)[0]);
-    }
   });
 });

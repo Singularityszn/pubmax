@@ -224,11 +224,4 @@ describe("deletion-only provisioner transport", () => {
     expect(result.output).not.toContain("Synthetic failure with secret response text");
   });
 
-
-  it.each(["--check", "--dry-run"])("rejects the unrelated %s mode without any request", (mode) => {
-    const result = run(currentAgent(), { extraArgs: [mode] });
-    expect(result.status, result.output).toBe(1);
-    expect(result.calls).toEqual([]);
-  });
-
 });

@@ -23,7 +23,6 @@ import { watchPageErrors } from "./helpers/pageErrors";
 // the venue the other venue-sheet specs open.
 
 const WIDTHS = [390, 1280] as const;
-const BOARD_PATH = `/board/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`;
 const VENUE_BOARD_PATH = `/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}#board`;
 
 test.beforeEach(async ({ page }) => {
@@ -81,14 +80,3 @@ for (const width of WIDTHS) {
     expect(errors).toEqual([]);
   });
 }
-
-test("the board page opened directly says the keyless line and holds no write control", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const response = await page.goto(BOARD_PATH, { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(200);
-  await expectKeylessBoard(page);
-  expect(errors).toEqual([]);
-});

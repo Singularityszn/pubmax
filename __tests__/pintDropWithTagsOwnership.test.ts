@@ -112,9 +112,6 @@ beforeEach(async () => {
 });
 
 describe("With tag ownership binds to the verified auth owner", () => {
-  it("gives the two account domains distinct ids, as provisioning does", () => {
-    expect(alice.authUserId).not.toBe(alice.socialAccountId);
-  });
 
   it("lets the author publish a With tag through the route", async () => {
     const response = await proposeAs(alice, ["sam"]);

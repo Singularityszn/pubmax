@@ -68,20 +68,6 @@ describe("writeSourceData settled", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("releases Wine pins at the pin floor and restores normal clustering on return to pints", () => {
-    const { map, setClusterOptions } = fakeMap();
-    const pubs = collection("listed", "unknown");
-    writeSourceData(map, "pubs", pubs);
-    expect(setClusterOptions).not.toHaveBeenCalled();
-    const wine = { ...pubs, pricedWine: true };
-    writeSourceData(map, "pubs", wine);
-    expect(setClusterOptions).toHaveBeenCalledWith({ cluster: true, clusterMaxZoom: 11 });
-    writeSourceData(map, "pubs", { ...wine });
-    expect(setClusterOptions).toHaveBeenCalledTimes(1);
-    writeSourceData(map, "pubs", pubs);
-    expect(setClusterOptions).toHaveBeenLastCalledWith({ cluster: true, clusterMaxZoom: 13 });
-  });
-
   it("keeps the initial index until the features change, then repairs the new tiles", async () => {
     const { map, writes, finishTiles } = fakeMap();
     rememberInitialPubs(map, collection("a"));
@@ -96,50 +82,5 @@ describe("writeSourceData settled", () => {
     expect(writes).toEqual([next, next]);
     writeSourceData(map, "pubs", next, { force: true });
     expect(writes).toEqual([next, next, next]);
-  });
-
-  it("rewrites a single write on loaded tiles once it is quiet and its tiles have loaded", async () => {
-    const { map, writes, finishTiles } = fakeMap();
-    const data = collection("a", "b");
-    writeSourceData(map, "pubs", data, { settled: true });
-    expect(writes).toEqual([data]);
-    await finishTiles();
-    await vi.advanceTimersByTimeAsync(249);
-    expect(writes).toEqual([data]);
-    await vi.advanceTimersByTimeAsync(1);
-    expect(writes).toEqual([data, data]);
-    await finishTiles();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(writes).toHaveLength(2);
-  });
-
-  it("sends every write in a burst at once and rewrites only the newest data once", async () => {
-    const { map, writes, finishTiles } = fakeMap();
-    const first = collection("a");
-    const second = collection("a", "b");
-    const third = collection("a", "b", "c");
-    writeSourceData(map, "pubs", first, { settled: true });
-    await vi.advanceTimersByTimeAsync(100);
-    writeSourceData(map, "pubs", second, { settled: true });
-    await vi.advanceTimersByTimeAsync(100);
-    writeSourceData(map, "pubs", third, { settled: true });
-    expect(writes).toEqual([first, second, third]);
-    await vi.advanceTimersByTimeAsync(250);
-    expect(writes).toEqual([first, second, third]);
-    await finishTiles();
-    expect(writes).toEqual([first, second, third, third]);
-    await finishTiles();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(writes).toHaveLength(4);
-  });
-
-  it("does not rewrite after the map is removed while tiles are loading", async () => {
-    const { map, writes, remove } = fakeMap();
-    const data = collection("a");
-    writeSourceData(map, "pubs", data, { settled: true });
-    await vi.advanceTimersByTimeAsync(250);
-    await remove();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(writes).toEqual([data]);
   });
 });

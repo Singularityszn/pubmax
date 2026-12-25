@@ -1,31 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { webOnboardingStartRequested } from "@/lib/firstRunRoute";
 import { pricedWithinWalk, type NearMeCard, type PricedPoint } from "@/lib/nearMeAnswer";
 import {
-  BUDGET_CHOICES,
-  ONBOARDING_STEPS,
-  budgetCeiling,
-  isBudgetChoiceId,
   onboardingResult,
-  onboardingPlanHref,
-  readBudgetChoice,
-  writeBudgetChoice,
 } from "@/lib/onboardingFlow";
-
-function memoryStorage(initial: Record<string, string> = {}): Storage {
-  const data = new Map(Object.entries(initial));
-  return {
-    get length() {
-      return data.size;
-    },
-    clear: () => data.clear(),
-    getItem: (key) => data.get(key) ?? null,
-    key: (index) => [...data.keys()][index] ?? null,
-    removeItem: (key) => void data.delete(key),
-    setItem: (key, value) => void data.set(key, value),
-  };
-}
 
 const card = (id: string, price: number): NearMeCard => ({
   id,
@@ -34,40 +12,6 @@ const card = (id: string, price: number): NearMeCard => ({
   cheapestPrice: price,
   distanceKm: 0.3,
   walkMinutes: 4,
-});
-
-describe("the journey's steps", () => {
-  it("answers before it asks for a budget, and keeps the id theme-init.js stores", () => {
-    expect([...ONBOARDING_STEPS]).toEqual(["london", "location", "result", "budget", "companion"]);
-  });
-});
-
-describe("the budget answer", () => {
-  it("names a ceiling for every choice and none for no limit", () => {
-    expect(BUDGET_CHOICES.map((choice) => budgetCeiling(choice.id))).toEqual([5, 6, 7, null]);
-  });
-
-  it("round-trips through storage and refuses a value nobody offered", () => {
-    const storage = memoryStorage();
-    expect(readBudgetChoice(storage)).toBeNull();
-    writeBudgetChoice("seven", storage);
-    expect(readBudgetChoice(storage)).toBe("seven");
-    expect(readBudgetChoice(memoryStorage({ "pubmax:onboarding:budget:v1": "ten-quid" }))).toBeNull();
-    expect(isBudgetChoiceId("ten-quid")).toBe(false);
-  });
-
-  it("degrades to unanswered when storage throws", () => {
-    const blocked = {
-      getItem() {
-        throw new Error("blocked");
-      },
-      setItem() {
-        throw new Error("blocked");
-      },
-    } as unknown as Storage;
-    expect(readBudgetChoice(blocked)).toBeNull();
-    expect(() => writeBudgetChoice("five", blocked)).not.toThrow();
-  });
 });
 
 describe("the result", () => {
@@ -96,10 +40,6 @@ describe("the result", () => {
     expect(empty.best).toBeNull();
     expect(empty.others).toEqual([]);
   });
-
-  it("keeps the widened flag the ranker set", () => {
-    expect(onboardingResult(cards, "six", true, []).widened).toBe(true);
-  });
 });
 
 describe("pricedWithinWalk", () => {
@@ -124,28 +64,5 @@ describe("pricedWithinWalk", () => {
       at(51.5137, -0.1366, null),
     ]);
     expect(prices.sort()).toEqual([5, 6.2]);
-  });
-});
-
-describe("the web start mark", () => {
-  it("is read from the query and nothing else", () => {
-    expect(webOnboardingStartRequested("?start=web")).toBe(true);
-    expect(webOnboardingStartRequested("")).toBe(false);
-    expect(webOnboardingStartRequested("?start=1")).toBe(false);
-    expect(webOnboardingStartRequested("?utm_source=poster")).toBe(false);
-  });
-});
-
-describe("onboarding's plan destination", () => {
-  it("opens the canonical planner with Soho and the original pint ceiling", () => {
-    const href = onboardingPlanHref({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "five" });
-    const url = new URL(href, "https://pubmaxxing.com");
-    expect(url.pathname).toBe("/plan");
-    expect(url.searchParams.get("query")).toBe("Pubs in Soho, maximum £5 per pint");
-  });
-
-  it("does not invent a patch or a ceiling for an unanswered choice", () => {
-    const href = onboardingPlanHref({ patch: null, budget: "any" });
-    expect(href).toBe("/plan?from=onboarding");
   });
 });

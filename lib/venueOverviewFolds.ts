@@ -21,7 +21,7 @@ export type OverviewFold = {
   defaultOpen: boolean;
 };
 
-export const OVERVIEW_FOLDS: readonly OverviewFold[] = [
+const OVERVIEW_FOLDS: readonly OverviewFold[] = [
   {
     key: "price",
     label: "Price",

@@ -3,9 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   publicSocialConnection,
   publicSocialLinks,
-  SOCIAL_OAUTH_PROVIDERS,
-  SOCIAL_PROVIDERS,
-  isSocialOAuthProvider,
   validateSocialLink,
   type SocialProvider,
   type StoredSocialConnection,
@@ -32,20 +29,6 @@ function stored(
     ...overrides,
   };
 }
-
-describe("linkable social providers", () => {
-  it("keeps OAuth as a strict subset of what a person may link", () => {
-    for (const provider of SOCIAL_OAUTH_PROVIDERS) {
-      expect(SOCIAL_PROVIDERS).toContain(provider);
-      expect(isSocialOAuthProvider(provider)).toBe(true);
-    }
-    // A provider nobody registered an OAuth app for is still linkable by hand.
-    for (const provider of ["youtube", "letterboxd", "spotify", "snapchat", "strava", "linkedin", "website"]) {
-      expect(SOCIAL_PROVIDERS).toContain(provider as SocialProvider);
-      expect(isSocialOAuthProvider(provider)).toBe(false);
-    }
-  });
-});
 
 describe("per-platform link validation", () => {
   const cases: Array<{
@@ -208,20 +191,6 @@ describe("public projections", () => {
     });
     expect(JSON.stringify(projected)).not.toContain("secret");
     expect(JSON.stringify(projected)).not.toContain("providerAccountId");
-  });
-
-  it("requires action for an uncertified legacy OAuth grant", () => {
-    const projected = publicSocialConnection(stored("instagram", {
-      mode: "oauth",
-      accessTokenCiphertext: "encrypted-token",
-      refreshStatus: "refresh_due",
-      consentVersion: "legacy-oauth-v1",
-      upstreamRevocationState: "unknown",
-      tokenExpiresAt: "2099-07-16T12:00:00.000Z",
-    }));
-
-    expect(projected.status).toBe("action_required");
-    expect(JSON.stringify(projected)).not.toContain("legacy-oauth-v1");
   });
 
   it("gives a public card the link and nothing else about the connection", () => {

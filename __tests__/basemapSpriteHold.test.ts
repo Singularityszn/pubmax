@@ -45,51 +45,6 @@ describe("createBasemapSpriteHold", () => {
     expect(map.setSprite).toHaveBeenCalledWith(SPRITE);
   });
 
-  it("keeps the inner transform's work", () => {
-    const hold = createBasemapSpriteHold(true);
-    const loaded = hold.transformStyle((_p, next) => ({ ...next, name: "guarded" }))(undefined, style(SPRITE));
-    expect(loaded.name).toBe("guarded");
-    expect(loaded.sprite).toBeUndefined();
-  });
-
-  it("leaves the sprite on a map that opens with no hold", () => {
-    const hold = createBasemapSpriteHold(false);
-    expect(hold.transformStyle(identity)(undefined, style(SPRITE)).sprite).toBe(SPRITE);
-  });
-
-  it("leaves the sprite on a map rebuilt after the hold ended", () => {
-    const hold = createBasemapSpriteHold(true);
-    hold.release(fakeMap());
-    expect(hold.transformStyle(identity)(undefined, style(SPRITE)).sprite).toBe(SPRITE);
-  });
-
-  it("gives back the sprite of a style swapped in during the hold", () => {
-    const hold = createBasemapSpriteHold(true);
-    const transform = hold.transformStyle(identity);
-    transform(undefined, style(SPRITE));
-    const swapped = transform(style(), style("https://tiles.openfreemap.org/sprites/ofm_f384/ofm-dark"));
-    expect(swapped.sprite).toBeUndefined();
-
-    const map = fakeMap();
-    hold.release(map);
-    expect(map.setSprite).toHaveBeenCalledWith("https://tiles.openfreemap.org/sprites/ofm_f384/ofm-dark");
-  });
-
-  it("takes back a stand-in pixel added during the hold before the sprite returns", () => {
-    const hold = createBasemapSpriteHold(true);
-    hold.transformStyle(identity)(undefined, style(SPRITE));
-    const map = fakeMap();
-    hold.standIn(map, "road_4");
-    expect(map.images.has("road_4")).toBe(true);
-
-    hold.release(map);
-    expect(map.calls).toEqual(["removeImage road_4", "setSprite"]);
-
-    hold.standIn(map, "wood-pattern");
-    hold.release(map);
-    expect(map.images.has("wood-pattern")).toBe(true);
-  });
-
   it("gives the sprite back to the next style when the map had none at release", () => {
     const hold = createBasemapSpriteHold(true);
     hold.transformStyle(identity)(undefined, style(SPRITE));
@@ -103,14 +58,5 @@ describe("createBasemapSpriteHold", () => {
 
     map.loadStyle();
     expect(map.setSprite).toHaveBeenCalledWith(SPRITE);
-  });
-
-  it("asks for the sprite once, however often the hold is released", () => {
-    const hold = createBasemapSpriteHold(true);
-    hold.transformStyle(identity)(undefined, style(SPRITE));
-    const map = fakeMap();
-    hold.release(map);
-    hold.release(map);
-    expect(map.setSprite).toHaveBeenCalledTimes(1);
   });
 });

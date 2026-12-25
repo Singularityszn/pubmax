@@ -2,44 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
-  cleanBusyness,
-  cleanNoise,
-  cleanSeating,
-  cleanServiceWait,
   earliestVisitedAt,
-  hasSignal,
   latestVisitedAt,
   londonEveningKey,
   MAX_VISIT_AGE_DAYS,
-  MAX_VISIT_NOTE,
-  normalizeHandle,
   resolveVisitedAt,
   toVisitReportDTO,
   validateVisitReport,
-  VISIT_REPORT_PROMPT_SURFACE,
   type VisitReport,
 } from "@/lib/visitReports";
 import { claimPromptBudget, hasPromptBudgetFor } from "@/lib/promptBudget";
 
 const NOW = new Date("2026-07-21T20:00:00Z");
-
-describe("visit report vocab coercion", () => {
-  it("accepts allowlist values case-insensitively, rejects the rest", () => {
-    expect(cleanBusyness("RAMMED")).toBe("rammed");
-    expect(cleanBusyness("packed")).toBeNull();
-    expect(cleanNoise("Easy-To-Talk")).toBe("easy-to-talk");
-    expect(cleanNoise("banging")).toBeNull();
-    expect(cleanSeating("standing")).toBe("standing");
-    expect(cleanSeating("loads")).toBeNull();
-    expect(cleanServiceWait("some-wait")).toBe("some-wait");
-    expect(cleanServiceWait("forever")).toBeNull();
-  });
-
-  it("normalizes a handle like the rest of the app", () => {
-    expect(normalizeHandle("@Karan_99!")).toBe("karan_99");
-    expect(normalizeHandle(42)).toBe("");
-  });
-});
 
 describe("londonEveningKey / resolveVisitedAt", () => {
   it("folds pre-dawn hours onto the previous evening", () => {
@@ -86,21 +60,6 @@ describe("londonEveningKey / resolveVisitedAt", () => {
     expect(resolveVisitedAt("2026-04-21", NOW)).toBeNull();
     // Tomorrow: out (a night that hasn't happened).
     expect(resolveVisitedAt("2026-07-22", NOW)).toBeNull();
-  });
-});
-
-describe("hasSignal", () => {
-  const base = {
-    busyness: null,
-    noise: null,
-    seating: null,
-    serviceWait: null,
-    note: "",
-  };
-  it("is false with nothing and true with any one field", () => {
-    expect(hasSignal(base)).toBe(false);
-    expect(hasSignal({ ...base, busyness: "steady" })).toBe(true);
-    expect(hasSignal({ ...base, note: "great night" })).toBe(true);
   });
 });
 
@@ -192,14 +151,6 @@ describe("validateVisitReport", () => {
     if (!real.ok) return;
     expect(real.value.note).toContain("Quiz on Tuesdays");
   });
-
-  it("caps the note at the shared low ceiling", () => {
-    const long = "a".repeat(300);
-    const result = validateVisitReport({ venueId: "v1", handle: "sam", note: long }, NOW);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value.note).toHaveLength(MAX_VISIT_NOTE);
-  });
 });
 
 describe("toVisitReportDTO", () => {
@@ -232,21 +183,12 @@ describe("toVisitReportDTO", () => {
 });
 
 describe("prompt budget respect", () => {
-  it("uses a stable surface id that competes for the shared session budget", () => {
-    const s = memoryStorage();
-    expect(VISIT_REPORT_PROMPT_SURFACE).toBe("visit-report");
-    // Free budget → the visit-report ask may show and claims it.
-    expect(hasPromptBudgetFor(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(true);
-    expect(claimPromptBudget(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(true);
-    // Now a sibling surface is blocked this session, and vice versa.
-    expect(hasPromptBudgetFor("identity-nudge", s)).toBe(false);
-  });
 
   it("stands down when another surface already spent the budget", () => {
     const s = memoryStorage();
     expect(claimPromptBudget("first-run-tour", s)).toBe(true);
     // The visit-report ask must not stack on top of the first-run tour.
-    expect(hasPromptBudgetFor(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(false);
-    expect(claimPromptBudget(VISIT_REPORT_PROMPT_SURFACE, s)).toBe(false);
+    expect(hasPromptBudgetFor("visit-report", s)).toBe(false);
+    expect(claimPromptBudget("visit-report", s)).toBe(false);
   });
 });

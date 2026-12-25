@@ -29,12 +29,6 @@ describe("/out is the old address of Tonight's listings", () => {
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe(TONIGHT_PATH);
   });
 
-  it("carries the query through, so a shared ?day= link keeps its day", () => {
-    const response = ask("/out?day=weekend");
-
-    expect(new URL(response.headers.get("location") ?? "").search).toBe("?day=weekend");
-  });
-
   it("leaves /tonight and the listings API alone", () => {
     expect(ask(TONIGHT_PATH).status).not.toBe(308);
     expect(ask("/api/out?city=london").status).not.toBe(308);

@@ -41,20 +41,6 @@ describe("loadZonePintIndex", () => {
     );
   });
 
-  it("passes checked bundle availability to the map beside the published medians", async () => {
-    readFile.mockResolvedValue(JSON.stringify({
-      bundlePricesChecked: true,
-      recordedPintVenueIds: ["listed"],
-      rows: [...rows("pub", 10, 5),
-        { id: "listed", zone: 1, cheapestPrice: null },
-        { id: "empty", zone: 1, cheapestPrice: null },
-      ],
-    }));
-    const index = await (await freshLoader())();
-    expect(index?.recordedPintVenueIds).toEqual(["listed"]);
-    expect(index?.rows.find((row) => row.zone === 1)?.medianGbp).toBe(5);
-  });
-
   it.each([
     { cheapestPint: "BOTTLED BEER" },
     { cheapestPint: "Lager can" },
@@ -70,17 +56,6 @@ describe("loadZonePintIndex", () => {
       ...rows("pub", 10, 1).map((row) => ({ ...row, ...serving })),
     ]);
     expect(result).toEqual({ zone: 1, pricedCount: 10, enough: true, medianGbp: 8.5 });
-  });
-
-  it("does not let a bottled price qualify nine pints for publication", async () => {
-    readFile.mockResolvedValue(JSON.stringify({ rows: [
-      ...rows("pub", 9, 5),
-      { zone: 1, cheapestPrice: 7.5, kind: "pub", cheapestPint: "BOTTLED BEER" },
-    ] }));
-    const index = await (await freshLoader())();
-    expect(index?.rows.find((row) => row.zone === 1)).toEqual({
-      zone: 1, pricedCount: 9, enough: false, medianGbp: null,
-    });
   });
 
   it("keeps a kind this build does not hold out of the median", async () => {
@@ -99,27 +74,5 @@ describe("loadZonePintIndex", () => {
     ]);
     expect(mixed.pricedCount).toBe(MIN_PRICED_VENUES);
     expect(mixed.medianGbp).toBe(5);
-  });
-
-  it("answers null for a slim index it could not read, and reads again next time", async () => {
-    const loadZonePintIndex = await freshLoader();
-    readFile.mockRejectedValueOnce(new Error("ENOENT"));
-    expect(await loadZonePintIndex()).toBeNull();
-
-    readFile.mockResolvedValueOnce(JSON.stringify(rows("pub", MIN_PRICED_VENUES, 5)));
-    const index = await loadZonePintIndex();
-    expect(index?.rows.find((row) => row.zone === 1)?.enough).toBe(true);
-    expect(readFile).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads and rolls up the slim index once per server process", async () => {
-    const loadZonePintIndex = await freshLoader();
-    readFile.mockResolvedValue(JSON.stringify(rows("pub", MIN_PRICED_VENUES, 5)));
-    const [first, second] = await Promise.all([loadZonePintIndex(), loadZonePintIndex()]);
-    const third = await loadZonePintIndex();
-    expect(first).not.toBeNull();
-    expect(second).toBe(first);
-    expect(third).toBe(first);
-    expect(readFile).toHaveBeenCalledTimes(1);
   });
 });

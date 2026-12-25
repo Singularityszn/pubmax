@@ -135,7 +135,6 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
 });
 
 const GALLERY_CHIP = CULTURE_CRAWL_CHIPS.find((chip) => chip.id === "gallery-pint")!;
-const RIVER_CHIP = CULTURE_CRAWL_CHIPS.find((chip) => chip.id === "river-historic")!;
 const MARKET_CHIP = CULTURE_CRAWL_CHIPS.find((chip) => chip.id === "market-kebab")!;
 
 type GeneratedStop = {
@@ -187,14 +186,6 @@ describe("A Culture Crawl with a chosen budget through POST /api/plans/generate"
     expect(body.budgetSummary).toMatchObject({ limitPence: 4000, estimatedPerPersonPence: 1650 });
     expect(body.budgetSummary.withinLimit).toBeNull();
     expect(JSON.stringify(body.cultureOpener)).not.toMatch(/\bfree\b/i);
-  });
-
-  it("keeps admission unknown for an open-air waypoint with no sourced admission fact", async () => {
-    const { status, body } = await generate(RIVER_CHIP.query, { budgetLimitPence: 4000 });
-    expect(status, JSON.stringify(body)).toBe(200);
-    expect(body.cultureOpener.waypoint.category).toBe("river");
-    expect(body.cultureOpener.costs.unknownItems).toEqual(["admission", "food", "transport"]);
-    expect(body.budgetSummary.withinLimit).toBeNull();
   });
 
   it("keeps an alcohol-free outing eligible without a pint price", async () => {

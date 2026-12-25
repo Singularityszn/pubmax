@@ -21,7 +21,7 @@ function normalizePubSearch(value: string): string {
 }
 
 /** Every searched word appears in the pub's text, whatever the punctuation. */
-export function pubSearchMatches(query: string, text: string): boolean {
+function pubSearchMatches(query: string, text: string): boolean {
   const words = normalizePubSearch(query).split(" ").filter(Boolean);
   if (words.length === 0) return true;
   const haystack = normalizePubSearch(text);

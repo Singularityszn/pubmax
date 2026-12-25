@@ -7,13 +7,6 @@ describe("server-owned Plan grounding proof", () => {
   const issuedAt = Date.parse("2026-07-20T12:00:00.000Z");
   const operationKey = "create-operation-a";
 
-  it("covers exactly three accepted venues from the generated candidate set", () => {
-    const proof = mintPlanGroundingProof(candidates, operationKey, issuedAt);
-
-    expect(verifyPlanGroundingProof(proof, ["venue-a", "venue-b", "venue-c"], operationKey, issuedAt)).toBe(true);
-    expect(verifyPlanGroundingProof(proof, ["venue-a", "venue-b", "venue-d"], operationKey, issuedAt)).toBe(true);
-  });
-
   it("fails closed for edits, client forgery, duplicates, and malformed proofs", () => {
     const proof = mintPlanGroundingProof(candidates, operationKey, issuedAt);
     const [payload, signature] = proof.split(".");

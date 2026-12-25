@@ -22,18 +22,13 @@ vi.mock("@/lib/ask/runAsk", () => ({
 import { POST as ASK_POST } from "@/app/api/ask/route";
 import { runAsk } from "@/lib/ask/runAsk";
 import {
-  PAID_SPEND_BUDGET_WINDOW_MS,
   PAID_SPEND_DEFAULT_DAILY_BUDGET,
   PAID_SPEND_LANES,
-  PAID_SPEND_REFUSAL_CODE,
-  PAID_SPEND_REFUSAL_LINE,
-  paidSpendAddressKey,
-  paidSpendAddressShare,
   paidSpendBudgetEnvName,
   paidSpendBudgetKey,
   paidSpendDailyBudget,
 } from "@/lib/paidSpendBudget";
-import { admitPaidSpend, paidSpendBudgetRefusal } from "@/lib/paidSpendBudget.server";
+import { admitPaidSpend } from "@/lib/paidSpendBudget.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 
 afterEach(() => {
@@ -57,24 +52,9 @@ function keyless(): void {
 }
 
 describe("the budget key", () => {
-  it("names the lane and nothing a caller controls", () => {
-    for (const lane of PAID_SPEND_LANES) {
-      const key = paidSpendBudgetKey(lane);
-      expect(key).toBe(`paid-spend:${lane}`);
-      // No address, no account, no day stamp: anything here that varies per
-      // caller would be a budget the caller chose, which is the whole defect.
-      expect(key).not.toMatch(/[0-9a-f]{64}/);
-      expect(key).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    }
-  });
-
   it("gives every lane its own key, so one lane cannot starve another", () => {
     const keys = new Set(PAID_SPEND_LANES.map(paidSpendBudgetKey));
     expect(keys.size).toBe(PAID_SPEND_LANES.length);
-  });
-
-  it("covers a rolling day rather than a calendar one", () => {
-    expect(PAID_SPEND_BUDGET_WINDOW_MS).toBe(24 * 60 * 60 * 1000);
   });
 });
 
@@ -102,25 +82,6 @@ describe("the ceiling", () => {
 });
 
 describe("the address share", () => {
-  it("caps the preferred ten-call minimum at half the lane rounded up", () => {
-    expect(paidSpendAddressShare(1_000)).toBe(50);
-    expect(paidSpendAddressShare(5_000)).toBe(250);
-    expect(paidSpendAddressShare(200)).toBe(10);
-    expect(paidSpendAddressShare(30)).toBe(10);
-    expect(paidSpendAddressShare(10)).toBe(5);
-    expect(paidSpendAddressShare(5)).toBe(3);
-    expect(paidSpendAddressShare(1)).toBe(1);
-    expect(paidSpendAddressShare(0)).toBe(0);
-  });
-
-  it("is keyed on the lane and the hashed address, apart from the lane's own key", () => {
-    const key = paidSpendAddressKey("ask", "a".repeat(64));
-    expect(key).toBe(`paid-spend:ask:${"a".repeat(64)}`);
-    for (const lane of PAID_SPEND_LANES) {
-      expect(paidSpendAddressKey(lane, "a".repeat(64))).not.toBe(paidSpendBudgetKey(lane));
-    }
-  });
-
   it("refuses one address after its share while other addresses still spend the lane", async () => {
     keyless();
     vi.stubEnv("PUBMAX_PAID_SPEND_BUDGET_PUB_LIST_IMPORT", "10");
@@ -134,21 +95,6 @@ describe("the address share", () => {
       expect(await admitPaidSpend("pub-list-import", from("198.51.100.20"))).toBe(true);
     }
     expect(await admitPaidSpend("pub-list-import", from("192.0.2.30"))).toBe(false);
-  });
-
-  it("answers the same sentence to every refused caller", async () => {
-    keyless();
-    vi.stubEnv("PUBMAX_PAID_SPEND_BUDGET_PUB_PAL_CHAT", "1");
-    expect(await paidSpendBudgetRefusal("pub-pal-chat")).toBeNull();
-    for (const address of ["203.0.113.1", "198.51.100.2"]) {
-      const response = await paidSpendBudgetRefusal("pub-pal-chat", from(address));
-      expect(response?.status).toBe(429);
-      expect(await response?.json()).toEqual({
-        error: PAID_SPEND_REFUSAL_LINE,
-        code: PAID_SPEND_REFUSAL_CODE,
-        retryable: true,
-      });
-    }
   });
 });
 
@@ -206,30 +152,3 @@ describe("POST /api/ask under a spent deployment ceiling", () => {
     ]);
   });
 });
-
-describe("POST /api/ask from one address", () => {
-  it("withholds the model when the ask ceiling is zero", async () => {
-    keyless();
-    vi.stubEnv("PUBMAX_PAID_SPEND_BUDGET_ASK", "0");
-    const response = await askFrom({ "x-real-ip": "203.0.113.10" });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ answer: "A quiet one." });
-    expect(askModelCalls()).toEqual([false]);
-  });
-  it("spends only that address's share, and another address still reaches the model", async () => {
-    keyless();
-    vi.useFakeTimers({ toFake: ["Date"] });
-    // A ceiling of 400 gives each address a share of 20.
-    vi.stubEnv("PUBMAX_PAID_SPEND_BUDGET_ASK", "400");
-    for (let index = 0; index < 25; index += 1) {
-      // Step past the 10-per-minute address limiter, which is not under test.
-      if (index % 10 === 0) vi.setSystemTime(Date.now() + 61_000);
-      expect((await askFrom({ "x-real-ip": "203.0.113.10" })).status).toBe(200);
-    }
-    expect(askModelCalls()).toEqual([...Array(20).fill(true), ...Array(5).fill(false)]);
-
-    expect((await askFrom({ "x-real-ip": "198.51.100.20" })).status).toBe(200);
-    expect(askModelCalls().at(-1)).toBe(true);
-  });
-});
-

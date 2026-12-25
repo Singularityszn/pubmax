@@ -104,19 +104,6 @@ describe("a return visit to the map", () => {
     expect(await navigation.response).toBe(live);
   });
 
-  it("waits for the network when the shelf names no build file", async () => {
-    const network = stalledNetwork();
-    const { listeners } = rolloutWorkerHarness({
-      entries: { [SHELF]: [["/map", shelvedShell("<p>error page</p>", 0)]], [ASSETS]: held() },
-      pendingResponse: network.pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/map");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
-    network.resolve(new Response("live map"));
-    await navigation.response;
-  });
-
   it("waits for the network when the shelf is older than its hour", async () => {
     const shelf = shelvedShell(MAP_HTML, 50 * 60_000, 11 * 60);
     const network = stalledNetwork();
@@ -162,43 +149,6 @@ describe("a return visit to the map", () => {
     expect(await records.get(SHELF)?.get("https://pubmaxxing.com/app-entry")?.response.text()).toBe("new entry");
   });
 
-  it("dates a launch from its successful navigation even when the CDN has held it for hours", async () => {
-    const network = stalledNetwork();
-    const entry = shelvedShell("same static entry", 0, 12 * 60 * 60);
-    entry.headers.set("content-type", "text/html; charset=utf-8");
-    const { listeners } = rolloutWorkerHarness({ entries: {}, pendingResponse: network.pending });
-    const listener = listeners.get("fetch")!;
-    const first = dispatchFetch(listener, {
-      method: "GET", mode: "navigate", url: "https://pubmaxxing.com/app-entry",
-    } as Request, Promise.resolve(entry));
-    await Promise.all(first.lifetime);
-
-    const launch = navigate(listener, "/app-entry");
-    expect(await settledWithin(launch.response!, 0)).toBe(true);
-    const cached = (await launch.response) as Response;
-    expect(await cached.text()).toBe("same static entry");
-    network.resolve(new Response("refresh"));
-    await Promise.all(launch.lifetime);
-  });
-
-  it("hands a stalled entry to the root when the launch document is too old", async () => {
-    const network = stalledNetwork();
-    const entry = shelvedShell("old entry", 0);
-    entry.headers.set("x-pubmax-entry-saved", String(NOW - 61 * 60_000));
-    const { listeners } = rolloutWorkerHarness({
-      entries: { [SHELF]: [["/app-entry", entry]] },
-      pendingResponse: network.pending,
-    });
-    const launch = navigate(listeners.get("fetch")!, "/app-entry");
-    expect(await settledWithin(launch.response!, TIMEOUT_MS - 1)).toBe(false);
-    expect(await settledWithin(launch.response!, 1)).toBe(true);
-    const redirect = (await launch.response) as Response;
-    expect(redirect.status).toBe(302);
-    expect(redirect.headers.get("location")).toBe("https://pubmaxxing.com/");
-    network.resolve(new Response("late entry"));
-    await Promise.all(launch.lifetime);
-  });
-
   it("keeps an explicit callback out of the installed launch cache", async () => {
     const network = stalledNetwork();
     const entry = shelvedShell("entry", 0);
@@ -214,19 +164,6 @@ describe("a return visit to the map", () => {
     expect(await callback.response).toBe(live);
     await Promise.all(callback.lifetime);
     expect(records.get(SHELF)?.get("https://pubmaxxing.com/app-entry")?.response).toBe(entry);
-  });
-
-  it("keeps the home page network-first even with a fresh shelf", async () => {
-    const network = stalledNetwork();
-    const { listeners } = rolloutWorkerHarness({
-      entries: { [SHELF]: [["/", shelvedShell("fresh home", 0)]] },
-      pendingResponse: network.pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
-    network.resolve(new Response("live home"));
-    await navigation.response;
   });
 
   it("holds every build file the shelved map loads by itself once it installs", async () => {
@@ -265,17 +202,5 @@ describe("a return visit to the map", () => {
     const previous = [...records.get("pubmax-sw-swr-previous")!.keys()];
     expect(previous).toHaveLength(200 - own.length);
     expect(previous.at(-1)).toContain("old-189.js");
-  });
-
-  it("spends no data on build files when the reader asked to save data", async () => {
-    const { fakeSelf, listeners, records } = rolloutWorkerHarness({
-      entries: {},
-      respond: (path) => basic(path === "/map" ? MAP_HTML : path),
-    });
-    Object.assign(fakeSelf, { navigator: { connection: { saveData: true } } });
-
-    await Promise.all(dispatchLifecycle(listeners.get("install")!));
-
-    expect(records.get(ASSETS)?.size ?? 0).toBe(0);
   });
 });

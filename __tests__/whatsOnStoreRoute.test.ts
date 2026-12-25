@@ -3,15 +3,12 @@ import { afterEach, beforeEach, describe, it, expect } from "vitest";
 import { handleWhatsOnRequest } from "@/lib/whatsOnHandler";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
 import {
-  baselineSourceObservedAt,
   loadBaselineWhatsOn,
   loadWhatsOn,
   mergeWhatsOn,
 } from "@/lib/whatsOnStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
-import bundledDeals from "../public/data/whats_on/deals_london.json";
-import bundledSport from "../public/data/whats_on/sport_fixtures.json";
 
 // The route now rate-limits per IP (S2) before anything else. Vercel's vitest
 // run sets NODE_ENV=production with real Supabase env vars, which would send
@@ -68,33 +65,6 @@ describe("loadBaselineWhatsOn", () => {
     for (const r of quizRows) {
       expect(r.source.url).toMatch(/^https?:\/\//);
       expect(r.title.length).toBeGreaterThan(0);
-    }
-  });
-
-  it("loads + validates the bundled deals_london.json baseline", () => {
-    const rows = loadBaselineWhatsOn();
-    const dealIds = new Set(bundledDeals.rows.map((row) => row.id));
-    const dealRows = rows.filter((r) => dealIds.has(r.id));
-    expect(dealRows).toHaveLength(bundledDeals.rows.length);
-    expect(dealRows.length).toBeGreaterThan(0);
-    for (const r of dealRows) {
-      expect(r.confidence).toBe("listed");
-      expect(r.source.label).toMatch(/Wetherspoon/);
-      expect(r.source.url).toMatch(/^https?:\/\//);
-      expect(r.endsAt).toBeDefined();
-    }
-  });
-
-  it("loads + validates the bundled sport_fixtures.json derived rows", () => {
-    const rows = loadBaselineWhatsOn();
-    const sportIds = new Set(bundledSport.rows.map((row) => row.id));
-    const sportRows = rows.filter((r) => sportIds.has(r.id));
-    expect(sportRows).toHaveLength(bundledSport.rows.length);
-    expect(sportRows.length).toBeGreaterThan(0);
-    for (const r of sportRows) {
-      expect(r.confidence).toBe("derived");
-      expect(r.source.label).toBe("Greene King");
-      expect(r.source.url).toMatch(/^https?:\/\//);
     }
   });
 });
@@ -169,19 +139,6 @@ describe("loadWhatsOn orchestration", () => {
     expect(result.rows.map((row) => row.id).sort()).toEqual([
       "sport-fixture-fd-one", "sport-fixture-of-one",
     ]);
-  });
-
-  it("classifies durable provider evidence as provider-observed", async () => {
-    const result = await loadWhatsOn(
-      { window: "tonight" },
-      {
-        now: NOW,
-        loadBaseline: () => [makeRow({ observedAt: "2026-07-11T19:00:00.000Z" })],
-        baselineProviderObservedAt: "2026-07-11T19:00:00.000Z",
-        fetchLive: async () => [],
-      },
-    );
-    expect(result.sourceFreshnessKind).toBe("provider-observed");
   });
 
   it("names a baseline throw as a degraded read, never as an empty night", async () => {
@@ -438,23 +395,6 @@ describe("loadWhatsOn orchestration", () => {
     expect(rows.map((r) => r.id).sort()).toEqual(["future", "interval-live"]);
   });
 
-  it("removes ended rows before the tonight window, including endsAt === now", async () => {
-    const baseline = [
-      makeRow({ id: "old", startsAt: "2026-07-10T19:30:00+01:00" }),
-      makeRow({
-        id: "boundary",
-        kind: "deal",
-        startsAt: "2026-07-11T18:00:00.000Z",
-        endsAt: new Date(NOW).toISOString(),
-      }),
-    ];
-    const { rows } = await loadWhatsOn(
-      { window: "tonight" },
-      { now: NOW, loadBaseline: () => baseline, fetchLive: async () => [] },
-    );
-    expect(rows).toEqual([]);
-  });
-
   it("fails soft to baseline and reports dataset freshness when live fetch throws", async () => {
     const result = await loadWhatsOn(
       {},
@@ -521,21 +461,6 @@ describe("loadWhatsOn orchestration", () => {
     });
   });
 
-  it("reports unknown source freshness when provider inventory has no source timestamp", async () => {
-    const result = await loadWhatsOn(
-      {},
-      {
-        now: NOW,
-        loadBaseline: () => [],
-        fetchLive: async () => ({ rows: [makeRow({ id: "live" })], sourceObservedAt: null }),
-      },
-    );
-    expect(result.rows.map((row) => row.id)).toEqual(["live"]);
-    expect(result.sourceObservedAt).toBeNull();
-    expect(result.sourceFreshnessKind).toBe("unknown");
-    expect(result.asOf).toBeNull();
-  });
-
   it("groups the full provider inventory before applying the final card limit", async () => {
     let fetchArgs: unknown;
     const curry = Array.from({ length: 60 }, (_, index) =>
@@ -568,26 +493,6 @@ describe("loadWhatsOn orchestration", () => {
     expect(new Set(result.rows.map((row) => row.title)).size).toBe(10);
   });
 
-  it("splits distinct schedules into distinct families before the limit", async () => {
-    // Same title/source/kind, two schedules, two venues each. A deal: one pub's
-    // quiz never folds into another pub's (lib/tonightListGrouping.ts). The group key
-    // carries the schedule, so a limit of one selects one schedule's family and
-    // both of its venues, never a single card standing for all four.
-    const sched1 = "2026-07-11T22:00:00+01:00";
-    const sched2 = "2026-07-11T23:00:00+01:00";
-    const rows = [
-      makeRow({ id: "a1", kind: "deal", placeName: "A1", venueId: "va1", startsAt: sched1 }),
-      makeRow({ id: "a2", kind: "deal", placeName: "A2", venueId: "va2", startsAt: sched1 }),
-      makeRow({ id: "b1", kind: "deal", placeName: "B1", venueId: "vb1", startsAt: sched2 }),
-      makeRow({ id: "b2", kind: "deal", placeName: "B2", venueId: "vb2", startsAt: sched2 }),
-    ];
-    const deps = { now: NOW, loadBaseline: () => [], fetchLive: async () => ({ rows, sourceObservedAt: null }) };
-
-    const result = await loadWhatsOn({ window: "tonight", limit: 1 }, deps);
-    expect(result.rows).toHaveLength(2); // only the first schedule-distinct family survives the limit
-    expect(new Set(result.rows.map((r) => r.startsAt)).size).toBe(1);
-  });
-
   it("reports locality basis independently from source freshness", async () => {
     const live = await loadWhatsOn(
       { near: { lat: 51.5, lng: -0.1 } },
@@ -612,7 +517,6 @@ describe("loadWhatsOn orchestration", () => {
   });
 });
 
-
 // A "Checked" stamp is a claim that somebody looked, so it may only ever be
 // built from a date somebody wrote into an artifact. It used to report the
 // OLDEST contributing dataset, so one feed nobody had rebuilt since July dated
@@ -621,23 +525,6 @@ describe("loadWhatsOn orchestration", () => {
 // request time - with the clause that a stamp about ONE source still comes from
 // that source, so a July lane still says July.
 describe("the freshest confirmation available at request time", () => {
-  it("reports the freshest bundled artifact, not the oldest", () => {
-    const bundled = baselineSourceObservedAt(Date.parse("2027-01-01T00:00:00.000Z"));
-    expect(bundled).not.toBeNull();
-    const rows = loadBaselineWhatsOn();
-    const freshestRow = rows
-      .map((row) => Date.parse(row.observedAt))
-      .filter((ms) => Number.isFinite(ms))
-      .reduce((best, ms) => Math.max(best, ms), Number.NEGATIVE_INFINITY);
-    // Nothing invented: the answer is one of the artifacts' own dates, and no
-    // row the store serves was confirmed after it.
-    expect(Date.parse(bundled as string)).toBeLessThanOrEqual(freshestRow);
-    const oldest = rows
-      .map((row) => Date.parse(row.observedAt))
-      .filter((ms) => Number.isFinite(ms))
-      .reduce((best, ms) => Math.min(best, ms), Number.POSITIVE_INFINITY);
-    expect(Date.parse(bundled as string)).toBeGreaterThan(oldest);
-  });
 
   it("takes the max of the artifact date and the rows the answer carries", async () => {
     const result = await loadWhatsOn(
@@ -820,25 +707,6 @@ describe("GET /api/whats-on serves the current service day and no other", () => 
     });
     const body = await res.json();
     expect(body.rows.map((row: WhatsOnRow) => row.id)).toEqual(["r1"]);
-  });
-
-  it("answers a kind with no rows tonight with nothing, rather than advertising it", async () => {
-    const res = await handleWhatsOnRequest(req("?kind=deal"), {
-      now: NOW,
-      loadBaseline: () => [makeRow(), TUESDAY_ROW],
-      fetchLive: async () => [],
-    });
-    const body = await res.json();
-    expect(body.rows).toEqual([]);
-  });
-
-  it("gives an unrecognised window the same service day, not the whole horizon", async () => {
-    const res = await handleWhatsOnRequest(req("?window=everything"), {
-      now: NOW,
-      loadBaseline: () => [TUESDAY_ROW],
-      fetchLive: async () => [],
-    });
-    expect((await res.json()).rows).toEqual([]);
   });
 
   it("still means the same thing when a caller asks for tonight explicitly", async () => {

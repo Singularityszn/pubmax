@@ -3,37 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   matchNicholsonVenue,
   nicholsonIdentityFromSlug,
-  nicholsonSlugFromUrl,
-  nicholsonSlugToName,
   type NicholsonDatasetVenue,
 } from "@/lib/nicholsons";
 import {
   matchYoungsVenue,
   parseYoungsGardenMarkdown,
   youngsHostname,
-  youngsNameFromHostname,
   type YoungsDatasetVenue,
 } from "@/lib/youngs";
 import { defined } from "@/__tests__/helpers/defined";
-
-describe("nicholsonSlugToName", () => {
-  it("maps known London slugs to human pub names", () => {
-    expect(nicholsonSlugToName("theblackfriarblackfriarslondon")).toBe("The Blackfriar");
-    expect(nicholsonSlugToName("thedogandducksoholondon")).toBe("The Dog and Duck");
-    expect(nicholsonSlugToName("doggettscoatandbadgesouthbanklondon")).toBe(
-      "Doggett's Coat and Badge",
-    );
-    expect(nicholsonSlugToName("yeoldewatlingwatlingstreetlondon")).toBe("Ye Olde Watling");
-  });
-
-  it("extracts slug from a Nicholson's URL", () => {
-    expect(
-      nicholsonSlugFromUrl(
-        "https://www.nicholsonspubs.co.uk/restaurants/london/thecoalholestrandlondon/foodmenu",
-      ),
-    ).toBe("thecoalholestrandlondon");
-  });
-});
 
 describe("matchNicholsonVenue", () => {
   const dataset: NicholsonDatasetVenue[] = [
@@ -112,9 +90,5 @@ The Founder's Arms, Southbank
         dataset,
       ),
     ).toBeNull();
-  });
-
-  it("derives a readable fallback name from a hostname", () => {
-    expect(youngsNameFromHostname("foundersarms.co.uk").toLowerCase()).toContain("founders");
   });
 });

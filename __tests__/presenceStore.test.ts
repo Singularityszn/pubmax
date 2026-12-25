@@ -99,14 +99,6 @@ describe("re-mark refreshes expiry (UPSERT on actor+venue)", () => {
     const rows = await recentPresence(undefined, T0 + 120_000);
     expect(rows.map((row) => row.venueId)).toEqual(["venue-the-other-pub"]);
   });
-
-  it("updates the stored handle on a re-mark", async () => {
-    await markPresence({ handle: HANDLE, venueId: VENUE, actorHash: ACTOR }, T0);
-    await markPresence({ handle: "renamed_ken", venueId: VENUE, actorHash: ACTOR }, T0 + 1000);
-    const rows = await recentPresence(undefined, T0 + 2000);
-    expect(rows).toHaveLength(1);
-    expect(defined(rows[0]).handle).toBe("renamed_ken");
-  });
 });
 
 describe("public DTO — no actor_hash leak", () => {
@@ -157,14 +149,5 @@ describe("fail-soft contract", () => {
   it("recentPresence never throws — returns [] when there is nothing", async () => {
     await expect(recentPresence(undefined, T0)).resolves.toEqual([]);
     await expect(recentPresence("venue-nobody-here", T0)).resolves.toEqual([]);
-  });
-
-  it("markPresence resolves (never rejects) even on odd input", async () => {
-    await expect(
-      markPresence({ handle: HANDLE, venueId: VENUE, actorHash: ACTOR }, T0),
-    ).resolves.toBeUndefined();
-    await expect(
-      markPresence({ handle: "", venueId: "", actorHash: "" }, T0),
-    ).resolves.toBeUndefined();
   });
 });

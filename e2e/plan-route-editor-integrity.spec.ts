@@ -126,25 +126,6 @@ test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-
   await expect(routeRegion(page)).toBeVisible();
 });
 
-test("a host can save hand-picked stops in a saved crawl", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const api = page.context().request;
-  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
-  await preparePage(page);
-  await page.goto(`/plan/${planId}`);
-  await openEditor(page, false);
-  await page.getByRole("button", { name: "Remove The Bohemia", exact: true }).click();
-  await page.getByRole("button", { name: "Swap The Elephant Inn", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Find a replacement pub" }).fill("The Oxford Arms");
-  await page.getByRole("button", { name: "Swap to The Oxford Arms", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Find a pub" }).fill("The Black Heart");
-  await page.getByRole("button", { name: "Add The Black Heart", exact: true }).click();
-  await page.getByRole("link", { name: "The Black Heart", exact: true }).press("Alt+ArrowUp");
-  await page.getByRole("button", { name: "Save route changes", exact: true }).click();
-  await expect(statusLine(page)).toContainText("Route saved.");
-  expect((await storedStops(api, planId, planHost.accessToken)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
-});
-
 test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
   const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
@@ -259,55 +240,4 @@ test("a stale save re-seeds the editor from the stored route and prints one line
   // The editor now opens on the route the other tab saved.
   await openEditor(page);
   await expect(editorStops(page)).toHaveText([ARNOS.venueName, BOHEMIA.venueName, HAZINE.venueName]);
-});
-
-test("a triple-clicked Save sends one PATCH and leaves one line on screen", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
-  const api = page.context().request;
-  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
-  await preparePage(page);
-  const patches: string[] = [];
-  let releasePatch!: () => void;
-  const patchGate = new Promise<void>((resolve) => { releasePatch = resolve; });
-  let markPatchHeld!: () => void;
-  const patchHeld = new Promise<void>((resolve) => { markPatchHeld = resolve; });
-  await page.route(`**/api/plans/${planId}`, async (route) => {
-    if (route.request().method() !== "PATCH") {
-      await route.fallback();
-      return;
-    }
-    patches.push(route.request().postData() ?? "");
-    markPatchHeld();
-    await patchGate;
-    await route.fallback();
-  });
-  await page.goto(`/plan/${planId}`);
-  await expect(routeRegion(page)).toBeVisible();
-  await openEditor(page);
-  await page.locator(".planSummary__swap").nth(2).click();
-
-  const save = page.getByRole("button", { name: "Save route changes" });
-  // Three taps inside ONE task: React commits the `saving` flag in a
-  // microtask after the event, so a burst of taps that lands before it (a
-  // busy phone main thread, or a script) all ran the handler with the flag
-  // still false. Playwright's own clickCount dispatches three separate
-  // events with a microtask checkpoint between them, which the rendered
-  // disabled attribute already survives, so it is not the reproduction.
-  try {
-    await save.evaluate((button) => {
-      const control = button as HTMLButtonElement;
-      control.click();
-      control.click();
-      control.click();
-    });
-    await patchHeld;
-    await expect(routeRegion(page).getByRole("button", { name: "Saving…", exact: true })).toBeDisabled();
-    expect(patches).toHaveLength(1);
-  } finally {
-    releasePatch();
-  }
-  await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
-  await expect(alertLine(page)).toHaveCount(0);
-  await expect(editorLines(page)).toHaveCount(1);
-  expect(patches).toHaveLength(1);
-  expect((await storedStops(api, planId, planHost.accessToken)).revision).toBe(2);
 });

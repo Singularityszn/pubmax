@@ -23,7 +23,7 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import "./safeNightStrip.css";
 
-export const SAFE_NIGHT_DISMISS_PREFIX = "pubmax:safe-night-dismissed:v1:";
+const SAFE_NIGHT_DISMISS_PREFIX = "pubmax:safe-night-dismissed:v1:";
 /** Session scope for the plan-less Getting Home mount. */
 export const SAFE_NIGHT_GETTING_HOME_SCOPE = "getting-home";
 const TFL_JOURNEY_PLANNER = "https://tfl.gov.uk/plan-a-journey/";
@@ -44,7 +44,7 @@ export type SafeNightStripProps = {
   cityId?: CityId;
 };
 
-export function safeNightDismissKey(scope: string): string {
+function safeNightDismissKey(scope: string): string {
   return `${SAFE_NIGHT_DISMISS_PREFIX}${scope}`;
 }
 
@@ -57,7 +57,7 @@ function hasSession(): boolean {
   }
 }
 
-export function resolveSafeNightDismissScope(
+function resolveSafeNightDismissScope(
   planId: string | undefined,
 ): string | null {
   if (planId && isPlanId(planId)) return planId;
@@ -65,7 +65,7 @@ export function resolveSafeNightDismissScope(
   return null;
 }
 
-export function readSafeNightDismissed(scope: string): boolean {
+function readSafeNightDismissed(scope: string): boolean {
   if (!hasSession() || !scope) return false;
   try {
     return window.sessionStorage.getItem(safeNightDismissKey(scope)) === "1";

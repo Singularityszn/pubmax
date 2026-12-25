@@ -50,7 +50,7 @@ const RENDER_THROTTLE_MS = 120;
 // per-bucket props into a DonutCounts tuple, guarding a missing / non-numeric /
 // non-finite prop down to 0 so a malformed cluster property can never NaN the
 // donut geometry.
-export function readCounts(props: GeoJSON.GeoJsonProperties): DonutCounts {
+function readCounts(props: GeoJSON.GeoJsonProperties): DonutCounts {
   const at = (key: string) => {
     const v = props?.[key];
     const n = typeof v === "number" ? v : Number(v ?? 0);

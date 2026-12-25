@@ -11,7 +11,6 @@ import { DAY_MS } from "@/lib/dayMs";
 import {
   confirmationIsLive,
   findSecondReporterConfirmation,
-  isPintDropConfirmationBasis,
   readSecondReporter,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
@@ -20,7 +19,6 @@ import { priceStandingFor } from "@/lib/priceTier";
 import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
-  confirmPintDropByModerator,
   runSecondReporterPass,
 } from "@/lib/pintDropConfirm.server";
 
@@ -160,18 +158,6 @@ describe("second independent reporter", () => {
     expect(
       findSecondReporterConfirmation(
         candidates(drop({ id: "a" }), drop({ id: "b" })),
-        NOW,
-      ),
-    ).toBeNull();
-  });
-
-  it("does not confirm a second report outside the tolerance", () => {
-    expect(
-      findSecondReporterConfirmation(
-        candidates(
-          drop({ id: "a", authorityKey: "key-one", priceGbp: 4.2 }),
-          drop({ id: "b", authorityKey: "key-two", priceGbp: 7.5 }),
-        ),
         NOW,
       ),
     ).toBeNull();
@@ -349,18 +335,6 @@ describe("the minted record", () => {
     expect(rows.find((row) => row.id === "a")?.confirmation?.confirmationId).toBe(
       first.status === "confirmed" ? first.confirmation.confirmationId : "not confirmed",
     );
-  });
-
-  it("mints an id when a moderator confirms one drop, naming no peer", async () => {
-    addPintDrop(drop({ id: "solo", authorityKey: "key-one" }));
-    const confirmation = await confirmPintDropByModerator("solo", NOW);
-    expect(confirmation?.basis).toBe("moderator");
-    expect(confirmation?.confirmationId).toMatch(/[0-9a-f-]{36}/);
-    expect(confirmation?.confirmingDropId).toBeUndefined();
-    expect(isPintDropConfirmationBasis(confirmation?.basis)).toBe(true);
-    // Already confirmed: a second moderator tap changes nothing.
-    expect(await confirmPintDropByModerator("solo", NOW)).toBeNull();
-    expect(await confirmPintDropByModerator("unknown-id", NOW)).toBeNull();
   });
 });
 

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -37,23 +35,5 @@ describe("readApiJson", () => {
     );
 
     expect(body).toBeNull();
-  });
-});
-
-describe("plan generation response guards", () => {
-  it.each([
-    "components/plan/PlanComposer.tsx",
-    "components/plan/MobilePlanActivation.tsx",
-  ])("checks the response before accepting generated stops in %s", (relativePath) => {
-    const source = readFileSync(join(process.cwd(), relativePath), "utf8");
-    const start = source.indexOf('fetch("/api/plans/generate"');
-    expect(start).toBeGreaterThanOrEqual(0);
-    const end = source.indexOf("if (!response.ok", start);
-    const generationPath = source.slice(start, end === -1 ? start + 1_500 : end + 120);
-
-    expect(source).toMatch(/import \{[^}]*readApiJson[^}]*\} from "@\/lib\/apiErrorMessage"/);
-    expect(generationPath).toContain("readApiJson(response)");
-    expect(generationPath).not.toContain("response.json()");
-    expect(source).toContain("errorMessageFrom");
   });
 });

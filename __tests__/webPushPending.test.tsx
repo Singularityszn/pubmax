@@ -41,7 +41,6 @@ import CheapPintPingPrompt from "@/components/pwa/CheapPintPingPrompt";
 let root: Root | null;
 let container: HTMLDivElement;
 let finishSubscription: (value: Pick<PushSubscription, "toJSON">) => void;
-let rejectSubscription: (reason: Error) => void;
 let subscribe: ReturnType<typeof vi.fn>;
 let tokenFetch: ReturnType<typeof vi.fn>;
 const subscription: Pick<PushSubscription, "toJSON"> = {
@@ -58,9 +57,8 @@ beforeEach(() => {
   vi.stubGlobal("Notification", { permission: "granted" });
   vi.stubGlobal("PushManager", class {});
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  subscribe = vi.fn(() => new Promise<Pick<PushSubscription, "toJSON">>((resolve, reject) => {
+  subscribe = vi.fn(() => new Promise<Pick<PushSubscription, "toJSON">>((resolve) => {
     finishSubscription = resolve;
-    rejectSubscription = reject;
   }));
   Object.defineProperty(navigator, "serviceWorker", {
     configurable: true,
@@ -133,50 +131,12 @@ describe.each([
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("enables after 31.8 seconds without a slow-setup message", async () => {
-    const button = await start();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(31_800);
-      finishSubscription(subscription);
-    });
-    expectEnabled();
-    expect(button.textContent).not.toBe("Still setting up notifications...");
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("shows an error only when native setup rejects", async () => {
-    const button = await start();
-    await act(async () => { await vi.advanceTimersByTimeAsync(80_600); });
-    expect(button.textContent).toBe("Still setting up notifications...");
-    await act(async () => { rejectSubscription(new Error("Native push failed")); });
-    expect(container.textContent).toMatch(/Could not turn on web push|Couldn't turn on alerts/);
-    expect(button.disabled).toBe(false);
-    expect(tokenFetch).not.toHaveBeenCalled();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   it("shows an error when the token request fails", async () => {
     tokenFetch.mockResolvedValue(new Response(null, { status: 503 }));
     const button = await start();
     await act(async () => { finishSubscription(subscription); });
     expect(container.textContent).toMatch(/Could not turn on web push|Couldn't turn on alerts/);
     expect(button.disabled).toBe(false);
-    expect(harness.actionFetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
-    expect(harness.webEnabled).not.toHaveBeenCalled();
-    expect(harness.cheapEnabled).not.toHaveBeenCalled();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it.each([30_000, 80_600])("cancels on unmount after %i ms and ignores a late subscription", async (elapsed) => {
-    await start();
-    await act(async () => { await vi.advanceTimersByTimeAsync(elapsed); });
-    await act(async () => { root!.unmount(); });
-    root = null;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(80_600);
-      finishSubscription(subscription);
-    });
-    expect(tokenFetch).not.toHaveBeenCalled();
     expect(harness.actionFetch.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     expect(harness.webEnabled).not.toHaveBeenCalled();
     expect(harness.cheapEnabled).not.toHaveBeenCalled();

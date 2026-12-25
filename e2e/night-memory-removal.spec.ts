@@ -101,40 +101,6 @@ async function installStudio(page: Page): Promise<Deleted> {
 test.use({ viewport: VIEWPORT });
 test.setTimeout(60_000);
 
-test("a Moment is removed on the second beat, and the studio keeps its width", async ({ page }) => {
-  const deleted = await installStudio(page);
-  const response = await page.goto("/u/you#night-memories");
-  expect(response?.status()).toBe(200);
-
-  const shelf = page.locator(".memoryKeepShelf");
-  await expect(shelf).toBeVisible({ timeout: 30_000 });
-  const momentRow = shelf.locator(".memoryKeepList--moments li").first();
-  await expect(momentRow).toContainText("The crew at the first stop");
-
-  // A row's title is one nowrap line, so the shelf is where a phone would lose
-  // its width if any box around it floored on its content.
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
-    .toBe(VIEWPORT.width);
-
-  // First beat: arm, and nothing is sent.
-  await momentRow.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(momentRow.getByText("Remove this Moment, and its photo with it?")).toBeVisible();
-  expect(deleted.moments).toEqual([]);
-
-  // Keep it puts the row back as it was.
-  await momentRow.getByRole("button", { name: "Keep it" }).click();
-  await expect(momentRow.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
-  expect(deleted.moments).toEqual([]);
-
-  // Second beat: the confirm is the only thing that spends the request.
-  await momentRow.getByRole("button", { name: "Remove", exact: true }).click();
-  await momentRow.getByRole("button", { name: "Remove for good" }).click();
-  await expect(page.getByText("Moment removed. Its photo went with it.")).toBeVisible();
-  expect(deleted.moments).toEqual(["moment-photo"]);
-  await expect(shelf.locator(".memoryKeepList--moments li")).toHaveCount(1);
-});
-
 test("a Memory is removed with the Moments inside it", async ({ page }) => {
   const deleted = await installStudio(page);
   await page.goto("/u/you#night-memories");

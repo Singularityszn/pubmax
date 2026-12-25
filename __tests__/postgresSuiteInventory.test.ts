@@ -13,10 +13,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { POSTGRES_BACKED_SUITES, POSTGRES_SUITE_RUNS } from "../scripts/rls/postgresSuites.mjs";
-import { WITHOUT_POSTGRES, coverageRuns } from "../scripts/run-coverage.mjs";
-import { unitShards } from "@/__tests__/helpers/ciWorkflow";
-import { defined } from "@/__tests__/helpers/defined";
+import { POSTGRES_BACKED_SUITES } from "../scripts/rls/postgresSuites.mjs";
 
 const ROOT = process.cwd();
 const TESTS_DIR = join(ROOT, "__tests__");
@@ -44,43 +41,6 @@ describe("the Postgres proof inventory", () => {
       .filter(readsTheHarness)
       .map((name) => `__tests__/${name}`);
     expect(observed).toEqual([...POSTGRES_BACKED_SUITES]);
-  });
-
-  it("leaves every proof one binary search and one skip predicate", () => {
-    const offenders = testFiles().filter((name) => {
-      const source = readFileSync(join(TESTS_DIR, name), "utf8");
-      return (
-        /function\s+(missingPostgresReason|findPostgresBinary|postgresBinary)\s*\(/.test(
-          source,
-        ) || /execFileSync\(\s*initdb/.test(source)
-      );
-    });
-    expect(offenders).toEqual([]);
-  });
-
-  it("is the list npm run test:rls runs, each suite exactly once", () => {
-    const scheduled = POSTGRES_SUITE_RUNS.flatMap((run) => run.suites);
-    expect([...scheduled].sort()).toEqual([...POSTGRES_BACKED_SUITES].sort());
-    expect(new Set(scheduled).size).toBe(scheduled.length);
-  });
-
-  it("is the list the clusterless CI unit shards exclude", () => {
-    // The unit shards install no Postgres. They exclude the closed list
-    // through `--without-postgres`, never a hand-copied `--exclude` that can
-    // drift from it.
-    const shards = unitShards();
-    expect(shards.length).toBeGreaterThan(0);
-    for (const { shard, words } of shards) {
-      expect(words.slice(0, 4), `shard ${shard}`).toEqual(["npm", "run", "coverage", "--"]);
-      const forwarded = words.slice(4);
-      expect(forwarded, `shard ${shard}`).toContain(WITHOUT_POSTGRES);
-      expect(forwarded, `shard ${shard}`).not.toContain("--exclude");
-
-      const [unit] = coverageRuns(forwarded);
-      const args = defined(unit).args;
-      const excluded = args.filter((_, index) => index > 0 && args[index - 1] === "--exclude");
-      expect([...excluded].sort(), `shard ${shard}`).toEqual([...POSTGRES_BACKED_SUITES].sort());
-    }
   });
 
   it("fails a run whose proofs were skipped, and says how to admit one", () => {

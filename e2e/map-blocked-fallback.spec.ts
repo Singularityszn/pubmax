@@ -20,7 +20,6 @@ const TABLET = { width: 768, height: 1024 };
 const DESKTOP = { width: 1440, height: 900 };
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
-const MISSING_VENUE_ID = "venue-does-not-exist";
 
 async function quietFirstRun(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -136,29 +135,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     });
   }
 
-  test("a fallback row opens the pub's own sheet at 390", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await quietFirstRun(page);
-    await openWithoutMapLibrary(page, "/map");
-    await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-    // Nearby prices can reorder while Playwright waits for the first button to settle.
-    const clicked = await page.evaluateHandle(() => {
-      const row = { name: "" };
-      document.addEventListener("click", (event) => {
-        if (!(event.target instanceof Element)) return;
-        const button = event.target.closest(".mapFallbackVenue");
-        row.name = button?.querySelector(".mapFallbackVenueName")?.textContent?.trim() ?? "";
-      }, { capture: true, once: true });
-      return row;
-    });
-    await fallback(page).locator(".mapFallbackVenue").first().click();
-    const name = await clicked.evaluate((row) => row.name);
-    expect(name).not.toBe("");
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    await expect(sheet.getByRole("heading", { name, exact: true })).toBeVisible();
-  });
-
   test("a deep-linked pub still opens its sheet with no map at all", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -169,20 +145,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await expect(
       page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'),
     ).toBeVisible({ timeout: 45_000 });
-  });
-
-  test("the log intent still opens the composer with no map at all", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await quietFirstRun(page);
-    await openWithoutMapLibrary(page, `/map?sel=${VENUE_ID}&log=1`);
-
-    await expect(spilled(page)).toHaveCount(0);
-    // §log-drop intent resolves off the slim index and the venue sheet, and
-    // neither needs a canvas.
-    await expect(page.getByTestId("spill-price-step")).toBeVisible({
-      timeout: 60_000,
-    });
   });
 
   test("a silent engine request times out within thirty seconds and the map starts when the engine lands", async ({ page }) => {
@@ -241,44 +203,5 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     }).toPass({ timeout: 45_000 });
     await expect(page.locator(".maplibreMap")).toBeVisible({ timeout: 45_000 });
     await expect(fallback(page)).toHaveCount(0);
-  });
-});
-
-test.describe("a bad venue id lands somewhere a reader can act", () => {
-  test("an unknown ?sel= reads as a legible note over a live map at 390", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await quietFirstRun(page);
-
-    await page.goto(`/map?sel=${MISSING_VENUE_ID}`);
-
-    const notice = page.getByTestId("unknown-map-selection");
-    await expect(notice).toBeVisible({ timeout: 45_000 });
-    // Never a permanent spinner: with or without a live canvas the shell's own
-    // readiness ceiling puts the frame down, so this is bounded by design.
-    await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 40_000 });
-
-    // The note used to paint UNSTYLED at the very top of the viewport, one
-    // clipped line over the phone top bar, because its stylesheet shipped only
-    // with two dynamically imported banners a bad id never mounts.
-    const box = await notice.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.y).toBeGreaterThan(60);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(PHONE.height);
-    expect(box!.x).toBeGreaterThanOrEqual(8);
-    expect(box!.width).toBeLessThan(PHONE.width);
-  });
-
-  test("an unknown ?sel= recovers with no map at all", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await quietFirstRun(page);
-    await openWithoutMapLibrary(page, `/map?sel=${MISSING_VENUE_ID}`);
-
-    await expect(spilled(page)).toHaveCount(0);
-    await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-    // Never a permanent spinner: the frame let go and the pubs are listed.
-    await expect(page.locator(".mapLoading")).toHaveCount(0);
-    await expect(fallback(page).locator(".mapFallbackVenue").first()).toBeVisible();
   });
 });

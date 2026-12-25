@@ -12,7 +12,7 @@ export type WetherspoonsMatchVenue = {
 /** Exact normalised name + 250 m; shared by open-now filter and plan opening evidence. */
 const WETHERSPOONS_MATCH_MAX_KM = 0.25;
 
-export function normalizeWetherspoonsMatchName(value: string): string {
+function normalizeWetherspoonsMatchName(value: string): string {
   return value
     .toLocaleLowerCase("en-GB")
     .normalize("NFKD")

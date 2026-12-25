@@ -25,7 +25,7 @@ import {
 } from "./ukPriceCrawl";
 
 /** Why a candidate figure on a permitted page did not become a row. */
-export const CHAIN_PRICE_DROP_REASONS = [
+const CHAIN_PRICE_DROP_REASONS = [
   "not-verbatim-on-page",
   "outside-pint-band",
   "no-drink-word-nearby",

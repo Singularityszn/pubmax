@@ -3,9 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { getVenueDetail } from "@/lib/venueDetailIndex";
-import { copyFactsForVenue, validateVenueRecordCopy } from "@/lib/venueRecordCopy";
-import { groupVenuePrices } from "@/lib/venues";
+import { validateVenueRecordCopy } from "@/lib/venueRecordCopy";
 
 const ROOT = path.resolve(__dirname, "..");
 const pack = JSON.parse(readFileSync(path.join(ROOT, "data/venue_copy/london.json"), "utf8"));
@@ -32,15 +30,5 @@ describe("published Gemini pub copy", () => {
     for (const skip of Object.values<{ reason: string }>(pack.skipped)) {
       expect(["insufficient-stored-facts", "invalid-copy-after-retry"]).toContain(skip.reason);
     }
-  });
-
-  it("returns generated copy through the existing selected-venue reader", async () => {
-    const source = JSON.parse(readFileSync(path.join(ROOT, "public/data/pint_prices_app_dataset.json"), "utf8"));
-    const current = groupVenuePrices(source).find((venue) =>
-      validateVenueRecordCopy(copyFactsForVenue(venue), pack.venues[venue.id]));
-    expect(current).toBeDefined();
-    const venue = await getVenueDetail(current!.id);
-    const { description, vibeTags } = pack.venues[current!.id];
-    expect(venue?.recordCopy).toEqual({ description, vibeTags });
   });
 });

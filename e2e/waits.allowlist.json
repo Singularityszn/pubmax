@@ -2,26 +2,6 @@
   "about": "Shrink-only grandfather list for scripts/assert-e2e-waits.mjs. Each row argues an exact count of one banned kind in one file: waitForTimeout sleeps, test/testInfo.setTimeout budgets, timeout or nonzero retries keys in test.use and test.describe.configure, and nonzero retries in a Playwright config. Removing a violation makes its row stale and fails the gate; adding one has no count left and fails the gate. The list can only shrink. configRetries rows must state reason and ends.",
   "allowed": [
     {
-      "file": "e2e/a11y-core-journeys.spec.ts",
-      "kind": "suiteTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/a11y-core-journeys.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/a11y-keyboard-loop.spec.ts",
-      "kind": "suiteTimeout",
-      "count": 3
-    },
-    {
-      "file": "e2e/a11y-keyboard-loop.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 6
-    },
-    {
       "file": "e2e/accessible-filters.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -29,12 +9,12 @@
     {
       "file": "e2e/account-identity-recovery.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/arrival-journey.spec.ts",
       "kind": "waitForTimeout",
-      "count": 4
+      "count": 3
     },
     {
       "file": "e2e/auth-callback-confirmation.spec.ts",
@@ -49,7 +29,7 @@
     {
       "file": "e2e/battle-browser-hygiene.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/city-price-auth-return.spec.ts",
@@ -69,7 +49,7 @@
     {
       "file": "e2e/crawl-routes.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/cwv-baseline.spec.ts",
@@ -80,11 +60,6 @@
       "file": "e2e/cwv-baseline.spec.ts",
       "kind": "waitForTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/desktop-map-chrome-fit.spec.ts",
-      "kind": "testTimeout",
-      "count": 3
     },
     {
       "file": "e2e/diary-log-a-visit.spec.ts",
@@ -139,16 +114,6 @@
     {
       "file": "e2e/map-accessibility.spec.ts",
       "kind": "testTimeout",
-      "count": 7
-    },
-    {
-      "file": "e2e/map-accessibility.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/map-arrival-card-pins.spec.ts",
-      "kind": "suiteTimeout",
       "count": 1
     },
     {
@@ -169,7 +134,7 @@
     {
       "file": "e2e/map-gestures.spec.ts",
       "kind": "testTimeout",
-      "count": 3
+      "count": 2
     },
     {
       "file": "e2e/map-gestures.spec.ts",
@@ -179,22 +144,22 @@
     {
       "file": "e2e/map-gl.spec.ts",
       "kind": "testTimeout",
-      "count": 23
+      "count": 9
     },
     {
       "file": "e2e/map-gl.spec.ts",
       "kind": "waitForTimeout",
-      "count": 17
+      "count": 4
     },
     {
       "file": "e2e/map-last-orders.spec.ts",
       "kind": "testTimeout",
-      "count": 3
+      "count": 2
     },
     {
       "file": "e2e/map-opening-preview.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/map-perf-budget.spec.ts",
@@ -202,29 +167,14 @@
       "count": 1
     },
     {
-      "file": "e2e/map-performance.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/map-performance.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/map-restored-price-pins.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/map-restored-price-pins.spec.ts",
       "kind": "waitForTimeout",
       "count": 2
-    },
-    {
-      "file": "e2e/map-search-area-filter.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
     },
     {
       "file": "e2e/map-search-chunk-failure.spec.ts",
@@ -244,7 +194,7 @@
     {
       "file": "e2e/map-selection-history.spec.ts",
       "kind": "testTimeout",
-      "count": 5
+      "count": 1
     },
     {
       "file": "e2e/map-service-worker.spec.ts",
@@ -252,49 +202,34 @@
       "count": 1
     },
     {
-      "file": "e2e/map-short-walk-framing.spec.ts",
+      "file": "e2e/map-surface-history.spec.ts",
       "kind": "testTimeout",
       "count": 2
     },
     {
-      "file": "e2e/map-short-walk-framing.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/map-surface-history.spec.ts",
-      "kind": "testTimeout",
-      "count": 5
-    },
-    {
       "file": "e2e/map-tile-retry.spec.ts",
       "kind": "testTimeout",
-      "count": 5
-    },
-    {
-      "file": "e2e/map-tile-retry.spec.ts",
-      "kind": "waitForTimeout",
       "count": 2
     },
     {
       "file": "e2e/map-toolbar-beside-drawer.spec.ts",
       "kind": "testTimeout",
-      "count": 5
+      "count": 1
     },
     {
       "file": "e2e/map-uk-base-layer.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/map-unknown-selection.spec.ts",
       "kind": "testTimeout",
-      "count": 7
+      "count": 2
     },
     {
       "file": "e2e/map-webgl-recovery.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/map-webgl-recovery.spec.ts",
@@ -329,7 +264,7 @@
     {
       "file": "e2e/mobile-map-controls.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/mobile-map-first-visit.spec.ts",
@@ -343,11 +278,6 @@
     },
     {
       "file": "e2e/mobile-map-search.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-map-shell-matrix.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -367,22 +297,7 @@
       "count": 1
     },
     {
-      "file": "e2e/mobile-pub-pal.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/mobile-rounds-index.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-the-local.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-venue-sheet-tabs.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -399,7 +314,7 @@
     {
       "file": "e2e/near-offline-navigation.spec.ts",
       "kind": "testTimeout",
-      "count": 3
+      "count": 1
     },
     {
       "file": "e2e/near-price-trust.spec.ts",
@@ -407,14 +322,9 @@
       "count": 1
     },
     {
-      "file": "e2e/near-value-actions.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/near-venue-acceptance.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/night-memory-removal.spec.ts",
@@ -444,21 +354,6 @@
     {
       "file": "e2e/pal-night-question.spec.ts",
       "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/pal-openvenue.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-original-mesh-acceptance.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-pint-needle.spec.ts",
-      "kind": "testTimeout",
       "count": 1
     },
     {
@@ -469,11 +364,6 @@
     {
       "file": "e2e/pal-price-quest.spec.ts",
       "kind": "testTimeout",
-      "count": 3
-    },
-    {
-      "file": "e2e/pal-price-quest.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {
@@ -504,7 +394,7 @@
     {
       "file": "e2e/pint-compass.spec.ts",
       "kind": "waitForTimeout",
-      "count": 4
+      "count": 2
     },
     {
       "file": "e2e/pint-share.spec.ts",
@@ -514,7 +404,7 @@
     {
       "file": "e2e/places-tab.spec.ts",
       "kind": "testTimeout",
-      "count": 3
+      "count": 1
     },
     {
       "file": "e2e/places-town-fallback.spec.ts",
@@ -538,11 +428,6 @@
     },
     {
       "file": "e2e/plan-crawl-stops.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/plan-held-acceptance.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -572,16 +457,6 @@
       "count": 1
     },
     {
-      "file": "e2e/price-colour-law.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/price-contribution-entry.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/price-evidence-missions.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -597,27 +472,12 @@
       "count": 1
     },
     {
-      "file": "e2e/profile-avatar.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/pubpal-voice-live.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
     {
-      "file": "e2e/search-growth-live.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/second-drinker-confirm.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/shared-modal-history.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -627,18 +487,8 @@
       "count": 1
     },
     {
-      "file": "e2e/smoke.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/social-open.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/social-shell.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {
@@ -657,11 +507,6 @@
       "count": 1
     },
     {
-      "file": "e2e/trusted-handoff-analytics.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/ux-click-recovery.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -672,24 +517,14 @@
       "count": 1
     },
     {
-      "file": "e2e/venue-photo-wall.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/wanted-wave-a.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/web-first-run-journey.spec.ts",
       "kind": "testTimeout",
-      "count": 4
+      "count": 2
     },
     {
       "file": "e2e/web-push-prompt.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/you-profile-identity.spec.ts",

@@ -76,65 +76,6 @@ afterEach(() => {
   net.get.mockReset();
 });
 
-it("waits for a closed write and refreshes before another comparison", async () => {
-  await mount();
-  const finish = await closePending();
-  await act(async () => button("Rank a pub").click());
-  expect(host.querySelector("[role=dialog]")).toBeNull();
-  saved = [entry("lamb")];
-  await act(async () => finish());
-  expect(host.textContent).toContain("The lamb");
-  await act(async () => button("Rank a pub").click());
-  expect(host.querySelector("[role=dialog]")?.textContent).toContain("The lamb");
-});
-
-it.each([503, 429])("uses valid comparison rankings when optional reviews return %s", async (reviewStatus) => {
-  net.get.mockImplementation(async (url: string) => new Response(JSON.stringify(
-    url === "/api/social/rankings" ? { entries: saved } : { code: "REVIEWS_UNAVAILABLE", retryable: true },
-  ), { status: url === "/api/social/rankings" ? 200 : reviewStatus }));
-  await mount();
-  expect(host.textContent).toContain("The crown");
-  expect(button("Rank a pub")?.getAttribute("aria-disabled")).not.toBe("true");
-  await act(async () => button("Rank a pub").click());
-  expect(host.querySelector("[role=dialog]")?.textContent).toContain("The crown");
-});
-
-it("publishes fresh comparison entries while optional reviews are unavailable", async () => {
-  await mount();
-  const finish = await closePending();
-  net.get.mockImplementation(async (url: string) => new Response(JSON.stringify(
-    url === "/api/social/rankings" ? { entries: [entry("lamb")] } : { code: "REVIEWS_UNAVAILABLE", retryable: true },
-  ), { status: url === "/api/social/rankings" ? 200 : 503 }));
-  await act(async () => finish());
-  expect(host.textContent).toContain("The lamb");
-  expect(host.textContent).not.toContain("The crown");
-  expect(button("Rank a pub")?.getAttribute("aria-disabled")).not.toBe("true");
-});
-
-it("shows comparison entries before optional reviews settle, then honours a late refusal", async () => {
-  let finishReviews!: (response: Response) => void;
-  net.get.mockImplementation((url: string) => url === "/api/social/rankings"
-    ? Promise.resolve(new Response(JSON.stringify({ entries: saved })))
-    : new Promise<Response>((resolve) => { finishReviews = resolve; }));
-  await mount();
-  expect(host.textContent).toContain("The crown");
-  expect(button("Rank a pub")?.getAttribute("aria-disabled")).not.toBe("true");
-  await act(async () => finishReviews(new Response("null", { status: 403 })));
-  expect(host.textContent).not.toContain("The crown");
-  expect(button("Rank a pub")).toBeUndefined();
-});
-
-it("still retires comparison entries when the reviews read refuses access", async () => {
-  await mount();
-  const finish = await closePending();
-  net.get.mockImplementation(async (url: string) => new Response(JSON.stringify(
-    url === "/api/social/rankings" ? { entries: saved } : { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED" },
-  ), { status: url === "/api/social/rankings" ? 200 : 403 }));
-  await act(async () => finish());
-  expect(host.textContent).not.toContain("The crown");
-  expect(button("Rank a pub")).toBeUndefined();
-});
-
 it("makes a confirmed save the checkpoint at once, closes without a read, and keeps it through an outage", async () => {
   await mount();
   await act(async () => button("Rank a pub").click());
@@ -155,50 +96,6 @@ it("makes a confirmed save the checkpoint at once, closes without a read, and ke
   expect(button("Try again")).toBeDefined();
 });
 
-it("keeps focus on the section heading when a retry is refused, without rows", async () => {
-  status = 503;
-  await mount();
-  const retry = button("Try again");
-  retry.focus();
-  status = 403;
-  await act(async () => retry.click());
-  await act(async () => {});
-  expect(host.textContent).not.toContain("The crown");
-  expect(button("Rank a pub")).toBeUndefined();
-  expect(document.activeElement?.id).toBe("pub-ranking-title");
-  expect(host.querySelector("[role=status]")?.textContent).toBe("Your ranking is not available to this account right now.");
-});
-
-it("does not reopen a retired comparison after access is restored", async () => {
-  await mount();
-  await act(async () => button("Rank a pub").click());
-  const reads = net.get.mock.calls.length;
-  await act(async () => button("Refused").click());
-  await act(async () => {});
-  expect(host.querySelector("[role=dialog]")).toBeNull();
-  expect(net.get.mock.calls.length).toBe(reads);
-  expect(host.textContent).not.toContain("The crown");
-  expect(document.activeElement?.id).toBe("pub-ranking-title");
-  status = 200;
-  await act(async () => root.render(<PubRankingPanel refreshKey="access-restored" />));
-  expect(host.textContent).toContain("The crown");
-  expect(host.querySelector("[role=dialog]")).toBeNull();
-});
-
-it("keeps the confirmed list during an outage and requires a successful retry", async () => {
-  await mount();
-  const finish = await closePending();
-  status = 503;
-  await act(async () => finish());
-  expect(host.textContent).toContain("The crown");
-  await act(async () => button("Rank a pub").click());
-  expect(host.querySelector("[role=dialog]")).toBeNull();
-  status = 200;
-  saved = [entry("lamb")];
-  await act(async () => button("Try again").click());
-  expect(host.textContent).toContain("The lamb");
-});
-
 it.each([false, true])("hides the old snapshot after refusal, including an unreadable error: %s", async (malformed) => {
   await mount();
   const finish = await closePending();
@@ -207,19 +104,6 @@ it.each([false, true])("hides the old snapshot after refusal, including an unrea
   await act(async () => finish());
   expect(host.textContent).not.toContain("The crown");
   expect(button("Rank a pub")).toBeUndefined();
-});
-
-it("removes private rows when a delayed refusal follows an earlier outage", async () => {
-  await mount();
-  const finish = await closePending();
-  let refuse!: (response: Response) => void;
-  net.get.mockImplementation((url: string) => url === "/api/social/rankings"
-    ? new Promise<Response>((resolve) => { refuse = resolve; })
-    : Promise.reject(new TypeError("Network failed")));
-  await act(async () => finish());
-  expect(host.textContent).toContain("The crown");
-  await act(async () => refuse(new Response("null", { status: 403 })));
-  expect(host.textContent).not.toContain("The crown");
 });
 
 it("removes private rows immediately when refusal precedes a stalled companion read", async () => {

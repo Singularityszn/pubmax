@@ -31,7 +31,7 @@ import {
 // edge-incompatible.
 
 /** The coverage line under the hero. A failed read leaves it empty. */
-export function homeCardCoverage(figures: HomeCardFigures | null): string[] {
+function homeCardCoverage(figures: HomeCardFigures | null): string[] {
   if (!figures) return [];
   return [
     `${figures.londonPubs.toLocaleString("en-GB")} London pubs with a pint price`,
@@ -42,7 +42,7 @@ export function homeCardCoverage(figures: HomeCardFigures | null): string[] {
 
 // The card keeps the landing page's h1 and uses the metadata's description.
 // No jokes beside the coverage figures (docs/VOICE.md, "Where the jokes live").
-export const HOME_CARD_EYEBROW = "Real prices · One map · Nobody pays to rank";
+const HOME_CARD_EYEBROW = "Real prices · One map · Nobody pays to rank";
 export const HOME_CARD_HERO_LEAD = "What a pint";
 export const HOME_CARD_HERO_TAIL = "costs,";
 export const HOME_CARD_HERO_ACCENT = "pub by pub.";

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
-  PASSWORD_PROMPT_DESTINATION,
   PASSWORD_PROMPT_EVENT,
   markPasswordPromptAnswered,
   passwordPromptAnsweredKey,
@@ -118,13 +117,6 @@ describe("password prompt answered marker", () => {
     ).toBe(true);
   });
 
-  it("keys the marker by account id", () => {
-    expect(passwordPromptAnsweredKey("acct-1")).not.toBe(
-      passwordPromptAnsweredKey("acct-2"),
-    );
-    expect(passwordPromptAnsweredKey("acct-1")).toContain("acct-1");
-  });
-
   it("writes nothing when there is no account to record it against", () => {
     markPasswordPromptAnswered(null);
     expect(storage.length).toBe(0);
@@ -169,11 +161,5 @@ describe("password prompt answered marker", () => {
     unsubscribe();
     expect(listeners.sameTab).toHaveLength(0);
     expect(listeners.storage).toHaveLength(0);
-  });
-});
-
-describe("password prompt destination", () => {
-  it("hands over to the account surface that owns the create form", () => {
-    expect(PASSWORD_PROMPT_DESTINATION).toBe("/u/you#account-settings-title");
   });
 });

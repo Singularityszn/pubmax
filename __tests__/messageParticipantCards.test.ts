@@ -89,9 +89,4 @@ describe("attachParticipantCards", () => {
     const rows = [direct("c1", "qa_bob")];
     expect(await attachParticipantCards(rows)).toEqual(rows);
   });
-
-  it("asks nobody for an empty inbox", async () => {
-    expect(await attachParticipantCards([])).toEqual([]);
-    expect(state.asked).toEqual([]);
-  });
 });

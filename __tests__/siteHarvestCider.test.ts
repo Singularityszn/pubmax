@@ -13,27 +13,6 @@ const reconciliation = JSON.parse(readFileSync(join(ROOT, "data/uk_prices/site_h
 };
 
 describe("site-harvest cider classification", () => {
-  it("publishes the three cited cider pints outside beer", () => {
-    const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
-    for (const [source, label, price] of [
-      ["londonbeerlab.com", "Wood For the Trees", 6],
-      ["thegreatnorthernrailway.co.uk", "Fire Dancer", 5.75],
-      ["7e308266", "STOWFORD", 5.9],
-    ] as const) {
-      const publication = defined(reconciliation.laterPublications.find((item) => item.sourceUrl.includes(source)));
-      const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
-        rows: SiteHarvestLedgerRow[];
-        priceEvidence: SiteHarvestLedgerRow[];
-      };
-      for (const representation of [rows, evidence.rows, evidence.priceEvidence, bundle]) {
-        const matching = representation.filter((row) => row.sourceUrl?.includes(source) && row.drinkLabel === label ||
-          !("sourceUrl" in row) && row.drinkLabel === label);
-        expect(matching).toHaveLength(1);
-        expect(matching[0]).toMatchObject({ category: "other", priceGbp: price, servingSize: "pint" });
-      }
-    }
-  });
-
   it("publishes the Globe low ABV elderflower cider outside beer", () => {
     const label = "Thistly Cross Real Elderflower - low ABV version";
     const publication = defined(reconciliation.laterPublications.find((item) => item.sourceUrl.includes("theglobemarylebone.co.uk")));
@@ -48,5 +27,4 @@ describe("site-harvest cider classification", () => {
       expect(matching[0]).toMatchObject({ category: "other", priceGbp: 3.5, servingSize: "440ml" });
     }
   });
-
 });

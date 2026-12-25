@@ -44,7 +44,7 @@ export type ClientErrorReport = {
   shell: ClientErrorShell;
 };
 
-export const CLIENT_ERROR_NAME_MAX = 80;
+const CLIENT_ERROR_NAME_MAX = 80;
 export const CLIENT_ERROR_MESSAGE_MAX = 300;
 /** A report is a few hundred bytes; anything larger is not one of ours. */
 export const CLIENT_ERROR_MAX_BODY_BYTES = 2_000;

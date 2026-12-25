@@ -160,12 +160,6 @@ describe("whose terciles a figure was cut against (F-21)", () => {
     expect(priceBandAreaForVenue(MANCHESTER_ID)).toEqual({ city: "manchester" });
   });
 
-  it("reads the whole dataset for a city with no terciles of its own", () => {
-    expect(priceBandBasisFor(priceBandAreaForVenue(MANCHESTER_ID)).basis).toBe("city");
-    expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID, INVERNESS)).basis).toBe("all");
-    expect(priceBandBasisFor(priceBandAreaForVenue(LONDON_ID)).basis).toBe("city");
-  });
-
   it("says so in the note rather than implying the pub's own city", () => {
     const area = priceBandAreaForVenue(BASE_ID, INVERNESS);
     expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");

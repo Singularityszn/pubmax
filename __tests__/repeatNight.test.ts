@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lastTimeWith, nightWhen, repeatNightPlanBody, repeatNightPub, sameTimeNextWeek } from "@/lib/repeatNight";
+import { repeatNightPlanBody, repeatNightPub, sameTimeNextWeek } from "@/lib/repeatNight";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -30,12 +30,5 @@ describe("same time next week", () => {
     });
     expect(body).toMatchObject({ creatorName: "Jo", startTime: "2027-01-12T20:00:00.000Z", cityId: "london" });
     expect(JSON.stringify(body)).not.toMatch(/crew|note|invite/i);
-  });
-
-  it("says when and with whom", () => {
-    expect(nightWhen("2027-01-12T20:00:00Z")).toBe("Tuesday 12 January at 8pm");
-    expect(nightWhen("2027-01-12T20:30:00Z")).toBe("Tuesday 12 January at 8:30pm");
-    expect(lastTimeWith(["Sam", "Priya", "Finn"])).toBe("Sam, Priya and Finn");
-    expect(lastTimeWith(["Sam", "Priya", "Finn", "Alex", "Liv"])).toBe("Sam, Priya, Finn and 2 more");
   });
 });

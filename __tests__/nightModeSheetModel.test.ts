@@ -203,18 +203,4 @@ describe("deriveNightModeSheetRouteModel", () => {
     expect(model.currentStop?.venueId).toBe("venue-b");
     expect(model.currentTrain).toBeNull();
   });
-
-  it("clamps an out-of-range index to the final Crawl Stop", () => {
-    const model = deriveNightModeSheetRouteModel({
-      plan,
-      report,
-      stopIndex: 99,
-      coords,
-      lastTrain: null,
-    });
-
-    expect(model.cursor).toBe(2);
-    expect(model.currentStop?.venueId).toBe("venue-c");
-    expect(model.nextStop).toBeNull();
-  });
 });

@@ -208,7 +208,7 @@ export async function coveredControls(
  * The subject of a line in a list row is that row. The subject of any other
  * line is the sheet, or the page, that it stands in.
  */
-export async function priceContradictions(page: Page): Promise<string[]> {
+async function priceContradictions(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     // "We don't list prices where you are yet" stays out: it is about the
     // visitor's location and can correctly sit beside London prices.

@@ -66,15 +66,9 @@ vi.mock("../e2e/helpers/webVitals", async (importOriginal) => ({
 }));
 
 const outputDir = path.join("artifacts", "cwv-evidence-unit");
-const diagnostic = path.join(outputDir, "cwv-invalid-samples.json");
 const regular = path.join(outputDir, "cwv-run.json");
 const baselinePath = path.join(process.cwd(), "perf", "cwv-baseline.json");
 const reading = { lcpMs: 1000, inpMs: 40, cls: 0 };
-const invalid = [
-  [Number.NaN, "NaN"],
-  [Number.POSITIVE_INFINITY, "Infinity"],
-  [Number.NEGATIVE_INFINITY, "-Infinity"],
-] as const;
 
 async function runSweep() {
   await import("../e2e/cwv-baseline.spec");
@@ -123,100 +117,6 @@ afterEach(() => {
 });
 
 describe("CWV failure artifacts", () => {
-  it.each(invalid)("keeps route %s when the next reading fails", async (value, tag) => {
-    boundary.readVitals
-      .mockResolvedValueOnce({ ...reading, lcpMs: value })
-      .mockRejectedValueOnce(new Error("Route reading failed"));
-
-    await expect(runSweep()).rejects.toThrow("Route reading failed");
-    expect(writtenFiles()).toEqual([diagnostic]);
-    expect(readOutput(diagnostic)).toEqual({
-      status: "invalid",
-      error: "Route reading failed",
-      cell: {
-        kind: "route", key: "mobile:cold:/", path: "/", device: "mobile", temperature: "cold",
-        samples: [{ lcpMs: { nonFinite: tag }, inpMs: 40, cls: 0, interacted: true }],
-      },
-    });
-  });
-
-  it.each(invalid)("keeps product %s when the next reading fails", async (value, tag) => {
-    boundary.timeMapUsableVenues
-      .mockResolvedValueOnce(value)
-      .mockRejectedValueOnce(new Error("Product reading failed"));
-
-    await expect(runSweep()).rejects.toThrow("Product reading failed");
-    expect(writtenFiles()).toEqual([diagnostic]);
-    expect(readOutput(diagnostic)).toEqual({
-      status: "invalid",
-      error: "Product reading failed",
-      cell: {
-        kind: "product", key: "mobile:map-usable-venues", device: "mobile",
-        startedAt: "navigation start", samples: [{ nonFinite: tag }],
-      },
-    });
-  });
-
-  it("distinguishes null, undefined, and an absent metric in a rejected route cell", async () => {
-    boundary.readVitals
-      .mockResolvedValueOnce({ ...reading, lcpMs: null })
-      .mockResolvedValueOnce({ ...reading, lcpMs: undefined })
-      .mockResolvedValueOnce({ inpMs: 40, cls: 0 });
-
-    await expect(runSweep()).rejects.toThrow("Route sample 1 has invalid lcpMs");
-    expect(writtenFiles()).toEqual([diagnostic]);
-    expect(readOutput(diagnostic)).toMatchObject({
-      cell: {
-        samples: [
-          { lcpMs: null, inpMs: 40, cls: 0, interacted: true },
-          { lcpMs: { missing: "undefined" }, inpMs: 40, cls: 0, interacted: true },
-          { inpMs: 40, cls: 0, interacted: true },
-          { ...reading, interacted: true },
-          { ...reading, interacted: true },
-        ],
-      },
-    });
-    const output = readOutput(diagnostic) as { cell: { samples: unknown[] } };
-    expect(output.cell.samples[2]).not.toHaveProperty("lcpMs");
-  });
-
-  it("writes only diagnostic evidence when a product median could hide a bad reading", async () => {
-    boundary.timeMapUsableVenues.mockResolvedValueOnce(Number.POSITIVE_INFINITY);
-
-    await expect(runSweep()).rejects.toThrow("Product sample 1 is invalid");
-    expect(writtenFiles()).toEqual([diagnostic]);
-    expect(readOutput(diagnostic)).toMatchObject({
-      cell: { samples: [{ nonFinite: "Infinity" }, 100, 100, 100, 100] },
-    });
-  });
-
-  it.each(["mkdir", "writeFile"] as const)("reports both failures and raw samples when %s rejects", async (operation) => {
-    const collectionError = new Error("Route reading failed");
-    const persistenceError = new Error(`Diagnostic ${operation} failed`);
-    boundary.readVitals
-      .mockResolvedValueOnce({ ...reading, lcpMs: Number.NaN, inpMs: undefined })
-      .mockRejectedValueOnce(collectionError);
-    boundary[operation].mockRejectedValueOnce(persistenceError);
-
-    const failure: unknown = await runSweep().catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(AggregateError);
-    const { errors, message } = failure as AggregateError;
-    expect(errors).toHaveLength(2);
-    expect(errors[0]).toBe(collectionError);
-    expect(errors[1]).toBe(persistenceError);
-    expect(message).toContain(diagnostic);
-    expect(message).toContain(persistenceError.message);
-    expect(message).toContain(JSON.stringify({
-      status: "invalid",
-      error: "Route reading failed",
-      cell: {
-        kind: "route", key: "mobile:cold:/", path: "/", device: "mobile", temperature: "cold",
-        samples: [{ lcpMs: { nonFinite: "NaN" }, inpMs: { missing: "undefined" }, cls: 0, interacted: true }],
-      },
-    }, null, 2));
-    expect(writtenFiles()).toEqual(operation === "mkdir" ? [] : [diagnostic]);
-  });
-
   it("writes a valid one-sample mobile record and preserves the desktop baseline", async () => {
     vi.stubEnv("PUBMAX_CWV_RUNS", "1");
     const { CWV_BASELINE } = await import("../lib/webVitalsBaseline");

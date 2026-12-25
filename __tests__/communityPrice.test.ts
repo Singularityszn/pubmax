@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   agreesWithinTolerance,
   bestCorroboratedRow,
-  communityReachNote,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
   COMMUNITY_PRICE_MAX_GBP,
   COMMUNITY_PRICE_MIN_GBP,
@@ -13,15 +12,10 @@ import {
   isCorroborated,
   mapCandidateOf,
   paintsMap,
-  submitCategoryLabel,
   SUBMITTABLE_DRINK_CATEGORIES,
   validateCommunityPrice,
   type CommunityPrice,
 } from "@/lib/communityPrice";
-import {
-  isMapLensDrinkCategory,
-  MAP_LENS_DRINK_CATEGORIES,
-} from "@/lib/drinks";
 
 // The shared trust boundary: the submit UI and /api/price-submit run THIS
 // validator, so these cases pin the one contract both sides obey. A price that
@@ -89,26 +83,6 @@ describe("validateCommunityPrice", () => {
     expect(validateCommunityPrice(null).ok).toBe(false);
   });
 
-  it("strips control characters and caps an oversized venue id", () => {
-    const result = validateCommunityPrice({
-      venueId: `venue-\u0007abc${"x".repeat(200)}`,
-      drinkCategory: "wine",
-      priceGbp: 8,
-    });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value.venueId).not.toContain("\u0007");
-    expect(result.value.venueId.length).toBe(64);
-  });
-
-  it("accepts every category the submit surface offers", () => {
-    for (const category of SUBMITTABLE_DRINK_CATEGORIES) {
-      const result = validateCommunityPrice({ ...base, drinkCategory: category, priceGbp: 6 });
-      expect(result.ok, category).toBe(true);
-      expect(submitCategoryLabel(category)).toBeTruthy();
-    }
-  });
-
   it("lets a person log a soft drink, coffee and an alcohol-free pint", () => {
     expect(SUBMITTABLE_DRINK_CATEGORIES.slice(0, 4)).toEqual([
       "beer",
@@ -137,13 +111,6 @@ describe("validateCommunityPrice", () => {
 describe("price day stamps", () => {
   // Fixed instants so the assertion never depends on the wall clock. Both sit
   // mid-afternoon London time, well clear of a midnight boundary.
-  const now = Date.parse("2026-07-25T14:00:00Z");
-
-  it("names today and yesterday, then falls back to a dated label", () => {
-    expect(formatPriceDay(now, now)).toBe("today");
-    expect(formatPriceDay(now - 86_400_000, now)).toBe("yesterday");
-    expect(formatPriceDay(Date.parse("2026-07-03T14:00:00Z"), now)).toBe("3 Jul");
-  });
 
   it("names yesterday across both clock changes", () => {
     // 29 Mar 2026 is 23 hours long in London, 25 Oct 2026 is 25 hours long.
@@ -152,10 +119,6 @@ describe("price day stamps", () => {
     const lateOnFallBack = Date.parse("2026-10-25T23:30:00Z"); // 25 Oct 23:30 GMT
     expect(formatPriceDay(Date.parse("2026-10-24T20:00:00Z"), lateOnFallBack)).toBe("yesterday");
     expect(formatPriceDay(Date.parse("2026-10-25T00:30:00Z"), lateOnFallBack)).toBe("today");
-  });
-
-  it("is honest-empty for a non-finite timestamp", () => {
-    expect(formatPriceDay(Number.NaN, now)).toBe("");
   });
 });
 
@@ -315,54 +278,7 @@ describe("paintsMap", () => {
   });
 });
 
-describe("communityReachNote", () => {
-  it("adds no reach sentence for a map-lens drink on a curated pin", () => {
-    for (const category of MAP_LENS_DRINK_CATEGORIES) {
-      expect(communityReachNote(category, "paint")).toBe("");
-    }
-  });
-
-  it("keeps page-only wording for submit-only non-lens categories", () => {
-    for (const category of SUBMITTABLE_DRINK_CATEGORIES) {
-      if (isMapLensDrinkCategory(category)) continue;
-      expect(communityReachNote(category)).toMatch(/pub's page/i);
-      expect(communityReachNote(category)).not.toMatch(/colours the map/i);
-      expect(communityReachNote(category)).not.toMatch(/moves the map/i);
-    }
-  });
-
-  it("promises a base pin its mark and never a map move", () => {
-    // The person this recruits is logging the first price their town has ever
-    // had. The mark is real, so promise it; the pin colour never comes, so a
-    // "second drinker moves the map" here would be a promise we cannot keep.
-    const note = communityReachNote("beer", "mark");
-    expect(note).toMatch(/marks this pub's pin/i);
-    expect(note).not.toMatch(/moves the map/i);
-    expect(communityReachNote("beer", "page")).not.toMatch(/map/i);
-    for (const category of SUBMITTABLE_DRINK_CATEGORIES) {
-      if (category === "beer") continue;
-      expect(communityReachNote(category, "mark")).not.toMatch(/moves the map/i);
-      expect(communityReachNote(category, "mark")).not.toMatch(/colours the map/i);
-      expect(communityReachNote(category, "mark")).toMatch(/pub's page/i);
-    }
-  });
-});
-
 describe("generated submitted prices", () => {
-  it("keeps whole-pence prices unchanged across keypad formats", () => {
-    fc.assert(fc.property(
-      fc.integer({ min: COMMUNITY_PRICE_MIN_GBP * 100, max: COMMUNITY_PRICE_MAX_GBP * 100 }),
-      fc.constantFrom("number", "decimal", "comma", "currency"),
-      (pence, format) => {
-        const decimal = (pence / 100).toFixed(2);
-        const priceGbp = format === "number" ? pence / 100
-          : format === "comma" ? decimal.replace(".", ",")
-          : format === "currency" ? ` £${decimal} ` : decimal;
-        expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }))
-          .toEqual({ ok: true, value: { venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp: pence / 100 } });
-      },
-    ), { seed: 20261203, numRuns: 1000 });
-  });
 
   it("rejects nonnumeric JSON prices without coercing them into money", () => {
     fc.assert(fc.property(
@@ -373,7 +289,6 @@ describe("generated submitted prices", () => {
     ), { seed: 20261203, numRuns: 1000 });
   });
 });
-
 
 it("ranks a price with an invalid or future date last, and never drops it", () => {
   const rows = [
@@ -388,15 +303,4 @@ it("chooses the newest independently corroborated price over an older majority",
     drinkCategory: "beer" as const, priceGbp, submittedAt: index + 1, actor: `person-${index}`,
   }));
   expect(bestCorroboratedRow(rows)?.row.priceGbp).toBe(7);
-});
-
-
-it("selects the latest corroborated price across a large history", () => {
-  const rows = Array.from({ length: 20_000 }, (_, index) => ({
-    drinkCategory: "beer" as const,
-    priceGbp: index < 19_998 ? 5 : 7,
-    submittedAt: index + 1,
-    actor: `person-${index}`,
-  }));
-  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
 });

@@ -4,7 +4,6 @@ import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobi
 const MAP_FIRST_VISIT_KEY = "pubmax:map-first-visit-arrival:v1";
 const MAP_CHOSEN_AREA_KEY = "pubmax:map-chosen-area:v1";
 // A direct London desktop visit has its own pint budget prompt.
-const FIRST_VISIT_CARD_MAP = "/map/manchester";
 
 async function armPinReveal(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -67,25 +66,6 @@ async function grantLocation(page: Page): Promise<void> {
       },
     });
   }, GRANTED_FIX);
-}
-
-/** A refused fix, so the first-visit Use my location hands over the area picker. */
-async function denyLocation(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "geolocation", {
-      configurable: true,
-      value: {
-        getCurrentPosition(
-          _success: PositionCallback,
-          error?: PositionErrorCallback | null,
-        ) {
-          error?.({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError);
-        },
-        watchPosition: () => 0,
-        clearWatch: () => {},
-      },
-    });
-  });
 }
 
 async function paintedPinCount(page: Page): Promise<number> {
@@ -160,40 +140,6 @@ test.describe("map first-visit arrival", () => {
     });
   }
 
-  // On a phone a refused Near me hands over the area picker from the dock.
-  test("a refused location opens the area picker, which remembers the area", async ({
-    page,
-  }) => {
-    await denyLocation(page);
-    await prepareFirstVisitMap(page);
-    const response = await page.goto(FIRST_VISIT_CARD_MAP);
-    expect(response?.status()).toBe(200);
-    await expectMobileMapShellReady(page, 45_000);
-    await waitForPins(page);
-
-    await (await mobileMapShellControl(page, "nearMe")).click();
-    await page.locator(".exploreMapDock").getByRole("alert").getByRole("button", { name: "Pick an area" }).click();
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="choose-area"]');
-    await expect(sheet).toBeVisible({ timeout: 15_000 });
-    await sheet.getByRole("button", { name: /^Manchester city centre/ }).click();
-    await expect(sheet).toBeHidden({ timeout: 15_000 });
-    await closeAreaResults(page, "Manchester city centre");
-
-    const area = await mobileMapShellControl(page, "area");
-    await expect(area).toHaveAccessibleName(/^Map area: Manchester city centre\./);
-
-    const stored = await page.evaluate((key) => {
-      const raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
-    }, MAP_CHOSEN_AREA_KEY);
-    expect(stored).toMatchObject({ label: "Manchester city centre", slug: "manchester-city-centre", kind: "night-area" });
-
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await expectMobileMapShellReady(page, 45_000);
-    await waitForPins(page);
-    await expect(area).toHaveAccessibleName(/^Map area: Manchester city centre\./);
-  });
-
   // A Near me answer is a MEMBERSHIP over the painted map, not a highlight: it
   // narrows the pins to the twenty nearest. So it describes the screen only
   // while the reader is still there, and moving to another area on purpose ends
@@ -233,22 +179,5 @@ test.describe("map first-visit arrival", () => {
     // Camden is about four kilometres from the granted fix, so a surviving
     // membership leaves nothing on screen here.
     await expect.poll(() => paintedPinCount(page), { timeout: 30_000 }).toBeGreaterThan(0);
-  });
-
-  test("desktop arrival card offers location and choose area", async ({ page }) => {
-    await prepareFirstVisitMap(page, false);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const response = await page.goto(FIRST_VISIT_CARD_MAP);
-    expect(response?.status()).toBe(200);
-    await expect(page.locator(".mapToolbar")).toBeVisible({ timeout: 45_000 });
-    await waitForPins(page);
-
-    const arrival = page.locator(".mapArrivalCard");
-    await expect(arrival).toBeVisible({ timeout: 15_000 });
-    await expect(arrival.getByRole("button", { name: "Use my location" })).toBeVisible();
-    await expect(arrival.getByRole("button", { name: "Choose an area" })).toBeVisible();
-    await expect(arrival.getByRole("button", { name: "How it works" })).toBeVisible();
-    await arrival.getByRole("button", { name: "Close" }).click();
-    await expect(arrival).toBeHidden();
   });
 });

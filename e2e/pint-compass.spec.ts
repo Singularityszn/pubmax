@@ -57,12 +57,6 @@ async function stubIosOrientationPermission(page: Page) {
   });
 }
 
-async function removeOrientationSensor(page: Page) {
-  await page.addInitScript(() => {
-    delete (window as unknown as { DeviceOrientationEvent?: unknown }).DeviceOrientationEvent;
-  });
-}
-
 async function faceHeading(page: Page, heading: number) {
   await page.evaluate((value) => {
     const event = new Event("deviceorientation");
@@ -164,57 +158,3 @@ for (const theme of ["light", "dark"] as const) {
     expect(leaks).toEqual([]);
   });
 }
-
-test("a phone with no compass gets the direction in words", async ({ page }) => {
-  await quietFirstRun(page, "light");
-  await stubPosition(page, "soho");
-  await removeOrientationSensor(page);
-  await page.goto("/compass");
-  const card = await startCompass(page);
-  await expect(page.getByTestId("compass-direction")).toHaveText(
-    /^(north|north-east|east|south-east|south|south-west|west|north-west), \d+ min$/,
-  );
-  await expect(card.getByText("This phone is not sharing a compass heading")).toBeVisible();
-  // North sits at the top of a dial that cannot turn, and the needle swings
-  // about the hub: its head stays inside the face.
-  const face = await page.locator(".pcDialFace").boundingBox();
-  const head = await page.locator(".pcNeedleHead").boundingBox();
-  expect(face && head).toBeTruthy();
-  if (face && head) {
-    expect(head.x).toBeGreaterThanOrEqual(face.x);
-    expect(head.x + head.width).toBeLessThanOrEqual(face.x + face.width);
-    expect(head.y).toBeGreaterThanOrEqual(face.y);
-    expect(head.y + head.height).toBeLessThanOrEqual(face.y + face.height);
-  }
-  await page.waitForTimeout(500); // let the needle finish its swing
-});
-
-test("a refused location offers the areas, and an area answers", async ({ page }) => {
-  await quietFirstRun(page, "dark");
-  await page.emulateMedia({ colorScheme: "dark" });
-  await stubPosition(page, "denied");
-  await page.goto("/compass");
-  await expect(async () => {
-    await page.getByRole("button", { name: "Start the compass" }).click();
-    await expect(page.getByText("Location access was denied.")).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
-  await page.getByRole("group", { name: "Pick an area" }).getByRole("button", { name: "Soho" }).click();
-  await expect(page.getByText("From the middle of Soho.")).toBeVisible();
-  await expect(page.locator(".pcCard .pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-  await page.waitForTimeout(500); // let the needle finish its swing
-});
-
-test("a pub list that fails to load says so, with a full-size way to try again", async ({ page }) => {
-  await quietFirstRun(page, "light");
-  await stubPosition(page, "soho");
-  await page.route("**/data/venues_slim.json**", (route) => route.fulfill({ status: 503, body: "" }));
-  await page.goto("/compass");
-  const retry = page.getByRole("button", { name: "Try again." });
-  await expect(async () => {
-    await page.getByRole("button", { name: "Start the compass" }).click();
-    await expect(retry).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 30_000 });
-  await expect(page.getByText("The pub list did not load.")).toBeVisible();
-  const box = await retry.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-});

@@ -29,7 +29,7 @@ export { CULTURE_CRAWL_CHIP_IDS, isCultureCrawlChipId, type CultureCrawlChipId }
  * asks for a riverside waypoint and a historic PUB, and a lane that read the
  * pub adjective as the waypoint would answer a question nobody asked.
  */
-export const CULTURE_WAYPOINT_KINDS = [
+const CULTURE_WAYPOINT_KINDS = [
   "gallery",
   "market",
   "riverside",
@@ -114,9 +114,6 @@ export const CULTURE_CRAWL_CHIPS: ReadonlyArray<{
   { id: "sights-quiet", label: "Sights then a quiet one", query: "sights then a quiet one in Victoria for 2" },
 ];
 
-/** Why these chips exist. Shown as the lead above the group. */
-export const CULTURE_CRAWL_MISSION = "Out of the house. Something to see first, the pint after.";
-
 /** Said when a lane has nothing near the route. Scarcity, not a dead end. */
 export const CULTURE_WAYPOINT_NONE_NOTE =
   "Nothing near this route we can point you to yet. You can still walk the pubs below.";
@@ -133,7 +130,7 @@ export const CULTURE_WAYPOINT_NONE_NOTE =
 export const CULTURE_WAYPOINT_UNKNOWN_NOTE =
   "Opening times and admission are not recorded. Check before you go.";
 
-export const CULTURE_WAYPOINT_OPEN_AIR_NOTE =
+const CULTURE_WAYPOINT_OPEN_AIR_NOTE =
   "Opening times are not recorded. Check before you go.";
 
 const OPEN_AIR_CATEGORIES: readonly PoiCategory[] = ["river", "park", "garden", "viewpoint"];
@@ -211,7 +208,7 @@ export const CULTURE_CRAWL_CHIP_QUERIES: readonly string[] = CULTURE_CRAWL_CHIPS
  * result means the query is an ordinary pub outing and gains no waypoint, so
  * every existing describe chip keeps its current answer byte for byte.
  */
-export function cultureWaypointKindsForQuery(query: unknown): CultureWaypointKind[] {
+function cultureWaypointKindsForQuery(query: unknown): CultureWaypointKind[] {
   if (typeof query !== "string" || !query.trim()) return [];
   return CULTURE_WAYPOINT_KINDS.filter((kind) => WAYPOINT_LANES[kind].queryPattern.test(query));
 }

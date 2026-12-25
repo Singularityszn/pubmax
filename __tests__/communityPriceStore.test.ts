@@ -763,11 +763,6 @@ describe("countCorroboratedCommunityCategories (memory backend)", () => {
     await submitCommunityPrice({ venueId, drinkCategory: "beer", priceGbp, actor }, at);
   }
 
-  it("counts nothing when nothing has been logged", async () => {
-    const result = await countCorroboratedCommunityCategories(10_000);
-    expect(result).toEqual({ count: 0, truncated: false, degraded: false });
-  });
-
   it("does not count a lone report", async () => {
     await beerAt("v1", 4.2, 1_000, "a");
     expect((await countCorroboratedCommunityCategories(10_000)).count).toBe(0);

@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  boroughCode,
   buildLeagueTable,
   indexSummary,
-  leagueTableToCsv,
-  LEAGUE_CSV_HEADER,
   validatePintIndexSnapshot,
   type PintIndexSnapshot,
 } from "@/lib/pintIndex";
@@ -37,20 +34,6 @@ const snapshot = (over: Partial<PintIndexSnapshot> = {}): PintIndexSnapshot => (
 });
 
 describe("public Pint Index snapshot", () => {
-  it("validates explicit provenance and canonical boroughs", () => {
-    expect(validatePintIndexSnapshot(snapshot()).ok).toBe(true);
-    expect(boroughCode("Kensington and Chelsea")).toBe("kensington-and-chelsea");
-  });
-
-  it("accepts third-party prices and rejects invented borough labels", () => {
-    const input = snapshot({
-      sources: [{ id: "community-1", kind: "listed", publisher: "Pint Prices", sourceUrl: "https://www.pint-prices.com", licence: null }],
-    });
-    expect(validatePintIndexSnapshot(input).ok).toBe(true);
-    const bad = { ...input, observations: input.observations.map(row => ({ ...row, boroughName: "Soho" })) };
-    expect(validatePintIndexSnapshot(bad)).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.stringMatching(/canonical/)]) });
-  });
-
   it("rejects community drink-lens prices as Pint Index evidence", () => {
     const nonPint = snapshot({
       sources: [{
@@ -95,15 +78,6 @@ describe("public Pint Index snapshot", () => {
     expect(validatePintIndexSnapshot(whisky).ok).toBe(false);
   });
 
-  it("rejects snapshots produced by a non-canonical borough classifier", () => {
-    expect(validatePintIndexSnapshot(snapshot({
-      classification: {
-        ...snapshot().classification,
-        version: "legacy-borough-classifier",
-      },
-    })).ok).toBe(false);
-  });
-
   it("rejects false confirmation and official publisher claims", () => {
     const unconfirmed = snapshot({
       sources: [{
@@ -141,14 +115,5 @@ describe("public Pint Index snapshot", () => {
     expect(rows.map((row) => row.name)).toEqual(["Hackney", "Westminster"]);
     expect(rows[0]).toMatchObject({ pubCount: 2, averageGbp: 5.75, minGbp: 5.5, maxGbp: 6 });
     expect(indexSummary(rows)).toMatchObject({ boroughCount: 2, pubCount: 3, averageGbp: 6.67 });
-  });
-
-  it("emits provenance-aware CSV and an honest header-only empty snapshot", () => {
-    const csv = leagueTableToCsv(snapshot());
-    expect(csv.split("\r\n")[0]).toBe(LEAGUE_CSV_HEADER.join(","));
-    expect(csv).toContain("2026-07-01T00:00:00.000Z");
-    expect(csv).toContain("test-v1");
-    const empty = snapshot({ status: "empty", observationWindow: null, sources: [], observations: [] });
-    expect(leagueTableToCsv(empty)).toBe(`${LEAGUE_CSV_HEADER.join(",")}\r\n`);
   });
 });

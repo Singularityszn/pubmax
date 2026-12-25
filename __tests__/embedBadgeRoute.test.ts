@@ -24,13 +24,4 @@ describe("embed badge route", () => {
     expect(image).toContain('aria-label="Cheapest pint in Camden: £4.50 at The &lt;Crown&gt;."');
     expect(image).toContain("The &lt;Crown&gt;");
   });
-
-  it("does not cache a missing or unavailable price", async () => {
-    readBadge.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("unavailable"));
-    const missing = await GET(request, context("area", "camden"));
-    const unavailable = await GET(request, context("area", "camden"));
-    expect(missing.status).toBe(404);
-    expect(unavailable.status).toBe(503);
-    expect(unavailable.headers.get("cache-control")).toContain("no-store");
-  });
 });

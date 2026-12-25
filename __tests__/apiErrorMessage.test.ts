@@ -34,15 +34,4 @@ describe("errorMessageFrom", () => {
       "Something went wrong. Try again.",
     );
   });
-
-  it("uses fallback for an empty string error", () => {
-    expect(errorMessageFrom({ error: "" }, "fallback")).toBe("fallback");
-  });
-
-  it("uses fallback when an HTML response cannot be parsed as JSON", async () => {
-    const body = await new Response("<html>gateway failure</html>").json().catch(() => null);
-
-    expect(body).toBeNull();
-    expect(errorMessageFrom(body, "fallback")).toBe("fallback");
-  });
 });

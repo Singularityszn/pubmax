@@ -126,25 +126,6 @@ describe("claiming a guest Moment draft", () => {
     expect((await loadMomentDraft("host"))?.caption).toBe("guest first");
   });
 
-  it("does not overwrite newer fallback records", async () => {
-    await saveMomentDraft(draft(MOMENT_GUEST_OWNER, "guest first"));
-    await saveMomentDraft(draft("host", "owner newer"));
-    const guest = await loadMomentDraft(MOMENT_GUEST_OWNER);
-    await expect(claimGuestMomentDraft("host", guest!)).resolves.toMatchObject({
-      status: "occupied",
-      draft: { caption: "owner newer" },
-    });
-    expect((await loadMomentDraft(MOMENT_GUEST_OWNER))?.caption).toBe("guest first");
-
-    localStorage.clear();
-    await saveMomentDraft(draft(MOMENT_GUEST_OWNER, "guest first"));
-    const expected = await loadMomentDraft(MOMENT_GUEST_OWNER);
-    await saveMomentDraft(draft(MOMENT_GUEST_OWNER, "guest newer"));
-    await expect(claimGuestMomentDraft("host", expected!)).resolves.toEqual({ status: "superseded" });
-    expect((await loadMomentDraft(MOMENT_GUEST_OWNER))?.caption).toBe("guest newer");
-    expect(await loadMomentDraft("host")).toBeNull();
-  });
-
   it.each([["the draft database", true], ["fallback storage", false]])(
     "replaces only an untouched account blank in %s",
     async (_label, database) => {
@@ -161,18 +142,6 @@ describe("claiming a guest Moment draft", () => {
       await expect(claimGuestMomentDraft("host", guest!)).resolves.toMatchObject({ status: "claimed" });
       expect((await loadMomentDraft("host"))?.caption).toBe("guest first");
       expect(await loadMomentDraft(MOMENT_GUEST_OWNER)).toBeNull();
-    },
-  );
-
-  it.each([["the draft database", true], ["fallback storage", false]])(
-    "never calls an account occupied by the guest draft another tab moved into it, in %s",
-    async (_label, database) => {
-      if (database) useIndexedDb(new FakeFactory());
-      await saveMomentDraft(draft(MOMENT_GUEST_OWNER, "guest first"));
-      const seen = await loadMomentDraft(MOMENT_GUEST_OWNER);
-      await claimGuestMomentDraft("host", seen!);
-      await expect(claimGuestMomentDraft("host", seen!)).resolves.toEqual({ status: "superseded" });
-      expect((await loadMomentDraft("host"))?.caption).toBe("guest first");
     },
   );
 

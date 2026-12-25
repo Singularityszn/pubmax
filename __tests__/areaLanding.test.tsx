@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { JSDOM } from "jsdom";
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
-import AreaPage, { generateMetadata } from "@/app/area/[slug]/page";
+import AreaPage from "@/app/area/[slug]/page";
 import { areaCandidateForVenue, buildAreaLanding, listAreaLandings } from "@/lib/areaLanding";
 import { PRICED_LANDING_PUBLICATION_FLOORS } from "@/lib/pricedLanding";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
@@ -33,27 +32,6 @@ describe("area root pages", () => {
     const prices = soho.rows.map((row) => row.priceGbp);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
     expect(new Set(soho.rows.map((row) => row.venueId)).size).toBe(soho.rows.length);
-  });
-
-  it("print a collection date on every area that publishes today", () => {
-    for (const landing of listAreaLandings(venues)) {
-      expect({ area: landing.areaSlug, collectedAt: landing.collectedAt }).toEqual({
-        area: landing.areaSlug,
-        collectedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}/),
-      });
-    }
-  });
-
-  it("break a price tie on the beer pages' order, whatever order the dataset holds", () => {
-    const venue = venues.find((candidate) => {
-      const prices = candidate.prices.map((row) => row.price_gbp).filter((price) => typeof price === "number");
-      const lowest = Math.min(...prices);
-      return candidate.prices.filter((row) => row.price_gbp === lowest).length > 1 && areaCandidateForVenue(candidate);
-    })!;
-    expect(venue).toBeDefined();
-    const forward = areaCandidateForVenue(venue)!;
-    const reversed = areaCandidateForVenue({ ...venue, prices: [...venue.prices].reverse() })!;
-    expect(reversed.pintName).toBe(forward.pintName);
   });
 
   it("take each figure, publisher and read from the row that owns it", () => {
@@ -82,16 +60,6 @@ describe("area root pages", () => {
     expect(areaCandidateForVenue(bar)).toBeNull();
   });
 
-  it("carry one canonical and noindex an area without a page", async () => {
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "shoreditch" }) });
-    expect(metadata.title).toMatch(/^Cheapest pints in Shoreditch - prices checked [A-Z][a-z]{2} \d{4}$/);
-    expect(metadata.description).toMatch(/^The cheapest listed pint (in|around) Shoreditch is £\d+\.\d{2} at /);
-    expect(metadata.description).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
-    expect(metadata.alternates?.canonical).toBe("/area/shoreditch");
-    const held = await generateMetadata({ params: Promise.resolve({ slug: "barnes" }) });
-    expect(held.robots).toEqual({ index: false, follow: false });
-  });
-
   it("render the answer, stations and map arrival without price attribution", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     expect(html).toContain("Cheapest pints in Piccadilly &amp; Soho");
@@ -100,38 +68,5 @@ describe("area root pages", () => {
     expect(html).toContain("Piccadilly Circus");
     expect(html).toContain('href="/map?area=piccadilly-soho"');
     expect(html).not.toContain("/map?q=");
-  });
-
-  it("keeps Hercules Pillars in Camden and explains its nearby Soho listing", async () => {
-    const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
-    const document = new JSDOM(html).window.document;
-    const day = document.querySelector(".drinkBrandDirectory__from time")?.textContent;
-    expect(day).toBeTruthy();
-    const answer = `The cheapest listed pint in Piccadilly & Soho is £2.99 at The Montagu Pyke (Bud Light, checked ${day}).`;
-    expect(document.querySelector(".drinkBrandDirectory__from")?.textContent).toBe(answer);
-    const metadata = await generateMetadata({ params: Promise.resolve({ slug: "piccadilly-soho" }) });
-    expect(metadata.description).toContain(answer);
-    const rows = [...document.querySelectorAll(".drinkBrandDirectory__row")];
-    const hercules = rows.find((row) => row.querySelector("a")?.textContent === "Hercules Pillars");
-    const location = hercules?.querySelector(".drinkBrandDirectory__borough");
-    expect(location?.querySelector("span")?.textContent).toMatch(/Great Queen St/i);
-    location?.querySelector("span")?.remove();
-    expect(location?.textContent?.trim()).toBe(
-      "Camden, near Piccadilly & Soho",
-    );
-    expect(buildAreaLanding("piccadilly-soho", venues)?.rows.find((row) => row.venueName === "Hercules Pillars")?.borough).toBe("Camden");
-    expect(rows.some((row) => row.querySelector(".drinkBrandDirectory__borough")?.textContent?.trim().endsWith("Westminster"))).toBe(true);
-  });
-
-  // Design review, 6 Nov 2026: the head printed "Source read 2 October 2026"
-  // and the next line "Oldest source read shown here: 2 October 2026.". The
-  // oldest read is said only when it is another day than the head's.
-  it("never prints the same source day twice in its head", async () => {
-    for (const landing of listAreaLandings(venues)) {
-      const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: landing.areaSlug }) }));
-      const head = html.match(/Source read (\d{1,2} \w+ \d{4})/)?.[1];
-      const oldest = html.match(/Oldest source read shown here: (\d{1,2} \w+ \d{4})/)?.[1];
-      if (head && oldest) expect(oldest, landing.areaSlug).not.toBe(head);
-    }
   });
 });

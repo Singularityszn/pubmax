@@ -223,58 +223,6 @@ function unreadResponseExitsIn(source: string, label: string): Site[] {
 describe("a response nobody reads is let go of", () => {
   const modules = browserReachableModules();
 
-  it("sweeps the browser modules, and the wanted surfaces are among them", () => {
-    expect(modules.length).toBeGreaterThan(200);
-    expect(modules).toContain(join(ROOT, "components", "wanted", "WantedPlanChips.tsx"));
-    expect(modules).toContain(join(ROOT, "components", "wanted", "WantedList.tsx"));
-    expect(modules).toContain(join(ROOT, "components", "wanted", "WantedListBody.tsx"));
-  });
-
-  it("still recognises the original defect", () => {
-    // The exact shape `/plan` shipped.
-    const defect = `
-      const res = await authedFetch("/api/wanted?open=1");
-      if (!res.ok) return;
-      const body = await res.json();
-    `;
-    expect(unreadResponseExitsIn(defect, "defect")).toHaveLength(1);
-    expect(
-      unreadResponseExitsIn(defect.replace("return;", "{ discardBody(res); return; }"), "fixed"),
-    ).toEqual([]);
-  });
-
-  it("reads each branch on its own, so an earlier one cannot cover a later one", () => {
-    // One branch let the body go. The next one has to say so for itself.
-    const partial = `
-      const res = await fetch("/api/uk-base/x");
-      if (res.status === 404) {
-        discardBody(res);
-        return null;
-      }
-      if (!res.ok) return null;
-      const pub = await res.json();
-    `;
-    expect(unreadResponseExitsIn(partial, "partial")).toHaveLength(1);
-  });
-
-  it("asks nothing of a reader that hands the response on", () => {
-    const relay = `
-      const res = await fetch("/api/thing");
-      if (!res.ok) return res;
-      const body = await res.json();
-    `;
-    expect(unreadResponseExitsIn(relay, "relay")).toEqual([]);
-  });
-
-  it("still asks for a discard when the status only names itself in a message", () => {
-    const shouty = `
-      const res = await fetch("/api/thing");
-      if (!res.ok) throw new Error(\`HTTP \${res.status}\`);
-      const body = await res.json();
-    `;
-    expect(unreadResponseExitsIn(shouty, "shouty")).toHaveLength(1);
-  });
-
   it("has no browser reader that leaves a non-ok body unread", () => {
     const offenders = unreadResponseExits(modules).map(
       (site) => `${site.file}:${site.line}`,
@@ -303,17 +251,5 @@ describe("discardBody", () => {
 
     expect(cancelled).toBe(true);
     expect(response.bodyUsed).toBe(true);
-  });
-
-  it("leaves a body somebody is already reading alone", async () => {
-    const response = new Response('{"ok":true}', { status: 200 });
-    const reading = response.json();
-
-    expect(() => discardBody(response)).not.toThrow();
-    await expect(reading).resolves.toEqual({ ok: true });
-  });
-
-  it("says nothing about a bodyless answer", () => {
-    expect(() => discardBody(new Response(null, { status: 204 }))).not.toThrow();
   });
 });

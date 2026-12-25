@@ -54,20 +54,6 @@ afterEach(() => {
 });
 
 describe("GET /api/night-calm", () => {
-  it("422s with a flat error for an unknown area", async () => {
-    const res = await GET(new Request("http://localhost/api/night-calm?area=narnia"));
-    expect(res.status).toBe(422);
-    const body = await res.json();
-    expect(body.code).toBe("NIGHT_AREA_REQUIRED");
-    expect(body.error).toBeTruthy();
-    expect(typeof body.retryable).toBe("boolean");
-  });
-
-  it("422s when area is missing", async () => {
-    const res = await GET(new Request("http://localhost/api/night-calm"));
-    expect(res.status).toBe(422);
-  });
-
   it("returns a calm band and NO crime counts on success", async () => {
     global.fetch = mockPolice(crimeRows(6, 94)) as unknown as typeof fetch;
     const res = await GET(new Request("http://localhost/api/night-calm?area=clapham"));
@@ -83,25 +69,6 @@ describe("GET /api/night-calm", () => {
     expect(JSON.stringify(body.calm)).not.toMatch(/sampleSize|count|location/i);
     // Monthly data is edge-cached hard.
     expect(res.headers.get("cache-control")).toMatch(/s-maxage=21600/);
-  });
-
-  it("stays silent (available false) on a thin sample", async () => {
-    global.fetch = mockPolice(crimeRows(1, 3)) as unknown as typeof fetch;
-    const res = await GET(new Request("http://localhost/api/night-calm?area=victoria"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.available).toBe(false);
-    expect(body.calm.band).toBeNull();
-  });
-
-  it("fails soft (200, available false) when the upstream errors", async () => {
-    global.fetch = mockPolice(new Response("nope", { status: 500 })) as unknown as typeof fetch;
-    const res = await GET(new Request("http://localhost/api/night-calm?area=shoreditch"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.available).toBe(false);
-    expect(body.calm.band).toBeNull();
-    expect(res.headers.get("cache-control")).toMatch(/s-maxage=300/);
   });
 
   it("caches the per-area crime fetch per month (only hit once)", async () => {

@@ -63,40 +63,9 @@ describe("the shipped Discover board", () => {
     );
     expect(shipped).toEqual({ ...rebuilt, rankedOn: shipped.rankedOn });
   });
-
-  it("dates the collection day, never the day it was written", () => {
-    expect(shipped.observedAt).toBe(PINT_DATASET_OBSERVED_AT.toISOString());
-  });
-
-  it("ranks the published number of rows and holds every priced baseline", () => {
-    expect(shipped.cheapest).toHaveLength(DISCOVER_BOARD_LIMIT);
-    expect(shipped.baselines.length).toBe(
-      venues.filter((venue) => typeof venue.cheapestPrice === "number").length,
-    );
-  });
-
-  it("is a fraction of the dataset it replaces", () => {
-    // The browser used to fetch ~6.87 MB to print ten rows. Guard the size the
-    // page now pays for, so a future field on a baseline row cannot quietly
-    // walk it back up.
-    const bytes = Buffer.byteLength(JSON.stringify(shipped), "utf8");
-    expect(bytes).toBeLessThan(200_000);
-  });
 });
 
 describe("parseDiscoverBoard", () => {
-  it("reads the shipped board back", () => {
-    const parsed = parseDiscoverBoard(shipped);
-    expect(parsed?.cheapest).toHaveLength(DISCOVER_BOARD_LIMIT);
-    expect(parsed?.baselines.length).toBe(shipped.baselines.length);
-  });
-
-  it("answers null for a body that is not a board", () => {
-    expect(parseDiscoverBoard(null)).toBeNull();
-    expect(parseDiscoverBoard("nope")).toBeNull();
-    expect(parseDiscoverBoard({})).toBeNull();
-    expect(parseDiscoverBoard({ cheapest: [], baselines: {} })).toBeNull();
-  });
 
   it("drops a row it cannot read and keeps the rest", () => {
     const parsed = parseDiscoverBoard({

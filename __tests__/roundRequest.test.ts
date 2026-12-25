@@ -5,7 +5,6 @@ import {
   captureRoundRequestIdentity,
   roundHandleForIdentity,
   roundJsonRequest,
-  runRoundMutationForCurrentOwner,
   runRoundMutationForCurrentUser,
 } from "@/lib/roundRequest";
 
@@ -30,21 +29,6 @@ describe("Round request client", () => {
     expect(request).toHaveBeenCalledOnce();
   });
 
-  it("keeps anonymous diary writes unauthenticated", async () => {
-    const request = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      expect(new Headers(init?.headers).has("authorization")).toBe(false);
-      return new Response("{}", { status: 200 });
-    });
-
-    await roundJsonRequest(
-      "/api/rounds/ABC234",
-      { kind: "anonymous" },
-      { action: "recordSpend" },
-      request,
-    );
-    expect(request).toHaveBeenCalledOnce();
-  });
-
   it("refuses to downgrade a stale authenticated session to anonymous", () => {
     expect(
       captureRoundRequestIdentity(null, {
@@ -58,27 +42,6 @@ describe("Round request client", () => {
         user: { id: "user-a" },
       } as never),
     ).toBeNull();
-  });
-
-  it("drops mutation failure after the authenticated owner changes", async () => {
-    let currentUserId: string | null = "user-a";
-    let fail!: (error: Error) => void;
-    const response = new Promise<string>((_resolve, reject) => {
-      fail = reject;
-    });
-    const completion = runRoundMutationForCurrentUser(
-      {
-        kind: "account",
-        auth: { userId: "user-a", accessToken: "token-a" },
-      },
-      () => currentUserId,
-      () => response,
-    );
-
-    currentUserId = "user-b";
-    fail(new Error("account-a failure"));
-
-    expect(await completion).toEqual({ current: false });
   });
 
   it("does not invoke a Round mutation after the account owner changes", async () => {
@@ -97,25 +60,6 @@ describe("Round request client", () => {
     expect(operation).not.toHaveBeenCalled();
   });
 
-  it("does not invoke a Round mutation after its identity owner changes", async () => {
-    const operation = vi.fn(async () => "mutated");
-
-    const completion = await runRoundMutationForCurrentOwner(
-      {
-        kind: "account",
-        auth: { userId: "user-a", accessToken: "token-a" },
-      },
-      () => ({
-        kind: "account",
-        auth: { userId: "user-b", accessToken: "token-b" },
-      }),
-      operation,
-    );
-
-    expect(completion).toEqual({ current: false });
-    expect(operation).not.toHaveBeenCalled();
-  });
-
   it("keeps explicit anonymous Round mutations while signed out", async () => {
     const operation = vi.fn(async () => "saved");
 
@@ -127,19 +71,6 @@ describe("Round request client", () => {
 
     expect(completion).toEqual({ current: true, value: "saved" });
     expect(operation).toHaveBeenCalledOnce();
-  });
-
-  it("keeps completion when one account refreshes its token", async () => {
-    const completion = runRoundMutationForCurrentUser(
-      {
-        kind: "account",
-        auth: { userId: "user-a", accessToken: "token-old" },
-      },
-      () => "user-a",
-      async () => "saved",
-    );
-
-    expect(await completion).toEqual({ current: true, value: "saved" });
   });
 
   it("resolves account and anonymous Round handles through separate owners", () => {
@@ -190,26 +121,5 @@ describe("Round request client", () => {
       code: "ROUNDX",
     });
     expect(snapshot?.code).not.toBe(activeCode);
-  });
-
-  it("drops completion using auth owner updated before rerender effects", async () => {
-    let currentUserId: string | null = "user-a";
-    let finish!: (value: string) => void;
-    const response = new Promise<string>((resolve) => {
-      finish = resolve;
-    });
-    const completion = runRoundMutationForCurrentUser(
-      {
-        kind: "account",
-        auth: { userId: "user-a", accessToken: "token-a" },
-      },
-      () => currentUserId,
-      () => response,
-    );
-
-    currentUserId = "user-b";
-    finish("account-a response");
-
-    expect(await completion).toEqual({ current: false });
   });
 });

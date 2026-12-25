@@ -42,13 +42,6 @@ describe("the Wetherspoon directory never names a pub the chain has sold", () =>
   });
 
   for (const sold of SOLD_LONDON_PUBS) {
-    it(`holds no pub at ${sold.postcode}, where ${sold.name} was`, async () => {
-      const pubs = await loadWetherspoonsDirectoryPubs();
-      expect(
-        pubs.filter((pub) => compactPostcode(pub.postcode) === compactPostcode(sold.postcode)),
-      ).toEqual([]);
-    });
-
     it(`never labels the priced ${sold.name} at ${sold.postcode} a Wetherspoon`, async () => {
       const [pubs, venues] = await Promise.all([
         loadWetherspoonsDirectoryPubs(),

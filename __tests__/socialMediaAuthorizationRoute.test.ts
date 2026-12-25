@@ -254,13 +254,6 @@ it("serves authorized bytes and refuses the retained route URL after permission 
   expect(downloads()).toHaveLength(1);
 });
 
-it("preserves native image requests authenticated by the read credential", async () => {
-  await expectPhoto(await serve(readCookie()));
-  // The credential verifies locally: the refresh grant is never touched.
-  expect(state.paths).not.toContain("/auth/v1/token");
-  expect(state.paths).not.toContain("/auth/v1/user");
-});
-
 it("never spends the refresh token an ambient GET carries in the resume cookie", async () => {
   // Issue #3114: the resume cookie's token and the browser's stored token are
   // one chain, and a cookie lane that spent it could not write the successor

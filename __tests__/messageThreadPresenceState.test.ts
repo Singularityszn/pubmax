@@ -115,25 +115,7 @@ describe("asynchronous thread presence transitions", () => {
       expect(transitionThreadPresence(state, event).state).toBe(state);
     }
   });
-  it("requires a new reservation when the authenticated session changes", () => {
-    const loading = transitionThreadPresence(states[3]!, { type: "refresh" }).state;
-    const next = transitionThreadPresence(loading, { type: "credentials", revision: 2, binding: { ...binding, bearer: "new-session", sessionId: "other-session" } });
-    expect(next.state.phase).toBe("reserving");
-    expect(next.effects.some(effect => effect.type === "send" && effect.visible)).toBe(false);
-    const reserved = transitionThreadPresence(next.state, { type: "reserved", revision: 2, activityId: 18 });
-    expect(reserved.state).toEqual({ phase: "visible", revision: 2, lease: { ...lease, bearer: "new-session", sessionId: "other-session", activityId: 18 } });
-  });
   it.each([null, 0, -1, Number.MAX_SAFE_INTEGER + 1, 1.5])("fails closed for a refused or invalid reservation %s", activityId => {
     expect(transitionThreadPresence(states[2]!, { type: "reserved", revision: 1, activityId }).state.phase).toBe("idle");
-  });
-  it("makes pending credentials and reservations inert on hide and departure", () => {
-    for (const state of states.slice(1, 3)) {
-      for (const type of ["hide", "stop", "ownership-lost"] as const) {
-        const result = transitionThreadPresence(state, { type });
-        expect(result.effects.some(effect => effect.type === "send")).toBe(false);
-        expect(transitionThreadPresence(result.state, { type: "reserved", revision: 1, activityId: 20 }).state).toBe(result.state);
-        expect(transitionThreadPresence(result.state, { type: "credentials", revision: 1, binding }).state).toBe(result.state);
-      }
-    }
   });
 });

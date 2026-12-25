@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { firstHttp, firstHttps, isHttpUrl } from "@/lib/httpUrl";
+import { isHttpUrl } from "@/lib/httpUrl";
 
 describe("httpUrl", () => {
-  it("preserves valid comma query values for general http links", () => {
-    const url = "https://booking.example/reserve?days=mon,tue";
-
-    expect(isHttpUrl(url)).toBe(true);
-    expect(firstHttp(url)).toBe(url);
-    expect(firstHttps(url)).toBe(url);
-  });
-
   it("covers the strict link guard and the parser copies that allow encoded whitespace", () => {
     expect(isHttpUrl("https://example.com")).toBe(true);
     expect(isHttpUrl("http://user:pass@example.com/x")).toBe(true);

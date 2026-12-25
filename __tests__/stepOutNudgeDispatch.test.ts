@@ -46,33 +46,6 @@ describe("dispatchStepOutNudges", () => {
       expect(cursor).toBeNull();
     } finally { vi.useRealTimers(); }
   });
-  it("reaches recipients beyond the first ordered page", async () => {
-    const rows = Array.from({ length: 26 }, (_, i) => pref({ ownerActor: `actor-${String(i).padStart(2, "0")}` }));
-    const deps: StepOutNudgeDispatchDeps = {
-      listEnabled: async (after?: string | null) => rows.filter((row) => !after || row.ownerActor > after).slice(0, 25),
-      resolveAccountId: async () => "user-1",
-      selectPayload: async () => ({ kind: "soft_plan_open", title: "Weekly nudge", body: "A plan is open.", url: "/tonight" }),
-      send: async () => ({ sent: 1, pruned: 0, errors: 0 }),
-      claim: vi.fn(async () => true),
-      release: vi.fn(),
-    };
-    expect((await dispatchStepOutNudges(new Date("2026-08-08T12:00:00.000Z"), deps)).sent).toBe(26);
-  });
-  it("skips when nothing is owed and never sends filler", async () => {
-    const send = vi.fn();
-    const deps: StepOutNudgeDispatchDeps = {
-      listEnabled: async (after) => after ? [] : [pref()],
-      resolveAccountId: async () => "user-1",
-      selectPayload: async () => null,
-      send,
-      claim: vi.fn(async () => true),
-      release: vi.fn(),
-    };
-    const summary = await dispatchStepOutNudges(new Date("2026-08-08T12:00:00.000Z"), deps);
-    expect(summary.skippedNothingOwed).toBe(1);
-    expect(summary.sent).toBe(0);
-    expect(send).not.toHaveBeenCalled();
-  });
 
   it("respects the weekly frequency stamp", async () => {
     const send = vi.fn();

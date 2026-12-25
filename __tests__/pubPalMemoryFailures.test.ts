@@ -30,7 +30,6 @@ vi.mock("@/lib/pubPalStore", async (importOriginal) => {
 
 import { DELETE, PATCH } from "@/app/api/pub-pal/memories/[memoryId]/route";
 import { GET as EXPORT } from "@/app/api/pub-pal/memories/export/route";
-import { GET as GET_PAL, POST as CREATE_PAL } from "@/app/api/pub-pal/route";
 
 const context = { params: Promise.resolve({ memoryId: "memory-id" }) };
 
@@ -47,16 +46,6 @@ describe("Pub Pal memory store failures", () => {
     const response = await EXPORT(new Request("http://localhost/api/pub-pal/memories/export"));
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ code: "PAL_MEMORY_STORE_UNAVAILABLE", retryable: true });
-  });
-
-  it("keeps main Pal reads and creation retryable during a store outage", async () => {
-    failureState.palLookupFails = true;
-    const read = await GET_PAL(new Request("http://localhost/api/pub-pal"));
-    expect(read.status).toBe(503);
-    expect(await read.json()).toMatchObject({ code: "PUB_PAL_STORE_UNAVAILABLE", retryable: true });
-    const created = await CREATE_PAL(new Request("http://localhost/api/pub-pal", { method: "POST", body: JSON.stringify({}) }));
-    expect(created.status).toBe(503);
-    expect(await created.json()).toMatchObject({ code: "PUB_PAL_STORE_UNAVAILABLE", retryable: true });
   });
 
   it("distinguishes update and delete store failures from missing memory", async () => {

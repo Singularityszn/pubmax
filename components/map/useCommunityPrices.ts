@@ -60,7 +60,7 @@ import { mapReadChunkSize, singleGroupRetry } from "@/lib/mapReadChunks";
 // An optimistic entry cannot establish account ownership or corroboration.
 // The server response supplies both before the map can use either.
 
-export type CommunitySubmissionFailure = {
+type CommunitySubmissionFailure = {
   ok: false;
   error: string;
   reason: PriceSubmitFailureReason;
@@ -410,7 +410,7 @@ export function readVenueSignalLoad(value: unknown): VenueSignalLoad {
   return { status: "ready", signals };
 }
 
-export type CategoryPriceIndexLoad =
+type CategoryPriceIndexLoad =
   | { status: "ready"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "degraded"; prices: CommunityPrice[]; truncated: boolean }
   | { status: "invalid"; prices: []; truncated: false };
@@ -430,7 +430,7 @@ export function readCategoryPriceIndexLoad(
   return { status: "ready", prices, truncated };
 }
 
-export type ProvisionalVenueIdsLoad =
+type ProvisionalVenueIdsLoad =
   | { status: "ready"; venueIds: string[] }
   | { status: "degraded"; venueIds: string[] }
   | { status: "invalid"; venueIds: [] };

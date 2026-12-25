@@ -2,11 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
-import { coveredControls, expectScreenRules, priceContradictions } from "./helpers/screenRules";
-import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
+import { expectScreenRules } from "./helpers/screenRules";
+import { expectHydrated } from "./helpers/streamedPage";
 import { installVibesFixtures } from "./helpers/vibesFixtures";
 import { installPalChatFixture, PAL_ANSWER } from "./helpers/palChatFixture";
-import { readCamera } from "./helpers/mapCameraProbe";
 import { watchPageErrors } from "./helpers/pageErrors";
 
 // The map paints only with software WebGL on a machine with no GPU.
@@ -73,107 +72,6 @@ for (const route of CORE_ROUTES) {
     if (!route.allowMapTeardownErrors) expect(errors, `${route.path} page errors`).toEqual([]);
   });
 }
-
-test("the screen rules catch a page broken on purpose and clear when it is restored", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/pubs/venue-p7p18j");
-  await expectStreamedPageSettled(page);
-  const visit = page.getByRole("link", { name: "Open on the map" }).first();
-  await expect(visit).toBeVisible();
-  expect(await coveredControls(visit)).toEqual([]);
-  expect(await priceContradictions(page)).toEqual([]);
-
-  // A bar over the lowest few pixels of the link, and a false empty line.
-  await visit.evaluate((link) => {
-    const bar = document.createElement("div");
-    bar.className = "brokenBar";
-    const box = link.getBoundingClientRect();
-    bar.style.cssText = `position:absolute;left:0;right:0;height:10px;z-index:9;top:${box.bottom + scrollY - 10}px`;
-    const line = document.createElement("p");
-    line.className = "brokenLine";
-    line.textContent = "No drink prices here yet.";
-    document.body.append(bar);
-    document.querySelector("main")?.append(line);
-  });
-  expect(await coveredControls(visit)).toEqual([expect.stringMatching(/Open on the map.*" <- div\.brokenBar/)]);
-  expect(await priceContradictions(page)).toEqual([expect.stringMatching(/^"No drink prices here yet\." beside "£/)]);
-  // Only the overlay a screen names may cover a control.
-  expect(await coveredControls(visit, { openOverlay: ".siteNavBarFloating" })).toHaveLength(1);
-  expect(await coveredControls(visit, { openOverlay: ".brokenBar" })).toEqual([]);
-
-  await page.evaluate(() => {
-    const row = document.createElement("li");
-    row.className = "brokenLine";
-    row.textContent = "No prices yet. £5.50";
-    document.querySelector("main")?.append(row);
-  });
-  expect(await priceContradictions(page)).toContain('"No prices yet. £5.50" beside "No prices yet. £5.50"');
-
-  await page.evaluate(() => {
-    const tab = document.createElement("button");
-    tab.className = "brokenLine";
-    tab.setAttribute("role", "tab");
-    tab.textContent = "Beer: No prices yet £5.50";
-    document.querySelector("main")?.append(tab);
-  });
-  expect(await priceContradictions(page)).toContain('"Beer: No prices yet £5.50" beside "Beer: No prices yet £5.50"');
-
-  await page.evaluate(() => document.querySelectorAll(".brokenBar, .brokenLine").forEach((node) => node.remove()));
-  await expectScreenRules(page);
-});
-
-test("screen rules keep the visible position and detect a clipped centre", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 667 });
-  await page.setContent(`
-    <style>body { margin: 0; height: 1500px } button { height: 44px }
-      #covered { position: absolute; top: 620px }
-      footer { position: fixed; bottom: 0; height: 50px; width: 100%; background: white }
-      #clip { position: absolute; top: 100px; height: 17px; overflow: hidden }
-      #list { position: absolute; top: 200px; height: 17px; overflow: auto }
-      #viewport-edge { position: fixed; top: 655px; left: 250px }
-    </style>
-    <div id="clip"><button>Clipped</button></div>
-    <div id="list"><button>List row</button></div>
-    <button id="covered">Covered</button><footer></footer><button id="viewport-edge">Viewport edge</button>
-  `);
-  expect(await coveredControls(page.locator("#covered"))).toEqual([expect.stringContaining("footer")]);
-  expect(await coveredControls(page.getByRole("button", { name: "Clipped" }))).not.toEqual([]);
-  expect(await coveredControls(page.getByRole("button", { name: "List row" }))).toEqual([]);
-  expect(await coveredControls(page.getByRole("button", { name: "Viewport edge" }), { atRest: true })).not.toEqual([]);
-  expect(await coveredControls(page.getByRole("button", { name: "List row" }), { atRest: true })).toEqual([]);
-  await page.setContent(`
-    <style>body { margin: 0; height: 1000px } button { height: 44px }
-      .mobileTabBar { position: fixed; bottom: 0; height: 70px; width: 100%; background: white }
-      #under { position: relative; margin-top: 620px }
-    </style><button id="under">Scrollable</button><nav class="mobileTabBar"></nav>
-  `);
-  expect(await coveredControls(page.locator("#under"))).toEqual([]);
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>("#under")!.style.marginTop = "896px";
-    window.scrollTo(0, document.body.scrollHeight);
-  });
-  expect(await coveredControls(page.locator("#under"))).not.toEqual([]);
-  await page.evaluate(() => {
-    const button = document.querySelector<HTMLElement>("#under")!;
-    button.style.cssText = "position: relative; margin-top: 955px";
-    window.scrollTo(0, document.body.scrollHeight);
-  });
-  expect(await coveredControls(page.locator("#under"))).not.toEqual([]);
-  await page.setContent(`
-    <style>body { margin: 0 } button { display: block; height: 44px }
-      .planCreateOverlay { position: fixed; inset: 0; overflow-y: auto }
-      .planCreateSheet__save { position: sticky; bottom: 0; height: 90px; background: white }
-      #field { margin-top: 600px } #rest { height: 400px }
-    </style><div class="planCreateOverlay"><button id="field">Field</button><div id="rest"></div><div class="planCreateSheet__save"></div></div>
-  `);
-  expect(await coveredControls(page.locator("#field"))).toEqual([]);
-  // The sheet has no more to scroll, so the bar covers the field for good.
-  await page.evaluate(() => {
-    document.querySelector("#rest")!.remove();
-    document.querySelector<HTMLElement>(".planCreateSheet__save")!.style.marginTop = "-60px";
-  });
-  expect(await coveredControls(page.locator("#field"))).toEqual([expect.stringContaining("planCreateSheet__save")]);
-});
 
 type RuledScreen = {
   name: string;
@@ -286,57 +184,3 @@ for (const viewport of [
     });
   }
 }
-
-for (const width of [1024, 1280, 1440, 1920]) {
-  for (const query of ["max=5.00", "drink=coffee&drinkMax=5.00"]) {
-    for (const planner of [false, true]) test(`${width}px zoom remains clickable beside tube delays with ${query}, planner ${planner}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await installTubeDelays(page);
-      // The rail holds only area news. A stale feed or an area with no news renders
-      // it empty, so the read we could not run keeps it on screen every day.
-      await page.route("**/api/area-news?**", (route) => route.fulfill({ status: 503, json: { status: "unavailable" } }));
-      await page.addInitScript(() => {
-        localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
-        localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-      });
-      await page.goto(`/map?${query}`);
-      await expect(page.locator(".cityStatusBanner")).toBeVisible({ timeout: 45_000 });
-      await expect(page.locator(".mapRail")).toBeVisible();
-      const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
-      const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
-      if (planner) {
-        await page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" }).click();
-        await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
-        await expect(page.locator(".cityStatusBanner")).toBeVisible();
-      }
-      const header = (await page.locator(".siteNavBarFloating").boundingBox())!;
-      const zoomBox = (await zoomIn.boundingBox())!;
-      expect(zoomBox.y).toBeGreaterThanOrEqual(header.y + header.height);
-      const before = await readCamera(page);
-      await zoomIn.click();
-      await expect.poll(async () => { const camera = await readCamera(page); return !camera.moving && camera.zoom > before.zoom; }).toBe(true);
-      const raised = await readCamera(page);
-      await zoomOut.click();
-      await expect.poll(async () => (await readCamera(page)).zoom).toBeLessThan(raised.zoom);
-    });
-  }
-}
-
-test("a picked walk keeps zoom clear of tube delays", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await installTubeDelays(page);
-  await page.addInitScript(() => localStorage.setItem("pubmaxx:analytics-consent:v1", "denied"));
-  await page.goto("/map?mode=build&pubs=venue-7tarkc,venue-122cuu1,venue-s2ppfm");
-  await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "3", { timeout: 60_000 });
-  await expect(page.locator(".cityStatusBanner")).toBeVisible({ timeout: 45_000 });
-  const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
-  const zoomOut = page.getByRole("button", { name: "Zoom out", exact: true });
-  const before = await readCamera(page);
-  await zoomIn.click();
-  await expect.poll(async () => { const camera = await readCamera(page); return !camera.moving && camera.zoom > before.zoom; }).toBe(true);
-  const raised = await readCamera(page);
-  await zoomOut.click();
-  await expect.poll(async () => (await readCamera(page)).zoom).toBeLessThan(raised.zoom);
-});

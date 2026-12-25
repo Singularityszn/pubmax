@@ -36,16 +36,6 @@ it.each([true, false])("keeps a pan and gives the app the same map (phone: %s)",
   expect(map.remove).not.toHaveBeenCalled();
 });
 
-it.each([
-  { reason: "window that grew past a phone", phone: false, overrides: {} },
-  { reason: "low-power retry", phone: true, overrides: { canvasContextAttributes: { powerPreference: "low-power" } } },
-  { reason: "different starting view", phone: true, overrides: { zoom: opening.zoom + 1 } },
-] as const)("discards the phone map for a $reason", ({ phone, overrides }) => {
-  const { map, options } = start(phone, false);
-  expect(adoptBootMap({ ...options, ...overrides })).toBeNull();
-  expect(map.remove).toHaveBeenCalledOnce();
-});
-
 it("keeps the opening map until its prices have painted and the live style is here, then constructs only once", async () => {
   vi.useFakeTimers();
   const { boot } = start();

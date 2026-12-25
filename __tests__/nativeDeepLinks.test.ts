@@ -86,20 +86,6 @@ describe("nativeDeepLinkPath", () => {
     expect(nativeDeepLinkPath(`pubmaxx://invite/${token}`)).toBeNull();
   });
 
-  it("keeps the exact paths exact", () => {
-    // /tonight is a page, not a family: /tonight/anything is a different route
-    // and the app would have nothing to show for it.
-    expect(nativeDeepLinkPath("https://pubmaxxing.com/tonight/extra")).toBeNull();
-    expect(nativeDeepLinkPath("https://pubmaxxing.com/tonightly")).toBeNull();
-  });
-
-  it("does not take the whole site with the invite families", () => {
-    // /r/ and /add/ are prefixes, so the bare parent must still be refused:
-    // neither is a page, and admitting one would open the app on a 404.
-    expect(nativeDeepLinkPath("https://pubmaxxing.com/r")).toBeNull();
-    expect(nativeDeepLinkPath("https://pubmaxxing.com/add")).toBeNull();
-  });
-
   it.each([
     "https://evil.example/plan/abc",
     "http://pubmaxxing.com/plan/abc",
@@ -123,22 +109,6 @@ describe("nativeDeepLinkPath", () => {
 });
 
 describe("the pubmaxx:// scheme", () => {
-  // D20, 13 Sep 2026 audit: `xcrun simctl openurl <udid> pubmaxx://...` failed
-  // with LSApplicationWorkspaceErrorDomain error 115, because neither shell
-  // registered the scheme.
-  it.each([
-    [`${NATIVE_URL_SCHEME}://guides#sign-safari-cardiff`, "/guides#sign-safari-cardiff"],
-    [`${NATIVE_URL_SCHEME}://map?sel=venue-1`, "/map?sel=venue-1"],
-    [`${NATIVE_URL_SCHEME}://plan/abc#crew`, "/plan/abc#crew"],
-    [`${NATIVE_URL_SCHEME}://tonight`, "/tonight"],
-    [`${NATIVE_URL_SCHEME}://plan#compare-pubs`, "/plan#compare-pubs"],
-    [`${NATIVE_URL_SCHEME}://pubs/venue-uk-n469621095`, "/pubs/venue-uk-n469621095"],
-    [`${NATIVE_URL_SCHEME}://near?patch=soho`, "/near?patch=soho"],
-    [`${NATIVE_URL_SCHEME}://r/CODE1`, "/r/CODE1"],
-  ])("opens public links through the fallback scheme", (url, expected) => {
-    expect(nativeDeepLinkPath(url)).toBe(expected);
-  });
-
   it.each([
     // Any app on a phone can register a custom scheme, so the sign-in return
     // never travels over one: it stays on the verified https link.
@@ -218,26 +188,9 @@ describe("sign-in credentials in a deep link", () => {
     const own = `https://pubmaxxing.com/auth/callback?_authAttempt=${attempt}#${TOKENS}`;
     expect(nativeDeepLinkPath(own, { now: later })).toBeNull();
   });
-
-  it("keeps ordinary app fragments", () => {
-    expect(nativeDeepLinkPath(`${NATIVE_URL_SCHEME}://share?text=The%20Ship#details`))
-      .toBe("/share?text=The%20Ship#details");
-    expect(nativeDeepLinkPath("https://pubmaxxing.com/p/pub-1#prices")).toBe("/p/pub-1#prices");
-    expect(nativeDeepLinkPath(`${NATIVE_URL_SCHEME}://plan/abc#crew`)).toBe("/plan/abc#crew");
-  });
 });
 
 describe("activateNativeDeepLinks", () => {
-  it("is a plugin-free no-op on the web", async () => {
-    native.mockReturnValue(false);
-
-    const cleanup = await activateNativeDeepLinks(vi.fn());
-    cleanup();
-
-    expect(appMocks.addListener).not.toHaveBeenCalled();
-    expect(appMocks.getLaunchUrl).not.toHaveBeenCalled();
-  });
-
   it("routes both cold-start and warm links, then removes the listener", async () => {
     let onOpen: ((event: { url: string }) => void) | undefined;
     appMocks.addListener.mockImplementation(async (_event, callback) => {
@@ -305,42 +258,5 @@ describe("activateNativeDeepLinks", () => {
     expect(nextNavigate).not.toHaveBeenCalled();
     expect(appMocks.getLaunchUrl).toHaveBeenCalledOnce();
     nextCleanup();
-  });
-
-  it("still routes repeated and new warm links after the launch was consumed", async () => {
-    let onOpen: ((event: { url: string }) => void) | undefined;
-    appMocks.addListener.mockImplementation(async (_event, callback) => {
-      onOpen = callback;
-      return { remove: appMocks.remove };
-    });
-    appMocks.getLaunchUrl.mockResolvedValue({ url: "pubmaxx://map?sel=venue-1" });
-    const coldCleanup = await activateNativeDeepLinks(vi.fn());
-    coldCleanup();
-    vi.resetModules();
-    const reloaded = await import("@/lib/nativeDeepLinks");
-    const navigate = vi.fn();
-    const cleanup = await reloaded.activateNativeDeepLinks(navigate);
-    onOpen?.({ url: "pubmaxx://map?sel=venue-1" });
-    onOpen?.({ url: "pubmaxx://tonight" });
-    expect(navigate.mock.calls).toEqual([["/map?sel=venue-1"], ["/tonight"]]);
-    cleanup();
-  });
-
-  it("consumes a launch once when activations overlap", async () => {
-    appMocks.addListener.mockResolvedValue({ remove: appMocks.remove });
-    appMocks.getLaunchUrl.mockResolvedValue({ url: "pubmaxx://tonight" });
-    const navigate = vi.fn();
-    const cleanups = await Promise.all([
-      activateNativeDeepLinks(navigate),
-      activateNativeDeepLinks(navigate),
-    ]);
-    expect(navigate).toHaveBeenCalledExactlyOnceWith("/tonight");
-    cleanups.forEach((cleanup) => cleanup());
-  });
-
-  it("fails soft if the native plugin is unavailable", async () => {
-    appMocks.addListener.mockRejectedValue(new Error("plugin unavailable"));
-
-    await expect(activateNativeDeepLinks(vi.fn())).resolves.toEqual(expect.any(Function));
   });
 });

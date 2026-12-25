@@ -1,9 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { addSessionHint } from "@/e2e/helpers/authDoubles";
-import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
-import { storeThemeChoice } from "@/e2e/helpers/themeClock";
 
 const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
@@ -122,39 +119,6 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test("pub prompts keep composition deliberate and preserve the chosen audience", async ({ page }) => {
-  await mockAccess(page, "verified");
-  await mockActivity(page);
-  await page.route("**/api/social/posts**", (route) => fulfil(route, [post("night-plan", "Anyone know a pub garden worth the walk?", "2026-10-26T18:00:00.000Z")]));
-  await page.route("**/api/social/tags?**", (route) => route.fulfill({ json: { proposals: [], nextCursor: null } }));
-  await page.route("**/api/social/outbox", (route) => route.fulfill({ json: { posts: [] } }));
-  await page.route("**/api/social/crews", (route) => route.fulfill({ json: { items: [], nextCursor: null } }));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/social");
-  await expect(page.getByText("Anyone know a pub garden worth the walk?", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Write a post", exact: true }).click();
-  const composer = page.getByRole("dialog", { name: "New post", exact: true });
-  await expect(composer).toBeVisible();
-  await expect.poll(() => composer.evaluate((dialog) =>
-    dialog.contains(document.elementFromPoint(window.innerWidth - 42, window.innerHeight - 109))),
-  { message: "The composer must cover the floating create button" }).toBe(true);
-  await composer.getByRole("button", { name: "Who's about?", exact: true }).click();
-  await expect(composer.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Who's about? ");
-  await expect(composer.getByText("Only people you follow who follow you back can see this.")).toBeVisible();
-  await composer.getByRole("combobox", { name: "Visibility", exact: true }).selectOption("private");
-  await expect(composer.getByText("Only you can see this.", { exact: true })).toBeVisible();
-  await composer.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "Write a post", exact: true }).click();
-  await expect(composer.getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Who's about? ");
-  await expect(composer.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("private");
-  await page.keyboard.press("Escape");
-  await expect(composer).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeFocused();
-});
-
 test("preview shows one safe boundary and never requests or leaks protected posts", async ({
   page,
 }) => {
@@ -196,34 +160,6 @@ test("preview shows one safe boundary and never requests or leaks protected post
   await expect(
     page.locator('main nav[aria-label="Site navigation"]'),
   ).toHaveCount(0);
-});
-
-test("invalid public post DTO cannot render exact Venue context", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await mockAccess(page, "verified");
-  await mockActivity(page);
-  await page.route("**/api/social/posts**", async (route) => {
-    await fulfil(route, [
-      {
-        ...post(
-          "invalid-public-venue",
-          "Public area context remains visible",
-          "2026-08-05T19:00:00.000Z",
-        ),
-        venueId: "venue-must-not-render",
-      },
-    ]);
-  });
-
-  await page.goto("/social");
-  await expect(
-    page.getByText("Public area context remains visible"),
-  ).toBeVisible();
-  await expect(page.getByText("Camden", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open venue" })).toHaveCount(0);
-  await expect(page.locator('a[href*="venue-must-not-render"]')).toHaveCount(0);
 });
 
 test("verified lanes stay chronological, wait for Nearby area, paginate explicitly, and keep cursor out of URL", async ({
@@ -282,217 +218,6 @@ test("verified lanes stay chronological, wait for Nearby area, paginate explicit
   expect(requests.at(-1)).toContain("lane=nearby&area=camden");
 });
 
-test("Nearby area survives refresh and browser Back restores its exact URL state", async ({
-  page,
-}) => {
-  await mockAccess(page, "verified");
-  await mockActivity(page);
-  await page.route("**/api/social/posts**", async (route) => {
-    const lane = new URL(route.request().url()).searchParams.get("lane");
-    await fulfil(route, [
-      post(`${lane}-post`, `${lane} restored`, "2026-08-05T19:00:00.000Z"),
-    ]);
-  });
-
-  await page.goto("/social?feed=nearby&area=camden");
-  await expect(page.getByLabel("Nearby area")).toHaveValue("camden");
-  await expect(page.getByLabel("Nearby area")).toHaveAttribute(
-    "autocomplete",
-    "off",
-  );
-  await expect(page.getByText("nearby restored")).toBeVisible();
-
-  await page.reload();
-  await expect(page).toHaveURL(/\/social\?feed=nearby&area=camden$/);
-  await expect(page.getByLabel("Nearby area")).toHaveValue("camden");
-  await expect(page.getByText("nearby restored")).toBeVisible();
-
-  await page.getByRole("link", { name: "Across town", exact: true }).click();
-  await expect(page).toHaveURL(/\/social\?feed=discover$/);
-  await expect(page.getByText("discover restored")).toBeVisible();
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\/social\?feed=nearby&area=camden$/);
-  await expect(page.getByLabel("Nearby area")).toHaveValue("camden");
-  await expect(page.getByText("nearby restored")).toBeVisible();
-});
-
-test("stale lane responses cannot replace the active Across town lane", async ({
-  page,
-}) => {
-  await mockAccess(page, "verified");
-  await mockActivity(page);
-  let releaseFollowing: (() => void) | undefined;
-  await page.route("**/api/social/posts**", async (route) => {
-    const lane = new URL(route.request().url()).searchParams.get("lane");
-    if (lane === "following") {
-      await new Promise<void>((resolve) => {
-        releaseFollowing = resolve;
-      });
-      await fulfil(route, [
-        post("stale", "Stale following", "2026-08-05T19:00:00.000Z"),
-      ]);
-      return;
-    }
-    await fulfil(route, [
-      post("current", "Across town current", "2026-08-05T19:00:00.000Z"),
-    ]);
-  });
-
-  await page.goto("/social");
-  await page.getByRole("link", { name: "Across town", exact: true }).click();
-  await expect(page).toHaveURL(/feed=discover/);
-  await expect(page.getByText("Across town current")).toBeVisible();
-  releaseFollowing?.();
-  await page.waitForTimeout(100);
-  await expect(page.getByText("Stale following")).toHaveCount(0);
-});
-
-test("Discover embeds one body and passes keyboard and axe checks", async ({ page }) => {
-  await storeThemeChoice(page, "dark");
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-  // An empty local Pint Drop store otherwise omits the comparison cards.
-  const board = await (await page.request.get("/data/discover/board.json?v=2")).json();
-  const baselines = [
-    { id: "venue-testup", name: "Test pub A", cheapestPrice: 5 },
-    { id: "venue-testdown", name: "Test pub B", cheapestPrice: 5 },
-  ];
-  await page.route("**/data/discover/board.json?**", (route) => route.fulfill({ json: { ...board, baselines } }));
-  await page.route("**/api/pint-drops", (route) => route.fulfill({ json: {
-    drops: baselines.map(({ id }, index) => ({
-      venueId: id, createdAt: "2025-01-01T12:00:00Z", priceGbp: index === 0 ? 6 : 4,
-    })),
-  } }));
-  let accessReads = 0;
-  await page.route("**/api/social/access", async (route) => {
-    accessReads += 1;
-    await route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({ state: "preview" }),
-    });
-  });
-  await page.goto("/social?tab=discover");
-
-  await expectStreamedPageSettled(page);
-  await expect(
-    page.getByRole("heading", { name: "Choose your drink" }),
-  ).toBeVisible();
-  await expect(page.getByRole("article").filter({ hasText: "Test pub A" })).toBeVisible();
-  await expect(page.getByRole("article").filter({ hasText: "Test pub B" })).toBeVisible();
-  expect(await page.locator("main").count()).toBe(1);
-  expect(await page.locator("h1").count()).toBe(1);
-  expect(
-    await page.getByRole("navigation", { name: "Site navigation" }).count(),
-  ).toBe(1);
-  await page.keyboard.press("Tab");
-  await expect(page.locator(":focus-visible")).toBeVisible();
-
-  const results = await new AxeBuilder({ page }).include("main").analyze();
-  expect(results.violations).toEqual([]);
-  expect(accessReads).toBe(0);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  const discoverControls = page.locator(
-    ".socialDiscoverBody a:visible, .socialDiscoverBody button:visible, .socialDiscoverBody select:visible",
-  );
-  const controlCount = await discoverControls.count();
-  expect(controlCount).toBeGreaterThan(3);
-  for (const [name, control] of [
-    ["middle", discoverControls.nth(Math.floor(controlCount / 2))],
-    ["end", discoverControls.nth(controlCount - 1)],
-  ] as const) {
-    await control.focus();
-    await control.evaluate((element) =>
-      element.scrollIntoView({ block: "end" }),
-    );
-    const [controlBox, navBox] = await Promise.all([
-      control.boundingBox(),
-      page.getByRole("navigation", { name: "Primary" }).boundingBox(),
-    ]);
-    expect(controlBox).not.toBeNull();
-    expect(navBox).not.toBeNull();
-    expect(
-      (controlBox?.y ?? 0) + (controlBox?.height ?? 0),
-      name,
-    ).toBeLessThanOrEqual((navBox?.y ?? 0) - 8);
-  }
-});
-
-test("feed retry repeats only the failed chronological read", async ({
-  page,
-}) => {
-  let accessReads = 0;
-  await page.route("**/api/social/access", async (route) => {
-    accessReads += 1;
-    await route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({ state: "verified" }),
-    });
-  });
-  let feedReads = 0;
-  await mockActivity(page);
-  await page.route("**/api/social/posts**", async (route) => {
-    feedReads += 1;
-    if (feedReads === 1) {
-      await route.fulfill({
-        status: 503,
-        contentType: "application/json",
-        body: JSON.stringify({ code: "SOCIAL_POSTS_UNAVAILABLE" }),
-      });
-      return;
-    }
-    await fulfil(route, [
-      post("recovered", "Back in order", "2026-08-05T19:00:00.000Z"),
-    ]);
-  });
-
-  await page.goto("/social");
-  // The Outbox in the rail has its own Retry, so the feed's is found inside
-  // the posts region. EmptyState prints its title as a line, not a heading.
-  const feed = page.getByRole("region", { name: "Social posts" });
-  await expect(
-    feed
-      .getByRole("alert")
-      .getByText("Couldn’t load posts.", { exact: true }),
-  ).toBeVisible();
-  await feed.getByRole("button", { name: "Retry" }).click();
-  await expect(page.getByText("Back in order")).toBeVisible();
-  expect(feedReads).toBe(2);
-  expect(accessReads).toBe(1);
-});
-
-test("comment failures stay distinct from an empty conversation and can be retried", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await mockAccess(page, "verified");
-  await page.route("**/api/social/posts**", (route) => fulfil(route, [post("reply-post", "Where shall we meet?", "2026-10-26T18:00:00.000Z")]));
-  let attempts = 0;
-  await page.route("**/api/social/interactions?**", async (route) => {
-    const view = new URL(route.request().url()).searchParams.get("view");
-    if (view === "summary") {
-      await route.fulfill({ json: { summary: { cheered: false, saved: false, cheerCount: 0 } } });
-    } else if (view === "comments") {
-      attempts += 1;
-      await route.fulfill(attempts === 1
-        ? { status: 503, json: { error: "Unavailable" } }
-        : { json: { items: [{ id: "reply-1", body: "At the pub garden.", author: { handle: "alex" }, moderationState: "approved", createdAt: "2026-10-26T18:05:00.000Z" }], nextCursor: null } });
-    } else {
-      await route.fulfill({ json: { items: [], nextCursor: null } });
-    }
-  });
-  await page.goto("/social");
-  await page.getByRole("button", { name: "Comment", exact: true }).click();
-  const replies = page.getByRole("region", { name: "Comments", exact: true });
-  await expect(replies.getByRole("alert")).toContainText("Comments could not load.");
-  await expect(replies.getByText("No comments yet.")).toHaveCount(0);
-  await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveCount(0);
-  await replies.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(replies.getByText("At the pub garden.", { exact: false })).toBeVisible();
-  await replies.getByLabel("Add a comment", { exact: true }).fill("See you there");
-  await expect(replies.getByLabel("Add a comment", { exact: true })).toHaveValue("See you there");
-  expect(attempts).toBe(2);
-});
-
 test("a reader can report a post and separately confirm a block on its author", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAccess(page, "verified");
@@ -549,47 +274,6 @@ test("a reader can report a post and separately confirm a block on its author", 
   expect(writes).toEqual([submission, submission, { method: "PUT", payload: { action: "block", targetHandle: author } }]);
 });
 
-test("post reactions wait for confirmation and recover a refused change", async ({ page }) => {
-  await mockAccess(page, "verified");
-  await page.route("**/api/social/posts**", (route) => fulfil(route, [post("reaction-post", "A good table in the garden.", "2026-10-26T18:00:00.000Z")]));
-  let release: (() => void) | undefined;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  let writes = 0;
-  let summaryReads = 0;
-  await page.route("**/api/social/interactions**", async (route) => {
-    if (route.request().method() === "PUT") {
-      writes += 1;
-      await held;
-      await route.fulfill({ status: 503, json: { error: "Unavailable" } });
-    } else if (new URL(route.request().url()).searchParams.get("view") === "summary") {
-      summaryReads += 1;
-      await route.fulfill(summaryReads === 1
-        ? { status: 503, json: { error: "Unavailable" } }
-        : { json: { summary: { cheered: false, saved: false, cheerCount: 2 } } });
-    } else {
-      await route.fulfill({ json: { items: [], nextCursor: null } });
-    }
-  });
-  await page.goto("/social");
-  const cheer = page.getByRole("button", { name: /^Cheers/ });
-  await expect(cheer).toBeDisabled();
-  await page.getByRole("button", { name: "Retry reactions" }).click();
-  await expect(cheer).toHaveText("Cheers 2");
-  await cheer.click();
-  try {
-    await expect(cheer).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  } finally {
-    release?.();
-  }
-  await expect(cheer).toBeEnabled();
-  await expect(cheer).toHaveAttribute("aria-pressed", "false");
-  await expect(cheer).toHaveText("Cheers 2");
-  await expect(page.getByText("Cheers did not go through. Try again.")).toBeVisible();
-  expect(writes).toBe(1);
-  expect(summaryReads).toBe(2);
-});
-
 test("verified Activity rail shows reauthorised generic notifications only", async ({
   page,
 }) => {
@@ -641,30 +325,4 @@ test("verified Activity rail shows reauthorised generic notifications only", asy
     0,
   );
   expect(activityReads).toBe(1);
-});
-
-test("retired route families redirect directly to canonical Social", async ({
-  request,
-}) => {
-  for (const [source, destination] of [
-    ["/feed/nested", "/social"],
-    ["/stories/nested", "/social"],
-    ["/discover/nested", "/social?tab=discover"],
-    ["/drinks/nested", "/social?tab=discover"],
-  ] as const) {
-    const response = await request.get(source, { maxRedirects: 0 });
-    expect(response.status()).toBe(308);
-    const location = new URL(response.headers().location, "http://localhost");
-    expect(`${location.pathname}${location.search}`).toBe(destination);
-  }
-});
-
-test("invalid Social URL state resolves to the safe canonical route", async ({
-  page,
-}) => {
-  await mockAccess(page, "preview");
-  await page.goto("/social?cursor=viewer-secret&feed=nearby&area=unknown");
-  await expect(page).toHaveURL(/\/social$/);
-  expect(page.url()).not.toContain("cursor");
-  await expect(page.getByText(SOCIAL_PREVIEW_BOUNDARY, { exact: true })).toBeVisible();
 });

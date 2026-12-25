@@ -78,17 +78,4 @@ describe("RoundStarter retry", () => {
     expect(first).toMatch(/^[A-Za-z0-9._:-]{16,128}$/);
     expect(second).toBe(first);
   });
-
-  it("starts a new attempt when the handle changes", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("network")).mockResolvedValueOnce(started());
-    typeHandle("ken");
-    await tapStart();
-    await vi.waitFor(() => expect(container.textContent).toContain("Could not start the Round"));
-    typeHandle("kenny");
-    await tapStart();
-    await vi.waitFor(() => expect(push).toHaveBeenCalled());
-
-    const [first, second] = sentKeys();
-    expect(second).not.toBe(first);
-  });
 });

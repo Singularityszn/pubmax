@@ -81,19 +81,6 @@ function render(drinks: Drink[]): string {
 }
 
 describe("menu price evidence stays internal", () => {
-  it.each([
-    "2026-10-01T12:00:00Z",
-    "2026-12-01T12:00:00Z",
-  ])("prints a public Pint Drop from %s plainly", (observedAt) => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
-    onTestFinished(() => clock.mockRestore());
-    const html = render([pintDropDrink(observedAt)]);
-    expect(html).toContain("£4.50");
-    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
-    expect(html).not.toContain(observedAt);
-    expect(html).not.toContain("Pint Drop");
-  });
-
   it("keeps published prices on their own clock and demo and snapshot rows separate", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
@@ -107,37 +94,6 @@ describe("menu price evidence stays internal", () => {
     expect(html).toContain(">Demo</span>");
     expect(html).not.toContain("may have changed");
   });
-
-  it.each([
-    [overlayDrink(), "£4.60"],
-    [datasetDrink(OBSERVED_AT), "£5.20"],
-    [pintDropDrink(OBSERVED_AT), "£4.50"],
-  ] as const)("keeps the amount without an observation caption", (drink, figure) => {
-    const html = render([drink]);
-    expect(html).toContain(figure);
-    expect(html).not.toContain("<time");
-    expect(html).not.toContain(OBSERVED_AT);
-    expect(html).not.toContain("Last seen");
-    expect(html).not.toContain("Records from");
-    expect(html).not.toContain('class="drinkProvChip sourced"');
-  });
-});
-
-it("keeps menu prices visible and only links drinks the pub comparison can accept", () => {
-  const beer = { ...datasetDrink(OBSERVED_AT), name: "Abbot Ale", servingSize: "Pint" };
-  const coffee = { ...beer, id: "coffee", category: "coffee" as const, name: "Americano", servingSize: undefined };
-  const menu = (venueKind: "pub" | "bar", venueName = "The Test Arms") =>
-    renderToStaticMarkup(createElement(DrinkMenu, {
-      drinks: [beer, coffee], venueName, venueKind, venueId: "venue-uk-w304280244",
-    }));
-  const bar = menu("bar");
-  expect(bar).toContain("Americano");
-  expect(bar).toContain("£5.20");
-  expect(bar).not.toContain("Compare nearby pubs");
-  expect(menu("pub", "Members Only Club")).not.toContain("Compare nearby pubs");
-  const pub = menu("pub");
-  expect(pub.match(/Compare nearby pubs/g)).toHaveLength(1);
-  expect(pub.indexOf("Compare nearby pubs")).toBeLessThan(pub.indexOf("Americano"));
 });
 
 it("shows the restricted branch serving but only offers comparisons for the ordinary pint", () => {

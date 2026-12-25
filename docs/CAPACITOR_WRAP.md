@@ -15,8 +15,7 @@ and auth callbacks keep their destinations. A Home tap in the app still opens
 the public homepage. Installed binaries receive the entry change after an
 authorised production release.
 The static document carries the entry script inline, so a launch makes no
-script request before it decides. The [document contract](../__tests__/appEntryDocument.test.ts)
-checks that.
+script request before it decides.
 If the entry script never runs, the document's refresh hands the launch to the
 root after two seconds. Where a registered service worker controls the page,
 its offline handler redirects `/app-entry` to the root's cached document and

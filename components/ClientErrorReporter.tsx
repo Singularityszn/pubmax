@@ -33,7 +33,7 @@ import { discardBody } from "@/lib/responseBody";
 //    before the send, and the route redacts again on arrival.
 
 /** One bug should not become a thousand log lines from one tab. */
-export const CLIENT_ERROR_SESSION_CAP = 5;
+const CLIENT_ERROR_SESSION_CAP = 5;
 
 /**
  * One reporter's send path: redact, cap, dedupe, then beacon. Each sender

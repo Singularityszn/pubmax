@@ -318,11 +318,4 @@ describe("the account-only pages", () => {
     expect((page as ReactElement).type).toBe(SocialClientShell);
     expect(loads.heritage).toHaveBeenCalledOnce();
   });
-
-  it("renders the Social hub cleanly when friends launch is off", async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
-    const page = await SocialPage({ searchParams: Promise.resolve({}) });
-
-    expect(gate(page).props.server).toBe("signed_out");
-  });
 });

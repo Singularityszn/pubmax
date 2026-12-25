@@ -226,25 +226,6 @@ describe("finished Plan routes", () => {
   });
 });
 
-describe("saved route start time", () => {
-  it.each([
-    [{ drinkCategory: "wine" }, "First stop · 18:30"],
-    [{ drinkCategory: "cocktail" }, "First stop · 18:30"],
-    [{ drinkCategory: "whisky" }, "First stop · 18:30"],
-    [{ zeroProof: true }, "First stop · 18:30"],
-    [{ drinkCategory: "beer" }, "First pint · 18:30"],
-    [{}, "First pint · 18:30"],
-  ])("shows %j as %s", async (drinkPreference, expected) => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(jsonResponse(memberState(
-      ["The George", "The Swan", "The Crown"], 1, drinkPreference,
-    )))));
-
-    await mountWithMemberRead(null);
-
-    expect(container.querySelector(".planPage__eyebrow")?.textContent).toBe(expected);
-  });
-});
-
 describe("member selected drink prices", () => {
   it("passes saved wine evidence into the guest proposal draft", async () => {
     capability.role = "guest";

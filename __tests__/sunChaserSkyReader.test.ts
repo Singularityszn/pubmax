@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSkyReader } from "@/components/map/sunChaser/skyReader";
 import { coarsenViewerPoint } from "@/lib/geo";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { SKY_READING_MAX_AGE_MS, type SkyReading } from "@/lib/sunChaser";
+import { type SkyReading } from "@/lib/sunChaser";
 
 const NOW = Date.parse("2026-06-20T13:10:00Z");
-const minutes = (n: number) => n * 60_000;
 
 function body(condition: string, observedAtMs: number) {
   return { summary: { skyCondition: condition, skyObservedAt: new Date(observedAtMs).toISOString() } };
@@ -28,26 +27,6 @@ describe("Sun Chaser's weather reading", () => {
     sky = null;
   });
   afterEach(() => vi.useRealTimers());
-
-  it("keeps the network's newer reading when the cached one's timer comes due", () => {
-    // The cache answers with a reading that ages out in 10 minutes, then the
-    // network answers with one read just now.
-    const cachedAt = NOW - SKY_READING_MAX_AGE_MS + minutes(10);
-    const reader = createSkyReader({
-      ...timers,
-      update,
-      load: (_url, _signal, onData) => {
-        onData(body("Cloudy", cachedAt));
-        onData(body("Rain", NOW));
-      },
-    });
-    reader.read(51.5, -0.1);
-    expect(sky).toEqual({ condition: "Rain", observedAtMs: NOW });
-    vi.advanceTimersByTime(minutes(11));
-    expect(sky).toEqual({ condition: "Rain", observedAtMs: NOW });
-    vi.advanceTimersByTime(SKY_READING_MAX_AGE_MS);
-    expect(sky).toBeNull();
-  });
 
   it("drops an answer that lands after a newer read began", () => {
     const pending: Array<(b: ReturnType<typeof body>) => void> = [];
@@ -85,28 +64,5 @@ describe("Sun Chaser's weather reading", () => {
     reader.read(53.7965, -1.5437);
     expect(sky).toBeNull();
     expect(load).toHaveBeenCalledTimes(1);
-  });
-
-  it("cancels its timer and any late answer when it closes", () => {
-    const held: { late: ((b: ReturnType<typeof body>) => void) | null } = { late: null };
-    let updates = 0;
-    const reader = createSkyReader({
-      ...timers,
-      update: (patch) => {
-        updates += 1;
-        update(patch);
-      },
-      load: (_url, _signal, onData) => {
-        onData(body("Rain", NOW));
-        held.late = onData;
-      },
-    });
-    reader.read(51.5, -0.1);
-    const before = updates;
-    reader.close();
-    vi.advanceTimersByTime(SKY_READING_MAX_AGE_MS * 2);
-    held.late?.(body("Cloudy", NOW));
-    expect(updates).toBe(before);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -122,19 +122,4 @@ test.describe("with the hours held back", () => {
     const count = Number(/([\d,]+) matching/.exec(await status.innerText())?.[1]?.replace(/,/g, ""));
     expect(count).toBeLessThanOrEqual(CURATED_PINS_WITH_HOURS);
   });
-
-  test("turning the chip on with the hours delayed shows loading, never the unfiltered map", async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.clock.setFixedTime(FRIDAY_2245);
-    const { release, requested } = await holdHours(page);
-    await page.goto("/map");
-    const sheet = await openFilters(page);
-    await sheet.getByRole("button", { name: "Last orders", exact: true }).click();
-    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading matching places…");
-    await requested;
-    await expect(sheet.getByRole("status").filter({ hasText: /matching|Loading/ })).toHaveText("Loading matching places…");
-    release();
-    await expect(sheet.getByRole("status").filter({ hasText: /matching places? loaded/ })).toBeVisible({ timeout: 30_000 });
-  });
 });

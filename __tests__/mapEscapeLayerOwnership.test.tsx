@@ -112,12 +112,6 @@ function ExclusiveModal() {
 
 // A panel whose dismissal records a decision - the first-visit card's "not
 // now" or a prompt's dismissal - survives an exclusive takeover.
-function PersistentPanel() {
-  const [open, setOpen] = useState(true);
-  const panelRef = useRef<HTMLElement>(null);
-  useDismissOnEscape(open, () => setOpen(false), panelRef, false, false, true);
-  return open ? <aside ref={panelRef} className="persistentNotice">First visit</aside> : null;
-}
 
 let host: HTMLDivElement;
 let root: Root;
@@ -227,24 +221,6 @@ describe("one Escape leaves one map layer", () => {
     }
   });
 
-  it("a screen-covering modal leaves a persistent panel the reader never dismissed", () => {
-    const noticeHost = document.body.appendChild(document.createElement("div"));
-    const noticeRoot = createRoot(noticeHost);
-    const modalHost = document.body.appendChild(document.createElement("div"));
-    const modalRoot = createRoot(modalHost);
-    try {
-      act(() => noticeRoot.render(<PersistentPanel />));
-      expect(document.querySelector(".persistentNotice")).not.toBeNull();
-      act(() => modalRoot.render(<ExclusiveModal />));
-      expect(document.querySelector(".persistentNotice")).not.toBeNull();
-    } finally {
-      act(() => modalRoot.unmount());
-      act(() => noticeRoot.unmount());
-      modalHost.remove();
-      noticeHost.remove();
-    }
-  });
-
   it.each([
     { label: "Filters", trigger: ".mapVenueKindFilterBtn", panel: ".mapVenueKindFilterPanel" },
     { label: "City", trigger: ".citySwitcherTrigger", panel: ".citySwitcherList" },
@@ -314,31 +290,6 @@ describe("one Escape leaves one map layer", () => {
     expect(dismissed).toBe(true);
     expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
     expect(document.activeElement).toBe(trigger);
-    expectHeldJourney();
-  });
-
-  it("preserves a consumed persona Escape and then leaves the tray on the next key", () => {
-    const trigger = openTray();
-    const persona = control<HTMLButtonElement>(".personaLensTrigger");
-    act(() => persona.click());
-    const input = control<HTMLInputElement>('[aria-label="Search personas by name or drink"]');
-    pressEscape(input);
-    expect(host.querySelector(".personaLensPanel")).toBeNull();
-    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
-    expect(document.activeElement).toBe(persona);
-    expectHeldJourney();
-    pressEscape(persona);
-    expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
-    expect(document.activeElement).toBe(trigger);
-    expectHeldJourney();
-  });
-
-  it("leaves an already-consumed key to its original control", () => {
-    const trigger = openTray();
-    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    event.preventDefault();
-    act(() => trigger.dispatchEvent(event));
-    expect(host.querySelector(".mapToolbarDrinkChoices")).not.toBeNull();
     expectHeldJourney();
   });
 

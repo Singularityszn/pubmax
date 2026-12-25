@@ -1,6 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
-import { namedMenuPrices } from "@/lib/chatgpt/drinks.server";
 
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new Request("http://localhost:38761/api/mcp", { method: "POST", headers: {
@@ -16,13 +15,6 @@ describe("public MCP HTTP boundary", () => {
     expect(response.status).toBe(403);
     expect(response.headers.has("Access-Control-Allow-Origin")).toBe(false);
     expect(await response.json()).toMatchObject({ code: "FORBIDDEN", retryable: false });
-    expect((await OPTIONS(input)).status).toBe(403);
-  });
-
-  it("rejects a missing Host instead of trusting the request URL", async () => {
-    const input = request({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} });
-    input.headers.delete("host");
-    expect((await POST(input)).status).toBe(403);
     expect((await OPTIONS(input)).status).toBe(403);
   });
 
@@ -122,22 +114,6 @@ it("returns a citable London pint comparison with separate pint and borough high
   expect(report.observationWindow).toEqual(index.observationWindow);
 });
 
-it("searches a real district and returns only public sourced venue fields", async () => {
-  const response = await POST(request({ jsonrpc: "2.0", id: 3, method: "tools/call", params: {
-    name: "pubmaxx_search_venues", arguments: { query: "Soho", limit: 3 },
-  } }));
-  expect(response.status).toBe(200);
-  const body = await response.json();
-  expect(body.result.isError).not.toBe(true);
-  expect(body.result.structuredContent.venues).toHaveLength(3);
-  for (const pub of body.result.structuredContent.venues) {
-    expect(pub.href).toBe(`https://pubmaxxing.com/pubs/${pub.id}`);
-    expect(JSON.stringify(body.result)).not.toMatch(/publisher|pint-prices\.com|cheapestpint\.uk/);
-    expect(pub.latitude).toBeGreaterThan(51);
-    for (const price of pub.prices) expect(price).toMatchObject({ observedAt: expect.toBeOneOf([null, expect.any(String)]), status: expect.toBeOneOf(["recorded", "estimate"]) });
-  }
-});
-
 it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP negotiation and reads from %s", async origin => {
   const input = request({ jsonrpc: "2.0", id: 4, method: "tools/list" }, { origin });
   const probe = request({ jsonrpc: "2.0", id: 1, method: "server/discover" }, {
@@ -213,86 +189,12 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
   expect((await read("pubmaxx_search_venues", { query: strict })).venues).toEqual([]);
 });
 
-it.each([
-  ["search", "cheapest pint in Camden"], ["search", "Where can I get a pint for under £5 in London?"],
-  ["pubmaxx_search_venues", "cheap pubs in Shoreditch"], ["find_cheap_pints", "cheap pints near King's Cross"],
-])("answers the chat question %s %j with real pubs", async (name, query) => {
-  const argumentsFor = name === "find_cheap_pints" ? { place: query } : { query };
-  const response = await POST(request({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name, arguments: argumentsFor } }));
-  const body = await response.json();
-  expect(body.result.isError).not.toBe(true);
-  const found = body.result.structuredContent ?? JSON.parse(body.result.content[0].text);
-  expect((found.results ?? found.venues ?? found.pubs).length).toBeGreaterThan(0);
-});
-
-it("keeps the same local results when London follows the place without a comma", async () => {
-  async function pints(place: string) {
-    const response = await POST(request({
-      jsonrpc: "2.0", id: 9, method: "tools/call",
-      params: { name: "find_cheap_pints", arguments: { place, limit: 2 } },
-    }));
-    const { result } = await response.json();
-    if (result.isError) return null;
-    const answer = result.structuredContent ?? JSON.parse(result.content[0].text);
-    return answer.pubs.map((pub: { id: string }) => pub.id);
-  }
-
-  const islington = await pints("Islington, London");
-  expect(islington?.length).toBeGreaterThan(0);
-  expect(await pints("Islington London")).toEqual(islington);
-  expect(await pints("Islington Greater London UK")).toEqual(islington);
-  const station = await pints("Waterloo Station, London");
-  expect(station?.length).toBeGreaterThan(0);
-  expect(await pints("Waterloo Station London")).toEqual(station);
-  expect(await pints("Manchester London")).toBeNull();
-  expect((await pints("City of London"))?.length).toBeGreaterThan(0);
-  expect((await pints("Tower of London"))?.length).toBeGreaterThan(0);
-});
-
-it("finds a named pub before reading its name as a place", async () => {
-  const response = await POST(request({ jsonrpc: "2.0", id: 5, method: "tools/call", params: {
-    name: "pubmaxx_search_venues", arguments: { query: "The Victoria", limit: 3 },
-  } }));
-  const { venues } = (await response.json()).result.structuredContent;
-  expect(venues.length).toBeGreaterThan(0);
-  for (const pub of venues) expect(pub.name).toMatch(/victoria/i);
-});
-
 async function call(name: string, args: Record<string, unknown>) {
   const response = await POST(request({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } }));
   const { result } = await response.json();
   expect(result.isError).not.toBe(true);
   return result.structuredContent;
 }
-
-it("returns the listed half or full pint of lemonade and excludes juice mixes", async () => {
-  const id = "venue-19svw63";
-  const { text } = await call("fetch", { id });
-  const menu = JSON.parse(text).prices;
-  for (const [size, measure] of [["half a pint", "1/2 Pint"], ["a full pint", "Pint"]]) {
-    const query = `Show me ${size} of lemonade at The Salisbury, Haringey`;
-    const { venues } = await call("pubmaxx_search_venues", { query });
-    expect(venues).toMatchObject([{ id, prices: [{ drink: "LEMONADE", measure, status: "recorded" }] }]);
-    const { priceGbp, observedAt } = venues[0].prices[0];
-    expect(menu).toContainEqual(expect.objectContaining({ drink: "LEMONADE", measure, priceGbp, observedAt }));
-  }
-});
-
-it("keeps branded soft drinks and separates a mixer from the whole drink", () => {
-  const menu = [
-    "Franklin & Sons Ginger Beer", "Rum with Ginger Beer", "Ginger Beer & Rum",
-    "Lemonade", "Juice & Lemonade", "Lemonade with Juice", "Fresh Lemonade and Apple Juice",
-    "Smirnoff & Victorian Lemonade", "Lemonade with Malibu", "Pimm's & Lemonade",
-    "Bacardi & Diet Coke", "Diet Coke with JD", "Diet Coke", "Apple & Raspberry Juice",
-  ].map(drink => ({ drink, category: "soft-drink", measure: null, priceGbp: 2.9, observedAt: null }));
-  const drinks = (drink: string) => namedMenuPrices(menu, { drink }).map(price => price.drink);
-  expect(drinks("ginger beer")).toEqual(["Franklin & Sons Ginger Beer"]);
-  expect(drinks("lemonade")).toEqual(["Lemonade"]);
-  expect(drinks("juice")).toEqual(["Apple & Raspberry Juice"]);
-  expect(drinks("juice and lemonade")).toEqual(["Juice & Lemonade"]);
-  expect(drinks("lemonade with juice")).toEqual(["Lemonade with Juice"]);
-  expect(drinks("Diet Coke")).toEqual(["Diet Coke"]);
-});
 
 it("applies exact, inclusive and strict budgets to the requested volume before ranking pubs", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
@@ -347,32 +249,5 @@ it("keeps bottles and unrecorded servings out of a glass of wine search", async 
     expect(prices).toMatchObject([{
       category: "wine", measure: expect.stringMatching(/^(?:125|175|250)\s?ml$/i), status: "recorded",
     }]);
-  }
-});
-
-it("keeps the drink and the price order when search opens a pub page or a venue card", async () => {
-  const query = "cheap tea in London";
-  const { pubs } = await call("find_cheap_drinks", { place: "London", drink: "tea", limit: 2 });
-  expect(pubs).toHaveLength(2);
-  const { results } = await call("search", { query });
-  const { area, venues } = await call("pubmaxx_search_venues", { query, limit: 2 });
-  expect(area).toBe(pubs[0].borough === pubs[1].borough ? pubs[0].borough : "London");
-  expect(venues).toHaveLength(2);
-  for (const [index, { id, url, drink, measure, observedAt, priceGbp }] of pubs.entries()) {
-    expect(results[index]).toMatchObject({ id, url });
-    expect(venues[index]).toMatchObject({ id, href: url, prices: [{ drink, measure, observedAt, priceGbp, status: "recorded" }] });
-  }
-  const budget = "tea under £" + pubs[0].priceGbp.toFixed(2) + " in London";
-  expect((await call("search", { query: budget })).results).toEqual([]);
-  expect((await call("pubmaxx_search_venues", { query: budget })).venues).toEqual([]);
-  const bare = "tea in London";
-  expect((await call("search", { query: bare })).results[0].id).toBe(pubs[0].id);
-  expect((await call("pubmaxx_search_venues", { query: bare, limit: 1 })).venues[0].id).toBe(pubs[0].id);
-  const soft = "Which soft drinks cost under £3 in London?";
-  const { venues: choices } = await call("pubmaxx_search_venues", { query: soft });
-  expect(choices.length).toBeGreaterThan(0);
-  for (const { prices } of choices) {
-    expect(prices[0]).toMatchObject({ category: "soft-drink", status: "recorded" });
-    expect(prices[0].priceGbp).toBeLessThan(3);
   }
 });

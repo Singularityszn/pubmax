@@ -26,7 +26,7 @@ import { planPriceLimits } from "@/lib/planPriceLimits";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 /** The chip's budget: £20 a person, for one pint at each stop. */
-export const PLAN_BUDGET_CRAWL_PENCE = 2_000;
+const PLAN_BUDGET_CRAWL_PENCE = 2_000;
 
 /** The chip's words. */
 export const PLAN_BUDGET_CRAWL_LABEL = "£20 crawl";

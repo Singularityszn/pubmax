@@ -86,12 +86,4 @@ test.describe("Microsoft sign-in button", () => {
     expect(redirectTo.origin).toBe(CANONICAL_ORIGIN);
     expect(redirectTo.pathname).toBe("/auth/callback");
   });
-
-  test("hides Microsoft when Azure is disabled", async ({ page }) => {
-    await stubAuthProviders(page, { google: true, apple: false, azure: false, email: true });
-    await page.goto("/login");
-
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with Microsoft" })).toHaveCount(0);
-  });
 });

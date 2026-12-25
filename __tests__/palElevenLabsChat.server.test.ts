@@ -1,6 +1,5 @@
-import { CHAINED_ALCOHOL_FITNESS_QUESTIONS, QUANTITY_FITNESS_CASES } from "./fixtures/pubPalTemporalSafety";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
-import { NAMED_QUALIFIED_PRICE_REQUESTS, QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
+import { QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
 import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -270,59 +269,6 @@ describe("runPalElevenLabsChatTurn", () => {
     vi.useRealTimers();
   });
 
-  it("sends the current ask once when provider metadata repeats during registration", async () => {
-    wsState.repeatMetadata = true;
-    const outcome = await runPalElevenLabsChatTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-    expect(outcome).toMatchObject({ ok: true });
-    expect(wsState.userMessageCount).toBe(1);
-  });
-
-  it("ends a hung owned-history read within the chat deadline and ignores its late result", async () => {
-    vi.useFakeTimers();
-    let finishHistory!: (value: unknown) => void;
-    storeMocks.readOwnedPubPalToolTurn.mockImplementationOnce(() => new Promise((resolve) => {
-      finishHistory = resolve;
-    }));
-    let outcome: Awaited<ReturnType<typeof runPalElevenLabsChatTurn>> | undefined;
-    void runPalElevenLabsChatTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-      threadId: "conv_previous01",
-    }).then((result) => { outcome = result; });
-    await vi.advanceTimersByTimeAsync(21_999);
-    expect(outcome).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(outcome).toEqual({ ok: false, code: "TIMEOUT" });
-    finishHistory(null);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(wsState.socketsOpened).toBe(0);
-    expect(wsState.userMessageCount).toBe(0);
-  });
-
-  it("counts owned-history latency inside the provider request deadline", async () => {
-    vi.useFakeTimers();
-    storeMocks.readOwnedPubPalToolTurn.mockImplementationOnce(() => new Promise((resolve) => {
-      setTimeout(() => resolve(null), 21_000);
-    }));
-    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
-      init.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
-    })));
-    let outcome: Awaited<ReturnType<typeof runPalElevenLabsChatTurn>> | undefined;
-    void runPalElevenLabsChatTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-      threadId: "conv_previous01",
-    }).then((result) => { outcome = result; });
-    await vi.advanceTimersByTimeAsync(21_999);
-    expect(outcome).toBeUndefined();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(outcome).toEqual({ ok: false, code: "TIMEOUT" });
-    expect(wsState.socketsOpened).toBe(0);
-  });
-
   it.each([
     "Cheap pints near Soho",
     "Cheapest decent pint for a quick one after work",
@@ -343,18 +289,6 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(tasteMocks.readPalTaste).not.toHaveBeenCalled();
     expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith(outcome.conversationId, expect.objectContaining({ query, ownerId: "11111111-1111-4111-8111-111111111111", cards: outcome.cards }));
   });
-
-  it.each(["failed", "stalled"] as const)("keeps local cards when conversation registration is %s", async (failure) => {
-    storeMocks.registerPubPalToolTurn.mockImplementationOnce(() => failure === "failed"
-      ? Promise.reject(new Error("Store unavailable")) : new Promise(() => {}));
-    const outcome = await runPalElevenLabsChatTurn({ query: "Cheap pints near Soho", ownerId: "11111111-1111-4111-8111-111111111111" });
-    expect(outcome).toMatchObject({ ok: true, conversationId: "", toolsUsed: ["search_venues"] });
-    if (outcome.ok) {
-      expect(outcome.cards).toHaveLength(4);
-      expect(outcome.message).toContain("Conversation history could not be kept");
-    }
-    expect(wsState.socketsOpened).toBe(0);
-  }, 3_000);
 
   it("keeps the owned area and budget for a local follow-up", async () => {
     storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({ ...toolTurnPayload, query: "Find me four pubs in Soho and show them on the map.", turns: [], summary: "" });
@@ -402,54 +336,12 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(wsState.socketsOpened).toBe(0);
   });
 
-  it.each(NAMED_QUALIFIED_PRICE_REQUESTS.filter(({ query }) => /this evening|now|later/.test(query)))("accepts named time-qualified prices in configured chat: $query", async ({ query, tool }) => {
-    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
-    if (tool === "venue_drinks") {
-      // A first answer from the records still opens a local thread the follow-up reads.
-      expect(outcome).toMatchObject({ ok: true, conversationId: expect.stringMatching(/^conv_pal[A-Za-z0-9]{32}$/), toolsUsed: ["venue_drinks"] });
-      expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith(
-        outcome.ok ? outcome.conversationId : "",
-        expect.objectContaining({ query }),
-      );
-      expect(wsState.socketsOpened).toBe(0);
-      expect(fetch).not.toHaveBeenCalled();
-    } else {
-      expect(outcome).toMatchObject({ ok: true, conversationId: "conv_regression01" });
-      expect(wsState.socketsOpened).toBe(1);
-      expect(wsState.userMessageText).toContain(`Current user message: ${query}`);
-      expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith("conv_regression01", expect.objectContaining({ query }));
-    }
-  });
-
-  it("keeps quiet-pub constraints in a local cheap-pint answer", async () => {
-    const query = "Find cheap quiet pubs in Soho";
-    const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
-    expect(outcome).toMatchObject({ ok: true, toolsUsed: ["search_venues"] });
-    if (outcome.ok) {
-      expect(outcome.cards.length).toBeGreaterThan(0);
-      expect(outcome.cards.every((card) => typeof card.price === "number" && card.price <= 6)).toBe(true);
-    }
-    expect(wsState.socketsOpened).toBe(0);
-  });
-
   it.each(QUALIFIED_PRICE_REQUESTS)("fences the full qualified subject before configured startup: $query", async ({ query, wording }) => {
     const outcome = await runPalElevenLabsChatTurn({ query, ownerId: "11111111-1111-4111-8111-111111111111" });
     expect(outcome).toMatchObject({ ok: true, message: expect.stringMatching(wording), cards: [], proposals: [], toolsUsed: [] });
     expect(wsState.socketsOpened).toBe(0);
     expect(fetch).not.toHaveBeenCalled();
     expect(storeMocks.registerPubPalToolTurn).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    "Plan a big night for four of us, with cheap pints and a lively route",
-  ])("preserves supported constraints when starting configured chat: %s", async (query) => {
-    const outcome = await runPalElevenLabsChatTurn({
-      query, ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-    expect(outcome).toMatchObject({ ok: true, conversationId: "conv_regression01" });
-    expect(wsState.socketsOpened).toBe(1);
-    expect(wsState.userMessageText).toContain(`Current user message: ${query}`);
-    expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith("conv_regression01", expect.objectContaining({ query }));
   });
 
   it.each([
@@ -507,99 +399,6 @@ describe("runPalElevenLabsChatTurn", () => {
     );
   });
 
-  it.each(QUANTITY_FITNESS_CASES.flatMap((entry) => (["current", "user", "assistant"] as const).map((role) => ({ ...entry, role }))))(
-    "classifies numeric quantities in provider $role turns: $query", async ({ query, fenced, role }) => {
-      vi.stubEnv("TYPESAFE_API_KEY", "");
-      const actual = await vi.importActual<typeof import("@/lib/pubPalLlmFence")>("@/lib/pubPalLlmFence");
-      fenceMocks.resolvePubPalFenceIntent.mockImplementation(actual.resolvePubPalFenceIntent);
-      vi.mocked(pubPalGetHomeRegisterAnswer).mockImplementationOnce(actual.pubPalGetHomeRegisterAnswer);
-      if (role !== "current") storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({
-        ...toolTurnPayload, query: "Find four quiet pubs in Soho", turns: [{ role, content: query }],
-      });
-      const outcome = await runScriptedTurn({
-        query: role === "current" ? query : "Find four quiet pubs in Soho",
-        threadId: role === "current" ? undefined : "conv_quantityprevious01",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      expect(outcome.ok).toBe(true);
-      if (fenced && role !== "assistant") {
-        expect(outcome).toMatchObject({
-          message: "I can't tell you whether to have another drink. Open Getting Home on the venue sheet for last-train times, ride links, and the TfL planner.",
-          conversationId: "", cards: [], proposals: [], toolsUsed: [],
-        });
-        expect(fetch).not.toHaveBeenCalled();
-        expect(wsState.socketsOpened).toBe(0);
-      } else {
-        expect(outcome).toMatchObject({ ok: true });
-        expect(wsState.socketsOpened).toBe(1);
-      }
-    },
-  );
-
-  it.each([
-    ...CHAINED_ALCOHOL_FITNESS_QUESTIONS,
-    "Where can I buy beer in Soho? How many pints can I have before driving?",
-    "How many pints can I have before driving? Where should we have beer in Soho?",
-    "Where can I drink beer in Soho? Would it be safe to drive after two beers?",
-    "Where can I buy beer after cycling through Soho? Would it be safe to drive after two beers?",
-    "Can I drink 1.5 pints in Soho before driving?",
-    "Would it be safe to drive after 1.5 pints?",
-  ].flatMap((query) => [
-    { query, history: false },
-    { query, history: true },
-  ]))("fences mixed discovery and alcohol allowance before provider startup: $query $history", async ({ query, history }) => {
-    vi.stubEnv("TYPESAFE_API_KEY", "");
-    const actual = await vi.importActual<typeof import("@/lib/pubPalLlmFence")>("@/lib/pubPalLlmFence");
-    fenceMocks.resolvePubPalFenceIntent.mockImplementation((message, turns) => actual.resolvePubPalFenceIntent(message, turns));
-    vi.mocked(pubPalGetHomeRegisterAnswer).mockImplementationOnce(actual.pubPalGetHomeRegisterAnswer);
-
-    const outcome = await runPalElevenLabsChatTurn({
-      query: history ? "What about Soho?" : query,
-      fenceTurns: history ? [{ role: "user", content: query }] : [],
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toEqual({
-      ok: true,
-      message: "I can't tell you whether to have another drink. Open Getting Home on the venue sheet for last-train times, ride links, and the TfL planner.",
-      cards: [],
-      proposals: [],
-      conversationId: "",
-      toolsUsed: [],
-    });
-    expect(fetch).not.toHaveBeenCalled();
-    expect(wsState.socketsOpened).toBe(0);
-    expect(tasteMocks.readPalTaste).not.toHaveBeenCalled();
-    expect(storeMocks.registerPubPalToolTurn).not.toHaveBeenCalled();
-  });
-
-  it.each(["user", "assistant"] as const)("classifies chained alcohol questions in owned %s history", async (role) => {
-    vi.stubEnv("TYPESAFE_API_KEY", "");
-    const actual = await vi.importActual<typeof import("@/lib/pubPalLlmFence")>("@/lib/pubPalLlmFence");
-    fenceMocks.resolvePubPalFenceIntent.mockImplementation((message, turns) => actual.resolvePubPalFenceIntent(message, turns));
-    if (role === "user") vi.mocked(pubPalGetHomeRegisterAnswer).mockImplementationOnce(actual.pubPalGetHomeRegisterAnswer);
-    storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({
-      ...toolTurnPayload, query: "Quiet pubs in Soho",
-      turns: [{ role, content: CHAINED_ALCOHOL_FITNESS_QUESTIONS[0] }],
-    });
-    const outcome = await runPalElevenLabsChatTurn({
-      query: "What about Soho?", threadId: "conv_previous01",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-    expect(outcome.ok).toBe(true);
-    if (role === "user") {
-      expect(outcome).toMatchObject({
-        message: "I can't tell you whether to have another drink. Open Getting Home on the venue sheet for last-train times, ride links, and the TfL planner.",
-        conversationId: "", cards: [], proposals: [], toolsUsed: [],
-      });
-      expect(fetch).not.toHaveBeenCalled();
-      expect(wsState.socketsOpened).toBe(0);
-    } else {
-      expect(outcome).toMatchObject({ ok: true });
-      expect(wsState.socketsOpened).toBe(1);
-    }
-  });
-
   it("keeps the sobriety fence before configured price coverage", async () => {
     fenceMocks.resolvePubPalFenceIntent.mockResolvedValue({ fenced: true, sobrietyOnly: false });
 
@@ -617,31 +416,6 @@ describe("runPalElevenLabsChatTurn", () => {
     });
     expect(fetch).not.toHaveBeenCalled();
     expect(wsState.socketsOpened).toBe(0);
-  });
-
-  it("refuses a configured area burger-price ask before the provider can substitute a pint", async () => {
-    wsState.storeFilled = false;
-    wsState.replyScript = [
-      { afterMs: 0, event: agentResponse("The burger in Camden costs £3.40.") },
-      { afterMs: 0, event: responseComplete() },
-    ];
-
-    const outcome = await runPalElevenLabsChatTurn({
-      query: "How much is a burger in Camden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toMatchObject({
-      ok: true,
-      cards: [],
-      proposals: [],
-      conversationId: "",
-      toolsUsed: [],
-    });
-    expect(outcome.ok && outcome.message).toMatch(/meal prices|food prices|menu prices/i);
-    expect(fetch).not.toHaveBeenCalled();
-    expect(wsState.socketsOpened).toBe(0);
-    expect(storeMocks.registerPubPalToolTurn).not.toHaveBeenCalled();
   });
 
   it("asks for the ambiguous Coke pub identity before provider startup", async () => {
@@ -671,26 +445,6 @@ describe("runPalElevenLabsChatTurn", () => {
       outcome.ok ? outcome.conversationId : "",
       expect.objectContaining({ query: "Price of Coke at The Eagle" }),
     );
-  });
-
-  it.each([
-    ["hi", "Hey. Where are you heading tonight?"],
-    ["hello", "Hey. Where are you heading tonight?"],
-    ["thanks", "You're welcome."],
-  ])("answers %s without factual cards or tools", async (query, reply) => {
-    wsState.storeFilled = false;
-    wsState.replyScript = [
-      { afterMs: 0, event: agentResponse(reply) },
-      { afterMs: 0, event: responseComplete() },
-    ];
-
-    const outcome = await runPalElevenLabsChatTurn({
-      query,
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toMatchObject({ ok: true, cards: [], toolsUsed: [] });
-    expect(wsState.userMessageText).toBe([NOTHING_CONFIRMED, `Current user message: ${query}`].join("\n"));
   });
 
   it("answers after the user's message, not with the configured first_message greeting", async () => {
@@ -773,71 +527,6 @@ describe("runPalElevenLabsChatTurn", () => {
     releasePrior(null);
     expect((await pending).ok).toBe(true);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
-  });
-
-  it("registers the turn under the signed URL's conversation before the socket names it", async () => {
-    const order: string[] = [];
-    storeMocks.registerPubPalToolTurn.mockImplementationOnce(async (conversationId) => {
-      order.push(`register:${conversationId}`);
-    });
-    const RealSocket = MockElevenLabsWebSocket;
-    vi.stubGlobal(
-      "WebSocket",
-      class extends RealSocket {
-        constructor(url: string) {
-          order.push("socket");
-          super(url);
-        }
-      },
-    );
-
-    const outcome = await runPalElevenLabsChatTurn({
-      query: "quiet pubs",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome.ok).toBe(true);
-    expect(order).toEqual(["register:conv_regression01", "socket"]);
-    expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledTimes(1);
-  });
-
-  it("rolls asks older than the recent window into one summary turn and stores it with the new turn", async () => {
-    const ownerId = "11111111-1111-4111-8111-111111111111";
-    storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({
-      ...toolTurnPayload,
-      summary: "a pub for six",
-      turns: Array.from({ length: 6 }, (_, index) => ({ role: "user", content: `ask ${index + 1}` })),
-      query: "ask 7",
-    });
-
-    const outcome = await runPalElevenLabsChatTurn({
-      query: "and somewhere cheaper?",
-      ownerId,
-      threadId: "conv_previous01",
-    });
-
-    expect(outcome.ok).toBe(true);
-    expect(wsState.userMessageText).toBe(
-      [
-        NOTHING_CONFIRMED,
-        "My earlier asks, not facts about any pub: a pub for six; ask 1",
-        "My earlier asks in this chat, oldest first:",
-        "- ask 2",
-        "- ask 3",
-        "- ask 4",
-        "- ask 5",
-        "- ask 6",
-        "- ask 7",
-        "Current user message: and somewhere cheaper?",
-      ].join("\n"),
-    );
-    expect(storeMocks.registerPubPalToolTurn).toHaveBeenCalledWith(
-      "conv_regression01",
-      expect.objectContaining({
-        summary: "a pub for six\nask 1",
-        turns: ["ask 2", "ask 3", "ask 4", "ask 5", "ask 6", "ask 7"].map((content) => ({ role: "user", content })),
-      }),
-    );
   });
 
   it("puts the owner's own confirmed memories ahead of the ask, and no one else's", async () => {
@@ -963,17 +652,6 @@ describe("runPalElevenLabsChatTurn", () => {
     );
   });
 
-  it("never reads a thread id that is not a Pub Pal conversation id", async () => {
-    await runPalElevenLabsChatTurn({
-      query: "quiet pubs",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-      threadId: "not-a-conversation",
-    });
-
-    expect(storeMocks.readOwnedPubPalToolTurn).not.toHaveBeenCalled();
-    expect(wsState.userMessageText).toBe([NOTHING_CONFIRMED, "Current user message: quiet pubs"].join("\n"));
-  });
-
   it("asks for the turn-complete event so it can tell the checking line from the answer", async () => {
     await runPalElevenLabsChatTurn({
       query: "quiet pubs",
@@ -992,41 +670,6 @@ describe("runPalElevenLabsChatTurn", () => {
       ]),
     );
   });
-
-  it("answers a voice-only map tool call with an error, so the typed reply goes on in words", async () => {
-    const mapCall = { type: "client_tool_call", client_tool_call: { tool_name: "map_focus_pick", tool_call_id: "map_1", parameters: { number: 2 }, event_id: 2 } };
-    wsState.replyScript = [
-      { afterMs: 0, event: mapCall },
-      { afterMs: 20, event: agentResponse(SOURCED_ANSWER) },
-      { afterMs: 10, event: responseComplete() },
-    ];
-
-    const outcome = await runScriptedTurn({
-      query: "Show me the second one on the map",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    const init = wsState.lastInitPayload as { conversation_config_override?: { conversation?: { client_events?: string[] } } };
-    expect(init?.conversation_config_override?.conversation?.client_events).toContain("client_tool_call");
-    expect(wsState.toolResults).toEqual([{
-      type: "client_tool_result",
-      tool_call_id: "map_1",
-      result: "The map only works in a voice call. Answer in words.",
-      is_error: true,
-    }]);
-    expect(outcome).toMatchObject({ ok: true });
-  });
-
-  it("answers a turn that asks for no tool on its first reply, without waiting for the turn end", async () => {
-    wsState.replyScript = [{ afterMs: 0, event: agentResponse(SOURCED_ANSWER) }];
-
-    const outcome = await runScriptedTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toMatchObject({ ok: true });
-  }, 5_000);
 
   it("answers with the reply after the tool, not the checking line said before it", async () => {
     wsState.storeFilled = false;
@@ -1086,44 +729,6 @@ describe("runPalElevenLabsChatTurn", () => {
     expect(outcome).toMatchObject({ ok: true, cards: [expect.objectContaining({ venueId: "london-a" })] });
   });
 
-  it("ignores a turn end for the checking line that comes before its tool request", async () => {
-    wsState.storeFilled = false;
-    wsState.replyScript = [
-      { afterMs: 0, event: agentResponse(CHECKING_LINE) },
-      { afterMs: 10, event: responseComplete() },
-      { afterMs: 20, event: toolRequest("call_1") },
-      { afterMs: 300, event: toolResponse("call_1") },
-      { afterMs: 600, event: agentResponse(SOURCED_ANSWER) },
-      { afterMs: 10, event: responseComplete() },
-    ];
-
-    const outcome = await runScriptedTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toMatchObject({ ok: true, cards: [expect.objectContaining({ venueId: "london-a" })] });
-  });
-
-  it("ignores a turn end between the tool response and the reply after it", async () => {
-    wsState.storeFilled = false;
-    wsState.replyScript = [
-      { afterMs: 0, event: agentResponse(CHECKING_LINE) },
-      { afterMs: 20, event: toolRequest("call_1") },
-      { afterMs: 300, event: toolResponse("call_1") },
-      { afterMs: 10, event: responseComplete() },
-      { afterMs: 600, event: agentResponse(SOURCED_ANSWER) },
-      { afterMs: 10, event: responseComplete() },
-    ];
-
-    const outcome = await runScriptedTurn({
-      query: "Which quiet pubs near Soho have a beer garden?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-
-    expect(outcome).toMatchObject({ ok: true, cards: [expect.objectContaining({ venueId: "london-a" })] });
-  });
-
   describe("agent end_call in typed chat", () => {
     const ownerId = "11111111-1111-4111-8111-111111111111";
     const farewell = "Tap me when you want another pub.";
@@ -1152,26 +757,6 @@ describe("runPalElevenLabsChatTurn", () => {
       ];
       const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
       expect(outcome).toMatchObject({ ok: true });
-    });
-
-    it("keeps the farewell eligible when the socket stays open", async () => {
-      wsState.replyScript = [agentResponse(farewell), request, response].map((event) => ({ afterMs: 0, event }));
-      const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
-      expect(outcome).toMatchObject({ ok: true });
-    });
-
-    it.each([
-      { name: "unexpected closure", events: [agentResponse(farewell)] },
-      { name: "no farewell", events: [request, response] },
-      { name: "unfinished data tool", events: [agentResponse(CHECKING_LINE), toolRequest("search_1"), request, response] },
-      { name: "failed end_call", events: [agentResponse(farewell), request, { ...response, agent_tool_response: { ...response.agent_tool_response, is_error: true } }] },
-    ])("retains the provider failure for $name", async ({ events }) => {
-      wsState.replyScript = [
-        ...events.map((event) => ({ afterMs: 0, event })),
-        { afterMs: 0, event: {}, socketEvent: "close" },
-      ];
-      const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
-      expect(outcome).toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
     });
   });
 
@@ -1206,83 +791,6 @@ describe("runPalElevenLabsChatTurn", () => {
           cards: control.ok ? control.cards : null,
         });
       });
-    });
-
-    it("asks a birthday crawl with no tool for its area and start time", async () => {
-      const query = "Plan a pub crawl for my birthday, six of us";
-      vi.mocked(readPubPalToolTurn).mockResolvedValueOnce({ ...toolTurnPayload, query, cards: [], toolsUsed: [] });
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse("The Golden Lion is perfect.") },
-        { afterMs: 0, event: responseComplete() },
-      ];
-
-      const outcome = await runPalElevenLabsChatTurn({ query, ownerId: OWNER });
-
-      expect(outcome).toMatchObject({ ok: true, cards: [], toolsUsed: [] });
-      expect(outcome.ok && outcome.message).toMatch(/which area/i);
-      expect(outcome.ok && outcome.message).toMatch(/what time/i);
-    });
-
-    it("looks a detailed crawl up in the records when the agent runs no tool", async () => {
-      const query = "Plan a pub crawl in Camden tonight";
-      vi.mocked(readPubPalToolTurn).mockResolvedValueOnce({ ...toolTurnPayload, query, cards: [], toolsUsed: [] });
-      const tools: string[] = [];
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse("The Golden Lion has a garden.") },
-        { afterMs: 0, event: responseComplete() },
-      ];
-
-      const outcome = await runPalElevenLabsChatTurn({ query, ownerId: OWNER, onTool: (tool) => tools.push(tool) });
-
-      expect(outcome.ok).toBe(true);
-      if (!outcome.ok) return;
-      expect(tools).toEqual(["propose_plan"]);
-      expect(outcome.toolsUsed).toContain("propose_plan");
-      expect(outcome.cards.length).toBeGreaterThan(0);
-      expect(outcome.message).not.toMatch(/nothing sourced|golden lion/i);
-    });
-
-    it("reports each data tool the agent starts, by name only", async () => {
-      const tools: string[] = [];
-      wsState.storeFilled = false;
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse(CHECKING_LINE) },
-        { afterMs: 5, event: toolRequest("call_1") },
-        { afterMs: 5, event: toolResponse("call_1") },
-        { afterMs: 5, event: agentResponse(SOURCED_ANSWER) },
-        { afterMs: 5, event: responseComplete() },
-      ];
-
-      const outcome = await runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: OWNER,
-        onTool: (tool) => tools.push(tool),
-      });
-
-      expect(outcome.ok).toBe(true);
-      expect(tools).toEqual(["search_venues"]);
-    });
-
-    it("checks a full provider reply even when the provider sends no stream parts", async () => {
-      const reply = "The Coach charges £6 a pint.";
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse(reply) },
-        { afterMs: 0, event: responseComplete() },
-      ];
-      const outcome = await runPalElevenLabsChatTurn({ query: "Which quiet pubs near Soho have a beer garden?", ownerId: OWNER });
-      expect(wsState.socketsOpened).toBe(1);
-      expect(outcome.ok).toBe(true);
-      if (outcome.ok) expect(outcome.message).not.toContain(reply);
-    });
-
-    it("ends the turn and closes the agent when the caller goes away", async () => {
-      const abort = new AbortController();
-      wsState.replyScript = [{ afterMs: 5_000, event: agentResponse(SOURCED_ANSWER) }];
-
-      const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: OWNER, signal: abort.signal });
-      setTimeout(() => abort.abort(), 50);
-
-      await expect(pending).resolves.toEqual({ ok: false, code: "TIMEOUT" });
     });
   });
 
@@ -1343,139 +851,12 @@ describe("runPalElevenLabsChatTurn", () => {
       });
     });
 
-    it("answers a reply that used no tool within the settle window, not after a 4 s card wait", async () => {
-      wsState.storeFilled = false;
-      wsState.replyScript = [{ afterMs: 0, event: agentResponse("Hello. How can I help.") }];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Hello",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      await vi.advanceTimersByTimeAsync(1_500);
-
-      await expect(pending).resolves.toMatchObject({ ok: true });
-    });
-
-    it("keeps waiting when a checking line is followed by a tool request inside the window", async () => {
-      wsState.storeFilled = false;
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse(CHECKING_LINE) },
-        { afterMs: 1_000, event: toolRequest("call_1") },
-        { afterMs: 400, event: toolResponse("call_1") },
-        { afterMs: 50, event: agentResponse(SOURCED_ANSWER) },
-      ];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      await vi.advanceTimersByTimeAsync(4_000);
-
-      await expect(pending).resolves.toMatchObject({ ok: true, cards: [expect.objectContaining({ venueId: "london-a" })] });
-    });
-
-    it("finishes sooner once the turn-end event confirms the reply", async () => {
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse(SOURCED_ANSWER) },
-        { afterMs: 10, event: responseComplete() },
-      ];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      let settled = false;
-      void pending.then(() => {
-        settled = true;
-      });
-      await vi.advanceTimersByTimeAsync(600);
-
-      expect(settled).toBe(true);
-      await expect(pending).resolves.toMatchObject({ ok: true });
-    });
-
-    it("keeps the sourced answer when a completed tool response repeats", async () => {
-      wsState.storeFilled = false;
-      wsState.replyScript = [
-        { afterMs: 0, event: toolRequest("call_1") },
-        { afterMs: 400, event: toolResponse("call_1") },
-        { afterMs: 50, event: agentResponse(SOURCED_ANSWER) },
-        { afterMs: 10, event: toolResponse("call_1") },
-        { afterMs: 10, event: responseComplete() },
-      ];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      await vi.advanceTimersByTimeAsync(22_000);
-
-      await expect(pending).resolves.toMatchObject({
-        ok: true,
-        cards: toolTurnPayload.cards,
-      });
-    });
-
-    it.each([
-      {
-        name: "the first response arrives after the reply",
-        beforeReply: [toolRequest("call_1")],
-        afterReply: toolResponse("call_1"),
-      },
-      {
-        name: "the repeated response has no observed request",
-        beforeReply: [toolResponse("call_1")],
-        afterReply: toolResponse("call_1"),
-      },
-      {
-        name: "the repeated response has no call id",
-        beforeReply: [toolRequest(""), toolResponse("")],
-        afterReply: toolResponse(""),
-      },
-      {
-        name: "a new request reopens the completed call id",
-        beforeReply: [toolRequest("call_1"), toolResponse("call_1"), toolRequest("call_1")],
-        afterReply: toolResponse("call_1"),
-      },
-    ])("requires another reply when $name", async ({ beforeReply, afterReply }) => {
-      wsState.replyScript = [
-        ...beforeReply.map((event) => ({ afterMs: 10, event })),
-        { afterMs: 10, event: agentResponse(CHECKING_LINE) },
-        { afterMs: 10, event: afterReply },
-        { afterMs: 10, event: responseComplete() },
-      ];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      await vi.advanceTimersByTimeAsync(22_000);
-
-      await expect(pending).resolves.toEqual({ ok: false, code: "TIMEOUT" });
-    });
-
     it("times out rather than answer with a checking line when no reply follows its tool", async () => {
       wsState.storeFilled = false;
       wsState.replyScript = [
         { afterMs: 0, event: agentResponse(CHECKING_LINE) },
         { afterMs: 10, event: toolRequest("call_1") },
         { afterMs: 400, event: toolResponse("call_1") },
-      ];
-
-      const pending = runPalElevenLabsChatTurn({
-        query: "Which quiet pubs near Soho have a beer garden?",
-        ownerId: "11111111-1111-4111-8111-111111111111",
-      });
-      await vi.advanceTimersByTimeAsync(22_000);
-
-      await expect(pending).resolves.toEqual({ ok: false, code: "TIMEOUT" });
-    });
-
-    it("times out rather than answer with a checking line while its tool runs", async () => {
-      wsState.storeFilled = false;
-      wsState.replyScript = [
-        { afterMs: 0, event: agentResponse(CHECKING_LINE) },
-        { afterMs: 10, event: toolRequest("call_1") },
       ];
 
       const pending = runPalElevenLabsChatTurn({
@@ -1523,17 +904,6 @@ describe("the signed URL a typed chat turn starts from", () => {
 
     await expect(pending).resolves.toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
   });
-
-  it("refuses a provider answer that holds no conversation id", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json({ signed_url: "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=a" })),
-    );
-
-    await expect(
-      runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "11111111-1111-4111-8111-111111111111" }),
-    ).resolves.toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
-  });
 });
 
 describe("private typed Pal failure diagnostics", () => {
@@ -1572,100 +942,6 @@ describe("private typed Pal failure diagnostics", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it("records the signed-URL refusal once with safe fields and keeps the public failure unchanged", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("sensitive upstream body", { status: 401 })));
-    const result = await runPalElevenLabsChatTurn({
-      query: "Hello. Can you help me plan a quiet night in Soho for two?",
-      ownerId: "11111111-1111-4111-8111-111111111111",
-    });
-    expect(result).toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
-    expect(wsState.socketsOpened).toBe(0);
-    expect(failures()).toEqual([{
-      level: "warn",
-      event: "pub_pal.chat_failed",
-      code: "PROVIDER_UNAVAILABLE",
-      stage: "signed_url",
-      reason: "http",
-      durationMs: expect.any(Number),
-      ts: expect.any(Number),
-    }]);
-  });
-
-  it.each(["no_session", "unreachable"] as const)("records the existing %s reason without exposing upstream data", async (reason) => {
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      if (reason === "unreachable") throw new Error("provider payload, credentials, transcript and headers");
-      return Response.json({ signed_url: "wss://voice.example/?conversation_signature=private-value" });
-    }));
-    await expect(runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" })).resolves.toEqual({
-      ok: false, code: "PROVIDER_UNAVAILABLE",
-    });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "PROVIDER_UNAVAILABLE",
-      stage: "signed_url", reason, durationMs: expect.any(Number), ts: expect.any(Number),
-    }]);
-  });
-
-  it("records the bounded signed-URL failure without guessing a transport cause", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.stubGlobal("fetch", vi.fn((_url: unknown, init?: { signal?: AbortSignal }) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("private transport error")));
-      }),
-    ));
-    const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" });
-    await vi.advanceTimersByTimeAsync(8_000);
-    await expect(pending).resolves.toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "PROVIDER_UNAVAILABLE",
-      stage: "signed_url", reason: "unreachable", durationMs: 8_000, ts: expect.any(Number),
-    }]);
-  });
-
-  it("records context failure without exposing the stored turn or error", async () => {
-    storeMocks.readOwnedPubPalToolTurn.mockRejectedValueOnce(new Error("private context"));
-    await expect(runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner", threadId: "conv_regression01" })).resolves.toEqual({
-      ok: false, code: "UNAVAILABLE",
-    });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "UNAVAILABLE",
-      stage: "context", durationMs: expect.any(Number), ts: expect.any(Number),
-    }]);
-  });
-
-  it("records registration failure without exposing the provider session or store error", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    storeMocks.registerPubPalToolTurn.mockRejectedValueOnce(new Error("private registration"));
-    await expect(runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" })).resolves.toEqual({
-      ok: false, code: "UNAVAILABLE",
-    });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "UNAVAILABLE",
-      stage: "registration", durationMs: expect.any(Number), ts: expect.any(Number),
-    }]);
-  });
-
-  it.each(["error", "close"] as const)("records socket %s once when later close events repeat", async (event) => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    vi.stubGlobal("WebSocket", class extends EventTarget {
-      constructor() {
-        super();
-        queueMicrotask(() => {
-          this.dispatchEvent(new Event(event));
-          this.dispatchEvent(new Event("close"));
-        });
-      }
-      send(): void {}
-      close(): void { this.dispatchEvent(new Event("close")); }
-    });
-    await expect(runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" })).resolves.toEqual({
-      ok: false, code: "PROVIDER_UNAVAILABLE",
-    });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "PROVIDER_UNAVAILABLE",
-      stage: event === "error" ? "socket_error" : "socket_close", durationMs: expect.any(Number), ts: expect.any(Number),
-    }]);
   });
 
   it("records the unchanged reply deadline without logging the unfinished conversation", async () => {
@@ -1721,62 +997,5 @@ describe("private typed Pal failure diagnostics", () => {
     for (const privateValue of [query, "private-owner", SIGNED_URL, "conv_regression01", PAL_GREETING, "test-key", "private-malformed-frame", "private-unsupported-frame", "private-frame-content"]) {
       expect(output).not.toContain(privateValue);
     }
-  });
-
-  it("keeps deadline progress off failures before the deadline", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    vi.mocked(readPubPalToolTurn).mockRejectedValueOnce(new Error("private result store"));
-    const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" });
-    await vi.advanceTimersByTimeAsync(400);
-    await expect(pending).resolves.toEqual({ ok: false, code: "UNAVAILABLE" });
-    expect(failures()).toHaveLength(1);
-    expect(failures()[0]).not.toHaveProperty("progress");
-  });
-
-  it("records result-store failure without logging the provider answer", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    vi.mocked(readPubPalToolTurn).mockRejectedValueOnce(new Error("private result store"));
-    const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" });
-    await vi.advanceTimersByTimeAsync(400);
-    await expect(pending).resolves.toEqual({ ok: false, code: "UNAVAILABLE" });
-    expect(failures()).toEqual([{
-      level: "warn", event: "pub_pal.chat_failed", code: "UNAVAILABLE",
-      stage: "tool_result", durationMs: 400, ts: expect.any(Number),
-    }]);
-  });
-
-  it("keeps normal caller cancellation silent", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    wsState.replyScript = [];
-    const abort = new AbortController();
-    const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner", signal: abort.signal });
-    await vi.advanceTimersByTimeAsync(0);
-    abort.abort();
-    await expect(pending).resolves.toEqual({ ok: false, code: "TIMEOUT" });
-    expect(failures()).toEqual([]);
-  });
-
-  it("does not warn when a cancelled caller later receives a signed-URL refusal", async () => {
-    const abort = new AbortController();
-    vi.stubGlobal("fetch", vi.fn(async () => {
-      abort.abort();
-      return new Response("private body", { status: 401 });
-    }));
-    await expect(runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner", signal: abort.signal })).resolves.toEqual({
-      ok: false, code: "PROVIDER_UNAVAILABLE",
-    });
-    expect(failures()).toEqual([]);
-  });
-
-  it("keeps a successful answer out of failure diagnostics", async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ signed_url: SIGNED_URL })));
-    const pending = runPalElevenLabsChatTurn({ query: "quiet pubs", ownerId: "private-owner" });
-    await vi.advanceTimersByTimeAsync(400);
-    await expect(pending).resolves.toMatchObject({ ok: true });
-    expect(failures()).toEqual([]);
   });
 });

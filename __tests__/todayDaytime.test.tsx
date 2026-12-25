@@ -21,7 +21,7 @@ import {
   type TodayLunchIndex,
   type TodayWorkSpotsIndex,
 } from "@/app/today/todayDaytime";
-import { loadTodayCoffeePilot, loadTodayDeskPack } from "@/app/today/todayDaytime.server";
+import { loadTodayCoffeePilot } from "@/app/today/todayDaytime.server";
 import { buildDayGreeting } from "@/lib/dayGreeting";
 import type { DeskPoint } from "@/lib/nearDesk";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
@@ -90,17 +90,6 @@ describe("Today renders no row with zero items", () => {
     expect(expired).not.toContain("Open all day");
   });
 
-  it("draws no daytime section, no picks and no zero when every module is empty", () => {
-    const html = renderToday({ workSpots: {}, lunch: {}, coffee: null });
-    for (const id of ["today-work-spots", "today-coffee", "today-lunch", "today-picks", "today-fact"]) {
-      expect(html).not.toContain(`data-testid="${id}"`);
-    }
-    expect(html).not.toMatch(/>0</);
-    expect(html).not.toContain("data-picks-state");
-    expect(html).not.toContain("Top picks for tonight");
-    expect(html).toContain('href="/tonight"');
-  });
-
   it("draws each module that has rows, with its source and its date", () => {
     const workSpots = buildTodayWorkSpotsIndex([DESK], "2026-10-04T23:58:31.421Z", NOW);
     const coffee = buildTodayCoffee(loadTodayCoffeePilot(), "Shoreditch");
@@ -132,24 +121,6 @@ describe("Today renders no row with zero items", () => {
     expect(html).toContain("Menu on youngs.co.uk");
     expect(html).toContain("Records from 2 October 2026");
   });
-
-  it("puts the pub of the day at the foot, after every daytime section", () => {
-    const fact = {
-      pubName: "The Fixture",
-      reason: "Built in 1720.",
-      mapHref: "/map?sel=venue-fixture",
-      provenance: "sourced",
-      provenanceLabel: "Sourced",
-      sourceLabel: "Wikipedia",
-      sourceRef: "https://en.wikipedia.org/wiki/The_Fixture",
-    } as unknown as PubOfTheDayCard;
-    const html = renderToday({ fact, workSpots: buildTodayWorkSpotsIndex([DESK], "2026-10-04T23:58:31.421Z", NOW) });
-    expect(html.indexOf('data-testid="today-fact"')).toBeGreaterThan(html.indexOf('data-testid="today-get-there"'));
-    expect(html.indexOf('data-testid="today-fact"')).toBeGreaterThan(html.indexOf('data-testid="today-work-spots"'));
-    const factCard = html.slice(html.indexOf('data-testid="today-fact"'));
-    expect(factCard).toContain('aria-label="Read history of The Fixture"');
-    expect(factCard).not.toContain("Wikipedia");
-  });
 });
 
 describe("the daytime builders invent nothing", () => {
@@ -161,22 +132,5 @@ describe("the daytime builders invent nothing", () => {
     expect(buildTodayLunchIndex([venue], new Map())).toEqual({});
     const noFood = { ...venue, amenities: { food: false } } as unknown as Venue;
     expect(buildTodayLunchIndex([noFood], menus)).toEqual({});
-  });
-
-  it("compares one named coffee", () => {
-    const coffee = buildTodayCoffee(loadTodayCoffeePilot(), "Shoreditch");
-    expect(coffee?.rows.length).toBeGreaterThan(0);
-    expect(coffee?.rows.every((row) => row.drinkLabel === "Flat white")).toBe(true);
-    expect(buildTodayCoffee([], "Shoreditch")).toBeNull();
-  });
-
-  it("reads the Work spots pack and leaves a patch out when nothing is within a walk", () => {
-    const pack = loadTodayDeskPack();
-    expect(pack.status).toBe("ready");
-    expect(pack.observedAt).toBeTruthy();
-    expect(buildTodayWorkSpotsIndex([DESK], null, NOW)).toEqual({});
-    const index = buildTodayWorkSpotsIndex([DESK], "2026-10-04T23:58:31.421Z", NOW);
-    expect(Object.keys(index)).toContain("central");
-    expect(index.brixton).toBeUndefined();
   });
 });

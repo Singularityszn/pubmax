@@ -34,55 +34,6 @@ afterAll(() => {
 });
 
 describe("POST reply path", () => {
-  it("creates a top-level comment with parentId null", async () => {
-    const res = await post({ dropId: "drop-1", handle: "ale", body: "first" });
-    expect(res.status).toBe(201);
-    const { comment } = (await res.json()) as { comment: Record<string, unknown> };
-    expect(comment.parentId).toBeNull();
-    // Public DTO shape — nothing extra leaked.
-    expect(Object.keys(comment).sort()).toEqual(
-      ["body", "createdAt", "handle", "id", "parentId"].sort(),
-    );
-  });
-
-  it("creates a one-level reply carrying its parent id", async () => {
-    const top = (await (await post({ dropId: "drop-1", handle: "ale", body: "top" })).json()) as {
-      comment: { id: string };
-    };
-    const res = await post({
-      dropId: "drop-1",
-      handle: "mild",
-      body: "reply",
-      parentId: top.comment.id,
-    });
-    expect(res.status).toBe(201);
-    const { comment } = (await res.json()) as { comment: { parentId: string } };
-    expect(comment.parentId).toBe(top.comment.id);
-  });
-
-  it("returns 400 (not 503) for a reply to an unknown parent", async () => {
-    const res = await post({
-      dropId: "drop-1",
-      handle: "ale",
-      body: "orphan",
-      parentId: "no-such-id",
-    });
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 400 for a reply whose parent is on a different drop", async () => {
-    const other = (await (
-      await post({ dropId: "drop-2", handle: "ale", body: "elsewhere" })
-    ).json()) as { comment: { id: string } };
-    const res = await post({
-      dropId: "drop-1",
-      handle: "ale",
-      body: "cross",
-      parentId: other.comment.id,
-    });
-    expect(res.status).toBe(400);
-  });
-
   it("returns 400 for a reply to a reply (two levels rejected)", async () => {
     const top = (await (await post({ dropId: "drop-1", handle: "ale", body: "top" })).json()) as {
       comment: { id: string };

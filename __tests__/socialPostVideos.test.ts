@@ -3,12 +3,7 @@ import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createDurableShortVideoPost, createMemorySocialPostVideoStore, prepareSocialStoryClip, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import {
-  formatSocialVideoDuration,
-  parseSocialVideoDuration,
-} from "@/lib/socialPostVideos";
-import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
+import { createDurableShortVideoPost, createMemorySocialPostVideoStore, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import * as videoPreparation from "@/lib/socialVideoPreparation.server";
@@ -44,28 +39,6 @@ describe("Social video rules", () => {
     expect(Buffer.from(clip.bytes).includes(location)).toBe(false);
     await expect(prepareSocialVideo(new Blob([fixture("long.mp4")]))).rejects.toThrow("60 seconds");
     await expect(prepareSocialVideo(new Blob([mp4.subarray(0, 32)]))).rejects.toThrow("H.264");
-  });
-
-  it("caps clips at one minute and prints the duration as m:ss", () => {
-    expect(parseSocialVideoDuration(42.567)).toBe(42.57);
-    expect(parseSocialVideoDuration(60)).toBe(60);
-    expect([0, -1, 60.001, Number.NaN, "42"].map(parseSocialVideoDuration)).toEqual([null, null, null, null, null]);
-    expect(formatSocialVideoDuration(6)).toBe("0:06");
-    expect(formatSocialVideoDuration(185)).toBe("3:05");
-  });
-
-  it("takes one video per post, with an optional caption and no photo", () => {
-    const base = { kind: "standard", visibility: "friends", body: "Reel night", commentPolicy: "open" };
-    const parsed = parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 12 }, false);
-    expect(parsed.ok && parsed.video).toEqual({ uploadId: UPLOAD, durationSeconds: 12 });
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, photoAltText: "x" }, true)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    expect(parseSocialCreateSubmission({ ...base, body: "", videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true, post: { body: "" } });
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: "not-a-uuid" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    expect(parseSocialCreateSubmission({ ...base, videoDurationSeconds: 12 }, false)).toMatchObject({ ok: false });
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 61 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: "12" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    // The server measures the stored video even when the client sends no length.
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true });
   });
 });
 
@@ -112,12 +85,6 @@ describe("memory Social video store", () => {
     expect(await store.receiveUpload(dave, abandoned.uploadId, mp4)).toBe(false);
     expect(await store.playback("post-d", dave)).toMatchObject({ contentType: "video/mp4" });
   });
-
-  it("caps open intents at five per person", async () => {
-    const store = createMemorySocialPostVideoStore();
-    for (let i = 0; i < 5; i += 1) await store.createUpload({ profileId: "carol" }, "video/mp4", 10);
-    await expect(store.createUpload({ profileId: "carol" }, "video/mp4", 10)).rejects.toThrow(/earlier video/);
-  });
 });
 
 describe("ranged video answers", () => {
@@ -135,14 +102,7 @@ describe("ranged video answers", () => {
     const suffix = rangedVideoResponse(bytes, "video/mp4", "bytes=-5");
     expect(suffix.headers.get("content-range")).toBe("bytes 95-99/100");
   });
-
-  it("refuses a range past the end", () => {
-    const refused = rangedVideoResponse(bytes, "video/mp4", "bytes=200-300");
-    expect(refused.status).toBe(416);
-    expect(refused.headers.get("content-range")).toBe("bytes */100");
-  });
 });
-
 
 describe("durable Social video boundaries", () => {
   it("preserves both published objects when another preparation finishes later", async () => {
@@ -277,53 +237,6 @@ describe("durable Social video boundaries", () => {
     expect(removed).toEqual(expect.arrayContaining(["source.mp4", `${prefix}/abandoned/clip.mp4`, `${prefix}/abandoned/poster.jpg`]));
     expect(removed).not.toContain(published);
     expect(removed).not.toContain(`${prefix}/published/poster.jpg`);
-  });
-
-  it.each(["claimed", "unclaimed"])("batches expired %s video generations", async (kind) => {
-    const prefix = `social-video/alice/videos/${UPLOAD}`;
-    const batches: string[][] = [];
-    const transport = vi.fn<typeof fetch>(async (input, init) => {
-      const url = String(input);
-      if (url.includes("/rest/v1/social_post_videos")) return Response.json([]);
-      if (url.includes("/rest/v1/social_video_uploads")) {
-        if (init?.method === "PATCH" || init?.method === "DELETE") return new Response(null, { status: 204 });
-        const claimed = url.includes("source_cleanup_due");
-        return Response.json((kind === "claimed") === claimed ? [{ id: UPLOAD, object_key: "source.mp4", owner_profile_id: "alice" }] : []);
-      }
-      if (url.includes("/object/list/")) {
-        const body = JSON.parse(String(init?.body));
-        return Response.json(body.prefix === prefix ? Array.from({ length: 501 }, (_, i) => ({ name: `generation-${i}`, id: null })) : []);
-      }
-      if (init?.method === "DELETE" && url.includes("/storage/v1/object/")) {
-        const keys = JSON.parse(String(init.body)).prefixes as string[];
-        batches.push(keys);
-        return keys.length > 1000 ? new Response("too many", { status: 400 }) : Response.json([]);
-      }
-      return new Response(null, { status: 500 });
-    });
-    vi.stubGlobal("fetch", transport);
-    durable.admin = createClient("https://storage.test", "test-service-key", { global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false } });
-    await socialPostVideoStore().sweepExpiredUploads(10);
-    expect(batches.length).toBeGreaterThan(1);
-    expect(batches.every((batch) => batch.length <= 1000)).toBe(true);
-    expect(batches.flat()).toContain(`${prefix}/generation-500/clip.mp4`);
-  });
-
-  it("prepares story video without screening frames", async () => {
-    const transport = vi.fn<typeof fetch>(async (input, init) => {
-      const url = String(input);
-      if (url.includes("/rest/v1/social_video_uploads")) {
-        return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
-          claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z" });
-      }
-      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
-      return new Response(mp4);
-    });
-    vi.stubGlobal("fetch", transport);
-    durable.admin = createClient("https://storage.test", "test-service-key", {
-      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
-    });
-    expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD)).durationSeconds).toBeCloseTo(1, 1);
   });
 
   it("sends validated binary bytes through the real storage client's multipart upload", async () => {

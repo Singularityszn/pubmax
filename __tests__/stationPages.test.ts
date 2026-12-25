@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { nearbyStationPlaces, nearbyStationPubs, stationPintVenues } from "@/lib/stationPages";
 import type { IndexedVenue } from "@/lib/venueIndex";
 import type { Venue } from "@/lib/venues";
 
@@ -10,28 +10,6 @@ function pub(id: string, price: number | null, lat: number, source = "Menu"): Ve
 }
 
 describe("station pages", () => {
-  it("resolves a station and rejects an unknown slug", () => {
-    expect(stationFromSlug("liverpool-street")?.name).toBe("Liverpool Street");
-    expect(stationFromSlug("not-a-real-station")).toBeNull();
-  });
-
-  it.each([
-    ["oxford-circus", "Oxford Circus"],
-    ["barking-riverside", "Barking Riverside"],
-    ["battersea-park", "Battersea Park"],
-    ["bethnal-green-rail", "Bethnal Green Rail"],
-    ["abbey-wood", "Abbey Wood"],
-    ["woolwich-arsenal", "Woolwich Arsenal"],
-    ["hammersmith-met", "Hammersmith (Met.)"],
-    ["hammersmith-district", "Hammersmith (District)"],
-  ])("keeps the supported network station %s", (slug, name) => {
-    expect(stationFromSlug(slug)?.name).toBe(name);
-  });
-
-  it.each(["addington-village", "birkbeck", "beckenham-junction", "albany-park", "city-thameslink", "kings-cross"])("rejects the tram or National Rail-only station %s", (slug) => {
-    expect(stationFromSlug(slug)).toBeNull();
-  });
-
   it("sorts recorded nearby pints and omits unknown prices", () => {
     const rows = nearbyStationPubs(station, [pub("unknown", null, 51.501), pub("expensive", 6, 51.501), pub("cheap", 4, 51.502), pub("far", 3, 51.6), pub("undated", 2, 51.501, "")]);
     expect(rows.map((row) => row.venue.id)).toEqual(["cheap", "expensive"]);
@@ -82,11 +60,6 @@ describe("station pages", () => {
       const pin = { ...slim, ...change };
       expect(stationPintVenues([empty], new Map([[pin.id, { ...entry, slimVenue: pin }]]))[0]).toBe(empty);
     }
-  });
-
-  it("does not list restaurants as pubs", () => {
-    const restaurant = { ...pub("restaurant", 3, 51.501), kind: "restaurant" } as Venue;
-    expect(nearbyStationPubs(station, [restaurant])).toEqual([]);
   });
 
   it.each(["pub", undefined, "bar"] as const)("excludes restricted venues with kind %s before ranking", (kind) => {

@@ -48,8 +48,7 @@ describe("bounded reviewed drink import", () => {
     const body = result.written
       ? JSON.parse(readFileSync(join(prepared.options.scratchDir, "latest.json"), "utf8"))
       : current;
-    // The legacy rows are whatever latest.json holds before the Eagle's 22; the
-    // pin on what they are is __tests__/reviewedDrinkSourceImport.test.ts. Rows
+    // The legacy rows are whatever latest.json holds before the Eagle's 22. Rows
     // a later nightly pass appended were read after this test's clock.
     const snapshot = current.updates.filter((row: { observedAt: string }) => Date.parse(row.observedAt) <= NOW);
     const laterRows = current.updates.length - snapshot.length;

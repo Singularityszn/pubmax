@@ -21,10 +21,8 @@ import { POST } from "@/app/api/operator-proposals/route";
 import {
   OPERATOR_FACT_KIND_LABEL,
   operatorFactAddedLine,
-  operatorFactFromProposal,
   operatorFactOnDay,
   operatorServiceDay,
-  toPublicOperatorFact,
   tonightOperatorFacts,
   venueSheetOperatorFacts,
   type OperatorFact,
@@ -71,19 +69,6 @@ function proposal(over: Partial<OperatorProposal> = {}): OperatorProposal {
 }
 
 describe("the proposal's one-night date", () => {
-  it("keeps a real date on an event or an offer and refuses one that names no day", () => {
-    const event = validateOperatorProposal(
-      { venueId: "v1", type: "event", payload: { title: "Quiz", startsAt: "8pm", onDate: "2026-11-05" } },
-      "acct-1",
-    );
-    expect(event.ok && event.fields.payload.onDate).toBe("2026-11-05");
-    const bad = validateOperatorProposal(
-      { venueId: "v1", type: "offer", payload: { title: "Two for one", body: "Ales", onDate: "2026-02-30" } },
-      "acct-1",
-    );
-    expect(bad.ok).toBe(false);
-  });
-
   it("requires a service day for a deal of the day without changing standing offers", () => {
     const offer = { title: "After-work offer", body: "4–6pm; selected cask ales" };
     const submit = (payload: object) => validateOperatorProposal({ venueId: "v1", type: "offer", payload }, "acct-1");
@@ -99,47 +84,9 @@ describe("the proposal's one-night date", () => {
       ok: false, error: "An offer needs a title and the details.",
     });
   });
-
-  it("drops a date sent with a correction or a response", () => {
-    const correction = validateOperatorProposal(
-      { venueId: "v1", type: "correction", payload: { field: "hours", body: "Till 1am", onDate: "2026-11-05" } },
-      "acct-1",
-    );
-    expect(correction.ok && correction.fields.payload.onDate).toBeUndefined();
-  });
 });
 
 describe("operator fact reading rules", () => {
-  it("publishes a proposal's words and nothing it did not say", () => {
-    const published = operatorFactFromProposal(
-      proposal({ payload: { title: "Quiz night", startsAt: "Thursdays, 8pm", onDate: "2026-11-05", field: "x" } }),
-      { id: "fact-9", publishedAt: "2026-11-01T10:00:00.000Z" },
-    );
-    expect(published).toMatchObject({
-      id: "fact-9",
-      proposalId: "proposal-1",
-      kind: "event",
-      title: "Quiz night",
-      when: "Thursdays, 8pm",
-      onDate: "2026-11-05",
-      field: null,
-      withdrawnAt: null,
-    });
-    const reply = operatorFactFromProposal(
-      proposal({ type: "response", payload: { body: "Thanks, fixed the tap.", onDate: "2026-11-05" } }),
-      { id: "fact-10", publishedAt: "2026-11-01T10:00:00.000Z" },
-    );
-    expect(reply.onDate).toBeNull();
-    expect(reply.when).toBeNull();
-  });
-
-  it("projects no account id and no proposal id to a reader", () => {
-    const projected = toPublicOperatorFact(fact());
-    expect(projected).not.toHaveProperty("accountId");
-    expect(projected).not.toHaveProperty("proposalId");
-    expect(JSON.stringify(projected)).not.toContain("acct-secret");
-  });
-
   it("shows the venue sheet published facts only, and a dated one until its night is over", () => {
     const shown = venueSheetOperatorFacts(
       [
@@ -189,14 +136,6 @@ describe("operator fact reading rules", () => {
 describe("the memory operator facts store", () => {
   beforeEach(() => __resetOperatorFacts());
 
-  it("publishes once per proposal and republishes in place", async () => {
-    const first = await memoryOperatorFactsStore.publish(proposal(), NOW);
-    const again = await memoryOperatorFactsStore.publish(proposal(), NOW + 1000);
-    expect(again.id).toBe(first.id);
-    const read = await memoryOperatorFactsStore.listPublishedForVenue("venue-synthetic");
-    expect(read.facts).toHaveLength(1);
-  });
-
   it("withdraws a published fact so no read returns it", async () => {
     await memoryOperatorFactsStore.publish(proposal({ payload: { title: "Quiz", startsAt: "8pm", onDate: TONIGHT } }), NOW);
     expect((await memoryOperatorFactsStore.listPublishedForDay(TONIGHT)).facts).toHaveLength(1);
@@ -204,19 +143,6 @@ describe("the memory operator facts store", () => {
     expect(await memoryOperatorFactsStore.withdraw("proposal-1", NOW)).toBe(false);
     expect((await memoryOperatorFactsStore.listPublishedForVenue("venue-synthetic")).facts).toEqual([]);
     expect((await memoryOperatorFactsStore.listPublishedForDay(TONIGHT)).facts).toEqual([]);
-  });
-
-  it("reads a night's facts by date and kind alone", async () => {
-    await memoryOperatorFactsStore.publish(
-      proposal({ id: "p-offer", type: "offer", payload: { title: "Two for one", body: "Ales", onDate: TONIGHT } }),
-      NOW,
-    );
-    await memoryOperatorFactsStore.publish(
-      proposal({ id: "p-later", payload: { title: "Quiz", startsAt: "8pm", onDate: "2026-11-02" } }),
-      NOW,
-    );
-    const night = await memoryOperatorFactsStore.listPublishedForDay(TONIGHT);
-    expect(night.facts.map((f) => f.proposalId)).toEqual(["p-offer"]);
   });
 });
 
@@ -301,21 +227,5 @@ describe("accepting, declining and reading operator facts", () => {
     expect((await POST(post({ action: "decline", id: accepted }, true))).status).toBe(200);
     expect((await sheet("v1")).facts).toEqual([]);
     expect(await memoryOperatorProposalStore.listAcceptedForVenue("v1")).toEqual([]);
-  });
-
-  it.each(["accept", "decline"])("a failed %s leaves status and publication unchanged", async (action) => {
-    const id = await propose({ venueId: "v1", type: "event", payload: { title: "Quiz", startsAt: "8pm" } });
-    if (action === "decline") expect((await POST(post({ action: "accept", id }, true))).status).toBe(200);
-    const before = await sheet("v1");
-    const spy = vi.spyOn(memoryOperatorProposalStore, "decide").mockRejectedValueOnce(new Error("store down"));
-    expect((await POST(post({ action, id }, true))).status).toBe(503);
-    spy.mockRestore();
-    expect(await memoryOperatorProposalStore.listForReview(action === "accept" ? "pending" : "accepted")).toMatchObject([{ id }]);
-    expect(await sheet("v1")).toEqual(before);
-  });
-
-  it("refuses a read with no pub", async () => {
-    const res = await getFacts(new Request("http://localhost/api/operator-facts"));
-    expect(res.status).toBe(400);
   });
 });

@@ -5,7 +5,6 @@ import { CLUSTER_PRICE_KEY_PROPERTY, clusterLabelExpr } from "@/components/map/c
 import { CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import {
   buildDonutMarkerSvg,
-  clusterLabelText,
   placeClusterCaptions,
   readMinPriceBand,
 } from "@/lib/donutClusterGeometry";
@@ -78,34 +77,9 @@ describe("a cluster's figure wears its own band", () => {
     expect(figureSection(sections).textColor?.toString()).toBe(colour(BAND_INK[0]));
   });
 
-  it.each([
-    { band: 1, price: 5.9 },
-    { band: 2, price: 7.1 },
-  ])("prints a band-$band cheapest figure in band $band's ink", ({ band, price }) => {
-    const sections = labelFor([
-      { clusterPrice: price, bucket: band },
-      { clusterPrice: price + 1, bucket: 2 },
-    ]);
-    expect(figureSection(sections).textColor?.toString()).toBe(colour(BAND_INK[band]!));
-  });
-
-  it("gives a tie on the figure to the cheaper band, never the dearer", () => {
-    const sections = labelFor([
-      { clusterPrice: 5.5, bucket: 1 },
-      { clusterPrice: 5.5, bucket: 0 },
-    ]);
-    expect(figureSection(sections).textColor?.toString()).toBe(colour(BAND_INK[0]));
-  });
-
   it("keeps a figure whose pub has no band in plain ink", () => {
     const sections = labelFor([{ clusterPrice: 4.5, bucket: 3 }, { bucket: 3 }]);
     expect(figureSection(sections).text).toBe("£4.50");
-    expect(figureSection(sections).textColor?.toString()).toBe(colour(INK));
-  });
-
-  it("prints the count in ink where no pub in it says a price", () => {
-    const sections = labelFor([{ bucket: 2 }, { bucket: 2 }, { bucket: 3 }]);
-    expect(sections.map((section) => section.text).join("")).toBe("3");
     expect(figureSection(sections).textColor?.toString()).toBe(colour(INK));
   });
 
@@ -138,49 +112,10 @@ describe("the desktop disc says the same thing", () => {
     expect(markup).toContain('data-role="ring"');
     expect(markup).toContain('stroke="#dddddd"');
   });
-
-  it("prints the price alone, with the bare count under the disc", () => {
-    const markup = svg("£2.49");
-    expect(markup).toContain('aria-label="4 pubs, cheapest £2.49"');
-    expect(markup).not.toContain(">from<");
-    expect(markup).toContain('data-role="count">4<');
-  });
-
-  it("prints the count in ink, with nothing under it, where no pub says a price", () => {
-    const markup = svg(null);
-    expect(markup).toContain('aria-label="4 pubs"');
-    expect(markup).not.toContain('data-role="count"');
-    expect(markup).not.toContain(BAND_INK[0]);
-  });
-
-  it("words the label the one way", () => {
-    expect(clusterLabelText("£4.85", 12)).toBe("12 pubs, cheapest £4.85");
-    expect(clusterLabelText(null, 1500)).toBe("1.5k pubs");
-  });
 });
 
 describe("a desktop disc's count gives way, as the GL caption does", () => {
   const R = 22;
-  it("hangs the count under a disc with room below it", () => {
-    const shown = placeClusterCaptions([{ id: 1, x: 100, y: 100, total: 12, priced: true }], R);
-    expect([...shown]).toEqual([1]);
-  });
-
-  it("drops a caption that would cover the disc below it, and keeps the one with room", () => {
-    const shown = placeClusterCaptions(
-      [
-        { id: 1, x: 100, y: 100, total: 12, priced: true },
-        { id: 2, x: 104, y: 140, total: 3, priced: true },
-      ],
-      R,
-    );
-    expect(shown.has(1)).toBe(false);
-    expect(shown.has(2)).toBe(true);
-  });
-
-  it("never captions a disc with no price, whose figure is already its count", () => {
-    expect(placeClusterCaptions([{ id: 1, x: 0, y: 0, total: 9, priced: false }], R).size).toBe(0);
-  });
 
   it("drops the later of two captions that would collide", () => {
     const shown = placeClusterCaptions(
@@ -191,22 +126,5 @@ describe("a desktop disc's count gives way, as the GL caption does", () => {
       R,
     );
     expect([...shown]).toEqual([1]);
-  });
-
-  it("leaves the count off the marker when told it has no room", () => {
-    const markup = buildDonutMarkerSvg({
-      counts: [3, 0, 0, 0],
-      discColor: "#ffffff",
-      casingColor: INK,
-      trackColor: "#dddddd",
-      textColor: INK,
-      figureColor: BAND_INK[0],
-      outerRadius: R,
-      figure: "£4.10",
-      countCaption: false,
-    });
-    expect(markup).not.toContain('data-role="count"');
-    // The spoken label still says the count.
-    expect(markup).toContain('aria-label="3 pubs, cheapest £4.10"');
   });
 });

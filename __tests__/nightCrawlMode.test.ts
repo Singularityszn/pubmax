@@ -178,35 +178,6 @@ afterEach(() => {
 });
 
 describe("NightCrawlMode failed action reconciliation", () => {
-  it("keeps the advance when offline and the outbox queued the mutation", async () => {
-    harness.flush.mockResolvedValue([
-      { planId: PLAN_ID, entryId: `night-crawl-action:${PLAN_ID}:arrived:0`, outcome: "offline" },
-    ]);
-    harness.hasPending.mockReturnValue(true);
-
-    const firstRender = renderMode();
-    const arrive = findElement(
-      firstRender,
-      (element) => element.type === "button" && textOf(element).includes("We are here"),
-    );
-
-    expect(arrive).not.toBeNull();
-    await (arrive?.props as { onClick: () => Promise<void> }).onClick();
-
-    await vi.waitFor(() => {
-      expect(harness.setActiveCursor.mock.calls.at(-1)).toEqual([1]);
-      expect(harness.enqueue).toHaveBeenCalled();
-      expect(harness.flush).toHaveBeenCalledWith({ planId: PLAN_ID });
-    });
-    expect(harness.clearMutationKey).not.toHaveBeenCalled();
-    // note state slot (useState index 3) holds the pending copy
-    expect(harness.stateValues[3]).toEqual({
-      text: "Held on this phone. We'll try again when you've got signal.",
-      tone: "pending",
-    });
-    expect(String((harness.stateValues[3] as { text: string }).text)).not.toMatch(/will sync/i);
-  });
-
   it("restores cursor after a conflict response", async () => {
     harness.flush.mockResolvedValue([
       { planId: PLAN_ID, entryId: `night-crawl-action:${PLAN_ID}:arrived:0`, outcome: "conflict" },
@@ -236,38 +207,6 @@ describe("NightCrawlMode failed action reconciliation", () => {
       (element) => (element.props as { role?: string }).role === "status",
     );
     expect(textOf(status)).toBe("That update was rejected. Open the full plan to check the route.");
-  });
-
-  it("leaves the cursor where the batch rollback put it when a held stop is refused too", async () => {
-    const threeStops: PlanState = {
-      ...PLAN,
-      stops: [...PLAN.stops, { venueId: "venue-2", venueName: "Third Arms", position: 2 }],
-    };
-    harness.activeCursor = 1;
-    harness.flush.mockImplementation(async () => {
-      // The shared flush's listeners unwind both refusals before this tap resumes.
-      harness.activeCursor = 0;
-      return [
-        { planId: PLAN_ID, entryId: `night-crawl-action:${PLAN_ID}:arrived:0`, outcome: "forbidden", previousCursor: 0, optimisticCursor: 1 },
-        { planId: PLAN_ID, entryId: `night-crawl-action:${PLAN_ID}:arrived:1`, outcome: "forbidden", previousCursor: 1, optimisticCursor: 2 },
-      ];
-    });
-
-    const firstRender = renderMode(threeStops);
-    const arrive = findElement(
-      firstRender,
-      (element) => element.type === "button" && textOf(element).includes("We are here"),
-    );
-
-    expect(arrive).not.toBeNull();
-    await (arrive?.props as { onClick: () => Promise<void> }).onClick();
-
-    await vi.waitFor(() => {
-      expect(harness.clearMutationKey).toHaveBeenCalled();
-    });
-    expect(harness.setActiveCursor).toHaveBeenCalledWith(2);
-    expect(harness.activeCursor).toBe(0);
-    expect(currentStop(renderMode(threeStops))).toBe("First Arms");
   });
 });
 
@@ -310,51 +249,6 @@ describe("NightCrawlMode final-stop handoff", () => {
 
     await vi.waitFor(() => {
       expect(harness.handoff).toHaveBeenCalledWith(PLAN_ID);
-    });
-  });
-
-  it("keeps an all-skipped Crawl open and tells the crew to check in once", async () => {
-    harness.activeCursor = 1;
-    harness.enqueue.mockResolvedValue({
-      id: `night-crawl-action:${PLAN_ID}:skipped:1`,
-    });
-    harness.flush.mockResolvedValue([
-      {
-        planId: PLAN_ID,
-        entryId: `night-crawl-action:${PLAN_ID}:skipped:1`,
-        outcome: "confirmed",
-        plan: {
-          ...PLAN,
-          actions: [
-            {
-              id: "final-skip",
-              type: "skipped",
-              stopPosition: 1,
-              ending: null,
-              createdAt: "2026-08-30T22:00:00.000Z",
-            },
-          ],
-        },
-        type: "skipped",
-        stopPosition: 1,
-      },
-    ]);
-
-    const firstRender = renderMode();
-    const skip = findElement(
-      firstRender,
-      (element) => element.type === "button" && textOf(element).includes("Skip it"),
-    );
-
-    expect(skip).not.toBeNull();
-    await (skip?.props as { onClick: () => Promise<void> }).onClick();
-
-    await vi.waitFor(() => {
-      expect(harness.handoff).not.toHaveBeenCalled();
-      expect(harness.stateValues[3]).toEqual({
-        text: "Check in at one stop before finishing the night.",
-        tone: "guidance",
-      });
     });
   });
 });

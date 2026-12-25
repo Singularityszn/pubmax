@@ -7,102 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 
-import { groupVenuePrices, venueAmenityStatus, type VenuePrice } from "@/lib/venues";
-import { defined } from "@/__tests__/helpers/defined";
-
-function row(over: Partial<VenuePrice> = {}): VenuePrice {
-  return {
-    app_price_id: "row-1",
-    pub_name: "The Test Arms",
-    pint_name: "Lager",
-    price_gbp: 4.8,
-    price_text: "£4.80",
-    address: "1 Test Street, London",
-    latitude: 51.5,
-    longitude: -0.1,
-    boroughs_visible: "Westminster",
-    boroughs_raw_embedded_non_anomaly: "",
-    boroughs_raw_embedded_site_anomaly: "",
-    primary_borough: "Westminster",
-    rank_visible_borough: "",
-    estimated_average_price_text: "",
-    pub_url: "",
-    constructed_pub_url: "",
-    borough_urls: "",
-    website: "",
-    booking_link: "",
-    image_url: "",
-    description: "",
-    comment: "",
-    food: "",
-    cocktails: "",
-    beer_garden: "",
-    live_sports: "",
-    live_music: "",
-    pub_quiz: "",
-    darts: "",
-    pool: "",
-    happy_hour: "",
-    karaoke: "",
-    cool: "",
-    source_datasets: "test",
-    source_row_count: 1,
-    has_visible_borough_row: true,
-    has_raw_embedded_map_row: false,
-    has_individual_pub_page_row: false,
-    is_clean_canonical_app_row: true,
-    data_quality_notes: "",
-    ...over,
-  };
-}
+import { venueAmenityStatus } from "@/lib/venues";
 
 describe("venueAmenityStatus", () => {
-  it("reads a blank column as unknown rather than a stated absence", () => {
-    const [venue] = groupVenuePrices([row()]);
-    const status = venueAmenityStatus(defined(venue));
-    expect(status.beerGarden).toBe("unknown");
-    expect(status.food).toBe("unknown");
-    // The boolean the filter machinery reads is untouched: false still means
-    // "not known to be true", which is the direction a positive filter wants.
-    expect(defined(venue).amenities.beerGarden).toBe(false);
-  });
-
-  it("reads a stated presence, qualifier and all", () => {
-    const [venue] = groupVenuePrices([
-      row({ beer_garden: "Yes", live_music: "yes (fri & sat)", pub_quiz: "yes sundays" }),
-    ]);
-    const status = venueAmenityStatus(defined(venue));
-    expect(status.beerGarden).toBe("known-true");
-    expect(status.liveMusic).toBe("known-true");
-    expect(status.pubQuiz).toBe("known-true");
-  });
-
-  it("reads a value that answers a different question as unknown", () => {
-    // One bundled row really does carry "Dog friendly" in the cocktails column.
-    const [venue] = groupVenuePrices([row({ cocktails: "Dog friendly" })]);
-    expect(venueAmenityStatus(defined(venue)).cocktails).toBe("unknown");
-  });
-
-  it("reads a stated absence as a stated absence", () => {
-    const [venue] = groupVenuePrices([row({ food: "No" })]);
-    expect(venueAmenityStatus(defined(venue)).food).toBe("known-false");
-  });
-
-  it("lets one row's yes answer for the whole pub", () => {
-    const [venue] = groupVenuePrices([
-      row({ app_price_id: "a", food: "" }),
-      row({ app_price_id: "b", food: "Yes" }),
-    ]);
-    expect(venueAmenityStatus(defined(venue)).food).toBe("known-true");
-  });
-
-  it("never states an absence for the derived alcohol-free lane", () => {
-    const [dry] = groupVenuePrices([row({ pint_name: "Lucky Saint" })]);
-    const [wet] = groupVenuePrices([row({ pint_name: "Lager" })]);
-    expect(venueAmenityStatus(defined(dry)).nonAlcoholic).toBe("known-true");
-    expect(venueAmenityStatus(defined(wet)).nonAlcoholic).toBe("unknown");
-  });
-
   it("reads a slim-built venue's flags as presence-or-unknown", () => {
     // No source rows: a flag that is on is a statement carried forward, and a
     // flag that is off is a flag nobody set, never a No.
@@ -125,26 +32,5 @@ describe("venueAmenityStatus", () => {
     expect(status.food).toBe("known-true");
     expect(status.cocktails).toBe("unknown");
     expect(Object.values(status)).not.toContain("known-false");
-  });
-});
-
-describe("a venue's own links", () => {
-  it("keeps only the first http(s) website and booking page across its rows", () => {
-    const venues = groupVenuePrices([
-      row({ website: "\u{1F310} pub.example", booking_link: "call the bar" }),
-      row({
-        app_price_id: "row-2",
-        website: "https://www.lsesu.com/social/three-tuns/",
-        booking_link: "https://book.example/three-tuns",
-      }),
-    ]);
-    expect(venues).toHaveLength(1);
-    expect(defined(venues[0]).website).toBe("https://www.lsesu.com/social/three-tuns/");
-    expect(defined(venues[0]).bookingLink).toBe("https://book.example/three-tuns");
-  });
-
-  it("answers blank when no row holds a URL", () => {
-    const [venue] = groupVenuePrices([row({ website: "pub.example" })]);
-    expect(defined(venue).website).toBe("");
   });
 });

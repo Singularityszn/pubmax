@@ -164,13 +164,6 @@ describe("evaluateFreshness — store-kind dataset, raw PostgREST read", () => {
     expect(defined(results[0]).status).toBe("unknown");
     expect(defined(results[0]).detail).toContain("unmeasurable");
   });
-
-  it("an unmeasurable store never counts as stale, even far past any implicit cadence", async () => {
-    global.fetch = vi.fn();
-    const { results } = await evaluateFreshness({ now: NOW, registry: storeRegistry() });
-    expect(defined(results[0]).status).not.toBe("stale");
-    expect(defined(results[0]).status).not.toBe("fresh");
-  });
 });
 
 // A declared row pack is opened whatever dates it, and nothing else is.

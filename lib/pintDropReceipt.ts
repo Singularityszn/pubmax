@@ -45,7 +45,7 @@ export function isPricedWrite(priceGbp: unknown): boolean {
  * 0218. Those read exactly as they always have, because every priced row on
  * file then was written under the bill rule.
  */
-export const PRICE_EVIDENCE = ["receipt", "unchecked"] as const;
+const PRICE_EVIDENCE = ["receipt", "unchecked"] as const;
 export type PriceEvidence = (typeof PRICE_EVIDENCE)[number];
 
 const PRICE_EVIDENCE_SET: ReadonlySet<string> = new Set(PRICE_EVIDENCE);

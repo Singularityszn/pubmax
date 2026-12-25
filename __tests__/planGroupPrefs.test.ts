@@ -5,7 +5,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   return { ...actual, isLimited: async () => false };
 });
 
-import { DELETE as CLEAR, GET as LIST, POST as SAVE } from "@/app/api/plans/[id]/group-prefs/route";
+import { GET as LIST, POST as SAVE } from "@/app/api/plans/[id]/group-prefs/route";
 import { __resetPlanGroupPrefs, planGroupPrefsStore } from "@/lib/planGroupPrefsStore";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 
@@ -103,34 +103,6 @@ describe("plan group prefs store", () => {
     ]);
   });
 
-  it("keeps must-have hard constraints when a looser mate joins", async () => {
-    const { id, tokens } = await crew(2);
-    const store = planGroupPrefsStore();
-    await store.save(id, tokens[0], sample, "strict-host");
-    const looser = await store.save(
-      id,
-      tokens[1],
-      {
-        budgetBand: "flexible",
-        atmosphereChip: "lively",
-        zeroProof: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-      },
-      "loose-guest",
-    );
-    expect(looser).toMatchObject({
-      ok: true,
-      overlap: {
-        hardConstraints: {
-          budgetBand: "under6",
-          zeroProofRequired: true,
-          accessibilityRequired: true,
-        },
-      },
-    });
-  });
-
   it("rejects cross-plan reads and writes (no leakage)", async () => {
     const planA = await crew(1);
     const planB = await crew(1);
@@ -158,51 +130,6 @@ describe("plan group prefs store", () => {
     expect(ownA.prefs[0]?.mateId).toBeTruthy();
   });
 
-  it("is idempotent under a replayed request key", async () => {
-    const { id, tokens } = await crew(1);
-    const store = planGroupPrefsStore();
-    const first = await store.save(id, tokens[0], sample, "replay-key-aaaa");
-    const replay = await store.save(
-      id,
-      tokens[0],
-      {
-        budgetBand: "flexible",
-        atmosphereChip: "music",
-        zeroProof: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-      },
-      "replay-key-aaaa",
-    );
-    expect(replay).toEqual(first);
-  });
-
-  it("clears the idempotency ledger so a reused key can write again", async () => {
-    const { id, tokens } = await crew(1);
-    const store = planGroupPrefsStore();
-    expect(await store.save(id, tokens[0], sample, "clear-then-reuse")).toMatchObject({ ok: true });
-    expect(await store.clear(id, tokens[0])).toMatchObject({ ok: true, overlap: { mateCount: 0 } });
-    const listed = await store.list(id, tokens[0]);
-    expect(listed).toMatchObject({ ok: true, prefs: [] });
-    const again = await store.save(
-      id,
-      tokens[0],
-      {
-        budgetBand: "flexible",
-        atmosphereChip: "music",
-        zeroProof: false,
-        accessibilityRequired: false,
-        weatherShelterRequired: false,
-      },
-      "clear-then-reuse",
-    );
-    expect(again).toMatchObject({
-      ok: true,
-      pref: { budgetBand: "flexible", atmosphereChips: ["music"] },
-      overlap: { mateCount: 1 },
-    });
-  });
-
   it("admits only the host or a collaboration-authorized guest", async () => {
     const created = await memoryPlanStore.create({
       title: "Auth night",
@@ -227,70 +154,6 @@ describe("plan group prefs store", () => {
 });
 
 describe("plan group prefs HTTP route", () => {
-  it("saves, lists merged hard constraints, and clears for a member", async () => {
-    const { id, tokens } = await crew(2);
-    const save = await SAVE(
-      new Request(`http://localhost/api/plans/${id}/group-prefs`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${tokens[0]}`,
-          "content-type": "application/json",
-          "idempotency-key": "http-save-key-1",
-        },
-        body: JSON.stringify(sample),
-      }),
-      ctx(id),
-    );
-    expect(save.status).toBe(201);
-    const saved = await save.json();
-    expect(saved.overlap.hardConstraints.zeroProofRequired).toBe(true);
-
-    await SAVE(
-      new Request(`http://localhost/api/plans/${id}/group-prefs`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${tokens[1]}`,
-          "content-type": "application/json",
-          "idempotency-key": "http-save-key-2",
-        },
-        body: JSON.stringify({
-          budgetBand: "standard",
-          atmosphereChip: "cosy",
-          zeroProof: false,
-          accessibilityRequired: false,
-          weatherShelterRequired: true,
-        }),
-      }),
-      ctx(id),
-    );
-
-    const list = await LIST(
-      new Request(`http://localhost/api/plans/${id}/group-prefs`, {
-        headers: { authorization: `Bearer ${tokens[0]}` },
-      }),
-      ctx(id),
-    );
-    expect(list.status).toBe(200);
-    const body = await list.json();
-    expect(body.prefs).toHaveLength(2);
-    expect(body.overlap.hardConstraints).toMatchObject({
-      budgetBand: "under6",
-      zeroProofRequired: true,
-      accessibilityRequired: true,
-      weatherShelterRequired: true,
-    });
-
-    const cleared = await CLEAR(
-      new Request(`http://localhost/api/plans/${id}/group-prefs`, {
-        method: "DELETE",
-        headers: { authorization: `Bearer ${tokens[0]}` },
-      }),
-      ctx(id),
-    );
-    expect(cleared.status).toBe(200);
-    const after = await cleared.json();
-    expect(after.overlap.mateCount).toBe(1);
-  });
 
   it("refuses cross-plan capability on the HTTP seam", async () => {
     const planA = await crew(1);

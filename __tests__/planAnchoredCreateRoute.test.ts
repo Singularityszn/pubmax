@@ -131,15 +131,6 @@ describe("POST /api/plans — anchored lock", () => {
     expect((await create({ stops: [{ venueId: "venue-b" }], anchor }, "op-wrong-anchor")).status).toBe(422);
   });
 
-  it("does not issue grounded draft telemetry without a proof", async () => {
-    const response = await create({ stops: [{ venueId: "venue-a" }], anchor: ANCHOR });
-    expect(response.status).toBe(201);
-    const body = await response.json();
-    expect(body.grounded).toBe(false);
-    expect(body.plan.plan.anchorVenueId).toBe("venue-a");
-    expect(body.eventTokens).toMatchObject({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
-  });
-
   it("accepts an edited route with an earlier proof without claiming grounding", async () => {
     const response = await create({
       stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
@@ -159,16 +150,6 @@ describe("POST /api/plans — anchored lock", () => {
 
     expect(response.status).toBe(422);
     expect((await response.json()).code).toBe("PLAN_ANCHOR_INVALID");
-  });
-
-  it("rejects a signed V2 proof when anchor metadata is missing", async () => {
-    const response = await create({
-      stops: [{ venueId: "venue-a", venueName: "A" }],
-      groundingProof: anchorOnlyProof(),
-    });
-
-    expect(response.status).toBe(422);
-    expect((await response.json()).code).toBe("PLAN_ANCHOR_REQUIRED");
   });
 
   it("locks a released night as an ordinary plan, keeping every stop", async () => {

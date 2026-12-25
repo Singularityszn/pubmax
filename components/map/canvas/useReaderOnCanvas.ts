@@ -12,7 +12,7 @@ type ProjectingMap = Pick<maplibregl.Map, "project" | "getContainer"> & {
  * container less the padding chrome and the card band reserve. A dot under
  * either is not on the canvas. Coordinate projection only.
  */
-export function readerOnCanvas(map: ProjectingMap, lat: number, lng: number): boolean {
+function readerOnCanvas(map: ProjectingMap, lat: number, lng: number): boolean {
   const point = map.project([lng, lat]);
   const canvas = map.getContainer();
   const padding = map.getPadding?.();

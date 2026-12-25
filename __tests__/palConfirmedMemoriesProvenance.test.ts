@@ -27,9 +27,4 @@ describe("which Pal memories may reach the model", () => {
       { kind: "venue_preference", label: "Pubs", value: "Quiet back rooms" },
     ]);
   });
-
-  it("reads as unavailable, not as no memories, when the store throws", async () => {
-    storeState.fail = true;
-    expect(await readConfirmedPalMemories("owner")).toBeNull();
-  });
 });

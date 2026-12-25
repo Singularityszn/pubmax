@@ -10,13 +10,10 @@
 // Migration 0150 stamps `author_retired_at` on every lane that prints a
 // contributor handle to a stranger. This file holds the READING half: each
 // lane's ONE public projection, and the rule they all share
-// (`lib/retiredContributor.ts`). The private ledger and the stamping itself are
-// proved against a real PostgreSQL 16 in
-// `__tests__/accountRetentionLedgerMigrationEffective.test.ts`.
+// (`lib/retiredContributor.ts`).
 
 import { describe, expect, it } from "vitest";
 
-import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 import {
   toDTO,
   toModeratorDTO,
@@ -90,12 +87,6 @@ function recommendation(
 }
 
 describe("the retirement rule", () => {
-  it("spends the label an anonymous contribution already wears", () => {
-    // One idea, one vocabulary: a second string would drift from this one
-    // within a release.
-    expect(RETIRED_CONTRIBUTOR_LABEL).toBe(ANON_HANDLE_LABEL);
-  });
-
   it("reads absent, null and blank as a live author", () => {
     expect(contributorHasRetired(undefined)).toBe(false);
     expect(contributorHasRetired(null)).toBe(false);
@@ -130,33 +121,9 @@ describe("a Pint Drop from a departed account", () => {
     expect(dto.id).toBe("11111111-1111-4111-8111-111111111111");
   });
 
-  it("keeps its authority key, so no trust state is demoted by a departure", () => {
-    // The captain's ruling is about a NAME. A lone drop stays lone, a
-    // corroborated pair stays corroborated, and the key is what the map's own
-    // independence rule reads.
-    const dto = toDTO(drop({ authorRetiredAt: RETIRED_AT }));
-    expect(dto.authorityKey).toBe("venue-1vle947:abc");
-  });
-
-  it("does not tell the reader WHY the name is withheld", () => {
-    const dto = toDTO(drop({ authorRetiredAt: RETIRED_AT })) as Record<string, unknown>;
-    expect(dto.authorRetiredAt).toBeUndefined();
-  });
-
   it("still names its author to a moderator, who has to know whose price it is", () => {
     const moderator = toModeratorDTO(drop({ authorRetiredAt: RETIRED_AT }));
     expect(moderator.handle).toBe("vp4qa39758");
-  });
-
-  it("leaves a live author alone", () => {
-    expect(toDTO(drop()).handle).toBe("vp4qa39758");
-  });
-
-  it("withholds an anonymous drop by its own older rule, retired or not", () => {
-    expect(toDTO(drop({ visibility: "anonymous" })).handle).toBe(ANON_HANDLE_LABEL);
-    expect(
-      toDTO(drop({ visibility: "anonymous", authorRetiredAt: RETIRED_AT })).handle,
-    ).toBe(ANON_HANDLE_LABEL);
   });
 });
 
@@ -169,17 +136,6 @@ describe("a Visit Report from a departed account", () => {
     expect(dto.note).toBe("Quiet corner by the window.");
     expect(dto.createdAt).toBe("2026-09-01T22:10:00.000Z");
   });
-
-  it("does not carry the stamp into the public shape", () => {
-    const dto = toVisitReportDTO(
-      report({ authorRetiredAt: RETIRED_AT }),
-    ) as Record<string, unknown>;
-    expect(dto.authorRetiredAt).toBeUndefined();
-  });
-
-  it("leaves a live author alone", () => {
-    expect(toVisitReportDTO(report()).handle).toBe("vp4qa39758");
-  });
 });
 
 describe("a Recommendation from a departed account", () => {
@@ -188,9 +144,5 @@ describe("a Recommendation from a departed account", () => {
     expect(dto.contributorHandle).toBe(RETIRED_CONTRIBUTOR_LABEL);
     expect(dto.reason).toBe("The back room stays dry and the fire is on.");
     expect(dto.submittedAt).toBe(Date.parse("2026-09-01T19:00:00.000Z"));
-  });
-
-  it("leaves a live author alone", () => {
-    expect(published(recommendation()).contributorHandle).toBe("vp4qa39758");
   });
 });

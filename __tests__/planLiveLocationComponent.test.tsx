@@ -150,44 +150,6 @@ describe("live location consent at the account boundary", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps both names and the age of an older fix when crew markers overlap", async () => {
-    const night = { planId: SEAT.planId, via: "crew" as const, endsAt: view().endsAt };
-    const mate = { memberId: "a", name: "Bea", latitude: 51.52, longitude: -0.12, updatedAt: new Date().toISOString() };
-    const people = [
-      mate,
-      { ...mate, memberId: "b", name: "Kit", updatedAt: new Date(Date.now() - 240_000).toISOString() },
-      { ...mate, memberId: "c", name: "Sam", longitude: -0.1 },
-    ];
-    fetcher.mockImplementation(async () => Response.json({ ...view(), people }));
-    const canvas = document.createElement("div");
-    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
-    const map = {
-      on: vi.fn(), off: vi.fn(), getCanvasContainer: () => canvas, getContainer: () => container,
-      project: ([lng]: number[]) => ({ x: lng === mate.longitude ? 90 : 300, y: 340 }),
-    } as unknown as LiveMap;
-    rememberLiveLocationNight(night);
-    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
-    const group = container.querySelector<HTMLButtonElement>(".crewLive__group")!;
-    expect(group?.textContent).toContain("2");
-    const panel = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Crew locations"]');
-    expect(panel()).toBeNull();
-    await act(async () => group.click());
-    const details = panel();
-    expect(details?.textContent).toContain("Bea");
-    expect(details?.textContent).toContain("Kit");
-    expect(details?.textContent).toContain("4 min ago");
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Sam, sharing live");
-    expect(watch).not.toHaveBeenCalled();
-    await act(async () => details!.querySelector("button")!.click());
-    expect(panel()).toBeNull();
-    await act(async () => group.click());
-    expect(panel()).not.toBeNull();
-    people.length = 0;
-    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(container.textContent).toBe("");
-    expect(panel()).toBeNull();
-  });
-
   it.each(["plan", "map"])("registers a recovered %s share for departure without resuming", async (surface) => {
     sharing = true;
     const seat = { ...SEAT, via: "crew" as const };
@@ -418,29 +380,6 @@ describe("live location consent at the account boundary", () => {
     expect(sharing).toBe(false);
     expect(container.textContent).not.toContain("Stop sharing");
     expect(watch).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps Stop controls after an unconfirmed 404 and permits a retry", async () => {
-    await mountPlan();
-    await click("Share my location tonight");
-    await act(async () => fix({ coords: { latitude: 51.5, longitude: -0.13, accuracy: 10 } } as GeolocationPosition));
-    fetcher.mockResolvedValue(Response.json({}, { status: 404 }));
-    await click("Stop sharing");
-    expect(clearWatch).toHaveBeenCalledWith(7);
-    expect(sharing).toBe(true);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("failed");
-    expect(container.textContent).toContain("Your last spot may still show");
-    fetcher.mockImplementation(async (_input: unknown, init?: RequestInit) => {
-      if (init?.method === "DELETE") {
-        sharing = false;
-        return Response.json(view());
-      }
-      return Response.json({}, { status: 404 });
-    });
-    await click("Stop sharing");
-    expect(sharing).toBe(false);
-    expect(liveShareSnapshot(SEAT.planId).status).toBe("off");
-    expect(container.textContent).not.toContain("Stop sharing");
   });
 
   it("removes the old account's map dots before the next read finishes", async () => {

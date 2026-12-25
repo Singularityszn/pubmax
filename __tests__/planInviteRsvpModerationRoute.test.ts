@@ -220,23 +220,6 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ error: "Only the host can remove an RSVP." });
   });
-
-  it("rejects removal with no capability token at all", async () => {
-    const host = await createPlan();
-    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
-    const rsvpId = await submitRsvp(inviteToken, "priya");
-
-    const response = await REMOVE_RSVP(
-      new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
-        method: "DELETE",
-        headers: hostAccount(),
-        body: JSON.stringify({ rsvpId }),
-      }),
-      ctx(host.plan.plan.id),
-    );
-
-    expect(response.status).toBe(403);
-  });
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {

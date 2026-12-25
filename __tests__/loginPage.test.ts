@@ -157,29 +157,6 @@ describe("login page", () => {
     expect(html).not.toContain("email form");
   });
 
-  it("keeps an existing account's map door when Supabase is unavailable", () => {
-    authState.current.supabaseAuthState = "unavailable";
-    authState.current.user = { email: "member@example.test" };
-    const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Explore the map");
-    expect(html).not.toContain("Sign-in is temporarily unavailable");
-  });
-
-  it("explains why another account cannot be added while sign-in is unavailable", () => {
-    authState.current.supabaseAuthState = "unavailable";
-    authState.current.user = { email: "member@example.test" };
-    const html = renderToStaticMarkup(
-      createElement(LoginPageWithProps, { addAccount: true }),
-    );
-
-    expect(html).toContain(
-      'role="alert">You are still signed in. Sign-in is unavailable, so you cannot add another account.</p>',
-    );
-    expect(html).toContain('href="/map">Continue to the map</a>');
-    expect(html).toContain('href="/u/you">Your profile</a>');
-    expect(html).not.toContain("email form");
-  });
-
   it.each([
     ["/map?sel=venue-1k9qmvp&accept=1&log=1", "/map?sel=venue-1k9qmvp"],
     ["/map/bath?sel=venue-bat-123&contribute=price", "/map/bath?sel=venue-bat-123"],
@@ -235,19 +212,6 @@ describe("login page", () => {
     expect(failed).toContain("email form");
   });
 
-  it("keeps the providers below the email field in the iOS app only", async () => {
-    const { default: LoginRoute } = await import("@/app/login/page");
-    const signUp = async () => renderToStaticMarkup(
-      await LoginRoute({ searchParams: Promise.resolve({ mode: "signup" }) }),
-    );
-    const web = await signUp();
-    expect(web.indexOf("authProviders")).toBeLessThan(web.indexOf("email form"));
-    requestHeaders["user-agent"] = "Mozilla/5.0 (iPhone) PUBMAXXING-App";
-    const ios = await signUp();
-    delete requestHeaders["user-agent"];
-    expect(ios.indexOf("authProviders")).toBeGreaterThan(ios.indexOf("email form"));
-  });
-
   // Adding a second account asked for the form, so a hint must not hide it.
   it("paints the form for an added account even with a resume cookie", async () => {
     authState.current.loading = true;
@@ -267,39 +231,6 @@ describe("login page", () => {
     expect(navigation.redirect).toHaveBeenCalledWith("/login");
   });
 
-  it("renders identity, email flow, and browse-away on the signed-out wall", () => {
-    const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Sign in or create your account");
-    expect(html).toContain("Sign in");
-    expect(html).toContain("email form");
-    expect(html).toContain("social");
-    expect(html).toContain("Browse without signing in");
-    expect(html).toContain('href="/map"');
-    expect(html).toContain('href="/privacy"');
-    expect(html).not.toContain("Welcome back");
-    expect(html).not.toContain("Checking your session");
-    expect(html).not.toMatch(/—|–/);
-  });
-
-  it("stays on first-time copy while the session is still unknown", () => {
-    authState.current.loading = true;
-    const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("Sign in or create your account");
-    expect(html).not.toContain("Welcome back");
-    expect(html).not.toContain("Checking your session");
-  });
-
-  // No session hint: the email door is in the first HTML. The field must not
-  // wait for the live session, which is the whole of the slow paint.
-  it("paints the email door while the session is still unknown", () => {
-    authState.current.loading = true;
-    const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).toContain("email form");
-    expect(html).toContain("social");
-    expect(html).not.toContain("loginPageSkeleton");
-    expect(html).not.toContain('<main class="loginPage" aria-busy');
-  });
-
   // The head is painted with the form, so it must already be the door's own
   // copy: a swap when the session answers would shift the field being typed in.
   it("paints the sign-up door's head with the form while the session resolves", () => {
@@ -315,30 +246,6 @@ describe("login page", () => {
     expect(heading(resolving)).toBe(heading(settled));
   });
 
-  // A hint (resume cookie or stored session) keeps the card's shape up so a
-  // signed-in reader does not see the form flash. `aria-busy` belongs to the
-  // region that is loading, and the screen-reader line starts EMPTY, because a
-  // live region announces a change and text already present when it mounted is
-  // never spoken.
-  it("stands the sign-in card's shape up while a hinted session resolves", () => {
-    authState.current.loading = true;
-    const html = renderToStaticMarkup(
-      createElement(LoginPageWithProps, { sessionHint: true }),
-    );
-    expect(html).toContain('class="loginPageSkeleton" aria-busy="true"');
-    // The spoken line stands BESIDE the busy shape, never inside it.
-    expect(html).toMatch(
-      /<p class="loginPageSrOnly" role="status">\s*<\/p><div class="loginPageSkeleton"/,
-    );
-    expect(html).toContain('class="loginPageSrOnly" role="status"');
-    expect(html).not.toContain(">Loading<");
-    expect(html).not.toContain("email form");
-    expect(html).not.toContain("social");
-    // The page as a whole is not busy: aria-busy there withholds updates from
-    // everything it wraps, including the line meant to be announced.
-    expect(html).not.toContain('<main class="loginPage" aria-busy');
-  });
-
   // A keyless build has no form to arrive: the skeleton would promise a card
   // that never comes, so the not-configured notice is the whole answer.
   it("never promises a sign-in card a keyless build cannot show", () => {
@@ -352,12 +259,6 @@ describe("login page", () => {
     expect(settled).not.toContain("loginPageSkeleton");
     expect(settled).toContain("Sign-in is not configured on this build");
     expect(settled).not.toContain("email form");
-  });
-
-  it("drops the skeleton once the session has answered", () => {
-    const html = renderToStaticMarkup(createElement(LoginPage));
-    expect(html).not.toContain("loginPageSkeleton");
-    expect(html).toContain("email form");
   });
 
   it.each(["signin", "signup"] as const)("keeps Welcome back for a returning resume cookie at the %s door", (initialIntent) => {

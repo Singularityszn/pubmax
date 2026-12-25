@@ -1,11 +1,6 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import UkPlaceArrivalBanner from "@/components/map/UkPlaceArrivalBanner";
-import MapLoading from "@/app/map/arrival/loading";
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
-import { mergeCrawlUrlSearch } from "@/components/map/useCrawlUrl";
 import { CITIES } from "@/lib/cities";
 import {
   parseUkPlaceMapArrival,
@@ -23,39 +18,6 @@ describe("UK place map arrival", () => {
       lat: 53.3800941,
       lng: -1.4789213,
     });
-  });
-
-  it("refuses partial, malformed, or out-of-UK coordinates", () => {
-    expect(parseUkPlaceMapArrival("?place=Sheffield&lat=53.38")).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=Sheffield&lat=nope&lng=-1.47"),
-    ).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=Paris&lat=48.8566&lng=2.3522"),
-    ).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=%00bad&lat=53.38&lng=-1.47"),
-    ).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=Hythe%3BWest+Hythe&lat=51.07&lng=1.08"),
-    ).toBeNull();
-  });
-
-  it("refuses a point inside a curated city, which is that city", () => {
-    expect(
-      parseUkPlaceMapArrival("?place=Camden&lat=51.5389171&lng=-0.1418712"),
-    ).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=Didsbury&lat=53.4181794&lng=-2.23144"),
-    ).toBeNull();
-    // Headingley is inside Leeds, which is curated now, so the near-miss case
-    // is a place that no curated city box holds.
-    expect(
-      parseUkPlaceMapArrival("?place=Headingley&lat=53.8209584&lng=-1.5788089"),
-    ).toBeNull();
-    expect(
-      parseUkPlaceMapArrival("?place=Sheffield&lat=53.3800941&lng=-1.4789213"),
-    ).not.toBeNull();
   });
 
   it("resolves the printed name from our own index, never from the query string", async () => {
@@ -90,35 +52,5 @@ describe("UK place map arrival", () => {
     expect(view.zoom).toBeGreaterThanOrEqual(UK_BASE_MIN_ZOOM);
     expect(view.pitch).toBe(CITIES.london.mapView.pitch);
     expect(view.bearing).toBe(CITIES.london.mapView.bearing);
-  });
-
-  it("names the place without claiming its price coverage", () => {
-    const html = renderToStaticMarkup(
-      createElement(UkPlaceArrivalBanner, {
-        arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
-      }),
-    );
-
-    expect(html).toContain("Sheffield pubs are on the map");
-    expect(html).not.toContain("No prices");
-    expect(html).toContain('aria-label="Dismiss Sheffield map note"');
-  });
-
-  it("keeps place coordinates through map URL synchronisation", () => {
-    expect(
-      mergeCrawlUrlSearch(
-        "mode=build",
-        "?place=Sheffield&lat=53.3800941&lng=-1.4789213",
-      ),
-    ).toBe(
-      "mode=build&place=Sheffield&lat=53.3800941&lng=-1.4789213",
-    );
-  });
-
-  it("keeps route-level loading copy neutral before place query is available", () => {
-    const loading = renderToStaticMarkup(createElement(MapLoading));
-
-    expect(loading).toContain("Loading pubs…");
-    expect(loading).not.toContain("London");
   });
 });

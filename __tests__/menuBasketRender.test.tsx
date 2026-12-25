@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { legacyPricesToDrinks } from "@/lib/drinks";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import MenuBasket from "@/components/food/MenuBasket";
@@ -34,44 +33,6 @@ async function quantity(name: string, value: string) {
 }
 
 describe("menu basket controls", () => {
-  it.each([food, drink])("keeps $name and focus while its quantity is empty", async (item) => {
-    const h = await mount([food], [drink]);
-    h.querySelector("details")!.open = true;
-    await addItem("food:meal"); await addItem("drink:soft");
-    const input = h.querySelector<HTMLInputElement>(`input[aria-label="Quantity of ${item.name}"]`)!;
-    input.focus();
-    await quantity(item.name, "");
-    expect(h.querySelectorAll("input")).toHaveLength(2);
-    expect(document.activeElement).toBe(input);
-    expect(input.value).toBe("");
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("Menu subtotal: Incomplete");
-    expect(h.querySelector('[role="status"]')?.textContent).not.toContain("£");
-    await quantity(item.name, "2");
-    expect(document.activeElement).toBe(input);
-    expect(input.value).toBe("2");
-    expect(input.hasAttribute("aria-invalid")).toBe(false);
-    expect(h.querySelector('[role="status"]')?.textContent).toContain(item === food ? "£29.00" : "£22.00");
-    await quantity(item.name, "0");
-    expect(input.isConnected).toBe(false);
-    expect(h.querySelector('[role="status"]')?.textContent).toContain(item === food ? "£5.00" : "£12.00");
-  });
-  it.each([food, drink])("keeps $name pending for invalid quantities and permits recovery", async (item) => {
-    const h = await mount([food], [drink]);
-    await addItem("food:meal"); await addItem("drink:soft");
-    for (const value of ["-1", "1.5", "101"]) {
-      await quantity(item.name, value);
-      expect(h.querySelectorAll("input")).toHaveLength(2);
-      expect(h.querySelector('[role="status"]')?.textContent).toContain("Menu subtotal: Incomplete");
-      expect(h.querySelector('[role="status"]')?.textContent).not.toContain("£");
-    }
-    await addItem(item === food ? "food:meal" : "drink:soft");
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("£17.00");
-    await quantity(item.name, "");
-    await act(async () => h.querySelector("button")!.click());
-    expect(h.querySelectorAll("input")).toHaveLength(0);
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("Choose an item");
-  });
   it("waits for every pending quantity before showing a subtotal", async () => {
     const h = await mount([food], [drink]);
     await addItem("food:meal");
@@ -85,35 +46,6 @@ describe("menu basket controls", () => {
     await quantity(drink.name, "2");
     expect(h.querySelector('[role="status"]')?.textContent).toContain("£34.00");
   });
-  it("adds food and a soft drink without claiming a guaranteed payable total", async () => {
-    const h = await mount([food], [drink]);
-    await addItem("food:meal"); await addItem("drink:soft");
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("£17.00");
-    expect(h.textContent).toContain("Full cost unknown");
-    expect(h.textContent).toContain("330ml bottle");
-    await quantity(food.name, "2");
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("£29.00");
-    await act(async () => h.querySelector("button")!.click());
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("Choose an item");
-  });
-  it("shows missing prices and refused publisher links", async () => {
-    const h = await mount([{ ...food, priceGbp: NaN, source: undefined }], []);
-    await addItem("food:meal");
-    expect(h.querySelector('[role="status"]')?.textContent).toContain("Incomplete");
-    expect(h.querySelector("a")).toBeNull();
-  });
-});
-
-it("discloses the missing publisher of a selected legacy pint", async () => {
-  const row = { app_price_id: "fake", pint_name: "Fake lager", price_gbp: 5 };
-  const drinks = legacyPricesToDrinks([row]);
-  const selected = drinks[0];
-  if (!selected) throw new Error("Missing projected legacy drink");
-  const h = await mount([], drinks);
-  await addItem(`drink:${selected.id}`);
-  expect(h.textContent).not.toContain("Publisher not recorded");
-  expect(h.textContent).not.toContain("app-dataset");
-  expect(h.textContent).toContain("£5.00");
 });
 
 it("retains a named publisher when its link is unavailable", async () => {

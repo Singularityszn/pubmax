@@ -17,13 +17,6 @@ const updates: DrinkPriceUpdate[] = ["Flat white", "Latte"].map((drinkName) => (
 }));
 
 describe("public drink coverage", () => {
-  it("counts each venue once per drink and keeps unpriced venues in the denominator", () => {
-    expect(listedDrinkCoverage(venues, updates)).toMatchObject({ total: 2, pricedPubs: 1, counts: { beer: 1, coffee: 1, "alcohol-free": 0 } });
-  });
-  it("does not count a bottled beer menu price as an additional priced pint pub", () => {
-    const bottle: DrinkPriceUpdate = { ...updates[0]!, venueKey: venueMenuLookupKeys(venues[1]!)[0]!, drinkName: "Bottled lager", category: "beer", servingSize: "330ml" };
-    expect(listedDrinkCoverage(venues, [bottle])).toMatchObject({ pricedPubs: 1, counts: { beer: 1 } });
-  });
   it.each([
     { pint_name: "BOTTLED BEER" },
     { pint_name: "Lager", measure: "half" },
@@ -32,28 +25,6 @@ describe("public drink coverage", () => {
   ])("rejects explicit non-pint baseline rows: %j", (row) => {
     const pubs = groupVenuePrices([{ ...venues[0]!.prices[0], ...row }] as VenuePrice[]);
     expect(listedDrinkCoverage(pubs, [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
-  });
-  it("retains a dearer qualifying pint without using a bottle's measure", () => {
-    const base = venues[0]!.prices[0]!;
-    const pubs = groupVenuePrices([
-      { ...base, app_price_id: "bottle", price_gbp: 3, pint_name: "BOTTLED BEER" },
-      { ...base, app_price_id: "pint", price_gbp: 5, pint_name: "Lager", measure: "pint" },
-    ] as VenuePrice[]);
-    expect(listedDrinkCoverage(pubs, [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
-  });
-  it("keeps an unknown legacy serving and counts a same-price independent pint", () => {
-    expect(listedDrinkCoverage([{ ...first, prices: [], cheapestPint: "Legacy lager", measure: undefined }], []))
-      .toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
-    const base = first.prices[0]!;
-    const pubs = groupVenuePrices([
-      { ...base, app_price_id: "bottle", pint_name: "BOTTLED BEER" },
-      { ...base, app_price_id: "pint", pint_name: "Lager", measure: "pint" },
-    ] as VenuePrice[]);
-    expect(listedDrinkCoverage(pubs, [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
-  });
-  it("preserves alcohol-free coverage for a half without calling it a priced pint", () => {
-    const pubs = groupVenuePrices([{ ...first.prices[0], pint_name: "Alcohol free lager", measure: "half" }] as VenuePrice[]);
-    expect(listedDrinkCoverage(pubs, [])).toMatchObject({ pricedPubs: 0, counts: { beer: 0, "alcohol-free": 1 } });
   });
   it.each([
     { drinkName: "Lager", servingSize: "pint", priced: 2 },

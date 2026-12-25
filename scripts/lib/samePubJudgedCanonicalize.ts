@@ -141,7 +141,7 @@ export async function buildJudgedSamePubMatch(groupList: VenueGroup[]): Promise<
 const SAME_PUB_REVIEW_NOTE =
   "Pairs in the uncertain band between the refuse and merge thresholds. Never auto-merged.";
 
-export function samePubReviewDocument(
+function samePubReviewDocument(
   review: SamePubReviewEntry[],
   note: string = SAME_PUB_REVIEW_NOTE,
 ): {

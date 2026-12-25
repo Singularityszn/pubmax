@@ -86,7 +86,7 @@ import type { PlanIntakeHandoff } from "@/lib/planIntake";
 // exports undefined, so each one is re-exported as a const read from its
 // module. The mocks are hoisted constants and export as they are.
 export const { GET, POST } = generateRoute;
-export const { planPriceAmounts, planPriceLimits } = priceLimits;
+export const { planPriceLimits } = priceLimits;
 export const { inferNightContext } = nightPlanning;
 export const { planPriceEvidenceForVenues } = routeEvidenceServer;
 export const { priceEvidenceUsableForCeiling } = routeEvidence;

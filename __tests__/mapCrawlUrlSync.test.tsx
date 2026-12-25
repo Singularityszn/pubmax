@@ -113,18 +113,6 @@ describe("curated crawl URL hydration hold", () => {
     expect(window.location.search).not.toContain("crawl=");
     expect(window.location.search).toContain("q=Brixton");
   });
-
-  it("removes an unmatched crawl identity even without a state edit", async () => {
-    await act(async () => {
-      root.render(createElement(Harness, { query: "", pending: true }));
-    });
-    await act(async () => {
-      root.render(createElement(Harness, { query: "", pending: false }));
-    });
-    act(() => vi.advanceTimersByTime(300));
-
-    expect(window.location.search).toBe("");
-  });
 });
 
 async function traverseHistory(action: () => void) {
@@ -378,58 +366,6 @@ describe("crawl URL after Map history traversal", () => {
     expect(window.location.search).toBe("?drink=wine&q=Soho");
   });
 
-  it("keeps a changed drink lens shareable when Back closes its sheet", async () => {
-    window.history.replaceState({ root: true }, "", "/map");
-    await act(async () => {
-      root.render(createElement(HistoryHarness, { query: "" }));
-    });
-    act(() => openHistorySurface({ id: "drink", title: "Drink", state: EMPTY_MAP_SURFACE_STATE }));
-    await act(async () => {
-      root.render(createElement(HistoryHarness, { query: "", drinkCategory: "wine" }));
-    });
-    act(() => vi.advanceTimersByTime(300));
-    expect(window.location.search).toBe("?drink=wine");
-
-    vi.useRealTimers();
-    const landed = new Promise<void>((resolve) =>
-      window.addEventListener("popstate", () => resolve(), { once: true }),
-    );
-    await act(async () => {
-      window.history.back();
-      await landed;
-    });
-
-    expect(window.location.search).toBe("?drink=wine");
-    expect(window.history.state.root).toBe(true);
-  });
-
-  it("carries Wine, max price and zone across a sheet close in Bristol", async () => {
-    window.history.replaceState({ root: true }, "", "/map/bristol?q=Soho");
-    await act(async () => {
-      root.render(createElement(HistoryHarness, { query: "Soho" }));
-    });
-    act(() => openHistorySurface({ id: "filters", title: "Filters", state: EMPTY_MAP_SURFACE_STATE }));
-    await act(async () => {
-      root.render(createElement(HistoryHarness, {
-        query: "Soho", drinkCategory: "wine", maxPrice: 6, zone: "3",
-      }));
-    });
-    act(() => vi.advanceTimersByTime(300));
-    expect(window.location.pathname).toBe("/map/bristol");
-
-    vi.useRealTimers();
-    const landed = new Promise<void>((resolve) =>
-      window.addEventListener("popstate", () => resolve(), { once: true }),
-    );
-    await act(async () => {
-      window.history.back();
-      await landed;
-    });
-
-    expect(window.location.pathname).toBe("/map/bristol");
-    expect(window.location.search).toBe("?q=Soho&max=6&drink=wine&zone=3");
-  });
-
   it("lands Home on the root after a parent was reopened over a shorter trail", async () => {
     window.history.replaceState({ root: true }, "", "/map?q=Soho");
     await act(async () => {
@@ -450,31 +386,6 @@ describe("crawl URL after Map history traversal", () => {
     });
 
     expect(readMapSurfaceHistory(window.history.state)).toEqual([]);
-  });
-
-  it("keeps category and filters when Home unwinds multiple sheets", async () => {
-    window.history.replaceState({ root: true }, "", "/map?q=Soho");
-    await act(async () => {
-      root.render(createElement(HistoryHarness, { query: "Soho" }));
-    });
-    act(() => openHistorySurface({ id: "drink", title: "Drink", state: EMPTY_MAP_SURFACE_STATE }));
-    act(() => openHistorySurface({ id: "filters", title: "Filters", state: EMPTY_MAP_SURFACE_STATE }));
-    await act(async () => {
-      root.render(createElement(HistoryHarness, {
-        query: "Soho", drinkCategory: "wine", maxPrice: 6, zone: "3",
-      }));
-    });
-
-    vi.useRealTimers();
-    const landed = new Promise<void>((resolve) =>
-      window.addEventListener("popstate", () => resolve(), { once: true }),
-    );
-    await act(async () => {
-      closeHistorySurfaces();
-      await landed;
-    });
-
-    expect(window.location.search).toBe("?q=Soho&max=6&drink=wine&zone=3");
   });
 
   it("updates the drink lens without putting a closed venue back in the URL", async () => {

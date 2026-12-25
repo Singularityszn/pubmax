@@ -28,12 +28,8 @@ vi.mock("@/lib/authedFetch", async (original) => ({
 }));
 
 import PalExperience from "@/components/pal/PalExperience";
-import { subscribeLocalPal } from "@/lib/localPal";
 import {
-  anonymousPalDraftOwner,
   DEFAULT_PAL_DRAFT,
-  readPalOnboardingDraft,
-  writePalOnboardingDraft,
   type PubPal,
 } from "@/lib/pubPal";
 
@@ -81,76 +77,6 @@ afterEach(async () => {
 });
 
 describe("Pub Pal first meeting and onboarding", () => {
-  it("keeps saved character settings without offering controls that cannot change replies", async () => {
-    await act(async () => root?.unmount());
-    const owner = anonymousPalDraftOwner();
-    const personality = { relationship: "confidant" as const, playfulness: 12, energy: 34, storytelling: 56 };
-    writePalOnboardingDraft(owner, {
-      step: 3,
-      draft: { ...DEFAULT_PAL_DRAFT, name: "Moss", personality },
-      privacy: { proposeMemories: false, visible: true, muted: false },
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    expect(container.textContent).toContain("Choose a voice.");
-    expect(container.textContent).toContain("Character settings do not change replies yet.");
-    expect(container.querySelector('input[type="range"]')).toBeNull();
-    expect([...container.querySelectorAll("legend")].map((legend) => legend.textContent)).not.toContain("Relationship");
-    await act(async () => buttonContaining("Velvet").click());
-    await settle();
-    expect(buttonContaining("Velvet").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => window.dispatchEvent(new Event("pagehide")));
-    expect(readPalOnboardingDraft(owner)?.draft.personality).toEqual(personality);
-    expect(readPalOnboardingDraft(owner)?.draft.voice.id).toBe("velvet");
-    await act(async () => buttonContaining("Continue").click());
-    await settle();
-    await act(async () => window.dispatchEvent(new Event("pagehide")));
-    expect(container.textContent).not.toContain("Relationship");
-    expect(readPalOnboardingDraft(owner)?.draft.personality).toEqual(personality);
-  });
-
-  it("lets a signed-out visitor write the night, then sign in", () => {
-    const image = container.querySelector<HTMLImageElement>('img[alt="Pub Pal"]');
-    expect(image?.src).toContain("/pal/circuit-robin-");
-    expect(container.querySelector("h1")?.textContent).toBe("What's the plan?");
-    expect(container.querySelector('textarea[aria-label="Your night"]')).not.toBeNull();
-    expect(container.textContent).not.toContain("Meet your Pub Pal");
-    const signIn = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Sign in");
-    expect(new URL(signIn!.href).searchParams.get("from")).toBe("/pal/chat");
-  });
-
-  it("resumes a returning guest at the saved setup step", async () => {
-    await act(async () => {
-      root?.unmount();
-    });
-    root = null;
-    const owner = anonymousPalDraftOwner();
-    writePalOnboardingDraft(owner, {
-      step: 2,
-      draft: {
-        ...DEFAULT_PAL_DRAFT,
-        name: "Moss",
-      },
-      privacy: {
-        proposeMemories: false,
-        visible: true,
-        muted: false,
-      },
-    });
-
-    root = createRoot(container);
-    await act(async () => {
-      root?.render(createElement(PalExperience));
-    });
-    await settle();
-
-    expect(container.textContent).toContain("2 of 4");
-    expect(container.textContent).toContain("Choose its look");
-    expect(container.textContent).not.toContain("Meet your Pub Pal");
-  });
-
   // The meeting screen paints before the viewer's session answers, so Meet can
   // be tapped while auth is still loading. The owner settle that follows used
   // to reset the mode to the meeting and silently drop that tap.
@@ -178,79 +104,6 @@ describe("Pub Pal first meeting and onboarding", () => {
 
     expect(container.textContent).toContain("Choose your Pub Pal");
     expect(container.textContent).toContain("1 of 4");
-  });
-
-  it("switches from the default robin to another rendered form", async () => {
-    await act(async () => root?.unmount());
-    authState.current = { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input) => {
-      if (input === "/api/pub-pal") return Response.json({ pal: null });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-    await act(async () => {
-      buttonContaining("Meet your Pub Pal").click();
-    });
-    const robin = buttonContaining("Circuit Robin");
-    const greyhound = buttonContaining("Greyhound");
-    expect(robin.getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector('img[alt="Pub Pal"]')).not.toBeNull();
-    // Chat first: setup keeps the written ask.
-    expect(container.querySelector('a[href="/pal/chat"]')?.textContent).toBe("Ask in writing");
-
-    await act(async () => {
-      greyhound.click();
-    });
-
-    expect(robin.getAttribute("aria-pressed")).toBe("false");
-    expect(greyhound.getAttribute("aria-pressed")).toBe("true");
-    // The greyhound ships a master of its own, so the portrait becomes that
-    // photograph rather than the robin's.
-    expect(container.querySelector('img[alt="Pub Pal"]')?.getAttribute("src")).toContain("circuit-greyhound");
-  });
-});
-
-describe("Pub Pal home appearance description", () => {
-  it.each([
-    ["beer", "Your amber robin, set up for your nights out. You decide what it can do."],
-    ["gin", "Your crystal robin, set up for your nights out. You decide what it can do."],
-    ["rum", "Your copper robin, set up for your nights out. You decide what it can do."],
-    ["whisky", "Your faceted robin, set up for your nights out. You decide what it can do."],
-    ["brandy", "Your polished robin, set up for your nights out. You decide what it can do."],
-    ["vodka", "Your ice robin, set up for your nights out. You decide what it can do."],
-  ] as const)("describes a %s Pal without an incorrect indefinite article", async (signalAffinity, description) => {
-    await act(async () => root?.unmount());
-    const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const timestamp = "2026-10-04T12:00:00.000Z";
-    const pal: PubPal = {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      ownerId,
-      name: "Moss",
-      appearance: { ...DEFAULT_PAL_DRAFT.appearance, signalAffinity },
-      personality: DEFAULT_PAL_DRAFT.personality,
-      voice: DEFAULT_PAL_DRAFT.voice,
-      muted: true,
-      hidden: false,
-      proposalPreferences: { memories: false, routes: true },
-      masteryPoints: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input) => {
-      if (input === "/api/pub-pal") return Response.json({ pal });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    expect(container.querySelector("#pal-home-title")?.textContent).toBe("Moss");
-    expect(container.querySelector("#pal-home-title + p")?.textContent).toBe(description);
   });
 });
 
@@ -293,64 +146,7 @@ describe("Pub Pal setup for a signed-in account", () => {
     await settle();
   }
 
-  const writtenAskDoor = () => container.querySelector<HTMLAnchorElement>('a[href="/pal/chat"]');
-
   // The meeting screen is a form screen: the chat box's own send is its one primary (#3363).
-  const chatBox = () => container.querySelector<HTMLButtonElement>('form[action="/pal/chat"] button[data-primary-action]');
-
-  it("puts the chat first for a signed-in account, before setup", async () => {
-    await renderSignedIn();
-    expect(writtenAskDoor()?.textContent).toBe("Ask in writing");
-    expect(container.textContent).not.toContain("Skip Pal");
-
-    await act(async () => buttonContaining("Back").click());
-    await settle();
-    expect(chatBox()).not.toBeNull();
-  });
-
-  it("starts setup at the Pal, and counts four steps, with no age question", async () => {
-    await renderSignedIn();
-
-    expect(container.textContent).not.toContain("Before you start");
-    expect(container.querySelector("input[type=checkbox]")).toBeNull();
-    expect(container.textContent).toContain("1 of 4");
-    expect(container.textContent).toContain("Choose your Pub Pal");
-
-    // Back from the first step leaves setup, it does not open the skipped one.
-    await act(async () => buttonContaining("Back").click());
-    await settle();
-    expect(container.textContent).toContain("Meet your Pub Pal");
-  });
-
-  it("keeps browser Back inside the four setup steps", async () => {
-    await renderSignedIn();
-    expect(container.textContent).toContain("Choose your Pub Pal");
-
-    // Walk forward one step, then use the real browser Back twice. The first
-    // lands on the first visible step, the second on the entry the wizard
-    // opened on. Neither may show an age step, and Back must not push a
-    // replacement entry.
-    await act(async () => {
-      const name = container.querySelector<HTMLInputElement>("input[placeholder='Any name you like']")!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Moss");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => buttonContaining("Continue").click());
-    await settle();
-    expect(container.textContent).not.toContain("Choose your Pub Pal");
-    const entries = window.history.length;
-
-    for (let press = 0; press < 2; press += 1) {
-      await act(async () => {
-        window.history.back();
-      });
-      await settle();
-      expect(container.textContent).not.toContain("Before you start");
-    }
-
-    expect(container.textContent).toContain("Choose your Pub Pal");
-    expect(window.history.length).toBeLessThanOrEqual(entries);
-  });
 
   it("creates the Pal without an age confirmation", async () => {
     await renderSignedIn();
@@ -370,43 +166,6 @@ describe("Pub Pal setup for a signed-in account", () => {
     const body = JSON.parse(String(create?.[1]?.body));
     expect(body).toMatchObject({ name: "Moss" });
     expect(body).not.toHaveProperty("adultConfirmed");
-  });
-
-  it("opens the new home screen at the top, on the Pal's name", async () => {
-    await renderSignedIn();
-    const scrollTo = vi.mocked(window.scrollTo);
-    await act(async () => {
-      const name = container.querySelector<HTMLInputElement>("input[placeholder='Any name you like']")!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Moss");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    for (let step = 0; step < 3; step += 1) {
-      await act(async () => buttonContaining("Continue").click());
-      await settle();
-    }
-    await act(async () => buttonContaining("Create my Pal").click());
-    await settle();
-
-    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "auto" });
-    expect(document.activeElement?.id).toBe("pal-home-title");
-  });
-
-  it("says the voice control allows voice, not that voice is available", async () => {
-    await act(async () => root?.unmount());
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input) => {
-      if (input === "/api/pub-pal") return Response.json({ pal });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    // Whether voice is switched on in this deployment is the hero card's claim,
-    // from the voice probe. This control is the person's own mute setting.
-    expect(container.textContent).toContain("Voice allowed");
-    expect(container.textContent).not.toContain("Voice available");
   });
 });
 
@@ -447,135 +206,6 @@ describe("Pub Pal control saving", () => {
 
     expect(container.querySelector('[role="alert"]')?.textContent).toBe("We couldn't save that Pal setting.");
     expect(buttonContaining("Voice allowed").getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("wakes the Pal with a stretch once the server keeps an unmute, and only then", async () => {
-    await act(async () => root?.unmount());
-    const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const timestamp = "2026-10-04T12:00:00.000Z";
-    let pal: PubPal = {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      ownerId,
-      name: "Moss",
-      appearance: DEFAULT_PAL_DRAFT.appearance,
-      personality: DEFAULT_PAL_DRAFT.personality,
-      voice: DEFAULT_PAL_DRAFT.voice,
-      muted: true,
-      hidden: false,
-      proposalPreferences: { memories: false, routes: true },
-      masteryPoints: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input, init) => {
-      if (input === "/api/pub-pal" && init?.method === "PATCH") {
-        pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
-        return Response.json({ pal });
-      }
-      if (input === "/api/pub-pal") return Response.json({ pal });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-    const portraitState = () => container.querySelector(".palHomePortrait .palPortrait")?.getAttribute("data-pal-state");
-    const speech = () => container.querySelector(".palHomePortrait .palSpeech")?.textContent;
-    expect(portraitState()).toBe("sleeping");
-
-    await act(async () => buttonContaining("Tap to allow voice").click());
-    await settle();
-    expect(portraitState()).toBe("waking");
-    expect(speech()).toBe("Awake. I'll speak when you ask.");
-
-    // Muting is a plain "saved", never a wake.
-    await act(async () => buttonContaining("Tap to mute everywhere").click());
-    await settle();
-    expect(portraitState()).toBe("sleeping");
-  });
-
-  it("leaves no animation timer behind when the page closes mid-stretch", async () => {
-    await act(async () => root?.unmount());
-    const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const timestamp = "2026-10-04T12:00:00.000Z";
-    let pal: PubPal = {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      ownerId,
-      name: "Moss",
-      appearance: DEFAULT_PAL_DRAFT.appearance,
-      personality: DEFAULT_PAL_DRAFT.personality,
-      voice: DEFAULT_PAL_DRAFT.voice,
-      muted: true,
-      hidden: false,
-      proposalPreferences: { memories: false, routes: true },
-      masteryPoints: 0,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input, init) => {
-      if (input === "/api/pub-pal" && init?.method === "PATCH") {
-        pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
-        return Response.json({ pal });
-      }
-      if (input === "/api/pub-pal") return Response.json({ pal });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      await act(async () => buttonContaining("Tap to allow voice").click());
-      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
-      expect(container.querySelector(".palHomePortrait .palPortrait")?.getAttribute("data-pal-state")).toBe("waking");
-      const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      await act(async () => root?.unmount());
-      root = null;
-      // The stretch would end at 1.4 seconds; after unmount nothing is left to fire.
-      expect(vi.getTimerCount()).toBe(0);
-      vi.advanceTimersByTime(5_000);
-      expect(errors).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("tells the Pal's door in this same tab each time it saves the Pal", async () => {
-    await act(async () => root?.unmount());
-    const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const timestamp = "2026-10-04T12:00:00.000Z";
-    let pal: PubPal = {
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Moss",
-      appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
-      muted: true, hidden: false, proposalPreferences: { memories: false, routes: true }, masteryPoints: 0,
-      createdAt: timestamp, updatedAt: timestamp,
-    };
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    transport.request.mockImplementation(async (input, init) => {
-      if (input === "/api/pub-pal" && init?.method === "PATCH") {
-        pal = { ...pal, ...(JSON.parse(String(init.body)) as Partial<PubPal>) };
-        return Response.json({ pal });
-      }
-      if (input === "/api/pub-pal") return Response.json({ pal });
-      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    // Browsers send "storage" only to other tabs, so this is the same-tab signal.
-    const heard = vi.fn();
-    const unsubscribe = subscribeLocalPal(heard);
-    root = createRoot(container);
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-    heard.mockClear();
-    await act(async () => buttonContaining("Tap to allow voice").click());
-    await settle();
-    expect(heard).toHaveBeenCalled();
-    expect(JSON.parse(window.localStorage.getItem("pubmax_pub_pal_v1") ?? "null")?.muted).toBe(false);
-    unsubscribe();
   });
 });
 

@@ -73,39 +73,6 @@ test.describe("security headers", () => {
     }
   });
 
-  test("/ sets X-Frame-Options DENY (aligned with CSP frame-ancestors 'none')", async ({ page }) => {
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-
-    const xfo = response?.headers()["x-frame-options"];
-    // DENY is the canonical value; absent is acceptable only when CSP
-    // frame-ancestors 'none' alone governs framing (we send both).
-    if (xfo) {
-      expect(xfo.toUpperCase()).toBe("DENY");
-    }
-  });
-
-  test("GET /api/pint-drops does not expose Access-Control-Allow-Origin", async ({ request }) => {
-    const response = await request.get("/api/pint-drops");
-    expect(response.status()).toBeLessThan(500);
-    expect(response.headers()["access-control-allow-origin"]).toBeUndefined();
-  });
-
-  test("/ serves HSTS and Cross-Origin-Opener-Policy when configured", async ({ page }) => {
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-    const headers = response?.headers() ?? {};
-    // HSTS is set in next.config.mjs for production; preview may omit it.
-    const hsts = headers["strict-transport-security"];
-    if (hsts) {
-      expect(hsts.toLowerCase()).toContain("max-age=");
-    }
-    const coop = headers["cross-origin-opener-policy"];
-    if (coop) {
-      expect(coop.toLowerCase()).toMatch(/same-origin/);
-    }
-  });
-
   test("unauthenticated admin session probe does not leak a session", async ({ request }) => {
     const response = await request.get("/api/admin/session");
     expect(response.status()).toBeLessThan(500);

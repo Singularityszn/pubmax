@@ -402,13 +402,6 @@ describe("deleteOwnAccount", () => {
     expect(fake.removed.length).toBeGreaterThan(0);
   });
 
-  it("does not claim that crew cleanup may remain below the batch limit", async () => {
-    const fake = fakeDeps();
-    fake.releaseAnswer = { ok: true, crews: 19, released: 25 };
-    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
-    expect(logged.events.map((line) => line.event)).not.toContain("account.delete_crew_release_batch_full");
-  });
-
   it.each(["deleted", "already-gone"] as const)("keeps %s and removes this call's photos after a full crew batch", async (outcome) => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);

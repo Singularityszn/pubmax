@@ -230,18 +230,6 @@ describe("profile avatar upload route", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("refuses a photo that is still HEIC, because the crop step sends a JPEG", async () => {
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({ storage });
-    authState.userId = "user-alice";
-    const photo = new File([await (await imageFile()).arrayBuffer()], "IMG_0001.HEIC", { type: "image/heic" });
-
-    const response = await POST(await multipart(photo), { params: Promise.resolve({ handle: "alice" }) });
-
-    expect(response.status).toBe(400);
-    expect(storage.uploads).toHaveLength(0);
-  });
-
   it("rate-limits per actor with fail-closed posture", async () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({

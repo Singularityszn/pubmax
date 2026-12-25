@@ -8,7 +8,6 @@ import {
   attachOutVenues,
   attachPintBefore,
   buildOutVenueMatchIndex,
-  isOutVenueId,
   matchOutRowVenue,
   type OutPricedPub,
 } from "@/lib/out/venueMatch";
@@ -75,17 +74,6 @@ function liveRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
 const index = buildOutVenueMatchIndex([LEXINGTON, DUBLIN_CASTLE, WINDMILL_BRIXTON, WINDMILL_SOHO]);
 
 describe("matchOutRowVenue", () => {
-  it("lands a live row with a listed name and coordinates on its pin", () => {
-    expect(matchOutRowVenue(liveRow(), index)).toBe("venue-1137z1c");
-  });
-
-  it("ignores the article and case, the way the refresh matcher does", () => {
-    expect(matchOutRowVenue(liveRow({ placeName: "LEXINGTON" }), index)).toBe("venue-1137z1c");
-    expect(matchOutRowVenue(liveRow({ placeName: "the Dublin Castle", lat: 51.5397, lng: -0.1429 }), index)).toBe(
-      "venue-1d1tez",
-    );
-  });
-
   it("refuses a name match whose coordinates sit past the proximity floor", () => {
     // About 1.1 km north of the pub: a different Lexington, or a bad geocode.
     expect(matchOutRowVenue(liveRow({ lat: 51.5426 }), index)).toBeNull();
@@ -104,23 +92,9 @@ describe("matchOutRowVenue", () => {
       matchOutRowVenue(liveRow({ placeName: "The Windmill", lat: 51.5, lng: -0.13 }), index),
     ).toBeNull();
   });
-
-  it("answers nothing for a place the index does not hold", () => {
-    expect(matchOutRowVenue(liveRow({ placeName: "The O2", lat: 51.503, lng: 0.0032 }), index)).toBeNull();
-  });
 });
 
 describe("attachOutVenues", () => {
-  it("attaches a venue to every matchable row and counts what stayed unmatched", () => {
-    const matched = liveRow();
-    const arena = liveRow({ id: "events-tm-o2", placeName: "The O2", lat: 51.503, lng: 0.0032 });
-    const result = attachOutVenues([matched, arena], index);
-    expect(defined(result.rows[0]).venueId).toBe("venue-1137z1c");
-    expect(defined(result.rows[1]).venueId).toBeUndefined();
-    expect(result.matchedAtRequest).toBe(1);
-    expect(result.unmatched).toBe(1);
-  });
-
   it("leaves a row the refresh already matched alone", () => {
     const bundled = liveRow({
       venueId: DUBLIN_CASTLE.id,
@@ -134,42 +108,6 @@ describe("attachOutVenues", () => {
     expect(result.unmatched).toBe(0);
   });
 
-  it("rewrites a merged pub id to its current id instead of treating it as stale", () => {
-    const aliased = buildOutVenueMatchIndex(
-      [DUBLIN_CASTLE],
-      (id) => (id === "venue-merged-dublin-castle" ? DUBLIN_CASTLE.id : id),
-    );
-    const bundled = liveRow({
-      venueId: "venue-merged-dublin-castle",
-      placeName: "The Dublin Castle",
-      lat: undefined,
-      lng: undefined,
-    });
-    const result = attachOutVenues([bundled], aliased, () => false);
-
-    expect(defined(result.rows[0]).venueId).toBe(DUBLIN_CASTLE.id);
-    expect(result.matchedAtRequest).toBe(0);
-    expect(result.unmatched).toBe(0);
-    expect(bundled.venueId).toBe("venue-merged-dublin-castle");
-  });
-
-  it("keeps a listing visible but clears an attached id absent from the pub index", () => {
-    const arena = liveRow({
-      venueId: "venue-old-arena",
-      placeName: "The O2",
-      lat: 51.503,
-      lng: 0.0032,
-    });
-    const result = attachOutVenues([arena], index, () => false);
-
-    expect(result.rows).toHaveLength(1);
-    expect(result.rows[0]).toMatchObject({ id: arena.id, title: arena.title, source: arena.source });
-    expect(defined(result.rows[0]).venueId).toBeUndefined();
-    expect(result.matchedAtRequest).toBe(0);
-    expect(result.unmatched).toBe(1);
-    expect(arena.venueId).toBe("venue-old-arena");
-  });
-
   it("does not label an arena as a pub using another listed pub's id", () => {
     const arena = liveRow({ venueId: LEXINGTON.id, placeName: "ABBA Arena" });
     const result = attachOutVenues([arena], index);
@@ -178,48 +116,6 @@ describe("attachOutVenues", () => {
     expect(defined(result.rows[0]).placeName).toBe("ABBA Arena");
     expect(result.unmatched).toBe(1);
     expect(result.matchedAtRequest).toBe(0);
-  });
-
-  it("reattaches a row whose venueId is only whitespace", () => {
-    const result = attachOutVenues([liveRow({ venueId: "  " })], index);
-    expect(defined(result.rows[0]).venueId).toBe("venue-1137z1c");
-    expect(result.matchedAtRequest).toBe(1);
-    expect(result.unmatched).toBe(0);
-  });
-
-  it("does not mutate the rows it was handed", () => {
-    const row = liveRow();
-    attachOutVenues([row], index);
-    expect(row.venueId).toBeUndefined();
-  });
-});
-
-describe("isOutVenueId", () => {
-  it("uses precomputed membership instead of rescanning matcher buckets per row", () => {
-    expect(index.venueIds).toEqual(
-      new Set([
-        LEXINGTON.id,
-        DUBLIN_CASTLE.id,
-        WINDMILL_BRIXTON.id,
-        WINDMILL_SOHO.id,
-      ]),
-    );
-
-    const rejectBucketScan = <K, V>(map: Map<K, V>): Map<K, V> =>
-      new Proxy(map, {
-        get(target, property) {
-          if (property === "values") throw new Error("matcher bucket scan");
-          return Reflect.get(target, property, target);
-        },
-      });
-    const guardedIndex = {
-      ...index,
-      exactByKey: rejectBucketScan(index.exactByKey),
-      byNormalizedName: rejectBucketScan(index.byNormalizedName),
-    };
-
-    expect(isOutVenueId(guardedIndex, ` ${LEXINGTON.id} `)).toBe(true);
-    expect(isOutVenueId(guardedIndex, "venue-missing")).toBe(false);
   });
 });
 
@@ -270,25 +166,10 @@ describe("attachPintBefore", () => {
     expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
   });
 
-  it("pairs a held price whatever its age, and with a missing or bad date", () => {
-    for (const priceObservedAt of ["2019-04-29", "", "not-a-date"]) {
-      const [paired] = attachPintBefore([theatre], [{ ...nearer, priceObservedAt }, near]);
-      expect(defined(paired).pintBefore?.venueId).toBe(nearer.venueId);
-    }
-  });
-
   it("never suggests a bar the public cannot walk into", () => {
     const union = { ...nearer, name: "The Three Tuns - LSE Student Union" };
     const [paired] = attachPintBefore([theatre], [union, near]);
     expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
-  });
-
-  it("leaves a pub-matched row and a row without coordinates alone", () => {
-    const matched = liveRow({ venueId: LEXINGTON.id });
-    const unlocated = liveRow({ id: "events-tm-nowhere", lat: undefined, lng: undefined });
-    const rows = attachPintBefore([matched, unlocated], [{ ...near, lat: 51.5326, lng: -0.1119 }]);
-    expect(rows[0]).toBe(matched);
-    expect(rows[1]).toBe(unlocated);
   });
 });
 

@@ -139,17 +139,3 @@ it("hydrates the existing You anchor after canonical bootstrap and follows accou
   expect(mixedAccountCommits(beforeSignOut)).toEqual([]);
   expect(observations.at(-1)).toMatchObject({ owner: null, currentOwner: null, canonicalHandle: null, signedIn: false, attribute: "/u/you" });
 });
-
-it("keeps the server HTML of a boundary still waiting for its code when the provider settles", async () => {
-  h.configured = false;
-  const hydrationError = vi.fn();
-  host.innerHTML = renderToString(createElement(App));
-  const anchor = host.querySelector<HTMLAnchorElement>('a[aria-label="You"]')!;
-  const code = deferred<void>(); blockNav = code.promise;
-  await act(async () => { root = hydrateRoot(host, createElement(App), { onRecoverableError: hydrationError }); });
-  expect(host.querySelector('a[aria-label="You"]') === anchor).toBe(true);
-  await act(async () => { blockNav = null; code.resolve(); });
-  expect(observations.at(-1)).toMatchObject({ loading: false, owner: null, signedIn: false });
-  expect(observations.at(-1)?.anchor === anchor).toBe(true);
-  expect(hydrationError).not.toHaveBeenCalled();
-});

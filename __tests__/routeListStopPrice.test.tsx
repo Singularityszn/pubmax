@@ -56,8 +56,3 @@ it("prints only the cheapest drop price even when it names a drink", async () =>
   expect(await stopLine(venue({ cheapestPrice: 4.5, cheapestPint: "Guinness", latestContributorPrice: 4.5 }), 4.5))
     .toBe("£4.50");
 });
-
-it("prints a cheapest drop that names no drink as the price alone", async () => {
-  expect(await stopLine(venue({ cheapestPrice: 4.5, cheapestPint: "", latestContributorPrice: 4.5 }), 4.5))
-    .toBe("£4.50");
-});

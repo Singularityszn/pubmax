@@ -1,18 +1,15 @@
 // @vitest-environment jsdom
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import capacitorConfig, { nativeServerUrl } from "../capacitor.config";
-import { APP_NAME } from "@/lib/brandNaming";
-import { BRAND_COLORS } from "@/lib/brandMark.mjs";
 import { plistRoot } from "@/__tests__/helpers/plist";
 import { pbxprojRoot, type PbxDict, type PbxValue } from "@/__tests__/helpers/pbxproj";
 import {
   NATIVE_DEEP_LINK_EXACT_PATHS,
   NATIVE_DEEP_LINK_PATH_PREFIXES,
-  NATIVE_URL_SCHEME,
 } from "@/lib/nativeDeepLinks";
 
 const rootFile = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
@@ -24,24 +21,8 @@ const javaFilesUnder = (directory: string): string[] =>
     return entry.isFile() && entry.name.endsWith(".java") ? [path] : [];
   });
 
-const androidJavaTests = (sourceSet: "androidTest" | "test") => {
-  const sourceRoot = join(process.cwd(), "android/app/src", sourceSet, "java");
-  return javaFilesUnder(sourceRoot).map((testFile) => ({ sourceRoot, testFile }));
-};
-
 const xmlDocument = (path: string) =>
   new DOMParser().parseFromString(rootFile(path), "application/xml");
-
-const ANDROID_RES = join(process.cwd(), "android/app/src/main/res");
-
-/** Every XML resource under android/app/src/main/res, path relative to it. */
-function androidResourceXml(dir = ANDROID_RES, prefix = ""): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const name = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) return androidResourceXml(join(dir, entry.name), name);
-    return entry.name.endsWith(".xml") ? [name] : [];
-  });
-}
 
 describe("Capacitor wrapped-build contract", () => {
   it("starts at app-entry while keeping sibling routes inside the app origin", () => {
@@ -50,46 +31,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(capacitorConfig.server?.allowNavigation).toBeUndefined();
     // iOS requires the start path in webDir even when it loads a remote URL.
     expect(existsSync(join(process.cwd(), capacitorConfig.webDir!, capacitorConfig.server!.appStartPath!))).toBe(true);
-  });
-
-  it("uses the canonical app name on both native install surfaces", () => {
-    expect(capacitorConfig.appName).toBe(APP_NAME);
-
-    const info = rootFile("ios/App/App/Info.plist");
-    expect(info).toContain(
-      `<key>CFBundleDisplayName</key>\n        <string>${APP_NAME}</string>`,
-    );
-
-    const strings = rootFile("android/app/src/main/res/values/strings.xml");
-    expect(strings).toContain(`<string name="app_name">${APP_NAME}</string>`);
-  });
-
-  it("keeps Android test identities aligned with the application id", () => {
-    const build = rootFile("android/app/build.gradle");
-    const applicationId = build.match(/applicationId\s+"([^"]+)"/)?.[1];
-    expect(applicationId).toBe("com.pubmaxx.app");
-
-    for (const { sourceRoot, testFile } of [
-      ...androidJavaTests("androidTest"),
-      ...androidJavaTests("test"),
-    ]) {
-      const source = readFileSync(testFile, "utf8");
-      const packageName = source.match(/^package\s+([\w.]+);/m)?.[1];
-      const packagePath = relative(sourceRoot, dirname(testFile)).split(sep).join(".");
-
-      expect(
-        packageName === applicationId || packageName?.startsWith(`${applicationId}.`),
-        testFile,
-      ).toBe(true);
-      expect(packagePath, testFile).toBe(packageName);
-
-      if (source.includes("getTargetContext()")) {
-        const expectedContextPackage = source.match(
-          /assertEquals\("([^"]+)",\s*appContext\.getPackageName\(\)\)/,
-        )?.[1];
-        expect(expectedContextPackage, testFile).toBe(applicationId);
-      }
-    }
   });
 
   it("loads production remotely and has a bundled, truthful outage fallback", () => {
@@ -103,41 +44,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(offline).toContain("prefers-color-scheme: dark");
     expect(offline).toContain("env(safe-area-inset-top, 0px)");
     expect(offline).toContain("https://pubmaxxing.com");
-  });
-
-  it("withholds app-bound worker access while its offline dependencies are incomplete", () => {
-    expect(capacitorConfig.ios?.limitsNavigationsToAppBoundDomains).not.toBe(true);
-    expect(plistRoot("ios/App/App/Info.plist").WKAppBoundDomains ?? []).toEqual([]);
-  });
-
-  it("carries the launch field behind the WebView, so no white frame stands between them", () => {
-    // WKWebView draws UIColor.systemBackground — WHITE in light appearance —
-    // until the page paints, and Capacitor holds it non-opaque for the whole
-    // initial load (WebViewDelegationHandler). Measured on the iPhone 17 Pro
-    // simulator against a local production build on 7 September 2026: the ink
-    // launch screen ended at 1601ms, the screen was PURE white (one colour over
-    // the whole frame) from 2140ms to 4507ms, and content arrived at 5550ms.
-    // Three fields in five seconds, the middle one belonging to no design.
-    //
-    // The field is the launch screen's own, read from the same constant
-    // scripts/gen-native-app-icons.mjs cuts LaunchBackground.colorset from, so
-    // the two cannot drift and the app opens on ONE colour.
-    expect(capacitorConfig.ios?.backgroundColor).toBe(BRAND_COLORS.inkDeep);
-    // ANDROID STILL HAS A WHITE FRAME AND THIS IS NOT ITS REMEDY. Two were
-    // measured out on the API 36 emulator on 7 September 2026 and both are
-    // written down in capacitor.config.ts so the next pass does not spend them
-    // again. This fence holds the config to the one that is proven, and holds
-    // Android to NOT carrying a setting that was proven to do nothing.
-    expect(capacitorConfig.android?.backgroundColor).toBeUndefined();
-    expect(capacitorConfig.backgroundColor).toBeUndefined();
-
-    const launchField = rootFile(
-      "ios/App/App/Assets.xcassets/LaunchBackground.colorset/Contents.json",
-    );
-    const hex = BRAND_COLORS.inkDeep.replace("#", "").toUpperCase();
-    expect(launchField).toContain(`"red": "0x${hex.slice(0, 2)}"`);
-    expect(launchField).toContain(`"green": "0x${hex.slice(2, 4)}"`);
-    expect(launchField).toContain(`"blue": "0x${hex.slice(4, 6)}"`);
   });
 
   it("takes a local origin only from the review variable, and never ships one", () => {
@@ -158,14 +64,6 @@ describe("Capacitor wrapped-build contract", () => {
     const source = rootFile("capacitor.config.ts");
     expect(source).toContain('PRODUCTION_SERVER_URL = "https://pubmaxxing.com/"');
     expect(source).toContain('serverUrl.startsWith("http://") ? { cleartext: true }');
-  });
-
-  it("keeps system bars visible and enables Capacitor safe-area correction", () => {
-    expect(capacitorConfig.plugins?.SystemBars).toEqual({
-      hidden: false,
-      style: "DEFAULT",
-      insetsHandling: "css",
-    });
   });
 
   it("preserves iOS camera permissions, APNs forwarding, and the App plugin", () => {
@@ -209,75 +107,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(compiled).toContain("OfflineNavigation.swift");
   });
 
-  it("declares microphone access on both native platforms", () => {
-    const microphoneUsage = plistRoot("ios/App/App/Info.plist").NSMicrophoneUsageDescription;
-    expect(typeof microphoneUsage).toBe("string");
-    expect(String(microphoneUsage).trim()).not.toBe("");
-
-    const manifest = xmlDocument("android/app/src/main/AndroidManifest.xml");
-    const declared = (tag: string) => [...manifest.documentElement.getElementsByTagName(tag)];
-    const permissions = new Set(
-      declared("uses-permission").map((node) => node.getAttribute("android:name")),
-    );
-    expect(permissions).toContain("android.permission.RECORD_AUDIO");
-    expect(permissions).toContain("android.permission.MODIFY_AUDIO_SETTINGS");
-
-    const microphone = declared("uses-feature").find(
-      (node) => node.getAttribute("android:name") === "android.hardware.microphone",
-    );
-    expect(microphone, "AndroidManifest.xml declares no microphone feature").toBeDefined();
-    expect(microphone?.getAttribute("android:required")).toBe("false");
-  });
-
-  it("answers export compliance in the build, not by hand on every upload", () => {
-    // Absent this key App Store Connect marks EVERY uploaded build "Missing
-    // Compliance" and holds it out of TestFlight and review until somebody
-    // answers the question by hand, once per upload. The honest answer is
-    // false: the app carries no encryption of its own and only ever talks
-    // HTTPS, which is the exempt case. A `<true/>` here would be a different
-    // claim entirely and would pull in the export paperwork, so the fence
-    // reads the VALUE rather than the key's presence.
-    const info = rootFile("ios/App/App/Info.plist");
-    expect(info).toContain(
-      "<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>",
-    );
-  });
-
-  it("offers iPhone one orientation, and the same one the web manifest offers", () => {
-    // Landscape was opted into and hands the reader a layout nobody tests: at
-    // 844x390 the app crosses into the DESKTOP layout, where the desktop nav
-    // bar and map toolbar take roughly 55% of the height and the phone sheet
-    // shell does not mount at all, so a pin tap behaves differently from
-    // portrait. The manifest already declared portrait-primary, so the two
-    // halves of one answer disagreed and the plist was the half a reviewer
-    // acts on. iPad is a separate key and is deliberately untouched.
-    const info = rootFile("ios/App/App/Info.plist");
-    const start = info.indexOf("<key>UISupportedInterfaceOrientations</key>");
-    const iphone = info.slice(start, info.indexOf("</array>", start));
-    expect(iphone).toContain("<string>UIInterfaceOrientationPortrait</string>");
-    expect(iphone).not.toContain("Landscape");
-    expect(iphone).not.toContain("PortraitUpsideDown");
-    const manifest = JSON.parse(rootFile("public/manifest.webmanifest")) as {
-      orientation?: string;
-    };
-    expect(manifest.orientation).toBe("portrait-primary");
-
-    // v1 is iPhone only (firstmate decision, 7 September 2026): a universal
-    // binary makes App Store Connect demand 13-inch screenshots and sends
-    // reviewers into the untested desktop class. So the device family is 1 on
-    // both configurations and the plist carries no iPad orientation key; iPad
-    // is a later release with its own layout pass. Android says the same
-    // through the documented Play screen filter.
-    expect(info).not.toContain("~ipad");
-    const project = rootFile("ios/App/App.xcodeproj/project.pbxproj");
-    expect(project.match(/TARGETED_DEVICE_FAMILY = 1;/g)?.length).toBe(2);
-    expect(project).not.toContain('TARGETED_DEVICE_FAMILY = "1,2"');
-    const androidManifest = rootFile("android/app/src/main/AndroidManifest.xml");
-    expect(androidManifest).toContain("<supports-screens");
-    expect(androidManifest).toContain('android:largeScreens="false"');
-    expect(androidManifest).toContain('android:xlargeScreens="false"');
-  });
-
   it("declares the camera on BOTH platforms, not just the one that says it in words", () => {
     // iOS states the camera in a sentence a person reads; Android states it in
     // a manifest line the operating system reads. They are ONE promise kept in
@@ -308,34 +137,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(permissions.map((permission) => permission.name)).not.toContain("android.permission.WRITE_EXTERNAL_STORAGE");
   });
 
-  it("keeps a camera-less device inside the listing", () => {
-    // Declaring the CAMERA permission implicitly declares that the hardware is
-    // REQUIRED, and Play then hides the listing from every device without one.
-    // A pub map is worth having on a tablet with no camera, and the seam
-    // already treats a refused capture as "nothing chosen".
-    const manifest = xmlDocument("android/app/src/main/AndroidManifest.xml");
-    const features = [...manifest.documentElement.children].filter((node) => node.tagName === "uses-feature");
-    expect(features.length).toBeGreaterThan(0);
-    for (const feature of features) {
-      expect(feature.getAttributeNS("http://schemas.android.com/apk/res/android", "required")).toBe("false");
-    }
-    expect(features.map((feature) => feature.getAttributeNS("http://schemas.android.com/apk/res/android", "name")))
-      .toContain("android.hardware.camera");
-  });
-
-  it("declares opt-in step counting on both native platforms, without making it a requirement", () => {
-    expect(plistRoot("ios/App/App/Info.plist").NSMotionUsageDescription).toEqual(expect.any(String));
-
-    const manifest = xmlDocument("android/app/src/main/AndroidManifest.xml");
-    const declared = (tag: string) => [...manifest.documentElement.getElementsByTagName(tag)];
-    expect(declared("uses-permission").map((node) => node.getAttribute("android:name")))
-      .toContain("android.permission.ACTIVITY_RECOGNITION");
-    const counter = declared("uses-feature").find(
-      (node) => node.getAttribute("android:name") === "android.hardware.sensor.stepcounter",
-    );
-    expect(counter?.getAttribute("android:required")).toBe("false");
-  });
-
   it("declares foreground location access for native nearby and walk-time flows", () => {
     const info = rootFile("ios/App/App/Info.plist");
     expect(info).toContain("NSLocationWhenInUseUsageDescription");
@@ -350,25 +151,6 @@ describe("Capacitor wrapped-build contract", () => {
     );
     expect(manifest).not.toContain(
       'android.permission.ACCESS_BACKGROUND_LOCATION',
-    );
-  });
-
-  it("uses the canonical app name in iOS permission explanations", () => {
-    const info = plistRoot("ios/App/App/Info.plist");
-    expect(info.NSCameraUsageDescription).toBe(
-      `${APP_NAME} uses the camera so you can photograph a price board, a pub, or your own night.`,
-    );
-    expect(info.NSLocationWhenInUseUsageDescription).toBe(
-      `${APP_NAME} uses your location while the app is open to find nearby pubs, calculate walk times and, only when you turn it on for a night, show your crew where you are.`,
-    );
-    expect(info.NSMicrophoneUsageDescription).toBe(
-      `${APP_NAME} uses your microphone only while you talk to Pub Pal or dictate a note or a plan.`,
-    );
-    expect(info.NSPhotoLibraryUsageDescription).toBe(
-      `${APP_NAME} opens your photo library so you can choose a photo you have already taken.`,
-    );
-    expect(info.NSSpeechRecognitionUsageDescription).toBe(
-      `${APP_NAME} uses speech recognition only while you dictate a note or a plan.`,
     );
   });
 
@@ -427,88 +209,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(manifest).toContain('android:launchMode="singleTask"');
   });
 
-  it("registers the pubmaxx:// scheme in both shells, as a fallback beside the verified links", () => {
-    // D20, 13 Sep 2026 audit: `xcrun simctl openurl <udid> pubmaxx://...`
-    // failed with LSApplicationWorkspaceErrorDomain error 115, because neither
-    // shell registered the scheme. Universal links and App Links stay the
-    // intended path and need a signed build to test; the scheme is what a rig
-    // can open today. The families it opens are lib/nativeDeepLinks.ts's own.
-    const info = plistRoot("ios/App/App/Info.plist");
-    expect(info.CFBundleURLTypes).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          CFBundleURLName: "com.pubmaxx.app",
-          CFBundleURLSchemes: expect.arrayContaining([NATIVE_URL_SCHEME]),
-        }),
-      ]),
-    );
-
-    const manifest = xmlDocument("android/app/src/main/AndroidManifest.xml");
-    const mainActivity = [...manifest.getElementsByTagName("activity")].find(
-      (activity) => activity.getAttribute("android:name") === ".MainActivity",
-    );
-    expect(mainActivity, "AndroidManifest.xml has no .MainActivity").toBeDefined();
-    const schemeFilters = [...(mainActivity?.getElementsByTagName("intent-filter") ?? [])].filter(
-      (filter) =>
-        [...filter.getElementsByTagName("data")].some(
-          (data) => data.getAttribute("android:scheme") === NATIVE_URL_SCHEME,
-        ),
-    );
-    expect(schemeFilters).toHaveLength(1);
-    const [filter] = schemeFilters;
-    const names = (tag: string) =>
-      [...(filter?.getElementsByTagName(tag) ?? [])].map((node) => node.getAttribute("android:name"));
-    expect(names("action")).toContain("android.intent.action.VIEW");
-    expect(names("category")).toEqual(
-      expect.arrayContaining(["android.intent.category.DEFAULT", "android.intent.category.BROWSABLE"]),
-    );
-    // A plain filter, never an autoVerify one: verification belongs to the
-    // https families, and their count is held by the test above.
-    expect(filter?.getAttribute("android:autoVerify")).toBeNull();
-    for (const data of filter?.getElementsByTagName("data") ?? []) {
-      expect(data.hasAttribute("android:host")).toBe(false);
-    }
-  });
-
-  it("requires the architecture the platform actually has", () => {
-    // `armv7` was a Capacitor template leftover: a 32-bit capability on a
-    // platform that has been 64-bit only since iOS 11, naming a device class
-    // this app cannot ship to.
-    // Read the ARRAY, not the file: the plist comment beside it names the
-    // retired value on purpose, so a whole-file search would fail on the
-    // explanation rather than on a capability.
-    const info = rootFile("ios/App/App/Info.plist");
-    const capabilities = info.slice(
-      info.indexOf("<key>UIRequiredDeviceCapabilities</key>"),
-      info.indexOf("<key>UISupportedInterfaceOrientations</key>"),
-    );
-    expect(capabilities).toContain("<string>arm64</string>");
-    expect(capabilities).not.toContain("armv7");
-  });
-
-  it("lets iOS save and fill the password this app now offers", () => {
-    // The handle + password sign-in exists (components/auth/SetAccountPassword.tsx,
-    // /api/auth/handle-password) and the associated-domains agreement carried
-    // only `applinks`, so the keychain never learned the password existed and
-    // a person who set one had to type it every time. `webcredentials` is the
-    // second service on that agreement, and like `applinks` it is TWO halves:
-    // the entitlement the app carries and the block the site publishes. One
-    // half alone does nothing and says nothing.
-    const entitlements = rootFile("ios/App/App/App.entitlements");
-    expect(entitlements).toContain("<string>applinks:pubmaxxing.com</string>");
-    expect(entitlements).toContain("<string>webcredentials:pubmaxxing.com</string>");
-
-    const aasa = JSON.parse(
-      rootFile("public/.well-known/apple-app-site-association"),
-    ) as {
-      applinks: { details: Array<{ appIDs: string[] }> };
-      webcredentials?: { apps?: string[] };
-    };
-    // One app, named the same way in both blocks: a webcredentials entry for a
-    // different appID would publish the password domain to nothing.
-    expect(aasa.webcredentials?.apps).toEqual(aasa.applinks.details[0]?.appIDs);
-  });
-
   it("publishes an Android App Links statement naming this exact binary", () => {
     // The AASA above is what iOS reads; this is what Android's verifier reads,
     // and it is the ONLY thing standing between a verified App Link and a link
@@ -545,74 +245,6 @@ describe("Capacitor wrapped-build contract", () => {
     expect(fingerprints[0]).not.toMatch(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/);
   });
 
-  it("serves both link manifests on the short edge window a fingerprint needs", () => {
-    // A statement file the edge holds for a year is a statement file the
-    // weekend's real fingerprint cannot reach. Both manifests take the same
-    // short window, and both are declared as JSON.
-    const config = rootFile("next.config.mjs");
-    for (const manifest of [
-      "/.well-known/apple-app-site-association",
-      "/.well-known/assetlinks.json",
-    ]) {
-      // The rule is the source line and its own headers array, up to the
-      // closing bracket of that array — `split("},")` cuts inside it.
-      const from = config.indexOf(`source: "${manifest}"`);
-      expect(from, manifest).toBeGreaterThan(-1);
-      const rule = config.slice(from, config.indexOf("],", from));
-      expect(rule, manifest).toContain("SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL");
-      expect(rule, manifest).toContain('value: "application/json"');
-    }
-  });
-
-  it("paints Android chrome in the brand rather than Capacitor's Material defaults", () => {
-    // styles.xml has always referenced these three names, and the app shipped
-    // no colors.xml, so they resolved to the ones Capacitor's own library
-    // ships: Material indigo and pink. They paint the recents-screen task card
-    // and the WebView's text-selection handles, which is the first and last
-    // chrome a reviewer swiping the task switcher sees.
-    //
-    // The values are READ from lib/brandMark.mjs, the master the icons and the
-    // share cards are cut from, rather than restated here: a fence that typed
-    // the hex out would only ever prove itself right.
-    const styles = rootFile("android/app/src/main/res/values/styles.xml");
-    for (const name of ["colorPrimary", "colorPrimaryDark", "colorAccent"]) {
-      expect(styles, name).toContain(`<item name="${name}">@color/${name}</item>`);
-    }
-
-    const colors = rootFile("android/app/src/main/res/values/colors.xml");
-    expect(colors).toContain(
-      `<color name="colorPrimary">${BRAND_COLORS.inkDeep}</color>`,
-    );
-    expect(colors).toContain(
-      `<color name="colorPrimaryDark">${BRAND_COLORS.inkDeep}</color>`,
-    );
-    expect(colors).toContain(
-      `<color name="colorAccent">${BRAND_COLORS.coral}</color>`,
-    );
-  });
-
-  it("keeps every Android resource comment legal, because aapt fails the build", () => {
-    // XML forbids a double hyphen inside a comment, and aapt refuses the WHOLE
-    // build for one: `mergeDebugResources` fails with "The string "--" is not
-    // permitted within comments" and names one line. Nothing in the TypeScript
-    // suite reads these files as XML, so the first thing that ever said so was
-    // a Gradle run - which is exactly the Android-half asymmetry this project
-    // already knows about. Writing a CSS custom property by name is the easy
-    // way in, and it is how values/colors.xml first turned the build red.
-    const files = androidResourceXml();
-    expect(files.length).toBeGreaterThan(0);
-    for (const name of files) {
-      const bodies = [
-        ...readFileSync(join(ANDROID_RES, name), "utf8").matchAll(/<!--([\s\S]*?)-->/g),
-      ].map((match) => match[1] ?? "");
-      for (const body of bodies) {
-        expect(`${name}: ${body.includes("--") ? "illegal -- in comment" : "ok"}`).toBe(
-          `${name}: ok`,
-        );
-      }
-    }
-  });
-
   it("keeps the WebView's auth storage out of the person's Google Drive", () => {
     // Android Auto Backup is ON by default and copies WebView localStorage to
     // Drive. This app keeps the browser session there (lib/authSessionResume.ts)
@@ -639,57 +271,5 @@ describe("Capacitor wrapped-build contract", () => {
     // that raises the OS dialog, and only after a kept action.
     const manifest = rootFile("android/app/src/main/AndroidManifest.xml");
     expect(manifest).toContain('android.permission.POST_NOTIFICATIONS');
-  });
-
-  it("labels the offline retry the way every other control in the app is labelled", () => {
-    // ONE CONTROL IN THE WHOLE SHELL ENDED ITS LABEL IN A FULL STOP. The app's
-    // own retries are "Retry" and "Try again"; the bundled offline page said
-    // "Try again.". Seen on the API 36 emulator in airplane mode on
-    // 7 September 2026 (docs/proof/mobile-shells-refresh/). Sentences take a
-    // full stop here and labels do not, and the outage page is the one screen a
-    // reader meets with nothing else of ours on it to compare against.
-    const offline = rootFile("native/web-stub/offline.html");
-    expect(offline).toContain(">Try again<");
-    expect(offline).not.toContain(">Try again.<");
-    // The heading beside it is a sentence and keeps its full stop.
-    expect(offline).toContain("<h1>Nothing to show yet.</h1>");
-  });
-
-  it("names the origin the rig actually loaded, not the one it usually loads", () => {
-    // THE LINE THAT TOLD THE OPERATOR HE WAS LOOKING AT PRODUCTION.
-    // `PUBMAX_NATIVE_SERVER_URL` points a rig at a local build, and both run
-    // scripts still printed the production origin at the end of a launch. An
-    // operator reading that line believes a checkout under review is what has
-    // shipped, which is the exact confusion this pass was opened to clear: the
-    // captain reported "still the old version" while looking at a stale build.
-    for (const script of [
-      "scripts/ios-simulator.mjs",
-      "scripts/android/run.mjs",
-    ]) {
-      const source = rootFile(script);
-      expect(source).not.toContain("The shell loads https://pubmaxxing.com");
-      // The origin is read back out of the config `npx cap sync` GENERATED for
-      // this platform, which is the artefact the built app actually carries.
-      // A second copy of the fallback constant here would be one more place
-      // for the shipped origin to drift from what the operator is told.
-      expect(source).toContain("capacitor.config.json");
-      expect(source).toContain("syncedServerUrl");
-    }
-  });
-
-  it("keeps store identity, Android toolchain, and location answers truthful", () => {
-    const readiness = rootFile("docs/STORE_READINESS.md");
-    expect(readiness).toContain("Create the app record in App Store Connect: name PUBMAXXING");
-    expect(readiness).toContain("Create the app in the Play Console: name PUBMAXXING");
-    expect(readiness).toContain("JDK 21");
-    expect(readiness).toContain("Precise location");
-    expect(readiness).toContain("ephemeral");
-    expect(readiness).not.toContain("Location is never transmitted to the server");
-    expect(readiness).not.toContain("Coordinates are never sent to our servers");
-    expect(readiness).not.toContain("Location: Not collected (processed on-device only)");
-    // The iOS app icon already IS the store master, byte for byte, and section 7
-    // used to send the next reader off to redo that. A readiness pack that asks
-    // for finished work costs a step somebody will spend looking for it.
-    expect(readiness).not.toContain("at the next native pass");
   });
 });

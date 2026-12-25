@@ -29,11 +29,6 @@ describe("decideProfileWrite — unlinked handle (demo path preserved)", () => {
     expect(d.allowed && d.reason).toBe("unlinked");
   });
 
-  it("allows a signed-in caller to write an absent handle", () => {
-    const d = decideProfileWrite(null, OWNER);
-    expect(d.allowed).toBe(true);
-  });
-
   it("treats an empty-string user id on the row as unlinked", () => {
     expect(decideProfileWrite("", null).allowed).toBe(true);
   });

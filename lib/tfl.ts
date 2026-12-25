@@ -16,7 +16,7 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 // Official TfL Colour Standard (Issue 10) line colours, keyed by TfL lineId.
 // Used to draw the small line dot in LastTrainCard so it reads like the real map.
-export const LINE_COLOURS: Record<string, string> = {
+const LINE_COLOURS: Record<string, string> = {
   bakerloo: "#B26300",
   central: "#DC241F",
   circle: "#FFC80A",

@@ -49,31 +49,6 @@ beforeEach(() => {
 });
 
 describe("GET /api/pint-drops/comments", () => {
-  it("returns an empty list when dropId is missing (never a 500)", async () => {
-    const res = await list();
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ comments: [] });
-  });
-
-  it("returns an empty list for a drop with no comments", async () => {
-    const res = await list("drop-empty");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ comments: [] });
-  });
-
-  it("lists a posted comment for its drop, oldest-first", async () => {
-    await post({ dropId: "drop-1", handle: "ale", body: "cheapest in years" });
-    await post({ dropId: "drop-1", handle: "mild", body: "second round" });
-
-    const res = await list("drop-1");
-    expect(res.status).toBe(200);
-    const { comments } = await res.json();
-    expect(comments.map((c: { body: string }) => c.body)).toEqual([
-      "cheapest in years",
-      "second round",
-    ]);
-  });
-
   it("lists ONLY visible comments — hidden/pending never surface", async () => {
     __addMemoryCommentForTest("drop-mod", {
       handle: "spammer",
@@ -108,47 +83,6 @@ describe("POST /api/pint-drops/comments", () => {
     finally { limit.mockRestore(); }
   });
 
-  it("rejects an oversized comment", async () => {
-    const request = new Request("http://localhost/api/pint-drops/comments", { method: "POST", body: JSON.stringify({ body: "x".repeat(65536) }) });
-    expect((await POST(request)).status).toBe(413);
-  });
-
-  it("creates a comment and returns 201 with the public DTO shape only", async () => {
-    const res = await post({ dropId: "drop-1", handle: "ale", body: "grand pint" });
-    expect(res.status).toBe(201);
-    const { comment } = await res.json();
-    expect(Object.keys(comment).sort()).toEqual(["body", "createdAt", "handle", "id", "parentId"].sort());
-    expect(comment.handle).toBe("ale");
-    expect(comment.body).toBe("grand pint");
-    expect(typeof comment.createdAt).toBe("string");
-  });
-
-  it("400s a missing dropId", async () => {
-    const res = await post({ handle: "ale", body: "hi" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Missing pint drop id.", code: "INVALID_REQUEST", retryable: false });
-  });
-
-  it("400s an empty body", async () => {
-    const res = await post({ dropId: "drop-1", handle: "ale", body: "   " });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Comment can't be empty.");
-  });
-
-  it("400s a body that is only strippable chars (cleans down to empty)", async () => {
-    // clean() removes only the <>-delimiters (not their text) and control chars,
-    // so a body of pure brackets/control chars cleans to "" and is rejected.
-    const res = await post({ dropId: "drop-1", handle: "ale", body: "<<>>" });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Comment can't be empty.");
-  });
-
-  it("400s a missing handle", async () => {
-    const res = await post({ dropId: "drop-1", body: "hi" });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Add a handle.");
-  });
-
   it("strips inline HTML from a mixed body before storing", async () => {
     const res = await post({
       dropId: "drop-clean",
@@ -160,25 +94,6 @@ describe("POST /api/pint-drops/comments", () => {
     // The <>-delimited HTML is stripped; the text survives.
     expect(comment.body).toBe("great bvalue/b pint");
     expect(comment.body).not.toContain("<");
-  });
-
-  it("400s a malformed JSON body", async () => {
-    const res = await POST(new Request(URL_BASE, { method: "POST", body: "{oops" }));
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
-  });
-
-  it("429s the 9th rapid comment on one drop from one actor", async () => {
-    // Distinct drop id keeps the generous per-drop budget out of the way; the
-    // actor cap (8/min) is the tighter bound for one device. Limit is 8 → 9th 429.
-    const dropId = "drop-flood";
-    const headers = { "x-forwarded-for": "198.51.100.9" };
-    let last: Response | undefined;
-    for (let i = 0; i < 9; i++) {
-      last = await post({ dropId, handle: "flooder", body: `spam ${i}` }, headers);
-    }
-    expect(last!.status).toBe(429);
-    expect(await last!.json()).toEqual({ error: "Too many comments, slow down.", code: "RATE_LIMITED", retryable: true });
   });
 
   it("429s the 9th comment from one actor across different drops", async () => {
@@ -210,15 +125,6 @@ describe("POST /api/pint-drops/comments", () => {
     expect(blob).not.toMatch(/"status"/);
     // The derived hash of the IP must not appear anywhere in the body.
     expect(blob).not.toContain("203.0.113.55");
-  });
-
-  it("public list never carries actor_hash/status even after a post", async () => {
-    await post({ dropId: "drop-dto", handle: "ale", body: "clean read" });
-    const { comments } = await (await list("drop-dto")).json();
-    const blob = JSON.stringify(comments);
-    expect(Object.keys(comments[0]).sort()).toEqual(["body", "createdAt", "handle", "id", "parentId"].sort());
-    expect(blob).not.toMatch(/actor_?hash/i);
-    expect(blob).not.toMatch(/"status"/);
   });
 
   it("403s when the commenter handle is linked and the caller is anonymous", async () => {

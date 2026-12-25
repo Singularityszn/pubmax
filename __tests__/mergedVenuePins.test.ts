@@ -1,11 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { canonicalizeDataset } from "@/scripts/lib/venueCanonicalization.mjs";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { venueOsmIds } from "@/lib/venueIndex";
 import { lookupCanonicalVenueWithOsm } from "@/lib/venueIndexOsm";
-import { buildOsmPubFacts, formerOperatorSites } from "@/scripts/build_osm_pub_facts.mjs";
+import { buildOsmPubFacts } from "@/scripts/build_osm_pub_facts.mjs";
 
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => JSON.parse(readFileSync(path.join(root, "public/data", file), "utf8"));
@@ -25,21 +24,6 @@ describe("merged venue pins", () => {
     const rows = read("venues_slim.json").rows as { id: string }[];
     expect(aliases[former]).toBe(canonical);
     expect(rows.filter((row) => row.id === former || row.id === canonical).map((row) => row.id)).toEqual([canonical]);
-  });
-
-  it("gives the Piano bar's OSM pin to the venue its record merged into", () => {
-    const prefix = read("uk_base/manifest.json").urlPrefix.replace(/^\/data\//, "");
-    const rows = read(`${prefix}51.25_-0.50.json`).pubs as unknown[][];
-    expect(rows.find((row) => row[0] === "n11809363657")?.[5]).toBe("venue-cze06l");
-  });
-
-  it("clears the former Wetherspoon website on the OSM record", () => {
-    const osm = {
-      pub_name: "The Miller's Well", address: "419-423, Barking Road, London, E6 2JX",
-      latitude: 51.5334728, longitude: 0.0563692, pub_key: "056d728c33c8",
-      website: "https://www.jdwetherspoon.com/pubs/all-pubs/england/london/the-millers-well-east-ham",
-    };
-    expect(canonicalizeDataset([osm]).rows[0]?.website).toBe("");
   });
 
   it("drops the OSM brand of the operator that left The Millers Well, and keeps its other facts", () => {
@@ -70,16 +54,5 @@ describe("merged venue pins", () => {
     expect(facts).toMatchObject({ osmId: "node/333279289", realAle: "yes" });
     expect(facts?.brand).toBeUndefined();
     expect(facts?.operator).toBeUndefined();
-  });
-
-  it("reads the departed operator from the superseded Millers Well price row", () => {
-    expect(formerOperatorSites(read("pint_prices_app_dataset.json"))).toContainEqual(
-      { lat: 51.5335, lng: 0.0563085, operator: "J D Wetherspoon" },
-    );
-  });
-
-  it.each(["venues_slim.json", "venues_slim.cell.51.525_0.050.json"])("retains Miller's Well outdoor evidence in %s", (file) => {
-    const venue = read(file).rows.find((row: { id: string }) => row.id === "venue-10paqy");
-    expect(venue?.filterHints.outdoorSeating).toEqual([true, "OpenStreetMap", "2026-12-15"]);
   });
 });

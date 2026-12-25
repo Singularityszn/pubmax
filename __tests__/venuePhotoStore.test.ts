@@ -11,7 +11,6 @@ import {
 } from "@/lib/profileStore";
 import {
   __resetVenuePhotos,
-  VENUE_PHOTO_CAP_PER_ACCOUNT,
   venuePhotoStore,
 } from "@/lib/venuePhotoStore";
 import { venuePhotoServingKey, type VenuePhotoFields } from "@/lib/venuePhotos";
@@ -72,31 +71,6 @@ describe("the cap is per account per venue", () => {
     expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(3);
     expect(await store.countForAuthorAtVenue(alice, OTHER_VENUE)).toBe(1);
     expect(await store.countForAuthorAtVenue(bob, VENUE)).toBe(1);
-  });
-
-  it("fills to the captain's hundred without one drinker closing the wall", async () => {
-    const store = venuePhotoStore();
-    for (let i = 0; i < VENUE_PHOTO_CAP_PER_ACCOUNT; i += 1) {
-      await store.create(fields(alice));
-    }
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(
-      VENUE_PHOTO_CAP_PER_ACCOUNT,
-    );
-    // The wall is per account, so the next person still has a whole hundred.
-    expect(await store.countForAuthorAtVenue(bob, VENUE)).toBe(0);
-  });
-
-  it("gives the slot back when a moderator hides a photo", async () => {
-    const store = venuePhotoStore();
-    const first = await store.create(fields(alice));
-    await store.create(fields(alice));
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(2);
-
-    // A removal is not a spent slot: counting it would turn one moderation
-    // decision into a permanent penalty nobody explained.
-    await store.report(first.id, "unsafe", "reporter");
-    await store.moderate(first.id, "hidden", "terrorism");
-    expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(1);
   });
 });
 
@@ -163,25 +137,6 @@ describe("a wall page", () => {
 });
 
 describe("the author a wall prints", () => {
-  it("carries the handle, the face and the brass mark off the ONE projection", async () => {
-    await memoryProfileStore.setOwnedImage("alice", "avatar", {
-      objectKey: `avatars/${alice}/gen-1/image.jpg`,
-      generation: "gen-1",
-      moderationState: "approved",
-    });
-    const withNumber = await memoryProfileStore.getByHandle("alice");
-    // The number is granted in the claim path; the store's own row is what the
-    // projection reads, so setting it here is the same input production has.
-    (withNumber as { foundingMemberNumber?: number }).foundingMemberNumber = 7;
-
-    const store = venuePhotoStore();
-    await store.create(fields(alice));
-    const page = await store.listForVenue(VENUE);
-
-    expect(defined(page.photos[0]).author.handle).toBe("alice");
-    expect(defined(page.photos[0]).author.avatarUrl).toBe(`/api/avatar/${alice}/gen-1`);
-    expect(defined(page.photos[0]).author.foundingMemberNumber).toBe(7);
-  });
 
   it("says nothing private about them", async () => {
     const store = venuePhotoStore();

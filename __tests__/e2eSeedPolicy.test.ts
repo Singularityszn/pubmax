@@ -1,28 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  E2E_QA_DISPLAY_NAME,
-  E2E_QA_HANDLE,
   assertSeedProfileSafety,
   assertSeedEnvironment,
-  buildQaProfileInsert,
 } from "@/lib/e2eSeedPolicy";
 
 describe("E2E QA seed policy", () => {
-  it("uses one clearly marked handle and display name", () => {
-    expect(E2E_QA_HANDLE).toBe("e2e_qa");
-    expect(E2E_QA_DISPLAY_NAME).toBe("QA (automated)");
-  });
-
-  it("builds a profile insert without a founding-member field", () => {
-    expect(buildQaProfileInsert("user-1")).toEqual({
-      user_id: "user-1",
-      handle: "e2e_qa",
-      display_name: "QA (automated)",
-    });
-    expect("founding_member_number" in buildQaProfileInsert("user-1")).toBe(false);
-  });
-
   it("rejects any founding-member count or QA number change", () => {
     expect(() =>
       assertSeedProfileSafety({

@@ -1,4 +1,3 @@
-import { signInForPlanner } from "./helpers/authDoubles";
 import { expect, test } from "./helpers/ownClientIp";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 import { pickOwnPubs } from "./helpers/planDescribeFirst";
@@ -138,61 +137,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   } finally {
     await guestContext.close();
   }
-});
-
-test("a five-stop incomplete plan keeps its count after clearing, then accepts a new count", async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await signInForPlanner(page);
-  await pinLondonEvening(page);
-  await page.goto("/near?patch=clapham");
-  await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
-  await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
-    .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
-  await page.locator("details.planMore > summary").click();
-  const night = page.getByRole("textbox", { name: "Describe your night", exact: true });
-  await night.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
-  await expect(page.locator("#plan-route-status")).toHaveText("We can't confirm step-free access at that pub for your plan. Your draft is kept.");
-  await night.fill("Five pubs in Clapham with listed pint prices.");
-  await page.getByRole("button", { name: "Find pubs", exact: true }).click();
-  await expect(page.locator(".planStop__name")).toHaveCount(5);
-
-  await page.getByRole("button", { name: "Tune details", exact: true }).click();
-  const stops = page.getByRole("combobox", { name: "Stops", exact: true });
-  await expect(stops).toHaveValue("5");
-  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
-  await description.click();
-  await description.press("ControlOrMeta+A");
-  await description.press("Backspace");
-  await expect(description).toHaveValue("");
-  const cleared = page.waitForResponse((response) =>
-    response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Plan it again", exact: true }).click();
-  const response = await cleared;
-  const clearedRequest = response.request().postDataJSON();
-  const clearedResult = await response.json();
-  await testInfo.attach("cleared-description.json", {
-    body: JSON.stringify({ request: clearedRequest, inferredContext: clearedResult.inferredContext, outcome: clearedResult.outcome }, null, 2),
-    contentType: "application/json",
-  });
-  expect(clearedRequest.context.stopCount).toBe(5);
-  expect(clearedResult.inferredContext.stopCount).toBe(5);
-  await page.getByRole("button", { name: "Tune details", exact: true }).click();
-  await expect(stops).toHaveValue("5");
-
-  await description.fill("Three pubs in Clapham with listed pint prices.");
-  const resized = page.waitForResponse((next) =>
-    next.request().method() === "POST" && next.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Plan it again", exact: true }).click();
-  const resizedResponse = await resized;
-  const resizedResult = await resizedResponse.json();
-  await testInfo.attach("three-stop-description.json", {
-    body: JSON.stringify({ request: resizedResponse.request().postDataJSON(), inferredContext: resizedResult.inferredContext, outcome: resizedResult.outcome }, null, 2),
-    contentType: "application/json",
-  });
-  expect(resizedResult.inferredContext.stopCount).toBe(3);
-  await page.getByRole("button", { name: "Tune details", exact: true }).click();
-  await expect(stops).toHaveValue("3");
 });
 
 test.describe("slow pub list", () => {

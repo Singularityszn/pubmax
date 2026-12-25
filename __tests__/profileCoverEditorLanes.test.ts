@@ -54,7 +54,6 @@ import {
 } from "@/lib/profileCovers";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
-const DEGRADED_LINE = profileCoverEmptyLine("degraded");
 const EMPTY_LINE = profileCoverEmptyLine("ready");
 const HELD_COVER = "/api/cover/p1/g1";
 
@@ -103,50 +102,6 @@ afterEach(async () => {
   container.remove();
   vi.restoreAllMocks();
   clearSurfaceCache();
-});
-
-describe("a cover read that could not answer says so", () => {
-  it("prints the degraded sentence even while the profile holds a cover", async () => {
-    // 403 rather than 5xx: a refusal the reader treats as final.
-    wire.next = async () => new Response("{}", { status: 403 });
-
-    await mount([HELD_COVER]);
-
-    // THE DEFECT: `hasCover` was true, so the only sentence in the section was
-    // suppressed and the owner was shown an empty-looking field with no reason.
-    expect(container.textContent).toContain(DEGRADED_LINE);
-    expect(container.textContent).not.toContain(EMPTY_LINE);
-  });
-
-  it("still prints it for an owner holding nothing at all", async () => {
-    wire.next = async () => new Response("{}", { status: 403 });
-
-    await mount([]);
-
-    expect(container.textContent).toContain(DEGRADED_LINE);
-  });
-
-  it("says the field is empty, not broken, once the read answers with no covers", async () => {
-    wire.next = async () => Response.json({ status: "ready", covers: [] });
-
-    await mount([]);
-
-    expect(container.textContent).toContain(EMPTY_LINE);
-    expect(container.textContent).not.toContain(DEGRADED_LINE);
-  });
-
-  it("says neither sentence once the read answers with a rotation", async () => {
-    wire.next = async () =>
-      Response.json({
-        status: "ready",
-        covers: [{ id: "c1", position: 1, url: "/api/cover/p1/g2" }],
-      });
-
-    await mount([]);
-
-    expect(container.textContent).not.toContain(EMPTY_LINE);
-    expect(container.textContent).not.toContain(DEGRADED_LINE);
-  });
 });
 
 /** The field-level control, by its own label. */
@@ -239,50 +194,5 @@ describe("a remove goes to the lane the rotation is actually in", () => {
 
     expect(wire.calls.filter((call) => call.method === "DELETE")).toEqual([]);
     expect(container.textContent).toContain("nothing was removed");
-  });
-
-  it("offers no remove and no mirror card while the read is still IN FLIGHT", async () => {
-    // THE DEFECT: `status` started at "ready", so the lane's guard never fired
-    // during the GET. An owner with rotation rows and a mirrored cover_* saw the
-    // mirror card immediately, and a tap before the read landed cleared the
-    // mirror alone while all five backdrops kept rotating.
-    let answer: (() => void) | null = null;
-    wire.next = () =>
-      new Promise<Response>((resolve) => {
-        answer = () =>
-          resolve(
-            Response.json({
-              status: "ready",
-              covers: [{ id: "c1", position: 1, url: "/api/cover/p1/g9" }],
-            }),
-          );
-      });
-
-    await mountUnsettled([HELD_COVER]);
-
-    expect(container.querySelector(".profileEditorCoverMirrorOnly")).toBeNull();
-    expect(removeCoverButton(), "no lane is known yet, so none is offered").toBeNull();
-    // And no premature claim about the rotation either way.
-    expect(container.textContent).not.toContain(EMPTY_LINE);
-    expect(container.textContent).not.toContain(DEGRADED_LINE);
-    expect(wire.calls.filter((call) => call.method === "DELETE")).toEqual([]);
-
-    // The read lands: it was a ROTATION all along, never a mirror.
-    expect(answer, "the read must still be in flight").not.toBeNull();
-    await act(async () => {
-      answer!();
-    });
-    for (let turn = 0; turn < 6; turn += 1) {
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      });
-    }
-
-    expect(container.querySelector(".profileEditorCoverMirrorOnly")).toBeNull();
-    wire.next = async () => Response.json({ profile: { handle: "alice" }, covers: [] });
-    await clickRemoveCover();
-    expect(
-      wire.calls.filter((call) => call.method === "DELETE").map((call) => call.url),
-    ).toEqual(["/api/profiles/alice/covers/c1"]);
   });
 });

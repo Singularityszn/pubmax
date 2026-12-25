@@ -44,9 +44,9 @@ import {
 import "./visitReports.css";
 
 /** Newest accounts shown on the Overview peek before Lore owns the full lane. */
-export const VISIT_REPORT_PEEK_LIMIT = 2;
+const VISIT_REPORT_PEEK_LIMIT = 2;
 
-export type VisitReportPanelMode = "full" | "peek";
+type VisitReportPanelMode = "full" | "peek";
 
 export type VisitReportPanelProps = {
   venueId: string;
@@ -70,7 +70,7 @@ export type VisitReportPanelProps = {
   onOpenFull?: () => void;
 };
 
-export function visitReportComposerMode(
+function visitReportComposerMode(
   open: boolean,
   accountId: string | null,
 ): "open" | "closed" | "sign_in_required" {
@@ -93,7 +93,7 @@ function visitReadIsEmpty(read: VisitReportVenueRead | null): boolean {
 }
 
 /** Empty-list copy for a finished venue read. Degraded never collapses to "no visits". */
-export function visitReportEmptyCopy(status: VisitReportReadStatus): string {
+function visitReportEmptyCopy(status: VisitReportReadStatus): string {
   if (status === "ready") {
     return "No visits have been written up here yet.";
   }
@@ -101,14 +101,14 @@ export function visitReportEmptyCopy(status: VisitReportReadStatus): string {
 }
 
 /** Peek keeps the newest one or two; the full lane lists every returned account. */
-export function visitReportsForPanel(
+function visitReportsForPanel(
   reports: VisitReportDTO[],
   mode: VisitReportPanelMode,
 ): VisitReportDTO[] {
   return mode === "peek" ? reports.slice(0, VISIT_REPORT_PEEK_LIMIT) : reports;
 }
 
-export function visitReportPeekAffordanceLabel(
+function visitReportPeekAffordanceLabel(
   read: VisitReportVenueRead | null,
 ): string {
   if (read === null) return "Open Lore";

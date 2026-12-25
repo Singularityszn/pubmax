@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { Children, createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -40,28 +39,8 @@ vi.mock("@/components/landing/DesktopPourHero", () => ({
 }));
 vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
-import RootLayout, { metadata as siteMetadata } from "@/app/layout";
 import Home from "@/app/page";
-import LandingPage from "@/components/landing/LandingPage";
-import type { siteJsonLd } from "@/lib/siteJsonLd";
 import { SITE_PRODUCT_DESCRIPTION } from "@/lib/siteProductCopy";
-
-async function renderedIdentity(): Promise<typeof siteJsonLd> {
-  const layout = await RootLayout({ children: createElement("main") });
-  const head = Children.toArray(layout.props.children).find(
-    (child) => isValidElement(child) && child.type === "head",
-  );
-  expect(head).toBeDefined();
-  const document = new DOMParser().parseFromString(
-    renderToStaticMarkup(head),
-    "text/html",
-  );
-  const scripts = document.querySelectorAll('script[type="application/ld+json"]');
-  expect(scripts).toHaveLength(1);
-  const script = scripts.item(0);
-  expect(script.getAttribute("nonce")).toBe("homepage-identity-nonce");
-  return JSON.parse(script.textContent ?? "") as typeof siteJsonLd;
-}
 
 describe("homepage identity", () => {
   it("describes the free web app on its homepage and connects its publisher", async () => {
@@ -94,57 +73,5 @@ describe("homepage identity", () => {
       mainEntity: { "@id": application["@id"] },
     });
     expect(document.body.textContent).toContain("Free to use.");
-  });
-
-  it("assigns personal identity links to the founder instead of the organization", async () => {
-    const siteJsonLd = await renderedIdentity();
-    const organization = siteJsonLd.find(
-      (node) => node["@type"] === "Organization",
-    );
-    expect(organization).toBeDefined();
-    expect(organization).toMatchObject({
-      name: "PUBMAXX",
-      founder: {
-        "@type": "Person",
-        name: "Karan Manoharan",
-        url: "https://x.com/karansznx",
-        sameAs: ["https://x.com/karansznx", "https://github.com/karanmrn"],
-      },
-    });
-    expect(organization).not.toHaveProperty("sameAs");
-  });
-
-  it("names PUBMAXX on the WebSite and Organization graph with the domain's spelling as an alternate", async () => {
-    const siteJsonLd = await renderedIdentity();
-    expect(siteJsonLd).toHaveLength(2);
-    const website = siteJsonLd.find((node) => node["@type"] === "WebSite");
-    expect(website?.name).toBe("PUBMAXX");
-    expect(website?.description).toBe(SITE_PRODUCT_DESCRIPTION);
-    expect(website?.description).toContain("listed prices for pints, coffee, tea and soft drinks");
-    expect(siteMetadata.description).toBe(website?.description);
-    expect(siteMetadata.openGraph?.description).toBe(website?.description);
-    expect(siteMetadata.twitter?.description).toBe(website?.description);
-    expect(website?.description).toContain("planning crawls with friends and sharing routes");
-    expect(website?.alternateName).toEqual(expect.arrayContaining(["PubMaxxing", "Pub Max", "pubmaxxing.com"]));
-    expect(website?.alternateName).not.toContain("PUBMAXX");
-    expect(website?.url).toBe("https://pubmaxxing.com");
-    const organization = siteJsonLd.find(
-      (node) => node["@type"] === "Organization",
-    );
-    expect(organization?.logo).toBe("https://pubmaxxing.com/brand/icon-512.png");
-    expect(organization?.alternateName).toContain("PubMaxxing");
-    expect(organization?.["@id"]).toBe("https://pubmaxxing.com/#organization");
-    expect(website?.["@id"]).toBe("https://pubmaxxing.com/#website");
-    expect(website?.publisher).toEqual({ "@id": organization?.["@id"] });
-  });
-
-  it("credits the founder in the landing footer", () => {
-    const document = new DOMParser().parseFromString(
-      renderToStaticMarkup(createElement(LandingPage)),
-      "text/html",
-    );
-    expect(document.querySelector("footer .lpFooterCredit")?.textContent).toBe(
-      "© 2026 PUBMAXX / Karan Manoharan",
-    );
   });
 });

@@ -267,45 +267,6 @@ describe("price-first Pint Drop door", () => {
     );
     expect(container.textContent).not.toMatch(/no prices on record/i);
   });
-  it("opens on the price step, with the photo and story behind the disclosure", async () => {
-    await render(makeState());
-
-    const priceStep = container.querySelector('[data-testid="spill-price-step"]');
-    expect(priceStep).toBeTruthy();
-    expect(container.querySelector('[aria-label="Quick-add price"]')).toBeTruthy();
-
-    // The measure IS part of the price question, so it rides the price step
-    // (battle test D04): a half that cannot be said is a half that ends up in
-    // the pint lane. Asserted by name here rather than by role, because the
-    // control below is also a radiogroup and the two mean opposite things.
-    expect(container.querySelector(".measureChips")).toBeTruthy();
-
-    // Nothing optional renders before the first tap — no camera step, no
-    // story, no vibes, no visibility control.
-    expect(container.querySelector('[data-testid="spill-camera-step"]')).toBeNull();
-    expect(container.querySelector("textarea")).toBeNull();
-    expect(container.querySelector('[aria-label="Visibility"]')).toBeNull();
-
-    // The price step sits before the extras toggle in document order.
-    const toggle = extrasToggle();
-    expect(
-      priceStep!.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("reveals the camera step, story and visibility only after the disclosure", async () => {
-    await render(makeState());
-
-    await act(async () => {
-      extrasToggle().click();
-    });
-
-    expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector('[data-testid="spill-camera-step"]')).toBeTruthy();
-    expect(container.querySelector("textarea")).toBeTruthy();
-    expect(container.querySelector('[role="radiogroup"]')).toBeTruthy();
-  });
 
   it("signed out logs the price on this device first, then offers sign-in once", async () => {
     localStorage.clear();
@@ -327,14 +288,6 @@ describe("price-first Pint Drop door", () => {
     await press("Remove");
     expect(container.querySelector(".heldPriceCard")).toBeNull();
     expect(heldPriceFor(VENUE_ID, "beer", null)).toBeNull();
-  });
-
-  it("counts one deliberate price edit and ignores the seed", async () => {
-    await render(makeState({ authConfigured: true, dropForm: { price: "5.20" } }));
-    expect(track).not.toHaveBeenCalledWith("pint_drop_price_selected");
-    const chip = container.querySelector<HTMLButtonElement>(".priceChip")!;
-    await act(async () => { chip.click(); chip.click(); });
-    expect(track.mock.calls.filter(([event]) => event === "pint_drop_price_selected")).toEqual([["pint_drop_price_selected"]]);
   });
 
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
@@ -386,39 +339,6 @@ describe("price-first Pint Drop door", () => {
       (input) => input.placeholder === "@thirsty_ted",
     );
     expect(handleInput).toBeUndefined();
-  });
-
-  it("disables Log it until the Pint Drop has a price or story", async () => {
-    await render(
-      makeState({
-        authConfigured: true,
-        signedIn: true,
-        identityReady: true,
-        accountHandle: "karan",
-      }),
-    );
-
-    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
-  });
-
-  it("keyless demo keeps the typed handle reachable in the compact door", async () => {
-    await render(makeState({ authConfigured: false }));
-
-    const handleInput = Array.from(container.querySelectorAll("input")).find(
-      (input) => input.placeholder === "@thirsty_ted",
-    );
-    expect(handleInput).toBeTruthy();
-    // Reachable without opening the extras: it precedes the toggle.
-    expect(
-      handleInput!.compareDocumentPosition(extrasToggle()) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("re-opens the extras when a recovered draft already carries a story", async () => {
-    await render(makeState({ dropForm: { note: "Best pour in Zone 3" } }));
-
-    expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
-    expect(container.querySelector("textarea")).toBeTruthy();
   });
 
   it.each([

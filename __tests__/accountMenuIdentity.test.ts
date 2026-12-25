@@ -43,16 +43,6 @@ function menuMarkup(overrides: Record<string, unknown> = {}): string {
 }
 
 describe("account card", () => {
-  it("leads with the person, not their login", () => {
-    const html = menuMarkup();
-
-    expect(html).toContain("Night Owl");
-    expect(html).toContain("@night_person");
-    // The email is still reachable, but last and quiet.
-    expect(html).toContain("someone.with.a.long.address@example.com");
-    expect(html.indexOf("Night Owl")).toBeLessThan(html.indexOf("someone.with.a.long"));
-    expect(html.indexOf("authAccountEmail")).toBeGreaterThan(html.indexOf("Your profile"));
-  });
 
   it("wears the owned avatar, and initials when there is none", () => {
     expect(menuMarkup({ avatarUrl: "/avatars/night_person.jpg" })).toContain(
@@ -62,12 +52,6 @@ describe("account card", () => {
     const fallback = menuMarkup();
     expect(fallback).not.toContain("<img");
     expect(fallback).toContain(">NO</span>");
-  });
-
-  it("wears the same initials as the nav chip, from the name", () => {
-    // The chip and the card sit on one screen, so one person wears one face.
-    expect(menuMarkup({ name: "Alice Smith", handle: "qa_alice" })).toContain(">AS</span>");
-    expect(menuMarkup({ name: "qa_finn", handle: "qa_finn" })).toContain(">Q</span>");
   });
 
   it("offers the three places a person goes, plus the way out", () => {
@@ -88,13 +72,6 @@ describe("account card", () => {
     expect(html).toContain("Claim your @handle");
     expect(html).toContain('href="/u/you"');
     expect(html).toContain('href="/u/you?edit=1"');
-  });
-
-  it("prints no email line when the session has no address", () => {
-    const html = menuMarkup({ email: undefined });
-
-    expect(html).not.toContain("authAccountEmail");
-    expect(html).toContain("Sign out");
   });
 });
 

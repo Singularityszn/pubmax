@@ -21,7 +21,7 @@ export function straightLineMinutes(km: number): number {
 }
 
 /** "2026-10-02" → "2 October 2026", or null for a day that is unreadable or still ahead. */
-export function readDayLabel(readDay: string | null, now = Date.now()): string | null {
+function readDayLabel(readDay: string | null, now = Date.now()): string | null {
   if (!readDay || !/^\d{4}-\d{2}-\d{2}$/.test(readDay)) return null;
   // Noon UTC is the same calendar day in London in every season.
   const at = Date.parse(`${readDay}T12:00:00Z`);

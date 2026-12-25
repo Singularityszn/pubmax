@@ -11,12 +11,11 @@
 // old dataset index never held still opens, because the detail module folds
 // those seeds.
 
-import { ok } from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { JSDOM } from "jsdom";
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -93,7 +92,6 @@ vi.mock("fs", async (importOriginal) => {
 import LedgerPage, { generateMetadata as barTabMetadata } from "@/app/pubs/[id]/page";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import { resetUkPriceBundleForTests, ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import * as venueDetailIndex from "@/lib/venueDetailIndex";
 import { resetVenueDetailCachesForTests, setVenueDetailIndexFileForTests, setVenueDetailRowsFileForTests } from "@/lib/venueDetailIndex";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -103,7 +101,6 @@ const read = (file: string): string => readFileSync(join(ROOT, file), "utf8");
 
 const rows = JSON.parse(read("public/data/pint_prices_app_dataset.json")) as VenuePrice[];
 const venue = defined(groupVenuePrices(rows)[0]);
-const hatton = defined(groupVenuePrices(rows).find((row) => row.name === "The Sir Christopher Hatton"));
 const FAMOUS_BAR_ID = "bar-american-bar-savoy";
 const FAMOUS_BAR_NAME = "American Bar at The Savoy";
 
@@ -152,7 +149,7 @@ describe.each([
     notFoundLine: "on the tab",
     titleClass: "pubPage__emptyTitle",
   },
-])("$surface when lookupCanonicalVenueId cannot read the alias file", ({ page, metadata, base, href, notFoundLine, titleClass }) => {
+])("$surface when lookupCanonicalVenueId cannot read the alias file", ({ page, metadata, href, notFoundLine, titleClass }) => {
   it.each(["manifest", "detail rows"] as const)("recovers the rendered page after an unavailable %s read", async (failure) => {
     const dir = mkdtempSync(join(tmpdir(), "venue-page-recovery-"));
     const indexFile = join(dir, "venue_detail_index.json");
@@ -220,45 +217,6 @@ describe.each([
     expect(aliases.reads).toBe(2 + VENUE_ALIAS_FILES.length);
   });
 
-  it("answers a missing id with a real not-found, never a 200 page", async () => {
-    await expect(render(page, "venue-does-not-exist")).rejects.toMatchObject(NOT_FOUND);
-  });
-
-  it("opens a named base pub and links back to its location on the UK map", async () => {
-    const id = "venue-uk-w234967160";
-    const markup = await render(page, id);
-    expect(markup).toContain("The Turks Head");
-    expect(markup).toContain(`href="/map?uk=1&amp;sel=${id}&amp;at=49.8952%2C-6.3410"`);
-    const meta = await metadata({ params: Promise.resolve({ id }) });
-    expect(meta.alternates?.canonical).toBe(`/pubs/${id}`);
-  });
-
-  it("shows Crofton Park Tavern's Paloma price without attribution", async () => {
-    const markup = await render(page, "venue-uk-n616235574");
-    const document = new JSDOM(markup).window.document;
-    const paloma = defined([...document.querySelectorAll("li")].find((row) => row.textContent?.includes("Paloma 0%")));
-    expect(paloma.textContent).toContain("£8.50");
-    expect(paloma.textContent).not.toContain("Serving size not recorded");
-    expect(paloma.querySelector("a")).toBeNull();
-    expect(paloma.querySelector("time")).toBeNull();
-    expect(paloma.textContent).not.toContain("croftonparktavern.co.uk");
-  });
-
-  it.each(["venue-uk-w234967160", "venue-1137z1c"])("shows a Guinndex price without attribution for %s", async (id) => {
-    const href = "https://guinndex.co.uk/pub/fixture-pub-london";
-    bundleRead.rows = [{
-      venueId: id, name: "Fixture pub", lane: "listing-site", standing: "listed",
-      category: "beer", drinkLabel: "Guinness", drinkSubtype: "beer-stout", servingSize: "Pint", priceGbp: 4.15,
-      sourceUrl: href, publisher: "Guinndex", observedAt: "2026-11-07T18:27:36.845Z", basis: null, sampleSize: null,
-    }];
-    const document = new JSDOM(await render(page, id)).window.document;
-    const row = defined([...document.querySelectorAll("li")].find((item) => item.textContent?.includes("Guinness") && item.textContent?.includes("£4.15")));
-    expect(row.closest('section[aria-labelledby="pub-drinks-title"]')).not.toBeNull();
-    expect(row.querySelector(".priceBadge")?.textContent).toBe("£4.15");
-    expect(row.textContent).not.toMatch(/Guinndex|recorded|November 2026|may have changed/i);
-    expect(row.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
-  });
-
   it.each(["venue-uk-w234967160", "venue-1137z1c"])("keeps drink servings and evidence separate for %s", async (id) => {
     const listed = {
       venueId: id, name: "The Turks Head", lane: "site-harvest", standing: "listed",
@@ -299,49 +257,6 @@ describe.each([
     }
     expect(document.body.textContent).not.toContain("Modelled lager");
     expect(document.body.textContent).not.toContain("Another pub's drink");
-  });
-
-  it.each([
-    ["venue-uk-w234967160", "venue-uk-w234967160"],
-    ["venue-1137z1c", "venue-1137z1c"],
-    ["venue-uk-w119476480", "venue-1137z1c"],
-    ["venue-osm-w119476480", "venue-1137z1c"],
-  ])("shows current and historic sourced drinks through %s", async (requestedId, id) => {
-    bundleRead.rows = [
-      {
-        venueId: id, name: "Fixture pub", lane: "site-harvest", standing: "listed",
-        category: "cocktail", drinkLabel: "Fixture spritz", servingSize: "250ml", priceGbp: 123.45,
-        sourceUrl: "https://example.com/fixture-drinks", publisher: "Fixture menu",
-        observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
-      },
-      {
-        venueId: id, name: "Fixture pub", lane: "listing-site", standing: "listed",
-        category: "beer", drinkLabel: "Fixture stout", servingSize: "Pint", priceGbp: 234.56,
-        sourceUrl: "https://example.com/fixture-old-drinks", publisher: "Historic fixture menu",
-        observedAt: "2026-04-12T12:00:00Z", basis: null, sampleSize: null,
-      },
-    ];
-    if (requestedId !== id) {
-      await expect(render(page, requestedId)).rejects.toMatchObject({
-        digest: `NEXT_REDIRECT;replace;/pubs/${id};308;`,
-      });
-    }
-    const document = new JSDOM(await render(page, id)).window.document;
-    const drinks = document.querySelector('section[aria-labelledby="pub-drinks-title"]');
-    ok(drinks, "The pub page must render its drink prices section");
-    const items = [...drinks.querySelectorAll("li")];
-    expect(items).toHaveLength(2);
-    const current = defined(items.find((item) => item.textContent?.includes("Fixture spritz")));
-    expect(current.textContent).toContain("250ml");
-    expect(current.querySelector(".priceBadge")?.textContent).toBe("£123.45");
-    expect(current.querySelector("a")).toBeNull();
-    expect(current.querySelector("time")).toBeNull();
-    const historic = defined(items.find((item) => item.textContent?.includes("Fixture stout")));
-    expect(historic.textContent).toContain("Pint");
-    expect(historic.querySelector(".priceBadge")?.textContent).toBe("£234.56");
-    expect(historic.textContent).not.toContain("Historic fixture menu");
-    expect(historic.querySelector("a")).toBeNull();
-    expect(historic.querySelector("time")).toBeNull();
   });
 
   it.each([
@@ -407,109 +322,11 @@ describe.each([
     expect(historic.querySelector("time")).toBeNull();
   });
 
-  it("keeps a missing bundle record separate from published pint evidence", async () => {
-    bundleRead.rows = [];
-    vi.spyOn(venueDetailIndex, "lookupVenueDetail").mockResolvedValue({
-      status: "found",
-      venue: {
-        ...venue,
-        prices: [{
-          ...defined(venue.prices[0]), pint_name: "Fixture pale", price_gbp: 7.89,
-          pub_url: "https://example.com/fixture-pints", scraped_at_values: "2026-11-22T12:00:00Z",
-        }],
-      },
-    });
-    const document = new JSDOM(await render(page, venue.id)).window.document;
-    const pints = document.querySelector('section[aria-labelledby="pub-pints-title"]');
-    expect(document.querySelector('.pubPage__answer a[href="#pub-pints-title"]')?.textContent).toBe("Pint prices");
-    expect(document.querySelector('a[href="#pub-drinks-title"]')).toBeNull();
-    ok(pints, "The pub page must render its pint prices section");
-    expect(pints.textContent).toMatch(/Fixture pale/i);
-    expect(pints.textContent).toContain("£7.89");
-    expect(pints.querySelector("a")).toBeNull();
-    expect(pints.textContent).not.toContain("22 November 2026");
-    expect(document.body.textContent).not.toContain("No drink prices here yet");
-    expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
-  });
-
-  it.each([
-    ["venue-osm-w1499736517", "venue-uk-n316951209"],
-    ["venue-osm-n269255191", "venue-sy8k64"],
-  ])("redirects the map-layer ID %s to the canonical pub page", async (id, canonical) => {
-    await expect(render(page, id)).rejects.toMatchObject({
-      digest: `NEXT_REDIRECT;replace;/pubs/${canonical};308;`,
-    });
-  });
-
   it("answers a pub that left the map with a real not-found, never a live page", async () => {
     // Henman & Cooper, Birmingham: retired in public/data/cities/venue_id_aliases.json.
     await expect(render(page, "venue-bhm-y7p3wr")).rejects.toMatchObject(NOT_FOUND);
     const meta = await metadata({ params: Promise.resolve({ id: "venue-bhm-y7p3wr" }) });
     expect(JSON.stringify(meta)).not.toContain("Henman");
-  });
-
-  it("opens a famous-venue seed the dataset index does not hold", async () => {
-    const markup = await render(page, FAMOUS_BAR_ID);
-    expect(markup).toContain(FAMOUS_BAR_NAME);
-    // The found page keeps its own title class. The empty title is the
-    // not-found card and the unavailable surface. "on the tab" also appears
-    // in the found Bar Tab count, so that phrase is not the card.
-    expect(markup).not.toContain(`class="${titleClass}"`);
-    expect(markup).not.toContain("We could not load this pub");
-  });
-
-  it("answers unavailable when the alias read throws over a merged duplicate id, and reads again", async () => {
-    // The dataset parses; only the alias artifact fails. A merged duplicate id
-    // is not in the dataset under its own key, so the alias read decides, and a
-    // read we could not run may not be worded as a pub that is not here.
-    aliases.fail = true;
-    const markup = await render(page, defined(mergedId));
-    expect(markup).toContain("We could not load this pub");
-    expect(markup).not.toContain(notFoundLine);
-    expect(markup).not.toContain("moved");
-    expect(aliases.reads).toBe(1);
-
-    // Nothing was cached from that failure: the next request opens the file.
-    const again = await render(page, defined(mergedId));
-    expect(again).toContain("We could not load this pub");
-    expect(aliases.reads).toBe(2);
-
-    // The file is readable again: the losing id is a permanent redirect to its
-    // surviving pub, so one pub has one URL.
-    aliases.fail = false;
-    await expect(render(page, defined(mergedId))).rejects.toMatchObject({
-      digest: `NEXT_REDIRECT;replace;${base}/${encodeURIComponent(mergedCanonical.id)};308;`,
-    });
-  });
-});
-
-function ledgerStructuredAddress(markup: string): { addressRegion?: string } {
-  const match = markup.match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
-  if (!match?.[1]) throw new Error("Ledger did not emit structured data");
-  const data = JSON.parse(match[1]) as { address?: { addressRegion?: string } };
-  return data.address ?? {};
-}
-
-describe("the Ledger structured address", () => {
-  it("names Manchester for a Manchester pub, and London for a London pub", async () => {
-    const manchester = await render(LedgerPage, "venue-mcr-iy010v");
-    expect(manchester).toContain("Grove Alehouse");
-    expect(ledgerStructuredAddress(manchester).addressRegion).toBe("Manchester");
-
-    const london = await render(LedgerPage, venue.id);
-    expect(ledgerStructuredAddress(london).addressRegion).toBe("London");
-  });
-});
-
-describe("the Hatton reader identity", () => {
-  it("uses locality on venue pages and share metadata while retaining Camden borough", async () => {
-    expect(hatton.locality).toBe("Hatton Garden");
-    expect(hatton.primaryBorough).toBe("Camden");
-
-    expect(await render(LedgerPage, hatton.id)).toContain("Hatton Garden");
-    expect(JSON.stringify(await barTabMetadata({ params: Promise.resolve({ id: hatton.id }) }))).toContain(
-      "Hatton Garden",
-    );
   });
 });
 

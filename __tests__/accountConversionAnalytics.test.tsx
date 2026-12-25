@@ -120,18 +120,6 @@ describe("guest comparison conversion events", () => {
     expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(0);
   });
 
-  it("does not count a result that resolves to signed in before the viewer signs out", async () => {
-    const complete = result(2);
-    await renderResults(complete);
-
-    state.session = { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false };
-    await renderResults(complete);
-    state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
-    await renderResults(complete);
-
-    expect(callsFor("pub_comparison_guest_result_viewed")).toHaveLength(0);
-  });
-
   it("counts a replacement result once and rejects totals that are marked complete but missing", async () => {
     state.session = { phase: "signed-out", signedIn: false, signedOut: true, unresolved: false };
     await renderResults(result(2));

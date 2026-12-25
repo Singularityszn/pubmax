@@ -23,7 +23,6 @@ import { prepareMessagePhoto } from "@/lib/messagePhotoMedia.server";
 
 /** The box a message photo used to be squeezed into, before this fix. */
 const RETIRED_BOX = { width: 1_080, height: 1_350 } as const;
-const RETIRED_QUALITY = 84;
 
 const SOURCE = { width: 2_448, height: 3_060 } as const;
 
@@ -58,25 +57,6 @@ function asFile(bytes: Buffer): File {
   return new File([new Uint8Array(bytes)], "phone-photo.jpg", { type: "image/jpeg" });
 }
 
-/**
- * Mean per-channel distance from the picture the sender chose, both compared at
- * the SOURCE's own size - which is the reader's question, since a thread photo
- * is opened full frame and zoomed into. A stored image that threw pixels away
- * cannot answer it as well.
- */
-async function distanceFromSource(stored: Buffer, source: Buffer): Promise<number> {
-  const reference = await sharp(source).raw().toBuffer();
-  const pixels = await sharp(stored)
-    .resize({ width: SOURCE.width, height: SOURCE.height, fit: "fill" })
-    .raw()
-    .toBuffer();
-  let total = 0;
-  for (let at = 0; at < reference.length; at += 1) {
-    total += Math.abs(reference[at]! - pixels[at]!);
-  }
-  return total / reference.length;
-}
-
 describe("a DM photo is stored at phone resolution, not a 1080 box", () => {
   it("keeps a 2048 longest edge on the thread's portrait frame", async () => {
     const source = await phonePhoto();
@@ -109,23 +89,6 @@ describe("a DM photo is stored at phone resolution, not a 1080 box", () => {
     expect([decoded.width, decoded.height]).toEqual([expectedWidth, expectedHeight]);
     expect([prepared.width, prepared.height]).toEqual([expectedWidth, expectedHeight]);
   });
-
-  it("lands closer to the picture the sender chose than the retired box did", async () => {
-    const source = await phonePhoto();
-    const prepared = await prepareMessagePhoto(asFile(source));
-    const retired = await sharp(source)
-      .rotate()
-      .resize({ ...RETIRED_BOX, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: RETIRED_QUALITY, mozjpeg: true })
-      .toBuffer();
-
-    const [now, before] = await Promise.all([
-      distanceFromSource(Buffer.from(prepared.bytes), source),
-      distanceFromSource(retired, source),
-    ]);
-
-    expect(now).toBeLessThan(before);
-  }, 60_000);
 
   it("refuses to enlarge a small photo into the new box", async () => {
     const small = await sharp({

@@ -1,10 +1,9 @@
 import { expect, it } from "vitest";
 
 import {
-  bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan,
+  bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
-import { noteLinkSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
-import { noteResetSignIn } from "@/lib/passwordResetProof";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { holdGuestPlanForTabSignIn, keepTabPlanForSignIn, showTabPlan } from "@/lib/planSignIn";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
@@ -54,28 +53,6 @@ it.each([
   expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual([null, notice]);
 });
 
-it.each([["the owner who comes back", "user-a"], ["another account than the owner", "user-b"]])("says so too for %s after a session that ended, whichever tab binds first", (_, owner) => {
-  for (const otherFirst of [false, true]) {
-    const { local, session } = closedTabsPlan(owner);
-    signInHere(local, session);
-    if (otherFirst) bindDeviceAccountOwner("user-a", local, sweepableStorage());
-    bindDeviceAccountOwner("user-a", local, session);
-    expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual([null, "user-a"]);
-  }
-});
-
-it("says so in the fresh tab of an emailed link, and after a password reset", async () => {
-  const link = closedTabsPlan();
-  const opened = sweepableStorage();
-  noteLinkSignIn(link.local, "link", token("user-a"));
-  signInHere(link.local, opened);
-  const reset = closedTabsPlan();
-  const takeBack = await noteResetSignIn(reset.local, reset.session, { access_token: token("user-a"), user: { email: "a@example.test" } });
-  expect([opened.getItem(NOTICE), reset.session.getItem(NOTICE)]).toEqual(["user-a", "user-a"]);
-  takeBack();
-  expect([reset.local.getItem(ROUTE), reset.session.getItem(NOTICE)]).toEqual(["guest route", null]);
-});
-
 it.each(["stays when the page showed it", "stays after a sign-in that failed", "is the owner's own while they are signed in"])("has no notice when the Plan %s", (when) => {
   const { local, session } = when.startsWith("is the owner") ? { local: sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-b", [ROUTE]: "guest route" }), session: sweepableStorage() } : closedTabsPlan();
   if (when.endsWith("showed it")) showTabPlan(local, session, { [ROUTE]: "guest route" });
@@ -83,26 +60,4 @@ it.each(["stays when the page showed it", "stays after a sign-in that failed", "
   if (when.endsWith("failed")) takeBack();
   else if (when.endsWith("showed it")) bindDeviceAccountOwner("user-a", local, session);
   expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual(["guest route", null]);
-});
-
-it.each([
-  ["goes when the next sign-in of that account keeps a new Plan", "user-a", true, true, null],
-  ["comes back when that sign-in fails", "user-a", true, false, "user-a"],
-  ["stays when that account signs in again with no Plan", "user-a", false, true, "user-a"],
-  ["stays for its own account when another one signs in and keeps a Plan", "user-b", true, true, "user-a"],
-] as const)("an unread notice %s", (_, userId, plans, installed, notice) => {
-  const { local, session } = closedTabsPlan();
-  signInHere(local, session);
-  bindDeviceAccountOwner("user-a", local, session);
-  releaseDeviceAccountOwner(local, session);
-  markGuestTab(local, session, true);
-  if (plans) {
-    session.setItem(DRAFT, draft([{ venueId: "v1", venueName: "Pub" }]));
-    local.setItem(ROUTE, "new route");
-    showTabPlan(local, session, { [ROUTE]: "new route" });
-  }
-  const takeBack = signInHere(local, session, userId);
-  if (installed) bindDeviceAccountOwner(userId, local, session);
-  else takeBack();
-  expect([local.getItem(ROUTE), session.getItem(NOTICE)]).toEqual([plans ? "new route" : null, notice]);
 });

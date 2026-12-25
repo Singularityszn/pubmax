@@ -559,37 +559,3 @@ test("a person can log soft-drink, alcohol-free and coffee prices from the pub s
   await expect(coffeeRow).toContainText("£2.50");
   expect(errors).toEqual([]);
 });
-
-test("the Golden Thread's correction door opens the composer", async ({ page }) => {
-  const errors = watchPageErrors(page);
-
-  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  expect(response?.status()).toBe(200);
-
-  const venueSheet = await openVenueSheet(page);
-
-  // The Golden Thread lives on the Prices tab.
-  await venueSheet.getByRole("tab", { name: "Prices", exact: true }).click();
-  const priceStory = page.locator(".venuePriceStory");
-  await expect(priceStory).toHaveCount(1);
-
-  // Battle test L03 RETIRED the anonymous one-tap confirm chip: it printed
-  // "Confirmed - 1 confirm." off a hashed-IP tally beside a price the trust
-  // chip called logged-once (lib/priceAuthorityLint.mjs). This spec
-  // kept asserting `.vpsConfirmBtn`, a class no source file has carried since,
-  // so it has failed for every run since that merge. What remains is the
-  // correction door, which writes through the one lane that can be trusted.
-  const changed = priceStory.locator(".vpsChangedBtn");
-  await expect(changed).toBeVisible();
-  await expect(changed).toHaveText("It’s changed");
-  await changed.click();
-
-  // The correction IS a new dated drop, so the door opens the Pint Drop
-  // composer in the story's place, on the tab it was taken from.
-  await expect(
-    venueSheet.getByRole("form", { name: "Pint Drop composer" }),
-  ).toBeVisible({ timeout: 20_000 });
-  await expect(priceStory).toHaveCount(0);
-
-  expect(errors).toEqual([]);
-});

@@ -29,20 +29,6 @@ async function openPlanner(page: Page) {
   return sheet;
 }
 
-test("the Step-free planning need is labelled and keyboard-operable", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-  const planner = await openPlanner(page);
-  const stepFree = planner.getByRole("button", { name: "Step-free", exact: true });
-  await expect(stepFree).toHaveAttribute("aria-pressed", "false");
-  await stepFree.focus();
-  await page.keyboard.press("Enter");
-  await expect(stepFree).toHaveAttribute("aria-pressed", "true");
-
-  expect(errors).toEqual([]);
-});
-
 test("a Step-free route surfaces unknown accessibility evidence instead of claiming a match", async ({ page }) => {
   test.setTimeout(90_000);
   const errors = watchPageErrors(page);

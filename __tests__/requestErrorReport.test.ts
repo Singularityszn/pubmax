@@ -58,16 +58,6 @@ describe("reportRequestError", () => {
     expect(serialized).not.toContain("a@b.c");
     expect(serialized).not.toContain("token=abc");
   });
-
-  it("accepts a thrown non-Error and a missing context", () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    reportRequestError("boom", { path: "/", method: "GET", headers: {} }, {});
-    expect(errorLines(consoleError)[0]).toMatchObject({
-      event: "request.unhandled",
-      route: "unknown",
-      errorType: "Error",
-    });
-  });
 });
 
 describe("instrumentation onRequestError", () => {

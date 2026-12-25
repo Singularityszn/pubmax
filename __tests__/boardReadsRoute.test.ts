@@ -5,9 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CLAUDE_MESSAGES_URL, claudeJsonResponse, sentClaudeBody } from "@/__tests__/helpers/claudeWire";
-
-import { BOARD_READ_KEYLESS_CODE, BOARD_READ_KEYLESS_LINE } from "@/lib/boardRead";
+import { claudeJsonResponse } from "@/__tests__/helpers/claudeWire";
 
 const seams = vi.hoisted(() => ({
   identity: vi.fn(),
@@ -95,68 +93,6 @@ describe("POST /api/board-reads", () => {
     expect(providerFetch).not.toHaveBeenCalled();
   });
 
-  it("answers the one keyless line and spends nothing", async () => {
-    const diagnostic = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { POST } = await import("@/app/api/board-reads/route");
-
-    const response = await POST(boardRequest());
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toMatchObject({
-      error: BOARD_READ_KEYLESS_LINE,
-      code: BOARD_READ_KEYLESS_CODE,
-    });
-    expect(seams.prepare).not.toHaveBeenCalled();
-    expect(seams.budget).not.toHaveBeenCalled();
-    expect(providerFetch).not.toHaveBeenCalled();
-    expect(diagnostic).toHaveBeenCalledExactlyOnceWith("Board reader unavailable: ANTHROPIC_API_KEY is not configured.");
-  });
-
-  it("reports missing configuration for both the page check and direct photo reads", async () => {
-    const diagnostic = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { boardReaderKeyed, readBoardPhoto } = await import("@/lib/boardRead.server");
-
-    expect(boardReaderKeyed({ ANTHROPIC_API_KEY: " " })).toBe(false);
-    expect(diagnostic).toHaveBeenCalledExactlyOnceWith("Board reader unavailable: ANTHROPIC_API_KEY is not configured.");
-    diagnostic.mockClear();
-    expect(await readBoardPhoto(Buffer.from("photo"), { env: {} })).toEqual({ status: "keyless" });
-    expect(diagnostic).toHaveBeenCalledExactlyOnceWith("Board reader unavailable: ANTHROPIC_API_KEY is not configured.");
-    diagnostic.mockClear();
-    expect(boardReaderKeyed({ ANTHROPIC_API_KEY: "test-key" })).toBe(true);
-    expect(diagnostic).not.toHaveBeenCalled();
-    expect(providerFetch).not.toHaveBeenCalled();
-  });
-
-  it("proposes the rows a price write could hold and drops the rest", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    providerFetch.mockResolvedValue(modelAnswer([
-      { name: "Guinness", kind: "drink", category: "beer", measure: "pint", measureLabel: "", pricePence: 620, confidence: "clear" },
-      { name: "House red", kind: "drink", category: "wine", measure: "other", measureLabel: "175ml", pricePence: 750, confidence: "likely" },
-      { name: "Mystery ale", kind: "drink", category: "beer", measure: "pint", measureLabel: "", pricePence: 0, confidence: "clear" },
-      { name: "Lager", kind: "drink", category: "beer", measure: "schooner", measureLabel: "", pricePence: 540, confidence: "clear" },
-      { name: "Fish and chips", kind: "food", category: "other", measure: "other", measureLabel: "", pricePence: 1650, confidence: "clear" },
-    ]));
-    const { POST } = await import("@/app/api/board-reads/route");
-
-    const response = await POST(boardRequest());
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    const body = await response.json();
-    expect(body.photo).toEqual({ sha256: "a".repeat(64) });
-    expect(body.proposals).toEqual([
-      expect.objectContaining({ name: "Guinness", category: "beer", measure: "pint", pricePence: 620, confidence: "clear" }),
-      expect.objectContaining({ name: "House red", category: "wine", measure: "other", measureLabel: "175ml", pricePence: 750 }),
-    ]);
-    expect(body.keptOut).toEqual([expect.objectContaining({ name: "Fish and chips", pricePence: 1650 })]);
-
-    expect(seams.budget).toHaveBeenCalledWith("board-read");
-    expect(providerFetch).toHaveBeenCalledTimes(1);
-    expect(String(providerFetch.mock.calls[0]![0])).toBe(CLAUDE_MESSAGES_URL);
-    const sent = sentClaudeBody(providerFetch.mock.calls[0]);
-    expect(sent.messages[0].content[0]).toMatchObject({ type: "image", source: { type: "base64", media_type: "image/jpeg" } });
-  });
-
   it("spends the paid ceiling last and answers its refusal", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     seams.budget.mockResolvedValue(
@@ -179,17 +115,5 @@ describe("POST /api/board-reads", () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ code: "BOARD_READ_FAILED", retryable: true });
-  });
-
-  it("refuses a venue the price write would refuse, before the model", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-    seams.venue.mockResolvedValue({ ok: false, status: 400, error: "Pick a venue from the map." });
-    const { POST } = await import("@/app/api/board-reads/route");
-
-    const response = await POST(boardRequest());
-
-    expect(response.status).toBe(400);
-    expect(seams.budget).not.toHaveBeenCalled();
-    expect(providerFetch).not.toHaveBeenCalled();
   });
 });

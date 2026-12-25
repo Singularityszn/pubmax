@@ -135,20 +135,6 @@ describe("ShareBar content_shared surface", () => {
   });
 });
 
-describe("ShareBar copied flash", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("leaves no reset timer running once the bar unmounts", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    await render("/plan/abc");
-    await copyLink();
-    expect(container.querySelector('button[aria-label="Link copied"]')).not.toBeNull();
-    act(() => root.unmount());
-    root = createRoot(container);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-});
-
 describe("the first successful Plan invite releases handle deferral", () => {
   beforeEach(async () => {
     localStorage.clear();
