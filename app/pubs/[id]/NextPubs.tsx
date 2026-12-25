@@ -27,11 +27,18 @@ async function PricedLine({ priced }: { priced: Promise<NearbyPub[]> }) {
   return cheaperOf(pubs) ? <CheaperLine pubs={pubs} /> : held;
 }
 
+type Prices = { priced: Promise<NearbyPub[]>; finished: NearbyPub[] | null };
+
+/** The top names a cheaper pub only beside a listed pint. Any other pub keeps the saving in its nearby list. */
+export function topCheaper(listedPint: object | null, nearest: NearbyPub[], prices: Prices): Prices | null {
+  return listedPint && nearest.length ? prices : null;
+}
+
 /** The two ways on from a pub page: the borough's pubs by price, and a cheaper pint close by. */
 export default function NextPubs({ borough, cheaper }: {
   borough: string | null | undefined;
-  /** Only for a pub with a listed pint. Its line is last and holds its height, so nothing moves while the prices load. */
-  cheaper?: { priced: Promise<NearbyPub[]>; finished: NearbyPub[] | null } | null;
+  /** Its line is last and holds its height, so nothing moves while the prices load. */
+  cheaper?: Prices | null;
 }) {
   if (!borough && !cheaper) return null;
   return (

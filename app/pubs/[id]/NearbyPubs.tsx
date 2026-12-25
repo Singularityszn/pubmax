@@ -127,9 +127,10 @@ function PubRows({ pubs, held = false }: { pubs: NearbyPub[]; held?: boolean }) 
   );
 }
 
-/** When the line at the top names the cheaper pub, the list leaves it out. */
+/** When the line at the top names the cheaper pub, the list leaves it out, unless no other pub can fill its row. */
 function listedPubs(pubs: NearbyPub[], cheaperOnTop: boolean) {
-  return (cheaperOnTop ? pubs.filter((pub) => pub !== cheaperOf(pubs)) : pubs).slice(0, SHOWN_PUBS);
+  const others = pubs.filter((pub) => pub !== cheaperOf(pubs));
+  return (cheaperOnTop && others.length >= SHOWN_PUBS ? others : pubs).slice(0, SHOWN_PUBS);
 }
 
 async function PricedRows({ priced, cheaperOnTop }: { priced: Promise<NearbyPub[]>; cheaperOnTop: boolean }) {
