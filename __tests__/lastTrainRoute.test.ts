@@ -229,6 +229,31 @@ describe("GET /api/last-train when trains are not running", () => {
     expect((await read()).departures).toEqual([]);
   });
 
+  it("discards unusable statuses but shares a closure among malformed rows", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));
+    mockMultiLineResponses([{ id: "victoria", name: "Victoria", journeys }], "Sunday");
+    const upstream = global.fetch;
+    let statuses: unknown[] = [null, { id: "victoria", lineStatuses: {} }, { id: "victoria", lineStatuses: [null] }];
+    global.fetch = async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/Status") ? Response.json(statuses) : upstream(input, init);
+    expect((await read("&scope=stable")).trains).toMatchObject([{ clock: "00:10" }]);
+
+    const closure = { statusSeverityDescription: "Planned Closure" };
+    statuses = [
+      null,
+      { id: 42, lineStatuses: [closure] },
+      { id: "victoria", name: {}, lineStatuses: [null, { statusSeverityDescription: 3 }, closure] },
+    ];
+    expect(await read()).toMatchObject({
+      trains: [],
+      departures: [],
+      decision: { decision: "train_risk", disruptionSummary: "victoria: Planned Closure" },
+    });
+    statuses = [];
+    expect((await read("&scope=stable")).trains).toEqual([]);
+  });
+
   it.each(["", "&scope=stable"])("leaves out a closed line and keeps the open one%s", async (scope) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-12T18:00:00.000Z"));

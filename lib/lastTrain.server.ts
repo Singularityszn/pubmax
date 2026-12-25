@@ -67,6 +67,7 @@ import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { nearestStaticStation } from "@/lib/staticStations";
 import { chooseByStreetWalk, streetWalkMetres } from "@/lib/stationWalkAccess";
 import { tflGet } from "@/lib/tflClient.server";
+import { lineStatusesFromBody } from "@/lib/tflDisruption";
 import { HOLIDAY_TIMETABLE_NOTE, tflTimetableApplies } from "@/lib/tflTimetableDays";
 import { peekPricedVenues } from "@/lib/venuePriceIndex";
 import {
@@ -160,14 +161,6 @@ type ArrivalPrediction = {
   lineName?: string;
   timeToStation?: number; // seconds from now
   expectedArrival?: string; // ISO
-};
-
-// TfL Line Status: `lineStatuses[].statusSeverityDescription` of "Good Service"
-// means nothing to report; anything else is a disruption worth surfacing.
-type LineStatusEntry = {
-  id?: string;
-  name?: string;
-  lineStatuses?: { statusSeverityDescription?: string; reason?: string }[];
 };
 
 function toInt(value: number | string | undefined): number | null {
@@ -428,7 +421,7 @@ type LineDisruptions = {
   /** Lines with no trains at all, so their timetable clocks are wrong. */
   closedLineIds: ReadonlySet<string>;
 };
-const NO_DISRUPTIONS: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
+const STATUS_UNAVAILABLE: LineDisruptions = { summary: null, affectedLineIds: new Set(), closedLineIds: new Set() };
 // "Service Closed" is not here: TfL also says it every night after the last train.
 // A suspended line can reopen before its last train, but its clock is no longer safe to rely on.
 const CLOSED_LINE = new Set(["Closed", "Planned Closure", "Suspended"]);
@@ -448,43 +441,47 @@ async function lineDisruptions(
   lineIds: string[],
   signal?: AbortSignal,
 ): Promise<LineDisruptions> {
-  if (lineIds.length === 0 || signal?.aborted) return NO_DISRUPTIONS;
+  if (lineIds.length === 0 || signal?.aborted) return STATUS_UNAVAILABLE;
   const ids = lineIds.join(",");
   const producer = cachedLastTrainValue(
     "statuses",
     ids,
     STATUS_CACHE_TTL_MS,
     () => runSharedProducer((producerSignal) =>
-      tflGet<LineStatusEntry[]>(`/Line/${encodeURIComponent(ids)}/Status`, {
+      tflGet<unknown>(`/Line/${encodeURIComponent(ids)}/Status`, {
         retries: 0,
         timeoutMs: LAST_TRAIN_SHARED_PRODUCER_TIMEOUT_MS,
         signal: producerSignal,
-      }),
+      }).then(summarizeLineStatuses),
     ),
-    Array.isArray,
+    (status) => status !== STATUS_UNAVAILABLE,
   );
-  const statuses = await awaitCachedValueForRequest(producer, signal, null);
-  if (!Array.isArray(statuses)) return NO_DISRUPTIONS;
-
-  return summarizeLineStatuses(statuses);
+  return awaitCachedValueForRequest(producer, signal, STATUS_UNAVAILABLE);
 }
 
-export function summarizeLineStatuses(
-  statuses: LineStatusEntry[],
-): LineDisruptions {
+export function summarizeLineStatuses(body: unknown): LineDisruptions {
   const affectedLineIds = new Set<string>();
   const closedLineIds = new Set<string>();
   const notes: string[] = [];
-  for (const line of statuses) {
-    const worst = (line.lineStatuses ?? []).find(
-      (s) => s.statusSeverityDescription && s.statusSeverityDescription !== "Good Service",
-    );
-    if (worst && line.id) {
-      affectedLineIds.add(line.id);
-      if (line.lineStatuses?.some((s) => CLOSED_LINE.has(s.statusSeverityDescription ?? ""))) closedLineIds.add(line.id);
-      notes.push(`${line.name ?? line.id}: ${worst.statusSeverityDescription}`);
+  const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+  let hasStatus = false;
+  for (const line of lineStatusesFromBody(body) ?? []) {
+    const id = text(line.id);
+    if (!id || !Array.isArray(line.lineStatuses)) continue;
+    let firstDisruption: string | undefined;
+    for (const detail of line.lineStatuses) {
+      const description = text(detail?.statusSeverityDescription);
+      if (!description) continue;
+      hasStatus = true;
+      if (description === "Good Service") continue;
+      firstDisruption ??= description;
+      if (CLOSED_LINE.has(description)) closedLineIds.add(id);
     }
+    if (!firstDisruption) continue;
+    affectedLineIds.add(id);
+    notes.push(`${text(line.name) || id}: ${firstDisruption}`);
   }
+  if (!hasStatus) return STATUS_UNAVAILABLE;
   return { summary: notes.length > 0 ? notes.join(" · ") : null, affectedLineIds, closedLineIds };
 }
 
