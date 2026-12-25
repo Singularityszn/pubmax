@@ -11,30 +11,25 @@
 //     code merge, so validate-data only warns. The dedicated CLI is where a
 //     non-zero exit lives.
 //
-// Plain Node ESM, dependency-free — it re-implements the same tiny resolve/
-// evaluate rules as lib/freshness.ts (kept in lockstep), exactly the way
-// validate-data mirrors the app's row rules into a scratch-copyable script.
+// Every resolve and evaluate rule comes from lib/freshness.ts.
 
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
+import {
+  datasetOpensArtifact,
+  evaluateDataset,
+  hasBreach,
+  packArtifactReason,
+  readRowExpiry,
+  resolveStamp,
+  resolveStoreStamp,
+  stampNeedsArtifact,
+} from "../lib/freshness.ts";
+
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = join(__dirname, "..");
-
-// Mirror of lib/freshness.ts SNAPSHOT_AFTER_DAYS: past this a POINT-IN-TIME
-// feed is named for the day it was collected instead of being called fresh. It
-// renames only what would otherwise read "fresh", so no budget and no gate
-// moves.
-const SNAPSHOT_AFTER_DAYS = 30;
-const SNAPSHOT_AFTER_HOURS = SNAPSHOT_AFTER_DAYS * 24;
-
-// Mirror of lib/freshness.ts classNamesSnapshots: an `episodic` feed is
-// collected by hand on a chosen day and a `user-cadence` feed grows only as
-// drinkers arrive, so both describe the last observation in them rather than
-// tonight. A cron or live feed is refreshed FOR us, so an old one is a budget
-// question and never a change of vocabulary.
-const SNAPSHOT_NAMED_CLASSES = new Set(["episodic", "user-cadence"]);
 
 // Stale rows that warn in the CLI but never fail the dedicated freshness gate.
 // area_news is hand-refreshed editorial texture; a late cron must not block verify.
@@ -55,10 +50,6 @@ export function isAdvisoryStale(id, now = new Date()) {
   if (ADVISORY_STALE_IDS.has(id)) return true;
   const until = TEMPORARY_ADVISORY_UNTIL[id];
   return until !== undefined && now.getTime() < Date.parse(until);
-}
-
-function isParseableDate(value) {
-  return typeof value === "string" && Number.isFinite(Date.parse(value));
 }
 
 // Mirror of lib/storeBackend.ts isMissingTableSchema: same PostgREST/Postgres
@@ -95,9 +86,9 @@ const DURABLE_FEED_SOURCES = {
   },
 };
 
-// Reads a store-kind feed's durable stamp with a raw, dependency-free PostgREST
+// Reads a store-kind feed's durable stamp with a raw PostgREST
 // fetch, gated on the same two env vars lib/supabase.ts requires. Never
-// throws - every outcome is one of the four StoreRead kinds mirrored below.
+// throws - every outcome is one of the four StoreRead kinds.
 async function readDurableFeedStamp(feedKey) {
   const source = DURABLE_FEED_SOURCES[feedKey];
   if (!source) return { kind: "unconfigured" };
@@ -131,238 +122,6 @@ async function readDurableFeedStamp(feedKey) {
   }
 }
 
-// Mirror of lib/freshness.ts resolveStoreStamp.
-function resolveStoreStamp(spec, read) {
-  if (!spec || spec.kind !== "store") return { observedAt: null, reason: null };
-  if (read.kind === "unconfigured") {
-    return {
-      observedAt: null,
-      reason: `Durable store for "${spec.feedKey}" is unmeasurable without credentials in this runtime.`,
-    };
-  }
-  if (read.kind === "unreachable") {
-    return {
-      observedAt: null,
-      reason: `Durable store for "${spec.feedKey}" could not be queried: ${read.error}`,
-    };
-  }
-  if (read.kind === "empty") {
-    return {
-      observedAt: null,
-      reason: `Durable store holds no stamp yet for "${spec.feedKey}" (the writing cron has not succeeded).`,
-    };
-  }
-  if (isParseableDate(read.observedAt)) return { observedAt: read.observedAt, reason: null };
-  return {
-    observedAt: null,
-    reason: `Durable store for "${spec.feedKey}" carries an unparseable observedAt.`,
-  };
-}
-
-// Mirror of lib/freshness.ts resolveStamp: resolves the stamp, and says why when
-// it cannot. "The file is not there" and "the file has no generatedAt" are
-// different defects, so they get different sentences here too.
-function resolveStamp(spec, read) {
-  if (spec === null || spec === undefined) return { observedAt: null, reason: null };
-  if (spec.kind === "literal") {
-    if (isParseableDate(spec.value)) return { observedAt: spec.value, reason: null };
-    return {
-      observedAt: null,
-      reason: `The registry's literal stamp "${spec.value}" is not a parseable date.`,
-    };
-  }
-  if (spec.kind !== "field") return { observedAt: null, reason: null };
-
-  if (read.kind === "absent") {
-    return {
-      observedAt: null,
-      reason: `The registry declares a "${spec.pointer}" stamp but no artifact to read it from.`,
-    };
-  }
-  if (read.kind === "missing") {
-    return {
-      observedAt: null,
-      reason: `Artifact ${read.path} is not present at runtime, so its age cannot be measured.`,
-    };
-  }
-  if (read.kind === "unreadable") {
-    return { observedAt: null, reason: `Artifact ${read.path} could not be parsed: ${read.error}` };
-  }
-  const value =
-    typeof read.json === "object" && read.json !== null ? read.json[spec.pointer] : undefined;
-  if (isParseableDate(value)) return { observedAt: value, reason: null };
-  return {
-    observedAt: null,
-    reason: `Artifact ${read.path} carries no parseable "${spec.pointer}" field.`,
-  };
-}
-
-// Mirror of lib/freshness.ts readRowExpiry: walk a `rowExpiry` path (`*` walks
-// an array or an object's values), keep the latest parseable expiry, and count
-// the rows already past theirs at `now`.
-function readRowExpiry(path, json, now = new Date()) {
-  let nodes = [json];
-  for (const segment of path.split(".")) {
-    const next = [];
-    for (const node of nodes) {
-      if (typeof node !== "object" || node === null) continue;
-      if (segment === "*") next.push(...(Array.isArray(node) ? node : Object.values(node)));
-      else if (!Array.isArray(node) && Object.hasOwn(node, segment)) next.push(node[segment]);
-    }
-    nodes = next;
-  }
-  let rows = 0;
-  let expired = 0;
-  let latest = null;
-  for (const value of nodes) {
-    if (!isParseableDate(value)) continue;
-    rows += 1;
-    if (Date.parse(value) <= now.getTime()) expired += 1;
-    if (latest === null || Date.parse(value) > Date.parse(latest)) latest = value;
-  }
-  return { rows, expired, latestExpiresAt: latest };
-}
-
-// Mirror of lib/freshness.ts evaluateDataset.
-function evaluateDataset(dataset, observedAt, now, unresolvedReason = null, rowExpiry = undefined) {
-  const base = {
-    id: dataset.id,
-    label: dataset.label,
-    class: dataset.class,
-    cadence: dataset.cadence,
-    refreshWorkflow: dataset.refreshWorkflow,
-    gate: dataset.gate,
-    artifact: dataset.artifact ?? null,
-    stalenessBudgetHours: dataset.stalenessBudgetHours ?? null,
-    observedAt,
-  };
-
-  // Mirror of lib/freshness.ts: a live lane this spine holds no observation of
-  // is `unmeasured`, never a health claim. Neither fresh nor stale, so the gate
-  // below is untouched.
-  if (dataset.class === "live") {
-    if (observedAt === null) {
-      return {
-        ...base,
-        ageHours: null,
-        status: "unmeasured",
-        detail:
-          unresolvedReason ??
-          "Served live per request, and this spine holds no observation of it. Only a probe can call it healthy.",
-      };
-    }
-    return { ...base, ageHours: null, status: "live", detail: "Served live per request, and observed." };
-  }
-  const packUnmeasurable = dataset.pack === true && unresolvedReason !== null;
-  if ((dataset.stamp || packUnmeasurable) && observedAt === null) {
-    return {
-      ...base,
-      ageHours: null,
-      status: "unknown",
-      detail: unresolvedReason ?? "Expected a timestamp but none could be resolved from the artifact.",
-    };
-  }
-  const ageHoursOf = (stamp) => Math.round(((now.getTime() - Date.parse(stamp)) / 3_600_000) * 10) / 10;
-
-  // Mirror of lib/freshness.ts: a closed lane is asked before every answer
-  // that implies a run, and after the unresolved-stamp branch, which still
-  // owns "the artifact that ships has gone missing". Never a breach.
-  if (dataset.retired === true) {
-    return {
-      ...base,
-      ageHours: observedAt === null ? null : ageHoursOf(observedAt),
-      status: "retired",
-      detail:
-        "Retired: no producer for this lane exists in this tree, so no refresh is owed " +
-        "and none can be run. See refreshWorkflow and gate for what closed it.",
-    };
-  }
-
-  if (observedAt === null) {
-    return { ...base, ageHours: null, status: "untracked", detail: "No stamp declared (static reference data)." };
-  }
-
-  const ageHours = ageHoursOf(observedAt);
-
-  // Mirror of lib/freshness.ts: a row that has expired may not be served,
-  // whatever the file's age, so a dataset whose every row has expired is stale
-  // inside its budget, and a declared path that finds no dated row is unknown.
-  if (dataset.rowExpiry !== undefined) {
-    if (!rowExpiry || rowExpiry.latestExpiresAt === null) {
-      return {
-        ...base,
-        ageHours,
-        status: "unknown",
-        detail: `The registry declares row expiry "${dataset.rowExpiry}" but no row in the artifact carries a parseable one.`,
-      };
-    }
-    if (Date.parse(rowExpiry.latestExpiresAt) <= now.getTime()) {
-      return {
-        ...base,
-        ageHours,
-        status: "stale",
-        detail:
-          `Every one of the ${rowExpiry.rows} rows has passed its own expiry ` +
-          `(the latest was ${rowExpiry.latestExpiresAt}), so none of them may be served.`,
-      };
-    }
-  }
-
-  // Mirror of lib/freshness.ts: a partly lapsed row set is named in the
-  // detail and moves no status (captain ruling 2026-10-17).
-  const lapsed =
-    dataset.rowExpiry !== undefined && rowExpiry !== undefined && rowExpiry.expired > 0
-      ? ` ${rowExpiry.expired} of ${rowExpiry.rows} rows past their own expiry, so they may not be served.`
-      : "";
-
-  if (base.stalenessBudgetHours === null) {
-    // Mirror of lib/freshness.ts: a lane DECLARED a snapshot and given no
-    // budget is one nothing may lawfully advance, so it reports the day it was
-    // collected rather than being merged with unstamped static reference data.
-    // A snapshot-class lane that KEEPS a budget can still be re-collected and
-    // keeps its stale finding.
-    if (base.class === "snapshot") {
-      return {
-        ...base,
-        ageHours,
-        status: "snapshot",
-        detail:
-          `Aged ${ageHours}h. A declared snapshot with no staleness budget: it reports ` +
-          "the day it was collected, and no refresh is owed." +
-          lapsed,
-      };
-    }
-    return { ...base, ageHours, status: "untracked", detail: "Intentionally not budgeted (episodic / user-cadence)." + lapsed };
-  }
-  if (ageHours > base.stalenessBudgetHours) {
-    return {
-      ...base,
-      ageHours,
-      status: "stale",
-      detail: `Aged ${ageHours}h, over the ${base.stalenessBudgetHours}h budget.${lapsed}`,
-    };
-  }
-  // Mirror of lib/freshness.ts: inside the budget, a point-in-time feed past
-  // the snapshot threshold is NAMED for its collection day rather than reported
-  // as a current reading. Never a breach, so the gate below is untouched.
-  if (SNAPSHOT_NAMED_CLASSES.has(base.class) && ageHours > SNAPSHOT_AFTER_HOURS) {
-    return {
-      ...base,
-      ageHours,
-      status: "snapshot",
-      detail:
-        `Aged ${ageHours}h, within the ${base.stalenessBudgetHours}h budget but over ` +
-        `${SNAPSHOT_AFTER_DAYS} days old: a snapshot of its collection day, not a current reading.${lapsed}`,
-    };
-  }
-  return {
-    ...base,
-    ageHours,
-    status: "fresh",
-    detail: `Aged ${ageHours}h, within the ${base.stalenessBudgetHours}h budget.${lapsed}`,
-  };
-}
-
 // Mirror of lib/freshnessArtifact.ts: report WHAT was found, not just the JSON.
 function readArtifact(rootDir, relPath) {
   if (!relPath) return { kind: "absent" };
@@ -373,23 +132,6 @@ function readArtifact(rootDir, relPath) {
   } catch (err) {
     return { kind: "unreadable", path: relPath, error: err instanceof Error ? err.message : String(err) };
   }
-}
-
-// Mirror of lib/freshness.ts packArtifactReason: a declared row pack that is
-// absent, unreadable or empty is unmeasurable, never fresh.
-function packArtifactReason(read) {
-  if (read.kind === "absent") {
-    return "The registry declares a row pack but no artifact to read it from.";
-  }
-  if (read.kind === "missing") {
-    return `Artifact ${read.path} is not present at runtime, so its rows cannot be counted.`;
-  }
-  if (read.kind === "unreadable") {
-    return `Artifact ${read.path} could not be parsed: ${read.error}`;
-  }
-  if (!Array.isArray(read.json)) return `Artifact ${read.path} does not hold a row array.`;
-  if (read.json.length === 0) return `Artifact ${read.path} is empty (0 rows).`;
-  return null;
 }
 
 export function loadRegistry(rootDir = DEFAULT_ROOT) {
@@ -408,7 +150,7 @@ export async function evaluateFreshness({ now = new Date(), rootDir = DEFAULT_RO
       const spec = dataset.stamp ?? null;
       // Store-kind datasets have no committed artifact at all — their age comes
       // only from the durable store's real four-way read (unconfigured /
-      // unreachable / empty / ok), dependency-free via a raw PostgREST fetch.
+      // unreachable / empty / ok), via a raw PostgREST fetch.
       if (spec?.kind === "store") {
         const read = await readDurableFeedStamp(spec.feedKey);
         const { observedAt, reason } = resolveStoreStamp(spec, read);
@@ -417,10 +159,7 @@ export async function evaluateFreshness({ now = new Date(), rootDir = DEFAULT_RO
       // Mirror of lib/freshnessArtifact.ts resolveDatasetStamp: only a field stamp
       // lives inside the artifact, so only a field stamp opens one — plus a
       // declared row pack, whose rows are the finding whatever dates it.
-      const opensArtifact =
-        Boolean(dataset.artifact) &&
-        (spec?.kind === "field" || dataset.pack === true || dataset.rowExpiry !== undefined);
-      const artifactRead = opensArtifact
+      const artifactRead = datasetOpensArtifact(dataset)
         ? readArtifact(rootDir, dataset.artifact)
         : { kind: "absent" };
       if (dataset.pack === true) {
@@ -429,7 +168,7 @@ export async function evaluateFreshness({ now = new Date(), rootDir = DEFAULT_RO
       }
       const { observedAt, reason } = resolveStamp(
         spec,
-        spec?.kind === "field" ? artifactRead : { kind: "absent" },
+        stampNeedsArtifact(spec) ? artifactRead : { kind: "absent" },
       );
       const rowExpiry =
         dataset.rowExpiry !== undefined && artifactRead.kind === "ok"
@@ -438,8 +177,7 @@ export async function evaluateFreshness({ now = new Date(), rootDir = DEFAULT_RO
       return evaluateDataset(dataset, observedAt, now, reason, rowExpiry);
     }),
   );
-  const breached = results.some((r) => r.status === "stale" || r.status === "unknown");
-  return { results, breached };
+  return { results, breached: hasBreach(results) };
 }
 
 export function freshnessGateFailed(results, { requireStore = false, now = new Date() } = {}) {
