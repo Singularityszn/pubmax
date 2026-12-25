@@ -163,15 +163,11 @@ function subscribeDockMedia(onChange: () => void): () => void {
 }
 
 /**
- * The reader asked for less motion: the system setting, or Legacy Mode
- * (html[data-legacy="1"]), which turns motion down for its CSS too. Read live
- * rather than through framer-motion's useReducedMotion, which settles its
- * answer once per page.
+ * The reader asked for less motion in the system setting. Read live rather
+ * than through framer-motion's useReducedMotion, which settles its answer once
+ * per page.
  */
 function readReducedMotion(): boolean {
-  if (typeof document !== "undefined" && document.documentElement.dataset.legacy === "1") {
-    return true;
-  }
   return mediaQuery(REDUCED_MOTION_QUERY)?.matches === true;
 }
 

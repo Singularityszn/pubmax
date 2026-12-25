@@ -38,10 +38,7 @@ export async function accountActivityDays(userId: string): Promise<AccountActivi
   const { data, error } = await admin.from("account_active_days")
     .select("active_day,first_seen_at,last_seen_at,visit_count,device_type,shell,browser_family")
     .eq("account_id", userId).order("active_day", { ascending: false });
-  if (error) {
-    if (error.code === "42P01" || error.code === "PGRST205") return [];
-    throw error;
-  }
+  if (error) throw error;
   return (data ?? []) as AccountActivityDay[];
 }
 

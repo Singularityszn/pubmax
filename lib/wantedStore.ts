@@ -9,7 +9,6 @@ import {
   admin,
   createDualBackendStore,
   createFailSoftGuard,
-  onMissingDurableWrite,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
 import {
@@ -23,7 +22,6 @@ import { cleanText } from "@/lib/textClean";
 import { storedVenueIds } from "@/lib/venueAliases";
 
 const TABLE = "wanteds";
-const MIGRATION_HINT = "apply migration 0093";
 
 export type WantedStore = {
   create(fields: WantedFields, now?: number, requestRowId?: string): Promise<WantedDTO>;
@@ -149,11 +147,7 @@ export const memoryWantedStore: WantedStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard } = createFailSoftGuard({
-  tag: "wanteds",
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "wanteds" });
 
 function toRow(wanted: Wanted) {
   return {
@@ -223,12 +217,6 @@ const supabaseWantedStore: WantedStore = {
     };
     return guard({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "wanteds",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryWantedStore.create(fields, now, requestRowId),
-        }),
       run: async () => {
         const { error } = await admin().from(TABLE).insert(toRow(wanted));
         if (requestRowId && error?.code === "23505") {
@@ -242,9 +230,8 @@ const supabaseWantedStore: WantedStore = {
   },
 
   async listForOwner(ownerActor) {
-    return guard({
+    return guard<{ status: "ready" | "degraded"; wanteds: WantedDTO[] }>({
       context: "list",
-      onSchemaMiss: async () => memoryWantedStore.listForOwner(ownerActor),
       onError: async () => ({ status: "degraded" as const, wanteds: [] }),
       message: "list failed",
       run: async () => {
@@ -276,12 +263,6 @@ const supabaseWantedStore: WantedStore = {
     const stamp = new Date(now).toISOString();
     return guard({
       context: "fulfil",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "wanteds",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryWantedStore.fulfilForVenue(ownerActor, venueId, now),
-        }),
       run: async () => {
         const { data, error } = await whereVenueIdIn(
           admin().from(TABLE).update({ status: "fulfilled", fulfilled_at: stamp }).eq("owner_actor", ownerActor),
@@ -301,12 +282,6 @@ const supabaseWantedStore: WantedStore = {
   async delete(ownerActor, id) {
     return guard({
       context: "delete",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "wanteds",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryWantedStore.delete(ownerActor, id),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -324,12 +299,6 @@ const supabaseWantedStore: WantedStore = {
     const cleaned = cleanWantedNote(note);
     return guard({
       context: "update_note",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "wanteds",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryWantedStore.updateNote(ownerActor, id, note),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -349,7 +318,6 @@ const supabaseWantedStore: WantedStore = {
   async getById(ownerActor, id) {
     return guard({
       context: "get",
-      onSchemaMiss: async () => memoryWantedStore.getById(ownerActor, id),
       onError: async () => null,
       message: "get failed",
       run: async () => {
@@ -379,13 +347,6 @@ const supabaseWantedStore: WantedStore = {
     const promotedAt = new Date(now).toISOString();
     return guard({
       context: "record-promotion",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "wanteds",
-          migrationHint: "apply migration 0121",
-          fallback: () =>
-            memoryWantedStore.recordPromotion(ownerActor, id, listType, now),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)

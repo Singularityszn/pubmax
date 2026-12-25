@@ -33,7 +33,7 @@ import {
 import { spendFromRow, spendItemsFromRow } from "@/lib/roundSpendRow";
 import { normalizeHandle } from "@/lib/profiles";
 import { log } from "@/lib/log";
-import { deletePhotos, isMissingReceiptColumnError, PhotoRefusalError, preparePhoto, uploadPreparedPhoto } from "@/lib/pintDropsStore";
+import { deletePhotos, PhotoRefusalError, preparePhoto, uploadPreparedPhoto } from "@/lib/pintDropsStore";
 import { admin, selectStore } from "@/lib/storeBackend";
 
 // How many times to retry a code collision before giving up. A 6-char code over a
@@ -193,11 +193,8 @@ function stopFromRow(row: Record<string, unknown>): RoundStopDTO {
 }
 
 async function selectMembers(roundId: string) {
-  const select = (columns: string) => admin().from(MEMBERS)
-    .select<string, Record<string, unknown>>(columns, { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
-  const members = await select("handle, joined_at, departed_at");
-  const { code, message } = members.error ?? {};
-  return (code === "42703" || code === "PGRST204") && message?.includes("departed_at") ? await select("handle, joined_at") : members;
+  return admin().from(MEMBERS)
+    .select("handle, joined_at, departed_at", { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
 }
 
 const supabaseRoundsStore: RoundsStore = {
@@ -382,7 +379,7 @@ const supabaseRoundsStore: RoundsStore = {
       }
       const id = crypto.randomUUID();
       const uploaded = await uploadRoundReceipt(clean.venueId, id, input.receipt);
-      let { receiptPhotoKey } = uploaded;
+      const { receiptPhotoKey } = uploaded;
       // Storage can finish after closure. This read avoids an unnecessary insert.
       // Migration 0221 must be applied to guard closure between this read and insert.
       const { data: current, error: currentError } = await admin()
@@ -415,17 +412,7 @@ const supabaseRoundsStore: RoundsStore = {
         promotion_actor: input.promotionActor ?? null,
         receipt_photo_key: receiptPhotoKey ?? null,
       };
-      let { error } = await admin().from(SPENDS).insert(row);
-      if (isMissingReceiptColumnError(error)) {
-        log("warn", "rounds.receipt_column_missing", { spendId: id, migration: "0199" });
-        if (receiptPhotoKey) {
-          await deletePhotos([receiptPhotoKey]);
-          receiptPhotoKey = undefined;
-        }
-        const { receipt_photo_key: _receipt, ...withoutReceipt } = row;
-        void _receipt;
-        ({ error } = await admin().from(SPENDS).insert(withoutReceipt));
-      }
+      const { error } = await admin().from(SPENDS).insert(row);
       if (error?.code && receiptPhotoKey) {
         await deletePhotos([receiptPhotoKey]);
       }

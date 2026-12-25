@@ -247,7 +247,6 @@
   "e2e/venue-photo-wall.spec.ts": 11500,
   "e2e/venue-sheet-prompts.spec.ts": 14400,
   "e2e/vercel-consent-loading.spec.ts": 12600,
-  "e2e/view-mode.spec.ts": 367,
   "e2e/visit-reports.spec.ts": 24200,
   "e2e/w3-getting-there.spec.ts": 2800,
   "e2e/wanted-save-recovery.spec.ts": 2800,

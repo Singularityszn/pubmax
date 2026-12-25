@@ -2,27 +2,6 @@
    shared tokens only, so it reads the same in the light and dark themes. One
    column at every width: a card per proposed price, read top to bottom. */
 
-.boardPage {
-  min-height: 100dvh;
-  background: var(--paper);
-  color: var(--ink);
-  padding: var(--space-6) var(--page-gutter) var(--space-12);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.boardPage .siteNav,
-.boardPage .boardScreen {
-  width: 100%;
-  max-width: 40rem;
-}
-
-.boardPage .boardScreen {
-  padding-inline: 0;
-}
-
 .boardReader {
   display: grid;
   gap: var(--space-4);

@@ -28,7 +28,6 @@ import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import {
   admin,
   createFailSoftGuard,
-  onMissingDurableWrite,
   selectStore,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
@@ -67,7 +66,6 @@ const TABLE = "venue_photos";
  * window rather than a filter; the account export says so through `truncated`.
  */
 const MAX_AUTHOR_PHOTOS = 1_000;
-const MIGRATION_HINT = "apply migrations 0098 and 0158";
 
 type VenuePhotoWallQuery = {
   cursor?: string | null;
@@ -372,11 +370,7 @@ const memoryVenuePhotoStore: VenuePhotoStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "venue-photos",
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "venue-photos" });
 
 function toRow(photo: VenuePhoto) {
   return {
@@ -445,12 +439,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
     };
     return guard<VenuePhoto>({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenuePhotoStore.create(fields, now),
-        }),
       // No onError: a hard write failure THROWS so the route answers 503.
       run: async () => {
         const { error } = await admin().from(TABLE).insert(toRow(photo));
@@ -465,10 +453,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
     const cursor = parseVenuePhotoCursor(query.cursor);
     return guard<VenuePhotoPage>({
       context: "listForVenue",
-      onSchemaMiss: async () => ({
-        ...(await memoryVenuePhotoStore.listForVenue(venueId, query)),
-        status: "degraded",
-      }),
       message: "listForVenue failed - returning no photos",
       onError: () => ({ status: "degraded", photos: [], nextCursor: null }),
       run: async () => {
@@ -501,10 +485,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async listForAuthor(authorProfileId) {
     return guard<{ status: VenuePhotoReadStatus; photos: VenuePhoto[] }>({
       context: "listForAuthor",
-      onSchemaMiss: async () => ({
-        ...(await memoryVenuePhotoStore.listForAuthor(authorProfileId)),
-        status: "degraded" as const,
-      }),
       message: "listForAuthor failed - returning no photos",
       onError: () => ({ status: "degraded" as const, photos: [] }),
       run: async () => {
@@ -526,8 +506,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async countForAuthorAtVenue(authorProfileId, venueId) {
     return guard<number>({
       context: "countForAuthorAtVenue",
-      onSchemaMiss: () =>
-        memoryVenuePhotoStore.countForAuthorAtVenue(authorProfileId, venueId),
       // No onError: a cap that cannot be counted must not read as room to spare.
       run: async () => {
         const { count, error } = await whereVenueIdIn(
@@ -544,7 +522,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async getById(id) {
     return guard<VenuePhoto | null>({
       context: "getById",
-      onSchemaMiss: () => memoryVenuePhotoStore.getById(id),
       message: "getById failed",
       onError: () => null,
       run: async () => {
@@ -583,12 +560,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async moderate(id, state, note) {
     return guard<boolean>({
       context: "moderate",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryVenuePhotoStore.moderate(id, state, note),
-        }),
       run: async () => {
         if (state === "hidden" && note !== "child_abuse_imagery" && note !== "terrorism") return false;
         let query = admin().from(TABLE).update({
@@ -607,7 +578,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async listForReview() {
     return guard<VenuePhoto[]>({
       context: "listForReview",
-      onSchemaMiss: () => memoryVenuePhotoStore.listForReview(),
       message: "listForReview failed - returning empty queue",
       onError: () => [],
       run: async () => {
@@ -630,10 +600,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
     const cursor = parseVenuePhotoCursor(query.cursor);
     return guard<VenuePhotoPage>({
       context: "listDrinkWall",
-      onSchemaMiss: async () => ({
-        ...(await memoryVenuePhotoStore.listDrinkWall(query)),
-        status: "degraded",
-      }),
       message: "listDrinkWall failed - returning no photos",
       onError: () => ({ status: "degraded", photos: [], nextCursor: null }),
       run: async () => {
@@ -664,7 +630,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async countCityPhotosForAuthor(authorProfileId) {
     return guard<number>({
       context: "countCityPhotosForAuthor",
-      onSchemaMiss: () => memoryVenuePhotoStore.countCityPhotosForAuthor(authorProfileId),
       run: async () => {
         const { count, error } = await admin()
           .from(TABLE)
@@ -681,7 +646,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async deleteByAuthor(id, authorProfileId) {
     return guard<boolean>({
       context: "deleteByAuthor",
-      onSchemaMiss: () => memoryVenuePhotoStore.deleteByAuthor(id, authorProfileId),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -699,7 +663,6 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
   async listHidden() {
     return guard<VenuePhoto[]>({
       context: "listHidden",
-      onSchemaMiss: () => memoryVenuePhotoStore.listHidden(),
       message: "listHidden failed - returning empty lane",
       onError: () => [],
       run: async () => {
@@ -727,5 +690,4 @@ export { VENUE_PHOTO_CAP_PER_ACCOUNT };
 /** Test-only: clear in-memory state + warn dedupe between cases. */
 export function __resetVenuePhotos(): void {
   byId.clear();
-  resetWarnings();
 }

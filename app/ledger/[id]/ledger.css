@@ -8,21 +8,7 @@
    the page stays comfortably readable at 200% browser zoom without any
    layout collapsing (single centred column, no fixed-width overflow traps). */
 
-.ledgerPage {
-  min-height: 100dvh;
-  color: var(--ink);
-}
-
-.ledgerEyebrow {
-  margin: 0 0 10px;
-  color: var(--color-text-muted);
-  font-size: var(--text-base);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
-.ledgerMapLink,
-.ledgerPrimaryLink {
+.ledgerMapLink {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
@@ -37,8 +23,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ledgerMapLink:hover,
-  .ledgerPrimaryLink:hover {
+  .ledgerMapLink:hover {
     background: color-mix(in srgb, var(--ink-deep) 88%, var(--brass));
   }
 }
@@ -46,16 +31,14 @@
 /* The primary is ink on paper in the light theme. Both tokens flip in dark, so
    it would paint near-black text on a near-black fill. Dark wears the house
    primary instead: coral with on-accent ink, as components/ui/button.css does. */
-html[data-theme="dark"] .ledgerMapLink,
-html[data-theme="dark"] .ledgerPrimaryLink {
+html[data-theme="dark"] .ledgerMapLink {
   background: var(--color-action-primary);
   border-color: var(--color-action-primary);
   color: var(--color-on-primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-theme="dark"] .ledgerMapLink:hover,
-  html[data-theme="dark"] .ledgerPrimaryLink:hover {
+  html[data-theme="dark"] .ledgerMapLink:hover {
     background: var(--color-action-primary-hover);
     border-color: var(--color-action-primary-hover);
     color: var(--color-on-primary);
@@ -299,37 +282,6 @@ html[data-theme="dark"] .ledgerPrimaryLink {
   font-size: var(--text-md);
   font-style: italic;
   color: var(--ink-soft);
-}
-
-/* ── Empty / not-found state ─────────────────────────────────────────────── */
-.ledgerPage--empty {
-  padding: clamp(24px, 5vw, 64px) 20px 96px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ledgerEmptyCard {
-  max-width: 480px;
-  text-align: center;
-  background: var(--panel-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: clamp(28px, 6vw, 44px);
-}
-
-.ledgerEmptyTitle {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(1.6rem, 5vw, 2rem);
-  margin: 10px 0 14px;
-}
-
-.ledgerEmptyBody {
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-  margin: 0 0 24px;
 }
 
 /* Ensure comfortable reading at 200% browser zoom: single column, generous
