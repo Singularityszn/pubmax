@@ -148,16 +148,22 @@
     var view = config.view;
     var origin = engine.MercatorCoordinate.fromLngLat(view.center);
     var world = 512 * Math.pow(2, view.zoom);
-    var rect = streets.rect;
     function corner(x, y) {
       return new engine.MercatorCoordinate(origin.x + x / world, origin.y + y / world).toLngLat().toArray();
     }
-    var streetCoords = [
-      corner(rect.x, rect.y),
-      corner(rect.x + rect.width, rect.y),
-      corner(rect.x + rect.width, rect.y + rect.height),
-      corner(rect.x, rect.y + rect.height),
-    ];
+    function drawStreets(id, image, rect, below) {
+      map.addSource(id, {
+        type: "image",
+        coordinates: [
+          corner(rect.x, rect.y),
+          corner(rect.x + rect.width, rect.y),
+          corner(rect.x + rect.width, rect.y + rect.height),
+          corner(rect.x, rect.y + rect.height),
+        ],
+      });
+      map.getSource(id).updateImage({ image: image });
+      map.addLayer({ id: id, type: "raster", source: id, paint: { "raster-fade-duration": 0 } }, below);
+    }
     engine.setWorkerUrl(config.worker);
     var map = new engine.Map({
       container: host,
@@ -181,6 +187,22 @@
     }
     if (!wide) map.setPadding(config.phonePadding);
     map.once("remove", function () { boot.map = null; abandon(); });
+    map.on("movestart", function onDrag(event) {
+      if (!event.originalEvent) return;
+      map.off("movestart", onDrag);
+      // The page's own copy of the streets cannot follow a finger.
+      root.dataset.mapMoved = "true";
+      // A phone's picture ends just past the screen, so the first drag asks for the wide one.
+      if (wide || controller.signal.aborted) return;
+      var more = new Image();
+      more.addEventListener("load", function () {
+        try {
+          if (map.getLayer("streets")) drawStreets("streets-wide", more, config.streets.wide.rect, "streets");
+        } catch { /* The app took the map while this loaded, and draws the picture itself. */ }
+      }, { once: true, signal: controller.signal });
+      more.src = config.streets.wide[dark ? "dark" : "light"];
+      boot.more = more;
+    });
 
     var markers = [];
     function pricedPoints() {
@@ -238,6 +260,8 @@
           root.dataset.mapBoot = "pubs";
           root.dataset.mapPreview = "done";
           requestAnimationFrame(() => requestAnimationFrame(finishPubs));
+          // The app cannot take this map over without the live style, and it is on another host.
+          fetch(config.styles[dark ? "dark" : "light"]).then((res) => res.arrayBuffer()).catch(() => {});
           performance.mark(config.doneMark);
         });
       }).catch(() => finishPubs());
@@ -253,12 +277,7 @@
     function attachStreets() {
       if (!boot.map || !styleLoaded || !picture.naturalWidth || map.getSource("streets")) return false;
       try {
-        map.addSource("streets", { type: "image", coordinates: streetCoords });
-        map.getSource("streets").updateImage({ image: picture });
-        map.addLayer(
-          { id: "streets", type: "raster", source: "streets", paint: { "raster-fade-duration": 0 } },
-          map.getLayer("pubs-point") ? "pubs-point" : undefined,
-        );
+        drawStreets("streets", picture, streets.rect, map.getLayer("pubs-point") ? "pubs-point" : undefined);
         return true;
       } catch {
         return false;

@@ -2,6 +2,7 @@ import { OSM_ATTRIBUTION } from "@/components/map/canvas/tokens";
 import { MAX_MAP_PIXEL_RATIO, SOFTWARE_RENDERER } from "@/components/map/canvas/webgl";
 import { MAP_OPENING_PREVIEW_CAMERA, MAP_OPENING_PREVIEW_DONE_MARK } from "@/lib/mapOpeningPreview";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
+import { MAP_STYLES } from "@/lib/mapBasemapStyles";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL, mapOpeningPubsUrl } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
@@ -22,6 +23,7 @@ export default function MapEngineBoot({ ground }: { ground: OpeningGround }) {
     softwareRenderer: SOFTWARE_RENDERER.source,
     attribution: OSM_ATTRIBUTION,
     streets: ground,
+    styles: MAP_STYLES,
     doneMark: MAP_OPENING_PREVIEW_DONE_MARK,
     pubs: mapOpeningPubsUrl(MAP_DATA_REVISION),
     linkTag: MAP_LINK_TAG.source,

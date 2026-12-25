@@ -84,6 +84,12 @@ export function warmMapEngine(): void {
   opening = { theme, read: warmStyle(theme).catch(() => null) };
 }
 
+/** Settles when the opening style is here, or cannot be read. */
+export function openingStyleRead(): Promise<unknown> {
+  warmMapEngine();
+  return opening?.read ?? Promise.resolve();
+}
+
 // MapLibre accepts a URL or a finished style, but the shell's read may still
 // be in flight. Until style.load, restoring a lost WebGL context reuses this URL.
 export function openingStyle(theme: BasemapTheme, engine: StyleEngine): { url: string; release?: () => void } {

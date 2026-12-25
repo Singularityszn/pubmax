@@ -51,6 +51,10 @@ html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
 .mapBoot { overflow:hidden; }
+/* Past the edge of the street picture a dragged map shows paper, not the loading line under it. */
+html[data-map-boot="pubs"] .mapBoot { background:var(--paper); }
+html[data-theme="dark"][data-map-boot="pubs"] .mapBoot { background:var(--ink-deep); }
+html[data-map-moved] .mapOpeningGroundPicture { visibility:hidden; }
 .mapBoot .maplibregl-control-container { display:none; }
 .mapEarlyButton.mapEarlyOnMap { left:0; top:0; }
 html[data-map-boot="shown"] .mapEarly { display:block; }
