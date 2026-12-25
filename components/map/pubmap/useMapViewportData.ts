@@ -21,6 +21,7 @@ import { useMapRingLoads } from "@/components/map/pubmap/useMapRingLoads";
 import { MAP_OPENING_PREVIEW_RETRACT_EVENT } from "@/lib/mapOpeningPreview";
 import { settledBoundsFor } from "@/lib/pubMap";
 import { loadMobileMapShell } from "@/components/map/pubmap/loadMobileMapShell";
+import { loadMapCanvas, mapCanvasCodeArrived } from "@/components/map/loadMapCanvas";
 import { isMobileViewport, sameSlugSet } from "@/components/map/pubmap/mapSessionSupport";
 import type { useMapSession } from "./useMapSession";
 import type { useMapPriceInputs } from "./useMapPriceInputs";
@@ -250,6 +251,24 @@ export function useMapViewportData(
     );
     return () => window.clearTimeout(timer);
   }, [setMapCanvasCeilingLapsedAttempt, mapCanvasCeilingRunning, mapCanvasAttempt]);
+  // Code still on the wire when the ceiling lapsed has not failed. The map
+  // starts when it lands, in place of the card, with no Retry. A retry on a
+  // timer instead made the first pin 1.3 s later on regular 3G.
+  const mapCanvasTimedOut =
+    mapCanvasAvailabilityState.status === "unavailable" && mapCanvasAvailabilityState.reason === "timeout";
+  useEffect(() => {
+    if (!mapCanvasTimedOut || mapCanvasCodeArrived()) return;
+    let current = true;
+    void loadMapCanvas().then(
+      () => {
+        if (current) setMapCanvasAttempt((attempt) => attempt + 1);
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [mapCanvasTimedOut, setMapCanvasAttempt]);
 
   useEffect(() => {
     if (

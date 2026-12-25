@@ -205,7 +205,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await shot(page, "after-library-blocked-log-390");
   });
 
-  test("a silent engine request times out within thirty seconds and Retry recovers the map", async ({ page }) => {
+  test("a silent engine request times out within thirty seconds and the map starts when the engine lands", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await quietFirstRun(page);
     let release!: () => void;
@@ -222,7 +222,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       await expect(page.locator(".mapLoading")).toHaveCount(0);
       await expect(spilled(page)).toHaveCount(0);
       release();
-      await fallback(page).getByRole("button", { name: "Retry", exact: true }).click();
       await expect(page.locator(".maplibreMap")).toBeVisible({ timeout: 45_000 });
       await expect(page.locator('[data-map-canvas="unavailable-timeout"]')).toHaveCount(0);
     } finally {
