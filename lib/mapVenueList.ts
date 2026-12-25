@@ -102,6 +102,15 @@ export type UkBasePubListRow = {
   pub: UkBasePub;
 };
 
+/** A pound limit only compares recorded pound prices. */
+export function basePintSearchRows(rows: readonly UkBasePubListRow[], maxPence: number | null) {
+  return rows.flatMap((row) => {
+    const price = row.rankGbp;
+    if (price == null || (maxPence !== null && Math.round(price * 100) > maxPence)) return [];
+    return [{ ...row, rankGbp: price }];
+  }).sort((a, b) => a.rankGbp - b.rankGbp).slice(0, 6);
+}
+
 export type UkBasePubListModel = {
   rows: UkBasePubListRow[];
   total: number;

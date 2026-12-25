@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 
 import {
   buildMapVenueListModel,
+  buildUkBasePubListModel,
+  basePintSearchRows,
   buildLondonRestaurantListModel,
   mapVenueListCheapest,
 } from "@/lib/mapVenueList";
@@ -212,6 +214,19 @@ describe("buildUkBasePubListModel", () => {
       kind: "pub",
     },
   ];
+
+  it("answers a pound limit with matching local pints, cheapest first", () => {
+    const day = "2026-11-18";
+    const { rows } = buildUkBasePubListModel([
+      { ...basePubs[0]!, listedPint: [499, day] },
+      { ...basePubs[1]!, listedPint: [500, day] },
+      { ...basePubs[0]!, id: "venue-uk-n7", name: "Seven", listedPint: [350, day] },
+      { ...basePubs[1]!, id: "venue-uk-n8", mapEstimateLabel: "£2.00" },
+      { ...basePubs[0]!, id: "venue-ie-n9", currency: "EUR", listedPint: [300, day] },
+    ], null);
+    expect(basePintSearchRows(rows, 499).map(({ name }) => name)).toEqual(["Seven", "Far Arms"]);
+    expect(basePintSearchRows(rows, 500).map(({ name }) => name)).toEqual(["Seven", "Far Arms", "Near Arms"]);
+  });
 
   it("uses an estimate only while public price absence is confirmed", () => {
     const pub = { ...basePubs[0]!, estimate: { priceGbp: 4.5, basis: "locality" as const, sampleSize: 3, detail: "Nottingham", computedAt: "2026-01-01" } };

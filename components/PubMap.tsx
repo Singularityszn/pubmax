@@ -1132,7 +1132,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
-  const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: loaded && loadedCityId === cityId, held: venues, add: mergeSlimVenues } });
+  const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, namedBeer, favoriteBeer, signals: venueSignals, zoneIndex, wholeCity: { ready: !arrival.limitedCoverage && loaded && loadedCityId === cityId, held: venues, add: mergeSlimVenues } });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
     selectedIsCafe: coffeePilot.byId.has(selectedVenueId),
@@ -2145,7 +2145,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (top) selectVenue(top.id);
   }, [selectVenue]);
 
-  const trimmedMapQuery = filters.query.trim();
+  const trimmedMapQuery = useMemo(() => filters.query.trim(), [filters.query]);
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
     if (search) search.focus();
@@ -2499,8 +2499,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const focusArea = useMemo(() => styleArea ? () => moveMapCameraTo({
     center: [styleArea.centre.lng, styleArea.centre.lat], zoom: DEFAULT_AREA_FLY_ZOOM,
   }, false) : undefined, [styleArea, moveMapCameraTo]);
+  const localPriceSearch = baseLedChrome && searchView.priceRows !== null && !searchView.view.area;
   useTypedSearchCamera({
-    disabled: Boolean(ukPlaceArrival),
+    disabled: Boolean(ukPlaceArrival) || localPriceSearch,
     query: searchMovesCamera(searchView.view) && !searchView.pricesLoading ? trimmedMapQuery : "",
     searchFieldFocused: mapSearchFieldFocused, searchOverlayOpen: mapOverlay === "search",
     venuesRef: filteredVenuesRef, ownedQueryRef: searchQueryCameraOwnedRef,
@@ -2703,7 +2704,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
-      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit} pintBudget={(namedBeer || searchView.view.anyPint) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined} onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} />,
+      priceResults: searchView.priceRows && <MapSearchPriceResults local={localPriceSearch ? { rows: ukBasePubListModel.rows, status: ukBaseStatus, onSelect: selectUkBasePubFromSearch, pints: (searchView.view.anyPint || !searchView.view.text) && !activeLensPrices && !searchView.beerLabel } : undefined} rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit} pintBudget={(namedBeer || searchView.view.anyPint) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined} onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch, leaveMap,
@@ -4105,9 +4106,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }
 
   function renderMapSearchEmptyState() {
-    // The text-query lane filters curated pubs. UK base browse pubs are a
-    // separate zoom-gated layer and do not answer this query, so they may not
-    // keep an empty filtered collection from naming its honest state.
+    // The city recovery action must not take a local price search to another city.
+    if (localPriceSearch) return null;
     const visibleMapPinCount =
       visibleVenueState?.cityId === cityId
         ? visibleVenueState.curatedVenueIds.length

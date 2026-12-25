@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
-import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
+import { pintBudgetForControls } from "@/lib/mapSearchView";
 import { mapFiltersNeedVenueFacts, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -147,7 +147,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.pins;
 
   const baseSuspended = priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters);
-  const maxBasePrice = hasPintPriceCap(effectiveMapFilters.maxPrice) ? effectiveMapFilters.maxPrice : null;
+  const maxBasePrice = experienceLens === "all" && !mapDrinkLensCategory ? pintBudgetForControls(effectiveMapFilters) : null;
   const selected = app.selectedBasePub;
   const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
     local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,
