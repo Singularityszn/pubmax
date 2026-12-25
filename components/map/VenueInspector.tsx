@@ -135,11 +135,6 @@ type VenueInspectorProps = {
    * the Overview tab and the restamp every other surface reads.
    */
   communityPrices: CommunityPricesState;
-  // The mobile bottom-sheet drag gesture (GH #17) lives in PubMap.tsx (the
-  // owner of the .mapDrawer seam); this component only exposes the grab
-  // handle as a pointer-event surface so the drag can start from the visible
-  // grabber, not just the header bar above it. All three are no-ops on
-  // desktop (PubMap gates the gesture to ≤640px before anything fires).
   onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;

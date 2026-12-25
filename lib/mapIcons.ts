@@ -50,9 +50,7 @@ export {
   type IconTokens,
 } from "./mapPubIcons";
 
-// ---------------------------------------------------------------------------
 // Fixed TfL / National Rail brand colours.
-// ---------------------------------------------------------------------------
 const TFL_RED = "#DC241F"; // Underground roundel ring + London bus disc
 const TFL_BLUE = "#10069F"; // Underground roundel bar
 const RAIL_RED = "#E30613"; // National Rail double-arrow
@@ -109,10 +107,8 @@ function setLandmarkStyle(
   ctx.lineCap = "round";
 }
 
-// ---------------------------------------------------------------------------
 // Landmark pictograms (ns: "lm"). Each draws its pad first, then a chunky,
 // glance-recognizable silhouette centred in the box with a couple px of padding.
-// ---------------------------------------------------------------------------
 
 // Big Ben / Elizabeth Tower: a tall narrow tower, a clock-face circle near the top,
 // topped by a pointed spire.
@@ -612,10 +608,8 @@ function drawChimneys(ctx: CanvasRenderingContext2D, t: IconTokens): void {
   }
 }
 
-// ---------------------------------------------------------------------------
 // TfL / National Rail symbols (ns: "tfl"). Fixed brand colours (see note above);
 // only the pad/outline uses the theme so the marks sit on either basemap.
-// ---------------------------------------------------------------------------
 
 // London Underground roundel: a red ring with a blue bar across the middle and a
 // hollow centre showing the paper/pad colour. Faithful proportions — ring
@@ -752,13 +746,11 @@ function drawRiver(ctx: CanvasRenderingContext2D, t: IconTokens): void {
   ctx.restore();
 }
 
-// ---------------------------------------------------------------------------
 // Base pub (ns: "base") — the UK-wide OSM layer. An OUTLINE, never a fill: the
 // filled drink glasses mean "we know what this costs", and a base pub is
 // precisely the pub nobody has priced yet. Drawn as an empty ring around a
 // small dot so it reads at a glance as a socket waiting for a price rather
 // than a dimmer version of a real pin.
-// ---------------------------------------------------------------------------
 
 export const UK_BASE_ICON_KEY = "pub";
 
@@ -865,7 +857,6 @@ function drawBasePub(ctx: CanvasRenderingContext2D, t: IconTokens): void {
 // minutes on foot ("6 min") on a small round-ended bubble at the leg's middle,
 // as a maps app labels a walking route. Paper with an ink hairline, no band:
 // it is a time, not a price.
-// ---------------------------------------------------------------------------
 
 /** The route time bubble's image key. */
 export const ROUTE_TIME_ICON_KEY = "route-time";
@@ -891,10 +882,8 @@ function drawRouteTime(ctx: CanvasRenderingContext2D, t: IconTokens): void {
   ctx.restore();
 }
 
-// ---------------------------------------------------------------------------
 // The registry. `MAP_ICON_SPECS` is the single ordered list the caller iterates
 // to register every icon via `map.addImage(iconId(ns, key), rasterize(spec, …))`.
-// ---------------------------------------------------------------------------
 export const MAP_ICON_SPECS: IconSpec[] = [
   // Landmark pictograms.
   { key: "clock-tower", ns: "lm", size: BOX, draw: drawClockTower },

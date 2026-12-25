@@ -14,8 +14,6 @@ import {
 // Log-drop fallback panel: shown when a ?log= arrival can't auto-pick a venue.
 // Offers the nearby-pub list, a search action, and a "show all pubs" escape
 // when filters hide everything.
-// Extracted verbatim from PubMap (F1); the logIntentFallbackVisible guard
-// stays in PubMap. Owns formatLogNearbyDistance.
 //
 // D1 — the list names its own origin. `origin` says what the order is measured
 // from: the reader's GPS fix, or the centre of the map they are looking at.

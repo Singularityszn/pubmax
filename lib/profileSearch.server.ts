@@ -19,7 +19,7 @@ import {
 
 const SEARCH_LIMIT = 8;
 
-type PublicMatch = {
+export type PublicMatch = {
   id: string;
   handle: string;
   displayName?: string;

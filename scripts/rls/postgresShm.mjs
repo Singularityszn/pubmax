@@ -257,9 +257,7 @@ export function sweepPubmaxHarnessOrphans() {
   removeDetachedSegmentsForPids(killed);
 }
 
-/* ------------------------------------------------------------------ */
 /* Process-lifetime teardown for clusters this Node process boots      */
-/* ------------------------------------------------------------------ */
 
 const activeDataDirs = new Set();
 let shutdownHooksInstalled = false;

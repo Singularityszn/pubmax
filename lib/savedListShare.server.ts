@@ -17,7 +17,8 @@ import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { normalizeHandle } from "@/lib/profiles";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
-import { cleanListType, savedPubsStore, type SavedPubDTO } from "@/lib/savedPubsStore";
+import type { SavedPubDTO } from "@/lib/savedPubs";
+import { cleanListType, savedPubsStore } from "@/lib/savedPubsStore";
 import type { VenueKind } from "@/lib/venues";
 
 /** How many pubs the share card names. */

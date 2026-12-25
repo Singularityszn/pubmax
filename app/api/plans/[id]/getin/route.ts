@@ -15,9 +15,8 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 
 assertServerEnv();
-type Context = { params: Promise<{ id: string }> };
 
-export async function GET(request: Request, context: Context): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/plans/[id]/getin">): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const lookup = await planStateResult(id);

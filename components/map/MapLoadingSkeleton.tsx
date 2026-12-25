@@ -10,8 +10,7 @@
 //
 // It is a plain field (--paper by day, --ink-deep by night) with the pint
 // loader and one line, continued seamlessly by PubMap's own .mapLoading while
-// the WebGL canvas style loads. No drawn map: a fake map before the real one
-// was a template tell (taste plan, 18 Oct 2026).
+// the WebGL canvas style loads. It never draws a fake map.
 
 import PintLoader from "@/components/ui/pint-loader";
 import { mapLoadingPrimaryLine } from "@/lib/mapLoadingCopy";

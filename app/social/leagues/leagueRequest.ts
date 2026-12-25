@@ -1,5 +1,3 @@
-"use client";
-
 import { authedActionJson } from "@/lib/authedFetch";
 import { LEAGUES_COPY } from "@/lib/leagues";
 

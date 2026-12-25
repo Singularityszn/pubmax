@@ -6,11 +6,10 @@ import {
 } from "@/lib/socialCrewHttp";
 
 export const runtime = "nodejs";
-type Context = { params: Promise<{ crewId: string }> };
 const store = createCrewAttendanceStore();
 
 /** A guest reports their own mark by the revision they read. Like every report, a Social freeze does not stop it. */
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/social/crews/[crewId]/attendance/report">): Promise<Response> {
   const authority = await socialCrewActor(await requireVerifiedSocialActor(request), true);
   if (!authority.ok) return authority.response;
   const { crewId } = await context.params;

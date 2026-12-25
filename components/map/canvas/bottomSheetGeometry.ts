@@ -37,12 +37,7 @@ export function measureBottomSheetTop(containerTop: number, selector = BOTTOM_SH
 /**
  * Call back with the sheet's resting top edge, once it has one.
  *
- * The camera aims ONCE, from here. An earlier version aimed immediately and
- * then re-aimed when the sheet settled, which looked like the camera missing
- * and correcting itself on every single open: the first reading is taken while
- * the sheet is still a sliver at the bottom of the screen, so the correction
- * was the norm and it was worth about 180px of pan. Under reduced motion it was
- * worse still, because both moves were instant jumps.
+ * The camera aims ONCE, from here.
  *
  * Waiting costs about a third of a second before the camera starts, and nothing
  * is withheld in that time: the sheet and its list are what the reader is

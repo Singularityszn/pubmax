@@ -20,13 +20,12 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 assertServerEnv();
-type Context = { params: Promise<{ id: string }> };
 
 // §4.10: the crew_committed receipt rides ONE seat per plan per night; the
 // rule and its history live in lib/planCrewCommitted.server.ts.
 const crewCommittedToken = planCrewCommittedToken;
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/join">): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-join:${id}:${hashIp(clientIp(request))}`;

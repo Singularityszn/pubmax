@@ -1,5 +1,3 @@
-"use client";
-
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import {
   buildMapSearchIndex,

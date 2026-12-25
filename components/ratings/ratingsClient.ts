@@ -1,5 +1,3 @@
-"use client";
-
 // Client-side plumbing shared by the rating surfaces (E3):
 //   • fetchRatingSummary — a microtask-batched read: every rating row mounted
 //     in the same tick queues its ref, and ONE GET /api/ratings?refs=a,b,c

@@ -7,9 +7,7 @@ import { loadArchivedPintIndexMonth } from "@/lib/pintIndexSnapshot.server";
 // The live export may grow a column; this one may not follow it without a
 // correction, or an old citation would quietly resolve to a different schema.
 
-type RouteContext = { params: Promise<{ month: string }> };
-
-export async function GET(_request: Request, context: RouteContext): Promise<Response> {
+export async function GET(_request: Request, context: RouteContext<"/pint-index/[month]/data.csv">): Promise<Response> {
   const { month } = await context.params;
   const edition = await loadArchivedPintIndexMonth(month);
   if (!edition) {

@@ -393,11 +393,9 @@ export function signChainAnchors(shape: SignShape, board: Box = SIGN_BOARD): { l
   return { left: [xl, y], right: [xr, y] };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
 // The swing. A board hung from one ring swings as a damped pendulum, and the
 // price plaque hung under it is a second, lighter pendulum that its swing
 // drives. Small angles, so the restoring force is linear. Degrees throughout.
-// ─────────────────────────────────────────────────────────────────────────────
 
 export type SignSwing = {
   /** The board's angle and its rate, degrees and degrees per second. */

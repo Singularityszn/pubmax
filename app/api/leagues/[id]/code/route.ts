@@ -12,9 +12,7 @@ assertServerEnv();
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/leagues/[id]/code">): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
   const { id } = await context.params;

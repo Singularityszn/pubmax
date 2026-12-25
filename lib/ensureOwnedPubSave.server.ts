@@ -2,7 +2,8 @@ import "server-only";
 
 import { profileStore } from "@/lib/profileStore";
 import { isBuiltInListType } from "@/lib/savedListPolicy";
-import { savedListsStore, savedPubsStore, type SavedPubDTO } from "@/lib/savedPubsStore";
+import type { SavedPubDTO } from "@/lib/savedPubs";
+import { savedListsStore, savedPubsStore } from "@/lib/savedPubsStore";
 
 /** Opening an email twice or retrying a lost response must never undo a bookmark. */
 export async function ensureOwnedPubSave(

@@ -3,9 +3,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
 import { getNightStoryWorkspaceResult } from "@/lib/nightMemoryStore";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function GET(request: Request, context: Context): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/night-stories/[id]/workspace">): Promise<Response> {
   const actorId = await callerUserId(request);
   if (!actorId) return publicApiError("Sign in to review this Story.", "AUTH_REQUIRED", 401);
   const { id } = await context.params;

@@ -56,7 +56,6 @@ export function rememberPlanReportLine(planId: string, line: string | null): voi
   }
 }
 
-/** The report line this device kept for a plan, or null. */
 export function readPlanReportLine(planId: string): string | null {
   try {
     const value = window.localStorage.getItem(`${STORAGE_PREFIX}${planId}`);

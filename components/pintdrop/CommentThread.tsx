@@ -4,6 +4,7 @@ import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { discardBody } from "@/lib/responseBody";
+import type { CommentDTO } from "@/lib/commentsStore";
 import { displayHandle } from "@/lib/handleDisplay";
 import { useAuth } from "@/components/auth/authContext";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -35,15 +36,6 @@ import { authedActionFetch } from "@/lib/authedFetch";
 // cleanup); setState only ever runs in async handlers / effect callbacks, never
 // synchronously during render (react-hooks/set-state-in-effect).
 
-type Comment = {
-  id: string;
-  handle: string;
-  body: string;
-  createdAt: string;
-  parentId: string | null;
-  avatarUrl?: string;
-};
-
 const MAX_BODY = 500;
 
 type ThreadProps = {
@@ -61,7 +53,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
   const { handle: accountHandle, identityResolved, getCurrentUserId } = useAuth();
   const [restoredDraft] = useState(() => readCommentDraft(ownerId, dropId));
   const [open, setOpen] = useState(false);
-  const [comments, setComments] = useState<Comment[]>([]);
+  const [comments, setComments] = useState<CommentDTO[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +99,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
           });
         })
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-        .then((data: { comments?: Comment[] }) => {
+        .then((data: { comments?: CommentDTO[] }) => {
           setComments(Array.isArray(data.comments) ? data.comments : []);
           setLoaded(true);
         })
@@ -179,7 +171,7 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
           );
           return;
         }
-        const data = (await res.json()) as { comment?: Comment };
+        const data = (await res.json()) as { comment?: CommentDTO };
         if (data.comment) {
           const posted = data.comment;
           // Insert in thread order: a reply goes right after the last comment
@@ -384,11 +376,11 @@ function OwnedCommentThread({ dropId, variant = "default", ownerId }: ThreadProp
 // then its existing replies); a top-level comment appends at the end. Keeps the
 // on-screen order consistent with what a refetch would return (threadOrder),
 // so the optimistic insert and the live refetch never disagree. Pure.
-function insertThreaded(list: Comment[], posted: Comment): Comment[] {
+function insertThreaded(list: CommentDTO[], posted: CommentDTO): CommentDTO[] {
   // De-dupe: the live refetch may have already added it.
   if (list.some((c) => c.id === posted.id)) return list;
   if (!posted.parentId) return [...list, posted];
-  const out: Comment[] = [];
+  const out: CommentDTO[] = [];
   let inserted = false;
   for (const [i, comment] of list.entries()) {
     out.push(comment);
