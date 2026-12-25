@@ -444,7 +444,7 @@ export type ComposerRequestOwner = {
   pendingMapIntent?: string;
   /** The page hides these records, for example a route in another city. They are not the reader's until a save here replaces them. */
   hidden?: boolean;
-  /** The local records behind a request that the page shows instead of them. A save here takes its record off the list. */
+  /** Hidden records, including conflicting route versions. Confirm each write before removing its key because another tab can overwrite it. */
   unseen?: readonly string[];
 };
 

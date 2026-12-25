@@ -362,7 +362,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="plan-sign-in"></a>
 
-  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. If somebody signs in from another tab, the planner clears the Plan and says so.
+  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. On a shared device, check the stops before you sign in. You keep the route you see, even if someone else planned it. If somebody signs in from another tab, the planner clears the Plan and says so.
 
   If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 

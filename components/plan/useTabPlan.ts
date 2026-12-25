@@ -43,9 +43,8 @@ export function usePlanRecords(ready: boolean, revision: string) {
 }
 
 /**
- * What the page shows of the saved Plan is the only thing a sign-in here may take. A Plan for another city, or one
- * that still waits for its owner, was only read. So was a route on the device that a request in this tab stands in
- * front of. The question about a new request names one pub, which is not the Plan.
+ * The question about a new request names one pub without showing the route.
+ * Even when the form is visible, `showTabPlan` checks hidden records against this tab's own writes.
  */
 export function useShownPlan(records: Pick<ComposerRequestOwner, "local" | "unseen"> | null, shown: boolean) {
   useLayoutEffect(() => {
