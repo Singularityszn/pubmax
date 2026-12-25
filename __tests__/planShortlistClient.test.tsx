@@ -27,6 +27,7 @@ import ComparisonShortlist from "@/components/plan/ComparisonShortlist";
 import PlanShortlistPrice from "@/components/plan/PlanShortlistPrice";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
 import { ConfirmedShortlist } from "@/components/plan/PlanShortlistCard";
+import PassportMutualVote from "@/components/profile/PassportMutualVote";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { ACTIVE_PLAN_KEY, markActivePlan, readActivePlan } from "@/lib/activePlan";
@@ -94,6 +95,26 @@ async function confirmPub() {
   container.querySelector<HTMLInputElement>("input[name=start]")!.value = "2099-01-01T19:00";
   await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
 }
+
+it("only enables a same-name pub when its own address checks out", async () => {
+  const venues = [
+    { venueId: "venue-east", venueName: "The Bell" },
+    { venueId: "venue-west", venueName: "  THE BELL " },
+    { venueId: "venue-swan", venueName: "The Swan" },
+  ];
+  const east = deferred<Response>();
+  const detail = { id: "venue-east", name: "The Bell", address: "East Street" };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    url === "/api/venue/venue-east" ? east.promise : json({ venue: detail }));
+  await act(async () => root.render(<PassportMutualVote venues={venues}>Pub links</PassportMutualVote>));
+  await click("Choose together");
+  const disabled = () => [...container.querySelectorAll("input")].map((input) => input.disabled);
+  expect(disabled()).toEqual([true, true, false]);
+  await act(async () => east.resolve(json({ venue: detail })));
+  expect(disabled()).toEqual([false, true, false]);
+  expect(container.textContent).toContain("East Street");
+  expect(container.textContent).toContain("Address unavailable");
+});
 
 describe("organiser account continuity", () => {
   it("does not open a created vote after the account changes", async () => {

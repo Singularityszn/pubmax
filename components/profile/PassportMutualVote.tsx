@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { comparisonVoteOptions } from "@/components/plan/comparisonVoteOptions";
 import { Button } from "@/components/ui/button";
 import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
@@ -17,8 +17,23 @@ function nameOf(pub: PassportVenue) {
   return pub.venueName?.trim().toLowerCase();
 }
 
-function VoteChoice({ venue, duplicate, picked, disabled, toggle }: {
-  venue: PassportVenue; duplicate: boolean; picked: boolean; disabled: boolean; toggle: () => void;
+function voteChoices(venues: readonly PassportVenue[]) {
+  const firstIdByName = new Map<string, string>();
+  const duplicates = new Set<string>();
+  for (const venue of venues) {
+    const name = nameOf(venue);
+    if (!firstIdByName.has(name)) firstIdByName.set(name, venue.venueId);
+    else if (firstIdByName.get(name) !== venue.venueId) duplicates.add(name);
+  }
+  return venues.map((venue) => ({ venue, duplicate: duplicates.has(nameOf(venue)) }));
+}
+
+const VoteChoice = memo(function VoteChoice({ venue, duplicate, picked, disabled, onToggle }: {
+  venue: PassportVenue;
+  duplicate: boolean;
+  picked: boolean;
+  disabled: boolean;
+  onToggle: (venueId: string) => void;
 }) {
   const [address, setAddress] = useState<string | null>();
   useEffect(() => {
@@ -39,13 +54,22 @@ function VoteChoice({ venue, duplicate, picked, disabled, toggle }: {
   }, [duplicate, venue]);
 
   const available = canChoose(venue);
-  return <label className="passportVoteChoice">
-    <input type="checkbox" checked={picked} disabled={disabled || !available || (duplicate && !address)} onChange={toggle} />
-    <span>{venue.venueName || "Unnamed pub"}{!available && " (unavailable)"}
-      {available && duplicate && <small>{address === undefined ? "Checking address…" : address || "Address unavailable"}</small>}
-    </span>
-  </label>;
-}
+  return (
+    <li>
+      <label className="passportVoteChoice">
+        <input
+          type="checkbox"
+          checked={picked}
+          disabled={disabled || !available || (duplicate && !address)}
+          onChange={() => onToggle(venue.venueId)}
+        />
+        <span>{venue.venueName || "Unnamed pub"}{!available && " (unavailable)"}
+          {available && duplicate && <small>{address === undefined ? "Checking address…" : address || "Address unavailable"}</small>}
+        </span>
+      </label>
+    </li>
+  );
+});
 
 export default function PassportMutualVote({ venues, children }: { venues: readonly PassportVenue[]; children: ReactNode }) {
   const router = useRouter();
@@ -54,7 +78,14 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
   const [message, setMessage] = useState("");
   const [checking, setChecking] = useState(false);
   const check = useRef<AbortController | null>(null);
+  const canVote = useMemo(() => venues.filter(canChoose).length >= 2, [venues]);
+  const choices = useMemo(() => (open ? voteChoices(venues) : []), [open, venues]);
   useLayoutEffect(() => () => check.current?.abort(), []);
+
+  const toggleChoice = useCallback((venueId: string) => {
+    setMessage("");
+    setSelected((ids) => ids.includes(venueId) ? ids.filter((id) => id !== venueId) : [...ids, venueId]);
+  }, []);
 
   function toggle() {
     check.current?.abort();
@@ -100,7 +131,7 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
     }
   }
 
-  if (venues.filter(canChoose).length < 2) return children;
+  if (!canVote) return children;
 
   return <>
     <Button type="button" variant="secondary" aria-expanded={open} onClick={toggle}>
@@ -109,17 +140,18 @@ export default function PassportMutualVote({ venues, children }: { venues: reado
     {!open ? children : <>
       <p className="passportQuiet">Pick two or three pubs. You decide when to share the vote.</p>
       <ul className="passportList">
-        {venues.map((venue) => {
-          const { venueId } = venue;
-          const picked = selected.includes(venueId);
-          return <li key={venueId}>
-            <VoteChoice venue={venue} picked={picked} disabled={checking || (!picked && selected.length === PLAN_SHORTLIST_MAX)}
-              duplicate={venues.some(other => other.venueId !== venueId && nameOf(other) === nameOf(venue))}
-              toggle={() => {
-                setMessage("");
-                setSelected(picked ? selected.filter((id) => id !== venueId) : [...selected, venueId]);
-              }} />
-          </li>;
+        {choices.map(({ venue, duplicate }) => {
+          const picked = selected.includes(venue.venueId);
+          return (
+            <VoteChoice
+              key={venue.venueId}
+              venue={venue}
+              picked={picked}
+              disabled={checking || (!picked && selected.length === PLAN_SHORTLIST_MAX)}
+              duplicate={duplicate}
+              onToggle={toggleChoice}
+            />
+          );
         })}
       </ul>
       <p className="passportQuiet" role="status">{checking ? "Checking pubs…" : message || `${selected.length} selected`}</p>
