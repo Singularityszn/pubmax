@@ -991,9 +991,8 @@ export default function VenueOverviewTab({
   // only its two categories, while the food view reserves this slot for the
   // sourced menu anchor below. Sheet visibility remains independent of map
   // authority, which still requires category-specific trust gates.
-  // The ordinary map, with no drink lens over it. Two blocks below ask the same
-  // question, so it is asked once.
   const restingPintView = experienceLens === "all" && !drinkLensCategory;
+  const namedPintView = experienceLens === "all" && drinkLensCategory === "beer";
   const venueReadStatus =
     communityPrices.venuePriceStatus.get(venue.id) ?? "idle";
   const communityRows = communityPrices.byVenueId.get(venue.id);
@@ -1052,7 +1051,7 @@ export default function VenueOverviewTab({
     ? pintReportBelowPrice(drinkPriceRows, priceLane, latestPintDropAt, replacesEstimate,
       venuePriceFallbackPending(priceLane, venueReadStatus, dropReadStatus) || !firstDropNudgeMayClaimAbsence(dropReadStatus))
     : null;
-  const unlistedReport = pintReportOutsideList(reportBelow, drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
+  const unlistedReport = pintReportOutsideList(reportBelow, namedPintView ? null : drinkLensCategory, drinkPriceRows, latestPintDropAt, replacesEstimate);
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
@@ -1061,7 +1060,7 @@ export default function VenueOverviewTab({
 
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark in
   // sessionStorage, never a beacon.
-  const priceAnswered = overviewPriceAnswered(showsPriceSummary, priceLane);
+  const priceAnswered = (namedPintView && lensPriceShown) || overviewPriceAnswered(showsPriceSummary, priceLane);
   useEffect(() => {
     if (priceAnswered) markPriceAnswerMoment("venue-price");
   }, [priceAnswered]);
@@ -1117,7 +1116,7 @@ export default function VenueOverviewTab({
         canLog={isPubVenue(venue)}
         part={part}
       />
-      {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
+      {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView || namedPintView} /> : null}
       </>
     );
   const pubPintView = restingPintView && pub && !lensPriceShown;
@@ -1140,35 +1139,30 @@ export default function VenueOverviewTab({
       className="venueTabPanel"
       hidden={tab !== "overview"}
     >
-      {/* Sun Chaser's estimate, only while its chip is on (main, 30 Oct 2026).
-          Above every fold, so the answer the reader turned the chip on for is
-          never behind a closed summary; the address it used to sit under now
-          lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
       {phonePrice ? areaCompare : null}
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
-      {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
-        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
+      {tab === "overview" && (restingPintView || namedPintView) && !priceFocusRequest && !priceSignInRequested && cityId === "london"
+        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && (venue.prices?.length || (namedPintView && lensPriceShown)) ? (
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
         }}>
-          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
+          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices ?? [])}
+            preferred={namedPintView && lensPriceShown ? specificDrink ?? undefined : undefined} />
         </div>
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
-      <PubHappyHour venueId={venue.id} enabled={restingPintView} />
-      {/* The phone already shows a price in the footer. Keep the
-          breakdown closed on arrival and open the form above it. */}
+      <PubHappyHour venueId={venue.id} enabled={restingPintView || namedPintView} />
       <OverviewFold
         key={phonePrice ? `price:${venue.id}` : "price"}
         foldKey="price"
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
-        drinkNoun={drinkLensCategory ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
+        drinkNoun={drinkLensCategory && !namedPintView ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
@@ -1181,7 +1175,7 @@ export default function VenueOverviewTab({
             contributor. The flag is recorded for a human - it does not hide
             the row. */}
         {drinkPrices(phonePrice ? "lane" : "all")}
-        {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} /> : null}
+        {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={namedPintView ? null : drinkLensCategory} /> : null}
         <MatesPricesLine venueId={venue.id} />
         {/* The shared price lane owns precedence. Never imply a live feed.
             Non-pub venues carry a type-specific anchor (a cocktail, a doner).
@@ -1220,6 +1214,10 @@ export default function VenueOverviewTab({
             laneNoun={`regular ${leadLaneNoun}`}
             readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
           />
+        ) : null}
+        {namedPintView && pub && !phonePrice ? (
+          <PriceDoorRow venue={venue} door={overviewPriceDoor(null, null)}
+            composerOpen={priceEntryOpen} onLogTonightPrice={logTonightPrice} />
         ) : null}
         {!phonePrice ? priceEntry : null}
         <BoardReaderDoor venue={venue} />

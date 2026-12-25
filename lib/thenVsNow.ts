@@ -10,6 +10,7 @@ import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { drinkMeasureName, measureFromServingSize, measureNamedInDrinkText, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { comparisonBeerName } from "@/lib/beers";
 import { drinkAgreementKey } from "@/lib/pintDropAgreement";
 import { isComparablePintServing, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { firstHttp } from "@/lib/httpUrl";
@@ -395,12 +396,18 @@ export function computeDrinkLensPriceStory(
   drops: VenuePriceStoryDrop[],
   price: MapLensPrice | null,
   now: number = Date.now(),
+  namedPint?: string | null,
 ): VenuePriceStory {
   const baseline = price ? lensPriceStamp(price, now) : null;
-  const sameDrink = baseline && drinkKey(baseline) !== null ? drops.filter((drop) => {
+  // Without a listed price, only a request for a specific pint gives both name and serving.
+  const name = baseline ? drinkKey(baseline) : drinkAgreementKey({ drink: namedPint ?? "", priceGbp: null });
+  const serving = baseline ? servingKey(baseline) : "pint";
+  const label = (key: string | null) => namedPint && serving === "pint" && key ? comparisonBeerName(key).toLowerCase() : key;
+  const requested = label(name);
+  const sameDrink = requested !== null ? drops.filter((drop) => {
     if (drop.optimistic || drop.venueId !== venue.id) return false;
     const stamp = communityPriceStamp(drop, now);
-    return stamp !== null && drinkKey(stamp) === drinkKey(baseline) && servingKey(stamp) === servingKey(baseline);
+    return stamp !== null && servingKey(stamp) === serving && label(drinkKey(stamp)) === requested;
   }) : [];
   const nowDrop = mostRecentPricedDrop(sameDrink) as VenuePriceStoryDrop | null;
   const nowStamp = nowDrop ? communityPriceStamp(nowDrop, now) : null;

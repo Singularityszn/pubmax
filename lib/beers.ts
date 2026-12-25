@@ -15,6 +15,8 @@ export type Beer = {
   // against the normalised pint name, so include short/common spellings and
   // obvious misspellings seen in the data (e.g. "bevertown").
   aliases?: string[];
+  /** Exact menu labels for the same pint. Search aliases never supply a price. */
+  pintNames?: string[];
   // Different beers whose printed names contain this beer's label or alias.
   otherBeers?: string[];
   // Typical UK draught ABV (%). Optional — honestly unknown when absent.
@@ -27,28 +29,81 @@ export const BEER_PLACE_ALIAS = "camden";
 // cosmetic (the picker renders in this order); identity is the `id`.
 // ABV values are typical UK retail/draught strengths (researched).
 export const BEERS: Beer[] = [
-  { id: "guinness", label: "Guinness", abv: 4.2 },
-  { id: "amstel", label: "Amstel", abv: 4.0 },
-  { id: "estrella", label: "Estrella", aliases: ["estrella damm"], otherBeers: ["estrella galicia"], abv: 4.6 },
-  { id: "peroni", label: "Peroni", abv: 5.0 },
-  { id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"], otherBeers: ["beavertown gamma ray", "beavertown gammaray", "beavertown satellite"], abv: 4.3 },
-  { id: "birra-moretti", label: "Birra Moretti", aliases: ["moretti"], abv: 4.6 },
-  { id: "madri", label: "Madrí", aliases: ["madri"], abv: 4.6 },
-  { id: "pravha", label: "Pravha", abv: 4.0 },
-  { id: "carling", label: "Carling", abv: 4.0 },
-  { id: "fosters", label: "Fosters", aliases: ["foster's"], abv: 4.0 },
-  { id: "corona", label: "Corona", abv: 4.5 },
+  {
+    id: "guinness", label: "Guinness", abv: 4.2,
+    pintNames: [
+      "Guinness, Dublin", "Guinness Stout", "Guinness, Stout",
+      "Guinness Stout Keg", "Guinness Draught", "St. James’ Gate Guinness Stout Dublin 4.2%",
+    ],
+  },
+  { id: "amstel", label: "Amstel", abv: 4.0, pintNames: ["Amstel Lager", "Amstel Draught"] },
+  {
+    id: "estrella", label: "Estrella", aliases: ["estrella damm"],
+    otherBeers: ["estrella galicia"], abv: 4.6,
+    pintNames: ["Estrella Damm", "Estrella Damm Lager"],
+  },
+  {
+    id: "peroni", label: "Peroni", abv: 5.0,
+    pintNames: [
+      "Peroni Nastro Azzurro", "Peroni Nastro Azzuro", "Peroni Nastro Azzurro Lager",
+      "Peroni Nastro Azzurro Lager Keg",
+    ],
+  },
+  {
+    id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"],
+    otherBeers: ["beavertown gamma ray", "beavertown gammaray", "beavertown satellite"], abv: 4.3,
+    pintNames: [
+      "Beavertown Neck Oil", "Bevertown Neck Oil", "Beaver Town Neck Oil",
+      "Beavertown - Neck Oil", "Neck Oil IPA", "Beavertown Neck Oil IPA",
+      "Neck Oil (Sessions IPA)", "Beavertown Neck Oil Session IPA Tottenham 4.3%", "Beavertown Neck Oil Session IPA",
+      "Neck Oil Session IPA",
+    ],
+  },
+  { id: "birra-moretti", label: "Birra Moretti", aliases: ["moretti"], abv: 4.6, pintNames: ["Moretti", "Birra Moretti Lager", "Moretti (pint)"] },
+  {
+    id: "madri", label: "Madrí", aliases: ["madri"], abv: 4.6,
+    pintNames: ["Madri", "Madri Lager", "Madrí Lager", "Madrí Excepcional", "Madri Excepcional", "Madrí Excepcional Lager", "Madri Excepcional Lager"],
+  },
+  { id: "pravha", label: "Pravha", abv: 4.0, pintNames: ["Pravha 4%"] },
+  { id: "carling", label: "Carling", abv: 4.0, pintNames: ["Carling Lager"] },
+  { id: "fosters", label: "Fosters", aliases: ["foster's"], abv: 4.0, pintNames: ["Foster's", "Foster’s"] },
+  { id: "corona", label: "Corona", abv: 4.5, pintNames: ["Corona Extra"] },
   { id: "budweiser", label: "Budweiser", otherBeers: ["budweiser budvar"], abv: 4.8 },
-  { id: "carlsberg", label: "Carlsberg", otherBeers: ["carlsberg britvic"], abv: 3.8 },
-  { id: "stella-artois", label: "Stella Artois", aliases: ["stella"], abv: 4.6 },
-  { id: "san-miguel", label: "San Miguel", abv: 5.0 },
-  { id: "asahi", label: "Asahi", abv: 5.2 },
-  { id: "coors", label: "Coors", aliases: ["coors light"], abv: 4.0 },
-  { id: "camden-hells", label: "Camden Hells", aliases: ["camden hell", "hells lager", BEER_PLACE_ALIAS], abv: 4.6 },
-  { id: "kronenbourg", label: "Kronenbourg", aliases: ["1664"], otherBeers: ["kronenbourg 1664 blanc", "1664 blanc"], abv: 5.0 },
+  { id: "carlsberg", label: "Carlsberg", otherBeers: ["carlsberg britvic"], abv: 3.8, pintNames: ["Carlsberg Pilsner", "Carlsberg Lager"] },
+  { id: "stella-artois", label: "Stella Artois", aliases: ["stella"], abv: 4.6, pintNames: ["Stella", "Stella Artois Lager"] },
+  { id: "san-miguel", label: "San Miguel", abv: 5.0, pintNames: ["San Miguel Lager"] },
+  {
+    id: "asahi", label: "Asahi", abv: 5.2,
+    pintNames: [
+      "Asahi Super Dry", "Asahi Super “Dry”", "Asahi Super Dry Draught",
+      "Asahi Super Dry Lager", "Asahi Super Dry Draught Lager Keg",
+    ],
+  },
+  { id: "coors", label: "Coors", aliases: ["coors light"], abv: 4.0, pintNames: ["Coors Lager"] },
+  {
+    id: "camden-hells", label: "Camden Hells", aliases: ["camden hell", "hells lager", BEER_PLACE_ALIAS], abv: 4.6,
+    pintNames: ["Camden Hells Lager", "Camden Hells, Lager", "Camden Hell", "Hells Lager"],
+  },
+  {
+    id: "kronenbourg", label: "Kronenbourg", aliases: ["1664"],
+    otherBeers: ["kronenbourg 1664 blanc", "1664 blanc"], abv: 5.0,
+    pintNames: ["Kronenbourg 1664", "1664 Bière", "1664"],
+  },
   { id: "leffe-blonde", label: "Leffe Blonde", aliases: ["leffe"], abv: 6.6 },
   { id: "bud-light", label: "Bud Light", abv: 3.5 },
 ];
+
+// A name people search for can be ambiguous on a menu. Only a whole reviewed label prices a pint.
+const pricedBeers = new Map(BEERS.flatMap((beer) =>
+  [beer.label, ...(beer.pintNames ?? [])].map((label) => [label.toLowerCase(), beer] as const)));
+
+export function beerForPrice(label: string): Beer | undefined {
+  return pricedBeers.get(label.trim().toLowerCase().replace(/\s+/g, " "));
+}
+
+export function comparisonBeerName(label: string): string {
+  return beerForPrice(label)?.label ?? label;
+}
 
 export function favoriteBeerForMapPrice(beerId: string | null, priceView: {
   drinkLens: boolean;
@@ -112,7 +167,7 @@ function priceRowForBeer(venue: Venue, beerId: string): VenuePrice | null {
   for (const price of venue.prices) {
     if (price.price_gbp === null || !Number.isFinite(price.price_gbp) || price.price_gbp <= 0 || price.price_superseded) continue;
     if (!isComparablePintServing({ measure: price.measure, cheapestPint: price.pint_name })) continue;
-    if (normalizeBeer(price.pint_name) !== beerId) continue;
+    if (beerForPrice(price.pint_name)?.id !== beerId) continue;
     if (best?.price_gbp == null || price.price_gbp < best.price_gbp) best = price;
   }
   return best;
@@ -127,7 +182,7 @@ export function favoritePintPriceEvidence(venue: Venue & Partial<Pick<PricedVenu
   const hasSummaryPrice = !venue.sourcedPrice && priceGbp != null && Number.isFinite(priceGbp) && priceGbp > 0;
   const isContributorPrice = venue.latestContributorPrice === priceGbp;
   if (
-    hasSummaryPrice && isContributorPrice && normalizeBeer(venue.cheapestPint) === beerId &&
+    hasSummaryPrice && isContributorPrice && beerForPrice(venue.cheapestPint)?.id === beerId &&
     isComparablePintServing({ measure: "pint", cheapestPint: venue.cheapestPint })
   ) {
     return {
@@ -137,7 +192,7 @@ export function favoritePintPriceEvidence(venue: Venue & Partial<Pick<PricedVenu
     };
   }
   if (!venue.prices.some(({ price_gbp }) => price_gbp != null)) {
-    if (!hasSummaryPrice || isContributorPrice || normalizeBeer(venue.cheapestPint) !== beerId) return null;
+    if (!hasSummaryPrice || isContributorPrice || beerForPrice(venue.cheapestPint)?.id !== beerId) return null;
     if (!isComparablePintServing({ measure: venue.measure, cheapestPint: venue.cheapestPint })) return null;
     const publisher = venue.priceSource?.trim();
     return {

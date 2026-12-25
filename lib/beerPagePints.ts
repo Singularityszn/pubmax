@@ -1,5 +1,6 @@
 import { isBeerPintBundleRow, listedBeerPintRow } from "@/lib/beerPintServing";
-import { haystackMatchesBrand, type DrinkBrand } from "@/lib/drinkBrands";
+import { beerForPrice } from "@/lib/beers";
+import type { DrinkBrand } from "@/lib/drinkBrands";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
@@ -51,7 +52,7 @@ export function beerPagePints(
 /** The one price a pub has for a beer: its newest reading, then the cheapest pour of that beer in it. */
 export function beerPintFor(pints: readonly BeerPint[], brand: DrinkBrand): BeerPint | null {
   return cheapestDrinkOfNewestReading(
-    pints.filter((pint) => haystackMatchesBrand(pint.name, brand)),
+    pints.filter((pint) => beerForPrice(pint.name)?.id === brand.id),
     (pint) => pint.name.toLowerCase(),
     (pint) => pint,
   ) ?? null;

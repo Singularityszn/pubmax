@@ -10,6 +10,36 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 }
 
 describe("pub order comparison", () => {
+  it("recognises a brewery prefix on Neck Oil without matching a different Beavertown beer", () => {
+    const request = { venueIds: ["a", "b", "c"], order: [{ ...order[0]!, drinkLabel: "Neck Oil" }] };
+    const result = comparePubOrders(request, [
+      venue("a", [evidence({ drinkLabel: "BEVERTOWN NECK OIL" })]),
+      venue("b", [evidence({ drinkLabel: "Beavertown Neck Oil" })]),
+      venue("c", [evidence({ drinkLabel: "Beavertown Gamma Ray" }), evidence({ drinkLabel: "Neck Oil 0.0" })]),
+    ]);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, 1000, null]);
+  });
+
+  it.each([
+    ["Madrí", "MADRI", "Madrí 0.0"],
+    ["Madrí", "MADRÍ EXCEPCIONAL", "Madri Excepcional 0.0%"],
+    ["Madrí", "Madri Excepcional", "Madrí Excepcional Alcohol Free"],
+    ["Stella Artois", "STELLA ARTOIS LAGER", "Stella Artois Unfiltered"],
+    ["Guinness", "Guinness Draught", "Guinness Foreign Extra Stout"],
+    ["Camden Hells", "Camden Hells Lager", "Camden Pale Ale"],
+    ["Estrella", "Estrella Damm", "Estrella Galicia"],
+    ["Kronenbourg", "1664 Bière", "1664 Blanc"],
+    ["Peroni", "Peroni Nastro Azzurro", "Peroni GF"],
+  ])("compares only the reviewed pint spelling for %s", (drinkLabel, listed, other) => {
+    const request = { venueIds: ["a", "b", "c"], order: [{ ...order[0]!, drinkLabel }] };
+    const result = comparePubOrders(request, [
+      venue("a", [evidence({ drinkLabel: listed })]),
+      venue("b", [evidence({ drinkLabel: other })]),
+      venue("c", [evidence({ drinkLabel: listed, serving: "half" })]),
+    ]);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([1000, null, null]);
+  });
+
   it("uses a chosen second drink only for missing prices of the same category and size", () => {
     const line = { ...order[0]!, alternativeLabel: "Amstel" };
     const request = { order: [line], venueIds: ["one", "two", "three"] };
