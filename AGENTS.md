@@ -61,6 +61,10 @@ of these applied:
 
 ## Dev
 
+- When you resume an interrupted task, check the latest request, your local changes, current `origin/main`
+  and any linked PR before installing packages or starting a build. Confirm which requirements the code
+  already meets. A merged PR can cover only part of the task. Continue the remaining work, including any
+  requested verification. If everything is complete, report the evidence and leave local work intact.
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
 - To drive the app in a browser and take evidence, follow `e2e/AGENTS.md`.
