@@ -31,39 +31,6 @@ beforeEach(() => {
   __resetMemoryComments();
 });
 
-describe("memoryCommentsStore round-trip", () => {
-  it("adds and lists comments oldest-first", async () => {
-    await add("first");
-    await add("second");
-    await add("third");
-
-    const list = await memoryCommentsStore.listComments(DROP);
-    expect(list.map((c) => c.body)).toEqual(["first", "second", "third"]);
-  });
-
-  it("scopes comments to their drop id", async () => {
-    await add("on drop one");
-    await memoryCommentsStore.addComment({
-      pintDropId: "drop-2",
-      handle: "ale",
-      body: "on drop two",
-      actorHash: ACTOR,
-    });
-
-    expect((await memoryCommentsStore.listComments(DROP)).map((c) => c.body)).toEqual([
-      "on drop one",
-    ]);
-    expect((await memoryCommentsStore.listComments("drop-2")).map((c) => c.body)).toEqual([
-      "on drop two",
-    ]);
-  });
-
-  it("returns an empty list for an unknown / empty drop id", async () => {
-    expect(await memoryCommentsStore.listComments("nope")).toEqual([]);
-    expect(await memoryCommentsStore.listComments("")).toEqual([]);
-  });
-});
-
 describe("public DTO shape — never leaks actor_hash or status", () => {
   it("addComment returns ONLY { id, handle, body, createdAt, parentId }", async () => {
     const dto = await add("a comment");

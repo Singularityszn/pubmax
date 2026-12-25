@@ -16,11 +16,7 @@ function hasStorage(): boolean {
 
 function notifyActiveRoundChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // Older environments without Event ctor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Trim + uppercase alphabet filter via normalizeRoundCode (canonical storage form). */

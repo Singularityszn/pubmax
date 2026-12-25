@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { attachBill, readPriceSubmission } from "./helpers/priceBill";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { seedSignedInSession } from "./helpers/signedInSession";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 /**
  * Price evidence missions on the map sheet and /near.
@@ -12,40 +15,6 @@ import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 const SEED_VENUE_ID = "venue-16pnwmm";
 const SEED_VENUE_NAME = "Prospect of Whitby";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-async function seedSignedInSession(page: Page): Promise<void> {
-  await page.addInitScript(({ authStorageKey, userId }) => {
-    window.localStorage.setItem(
-      authStorageKey,
-      JSON.stringify({
-        access_token: "pubmaxx-e2e-access-token",
-        refresh_token: "pubmaxx-e2e-refresh-token",
-        expires_at: Math.floor(Date.now() / 1000) + 86_400,
-        expires_in: 86_400,
-        token_type: "bearer",
-        user: {
-          id: userId,
-          aud: "authenticated",
-          role: "authenticated",
-          email: "price-e2e@example.test",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-07-29T00:00:00.000Z",
-        },
-      }),
-    );
-  }, {
-    authStorageKey: E2E_AUTH_STORAGE_KEY,
-    userId: E2E_AUTH_USER_ID,
-  });
-}
 
 async function installContributorBoundary(
   page: Page,
@@ -57,7 +26,7 @@ async function installContributorBoundary(
 ): Promise<{
   submitted: Array<{ venueId: string; drinkCategory: string; priceGbp: number; corroborations: number }>;
 }> {
-  await seedSignedInSession(page);
+  await seedSignedInSession(page, { userId: E2E_AUTH_USER_ID, email: "price-e2e@example.test" });
   const submitted: Array<{
     venueId: string;
     drinkCategory: string;
@@ -159,17 +128,6 @@ async function installContributorBoundary(
     });
   });
   return { submitted };
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible();
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  await expect.poll(async () => (await inspector.isVisible()) || (await expand.isVisible())).toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible();
-  return venueSheet;
 }
 
 test.setTimeout(90_000);

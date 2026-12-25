@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 const state = vi.hoisted(() => ({
   access: {
     ok: true,

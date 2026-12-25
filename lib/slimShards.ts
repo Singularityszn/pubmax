@@ -327,12 +327,11 @@ export const SHARD_READ_MAX_SPAN_DEGREES = 2;
  */
 export function boundsNameNowhere(
   bounds: MapBounds,
-  maxSpanDegrees: number = SHARD_READ_MAX_SPAN_DEGREES,
 ): boolean {
   const lngSpan = Math.abs(bounds.east - bounds.west);
   const latSpan = Math.abs(bounds.north - bounds.south);
   if (!Number.isFinite(lngSpan) || !Number.isFinite(latSpan)) return true;
-  return lngSpan > maxSpanDegrees || latSpan > maxSpanDegrees;
+  return lngSpan > SHARD_READ_MAX_SPAN_DEGREES || latSpan > SHARD_READ_MAX_SPAN_DEGREES;
 }
 
 /**

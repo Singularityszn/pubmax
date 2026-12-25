@@ -4,6 +4,7 @@ import { BOROUGH_BINGO_TOTAL, boroughBingoCountLine } from "@/lib/boroughBingo";
 import { readBoroughBingoCard } from "@/lib/boroughBingoShare.server";
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
+import { decodeShareParam } from "@/lib/shareCardPresence.server";
 
 // The borough bingo share card (launch review D8). It draws the signed mark
 // the owner shared and nothing else: the handle, "11 of 33 boroughs", and 33
@@ -18,17 +19,9 @@ export const contentType = "image/png";
 
 type ImageProps = { params: Promise<{ handle: string; token: string }> };
 
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 export default async function Image({ params }: ImageProps) {
   const { handle, token } = await params;
-  const card = await readBoroughBingoCard(handle, decode(token)).catch(() => null);
+  const card = await readBoroughBingoCard(handle, decodeShareParam(token)).catch(() => null);
   const filled = card?.mark ?? 0;
   const title = card ? clampOgText(`@${card.handle}`, 32, "Borough bingo") : "Borough bingo";
 

@@ -54,15 +54,6 @@ vi.mock("@/lib/weatherSnapshots.server", () => ({
   },
 }));
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return {
-    ...actual,
-    isSupabaseConfigured: () => false,
-    requiresSupabaseStore: () => false,
-  };
-});
-
 import {
   GET,
   POST,

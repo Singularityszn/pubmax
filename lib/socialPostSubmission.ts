@@ -7,6 +7,7 @@ import {
 import { parseSocialReviewRating } from "@/lib/socialPostReviews";
 import { parseSocialVideoDuration, SOCIAL_VIDEO_LENGTH_ERROR } from "@/lib/socialPostVideos";
 import { cleanText } from "@/lib/textClean";
+import { asRecord } from "@/lib/isRecord";
 
 type SubmissionErrorCode =
   | "INVALID_POST"
@@ -55,12 +56,6 @@ const EDIT_KEYS = new Set([
   "expectedMutationVersion", "kind", "visibility", "body", "area", "venueId", "hashtags", "commentPolicy",
 ]);
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
-}
-
 function tags(value: unknown): string[] | null {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return null;
@@ -90,7 +85,7 @@ export function parseSocialCreateSubmission(
   input: unknown,
   hasPhoto: boolean,
 ): SocialCreateSubmission {
-  const raw = record(input);
+  const raw = asRecord(input);
   if (!raw || Object.keys(raw).some((key) => !CREATE_KEYS.has(key) && !CREATE_EXTRA_KEYS.has(key))) {
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
   }
@@ -155,7 +150,7 @@ export function parseSocialEditSubmission(
   input: unknown,
   hasPhoto: boolean,
 ): SocialEditSubmission {
-  const raw = record(input);
+  const raw = asRecord(input);
   if (!raw || Object.keys(raw).some((key) => !EDIT_KEYS.has(key) && !EDIT_EXTRA_KEYS.has(key))) {
     return { ok: false, code: "INVALID_POST", error: "Post changes are not valid." };
   }

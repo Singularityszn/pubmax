@@ -7,8 +7,6 @@ const db = vi.hoisted(() => ({
   withdrawn: new Set<string>(),
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   const admin = { from: (table: string) => fakeTable(table) };

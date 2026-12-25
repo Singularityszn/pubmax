@@ -2,7 +2,6 @@ import { openMobileMapLayers } from "./helpers/mobileMapShell";
 import AxeBuilder from "@axe-core/playwright";
 
 import { test, expect } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 import { expectFallbackTextClearOfChrome } from "./helpers/mapFallbackClearance";
 
@@ -104,22 +103,11 @@ test("/map surfaces an honest fallback with a detail line when WebGL is disabled
     });
     expect(coveredPrices, await row.innerText()).toEqual([]);
   }
-  const lastRowScreenshot = test.info().outputPath("fallback-last-row-390x844.png");
-  await page.screenshot({ path: lastRowScreenshot });
-  await test.info().attach("fallback-last-row-390x844", {
-    path: lastRowScreenshot,
-    contentType: "image/png",
-  });
-  if (process.env.PUBMAX_GATE_Z_SHOTS) {
-    const directory = "artifacts/screenshots/the-local-gate-z";
-    await mkdir(directory, { recursive: true });
-    await page.screenshot({ path: `${directory}/webgl-fallback-390x844-light.png` });
-  }
   await page.locator(".mapFallbackBrowse").click();
   await expect(page).toHaveURL(/\/pubs$/);
 });
 
-test("no-WebGL List offers the pub directory instead of endless loading", async ({ page }, testInfo) => {
+test("no-WebGL List offers the pub directory instead of endless loading", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -132,7 +120,6 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await expect(page.locator(".mapFallback")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".mapFallbackVenue").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".exploreMapDock")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("fallback-settled.png") });
   const layers = await openMobileMapLayers(page);
   await layers.getByRole("button", { name: "List view of venues on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
@@ -144,7 +131,6 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await expect(list.locator(".mobileSharedSheet")).toHaveCSS("opacity", "1");
   await expect(browse).toBeInViewport();
   expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: testInfo.outputPath("fallback-list-directory.png") });
   await Promise.all([page.waitForURL(/\/pubs$/), browse.click()]);
   await expect(page.locator(".pubsCard").first()).toBeVisible();
 });

@@ -80,7 +80,6 @@ export function countOgCityPriceBands(
  */
 export async function readOgCityPriceBandCounts(
   cityId: CityId,
-  now: number = Date.now(),
 ): Promise<PriceBandCounts> {
   const city = getCity(cityId);
   let venues: OgCityPriceBandVenue[] = [];
@@ -102,7 +101,7 @@ export async function readOgCityPriceBandCounts(
 
   let communityRows: CommunityPrice[] = [];
   try {
-    const index = await readCommunityPriceCategoryIndex(["beer"], now);
+    const index = await readCommunityPriceCategoryIndex(["beer"], Date.now());
     communityRows = index.prices;
   } catch {
     communityRows = [];

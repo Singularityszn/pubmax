@@ -39,6 +39,7 @@ import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
 import { listEnabledCityIds } from "@/lib/cities";
 import { openingGround } from "@/lib/mapOpeningGround";
 import { readThemeInitSource } from "@/lib/themeInit.server";
+import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 
 const themeInitSource = readThemeInitSource();
 const themeEntryCityIds = listEnabledCityIds().join(" ");
@@ -322,6 +323,7 @@ export default async function RootLayout({
           data-streets-dark={openingGround?.dark}
           data-streets-wide-light={openingGround?.wide.light}
           data-streets-wide-dark={openingGround?.wide.dark}
+          data-map-link-tag={MAP_LINK_TAG.source}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next

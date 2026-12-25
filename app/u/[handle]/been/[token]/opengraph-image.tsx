@@ -5,6 +5,7 @@ import { readBeenCard } from "@/lib/beenCardShare.server";
 import { OG, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
+import { decodeShareParam } from "@/lib/shareCardPresence.server";
 
 // The Been card share image. It draws the signed count with the day it was
 // counted, and the cheapest pint as the same receipt paper the /p/[id] card
@@ -18,17 +19,9 @@ export const contentType = "image/png";
 
 type ImageProps = { params: Promise<{ handle: string; token: string }> };
 
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
 export default async function Image({ params }: ImageProps) {
   const { handle, token } = await params;
-  const card = await readBeenCard(handle, decode(token)).catch(() => null);
+  const card = await readBeenCard(handle, decodeShareParam(token)).catch(() => null);
   const receipt = card?.receipt ?? null;
 
   return new ImageResponse(

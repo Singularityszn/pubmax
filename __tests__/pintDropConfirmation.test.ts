@@ -10,12 +10,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_MS } from "@/lib/dayMs";
 import {
   confirmationIsLive,
-  confirmedPriceInputFor,
   findSecondReporterConfirmation,
   isPintDropConfirmationBasis,
   readSecondReporter,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
+import { pintTrustFor } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
@@ -235,11 +235,11 @@ describe("a confirmation does not age out", () => {
       drop({ id: "a", priceGbp: 4.2, confirmation: fresh }),
       drop({ id: "b", priceGbp: 4.2, confirmation: fresh }),
     );
-    expect(confirmedPriceInputFor(freshRow, NOW)).toEqual({
+    expect(pintTrustFor(freshRow, NOW).confirmedPrice).toEqual({
       priceGbp: 4.2,
       observedAt: fresh.confirmedAt,
     });
-    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(freshRow, NOW) })).toMatchObject(
+    expect(priceStandingFor({ confirmed: pintTrustFor(freshRow, NOW).confirmedPrice })).toMatchObject(
       { standing: "confirmed", reason: "confirmed", priceGbp: 4.2 },
     );
   });
@@ -248,7 +248,7 @@ describe("a confirmation does not age out", () => {
     const older = new Date(NOW - 20 * DAY_MS).toISOString();
     const newer = new Date(NOW - 2 * DAY_MS).toISOString();
     expect(
-      confirmedPriceInputFor(
+      pintTrustFor(
         candidates(
           drop({
             id: "a",
@@ -260,7 +260,7 @@ describe("a confirmation does not age out", () => {
           }),
         ),
         NOW,
-      )?.observedAt,
+      ).confirmedPrice?.observedAt,
     ).toBe(newer);
   });
 });
@@ -282,7 +282,7 @@ describe("a confirmed half blocks nothing (F-7)", () => {
   });
 
   it("is not the venue's live confirmation", () => {
-    expect(confirmedPriceInputFor(candidates(CONFIRMED_HALF), NOW)).toBeNull();
+    expect(pintTrustFor(candidates(CONFIRMED_HALF), NOW).confirmedPrice).toBeNull();
   });
 
   it("lets two real pint drinkers mint their own confirmation", () => {
@@ -460,7 +460,6 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
     (createdAt) => {
       const [a, b] = pairAt450();
       const rows = [a, { ...b, createdAt }];
-      expect(confirmedPriceInputFor(candidates(...rows), NOW)).not.toBeNull();
       expect(confirmedPriceDrop(rows, NOW)).toBe(a);
     },
   );
@@ -474,7 +473,7 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
     expect(await pintDropsStore().moderate("b", "hidden")).toBe(true);
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
     expect(rows.map((row) => row.id)).toEqual(["a"]);
-    expect(confirmedPriceInputFor(rows, NOW)).toBeNull();
+    expect(pintTrustFor(rows, NOW).confirmedPrice).toBeNull();
   });
 });
 
@@ -498,8 +497,8 @@ describe("a newer agreed price at a confirmed pub (K13)", () => {
 
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
-    expect(confirmedPriceInputFor(rows, NOW)?.priceGbp).toBe(5.2);
-    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(rows, NOW) }).priceGbp).toBe(5.2);
+    expect(pintTrustFor(rows, NOW).confirmedPrice?.priceGbp).toBe(5.2);
+    expect(priceStandingFor({ confirmed: pintTrustFor(rows, NOW).confirmedPrice }).priceGbp).toBe(5.2);
   });
 
   it("replaces the confirmed price even when more later reports repeat it", async () => {
@@ -518,7 +517,7 @@ describe("a newer agreed price at a confirmed pub (K13)", () => {
 
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
-    expect(confirmedPriceInputFor(rows, NOW)?.priceGbp).toBe(5.2);
+    expect(pintTrustFor(rows, NOW).confirmedPrice?.priceGbp).toBe(5.2);
   });
 
   it("does not re-mint when the later pair agrees with the confirmed price", () => {

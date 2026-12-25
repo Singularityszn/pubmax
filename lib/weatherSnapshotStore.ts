@@ -3,8 +3,8 @@ import "server-only";
 // Durable-or-memory backing for the cron weather plane. The scheduled route
 // (app/api/cron/refresh-weather) writes fresh Open-Meteo observations HERE, and
 // the read side (lib/weatherSnapshots.server.ts) reads them store-first, falling
-// back to the committed public/data/weather/latest.json so nothing breaks before
-// migration 0047 lands or when the store is unavailable.
+// back to the committed public/data/weather/latest.json so nothing breaks when
+// the store is empty or unavailable.
 //
 // WHY a store and not the committed file: on Vercel the serverless filesystem is
 // read-only, so a cron cannot rewrite the checked-in snapshot. The durable table
@@ -81,11 +81,7 @@ export const memoryWeatherSnapshotStore: WeatherSnapshotStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "weather-snapshot",
-  tables: "weather_snapshots",
-  migrationHint: "apply migration 0047",
-});
+const { guard } = createFailSoftGuard({ tag: "weather-snapshot" });
 
 type WeatherRow = {
   night_area: string;
@@ -139,7 +135,6 @@ export const supabaseWeatherSnapshotStore: WeatherSnapshotStore = {
     if (observations.length === 0) return { written: 0 };
     return guard<WriteWeatherOutcome>({
       context: "writeSnapshot",
-      onSchemaMiss: () => memoryWeatherSnapshotStore.writeSnapshot(observations, generatedAt),
       message: "writeSnapshot failed — flagging degraded write",
       onError: () => ({ written: 0, failed: true }),
       run: async () => {
@@ -155,7 +150,6 @@ export const supabaseWeatherSnapshotStore: WeatherSnapshotStore = {
   async readSnapshot() {
     return guard<WeatherSnapshot | null>({
       context: "readSnapshot",
-      onSchemaMiss: () => memoryWeatherSnapshotStore.readSnapshot(),
       message: "readSnapshot failed — returning null",
       onError: () => null,
       run: async () => {
@@ -177,8 +171,7 @@ export function weatherSnapshotStore(): WeatherSnapshotStore {
   return selectStore(memoryWeatherSnapshotStore, supabaseWeatherSnapshotStore);
 }
 
-/** Test-only: clear the in-memory rows and warn dedupe. */
+/** Test-only: clear the in-memory rows. */
 export function __resetWeatherSnapshotStore(): void {
   memoryRows.clear();
-  resetSchemaMissWarnings();
 }

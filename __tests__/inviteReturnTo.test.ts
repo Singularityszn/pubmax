@@ -9,7 +9,6 @@ import {
   socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
 import {
-  inviteReturnToFromUrl,
   safeInviteReturnTo,
 } from "@/lib/inviteReturnTo";
 
@@ -118,7 +117,7 @@ describe("invite return navigation", () => {
   it("keeps the add-link parameter through the account claim callback", () => {
     const url = "https://pubmaxxing.com/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1";
 
-    expect(inviteReturnToFromUrl(url)).toBe("/add/karan?auto=1");
+    expect(accountClaimReturnToFromUrl(url)).toBe("/add/karan?auto=1");
     expect(defaultEmailAuthNext(url)).toBe(
       "/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1",
     );
@@ -127,7 +126,7 @@ describe("invite return navigation", () => {
   it("keeps a valid invite through the account claim callback", () => {
     const url = "https://pubmaxxing.com/u/you?returnTo=%2Fadd%2Fkaran";
 
-    expect(inviteReturnToFromUrl(url)).toBe("/add/karan");
+    expect(accountClaimReturnToFromUrl(url)).toBe("/add/karan");
     expect(defaultEmailAuthNext(url)).toBe("/u/you?returnTo=%2Fadd%2Fkaran");
   });
 
@@ -166,7 +165,7 @@ describe("invite return navigation", () => {
   it("drops an unsafe invite before account callback navigation", () => {
     const url = "https://pubmaxxing.com/u/you?returnTo=https%3A%2F%2Fevil.example";
 
-    expect(inviteReturnToFromUrl(url)).toBeNull();
+    expect(accountClaimReturnToFromUrl(url)).toBeNull();
     expect(defaultEmailAuthNext(url)).toBe("/u/you");
   });
 });

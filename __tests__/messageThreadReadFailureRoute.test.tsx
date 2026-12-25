@@ -43,7 +43,6 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/messages/MessageAvatar", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessagePhoto", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: () => null }));
-vi.mock("@/lib/keyboardInset", () => ({ useKeyboardInset: () => 0 }));
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: (url: string, init?: RequestInit) => {
     if (!bridge.get) throw new Error("Route fixture is not ready");

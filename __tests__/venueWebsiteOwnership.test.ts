@@ -12,9 +12,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { haversineMeters } from "@/scripts/lib/venueCanonicalization.mjs";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";

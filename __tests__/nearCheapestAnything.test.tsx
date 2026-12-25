@@ -1,7 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";

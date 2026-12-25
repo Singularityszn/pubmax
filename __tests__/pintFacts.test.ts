@@ -5,7 +5,6 @@ import {
   hasFactData,
   factBlockSentences,
   faqItems,
-  faqPageJsonLd,
   type PricedPubLike,
 } from "@/lib/pintFacts";
 
@@ -170,22 +169,5 @@ describe("faqItems", () => {
   it("skips every question when no answer data exists", () => {
     const stats = pintFactStats([{ ...evidence, name: "x", cheapestPrice: null }], "E", "e");
     expect(faqItems(stats, opts)).toEqual([]);
-  });
-});
-
-describe("faqPageJsonLd", () => {
-  it("builds a FAQPage graph from items", () => {
-    const stats = pintFactStats(HACKNEY, "Hackney", "hackney");
-    const ld = faqPageJsonLd(faqItems(stats, {
-      monthYear: "July 2026",
-      year: "2026",
-    }));
-    expect(ld).not.toBeNull();
-    expect(ld!["@type"]).toBe("FAQPage");
-    expect(Array.isArray(ld!.mainEntity)).toBe(true);
-  });
-
-  it("returns null with no items so the caller omits the block", () => {
-    expect(faqPageJsonLd([])).toBeNull();
   });
 });

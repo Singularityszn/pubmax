@@ -18,7 +18,6 @@ const accounts = vi.hoisted(() => {
   };
 });
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/accountPublicAccess.server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/accountPublicAccess.server")>()),

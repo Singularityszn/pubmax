@@ -4,6 +4,7 @@
 
 import type { MatesBoardRow } from "@/lib/matesBoard";
 import { normalizeInviteCode } from "@/lib/leagueInvite";
+import { asRecord } from "@/lib/isRecord";
 export {
   INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH, normalizeInviteCode,
   formatInviteCode, leagueInvitePath, safeLeagueInviteReturnTo,
@@ -122,24 +123,21 @@ export type LeagueBoard = {
 const count = (value: unknown): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 
-const record = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-
 function parseSummary(value: unknown): LeagueSummary | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row || !isLeagueId(row.id) || typeof row.name !== "string" || !row.name) return null;
   return { id: row.id, name: row.name, owner: row.owner === true };
 }
 
 export function parseLeagueList(value: unknown): LeagueSummary[] | null {
-  const body = record(value);
+  const body = asRecord(value);
   if (!body || !Array.isArray(body.leagues)) return null;
   const leagues = body.leagues.map(parseSummary);
   return leagues.every((league) => league !== null) ? (leagues as LeagueSummary[]) : null;
 }
 
 function parseRow(value: unknown): LeagueRow | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   const total = count(row.total);
   const level = count(row.level);
@@ -148,7 +146,7 @@ function parseRow(value: unknown): LeagueRow | null {
 }
 
 function parseDistrict(value: unknown): LeagueDistrict | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row || typeof row.district !== "string" || !districtArea(row.district)) return null;
   const pubs = count(row.pubs);
   const top = count(row.top);
@@ -161,8 +159,8 @@ function parseDistrict(value: unknown): LeagueDistrict | null {
 }
 
 export function parseLeagueBoard(value: unknown): LeagueBoard | null {
-  const body = record(value);
-  const league = record(body?.league);
+  const body = asRecord(value);
+  const league = asRecord(body?.league);
   if (!body || !league) return null;
   if (!isLeagueId(league.id) || typeof league.name !== "string" || !normalizeInviteCode(league.code)) return null;
   if (body.status !== "ready" && body.status !== "degraded") return null;

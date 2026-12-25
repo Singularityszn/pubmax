@@ -1246,15 +1246,6 @@ span.socialPostAvatar {
   padding: 0;
 }
 
-@keyframes social-skeleton {
-  from {
-    opacity: 0.56;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @media (min-width: 1024px) {
   .socialLayout {
     grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);

@@ -85,8 +85,6 @@
   --brass-ink: #b43b1d;
   --river: #2864d8; /* tube blue / by-water + heritage — Field Guide semantic */
   --river-bright: #29b6f6;
-  --spritz: #ffb000;
-  --neon: #31d158;
   --grape: #7c3aed;
   --pink: #ff4fa3;
   /* Dark-only accent alias (overridden in theme.css); defined here so
@@ -297,7 +295,6 @@
   --leading-normal: 1.5;
   --tracking-tight: -0.01em;
   --tracking-wide: 0.05em;
-  --tracking-wider: 0.08em;
 
   /* — Page gutter: the single horizontal breathing room every page shell puts
        between its body text/headings and the screen edge. One token so no page
@@ -373,8 +370,6 @@
   --control-font-weight: 700;
   --control-secondary-surface: var(--panel-raised);
   --control-secondary-border: var(--line);
-  --control-tint-surface: var(--state-active-surface);
-  --control-tint-border: var(--state-active-border);
 
   /* --shadow takes its dark override from theme.css. --shadow-inset-* power
      the pressed-ink utility below and are shared by both themes. */
@@ -389,9 +384,6 @@
   --duration-fast: 0.12s;
   --duration-base: 0.15s;
   --duration-slow: 0.28s;
-  --duration-ambient: 1.4s;
-  --duration-pal-gaze: 6.5s;
-  --duration-pal-idle: 7.2s;
   --duration-press: 0.13s; /* button press-in / release */
   --ease-standard: ease;
   --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
@@ -404,14 +396,8 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like sheet / drawer travel */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* subtle overshoot — momentum entrances only */
   --ease-weighted: cubic-bezier(0.22, 1, 0.36, 1); /* damped physical settle (cinema house curve) — mirrors motionEase.weighted in lib/motionVocabulary.ts */
-  --duration-cinema-settle: 480ms; /* hero-cinema state-change settle — mirrors motionDuration.cinemaSettle in lib/motionVocabulary.ts; never for the scroll-scrubbed transform */
   --duration-lift: 0.18s; /* hover lift / colour transitions (landing buttons, hero pins) */
   --duration-entrance: 640ms; /* staggered element entrance (landing hero pins) */
-  /* Ambient atmosphere presence (landing orbit drift / scanline breathe):
-     slow decorative loops, always gated on prefers-reduced-motion. */
-  --duration-drift: 22s;
-  --duration-drift-slow: 28s;
-  --duration-breathe: 7s;
   --press-scale: 0.97; /* default pressed scale — subtle, "the UI heard you" */
   --press-scale-firm: 0.94; /* small icon buttons can press a touch firmer */
 
@@ -427,13 +413,10 @@
        Each token keeps the exact numeric value already in use, so adopting it is
        a behaviour-preserving 1:1 swap (no stacking-order change). New chrome
        should reach for the nearest role token instead of picking a fresh magic
-       number. Migrated from ~25 scattered literals — see
-       docs/CODE_HEALTH_REMEDIATION.md. */
+       number. */
   --z-float: 50;             /* floating page controls: theme/legacy toggle, landing topbar */
   --z-backdrop: 80;          /* auth claim-night full-screen backdrop */
-  --z-map-base: 450;         /* lowest map overlay: mapLegend, mapHeroCard */
-  --z-map-poi: 455;          /* POI category toggles */
-  --z-map-controls: 456;     /* placeStoriesControl */
+  --z-map-base: 450;         /* lowest map overlay: mapHeroCard */
   --z-map-cards: 460;        /* poiLabelCard */
   --z-map-hover: 470;        /* venueHoverCard + map price/layers FABs */
   --z-map-panel: 500;        /* routePanel, mapDrawer */
@@ -467,7 +450,6 @@
      current theme's tonal range). */
   --surface-tint-river: color-mix(in srgb, var(--panel-raised) 86%, var(--river) 14%);
   --surface-tint-brass: color-mix(in srgb, var(--panel-raised) 84%, var(--brass) 16%);
-  --surface-tint-pint: color-mix(in srgb, var(--panel-raised) 86%, var(--pint) 14%);
   --surface-tint-lager: color-mix(in srgb, var(--panel-raised) 84%, var(--amber) 16%);
   --gradient-party: var(--paper); /* page wash: flat by day, a neutral ramp in theme.css by night */
 }
@@ -541,16 +523,6 @@ html:not([data-theme="dark"]) body {
   --color-surface: var(--paper);
   --gradient-party: var(--paper);
   --line: var(--hairline); /* DOM divider = the neutral --hairline; map keeps #dedcdf road tint at html */
-}
-
-/* Data/tabular utility — price stamps, stats, route metrics, and any other
-   numeric readout. Opt-in (existing components already set their own
-   font-variant-numeric: tabular-nums; this adds the mono data face on top
-   for anything migrating to the full "stamped ticket" look). */
-.font-data,
-.tabular-data {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Price plaque ──────────────────────────────────────────────────────────
@@ -764,44 +736,6 @@ button {
      mid-viewport over the price row (#1516). A clipped box cannot be scrolled
      by anything, so the map and its drawers keep the geometry the CSS states. */
   overflow: clip;
-}
-
-.siteNav {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  box-shadow: var(--shadow-sm);
-}
-
-.siteNav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .siteNav a:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-    color: var(--ink);
-  }
-}
-
-/* "You are here" is an ink tint, never a coral fill: see .siteNavLink.isActive
-   in components/nav/siteNav.css. */
-.siteNav a[aria-current="page"] {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--ink);
-  box-shadow: none;
 }
 
 .demoDataNote {
@@ -2093,41 +2027,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
    finding 2.1's three-place accent budget). Its CSS pulse did not survive
    the move. */
 
-/* Issue #15: story-band picker — a map overlay in the toolbar idiom (pill row,
-   frosted panel), sat above the POI toggles at bottom-right. */
-.placeStoriesControl {
-  position: absolute;
-  right: 10px;
-  bottom: 58px;
-  z-index: var(--z-map-controls);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: min(300px, calc(100vw - 24px));
-}
-
-.placeStoriesToggle {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--panel-raised) 94%, transparent);
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-xs);
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: var(--shadow);
-}
-
-.placeStoriesToggle.on {
-  border-color: var(--state-selected-border);
-  color: var(--state-selected-ink);
-}
-
 /* Soft basemap retry chip — recoverable tile/WebGL failures after first paint.
    Sits over the live canvas (DOM overlays stay) so we never leave silent grey. */
 .mapSoftRetry {
@@ -2897,52 +2796,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   text-align: center;
 }
 
-.mapLegend {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: var(--z-map-base);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 10px 13px;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, var(--pint) 20%);
-  border-radius: var(--radius-sm);
-  background: var(--panel-raised);
-  box-shadow: var(--map-overlay-shadow-tight);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.mapLegend span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #3d4842; /* light-theme ink-soft; legend chip bg is always light */
-}
-
-.mapLegend i {
-  width: 10px;
-  aspect-ratio: 1;
-  border-radius: var(--radius-pill);
-}
-
-.mapLegend .green {
-  background: var(--pint);
-}
-
-.mapLegend .amber {
-  background: var(--amber);
-}
-
-.mapLegend .red {
-  background: var(--brick);
-}
-
-.mapLegend .gold {
-  background: var(--brass-bright);
-}
-
 .writerCard {
   margin-top: 20px;
   padding: 15px;
@@ -3151,11 +3004,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.35;
-}
-
-.contributorPrice .communityPriceNote {
-  color: var(--muted);
-  font-weight: 500;
 }
 
 /* The publisher behind a sourced price is the one link that proves the
@@ -4234,12 +4082,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   background: transparent;
 }
 
-.dropComposer .composerRow {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
 .dropComposer input,
 .dropComposer textarea {
   width: 100%;
@@ -4299,28 +4141,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .dropComposer button[type="submit"]:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.composerToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  justify-content: center;
-  margin-top: 12px;
-  min-height: 44px;
-  border: 1px dashed var(--hairline-strong);
-  border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-weight: 700;
-  transition: background 0.15s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .composerToggle:hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
 }
 
 .composerMsg {
@@ -4512,7 +4332,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .clearBtn:focus-visible,
 .resetBtn:focus-visible,
 .reportBtn:focus-visible,
-.composerToggle:focus-visible,
 .landlordBtn:focus-visible,
 .landlordSuggest button:focus-visible,
 .mapHeroCardHead button:focus-visible,
@@ -4570,7 +4389,6 @@ button:disabled {
   .clearBtn,
   .resetBtn,
   .reportBtn,
-  .composerToggle,
   .landlordBtn,
   .landlordSuggest button,
   .citationChip,
@@ -4590,7 +4408,6 @@ button:disabled {
   .resetBtn:active,
   .shareBtn:active,
   .reportBtn:active,
-  .composerToggle:active,
   .landlordBtn:active,
   .landlordForm button:active,
   .landlordSuggest button:active,
@@ -4618,28 +4435,6 @@ button:disabled {
   * {
     animation-duration: 0.01ms !important;
     transition: none !important;
-  }
-}
-
-@media (max-width: 1023px) {
-  .mapLegend {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 640px) {
-  .siteNav {
-    gap: 2px;
-    padding: 4px;
-  }
-
-  .siteNav a {
-    min-height: 28px;
-    padding: 0 8px;
-    font-size: var(--text-xs);
   }
 }
 
@@ -4824,7 +4619,7 @@ button:disabled {
     }
   }
 
-  /* Keep the floating theme toggle clear of the map legend and reachable, and
+  /* Keep the floating theme toggle reachable, and
      below the notch on fixed chrome (dark-mode-v1 audit). */
   .themeToggle.floating {
     top: max(12px, env(safe-area-inset-top, 0px));
@@ -4836,8 +4631,7 @@ button:disabled {
   .modeToggle button,
   .nearbyBtn,
   .addStopBtn,
-  .landlordBtn,
-  .composerToggle {
+  .landlordBtn {
     min-height: 44px;
   }
 
@@ -4871,8 +4665,6 @@ button:disabled {
 
   .appShell {
     /* Declutter: chrome hugs corners; no mid-map POI/legend stack. */
-    --map-mobile-hero-clearance: 0px;
-    --map-mobile-legend-clearance: 0px;
     --map-overlay-shadow: 0 8px 20px rgba(20, 26, 24, 0.12);
     --map-overlay-shadow-tight: 0 5px 13px rgba(20, 26, 24, 0.11);
     /* Compact matched chrome: nav (~40px) + gap + safe area; toolbar controls use 44px targets. */
@@ -4938,7 +4730,7 @@ button:disabled {
     border-radius: var(--radius-pill);
   }
 
-  /* .mapToolbar / .mapLegend sheet-full, onboarding-open, and detail-open hide
+  /* .mapToolbar sheet-full, onboarding-open, and detail-open hide
      rules live in mapToolbar.css. Planner peek/half keep floating chrome so
      the map stays usable; sheet-full (venue OR planner at full snap) clears it.
      Keep other floating chrome here so those overlays still clear the sheet. */
@@ -4953,24 +4745,12 @@ button:disabled {
   .appShell.planning-open .mappedRouteChip,
   .appShell.planning-open .activeRoundChip,
   .appShell.planning-open .bandOnboardingChip,
-  .appShell.planning-open .placeStoriesControl,
-  .appShell.sheet-full .placeStoriesControl,
   .appShell.detail-open .mappedRouteChip,
   .appShell.detail-open .activeRoundChip,
   .appShell.detail-open .bandOnboardingChip {
     opacity: 0;
     pointer-events: none;
     transform: translateY(8px);
-  }
-
-  .mapLegend {
-    left: 10px;
-    right: auto;
-    bottom: var(--map-bottom-fab-row, calc(var(--mobile-tab-clearance) + 18px));
-    max-width: min(220px, calc(100vw - 120px));
-    gap: 8px;
-    padding: 8px 10px;
-    justify-content: flex-start;
   }
 
   .mappedRouteChip,
@@ -4985,10 +4765,6 @@ button:disabled {
   .activeRoundChip {
     bottom: calc(var(--map-bottom-chip-row) + 52px);
   }
-
-  .placeStoriesDesktop {
-    display: none !important;
-  }
 }
 
 @media (max-width: 640px), (hover: none), (pointer: coarse) {
@@ -4999,8 +4775,6 @@ button:disabled {
   .mapToolbar,
   .mapLoading,
   .poiLabelCard,
-  .placeStoriesControl,
-  .mapLegend,
   .mapHeroCard {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -5008,8 +4782,6 @@ button:disabled {
 
   .mapFitLondonBtn,
   .mapRecenterBtn,
-  .placeStoriesControl,
-  .mapLegend,
   .mapHeroCard {
     background: var(--panel-raised);
     box-shadow: var(--map-overlay-shadow-tight);
@@ -5054,8 +4826,7 @@ button:disabled {
 
   /* Grids that were two/three columns get cramped on a phone — go single. */
   .statsGrid,
-  .photoRow,
-  .dropComposer .composerRow {
+  .photoRow {
     grid-template-columns: 1fr;
   }
 
@@ -5073,14 +4844,6 @@ button:disabled {
 
   .statsGrid strong {
     font-size: var(--text-md);
-  }
-
-  /* Legend wraps to two rows on the narrowest phones without clipping. */
-  .mapLegend {
-    bottom: calc(var(--mobile-tab-clearance) + var(--map-mobile-hero-clearance));
-    gap: 8px 12px;
-    padding: 8px 10px;
-    font-size: var(--text-xs);
   }
 
   .mappedRouteChip,

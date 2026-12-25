@@ -16,8 +16,8 @@ import "./planCoverPicker.css";
 //
 // Self-contained: it reads who may see and edit the cover, shows the photo over
 // whatever the parent drew behind it, and gives the host Add, Change and Remove.
-// It renders nothing while the cover is unavailable (migration 0310 not
-// applied) or the reader is not a member, so the parent's own fallback stands.
+// It renders nothing while the cover cannot be read
+// or the reader is not a member, so the parent's own fallback stands.
 //
 // The file input carries no `capture`: on iOS that opens the camera and leaves
 // the photo library out. Without it the system sheet offers both.

@@ -125,7 +125,6 @@ for (const exit of ["close button", "direct dismiss"] as const) {
           }).toBe(true);
         }
         const held = await readCamera(page);
-        await testInfo.attach("before-close", { body: await page.screenshot(), contentType: "image/png" });
         if (exit === "close button") await close.click();
         else await page.evaluate(event => window.dispatchEvent(new CustomEvent(event)), MOBILE_SHEET_DISMISS_EVENT);
         await expect(close).not.toBeVisible();
@@ -163,7 +162,6 @@ for (const exit of ["close button", "direct dismiss"] as const) {
         }
         await testInfo.attach("camera-transition", { body: JSON.stringify({ selected, held, after: await readCamera(page) }),
           contentType: "application/json" });
-        await testInfo.attach("after-resolution", { body: await page.screenshot(), contentType: "image/png" });
       } finally {
         releaseVenue();
       }

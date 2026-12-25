@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const access = vi.hoisted(() => ({ actor: null as unknown, limited: false }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({ requireVerifiedSocialActor: async () => access.actor }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/pintDrops")>(),

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Host RSVP removal lives under /api/plans/[id]/invite-rsvp so the path-scoped
 // HttpOnly member cookie can authorize after a hard /invite/[token] open.
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 const pushSend = vi.hoisted(() => vi.fn<import("@/lib/pushProvider").PushProvider["send"]>(async (tokens) =>
   tokens.map((token) => ({ token, status: "sent" as const })),
@@ -18,11 +17,6 @@ vi.mock("next/server", async (importOriginal) => ({
   after: (task: Promise<unknown>) => scheduled.push(task),
 }));
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // The Supabase store answers an outage as { ok: false } from the Result read
 // and as null from the plain one, so a down member store looks like this.
 const memberStore = vi.hoisted(() => ({ down: false }));

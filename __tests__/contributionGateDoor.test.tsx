@@ -29,7 +29,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({
     unresolved: false,
   }),
 }));
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch, authedActionFetch }));
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 vi.mock("@/components/wanted/WantedPromotionControl", () => ({ default: () => null }));

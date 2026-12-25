@@ -17,9 +17,6 @@ vi.mock("@/components/auth/authContext", () => ({
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => authState.current,
 }));
-vi.mock("@/components/auth/SignInButton", () => ({
-  default: () => createElement("form", null, "Continue with email"),
-}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => undefined, prefetch: async () => undefined }),
   usePathname: () => "/u/karan",

@@ -122,11 +122,6 @@
       "count": 1
     },
     {
-      "file": "e2e/gateEvidence.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/helpers/webVitals.ts",
       "kind": "waitForTimeout",
       "count": 2
@@ -452,11 +447,6 @@
       "count": 2
     },
     {
-      "file": "e2e/pal-night-question.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 3
-    },
-    {
       "file": "e2e/pal-openvenue.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -469,11 +459,6 @@
     {
       "file": "e2e/pal-pint-needle.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/pal-pint-needle.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {
@@ -612,11 +597,6 @@
       "count": 1
     },
     {
-      "file": "e2e/price-two-drinkers-receipt-proof.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/profile-avatar.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -624,11 +604,6 @@
     {
       "file": "e2e/pubpal-voice-live.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/screenshots.spec.ts",
-      "kind": "suiteTimeout",
       "count": 1
     },
     {
@@ -655,11 +630,6 @@
       "file": "e2e/smoke.spec.ts",
       "kind": "testTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/social-composer.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
     },
     {
       "file": "e2e/social-open.spec.ts",
@@ -697,11 +667,6 @@
       "count": 1
     },
     {
-      "file": "e2e/ux-lane-perf-verification.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/venue-acceptance.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -709,11 +674,6 @@
     {
       "file": "e2e/venue-photo-wall.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/vercel-consent-loading.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {

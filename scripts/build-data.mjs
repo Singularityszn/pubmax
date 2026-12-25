@@ -18,7 +18,6 @@ const STEPS = {
   // Reads the committed reviewed keys that uk-base replaces.
   "build:beer-prices": [],
   "build:reviewed-listings": [],
-  "build:pubmaxxing-seed": [],
   "build:nonbeer-listed-index": ["build:slim"],
   "build:map-search": ["build:places-enrichment", "build:slim", "build:city-slim"],
   "build:uk-base": ["build:slim", "build:city-slim", "build:beer-prices"],

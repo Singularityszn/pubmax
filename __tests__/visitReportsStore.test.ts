@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Hermetic tests for BOTH backends of the structured visit reports store. The
-// memory backend is exercised directly; the Supabase backend runs against an
-// in-memory fluent mock of the admin client (no network), proving the durable
-// path's upsert / report / moderate match the process-memory contract, while
-// schema misses fall back only outside deployed production.
+// The Supabase backend runs against an in-memory fluent mock of the admin
+// client (no network).
 
 import {
   __resetVisitReports,
-  memoryVisitReportStore,
   supabaseVisitReportStore,
 } from "@/lib/visitReportsStore";
 import type { VisitReportFields } from "@/lib/visitReports";
@@ -16,7 +12,7 @@ import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({ rows: [] as Row[], schemaMiss: false, failWrites: false }));
+const db = vi.hoisted(() => ({ rows: [] as Row[], failReads: false, failWrites: false }));
 
 // The fake database holds only the visit-report table; moderation reads
 // profiles, so it answers from a local withdrawn set here and is pinned in
@@ -30,8 +26,6 @@ vi.mock("@/lib/accountPublicAccess.server", () => ({
 }));
 
 vi.mock("@/lib/supabase", () => {
-  const TABLE_MISSING = "Could not find the table 'public.structured_visit_reports'";
-
   function makeQuery() {
     const state: {
       op: "select" | "insert" | "update" | null;
@@ -58,7 +52,7 @@ vi.mock("@/lib/supabase", () => {
       state.greaterThan.every((f) => Number(r[f.col] ?? 0) > f.value);
 
     const result = () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
+      if (db.failReads && state.op === "select") return { data: null, error: { message: "read boom" } };
       const rows = db.rows.filter(matches);
       if (state.op === "insert") {
         if (db.failWrites) return { data: null, error: { message: "insert boom" } };
@@ -144,7 +138,6 @@ vi.mock("@/lib/supabase", () => {
       // covered separately in venueVisitReportActorAppendMigrationEffective.
       rpc: async (name: string, args: { p_id: string; p_actor: string; p_reason: string | null }) => {
         if (name !== "append_visit_report_report_actor") throw new Error("Unexpected fixture RPC");
-        if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
         if (db.failWrites) return { data: null, error: { message: "update boom" } };
         const row = db.rows.find((candidate) => candidate.id === args.p_id);
         if (!row) return { data: false, error: null };
@@ -176,145 +169,13 @@ const fields = (over: Partial<VisitReportFields> = {}): VisitReportFields => ({
 
 beforeEach(() => {
   db.rows = [];
-  db.schemaMiss = false;
+  db.failReads = false;
   db.failWrites = false;
   __resetVisitReports();
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.clearAllMocks();
-});
-
-describe("memoryVisitReportStore", () => {
-  it("creates a report and reads it back for the venue", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    expect(dto.handle).toBe("sam");
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.status).toBe("ready");
-    expect(read.reports).toHaveLength(1);
-    expect(defined(read.reports[0]).busyness).toBe("steady");
-  });
-
-  it("is idempotent: one report per handle per venue per night (upsert in place)", async () => {
-    const first = await memoryVisitReportStore.create(fields({ busyness: "quiet" }));
-    const second = await memoryVisitReportStore.create(fields({ busyness: "rammed" }));
-    // Same night → same row id, updated fields, not a second row.
-    expect(second.id).toBe(first.id);
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports).toHaveLength(1);
-    expect(defined(read.reports[0]).busyness).toBe("rammed");
-  });
-
-  it("a different night is a distinct report", async () => {
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-21" }));
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(2);
-  });
-
-  it("orders a venue read by the night, not by when it was submitted", async () => {
-    // The two keys DISAGREE: the older night is written up last. A row prints
-    // its visit date and nothing else, so submission order would read as broken.
-    await memoryVisitReportStore.create(
-      fields({ handle: "later-night", visitedAt: "2026-07-21" }),
-      1_000,
-    );
-    await memoryVisitReportStore.create(
-      fields({ handle: "older-night", visitedAt: "2026-07-19" }),
-      2_000,
-    );
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports.map((r) => r.visitedAt)).toEqual(["2026-07-21", "2026-07-19"]);
-  });
-
-  it("breaks a same-night tie on the newest submission", async () => {
-    await memoryVisitReportStore.create(
-      fields({ handle: "first", visitedAt: "2026-07-20" }),
-      1_000,
-    );
-    await memoryVisitReportStore.create(
-      fields({ handle: "second", visitedAt: "2026-07-20" }),
-      2_000,
-    );
-    const read = await memoryVisitReportStore.readForVenue("venue-1");
-    expect(read.reports.map((r) => r.handle)).toEqual(["second", "first"]);
-  });
-
-  it("queues flags without letting readers erase a report", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-a")).toBe(true);
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-a")).toBe(true);
-    expect(await memoryVisitReportStore.report(dto.id, "spam", "actor-b")).toBe(true);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    const queue = await memoryVisitReportStore.listForReview();
-    expect(queue.map((r) => r.id)).toContain(dto.id);
-    expect(defined(queue[0]).reportCount).toBe(2);
-  });
-
-  it("report on an unknown id is false", async () => {
-    expect(await memoryVisitReportStore.report("nope", undefined, "actor-a")).toBe(false);
-  });
-
-  it("only moderator action changes visibility and clears the queue", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    expect(await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse")).toBe(true);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("keeps a hidden report listed so a moderator can restore it", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse");
-
-    // A hide leaves the review queue but never disappears: the hidden lane
-    // carries the identity (and the decision) needed to put it back.
-    const hidden = await memoryVisitReportStore.listHidden();
-    expect(hidden.map((r) => r.id)).toEqual([dto.id]);
-    expect(hidden[0]).toMatchObject({ handle: "sam", visitedAt: "2026-07-20", moderatorNote: "abuse" });
-
-    expect(await memoryVisitReportStore.moderate(dto.id, "visible")).toBe(true);
-    expect(await memoryVisitReportStore.listHidden()).toHaveLength(0);
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-  });
-
-  it("re-queues a kept report when a new reader flags it after the decision", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    await memoryVisitReportStore.moderate(dto.id, "visible", "kept");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-
-    // The same actor flagging again is still a no-op, so the queue stays clear.
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-
-    await memoryVisitReportStore.report(dto.id, "still wrong", "b");
-    const queue = await memoryVisitReportStore.listForReview();
-    expect(queue.map((r) => r.id)).toEqual([dto.id]);
-    expect(defined(queue[0]).moderatorNote).toBe("kept");
-  });
-
-  it("leaves a hidden report decided however many times it is flagged", async () => {
-    const dto = await memoryVisitReportStore.create(fields());
-    await memoryVisitReportStore.report(dto.id, undefined, "a");
-    await memoryVisitReportStore.moderate(dto.id, "hidden", "abuse");
-    await memoryVisitReportStore.report(dto.id, undefined, "b");
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("counts only visible reports for one normalized contributor", async () => {
-    await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-19" }));
-    const hidden = await memoryVisitReportStore.create(fields({ visitedAt: "2026-07-20" }));
-    await memoryVisitReportStore.create(
-      fields({ handle: "other", visitedAt: "2026-07-21" }),
-    );
-    await memoryVisitReportStore.moderate(hidden.id, "hidden", "abuse");
-
-    expect(await memoryVisitReportStore.countForContributor("  SAM ")).toEqual({
-      status: "ready",
-      count: 1,
-    });
-  });
 });
 
 describe("supabaseVisitReportStore", () => {
@@ -421,48 +282,13 @@ describe("supabaseVisitReportStore", () => {
     await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow();
   });
 
-  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    const dto = await supabaseVisitReportStore.create(fields());
-    expect(dto.handle).toBe("sam");
-    // The memory fallback holds the row.
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    // A read also fails soft to memory.
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
-  });
+  it("refuses a failed flag or moderation, and marks a failed read as degraded", async () => {
+    const { id } = await supabaseVisitReportStore.create(fields());
+    db.failWrites = true;
+    await expect(supabaseVisitReportStore.report(id, "spam", "actor-a")).rejects.toThrow("update boom");
+    await expect(supabaseVisitReportStore.moderate(id, "hidden")).rejects.toThrow("update boom");
 
-  it("refuses all schema-miss write fallbacks in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    db.schemaMiss = true;
-
-    await expect(supabaseVisitReportStore.create(fields())).rejects.toThrow(
-      /refusing process-memory write fallback.*0046/,
-    );
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(0);
-
-    const seeded = await memoryVisitReportStore.create(fields());
-    await expect(supabaseVisitReportStore.report(seeded.id, "spam", "actor-a")).rejects.toThrow(
-      /Could not find the table/,
-    );
-    await expect(supabaseVisitReportStore.moderate(seeded.id, "hidden")).rejects.toThrow(
-      /refusing process-memory write fallback.*0046/,
-    );
-    expect((await memoryVisitReportStore.readForVenue("venue-1")).reports).toHaveLength(1);
-    expect(await memoryVisitReportStore.listForReview()).toHaveLength(0);
-  });
-
-  it("keeps schema-miss reads fail-soft in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    await memoryVisitReportStore.create(fields());
-    db.schemaMiss = true;
-
-    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toMatchObject({
-      status: "degraded",
-      reports: [{ handle: "sam" }],
-    });
+    db.failReads = true;
+    expect(await supabaseVisitReportStore.readForVenue("venue-1")).toEqual({ status: "degraded", reports: [] });
   });
 });

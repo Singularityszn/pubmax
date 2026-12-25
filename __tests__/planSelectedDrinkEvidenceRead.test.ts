@@ -10,7 +10,6 @@ const db = vi.hoisted(() => ({
   degraded: false,
 }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/communityPriceStore", () => ({
   readCommunityPriceCategoryIndex: async () => ({ prices: db.prices, degraded: false, truncated: false }),
   readCommunityPricesWithStatus: async (venueId: string) => ({ prices: db.prices.filter((row) => row.venueId === venueId), degraded: db.degraded }),

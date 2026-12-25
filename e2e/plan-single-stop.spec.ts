@@ -23,7 +23,7 @@ async function clearPlannerDrafts(page: Page): Promise<void> {
 }
 
 for (const stopCount of [1, 2] as const) {
-  test(`describe-first builds a real ${stopCount}-stop outing at 390px`, async ({ page }, testInfo) => {
+  test(`describe-first builds a real ${stopCount}-stop outing at 390px`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize(VIEWPORT);
     await clearPlannerDrafts(page);
@@ -47,10 +47,5 @@ for (const stopCount of [1, 2] as const) {
     // The legend carries the preview label too, so match its opening words.
     await expect(page.locator(".planComposer__stops > legend"))
       .toHaveText(/^The plan\b/);
-
-    await page.screenshot({
-      path: testInfo.outputPath(`plan-${stopCount}-stop-390.png`),
-      fullPage: true,
-    });
   });
 }

@@ -12,10 +12,6 @@ vi.mock("@/components/auth/authContext", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => "/pal",
-}));
 const crew = vi.hoisted(() => ({
   token: "0123456789abcdef0123456789abcdef" as string | null,
   // When set, the token read waits on this until the test resolves it.
@@ -34,6 +30,7 @@ vi.mock("@/lib/shareSheet", () => ({
   },
 }));
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import PalNightQuestion from "@/components/pal/PalNightQuestion";
 import { writeActivePlan } from "@/lib/activePlan";
 import { DEVICE_IDENTITY_LOCAL_KEYS } from "@/lib/deviceAccountIdentity";
@@ -58,15 +55,6 @@ const LONDON_NOON = new Date("2026-10-19T11:00:00Z");
 const LONDON_MORNING = new Date("2026-10-19T10:59:00Z");
 const LONDON_LATE = new Date("2026-10-19T22:30:00Z");
 const LONDON_SMALL_HOURS = new Date("2026-10-19T23:30:00Z");
-
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => void values.set(key, value),
-    removeItem: (key: string) => void values.delete(key),
-  };
-}
 
 describe("the Pal's evening question", () => {
   it("asks from noon to midnight London time, and never in the small hours", () => {

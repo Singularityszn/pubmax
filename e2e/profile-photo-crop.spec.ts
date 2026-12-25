@@ -1,11 +1,7 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 import { answerClaimedHandleReads, gotoUnstoredProfile } from "./helpers/authDoubles";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // The photo picker and the crop step, on a phone-sized viewport.
 //
@@ -20,7 +16,6 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
 // each photo button opens.
 
 const VIEWPORT = { width: 390, height: 844 };
-const SHOT_DIR = runnerShotDir("pubmax-photo-crop");
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-00000000000a";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const HANDLE = "cropproof";
@@ -225,15 +220,6 @@ async function measureUploadedBody(record: UploadRecord) {
   return { format: metadata.format, width: metadata.width, height: metadata.height };
 }
 
-/** The crop step on its own, and the phone screen it sits on. */
-async function shoot(page: Page, name: string): Promise<void> {
-  const step = page.locator(".profileCropStep");
-  await expect(step).toBeVisible();
-  await step.scrollIntoViewIfNeeded();
-  await step.screenshot({ path: join(SHOT_DIR, `${name}.png`) });
-  await page.screenshot({ path: join(SHOT_DIR, `${name}-screen.png`) });
-}
-
 async function openOwnProfileEditor(page: Page): Promise<void> {
   await gotoUnstoredProfile(page, `/u/${HANDLE}`);
   await page.getByRole("button", { name: "Edit profile" }).click();
@@ -250,10 +236,6 @@ async function pick(page: Page, slot: "avatar" | "cover", name: string): Promise
 
 test.describe("profile photo picker and crop", () => {
   test.use({ viewport: VIEWPORT });
-
-  test.beforeAll(() => {
-    mkdirSync(SHOT_DIR, { recursive: true });
-  });
 
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -289,8 +271,6 @@ test.describe("profile photo picker and crop", () => {
     await expect(page.getByRole("button", { name: "Use photo" })).toBeEnabled();
     expect(record.calls).toBe(0);
 
-    await shoot(page, "crop-avatar-390");
-
     // Cancel puts the slot back the way it was, with nothing sent.
     await page.locator(".profileCropCancel").click();
     await expect(page.locator(".profileCropStep")).toHaveCount(0);
@@ -307,7 +287,6 @@ test.describe("profile photo picker and crop", () => {
     const zoom = page.locator("#pe-avatar-zoom");
     await expect(zoom).toBeEnabled();
     await zoom.fill("40");
-    await shoot(page, "crop-avatar-zoomed-390");
 
     await page.getByRole("button", { name: "Use photo" }).click();
     // The reply repaints the card and the editor STAYS OPEN, so the signal the
@@ -338,7 +317,6 @@ test.describe("profile photo picker and crop", () => {
     await pick(page, "cover", "IMG_2203.png");
 
     await expect(page.locator(".profileCropStep-cover .profileCropFrame")).toBeVisible();
-    await shoot(page, "crop-cover-390");
 
     // Drag the photo across the wide frame, then take what is under it.
     const frame = page.locator(".profileCropStep-cover .profileCropFrame");
@@ -502,6 +480,5 @@ test.describe("profile photo picker and crop", () => {
     await expect(page.locator(".profileCropCancel")).toBeVisible();
     expect(record.calls).toBe(0);
 
-    await shoot(page, "crop-heic-refused-390");
   });
 });

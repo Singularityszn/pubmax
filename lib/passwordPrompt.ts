@@ -94,11 +94,7 @@ export function shouldOfferPasswordPrompt(input: PasswordPromptInputs): boolean 
 
 function notify(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT));
-  } catch {
-    // Storage stays authoritative.
-  }
+  window.dispatchEvent(new Event(PASSWORD_PROMPT_EVENT));
 }
 
 /** A read that cannot run answers "not answered", so the ask is still owed. */

@@ -65,7 +65,6 @@ html:not([data-theme="dark"]) {
   .lp .topbar,
   .controlRail,
   .routePanel,
-  .siteNav,
   .mapHeroCard,
   .writerCard,
   .admin-card {
@@ -114,8 +113,6 @@ html[data-theme="dark"] {
   --night-amber: #f0a01a;
   --river: #7aa6cc; /* info / by-water — muted steel blue (was #64b5ff) */
   --river-bright: #9ac0da; /* muted light blue (was #7dd3fc) */
-  --spritz: #d8c48f; /* muted gold (was #ffd166) */
-  --neon: #78bd97; /* muted green (was #5cff99) */
   --grape: #9b90c0; /* muted violet (was #a78bfa) — no purple mesh */
   --pink: #cf8bb6; /* muted pink (was #ff7ac8) */
   --color-on-accent: #141a18;
@@ -246,14 +243,6 @@ html[data-theme="dark"] .bandOnboardingChip {
   box-shadow: var(--map-overlay-shadow);
 }
 
-/* Desktop nav pill: neutral structural edge in dark (globals gives it a 30%
-   coral-mixed border for the warm light look; on near-black that reads as a
-   muddy coral leak). The active link keeps its brass fill — that is the one
-   licensed accent moment. Light is untouched. */
-html[data-theme="dark"] .siteNav {
-  border-color: var(--hairline);
-}
-
 /* Typography is theme-invariant. Dark mode changes contrast, never scale or
    weight; this prevents the same viewport reading larger at night. */
 
@@ -321,31 +310,16 @@ html[data-theme="dark"] .planBtn.active {
 /* ═══════════════════════════════════════════════════════════════════════════
    P1 dark-chrome cleanup (owner audit, cycle-trust-tonight)
    ---------------------------------------------------------------------------
-   1) Nav active-pill: siteNav.css's per-route drink-category tint
-      (.siteNavLink.isActive[data-cat]) is correct product direction in LIGHT
-      (D1 pass) but several dark --cat-* values (e.g. --cat-wine #e07a97) read
-      as an off-brand pink/coral leak against the near-black dark shell, and
-      others (--cat-other) land as a dull off-brass tan — neither is the
-      single coral action accent the dark chrome owns. Pin every route's
-      active pill to the neutral ink selection in dark (a selection is never
-      coral, docs/DESIGN_SYSTEM.md "Coral is spent twice"); light keeps its
-      category tints.
-   2) Olive "dusk kitsch": the shared --paper/--panel/--panel-raised/--line
-      tokens carry the M4 sage/green bias the map itself needs (see the
-      --chrome-* token comment above). These three DOM-chrome surfaces read
-      those shared tokens for a plain background fill (no map paint involved),
-      so they picked up the same green cast by accident. Scope-override the
-      tokens locally on each container — CSS custom properties cascade to
-      every descendant that reads var(--panel-raised) etc., so this is a
-      three-rule fix rather than a chase through every consumer line. ═══════ */
+   Olive "dusk kitsch": the shared --paper/--panel/--panel-raised/--line
+   tokens carry the M4 sage/green bias the map itself needs (see the
+   --chrome-* token comment above). These three DOM-chrome surfaces read
+   those shared tokens for a plain background fill (no map paint involved),
+   so they picked up the same green cast by accident. Scope-override the
+   tokens locally on each container — CSS custom properties cascade to
+   every descendant that reads var(--panel-raised) etc., so this is a
+   three-rule fix rather than a chase through every consumer line. ═══════ */
 
-/* 1) Nav active pill - the ink selection in dark, regardless of data-cat. */
-html[data-theme="dark"] .siteNavLink.isActive[data-cat] {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--ink);
-}
-
-/* 2a) "Start with a story" map onboarding modal. */
+/* "Start with a story" map onboarding modal. */
 html[data-theme="dark"] .mapOnboarding {
   --panel: var(--chrome-panel);
   --panel-raised: var(--chrome-panel-raised);

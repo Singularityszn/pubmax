@@ -4,6 +4,7 @@ import { expect, test } from "./helpers/ownClientIp";
 import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 const SCENARIOS = [
   { stopCount: 5, width: 390, height: 844 },
@@ -11,12 +12,6 @@ const SCENARIOS = [
   { stopCount: 5, width: 1440, height: 900 },
   { stopCount: 6, width: 1440, height: 900 },
 ] as const;
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 async function clearPlannerDrafts(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -30,7 +25,7 @@ async function clearPlannerDrafts(page: Page): Promise<void> {
 }
 
 for (const scenario of SCENARIOS) {
-  test(`real ${scenario.stopCount}-stop crawl reaches every map stop at ${scenario.width}px`, async ({ page }, testInfo) => {
+  test(`real ${scenario.stopCount}-stop crawl reaches every map stop at ${scenario.width}px`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: scenario.width, height: scenario.height });
     await clearPlannerDrafts(page);
@@ -59,10 +54,6 @@ for (const scenario of SCENARIOS) {
     const plannerStops = page.locator(".planComposer__stop");
     await expect(plannerStops).toHaveCount(scenario.stopCount, { timeout: 150_000 });
     await expect(page.getByText(`${scenario.stopCount} stops planned.`)).toBeVisible();
-    await page.screenshot({
-      path: testInfo.outputPath(`crawl-${scenario.stopCount}-${scenario.width}-planner.png`),
-      fullPage: true,
-    });
 
     const map = await page.goto(`/map?mode=build&pubs=${encodeURIComponent(venueIds.join(","))}`);
     expect(map?.status()).toBe(200);
@@ -89,11 +80,6 @@ for (const scenario of SCENARIOS) {
       await expect(routeStops.nth(index).locator(".stopNumber")).toHaveText(String(index + 1));
       await expect(routeStops.nth(index)).toBeVisible();
     }
-    await page.screenshot({
-      path: testInfo.outputPath(`crawl-${scenario.stopCount}-${scenario.width}-map.png`),
-      fullPage: false,
-      timeout: 30_000,
-    });
 
     expect(errors).toEqual([]);
   });

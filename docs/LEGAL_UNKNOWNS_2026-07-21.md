@@ -1,6 +1,6 @@
 # PUBMAXX LEGAL UNKNOWNS: BRAND + OSA (2026-07-21)
 
-Research memo resolving unknowns U1 (brand collision and UK trade mark position) and U3 (Online Safety Act 2023 duties) from docs/UNKNOWNS_MAP_2026-07-21.md. Written by an Opus research lane.
+Research memo resolving unknowns U1 (brand collision and UK trade mark position) and U3 (Online Safety Act 2023 duties) from [`docs/UNKNOWNS_MAP_2026-07-21.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/UNKNOWNS_MAP_2026-07-21.md). Written by an Opus research lane.
 
 **This is a research memo, not legal advice. It records what public sources say as of the access dates below and reasons from them. The owner should confirm any significant step (trade mark filing, age-assurance design, publishing DMs or a public feed) with a qualified solicitor before acting. Nothing here is a substitute for professional advice on the owner's specific facts.**
 
@@ -143,7 +143,7 @@ Sources: Ofcom illegal-content duties page, small-services page, and children's-
 
 ### 2.6 Mapping duties to wayfinder tickets
 
-Mapping against docs/WAYFINDER_PRODUCT_MAP_2026-07-20.md, Wave 6:
+Mapping against [`docs/WAYFINDER_PRODUCT_MAP_2026-07-20.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/WAYFINDER_PRODUCT_MAP_2026-07-20.md), Wave 6:
 
 - **6.1 (Compliance floor):** the natural home for the OSA paperwork. Extend it beyond GDPR-style export/erase to hold: the illegal-content risk assessment, the children's access assessment, the age-assurance decision and its evidence, audited consent records, and app-wide record-keeping. 6.1's "app-wide proportionate 18+ assurance" line should be sharpened: self-attestation is not highly effective age assurance, so 6.1 must decide Route A vs Route B before it can be called done. 6.1 stays the **entry requirement** for opening social features.
 - **6.5 (Blocking):** absorbs the user-safety / contact-control duty. Mutual invisibility, no-contact, and safe exit paths are exactly the user-empowerment measures Ofcom expects on a U2U service, so 6.5 is where the OSA "blocking and user controls" item lands.

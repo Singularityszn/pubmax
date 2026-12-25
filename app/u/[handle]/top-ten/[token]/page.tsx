@@ -8,6 +8,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import { readTopTenCard } from "@/lib/passportTopTenCard.server";
 import { priceBandClass, priceBandLabel } from "@/lib/priceBand";
 import { topTenTitle } from "@/lib/profilePassport";
+import { decodeShareParam } from "@/lib/shareCardPresence.server";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import "../../profile.css";
@@ -22,15 +23,7 @@ export const dynamic = "force-dynamic";
 
 type PageProps = { params: Promise<{ handle: string; token: string }> };
 
-function decode(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-const readCard = cache((handle: string, token: string) => readTopTenCard(handle, decode(token)));
+const readCard = cache((handle: string, token: string) => readTopTenCard(handle, decodeShareParam(token)));
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;

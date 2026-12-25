@@ -5,6 +5,7 @@ import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL, mapOpeningPubsUrl } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
+import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 
 const source = readMapEngineBootSource();
@@ -23,6 +24,7 @@ export default function MapEngineBoot({ ground }: { ground: OpeningGround }) {
     streets: ground,
     doneMark: MAP_OPENING_PREVIEW_DONE_MARK,
     pubs: mapOpeningPubsUrl(MAP_DATA_REVISION),
+    linkTag: MAP_LINK_TAG.source,
   };
   return <script data-config={JSON.stringify(config)} dangerouslySetInnerHTML={{ __html: source }} />;
 }

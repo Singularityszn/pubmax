@@ -14,8 +14,6 @@ const auth = vi.hoisted(() => ({
   identityResolved: true,
 }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", () => ({
   verifyCallerAuth: async (request: Request) => {
     const bearer = request.headers.get("authorization");

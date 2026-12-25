@@ -18,7 +18,6 @@ const fixtures = vi.hoisted(() => {
 vi.mock("@/lib/venueIndex", () => ({ getVenueIndex: async () => fixtures.index }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => fixtures.details }));
 vi.mock("@/lib/ukNationalPubSearch.server", () => ({ searchUkNationalPubs: () => ({ status: "ready", hits: [] }) }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: vi.fn(async () => false) }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "127.0.0.1", hashIp: () => "test-hash" }));
 

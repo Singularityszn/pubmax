@@ -11,11 +11,7 @@ export const DEPLOYMENT_SKEW_CHECK_EVENT = "pubmax:deployment-skew-check";
 /** Fire that ask. Safe on the server and in a browser with no listener. */
 export function requestDeploymentSkewCheck(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
-  } catch {
-    // A browser that refuses a synthetic event simply waits for the next wake.
-  }
+  window.dispatchEvent(new Event(DEPLOYMENT_SKEW_CHECK_EVENT));
 }
 
 export type DeploymentSkewRecoveryResult =

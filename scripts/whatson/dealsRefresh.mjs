@@ -1,11 +1,11 @@
 // scripts/whatson/dealsRefresh.mjs
 //
-// Pure generator for the What's-On DEALS vertical (PRD_WHATS_ON B4). Crosses a
+// Pure generator for the What's-On DEALS vertical. Crosses a
 // small, hand-seeded set of chain-level "deal day" definitions against that
 // chain's OWN venues already in the dataset — no fetching here: every
 // function is a plain transform so the whole module unit-tests offline.
 // Orchestration (read venues, write output) lives in main() below, mirroring
-// scripts/whatson/sportFixtures.mjs / quizRefresh.mjs.
+// scripts/whatson/sportFixtures.mjs.
 //
 // GOVERNANCE — first-party chain deal days ONLY, never wholesale copying:
 //   Every deal definition below is hand-sourced from the chain's own public
@@ -368,7 +368,7 @@ function main() {
   };
 
   // Meta pretty-printed, rows one-per-line: reviewable diffs (mirrors
-  // quizRefresh.mjs / sportFixtures.mjs).
+  // sportFixtures.mjs).
   const meta = JSON.stringify({ ...payload, rows: undefined }, null, 2)
     .replace(/\n\}$/, "")
     .replace(/\s*"rows": undefined,?/, "");

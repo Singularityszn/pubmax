@@ -3,7 +3,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const door = vi.hoisted(() => ({ record: (args: Record<string, string>): void => { void args; } }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/supabase", () => ({
   clientIp: () => "198.51.100.90",

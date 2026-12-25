@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async (request: Request) => request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null,
 }));

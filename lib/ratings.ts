@@ -1,5 +1,5 @@
 // Ratings math (PRD E3) — the PURE aggregation core for drink AND pub ratings.
-// Grounded in docs/research/ (consumer-rating conventions):
+// Grounded in consumer-rating conventions:
 //   • 1–5 stars at 0.5 granularity — the scale people already know.
 //   • Bayesian aggregation: a small sample is pulled toward a PRIOR so one
 //     5-star vote can't top a list. bayesian =

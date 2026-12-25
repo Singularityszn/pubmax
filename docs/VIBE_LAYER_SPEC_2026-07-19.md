@@ -1,6 +1,6 @@
 # PUBMAXX — Vibe Layer Spec
 
-_2026-07-19 · owner-grilled + two-fork adversarial panel (skeptic + differentiator), decisions locked. Lanes read this file first. Companion to docs/VOICE_AND_WORDING_SPEC_2026-07-18.md (which stays in force everywhere this spec does not explicitly carve out)._
+_2026-07-19 · owner-grilled + two-fork adversarial panel (skeptic + differentiator), decisions locked. Lanes read this file first. Companion to [`docs/VOICE_AND_WORDING_SPEC_2026-07-18.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/VOICE_AND_WORDING_SPEC_2026-07-18.md) (which stays in force everywhere this spec does not explicitly carve out)._
 
 ## Owner decisions (locked, do not relitigate)
 

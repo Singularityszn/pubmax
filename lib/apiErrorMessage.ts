@@ -1,4 +1,3 @@
-
 const SAFE_FALLBACK_MESSAGE = "Something went wrong. Try again.";
 
 const OFFLINE_RETRY_MESSAGE = "You look offline. Reconnect, then try again.";

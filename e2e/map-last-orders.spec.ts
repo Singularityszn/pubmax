@@ -40,7 +40,6 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   // Dark at night by default for a reader who never chose a theme.
   await expect(page.locator("html")).toHaveAttribute("data-night-theme", "1");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.screenshot({ path: "artifacts/last-orders/map-last-orders-390x844.png" });
 
   await filtersButton.click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
@@ -54,7 +53,6 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   const count = Number(/([\d,]+) matching/.exec((await status.innerText()) ?? "")?.[1]?.replace(/,/g, ""));
   expect(count).toBeGreaterThan(0);
   expect(count).toBeLessThanOrEqual(CURATED_PINS_WITH_HOURS);
-  await page.screenshot({ path: "artifacts/last-orders/map-last-orders-filters-390x844.png" });
 
   // Turning it off gives every pin back. The night theme is the whole
   // page's, not the filter's, so the map stays dark.

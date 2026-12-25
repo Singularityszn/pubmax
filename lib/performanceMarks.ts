@@ -73,12 +73,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   }
   if (typeof window === "undefined") return;
   if (name === PINS_VISIBLE_EVENT || name === BASEMAP_DRAWN_EVENT || name === PRICED_PIN_PAINTED_EVENT) {
-    try {
-      window.dispatchEvent(new Event(name));
-    } catch {
-      // The field-timing reporter listens for this; a restricted event API
-      // must never affect the pins themselves.
-    }
+    window.dispatchEvent(new Event(name));
     if (name === PINS_VISIBLE_EVENT) warmHeldFaces();
     return;
   }

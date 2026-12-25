@@ -1,7 +1,7 @@
-import { landmarks, type Landmark } from "@/lib/landmarks";
+import { landmarks } from "@/lib/landmarks";
 import { distanceToPathMetres, isValidLngLat, type LngLat, type WalkLeg } from "@/lib/walkRoute";
 
-export type PlanClueDefinition = {
+type PlanClueDefinition = {
   landmarkId: string;
   question: string;
   fact: string;
@@ -99,8 +99,6 @@ function nearPath(point: LngLat, coordinates: readonly LngLat[]): boolean {
 export function selectPlanClues(
   stopIds: readonly string[],
   legs: readonly WalkLeg[],
-  availableLandmarks: readonly Landmark[] = landmarks,
-  catalogue: readonly PlanClueDefinition[] = PLAN_CLUE_CATALOGUE,
 ): PlanClue[] {
   const selected: PlanClue[] = [];
   const used = new Set<string>();
@@ -109,9 +107,9 @@ export function selectPlanClues(
     const toVenueId = stopIds[leg.toIndex];
     if (leg.source !== "ors" || leg.toIndex !== leg.fromIndex + 1 || !fromVenueId || !toVenueId) continue;
     if (leg.coordinates.length < 2 || !leg.coordinates.every(isValidLngLat)) continue;
-    for (const definition of catalogue) {
+    for (const definition of PLAN_CLUE_CATALOGUE) {
       if (used.has(definition.landmarkId) || !safeSource(definition.source)) continue;
-      const landmark = availableLandmarks.find((entry) => entry.id === definition.landmarkId);
+      const landmark = landmarks.find((entry) => entry.id === definition.landmarkId);
       if (!landmark || !isValidLngLat(landmark.coordinates) || !landmark.history.trim()) continue;
       if (!nearPath(landmark.coordinates, leg.coordinates)) continue;
       selected.push({ ...definition, id: `${leg.fromIndex}:${definition.landmarkId}`, answer: landmark.name,

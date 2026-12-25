@@ -20,16 +20,9 @@ import { expectHydrated } from "./helpers/streamedPage";
 // real API responses to exercise cancellation at each asynchronous boundary.
 test.describe.configure({ timeout: 120_000 });
 test.use({ actionTimeout: 15_000, serviceWorkers: 'block' });
-const EVIDENCE = process.env.PUBMAX_TEST_EVIDENCE_DIR;
 const QUERY = '#plan-describe-first-query';
 const STOPS = ['venue-1ufn31x', 'venue-1t8siin', 'venue-xiesdn'];
 const REQUEST = 'Three pubs in Soho';
-
-test.afterEach(async ({ page }, info) => {
-  if (EVIDENCE && info.status !== info.expectedStatus && !page.isClosed()) {
-    await page.screenshot({ path: `${EVIDENCE}/failed-${info.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 100)}.png`, fullPage: true });
-  }
-});
 
 // A guest draft is the recovered Plan with no account stamped on the device.
 async function seed(page: Page, account: 'A' | null = 'A', recovery: boolean | 'guest' = false) {
@@ -86,9 +79,6 @@ async function seedDraftStorage(page: Page, accounts: BoundaryAccounts, recovery
 
 const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plan a night' });
 const GUEST_LINE = 'Sign in to save and share.';
-async function shot(page: Page, name: string) {
-  if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true });
-}
 async function signedIn(page: Page, account: 'A' | 'B', accounts: BoundaryAccounts = ACCOUNTS) {
   await expect(page.getByRole('button', { name: `Account options for ${accounts[account].name}`, exact: true })).toBeVisible();
 }
@@ -266,7 +256,6 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     const retained = await page.evaluate(() => Object.fromEntries([
       'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
     ].map(key => [key, localStorage.getItem(key)])));
-    await shot(page, `${departure}-recovered-plan-a`);
     if (departure === 'provider sign-out') {
       await actors.signOut();
     }
@@ -283,7 +272,6 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     if (departure === 'provider sign-out') expect(await page.evaluate(() => Object.fromEntries([
       'pubmax_pub_pal_v1', 'pubmaxx.night-profile.v1:device', 'pubmax:pal-quest-stamps:v1', 'pubmax:optimistic-spill-posts:v1',
     ].map(key => [key, localStorage.getItem(key)])))).toEqual(retained);
-    await shot(page, `${departure}-plan-cleared`);
     if (departure === 'provider sign-out') await actors.signInB();
     await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
@@ -295,7 +283,6 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     expect(storage.includes('A private recovered request')).toBe(false);
     expect(storage.includes('A private remembered host')).toBe(false);
     expect(storage.includes('step-free')).toBe(false);
-    await shot(page, `${departure}-plan-b`);
     await generate(page);
     await expect(page.getByText(`Shown on the invite as @${accounts.B.handle}`, { exact: true })).toBeVisible();
     const creation = page.waitForResponse(response => response.request().method() === 'POST'
@@ -306,7 +293,6 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     const planId = new URL(page.url()).pathname.split('/').at(-1)!;
     await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === `pubmax_plan_member_${planId}`)).toBe(true);
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
-    await shot(page, `${departure}-b-published-own-name`);
   } finally { await actors.cleanup(); }
 });
 }
@@ -340,7 +326,6 @@ for (const parameter of ['query', 'describe', 'occasion']) {
     await page.locator(QUERY).fill('B own new request');
     await expect.poll(() => savedQuery(page)).toBe('B own new request');
     expect(requests).toBe(count);
-    await shot(page, `url-${parameter}-b`);
   });
 }
 
@@ -356,7 +341,6 @@ test('refreshing the same account preserves the mounted request and its saved dr
   expect(await form!.evaluate(el => el.isConnected)).toBe(true);
   await expect(page.locator(QUERY)).toHaveValue('A same-account request');
   expect(await savedQuery(page)).toBe('A same-account request');
-  await shot(page, 'same-account-refresh-preserves-request');
 });
 
 async function generate(page: Page) {
@@ -444,13 +428,11 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
     await expect(page.locator(QUERY)).toHaveValue('');
     expect(await savedQuery(page)).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
-    await shot(page, 'explicit-signout-cookie-pending');
     hold.release();
     await hold.done;
     await signedIn(page, 'B');
     await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
-    await shot(page, 'explicit-signout-switched-b');
   } finally { hold.release(); }
 });
 
@@ -473,7 +455,6 @@ for (const width of [390, 1440]) {
     const stops = page.locator(".planStop");
     await expect(stops).toHaveCount(3);
     const names = await stops.allTextContents();
-    await shot(page, `guest-before-header-${width}`);
     const markerKey = "pubmax:plan-sign-in:v1";
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
@@ -487,7 +468,6 @@ for (const width of [390, 1440]) {
     await signInWithPassword(page, auth, "A");
     await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
     await expect(stops).toHaveText(names);
-    await shot(page, `guest-after-header-${width}`);
     expect(saves).toBe(0);
   });
 }
@@ -510,7 +490,6 @@ test('a guest Plan open in this tab never shows for an account that signs in fro
   await expect(page.locator('.planStop')).toHaveCount(0);
   await expect(page.getByText('We cleared the plan started here before you signed in.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { mixedFrames: number }).mixedFrames)).toBe(0);
-  await shot(page, 'guest-plan-cleared-for-another-account');
   await auth.signedInAs('B');
   await page.reload();
   await signedIn(page, 'B');
@@ -563,7 +542,6 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Sign in to save', exact: true });
   await expect(sheet).toBeVisible();
-  await shot(page, `${door}-guest-save-asks-for-sign-in`);
   await sheet.getByRole('button', { name: 'More sign-in options', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
   expect(creations).toHaveLength(0);
@@ -580,7 +558,6 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
   await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
   await expect.poll(() => creations.length).toBe(1);
   expect(creations[0]?.stops).toHaveLength(3);
-  await shot(page, `${door}-guest-plan-back-after-sign-in`);
 });
 }
 
@@ -645,7 +622,6 @@ for (const door of ['header', 'Lock it in'] as const) {
     await opened.goto(link);
     await finishNewAccount(opened);
     await expect(opened.locator('.planStop__name')).toHaveText(names);
-    await shot(opened, `emailed-${door}-new-tab`);
   });
 }
 
@@ -663,7 +639,6 @@ test("another account's emailed link opened on the guest's device never receives
   await opened.getByRole('button', { name: 'Continue', exact: true }).click();
   await finishNewAccount(opened);
   await expect(opened.getByRole('button', { name: 'Choose a pub or area', exact: true })).toBeVisible();
-  await shot(opened, 'emailed-other-account-new-tab');
   await expect(opened.locator('.planStop__name')).toHaveCount(0);
   for (const name of names) await expect(opened.locator('body')).not.toContainText(name);
   expect(await opened.evaluate(() => Object.entries(localStorage).filter(([key]) => /plan-(route-draft|intake|email)/.test(key)))).toEqual([]);
@@ -701,7 +676,6 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
       await expect(page.locator('.planStop')).toHaveCount(0);
       expect(await savedQuery(page)).toBe('B pending-safe request');
       expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
-      await shot(page, `cancel-${stage}-b`);
     } finally {
       hold.release();
       try { await realHold?.dispose(); }
@@ -746,7 +720,6 @@ test('a new account with no handle that signs in at Save is sent to choose a han
   await expect(page).toHaveURL(/\/u\/you\?returnTo=%2Fplan$/);
   await expect(page.getByRole('button', { name: 'Claim handle', exact: true })).toBeVisible();
   expect(creations).toBe(0);
-  await shot(page, 'no-handle-save-goes-to-handle-claim');
 });
 
 test('an account with a handle gets the planner', async ({ page }) => {

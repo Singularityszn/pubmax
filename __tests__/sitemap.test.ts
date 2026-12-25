@@ -1,7 +1,6 @@
 import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "fs";

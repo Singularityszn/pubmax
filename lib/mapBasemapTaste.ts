@@ -732,7 +732,6 @@ function applySelectionMute(
   map: MuteMap,
   muted: boolean,
   store: Map<string, unknown>,
-  opacity: number = SELECTION_MUTE_OPACITY,
 ): void {
   if (muted) {
     const basemapTargets: MuteTarget[] = (map.getStyle().layers ?? [])
@@ -743,7 +742,7 @@ function applySelectionMute(
       for (const prop of props) {
         const key = `${id}::${prop}`;
         if (!store.has(key)) store.set(key, map.getPaintProperty(id, prop));
-        tryPaint(map, id, prop, muteOpacityExpr(store.get(key), opacity));
+        tryPaint(map, id, prop, muteOpacityExpr(store.get(key), SELECTION_MUTE_OPACITY));
       }
     }
     return;

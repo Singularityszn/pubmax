@@ -17,9 +17,7 @@
 // (app/api/admin/bill-checks/route.ts).
 //
 // The record write THROWS on a hard failure so the run can log that it did not
-// land. Reads are fail-soft. A missing table falls back to memory outside
-// production; in production the write refuses rather than keeping a check in
-// process memory.
+// land. Reads are fail-soft.
 
 import "server-only";
 
@@ -32,15 +30,9 @@ import {
   type BillLine,
 } from "@/lib/billCheck";
 import type { RoundPriceSource } from "@/lib/rounds";
-import {
-  admin,
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { admin, createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 
 const TABLE = "price_bill_checks";
-const MIGRATION_HINT = "apply migration 0220";
 const STORE_TAG = "bill-checks";
 
 /** Most rows one queue read returns. */
@@ -182,11 +174,7 @@ export const memoryBillCheckStore: BillCheckStore = {
 };
 
 // ── Supabase ─────────────────────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: STORE_TAG,
-  tables: [TABLE],
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: STORE_TAG });
 
 function readText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
@@ -267,12 +255,6 @@ export const supabaseBillCheckStore: BillCheckStore = {
     assertSubject(input);
     return guard({
       context: "record",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: STORE_TAG,
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryBillCheckStore.record(input),
-        }),
       // No onError: a hard write failure THROWS so the run can log it.
       run: async () => {
         const { data, error } = await admin().from(TABLE).insert(toRow(input)).select("*").single();
@@ -291,7 +273,6 @@ export const supabaseBillCheckStore: BillCheckStore = {
     assertSubject(input);
     return guard({
       context: "reuse-checked",
-      onSchemaMiss: () => memoryBillCheckStore.reuseChecked(input),
       run: async () => {
         let query = admin().from(TABLE).select("*").eq("bill_hash", input.billHash)
           .eq("price_pennies", Math.round(input.priceGbp * 100));
@@ -313,7 +294,6 @@ export const supabaseBillCheckStore: BillCheckStore = {
   async listMismatchesForReview() {
     return guard({
       context: "list-review",
-      onSchemaMiss: () => memoryBillCheckStore.listMismatchesForReview(),
       onError: async () => [],
       message: "review read failed",
       run: async () => {
@@ -335,7 +315,6 @@ export const supabaseBillCheckStore: BillCheckStore = {
   async review(id, decision, now = Date.now()) {
     return guard({
       context: "review",
-      onSchemaMiss: () => memoryBillCheckStore.review(id, decision, now),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -354,7 +333,6 @@ export const supabaseBillCheckStore: BillCheckStore = {
   async releaseReview(check) {
     return guard({
       context: "release-review",
-      onSchemaMiss: () => memoryBillCheckStore.releaseReview(check),
       run: async () => {
         const { error } = await admin().from(TABLE)
           .update({ reviewed_at: null, review_decision: null })
@@ -369,8 +347,7 @@ export const supabaseBillCheckStore: BillCheckStore = {
 
 export const billCheckStore = createDualBackendStore(memoryBillCheckStore, supabaseBillCheckStore);
 
-/** Test-only: clear the in-memory checks and the deduped warnings between cases. */
+/** Test-only: clear the in-memory checks between cases. */
 export function __resetBillChecks(): void {
   checks.clear();
-  resetWarnings();
 }

@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { GET as getPosts } from "@/app/api/social/posts/route";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async (request: Request) => request.headers.has("authorization")
     ? { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Claim a handle to use Social." }

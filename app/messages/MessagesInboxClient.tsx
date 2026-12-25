@@ -4,7 +4,7 @@ import { MessageCircle, Search, SquarePen } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
 import EmptyState from "@/components/ui/empty-state";
@@ -19,7 +19,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import { InboxLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
-import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import {
   conversationAcceptsMessages,
   conversationRowHandle,
@@ -60,18 +60,6 @@ const warmCompose = () => void loadMessagesNewGroup().catch(() => {});
 
 type InboxFilter = "all" | "unread" | "groups";
 const INBOX_FILTERS = [{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, { id: "groups", label: "Groups" }] as const;
-
-function subscribeMobileViewport(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const query = window.matchMedia(MOBILE_MEDIA_QUERY);
-  query.addEventListener("change", onStoreChange);
-  return () => query.removeEventListener("change", onStoreChange);
-}
-
-function getMobileViewportSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-}
 
 /**
  * What the empty thread pane says, decided by the LIVE session.
@@ -138,11 +126,7 @@ export default function MessagesInboxClient({
   const router = useRouter();
   const { accountRevision, user, handle: authHandle } = useAuth();
   const viewerSession = useViewerSession();
-  const isMobileViewport = useSyncExternalStore(
-    subscribeMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
+  const isMobileViewport = usePhoneLayout();
   // The thread route hides this pane on a phone; a hidden list owes no read.
   const paneHidden = Boolean(activeConversationId) && isMobileViewport;
   const [composeRevision, setComposeRevision] = useState<number | null>(null);

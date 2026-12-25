@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { clockMinutes } from "@/lib/clock";
-import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/curatedCrawls";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { LONDON_NIGHT_AREA_SLUGS, type LondonNightAreaSlug } from "@/lib/nightAreas";
@@ -31,15 +31,11 @@ export type LateFoodConfidence = "high" | "medium" | "low";
 export const MAX_LATE_FOOD_HANDOFFS = 3;
 
 /** Map deep link: food view around the route's last stop (not a delivery handoff). */
-export function lateFoodNearMapUrl(
-  lastStopVenueId: string,
-  cityId?: CityId | string | null,
-): Route {
+export function lateFoodNearMapUrl(lastStopVenueId: string): Route {
   const params = new URLSearchParams();
   params.set("sel", lastStopVenueId);
   params.set(MAP_EXPERIENCE_LENS_URL_PARAM, "food");
-  const resolvedCity =
-    cityId ?? cityIdFromVenueId(lastStopVenueId) ?? DEFAULT_CITY_ID;
+  const resolvedCity = cityIdFromVenueId(lastStopVenueId) ?? DEFAULT_CITY_ID;
   return cityAwareMapPath(resolvedCity, params);
 }
 

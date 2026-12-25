@@ -5,7 +5,7 @@ import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`You keeps cached profiles separate from the signed-out account in ${theme} theme`, async ({ page }, testInfo) => {
+  test(`You keeps cached profiles separate from the signed-out account in ${theme} theme`, async ({ page }) => {
     await page.addInitScript((selectedTheme) => {
       localStorage.setItem("pubmax-theme", selectedTheme);
       localStorage.setItem("pubmax_handle", "karan");
@@ -32,9 +32,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/u/karan");
     await expect(page.locator(".profileHandle")).toContainText("@karan");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    const publicScreenshot = testInfo.outputPath(`public-profile-${theme}.png`);
-    await page.screenshot({ path: publicScreenshot });
-    await testInfo.attach("public-profile", { path: publicScreenshot, contentType: "image/png" });
     await page.getByRole("link", { name: "Explore", exact: true }).click();
     await openNearbyListFromMobileMap(page);
     const you = page.getByRole("link", { name: "You", exact: true });
@@ -47,9 +44,6 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page).toHaveURL(/\/u\/you$/);
     await expect(page.locator(".profileHandle")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in to follow", exact: true })).toHaveCount(0);
-    const screenshotPath = testInfo.outputPath(`signed-out-you-${theme}.png`);
-    await page.screenshot({ path: screenshotPath });
-    await testInfo.attach("signed-out-you", { path: screenshotPath, contentType: "image/png" });
 
     await page.goto("/u/karan");
     await expect(page.locator(".profileHandle")).toContainText("@karan");

@@ -12,8 +12,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const limitState = vi.hoisted(() => ({ limited: false, unavailable: false }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {

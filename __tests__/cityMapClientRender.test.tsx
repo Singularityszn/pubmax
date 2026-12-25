@@ -3,7 +3,6 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "request-nonce" }) }));
 vi.mock("@/components/PubMaxingShell", () => ({
   default: ({ fairPintPrelude }: { fairPintPrelude?: ReactNode }) => <>{fairPintPrelude}</>,

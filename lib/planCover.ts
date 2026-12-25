@@ -9,7 +9,7 @@ export const PLAN_COVER_FIELD = "photo";
 export const PLAN_COVER_OUTPUT_WIDTH = 1280;
 
 export type PlanCoverState = {
-  /** False while migration 0310 is not applied: no surface offers a cover then. */
+  /** Always true. Open pages check it before they offer a cover. */
   available: boolean;
   coverId: string | null;
   canEdit: boolean;

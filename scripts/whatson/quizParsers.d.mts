@@ -51,14 +51,6 @@ export type QuizDropCounts = {
   noSlot: number;
 };
 
-export type SpeedQuizzingEvent = {
-  eventId: string;
-  date: string;
-  day: string;
-  lat: number;
-  lng: number;
-};
-
 export declare function extractPostcode(text: unknown): string | null;
 export declare function isGreaterLondonPostcode(postcode: unknown): boolean;
 export declare function isKnownLondonAreaName(placeName: unknown): boolean;
@@ -83,5 +75,4 @@ export declare function buildQuestionOneRows(input: {
   observedAt: string;
   venueIndex?: import("./resolveVenueId.d.mts").VenueResolverIndex | null;
 }): { rows: WhatsOnQuizRow[]; dropped: QuizDropCounts };
-export declare function parseSpeedQuizzingFindEvents(html: unknown): SpeedQuizzingEvent[];
 export declare function isGreaterLondonLatLng(lat: number, lng: number): boolean;

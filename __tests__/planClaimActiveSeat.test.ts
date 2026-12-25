@@ -37,7 +37,6 @@ function chainBuilder(): Record<string, unknown> {
   return builder;
 }
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => true,
   requireSupabaseAdmin: () => ({ rpc: supabase.rpc, from: () => chainBuilder() }),
@@ -90,25 +89,7 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("not_found");
   });
 
-  it("falls back to the revoked-aware stamp when the FUNCTION is missing", async () => {
-    supabase.rpc.mockResolvedValue({
-      data: null,
-      error: { code: "PGRST202", message: "function not found" },
-    });
-    supabase.maybeSingleResults.push({ data: { id: MEMBER }, error: null });
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("claimed");
-
-    // The fallback must still carry BOTH revoked-aware predicates, or a
-    // database with the schema and without the function would stamp a seat the
-    // RPC path refuses.
-    const isCalls = supabase.queryCalls.filter(([method]) => method === "is");
-    expect(isCalls).toContainEqual(["is", "membership_revoked_at", null]);
-    expect(isCalls).toContainEqual(["is", "user_id", null]);
-  });
-
-  it("does not fall back on a genuine write failure", async () => {
+  it("answers an error on a write failure", async () => {
     supabase.rpc.mockResolvedValue({
       data: null,
       error: { code: "42501", message: "permission denied" },
@@ -116,7 +97,6 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("error");
-    // A refusal stays a refusal: no second attempt through the legacy path.
     expect(supabase.queryCalls).toEqual([]);
   });
 });

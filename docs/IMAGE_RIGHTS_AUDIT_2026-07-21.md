@@ -1,6 +1,6 @@
 # PUBMAXX IMAGE RIGHTS AUDIT (2026-07-21)
 
-Probe **U9** from `docs/UNKNOWNS_MAP_2026-07-21.md`: full audit of third-party
+Probe **U9** from [`docs/UNKNOWNS_MAP_2026-07-21.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/UNKNOWNS_MAP_2026-07-21.md): full audit of third-party
 image usage and rights exposure. Extracts every `img-src` origin from the CSP,
 traces where each image enters the system and how it renders, classifies its
 rights posture, and ranks a remediation plan.

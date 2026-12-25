@@ -1,9 +1,7 @@
 // The row shape is written down ONCE (lib/whatsOnRowShape.mjs) and read by the
-// app spine (lib/whatsOn.ts), scripts/validate-data.mjs and
-// scripts/refresh_whats_on.mjs. It used to be three hand-kept copies, and they
-// drifted: a date-only row was valid to the app and a hard failure to the
-// validator, which would have broken the refresh workflow's validate step, the
-// local scheduler and the pre-push gate the first time one shipped.
+// app spine (lib/whatsOn.ts) and scripts/validate-data.mjs. It used to be
+// hand-kept copies, and they drifted: a date-only row was valid to the app and a
+// hard failure to the validator.
 
 import { describe, expect, it } from "vitest";
 

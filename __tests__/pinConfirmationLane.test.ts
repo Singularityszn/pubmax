@@ -15,7 +15,7 @@
 // `authoritativePriceDrop` (lib/venues.ts) is now the one reading: the minted
 // confirmation first, the browser's re-derivation second and only as a
 // fallback. These cases run the seam the way usePintDrops runs it - drops fold
-// through `mergeVenueDrops`, the standing comes from `confirmedPriceInputFor`
+// through `mergeVenueDrops`, the standing comes from `pintTrustFor`
 // fed to `priceStandingFor`, and the pin is built by `pubsToGeoJSON`.
 
 import { describe, expect, it } from "vitest";
@@ -23,9 +23,9 @@ import { describe, expect, it } from "vitest";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import type { VenueSignal } from "@/lib/venueSignal";
 import {
-  confirmedPriceInputFor,
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
+import { pintTrustFor } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import {
   authoritativePriceDrop,
@@ -180,7 +180,7 @@ describe("the pin lane reads the server's confirmation", () => {
   it("stands the standing green over it, through the one decider", () => {
     const drops = anonymousPair();
     const decision = priceStandingFor(
-      { confirmed: confirmedPriceInputFor(drops, NOW) },
+      { confirmed: pintTrustFor(drops, NOW).confirmedPrice },
     );
     expect(decision.standing).toBe("confirmed");
     expect(decision.priceGbp).toBe(4.5);
@@ -197,7 +197,7 @@ describe("the pin lane reads the server's confirmation", () => {
     expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(defined(merged).latestContributorPrice).toBe(4.5);
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+      priceStandingFor({ confirmed: pintTrustFor(drops, NOW).confirmedPrice }).standing,
     ).toBe("confirmed");
   });
 });
@@ -217,7 +217,7 @@ describe("what the confirmation lane still refuses", () => {
     expect(defined(merged).latestContributorPrice).toBeNull();
     expect(defined(merged).cheapestPrice).toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+      priceStandingFor({ confirmed: pintTrustFor(drops, NOW).confirmedPrice }).standing,
     ).toBe("none");
   });
 
@@ -242,7 +242,7 @@ describe("what the confirmation lane still refuses", () => {
     expect(confirmedPriceDrop(drops, NOW)).not.toBeNull();
     expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+      priceStandingFor({ confirmed: pintTrustFor(drops, NOW).confirmedPrice }).standing,
     ).toBe("confirmed");
   });
 
@@ -293,7 +293,7 @@ describe("what the confirmation lane still refuses", () => {
       }),
     ];
     expect(confirmedPriceDrop(drops, NOW)?.priceGbp).toBe(5.2);
-    expect(confirmedPriceInputFor(drops, NOW)?.priceGbp).toBe(5.2);
+    expect(pintTrustFor(drops, NOW).confirmedPrice?.priceGbp).toBe(5.2);
   });
 });
 

@@ -7,8 +7,6 @@
 
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const logged = vi.hoisted(() => [] as Array<{ level: string; event: string; fields: unknown }>);
 vi.mock("@/lib/log", () => ({
   log: (level: string, event: string, fields: unknown) => {

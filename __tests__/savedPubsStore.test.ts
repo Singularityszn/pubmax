@@ -50,13 +50,6 @@ describe("savedPubsStore() — seam selection", () => {
     expect(saved).toEqual(await memorySavedPubsStore.listSaved({ handle: "seam" }));
   });
 
-  it("readSaved names a successful empty list as ready", async () => {
-    expect(await memorySavedPubsStore.readSaved({ handle: "nobody" })).toEqual({
-      status: "ready",
-      rows: [],
-    });
-  });
-
   it("reads saved pubs for several handles in one keyed result", async () => {
     const { id } = await aRealVenue();
     await memorySavedPubsStore.toggleSaved({

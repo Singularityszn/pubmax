@@ -10,18 +10,6 @@ import type { ContributionSummary } from "@/lib/pintContributions";
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "owner-token" }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) => createElement("a", { href, ...props }, children),
-}));
-
 // The account Astra ended the 5 Sep battle test with: one price logged, on one
 // day, in one borough. This is the exact shape that printed "1-day mapping
 // streak" on the You card.

@@ -38,7 +38,6 @@ vi.mock("@/lib/authedFetch", () => ({
 // next/dynamic with a factory that awaits WantedListBody, so the real
 // SignInButton would wait on a factory that is waiting on it. The door is not
 // under test here.
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/lib/venueMapUrl", () => ({
   venueMapUrl: (venueId: string) => `/map/${venueId}`,
 }));

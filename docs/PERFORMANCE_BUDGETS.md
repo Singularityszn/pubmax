@@ -9,8 +9,7 @@ CI refuses a change that goes past it.
 - The rules and the failure table: [`lib/performanceBudgets.ts`](../lib/performanceBudgets.ts)
 - The measuring: [`e2e/performance-budget.spec.ts`](../e2e/performance-budget.spec.ts)
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
-- The UX lane report: [`e2e/ux-lane-perf-verification.spec.ts`](../e2e/ux-lane-perf-verification.spec.ts) owns the arrival route list. It reports LCP, CLS, and decoded JavaScript in a Markdown table for the PR body. A route above its ceiling produces a warning. The job fails if it cannot measure a route.
-- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that); the UX lane report is its own `ux-lane-performance` job in the same workflow, because one 15-minute wall cannot hold two full sweeps
+- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that)
 - A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
@@ -25,53 +24,7 @@ CI refuses a change that goes past it.
 
 ## Where the ceilings came from
 
-Seeded on 2026-09-04 from one sweep on a production build of `main` at `4f36f2547`,
-under the method above: the same method CI enforces, over the tracked Fast 4G
-profile rather than loopback. Measured figure first, ceiling second:
-
-| route | server render | JS decoded (KB) | requests | LCP (ms) |
-| --- | --- | --- | --- | --- |
-| `/` | 4 / 150 | 875 / 1010 | 40 / 46 | 576 / 1500 |
-| `/pal` | 7 / 150 | 1163 / 1300 | 44 / 51 | 1256 / 1500 |
-| `/map` **over** | 6 / 150 | 2985 / 3400 | 331 / 160 | 980 / 1500 |
-| `/today` | 11 / 150 | 919 / 1060 | 45 / 52 | 208 / 2500 |
-| `/tonight` | 8 / 150 | 931 / 1080 | 52 / 56 | 196 / 2500 |
-| `/out` | 7 / 150 | 871 / 1010 | 42 / 49 | 528 / 2500 |
-| `/about` | 8 / 150 | 833 / 960 | 37 / 43 | 256 / 2500 |
-| `/pubs` | 14 / 150 | 1091 / 1200 | 59 / 68 | 296 / 2500 |
-| `/webmcp` | 6 / 150 | 869 / 1000 | 38 / 44 | 172 / 2500 |
-| `/near` | 7 / 150 | 976 / 1130 | 45 / 52 | 164 / 2500 |
-| `/login` | 7 / 150 | 826 / 950 | 34 / 40 | 168 / 2500 |
-| `/signin` | 6 / 150 | 826 / 950 | 34 / 40 | 184 / 2500 |
-| `/plan` | 7 / 150 | 1013 / 1170 | 41 / 48 | 180 / 2500 |
-| `/pal/chat` | 6 / 150 | 896 / 1040 | 40 / 46 | 176 / 2500 |
-| `/social` | 11 / 150 | 978 / 1130 | 48 / 56 | 220 / 2500 |
-| `/feed` | 7 / 150 | 978 / 1130 | 48 / 56 | 184 / 2500 |
-| `/discover` | 12 / 150 | 978 / 1130 | 48 / 56 | 268 / 2500 |
-| `/drinks` | 12 / 150 | 978 / 1130 | 48 / 56 | 268 / 2500 |
-| `/messages` | 6 / 150 | 838 / 970 | 38 / 44 | 576 / 2500 |
-| `/activity` | 7 / 150 | 847 / 980 | 39 / 45 | 176 / 2500 |
-| `/u/you` | 7 / 150 | 1120 / 1290 | 57 / 66 | 668 / 2500 |
-| `/onboarding` **redirects to `/`** | - / 150 | 0 / 0 | 1 / 1 | 0 / 0 |
-| `/choose-city` **redirects to `/places`** | - / 150 | 0 / 0 | 1 / 1 | 0 / 0 |
-| `/moment` | 10 / 150 | 852 / 980 | 37 / 43 | 232 / 2500 |
-| `/rounds` | 7 / 150 | 833 / 960 | 38 / 44 | 184 / 2500 |
-| `/crawls` | 9 / 150 | 885 / 1020 | 39 / 45 | 220 / 2500 |
-| `/borough` | 54 / 150 | 833 / 960 | 38 / 44 | 244 / 2500 |
-| `/historic` | 31 / 150 | 835 / 970 | 38 / 44 | 260 / 2500 |
-| `/pint-index` | 34 / 150 | 856 / 990 | 39 / 45 | 296 / 2500 |
-| `/founders` | 9 / 150 | 833 / 960 | 38 / 44 | 188 / 2500 |
-| `/contributors` | 6 / 150 | 833 / 960 | 37 / 43 | 176 / 2500 |
-| `/privacy` | 7 / 150 | 788 / 910 | 32 / 37 | 212 / 2500 |
-| `/terms` | 6 / 150 | 788 / 910 | 32 / 37 | 184 / 2500 |
-| `/places` | 6 / 150 | 861 / 1000 | 40 / 46 | 188 / 2500 |
-
-The `/onboarding` and `/choose-city` rows show redirect budgets without measured
-server times. The seed sweep measured their former documents. The `/out`, `/feed`
-and `/signin` rows above retain their seed figures. Their current budgets measure
-redirects to `/tonight`, `/social` and `/login`, respectively. Each target keeps
-its own page budget. See
-[`perf/route-budgets.json`](../perf/route-budgets.json) for current ceilings.
+[`perf/route-budgets.json`](../perf/route-budgets.json) owns the current ceilings.
 
 `measurePerfRedirect` measures the 3xx response time as `serverRenderMs`.
 The other metrics are one request, no script, and no paint. These values follow
@@ -106,76 +59,6 @@ PostHog browser SDK sends one `$web_vitals` event per page (CLS, FCP, INP, LCP)
 on the coarse `$pathname` surface, through `/ingest` and `before_send`
 (`lib/posthogClient.ts`). It is the one field-vitals pipeline; the separate
 `web_vital` product event was removed because it double-counted every load.
-
-## The regression the rig caught on its first sweep
-
-`/map` asked for **331 requests** before it was interactive, against a ceiling of
-**160**. The ceiling was not raised. The cause was found and fixed, and the route
-now measures **125**.
-
-| | requests | LCP |
-| --- | --- | --- |
-| before the map camera work | 148, 149 | - |
-| after it | 327, 331 | 980 ms |
-| after the fix | **125** (samples 147 / 125 / 125) | **576 ms** |
-
-**What it was.** 243 of the 245 shard requests arrived inside one 250 ms burst,
-while the settled camera was an ordinary zoom 12 city view - so it was one read
-asking for the whole grid, not a camera wandering. Instrumenting `shardsForBounds`
-named it exactly: `inBounds` was being called twice, at ring 0 and ring 1, with
-bounds spanning **-7.99 to 1.19 and 49.8 to 61.0**. That is the United Kingdom,
-and it is `UK_BOUNDS`, the canvas's own `maxBounds`. MapLibre reports `maxBounds`
-as the visible bounds until the camera settles on the city, so a cold `/map`
-briefly says it is looking at the whole country, and the shard ring took it
-literally: all 244 London cells, twice, before the map was interactive.
-
-**Why the existing guard did not catch it.** `viewportNamesNowhere` guards the
-PLACEHOLDER the map holds while the location question is open - centre `[0, 0]`
-at zoom 0. UK-wide bounds are a real centre at a real zoom, so they pass it.
-
-**The fix is that same rule applied to the bounds.** `boundsNameNowhere`
-(`lib/slimShards.ts`) refuses a shard read from bounds wider than
-`SHARD_READ_MAX_SPAN_DEGREES`, an order of magnitude above any real city view, and
-`components/PubMap.tsx` drops such a report at `handleMapBoundsChange` - the one
-door both the ring lane and the first load come through. A read is about a place,
-and a view spanning a country has none.
-
-The ceiling stays at **160** rather than ratcheting to the 125 median, because the
-widest sample in that run was 147. A later sweep can bank the rest.
-
-## What each route actually parses
-
-Swept on 2026-09-01 against production at 390x844, by fetching every same-origin
-script the route loaded and reading the four heavy libraries out of the text.
-Decoded KB, so parse cost rather than transfer:
-
-| route | total | MapLibre | Convex | ElevenLabs | Supabase |
-| --- | --- | --- | --- | --- | --- |
-| `/` | 1143 | 0 | 0 | 0 | ~341 |
-| `/pal` | 1745 | 0 | 0 | 603 | ~341 |
-| `/map` | 2599 | 1024 | 0 | 0 | ~341 |
-| `/today` | 1180 | 0 | 0 | 0 | ~341 |
-| `/tonight` | 1175 | 0 | 0 | 0 | ~341 |
-| `/out` | 1129 | 0 | 0 | 0 | ~341 |
-| `/about` | 1081 | 0 | 0 | 0 | ~341 |
-| `/pubs` | 1092 | 0 | 0 | 0 | ~341 |
-
-Three things this settles.
-
-In this sweep, MapLibre loaded only on `/map`, and each route loaded the same
-~341 KB Supabase chunk. See the [browser auth loading rule](../lib/authClientTurn.ts)
-for current loading conditions.
-
-`/about` and `/pubs` were carrying 1900 and 1950 KB ceilings against 1081 and
-1092 KB measured. There was no accidental import to split: no MapLibre, no
-Convex, no voice SDK, no image cropper in any of their 24 and 25 chunks. They
-were 800 KB of unbanked slack, which is the shape #1296 named, so both ceilings
-ratchet to 1200.
-
-Their REQUEST ceilings are left alone. A seed run counts requests against its
-own interactive moment on a different box and network: this sweep counted 62 on
-`/` where CI is green at 50, so a request figure measured here is not
-comparable. Decoded bytes are, which is why only those ratcheted.
 
 ## Which API reads may sit at the edge
 
@@ -331,30 +214,7 @@ a regression rather than jitter, and the spread rule still covers the run where
 a box genuinely stalled. A network that does not drain within 20 seconds fails
 the run.
 
-### The runner the sweep is taken on, and why it is not the one every other job takes
-
-From 6 to 15 September 2026 the budget job and the UX lane report ran on a
-4 vCPU runner (`avrea-ubuntu-latest-4-vcpu`, then `blacksmith-4vcpu-ubuntu-2404`)
-while every other job in `.github/workflows/ci.yml` ran on a 2 vCPU label. On
-15 September jobs moved to GitHub-hosted `ubuntu-latest`, a 2 vCPU box on the
-then-private repository. The [CI runbook](CI_RUNBOOK.md#runners) owns the current runner configuration.
-On the 2 vCPU box the sweep could not measure itself. Its own method check reported LCP
-samples spread 37 to 51 per cent on `/today`, `/discover`, `/drinks` and
-`/crawls`, and a server-render spread of 320 per cent on `/feed`, all past the
-12 per cent width this method tracks. Inside one run of one commit `/crawls`
-measured 304 ms and then 612 ms, and `/today` 304 ms and then 708 ms: a route
-flipped between pass and fail with nothing in the tree changing. A ceiling is
-only a ceiling when the number under it is repeatable.
-
-Two things follow, and the second is the one that keeps this honest. The
-ceilings do not move because the box changed: not one number in
-`perf/route-budgets.json` was re-seeded for the runner size. And the ratchet law
-below still says a ceiling comes DOWN whenever the measured figure sits
-comfortably under it, so a quieter box is a reason to take ceilings down at the
-next sweep, never a place for a route to hide. The two perf jobs stay on the
-same label as each other for the reason the UX lane exists: it reports on this
-method so its figures are comparable to the ceilings, and two figures taken on
-two different boxes are not comparable.
+The ceilings do not move because the runner changed.
 
 The method is tracked rather than remembered. It lives in the `method` block of
 `perf/route-budgets.json`, which `lib/performanceBudgets.ts` types and both perf
@@ -417,91 +277,9 @@ over, and the symmetric on-the-line band already buys that verdict its extra
 samples. A mark is for a route whose samples disagree with each other, not for
 one whose answer sits near its line.
 
-### Noise floor: what ten runs measured, 7 September 2026
-
-Ten CI runs on `avrea-ubuntu-latest-4-vcpu`, five per arm, dispatched in parallel
-on throwaway refs so no run cancelled another. Both arms sit on the same base
-(`563f51198`): the before arm is that commit unchanged, the after arm is this
-work, whose tree is byte-identical to the commit the runs measured.
-
-**False reds: 1 of 5 before, 0 of 5 after.** The one red is the defect this work
-is about, reproduced on code nobody had touched: `/crawls` LCP 320 against a
-300 ms ceiling, +7%, which is #1604's red to the millisecond.
-
-Per route, the median of each run's own LCP samples, and the spread of the
-samples behind it. `n` is how many samples each run took.
-
-| route | ceiling | before: medians | n | after: medians | n |
-| --- | --- | --- | --- | --- | --- |
-| `/crawls` | 300 | 236, 220, 220, 224, **320** | 5 | 220, 228, 240, 240, 272 | 7 |
-| `/today` | 300 | 212, 228, 208, 212, 216 | 5 | 224, 236, 216, 220, 208 | 7 |
-| `/discover` | 1000 | 308, 304, 308, 308, 336 | 5 | 332, 440, 336, 300, 332 | 7 |
-| `/drinks` | 1000 | 300, 308, 312, 336, 348 | 5 | 328, 336, 324, 312, 324 | 7 |
-| `/onboarding` | 900 | 788, 820, 676, 796, 700 | 5 | 724, 772, 672, 684, 692 | 5 |
-| `/pubs` | 600 | 260, 260, 252, 300, 296 | 5 | 284, 284, 272, 312, 264 | 5 |
-| `/map` | 900 | 220, 216, 200, 220, 192 | 3 | 256, 212, 200, 200, 196 | 3 |
-
-The `n` column is the floor working. The four marked routes take seven samples
-in the after arm and five in the before arm, so the second warm-up and the wider
-resample budget are really being spent on the runner and nowhere else.
-`/onboarding` and `/pubs` take five in both, which is the on-the-line band alone;
-`/map` takes three, having room either side and nothing to resample for.
-
-#### What the one red actually looked like
-
-`/crawls` samples, before arm, all five runs:
-
-```text
-216 / 244 / 236 / 244 / 212      median 236
-212 / 224 / 220 / 220 / 256      median 220
-220 / 216 / 220 / 224 / 224      median 220
-216 / 236 / 224 / 224 / 240      median 224
-320 / 268 / 308 / 656 / 356      median 320   <- RED against 300
-```
-
-And the same route, after arm:
-
-```text
-280 / 312 / 260 / 272 / 268 / 272 / 256      median 272
-236 / 240 / 248 / 240 / 280 / 224 / 256      median 240
-244 / 240 / 244 / 240 / 240 / 272 / 240      median 240
-220 / 224 / 280 / 232 / 228 / 216 / 228      median 228
-216 / 228 / 248 / 216 / 220 / 220 / 224      median 220
-```
-
-The red run is not one outlier against four good samples. Its FIRST counted
-sample is already 320 and four of its five sit at or above 308: that route had
-not settled when counting began. `/crawls` was already spending the resample
-budget in every before-arm run, which is why every before row shows five samples
-rather than three - the old on-the-line band fired every time and still landed
-at 320. Two more samples were not the missing thing. The second discarded
-navigation is, and no after-arm run drew a sample above 312.
-
-#### The spread gets WIDER, and that is arithmetic rather than a regression
-
-`/discover` and `/drinks` report a wider sample spread in the after arm, up from
-16% and 8% to 106% and 117%. Nothing got slower. `spreadPct` is
-`(max - min) / median` over the samples a run drew, and seven draws catch the
-tail more often than five do. `/discover`'s widest after-arm run is
-`364 / 656 / 304 / 332 / 324 / 336 / 328`: one 656 against six samples between
-304 and 364, median 332, against a 1000 ms ceiling.
-
-That is the floor doing its job rather than failing at it. It was never meant to
-narrow the spread; it is meant to stop one draw from the tail deciding a verdict,
-and a median of seven shrugs off the 656 that a median of three could not. The
-spread warning still prints, and still fails nothing.
-
-#### What this evidence does not show
-
-One red in five runs is a thin base. These ten runs show that the mechanism is
-spent where it was meant to be spent, that the reproduced red is real, and that
-no after-arm run of any route breached. They do not establish a false-red RATE to
-any precision, and a second red on a later sweep would not be a surprise. The
-honest claim is the mechanism and the direction, not a probability.
-
 ### A ceiling a wide run cannot decide
 
-The three tables above said a route could not measure itself, and until 11
+A wide sample spread says a route could not measure itself, and until 11
 September 2026 saying so changed nothing: the median was judged anyway. So a
 loaded runner read as a breach on a pull request whose diff had not touched the
 route. Job 103319591915 and its re-run on the IDENTICAL commit `3ebac98ac`,
@@ -739,41 +517,7 @@ Five tables, in this order:
   ratchet table, it is reported whichever side of the ceiling the median fell
   on, and it is NOT green. See below.
 
-### What the page clock actually fixed, and what it did not
-
-Two consecutive sweeps on one production build of `main`, nine routes, taken on
-2026-09-03. The two COUNTED metrics - the ones the boundary decides, and the two
-#1314 flaked on - came back identical on all nine routes:
-
-| route | JS decoded (KB) | requests | first sweep = second sweep |
-| --- | --- | --- | --- |
-| `/` | 887 | 41 | yes |
-| `/pal` | 1160 | 41 | yes |
-| `/map` | 2972 | 122 | yes |
-| `/today` | 914 | 43 | yes |
-| `/tonight` | 926 | 50 | yes |
-| `/out` | 866 | 40 | yes |
-| `/about` | 828 | 36 | yes |
-| `/pubs` | 832 | 43 | yes |
-| `/webmcp` | 865 | 37 | yes |
-
-18 figures, 18 agreements. The same sweep taken on the harness clock beforehand
-counted more on every route (`/` 1144 KB over 48 requests, `/map` 3076 KB over
-133, `/tonight` 1164 KB over 52), which is the post-paint idle burst that used to
-land inside the count. Those ceilings are NOT re-seeded here: a method change and
-a ceiling change do not belong in one commit, and the down-only law means the
-banking is a separate, deliberate move.
-
-The two OBSERVED metrics still move, and they are honestly reported rather than
-claimed fixed. `serverRenderMs` sat between 3 and 19 ms and `lcpMs` between 84
-and 780 ms across the two sweeps. Neither reads off the boundary: one is
-`responseStart - requestStart` on the navigation entry, the other is a buffered
-`PerformanceObserver`, and both move with scheduling under a 4x throttle. What
-makes that tolerable is headroom rather than hope: every one of those figures
-sits an order of magnitude under its ceiling (LCP 84 to 780 against 1500 and
-2500; server render 3 to 19 against 150 and 450), so paint jitter cannot flip the
-gate. If either ever does, the `[perf-budget][samples]` table says whether the
-route moved or the runner did.
+### Run it locally
 
 Run it locally the same way CI does:
 
@@ -822,62 +566,11 @@ variant was deliberately NOT tried, on the same reasoning: warming after first
 paint lands close to where the effect already runs, so it would buy back the
 `/map` cost by giving up the gain.
 
-### Known and not fixed
-
-`/borough` renders on the server in about 54 ms, against 4 to 14 ms almost
-everywhere else in the tree. Its client side is fine. It is the slowest server
-render in the file and it is left alone here deliberately, because this change is
-about the ceilings rather than the routes; it is also the best edge-caching
-candidate on the list, since it reads nothing per request but the nonce.
-
-### The image audit that found nothing, and what the copy fix cost
-
-An earlier note implied `/u/you` had a late image paint worth fixing. It does
-not: that route renders **no images at all** - `document.images.length` is 0 and
-there are no image resource entries. `/pal` has exactly one, 22 KB, already
-carrying width, height and sizes, and it starts after that route's own LCP
-element has painted.
-
-Both routes' LCP elements were TEXT (`/u/you` a `<p class="wantedPanel__lede">`,
-`/pal` an `<h1>`), gated on hydration rather than on bytes. #1411 fixed that by
-painting the copy from the HTML, and the win is large:
-
-| route | LCP before | LCP after | ceiling |
-| --- | --- | --- | --- |
-| `/pal` | 1384 | **512** | 700 |
-| `/u/you` | 1556 | **772** | 900 |
-
-`/pal` improved on every metric and its ceilings ratchet with it: 1300 KB to
-1050, 51 requests to 45, 1500 ms to 700.
-
-`/u/you` did not. The same change made it **heavier**: 1375 KB over 71 requests,
-against ceilings of 1290 and 66. Its LCP ceiling stands at 900 and it passes
-there, but the byte and request ceilings were left exactly where they are and the
-sweep reported the route over budget. Moving them to fit the measurement is the
-one move this file forbids.
-
-The route was brought back under them instead. The head of the Wanted panel is
-what has to be in the HTML, not the body: the title and the lede name nobody, so
-they paint before the session answers, while the capture form, the sign-in line
-and the `lib/wanted` graph behind them need an account and can load after paint.
-The account hub, the crews panel and the timeline are not the paint either. Five
-samples of one build each, same box, same throttle:
-
-| metric | before | after | ceiling |
-| --- | --- | --- | --- |
-| JS decoded (KB) | 1376 | **1199** | 1290 |
-| requests | 70 | **59** | 66 |
-| LCP (ms) | 764 | **612** | 900 |
-
-The chunk that went is the 147 KB one carrying the timeline and the account hub,
-plus the 44 KB `ukBasePubs` graph the Wanted resolver reaches for and four
-smaller ones behind the crews panel and the password policy.
-
 ## The speed score
 
 `scripts/speed-score.mjs` gives four pages (`/`, `/map`, `/plan` and one pub page)
 a Lighthouse performance score, on mobile and desktop, as the median of three runs.
-Chrome draws WebGL in software, as PageSpeed does. The ceilings above stay the law
+Chrome draws WebGL in software, as PageSpeed does. The route ceilings stay the law
 for each route. The score answers one question: did this change make the page slower?
 
 - **On a pull request** that changes what a browser downloads, `speed-score.yml` builds
@@ -1022,8 +715,7 @@ never fails again; it had no rule for a crawlable route that was never added.
 
 `/map/{city}` is the one family with no row of its own, and deliberately: `/map`
 is budgeted, and a second ceiling over the same map would be two answers about
-one surface. `e2e/ux-lane-perf-verification.spec.ts` reports `/map/london`
-against `/map`'s own figure with the difference stated.
+one surface.
 
 These ten were seeded on a laptop under the tracked throttle rather than on the
 runner, so their ceilings are set in FAMILY with `/about` and `/pubs` the way
@@ -1125,29 +817,6 @@ on Slow 4G, cold. `docs/perf/baseline-2026-09-05.md` measured the first tappable
 pin there at about 14.6 s and named the eight seconds between "everything needed
 is in hand" and "a thumb can hit a pin" as the next lane. This is that lane.
 
-### What the profile found
-
-Cold `/map`, mobile rig, local production build, one CDP session per page. Full
-traces in `docs/proof/map-first-pin/`.
-
-| moment | ms |
-| --- | ---: |
-| venue rows merged (`pubmax:first-pins`) | 5,743 |
-| map constructed | 6,986 |
-| scene built (`pubmax:map-scene-built`) | 7,722 |
-| 57 `venues_slim.cell.*` ring requests opened, 7,031 -> | 7,830 |
-| `maplibre-gl-shared.mjs` requested | 7,173 |
-| `maplibre-gl-shared.mjs` landed (478 KB / 133 KB) | **10,948** |
-| glyph range landed | 13,163 |
-| first painted, tappable pin | **13,512** |
-
-The engine's worker module took 3,775 ms for 133 KB on a wire that carries it
-in about 720 ms. It was not slow; it was QUEUED. Between the scene being built
-and that module landing, the map opened 57 shard-cell requests, a 190 KB ambient
-POI read and, on a returning visit, the UK base manifest and its packs - none of
-which the first pin needs. Only once the worker module lands can it parse the
-pubs source, ask for the glyph range and place a symbol.
-
 ### The rule that shipped
 
 **Until the pins have painted, the wire belongs to the pins.**
@@ -1160,84 +829,10 @@ deciding there is no canvas at all, or the hold's own ceiling each end it, and
 that ceiling is DERIVED from `MAP_CANVAS_READINESS_CEILING_MS` rather than
 typed.
 
-### The interleaved A/B
-
-Both arms in one process, order alternated each pair so shared box load moves
-them together; one CDP session per page; every arm served through the same
-interception of the cold-open init script; the arm parked on `about:blank`
-between samples, because an arm left on `/map` keeps MapLibre rendering under
-the same throttle and taxes whichever arm measures next. Two production builds
-on two ports, so the tree stays committed while both arms are measured. Raw
-output in `docs/proof/map-first-pin/`.
-
-First visit (storage cleared on the app's own origin before every sample), five
-pairs:
-
-| | before | after |
-| --- | ---: | ---: |
-| **first painted, tappable pin (median)** | **15,589 ms** | **10,679 ms** |
-| shared worker module landed (median) | 13,217 ms | 8,204 ms |
-| glyph range landed (median) | 15,394 ms | 10,381 ms |
-| pubs source loaded (median) | 15,425 ms | 8,264 ms |
-| shard cells started before the pin | 59 | 4 |
-| first pin, per pair | NONE / 15986 / 15635 / 15439 / 15544 | 12194 / 10723 / 10581 / 10603 / 10679 |
-
-Returning visitor (the cold-open warm fires at load), five pairs:
-
-| | before | after |
-| --- | ---: | ---: |
-| **first painted, tappable pin (median)** | **15,908 ms** | **12,644 ms** |
-| shared worker module landed (median) | 13,460 ms | 10,222 ms |
-| first pin, per pair | 13131 / 15877 / 15911 / 15976 / 15908 | 10660 / 12853 / 12644 / 12650 / 12605 |
-
-Every pair favours the after arm in both tables. The `NONE` is honest: that
-sample never painted a pin inside the harness's 90 s ceiling, and the median is
-taken over the four figures the run printed.
-
-**What this rig overstates.** `next start` serves HTTP/1.1, so six connections
-per origin turn 59 queued shard requests into head-of-line blocking, and
-production serves HTTP/2 where they multiplex. The ORDERING win is real on both
-- the held bytes are not on the wire at all until the pins have painted - but a
-production figure will be smaller than 4.9 s. Nothing here is written into
-`perf/route-budgets.json` or `perf/cwv-baseline.json`: no ceiling moved, and
-`e2e/cwv-baseline.spec.ts` remains the only writer of the recorded table.
-
 ## The second navigation
 
-The budgeted numbers above are about ARRIVING. They say nothing about the
-navigation a drinker does far more often: tapping between tabs inside a session
-that is already open. That one has its own shape, and it had its own defect.
-
-Method, and it is deliberately not the budget spec's: one phone profile
-(390x844, 4x CPU throttle, 10 Mbps at 40 ms RTT, cross-origin refused), a lap
-around the bottom nav, and the clock started on the tap itself with `pointerdown`
-fired immediately before the click, so intent-warm gets no head start a fast
-thumb would not give it. A switch has ARRIVED when the destination route's own
-root element is in the DOM and the browser has painted twice. For `/map` that
-root is the map screen, not the pins: the WebGL init that follows is the map's
-own cold-start lane. COLD is the first landing on a route in the session; WARM is
-every later one. Both arms of a comparison run alternating in one process so
-machine drift lands on both, and the first two laps are dropped as the server's
-own warm-up - the same rule `warmupRuns` states above.
-
-Measured on 2026-08-09, before and after the client-cache work:
-
-| Tab switch | p50 before | p50 after | p95 before | p95 after |
-| --- | --- | --- | --- | --- |
-| Today, warm | 314 ms | 46 ms | 328 ms | 60 ms |
-| Tonight, warm | 317 ms | 35 ms | 319 ms | 39 ms |
-| You, warm | 314 ms | 30 ms | 316 ms | 44 ms |
-| Map, warm | 31 ms | 32 ms | 49 ms | 66 ms |
-| Tonight, cold | 327 ms | 329 ms | 334 ms | 334 ms |
-| Social, cold | 328 ms | 329 ms | 330 ms | 331 ms |
-| You, cold | 330 ms | 326 ms | 332 ms | 348 ms |
-| Map, cold | 401 ms | 395 ms | 409 ms | 414 ms |
-
-Read it as one finding: a warm switch was a flat ~314 ms because it was a full
-RSC round trip and a fresh server render for a document the browser was still
-holding, and it is now the remount alone. A COLD switch is unchanged, which is
-the right answer - there was nothing held to reuse. The map was already instant
-in both arms because its document is one of the two the CDN holds.
+This is a tap between tabs in a session that is already open. A warm switch costs
+the remount alone. A cold switch is a full server render.
 
 The seams:
 

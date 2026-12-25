@@ -16,8 +16,7 @@ import {
   cheapestNearEmptyLine,
   cheapestNearHeadline,
   cheapestNearRowNote,
-  findDeskEmptyLine,
-  findDeskRowNote,
+  FIND_DESK_NO_SEAT_DATA,
   isDeicticPlaceWord,
   isPlaceShapedWord,
   OCCUPANCY_LEVEL_LABELS,
@@ -28,9 +27,7 @@ import {
   VENUE_DRINKS_NO_VENUE,
   venueDrinksAnswerLine,
   type CheapestNearAnchor,
-  type FindDeskEmptyReason,
 } from "@/lib/ask/conciergeTools";
-import { loadDeskVenues } from "@/lib/ask/deskVenues.server";
 import { toolFindLondonDesk } from "@/lib/ask/londonDeskSearch.server";
 import { formatGbp } from "@/lib/formatGbp";
 import type {
@@ -617,60 +614,14 @@ export async function toolFindDesk(
 ): Promise<AskToolResult> {
   if (ctx.cityId === "london") return toolFindLondonDesk(args, ctx);
 
-  const area = str(args.area) || null;
-  const limit = limitOf(args.limit, 4, 6);
-  const read = await loadDeskVenues(ctx.cityId);
-
-  // The area word is resolved against the places list's OWN area values, the
-  // same seam `cheapest_pint_near` uses, so the two tools agree on what an area
-  // word means and no pub row is read to answer a desk ask.
-  const resolvedArea = area ? matchArea(read.venues, area) : null;
-  const matched = resolvedArea
-    ? read.venues.filter((venue) => venue.area === resolvedArea)
-    : area
-      ? []
-      : read.venues;
-
-  if (matched.length === 0) {
-    const reason: FindDeskEmptyReason =
-      read.status === "unavailable"
-        ? "unavailable"
-        : read.venues.length === 0
-          ? "none-anywhere"
-          : "unknown-area";
-    return {
-      ok: read.status === "ready",
-      tool: "find_desk",
-      data: { area, status: read.status, places: [] },
-      provenance: read.status === "ready" ? [DIRECTORY] : [],
-      cards: [],
-      proposals: [],
-      answerHint: findDeskEmptyLine({ area, reason }),
-      ...(read.status === "unavailable" ? { degraded: true } : {}),
-    };
-  }
-
-  const places = matched.slice(0, limit);
-  const cards: AskCard[] = places.map((place) => ({
-    key: `desk:${place.id}`,
-    venueId: place.id,
-    title: place.name,
-    place: place.area,
-    note: findDeskRowNote({ area: place.area, kind: place.kind }),
-    price: null,
-    provenance: DIRECTORY,
-  }));
-
   return {
     ok: true,
     tool: "find_desk",
-    data: { area, status: read.status, places },
+    data: { area: str(args.area) || null, status: "ready", places: [] },
     provenance: [DIRECTORY],
-    cards,
-    proposals: cards
-      .slice(0, 3)
-      .map((card) => openProposal(card.venueId, card.title)),
-    answerHint: `${places.length} place${places.length === 1 ? "" : "s"} to sit and work${resolvedArea ? ` in ${resolvedArea}` : ""}. No seat or wifi report on any of them yet.`,
+    cards: [],
+    proposals: [],
+    answerHint: FIND_DESK_NO_SEAT_DATA,
   };
 }
 

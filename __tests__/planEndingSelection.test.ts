@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-
 import { canonicalEndingSelection } from "@/lib/planEndingSelection.server";
 import type { EndingSelection, PlanState } from "@/lib/plan";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";

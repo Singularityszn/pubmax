@@ -56,7 +56,6 @@ for (const finalOpen of [false, true]) {
       })), null, 2),
       contentType: "application/json",
     });
-    await page.screenshot({ path: testInfo.outputPath(`history-${finalOpen ? "open" : "closed"}-under-modal.png`) });
     const last = modal.getByRole("button", { name: "Not now" });
     await last.focus();
     await page.keyboard.press("Tab");
@@ -78,6 +77,5 @@ for (const finalOpen of [false, true]) {
     }
     await search.focus();
     await expect(search).toBeFocused();
-    await page.screenshot({ path: testInfo.outputPath("map-interactive-after-modal.png") });
   });
 }

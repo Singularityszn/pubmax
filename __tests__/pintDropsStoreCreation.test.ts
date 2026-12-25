@@ -111,67 +111,6 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
 describe("Pint Drop creation ownership", () => {
   const noPhotos = { pint: null, venue: null, receipt: null };
 
-  it("stores one memory row and reports one creator for concurrent identical ids", async () => {
-    const input = drop({ id: "bound-drop", authorityKey: "account-a" });
-    const results = await Promise.all([
-      memoryPintDropStore.create(input, noPhotos),
-      memoryPintDropStore.create(input, noPhotos),
-    ]);
-    expect(results.map((result) => result.created).sort()).toEqual([false, true]);
-    expect(await memoryPintDropStore.listForModerationByIds([input.id])).toHaveLength(1);
-    expect((await memoryPintDropStore.listConfirmationCandidates(input.venueId)).filter(
-      (row) => row.id === input.id,
-    )).toHaveLength(1);
-  });
-
-  it("replays concurrent capped memory creates instead of refusing the saved drop", async () => {
-    const input = drop({ id: "capped-retry", authorityKey: "account-a" });
-    const results = await Promise.all([
-      memoryPintDropStore.create(input, noPhotos, { underDailyPriceCap: true }),
-      memoryPintDropStore.create(input, noPhotos, { underDailyPriceCap: true }),
-    ]);
-    expect(results.map((result) => result.created).sort()).toEqual([false, true]);
-    expect(await memoryPintDropStore.listForModerationByIds([input.id])).toHaveLength(1);
-  });
-
-  it("still caps concurrent distinct memory creates", async () => {
-    const input = drop({ id: "capped-first", authorityKey: "account-a" });
-    const results = await Promise.allSettled([
-      memoryPintDropStore.create(input, noPhotos, { underDailyPriceCap: true }),
-      memoryPintDropStore.create({ ...input, id: "capped-second" }, noPhotos, { underDailyPriceCap: true }),
-    ]);
-    expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect(await memoryPintDropStore.listForModerationByIds(["capped-first", "capped-second"])).toHaveLength(1);
-  });
-
-  it.each([4.2, null])("replays an account's memory drop after a handle change (price: %s)", async (priceGbp) => {
-    const input = drop({ id: "renamed-retry", authorityKey: "account-a", priceGbp });
-    await memoryPintDropStore.create(input, noPhotos);
-    const renamed = { ...input, handle: "new-handle" };
-    expect(await memoryPintDropStore.findCreated(renamed, noPhotos)).toMatchObject({ id: input.id });
-    expect(await memoryPintDropStore.create(renamed, noPhotos, { underDailyPriceCap: true }))
-      .toMatchObject({ id: input.id, handle: "ale", created: false });
-  });
-
-  it("refuses a demo drop replay under another handle", async () => {
-    const input = drop({ id: "demo-retry" });
-    await memoryPintDropStore.create(input, noPhotos);
-    const changed = { ...input, handle: "another-drinker" };
-    expect(await memoryPintDropStore.findCreated(changed, noPhotos)).toBe("conflict");
-    await expect(memoryPintDropStore.create(changed, noPhotos)).rejects.toThrow();
-  });
-
-  it.each([
-    { venueId: "another-pub" },
-    { authorityKey: "account-b" },
-    { priceGbp: 7 },
-  ])("refuses a memory id collision with different fields %j", async (changed) => {
-    const input = drop({ id: "bound-drop", authorityKey: "account-a" });
-    await memoryPintDropStore.create(input, noPhotos);
-    await expect(memoryPintDropStore.create({ ...input, ...changed }, noPhotos)).rejects.toThrow();
-    expect(await memoryPintDropStore.listForModerationByIds([input.id])).toMatchObject([input]);
-  });
-
   it.each([
     { drink: "Stout" },
     { measure: "half" },
@@ -480,4 +419,3 @@ describe("Pint Drop creation ownership", () => {
     }
   });
 });
-

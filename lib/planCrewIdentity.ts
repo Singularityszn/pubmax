@@ -20,7 +20,6 @@ import {
   type PlanMemberIdentity,
   type PlanMembershipClaimOutcome,
 } from "@/lib/planStore";
-import { isMissingDatabaseFunction } from "@/lib/planStore";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 const MEMBERS = "plan_crew_members";
@@ -36,45 +35,6 @@ function planAccountRecoveryKey(planId: string, userId: string): string {
 
 function cleanUserId(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-/**
- * Legacy member-row stamp for a current-schema database where the claim
- * FUNCTION is unavailable (0106 precedent). Stamps only the member row, never
- * the plan owner, because the owner half of the atomic claim has no safe
- * two-step equivalent.
- */
-async function legacyClaimPlanMembership(
-  planId: string,
-  memberId: string,
-  uid: string,
-): Promise<PlanMembershipClaimResult> {
-  const { data, error } = await requireSupabaseAdmin()
-    .from(MEMBERS)
-    .update({ user_id: uid })
-    .eq("plan_id", planId)
-    .eq("id", memberId)
-    .is("user_id", null)
-    .is("membership_revoked_at", null)
-    .select("id")
-    .maybeSingle();
-  if (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
-      return "conflict";
-    }
-    throw new Error(error.message);
-  }
-  if (data) return "claimed";
-  const existing = await requireSupabaseAdmin()
-    .from(MEMBERS)
-    .select("user_id")
-    .eq("plan_id", planId)
-    .eq("id", memberId)
-    .is("membership_revoked_at", null)
-    .maybeSingle();
-  if (existing.error) throw new Error(existing.error.message);
-  if (!existing.data) return "not_found";
-  return existing.data.user_id === uid ? "already_claimed" : "conflict";
 }
 
 export type PlanMembershipClaimResult =
@@ -113,13 +73,6 @@ export async function claimPlanMembership(
         p_user_id: uid,
       },
     );
-    if (error && isMissingDatabaseFunction(error)) {
-      // The current Plan schema may be present while the claim FUNCTION is
-      // unavailable (0106 precedent). Only a missing FUNCTION may take this
-      // path: a genuine write failure must stay a refusal.
-      console.warn("[plans] membership claim RPC missing; using legacy member stamp");
-      return await legacyClaimPlanMembership(planId, memberId, uid);
-    }
     if (error) throw new Error(error.message);
     return data === "claimed" ||
       data === "already_claimed" ||
@@ -141,7 +94,6 @@ export async function recoverPlanMembership(
   planId: string,
   userId: string,
   memberToken: string,
-  recoveredAt: Date = new Date(),
 ): Promise<PlanMembershipRecoveryResult> {
   if (!isPlanId(planId)) return { ok: false, error: "not_found" };
   const uid = cleanUserId(userId);
@@ -165,13 +117,9 @@ export async function recoverPlanMembership(
           planId,
           userId: uid,
         }),
-        p_recovered_at: recoveredAt.toISOString(),
+        p_recovered_at: new Date().toISOString(),
       },
     );
-    if (error && isMissingDatabaseFunction(error)) {
-      console.warn("[plans] membership recovery RPC missing; recovery unavailable");
-      return { ok: false, error: "not_found" };
-    }
     if (error) throw new Error(error.message);
     if (data !== "recovered" && data !== "replayed") {
       return {
