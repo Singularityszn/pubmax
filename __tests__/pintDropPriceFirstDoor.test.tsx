@@ -176,10 +176,11 @@ function extrasToggle(label = SPILL_EXTRAS_TOGGLE_LABEL): HTMLButtonElement {
 
 describe("price-first Pint Drop door", () => {
   it.each([
-    [null, ""], ["Guinness", "Guinness"], ["Guinness 0.0", ""],
-  ])("opens the pub's catalogue on demand and keeps only a matching pint (%s)", async (requested, selected) => {
+    [null, "", "venue-lds-102of38"], ["Guinness", "Guinness", "venue-lds-102of38"],
+    ["Guinness 0.0", "", "venue-lds-102of38"], ["Guinness", "Guinness", "venue-london-menu"],
+  ] as const)("opens the pub's catalogue on demand and keeps only a matching pint (%s, %s, %s)", async (requested, selected, id) => {
     const venue = slimVenueToPin({
-      id: "venue-lds-102of38", name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
+      id, name: "The Midnight Bell", lat: 53.7917, lng: -1.5518,
       borough: "Leeds", cheapestPrice: 6.9, cheapestPint: "Guinness",
     });
     const pint = { category: "beer", drinkLabel: "Guinness", serving: "pint" } as const;

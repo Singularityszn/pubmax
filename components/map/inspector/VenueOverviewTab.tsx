@@ -1145,12 +1145,12 @@ export default function VenueOverviewTab({
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
       {tab === "overview" && (restingPintView || namedPintView) && !priceFocusRequest && !priceSignInRequested && cityId === "london"
-        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
+        && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && (venue.prices?.length || (namedPintView && lensPriceShown)) ? (
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
         }}>
-          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)}
-            preferred={namedPintView ? specificDrink ?? undefined : undefined} />
+          <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices ?? [])}
+            preferred={namedPintView && lensPriceShown ? specificDrink ?? undefined : undefined} />
         </div>
       ) : null}
       {phonePrice ? drinkPrices("others") : null}

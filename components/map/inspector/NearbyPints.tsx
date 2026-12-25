@@ -165,7 +165,9 @@ export default function NearbyPints({ venueId, rows, preferred }: PintChoice & {
   const [visited, setVisited] = useState(false);
   const choices = rows?.filter((row) => row.receipt.publisher && namedComparisonDrinkKey(row.name)
     && listedBeerPintRow({ category: "beer", servingSize: "pint", drinkLabel: row.name }));
-  if (choices?.length === 0) return null;
+  if (!preferred && choices?.length === 0) return null;
+  // A named price can come from a menu update outside the pin's local rows.
+  const hasSelection = !preferred || choices?.some((row) => pintKey(row.name) === pintKey(preferred));
   return <details className="nearbyPints" onToggle={(event) => {
     if (event.currentTarget.open && !visited) {
       setVisited(true);
@@ -174,7 +176,7 @@ export default function NearbyPints({ venueId, rows, preferred }: PintChoice & {
   }}>
     <summary><ArrowLeftRight size={18} aria-hidden="true" />Compare nearby pints</summary>
     {visited ? <section aria-label="Nearby pint comparison">
-      {choices
+      {choices && hasSelection
         ? <BeerChoices venueId={venueId} preferred={preferred} names={choices.map((row) => row.name)} />
         : <ListedPints venueId={venueId} preferred={preferred} />}
     </section> : null}

@@ -577,7 +577,7 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={priceCategory}
-        lensPriceShown={Boolean(lensPrice) || shareNamedBeer}
+        lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
         lensNoun={lensNoun}
         presenceState={presenceState}
