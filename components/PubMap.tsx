@@ -2681,38 +2681,35 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const compareSearchedBeer = useCallback(() => {
     if (searchedBrand) compareDrinkRef.current({ brandId: searchedBrand.id, label: searchedBrand.label });
   }, [searchedBrand]);
-  function mapSearchPropsForCoverage() {
-    return {
-      cityId,
-      query: filters.query,
-      onQueryChange: changeMapSearchQuery,
-      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
-      drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
-      localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
-      places: ukPlaces,
-      includeLocalResults: !limitedCoverageSearch, allowPints: experienceLens === "all",
-      ukBasePubs: residentUkBasePubs,
-      userLocation,
-      mapCenter: mapViewport.center,
-      onSelectVenue: selectVenueFromSearch,
-      priceResults: searchView.priceRows || localPriceSearch ? <MapSearchPriceResults
-        local={localPriceSearch ? {
-          rows: ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints,
-          onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
-        } : undefined}
-        rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
-        loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}
-        pintBudget={(namedBeer || searchView.view.anyPint || localPints) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined}
-        onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
-        onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
-      onSelectUkBasePub: selectUkBasePubFromSearch,
-      onSelectPlace: selectPlaceFromSearch,
-      onSelectCity: selectCityFromSearch, leaveMap,
-      onFlyToArea: selectSearchArea,
-      onSubmitQuery: limitedCoverageSearch ? undefined : selectTopSearchMatch,
-    } satisfies Omit<MapSearchSuggestProps, "id" | "mode" | "placeholder" | "onClose">;
-  }
-  const sharedMapSearchProps = mapSearchPropsForCoverage();
+  const sharedMapSearchProps = {
+    cityId,
+    query: filters.query,
+    onQueryChange: changeMapSearchQuery,
+    venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
+    drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
+    localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
+    places: ukPlaces,
+    includeLocalResults: !limitedCoverageSearch, allowPints: experienceLens === "all",
+    ukBasePubs: residentUkBasePubs,
+    userLocation,
+    mapCenter: mapViewport.center,
+    onSelectVenue: selectVenueFromSearch,
+    priceResults: searchView.priceRows || localPriceSearch ? <MapSearchPriceResults
+      local={localPriceSearch ? {
+        rows: ukBasePubListModel.rows, status: ukBaseStatus, pints: localPints,
+        onSelect: selectUkBasePubFromSearch, clearFilters: clearMobileFilters,
+      } : undefined}
+      rows={searchView.priceRows ?? []} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel}
+      loading={searchView.pricesLoading} priceLimit={searchView.view.priceLimit}
+      pintBudget={(namedBeer || searchView.view.anyPint || localPints) && activeBudgetPence !== null ? { maxPence: activeBudgetPence, clear: clearBudget } : undefined}
+      onRetry={namedBeer?.status === "degraded" ? namedBeer.retry : undefined} banded={activeLensPrices === null}
+      onSelectVenue={selectVenueFromSearch} onCompare={searchedBrand ? compareSearchedBeer : undefined} /> : null,
+    onSelectUkBasePub: selectUkBasePubFromSearch,
+    onSelectPlace: selectPlaceFromSearch,
+    onSelectCity: selectCityFromSearch, leaveMap,
+    onFlyToArea: selectSearchArea,
+    onSubmitQuery: limitedCoverageSearch ? undefined : selectTopSearchMatch,
+  } satisfies Omit<MapSearchSuggestProps, "id" | "mode" | "placeholder" | "onClose">;
 
   const applyGeneratedMobilePlan = useCallback((generated: GeneratedMobilePlan) => {
     const ids = generated.stops.map((stop) => stop.venueId);
