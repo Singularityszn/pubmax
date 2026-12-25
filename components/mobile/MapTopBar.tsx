@@ -16,7 +16,7 @@ import YouAvatarLink from "@/components/nav/YouAvatarLink";
 const SignedInDoors = dynamic(() => import("./MapSignedInDoors"), { ssr: false, loading: () => null });
 
 export default function MapTopBar({
-  query,
+  query, pints,
   searchOpen,
   onSearch,
   onClear,
@@ -24,12 +24,14 @@ export default function MapTopBar({
   children,
 }: {
   query?: string;
+  pints: boolean;
   searchOpen: boolean;
   onSearch: () => void;
   onClear?: () => void;
   filters?: ReactNode;
   children: ReactNode;
 }) {
+  const hint = pints ? " pubs, areas or drinks" : " pubs or areas";
   const signedIn = Boolean(useAuth().user);
   const pathname = usePathname() ?? "/map";
   return (
@@ -37,9 +39,9 @@ export default function MapTopBar({
       <nav className="mapTopRow" aria-label="Search and account">
         <div className="mapTopSearch">
           <button type="button" className="mapTopSearchTrigger" aria-expanded={searchOpen}
-            aria-label={`${query || "Search pubs, areas or drinks"}, search the map`} onClick={onSearch}>
+            aria-label={`${query || `Search${hint}`}, search the map`} onClick={onSearch}>
             <Search size={20} aria-hidden="true" />
-            <span>{query || <>Search<span className="mapTopSearchHint"> pubs, areas or drinks</span></>}</span>
+            <span>{query || <>Search<span className="mapTopSearchHint">{hint}</span></>}</span>
           </button>
           {onClear ? (
             <button type="button" className="mapTopSearchClear" aria-label="Clear pub search" onClick={onClear}>

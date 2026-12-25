@@ -11,6 +11,7 @@ import { haversineKm } from "@/lib/haversine";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { loadOpeningIndex, openingVenueRows, type OpeningSearchRow } from "@/lib/mapOpeningSearch.server";
 import { mapSearchNameTier, searchMapSearchIndex, type MapSearchIndex } from "@/lib/mapSearchIndex";
+import { mapSearchPints } from "@/lib/mapSearchPints";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
@@ -169,7 +170,10 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
     const pin = pins?.get(id);
     return { name, area, ...(qualifier ? { qualifier } : {}), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}), href: pubHref(id) };
   });
-  const results = [...places, ...pubs, ...towns];
+  const drinks = mapSearchPints(query).map(({ label }) => ({
+    name: label, area: "Compare pint prices", href: `/map?${new URLSearchParams({ q: label })}`,
+  }));
+  const results = [...drinks, ...places, ...pubs, ...towns].slice(0, LIMIT);
   // "lager" is no pub's name, so a pub called The Villager is no answer to it.
   if (results.length > 0 || isDrinkQuestion(query)) return { results, ...partial };
 

@@ -17,6 +17,7 @@ import { budgetLabel } from "@/lib/drinkBudgetChoices";
 import type { MapCompare } from "./MapCompareShelf";
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
 import { MapChipRow } from "./MapChipRow";
+import { canSuggestPints } from "@/lib/mapSearchPints";
 import MapTopBar from "./MapTopBar";
 import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
@@ -303,6 +304,7 @@ export default function MobileMapShell({
           </div>
         ) : (
           <MapTopBar
+            pints={canSuggestPints(searchProps ?? { cityId, includeLocalResults: !limitedCoverage })}
             query={activeQuery}
             searchOpen={false}
             onSearch={() => set("search")}
