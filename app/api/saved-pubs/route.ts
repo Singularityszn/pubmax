@@ -23,6 +23,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
 import { ensureOwnedPubSave } from "@/lib/ensureOwnedPubSave.server";
 import { profileStore } from "@/lib/profileStore";
+import { profileHiddenFromCaller } from "@/lib/profileVisibilityBoundary.server";
 import { isLimited } from "@/lib/pintDrops";
 import { isBuiltInListType, isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -70,6 +71,9 @@ export async function GET(request: Request): Promise<Response> {
   let ownHandle: string | undefined;
   try {
     ownHandle = await callerOwnedWithdrawnHandle(request, handle);
+    if (handle && await profileHiddenFromCaller(request, handle)) {
+      return publicApiError("This account is private.", "PRIVATE_ACCOUNT", 403);
+    }
   } catch {
     return savedListsUnavailable();
   }

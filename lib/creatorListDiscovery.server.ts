@@ -2,6 +2,7 @@ import type { Route } from "next";
 import "server-only";
 
 import { isKnownTestHandle, withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { accountIsPrivate } from "@/lib/accountVisibility";
 import type {
   CreatorListDiscoveryItem,
   CreatorListDiscoveryResult,
@@ -31,7 +32,7 @@ export type CreatorListDiscoveryDependencies = {
   listProfiles(input: {
     limit: number;
     afterHandle?: string;
-  }): Promise<CreatorListProfile[]>;
+  }): Promise<(CreatorListProfile & { isPrivate?: boolean })[]>;
   listSavedByHandles(input: {
     handles: readonly string[];
   }): Promise<ReadonlyMap<string, CreatorListSavedRead>>;
@@ -105,7 +106,8 @@ export async function discoverCreatorLists(
   const withdrawn = await dependencies.withdrawnHandles(
     examined.map((profile) => profile.handle),
   );
-  const visible = examined.filter((profile) => !isKnownTestHandle(profile.handle) && !withdrawn.has(profile.handle));
+  const visible = examined.filter((profile) =>
+    !profile.isPrivate && !isKnownTestHandle(profile.handle) && !withdrawn.has(profile.handle));
   const savedByProfile = await dependencies.listSavedByHandles({
     handles: visible.map((profile) => profile.handle),
   });
@@ -135,6 +137,7 @@ export const creatorListDiscoveryDependencies: CreatorListDiscoveryDependencies 
         const avatarUrl = publicOwnedImageUrl(profile, "avatar");
         return {
           handle: profile.handle,
+          isPrivate: accountIsPrivate(profile.visibility),
           ...(profile.displayName ? { displayName: profile.displayName } : {}),
           ...(avatarUrl ? { avatarUrl } : {}),
         };
