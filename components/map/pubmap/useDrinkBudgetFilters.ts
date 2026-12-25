@@ -2,13 +2,19 @@ import { useCallback, useState, type SetStateAction } from "react";
 import { activeDrinkLane, filtersForSearchView } from "@/lib/drinkLanes";
 import type { Filters } from "@/lib/venues";
 
+// Pints have their own maxPrice. A temporary pint search leaves the other drink's cap alone.
+function pourLane(filters: Filters) {
+  const view = activeDrinkLane(filtersForSearchView(filters).drinkCategory);
+  return view === "beer" ? activeDrinkLane(filters.drinkCategory) : view;
+}
+
 export function useDrinkBudgetFilters(initial: () => Filters, initialCap: number | null, cityId: string) {
   const [state, setState] = useState(() => ({ filters: initial(), cap: cityId === "london" ? initialCap : null, cityId }));
   if (state.cityId !== cityId) setState({ ...state, cityId, cap: null });
   const setFilters = useCallback((action: SetStateAction<Filters>) => {
     setState((current) => {
       const filters = typeof action === "function" ? action(current.filters) : action;
-      const changedLane = activeDrinkLane(filtersForSearchView(filters).drinkCategory) !== activeDrinkLane(filtersForSearchView(current.filters).drinkCategory);
+      const changedLane = pourLane(filters) !== pourLane(current.filters);
       return { ...current, filters, cap: changedLane ? null : current.cap };
     });
   }, []);
