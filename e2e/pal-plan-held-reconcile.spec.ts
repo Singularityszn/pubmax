@@ -85,7 +85,6 @@ async function evidence(page: Page, info: TestInfo, run: Awaited<ReturnType<type
     requests: run.requests, responses: await Promise.all(run.responses), status,
     persisted: await page.evaluate(() => JSON.parse(localStorage.getItem("pubmaxx:plan-route-draft:v1") ?? "null")),
   }, null, 2));
-  await page.screenshot({ path: info.outputPath("plan.png"), fullPage: true });
 }
 
 test.use({ serviceWorkers: "block", screenshot: "only-on-failure" });

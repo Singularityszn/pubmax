@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  currentOwnSiteRows,
   mapTicketmasterEvent,
   toIsoInstant,
-} from "../scripts/whatson/eventsRefresh.mjs";
+} from "@/lib/whatson/eventNormalise.mjs";
 import { buildVenueResolverIndex, resolveVenueId } from "../scripts/whatson/resolveVenueId.mjs";
 import { isValidWhatsOnRow } from "@/lib/whatsOn";
 
@@ -80,7 +81,40 @@ describe("mapTicketmasterEvent", () => {
 });
 
 describe("toIsoInstant", () => {
+
   it("interprets a bare wall-clock time in Europe/London (BST in July)", () => {
     expect(toIsoInstant("2026-07-18 20:30:00")).toBe("2026-07-18T19:30:00.000Z");
+  });
+});
+
+describe("held own-site rows", () => {
+  const valid = {
+    id: "own-site-valid",
+    placeName: "The Crown",
+    kind: "quiz",
+    startsAt: "2026-08-16T19:00:00Z",
+    title: "Pub quiz",
+    source: { label: "The Crown website", url: "https://crown.example/" },
+    observedAt: "2026-08-15T09:00:00Z",
+    confidence: "listed",
+  };
+
+  it("rejects malformed held rows before the writer sorts them", () => {
+    const held = [
+      valid,
+      { ...valid, id: "own-site-no-start", startsAt: undefined, endsAt: "2026-08-16T22:00:00Z" },
+      { ...valid, id: "own-site-number-start", startsAt: 12, endsAt: "2026-08-16T22:00:00Z" },
+      { ...valid, id: "own-site-no-source", source: undefined },
+      { ...valid, id: "own-site-future-observation", observedAt: "2026-08-17T09:00:00Z" },
+      { ...valid, id: "own-site-date-only", startsAt: undefined, startsDate: "2026-08-16" },
+      null,
+    ] as (typeof valid)[];
+    expect(currentOwnSiteRows(held, Date.parse("2026-08-15T10:00:00Z"))).toEqual([valid]);
+  });
+
+  it.each(["quiz", "deal"])("uses the exact stated %s end with no extra grace", (kind) => {
+    const row = { ...valid, kind, endsAt: "2026-08-16T20:00:00Z" };
+    expect(currentOwnSiteRows([row], Date.parse("2026-08-16T19:59:59Z"))).toEqual([row]);
+    expect(currentOwnSiteRows([row], Date.parse("2026-08-16T20:00:00Z"))).toEqual([]);
   });
 });

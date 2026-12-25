@@ -115,9 +115,6 @@ async function recordAfterPress(
     const recordPath = testInfo.outputPath(`${name}-storage.json`);
     await writeFile(recordPath, JSON.stringify(record, null, 2));
     await testInfo.attach(`${name}-storage`, { path: recordPath, contentType: "application/json" });
-    const path = testInfo.outputPath(`${name}.png`);
-    await picker.screenshot({ path, animations: "disabled" });
-    await testInfo.attach(name, { path, contentType: "image/png" });
   }
 }
 

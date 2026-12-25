@@ -29,6 +29,7 @@ import {
 } from "../scripts/fetch_wetherspoons_pubs.mjs";
 
 describe("every source is a decision with evidence", () => {
+
   it("allows a source that owns nothing it publishes only as a named exception", () => {
     for (const source of HARVEST_SOURCES) {
       if (source.firstParty || !source.access.allowed) continue;
@@ -189,6 +190,7 @@ describe("every source is a decision with evidence", () => {
 });
 
 describe("a venue's own site is harvestable; a refused host wearing its name is not", () => {
+
   it("refuses a host the policy already refused", () => {
     expect(isHarvestableOperatorUrl("https://www.skiddle.com/whats-on/London/")).toBe(false);
     expect(isHarvestableOperatorUrl("https://dice.fm/browse/london")).toBe(false);

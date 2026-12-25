@@ -1,17 +1,9 @@
 import { expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { heldPlanInviteJoin, holdPlanInviteJoin } from "@/lib/planInviteJoinHold";
 
 const PLAN_ID = "11111111-1111-4111-8111-111111111111";
-
-function memoryStorage() {
-  const items = new Map<string, string>();
-  return {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => { items.set(key, value); },
-    removeItem: (key: string) => { items.delete(key); },
-  };
-}
 
 it("holds a classic invite token after trim and lowercase", () => {
   const storage = memoryStorage();

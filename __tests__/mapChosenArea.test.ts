@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   MAP_CHOSEN_AREA_KEY,
   mapChosenAreaFlyTarget,
@@ -9,23 +10,10 @@ import {
 } from "@/lib/mapChosenArea";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchSuggest";
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 describe("mapChosenArea", () => {
+
   it("returns a stable snapshot for useSyncExternalStore", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     writeMapChosenArea(
       {
         cityId: "london",
@@ -43,6 +31,7 @@ describe("mapChosenArea", () => {
 });
 
 describe("remembered named-place camera", () => {
+
   it("keeps Night Areas and boroughs on their default camera zoom", () => {
     expect(
       mapChosenAreaFlyTarget(
@@ -80,7 +69,7 @@ const NEAR_ME: MapChosenArea = {
 
 describe("the remembered map area holds no viewer point", () => {
   it("writes a Near me row as a mode marker with no coordinates", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     writeMapChosenArea(NEAR_ME, storage);
     const stored: unknown = JSON.parse(
       storage.getItem(MAP_CHOSEN_AREA_KEY) ?? "null",
@@ -95,7 +84,7 @@ describe("the remembered map area holds no viewer point", () => {
   });
 
   it("erases a legacy Near me row's coordinates from storage on the first read", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     storage.setItem(
       MAP_CHOSEN_AREA_KEY,
       JSON.stringify({
@@ -122,7 +111,7 @@ describe("the remembered map area holds no viewer point", () => {
   });
 
   it("survives a storage that refuses the cleanup write", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     storage.setItem(
       MAP_CHOSEN_AREA_KEY,
       JSON.stringify({
@@ -154,7 +143,7 @@ describe("the remembered map area holds no viewer point", () => {
   });
 
   it("never hands a legacy Near me row's coordinates to a reader", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     // Exactly what the previous build wrote: a viewer fix beside the marker.
     storage.setItem(
       MAP_CHOSEN_AREA_KEY,
@@ -174,5 +163,6 @@ describe("the remembered map area holds no viewer point", () => {
       kind: "near-me",
     });
     expect(read && "center" in read).toBe(false);
+
   });
 });

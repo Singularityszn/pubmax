@@ -75,7 +75,7 @@ async function sortARoute(page: Page): Promise<void> {
 test.describe("the stop cards under a thumb", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the generated crawl keeps hand-picked stops through a reload", { tag: "@disposable-plan-auth" }, async ({ page }, testInfo) => {
+  test("the generated crawl keeps hand-picked stops through a reload", { tag: "@disposable-plan-auth" }, async ({ page }) => {
     await storeThemeChoice(page, "light");
     await sortARoute(page);
     await page.getByRole("button", { name: "Edit stops", exact: true }).tap();
@@ -97,7 +97,6 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.getByRole("button", { name: "Create & get invite link", exact: true })).toBeEnabled();
     await expect(page.locator(".planComposer__routeStale")).toHaveCount(0);
     await expect(page.getByText("Recovered a route that needs refreshing before it can be locked.")).toHaveCount(0);
-    await page.screenshot({ path: testInfo.outputPath("after-generated-crawl.png"), fullPage: true });
     await expect(page.getByRole("link", { name: "You", exact: true }).first()).toBeVisible();
     const created = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/plans" && response.request().method() === "POST");

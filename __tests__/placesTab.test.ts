@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
 import {
@@ -35,23 +36,9 @@ vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 
 type WindowLike = { localStorage: Storage };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 function installWindow(): void {
   (globalThis as { window?: WindowLike }).window = {
-    localStorage: makeMemoryStorage(),
+    localStorage: memoryStorage(),
   };
 }
 

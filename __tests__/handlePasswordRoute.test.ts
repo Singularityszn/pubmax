@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HANDLE_PASSWORD_GENERIC_ERROR } from "@/lib/passwordPolicy";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 // The route reads ONE thing from the rate limiter, so the mock supplies one
 // thing. It used to spread `importOriginal()`, which pulled the real
 // `lib/pintDrops` (and `@supabase/supabase-js` behind it) into the module

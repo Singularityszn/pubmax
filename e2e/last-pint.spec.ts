@@ -2,6 +2,8 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 
 import type { LastPintDecisionKind, LastTrainResult } from "../lib/tfl";
 import { openOverviewFold } from "./helpers/overviewFolds";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // "Last Pint" card (components/map/LastTrainCard.tsx, app/api/last-train/route.ts,
 // user stories 19-24). The card lives in the venue sheet's "Last train" tab
@@ -12,12 +14,6 @@ import { openOverviewFold } from "./helpers/overviewFolds";
 //
 // Style matches e2e/smoke.spec.ts / e2e/social-loop.spec.ts / e2e/map-story.spec.ts:
 // watchPageErrors, web-first assertions, no waitForTimeout.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   // Every test here drives the heavy `/map` route (MapLibre + large bundles).
@@ -35,29 +31,6 @@ test.beforeEach(async ({ page }) => {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
 });
-
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-// Same known seed venue ("Arnos Arms") the other new specs deep-link to.
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 // A well-formed LastTrainResult fixture per decision state — same shape the real
 // /api/last-train route returns (lib/tfl.ts LastTrainResult), enough to exercise

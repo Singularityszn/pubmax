@@ -121,7 +121,6 @@ test("a voice session can end, restart, recover from transport loss, and start a
   await expect(end).toHaveCount(0);
   await expect(page.locator(".palVoiceError")).toContainText("The voice line dropped");
   await expect.poll(() => released).toEqual(["conv_recovery1", "conv_recovery2"]);
-  await page.screenshot({ path: test.info().outputPath("transport-loss-recovered.png") });
 
   await begin();
   sockets[2]!.send(JSON.stringify({
@@ -147,3 +146,4 @@ test("a voice session can end, restart, recover from transport loss, and start a
   await end.click();
   await expect.poll(() => released).toEqual(["conv_recovery1", "conv_recovery2", "conv_recovery3"]);
 });
+

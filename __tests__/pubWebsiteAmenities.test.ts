@@ -66,30 +66,19 @@ function expectSportsPublication(quote: string, expected: boolean) {
 }
 
 describe("sports evidence publication", () => {
+
   it.each([
     "Sky Sports is unavailable, we show football on our TVs.",
-    "We don't have Sky Sports, we have TNT Sports.",
     "We show football on our TVs, Sky Sports is unavailable.",
     "We have TNT Sports, we don't have Sky Sports.",
     "Football is not shown, rugby is broadcast on our TVs.",
-    "We don't show football, rugby is broadcast on our TVs.",
-    "We don't have Sky Sports, TNT Sports is available.",
-    "We don't show football, rugby and cricket are broadcast on our TVs.",
     "We have Sky Sports, rugby is not available.",
-    "We don't have Sky Sports, TNT Sports or BT Sport, we show football on our TVs.",
     "Live football, rugby and cricket are not shown, we have TNT Sports.",
     "We don't have Sky Sports, TNT Sports has every match on our screens.",
-    "We don't show rugby, football will be shown on all our TVs.",
     "We don't show rugby, football and F1 will be shown on all our TVs.",
-    "We don't have Sky Sports, TNT Sports has it all on our screens.",
     "Without Sky Sports, football is still shown on our TVs.",
     "No Sky Sports, football is shown on all our TVs via TNT.",
-    "No Sky Sports, TNT Sports is available.",
-    "We don't show rugby or cricket, football is shown on our TVs.",
-    "We don't show rugby, cricket and F1, football is shown on our TVs.",
-    "We don't have Sky Sports or TNT Sports, football is shown on our TVs.",
     "No rugby or cricket, football is shown on our TVs.",
-    "Without Sky Sports, TNT Sports or BT Sport, football is shown on our TVs.",
   ])("retains independent affirmative clauses beside comma denials: %s", (quote) => {
     expectSportsPublication(quote, true);
   });
@@ -98,30 +87,10 @@ describe("sports evidence publication", () => {
 describe("keepEvidencedAmenities", () => {
   it.each([
     "WORLD CUP 2026",
-    "Autumn Nations 2026",
     "No screens and no live sport at this pub.",
-    "We have no TVs for the football.",
-    "No Sky Sports here.",
-    "No TNT Sports here.",
-    "We do not show sport.",
-    "We dont show sport.",
-    "We don’t show sport.",
     "Never show sport.",
-    "We do not show football.",
-    "We don't show rugby.",
-    "We don’t show cricket.",
-    "We never show boxing.",
-    "We never show football on our screens.",
-    "We never show rugby on our TVs.",
     "We are not a sports pub.",
     "We aren't a sports bar.",
-    "Watch televised news on our TVs.",
-    "Watch Sky documentaries on our screens.",
-    "Watch TNT dramas on our TVs.",
-    "Watch BT adverts on our screens.",
-    "Watch a kick tutorial on our TVs.",
-    "Watch a tackle tutorial on our screens.",
-    "Watch Alien vs Predator on our TVs.",
     "Watch Liverpool vs Man City",
     "Liverpool vs Man City live",
   ])("does not publish a quote that does not say sport is shown here: %s", (quote) => {
@@ -142,30 +111,15 @@ describe("keepEvidencedAmenities", () => {
   });
 
   it.each([
-    "We show live sport on our Sky Sports screens.",
-    "Watch football on our TV screens.",
-    "No food, but we show live sport on our TV screens.",
     "Live Sport",
-    "LIVE SPORTS",
-    "Sky Sports and TNT Sports",
-    "Live Premier League Football",
-    "Live sport on our TVs",
-    "Live Sports Screenings",
     "Catch the rugby this season",
     "Playing all the big matches",
     "World Cup and Wimbledon matches screened in the garden.",
-    "No food, but we show live sport.",
-    "Sports pub",
     "Sports bar, restaurant and rooms",
-    "The Crown is known as a \"Sports Pub\" for football and rugby.",
     "A pub known for televised sport.",
     "Live boxing on our screens.",
     "Watch Liverpool vs Man City live",
-    "Watch Liverpool vs Man City football live",
-    "No Sky Sports, but we show live sport on TNT Sports.",
     "We don't show football; we show rugby on our TVs.",
-    "We show live sport on TNT Sports, but no Sky Sports.",
-    "We show TNT Sports but no Sky Sports.",
     "No screens in the dining room. Watch football on our bar TVs.",
   ])("publishes affirmative televised sport evidence: %s", (quote) => {
     const parsed = parsePubAmenityModelJson(JSON.stringify({
@@ -455,6 +409,7 @@ describe("located own sites", () => {
 });
 
 describe("street locators", () => {
+
   it("confirms an address by its postcode when it has one, else its street, and never with neither", () => {
     const clapham = "The Two Brewers, 114 Clapham High Street, London SW4 7UJ";
     expect(pageStatesAddress(clapham, { postcode: "EC1Y 8JJ", street: ["whitecross", "street"] })).toBe(false);

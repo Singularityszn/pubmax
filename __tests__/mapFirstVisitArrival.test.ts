@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   MAP_FIRST_VISIT_ARRIVAL_KEY,
   dismissMapFirstVisitArrival,
@@ -17,20 +18,6 @@ import {
   locationAllowsInterruptivePrompt,
 } from "@/lib/promptBudget";
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 afterEach(() => {
   vi.useRealTimers();
   setMapFirstVisitArrivalCardVisible(false);
@@ -38,8 +25,9 @@ afterEach(() => {
 });
 
 describe("mapFirstVisitArrival", () => {
+
   it("shows only after pins reveal and only once per device", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     expect(
       shouldShowMapFirstVisitArrival({
         pinsRevealed: false,
@@ -67,7 +55,7 @@ describe("mapFirstVisitArrival", () => {
   });
 
   it("suppresses for planner handoff and explicit map intent", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     expect(searchHasPlanHandoffParams("?query=quiet+in+clapham")).toBe(true);
     expect(searchHasPlanHandoffParams("?occasion=date-night")).toBe(true);
     expect(searchHasPlanHandoffParams("?describe=riverside")).toBe(true);
@@ -82,7 +70,7 @@ describe("mapFirstVisitArrival", () => {
   });
 
   it("blocks install prompts while the arrival card is visible", () => {
-    const session = makeMemoryStorage();
+    const session = memoryStorage();
     expect(locationAllowsInterruptivePrompt()).toBe(true);
     expect(hasPromptBudgetFor("a2hs", session)).toBe(true);
     setMapFirstVisitArrivalCardVisible(true);

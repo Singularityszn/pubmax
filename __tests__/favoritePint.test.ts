@@ -14,24 +14,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // (resetModules) is unnecessary here because the module holds no module-level
 // state — all state lives in the (stubbed) storage.
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { getFavoritePint, setFavoritePint, clearFavoritePint } from "@/lib/favoritePint";
 
 type WindowLike = { localStorage: Storage };
 
 // A tiny spec-shaped localStorage backed by a Map — enough for get/set/remove.
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 // A storage whose every access throws — the private-mode / disabled case.
 
@@ -49,7 +37,7 @@ afterEach(() => {
 
 describe("favoritePint — storage present (browser case)", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("clear removes the value so get returns null again", () => {

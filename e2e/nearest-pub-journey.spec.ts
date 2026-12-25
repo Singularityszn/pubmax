@@ -160,7 +160,6 @@ for (const width of [390, 1440]) {
     const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
     await expectSeparateAnswers(answer);
     await expect(nearest(answer).getByRole("button", { name: /View pub/ })).toBeInViewport();
-    await page.screenshot({ path: testInfo.outputPath(`near-separate-answers-${width}.png`), fullPage: true });
     await nearest(answer).getByRole("button", { name: /View pub/ }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
     await expect(page.getByRole("heading", { name: UNPRICED.name, exact: true })).toBeVisible({ timeout: 30_000 });
@@ -190,7 +189,6 @@ test("phone Map includes the known unpriced pub from the committed London index 
   // No price is recorded here, so the card wears the area estimate its pin wears.
   await expect(nearest(answer)).toContainText(/£\d+\.\d{2}/);
   await expect(answer.locator(".nmnList > li").first()).toContainText("£");
-  await page.screenshot({ path: testInfo.outputPath("map-committed-index-nearest.png") });
   await nearest(answer).getByRole("button", { name: /View pub/ }).tap();
   await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
   await expect(page.getByRole("dialog", { name: UNPRICED.name, exact: true })
@@ -203,7 +201,7 @@ test("phone Map includes the known unpriced pub from the committed London index 
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: changed location, denial and recovery keep the answer honest", async ({ page }, testInfo) => {
+test("nearest boundary: changed location, denial and recovery keep the answer honest", async ({ page }) => {
   const errors = await prepare(page, 390);
   await page.goto("/near?locate=1");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
@@ -226,7 +224,6 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expect(answer.locator(".nmnUpdateNote")).toHaveText("Location's off. Still showing your last position.");
   await expect(nearest(answer)).toContainText("Fixture Middle Pub");
-  await page.screenshot({ path: testInfo.outputPath("near-denied-location.png"), fullPage: true });
 
   await cdp.send("Browser.setPermission", {
     permission: { name: "geolocation" }, setting: "granted", origin: new URL(page.url()).origin,
@@ -236,12 +233,11 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   await page.context().setGeolocation(HERE);
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expectSeparateAnswers(answer);
-  await page.screenshot({ path: testInfo.outputPath("near-location-recovered.png"), fullPage: true });
   await cdp.detach();
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: an all-unpriced list still names a pub without inventing a price", async ({ page }, testInfo) => {
+test("nearest boundary: an all-unpriced list still names a pub without inventing a price", async ({ page }) => {
   const errors = await prepare(page, 390, { rows: [ROWS[1]!] });
   await page.goto("/near?locate=1");
   const answer = page.getByRole("region", { name: "Find nearby cheap pints", exact: true });
@@ -251,11 +247,10 @@ test("nearest boundary: an all-unpriced list still names a pub without inventing
   await expect(answer).toContainText("We don't have priced pubs right where you are yet.");
   await expect(nearest(answer).getByRole("link", { name: "OpenStreetMap contributors" }))
     .toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
-  await page.screenshot({ path: testInfo.outputPath("near-all-unpriced.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: closer cafes and members-only pubs cannot beat a public pub", async ({ page }, testInfo) => {
+test("nearest boundary: closer cafes and members-only pubs cannot beat a public pub", async ({ page }) => {
   // The public-pub requirement rejects these two closer doors. Coordinates
   // place the unpriced public pub 22 metres away and the others at zero.
   const errors = await prepare(page, 390, { rows: [
@@ -268,6 +263,6 @@ test("nearest boundary: closer cafes and members-only pubs cannot beat a public 
   await expectSeparateAnswers(answer);
   await expect(answer).not.toContainText("Fixture Cafe");
   await expect(answer).not.toContainText("Fixture Members Only Bar");
-  await page.screenshot({ path: testInfo.outputPath("near-public-pub-only.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
+

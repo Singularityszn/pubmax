@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -15,24 +16,6 @@ import {
 import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 
 const stop = { venueId: "venue-1", venueName: "The Bull", position: 0 };
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() {
-      return values.size;
-    },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => {
-      values.delete(key);
-    },
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-  };
-}
 
 describe("planMutationOutbox", () => {
   beforeEach(() => {

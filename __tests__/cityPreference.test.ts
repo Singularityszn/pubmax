@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   clearPreferredCity,
   preferredCityMapHref,
@@ -8,20 +9,6 @@ import {
 } from "@/lib/cityPreference";
 
 type WindowLike = { localStorage: Storage };
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(storage: Storage): void {
   (globalThis as { window?: WindowLike }).window = { localStorage: storage };
@@ -37,7 +24,7 @@ afterEach(() => {
 
 describe("preferredCityMapHref", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("uses the preferred city path (+ optional query)", () => {

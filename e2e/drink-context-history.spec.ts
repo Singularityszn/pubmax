@@ -18,12 +18,11 @@ test.beforeEach(async ({ page }) => {
   await installDeterministicMapBasemap(page);
 });
 
-test("1440px canonical Bristol contribution resets an empty query into a cocktail form", async ({ page }, testInfo) => {
+test("1440px canonical Bristol contribution resets an empty query into a cocktail form", async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   await page.goto("/map/bristol?drink=cocktail&q=zzzznonexistentpub&contribute=price");
   await expect(page.getByText("Pick a pub to log a price", { exact: true })).toBeVisible({ timeout: 45_000 });
-  await page.screenshot({ path: testInfo.outputPath("desktop-picker.png") });
   await page.getByRole("button", { name: "Show all pubs", exact: true }).click();
   await expect(page.locator(".logIntentNearbyBtn").first()).toContainText("Cocktail price unknown");
   const nearbyCocktail = page.locator(".logIntentNearbyBtn").first();
@@ -35,5 +34,4 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
   }).toPass({ timeout: 20_000 });
   expect(new URL(page.url()).pathname).toBe("/map/bristol");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("cocktail");
-  await page.screenshot({ path: testInfo.outputPath("desktop-cocktail-form.png") });
 });

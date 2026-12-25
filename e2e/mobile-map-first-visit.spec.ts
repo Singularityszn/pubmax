@@ -45,9 +45,6 @@ test("city changes retain one map", async ({ page }) => {
     await expect(area).toHaveAccessibleName(new RegExp(`Map area: ${city}\\. Change city`));
     await expect(page.locator(".mapStage")).toHaveCount(1);
     await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
-    const screenshot = test.info().outputPath(`city-${city}.png`);
-    await page.screenshot({ path: screenshot });
-    await test.info().attach(`city-${city}`, { path: screenshot, contentType: "image/png" });
     await expect(page.locator(".mapStage")).not.toHaveAttribute("data-identity-proof", "london");
   }
   expect(identityErrors).toEqual([]);

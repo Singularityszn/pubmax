@@ -1,5 +1,5 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { mkdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 
 import { projectOnMap } from "./helpers/mapCameraProbe";
 import { expect, test } from "./helpers/ownClientIp";
@@ -12,7 +12,7 @@ import { storeThemeChoice } from "./helpers/themeClock";
 // stand-in for the provider's socket. The stand-in speaks the provider's own
 // event shapes (initiation, audio, agent_response, tentative and final user
 // transcripts), so the panel is proved on what it will receive, without a key
-// or a paid minute. Shots land in artifacts/pal-voice-transcript/ (gitignored).
+// or a paid minute. Evidence lands in artifacts/pal-voice-transcript/ (gitignored).
 
 const SHOTS = process.env.PAL_VOICE_EVIDENCE_DIR ?? "artifacts/pal-voice-transcript";
 const SIGNED_URL = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=agent_e2e&conversation_signature=e2e";
@@ -100,8 +100,6 @@ for (const width of [390, 1440]) {
     await map.scrollIntoViewIfNeeded();
     await expect(map.locator('[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
     await expect(page).toHaveURL(/\/pal$/);
-    await mkdir(SHOTS, { recursive: true });
-    await page.screenshot({ path: `${SHOTS}/voice-map-${width}.png` });
 
     deliver("venue_drinks", { ok: true, tool: "venue_drinks", answerHint: "Two recorded drinks.", cards: [
       { ...answer.cards[0], key: "wine", title: "Red wine at Shakespeares Head", price: 7.5, note: "Seen 2 October 2026. Corroboration pending.", provenance: { kind: "community-price", label: "People-logged" } },
@@ -179,7 +177,6 @@ for (const [width, theme] of [
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await storeThemeChoice(page, theme);
     await page.emulateMedia({ colorScheme: theme });
-    await mkdir(SHOTS, { recursive: true });
     let releases = 0;
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === "/api/pub-pal/voice-token" && request.postDataJSON()?.action === "release") releases += 1;
@@ -214,16 +211,13 @@ for (const [width, theme] of [
       () => head.evaluate((element) => Number.parseFloat(getComputedStyle(element).getPropertyValue("--pal-lift")) || 0),
       { timeout: 5_000, intervals: [50] },
     ).toBeGreaterThan(0.5);
-    await head.screenshot({ path: `${SHOTS}/${width}-${theme}-0-head-speaking.png` });
     const log = page.getByRole("log", { name: "Voice chat transcript" });
     await expect(log.locator(".palVoiceLine--pal")).toContainText("Tell me the night you want");
     await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "speaking");
-    await page.locator(".palVoice").screenshot({ path: `${SHOTS}/${width}-${theme}-1-pal-speaking.png` });
 
     await expect(page.locator(".palVoice")).toHaveAttribute("data-mode", "listening", { timeout: 10_000 });
     hear(socket, "cheap pints near", true);
     await expect(log.locator(".palVoiceLine--live")).toContainText("cheap pints near");
-    await page.locator(".palVoice").screenshot({ path: `${SHOTS}/${width}-${theme}-2-hearing-you.png` });
 
     hear(socket, "Cheap pints near Soho for four of us");
     // The fake microphone plays a steady tone, so the live "hearing you" row
@@ -235,8 +229,6 @@ for (const [width, theme] of [
     hear(socket, "Show me the map");
     const mapCard = page.locator(".palVoiceMapCard");
     await expect(mapCard).toContainText("Opening the map");
-    await page.locator(".palVoice").screenshot({ path: `${SHOTS}/${width}-${theme}-3-opening-map.png` });
-    await page.screenshot({ path: `${SHOTS}/${width}-${theme}-4-page.png`, fullPage: width === 390 });
     await expect(page).toHaveURL(/\/map(?:\?|$)/, { timeout: 15_000 });
 
     // The call lives in the shell, so the move to /map keeps the same socket.
@@ -249,7 +241,6 @@ for (const [width, theme] of [
     expect(releases).toBe(0);
     await expect(page.locator(".mapCanvasWrap")).toBeVisible();
     await expectMapLoadingFrameReleased(page);
-    await page.screenshot({ path: `${SHOTS}/${width}-${theme}-5-map-voice-bar.png` });
 
     await bar.getByRole("button", { name: "End", exact: true }).click();
     await expect(bar).toBeHidden();
@@ -333,8 +324,6 @@ for (const width of [390, 1440]) {
       expect(pick.y).toBeGreaterThan(0);
       expect(pick.y).toBeLessThan(844);
     }
-    await mkdir(SHOTS, { recursive: true });
-    await page.screenshot({ path: `${SHOTS}/${width}-pal-picks-on-map.png` });
   });
 
   test(`${width}px: a tap on a pick opens its pub, and the call carries on`, async ({ page }) => {
@@ -379,7 +368,6 @@ test("a cold /map defers the voice transport chunk until the chip tap", async ({
       },
     });
   });
-  await page.screenshot({ path: `${SHOTS}/cold-map.png` });
   await page.mouse.up();
   await opened;
   await expect(page.locator(".palVoiceBar").getByRole("status")).toHaveText(/Ripley is (listening|talking)/);
@@ -442,6 +430,7 @@ async function openRepeatedSearch(page: Page, detailFirst: boolean) {
 const venueIds = (nodes: Element[]) => nodes.map(node => node.getAttribute("data-venue-id"));
 const idsOf = (cards: { venueId: string }[]) => cards.map((card) => card.venueId);
 for (const detailFirst of [true, false]) {
+
   test(`the newest voice search wins over a late one, and a new call starts empty (${detailFirst})`, async ({ page }) => {
     const { soho, bank, request, complete, list, pins } = await openRepeatedSearch(page, detailFirst);
     complete(request("search_venues", "changed"), soho);
@@ -460,6 +449,7 @@ for (const detailFirst of [true, false]) {
     await expect(list).toHaveCount(0);
   });
 }
+
 });
 
 for (const action of ["mute", "delete", "leave", "sign out"] as const) {
@@ -501,7 +491,6 @@ for (const action of ["mute", "delete", "leave", "sign out"] as const) {
       return tracks.length > 0 && tracks.every(track => track.readyState === "ended");
     })).toBe(true);
     await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/boundary-${action}.png` });
     await test.info().attach("voice-cleanup", { body: JSON.stringify({ action, closed, releases, tracks: await page.evaluate(() => (window as unknown as { voiceTestTracks: MediaStreamTrack[] }).voiceTestTracks.map(track => track.readyState)) }), contentType: "application/json" });
   });
 }
@@ -587,7 +576,6 @@ for (const step6 of STEP6) {
     const style = await marker(1).evaluate(button => ({ animation: getComputedStyle(button).animationName, ring: getComputedStyle(button).boxShadow }));
     expect(style.animation).toBe(reducedMotion === "reduce" ? "none" : "palPickPulse");
     expect(style.ring).not.toBe("none");
-    await page.screenshot({ path: `${SHOTS}/step6-${width}-${theme}-${reducedMotion}.png` });
 
     // Every repeated occurrence in one reply must replace the previous card.
     audio(id, "The Crown. ");
@@ -612,7 +600,6 @@ for (const step6 of STEP6) {
     audio(split, "and Two Chairmen.");
     await expect(marker(1)).toHaveAttribute("data-speaking", "");
     await expect(card).toContainText("The Crown & Two Chairmen");
-    await page.screenshot({ path: `${SHOTS}/step6-${width}-split-corrected.png` });
     await testInfo.attach("step6-provider-and-rendered-state", { body: JSON.stringify({ browserVersion: page.context().browser()?.version(), width, theme, reducedMotion, cards, style, camera, after }), contentType: "application/json" });
   });
 }
@@ -675,7 +662,6 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
       const pick = await projectOnMap(page, [pub.lng, pub.lat]);
       expect(Math.hypot(target.x - middle.x, target.y - middle.y)).toBeLessThan(Math.hypot(pick.x - middle.x, pick.y - middle.y));
     }
-    await page.screenshot({ path: `${SHOTS}/step7-${width}-${theme}-fly-to-camden.png` });
 
     // "The second one": pick 2 pulses, its card shows, and the map moves to it.
     await answered(call("map_focus_pick", { number: 2 }));
@@ -691,7 +677,6 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     expect(second.x).toBeLessThan(width);
     expect(second.y).toBeGreaterThan(0);
     expect(second.y).toBeLessThan(844);
-    await page.screenshot({ path: `${SHOTS}/step7-${width}-${theme}-focus-pick-2.png` });
 
     // A pick the map does not show changes nothing. The agent learns what the map has from the tool result alone.
     const refused = call("map_focus_pick", { number: 5 });
@@ -705,7 +690,6 @@ for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
     await answered(call("map_open_pick_sheet", { number: 1 }));
     await expect(page).toHaveURL(new RegExp(`sel=${venues[0]!.id}`), { timeout: 10_000 });
     await expect(page.getByRole("dialog").getByRole("heading", { name: cards[0]!.title })).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/step7-${width}-${theme}-open-pick-1.png` });
     await page.getByRole("button", { name: "Close pub detail", exact: true }).click();
 
     // "Clear the map": the picks and the fade go.

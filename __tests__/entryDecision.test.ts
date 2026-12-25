@@ -43,6 +43,7 @@ describe("decideEntry", () => {
 });
 
 describe("consumeDeepLinkBootEntry", () => {
+
   it("no storage: stamping is a silent no-op and boots keep the old behavior", () => {
     expect(consumeDeepLinkBootEntry("/map", null)).toBe(true);
     expect(hasConsumedSessionEntry(null)).toBe(false);

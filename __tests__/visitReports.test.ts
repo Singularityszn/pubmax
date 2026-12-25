@@ -10,6 +10,7 @@ import {
 const NOW = new Date("2026-07-21T20:00:00Z");
 
 describe("londonEveningKey / resolveVisitedAt", () => {
+
   it("rejects a future night and an invalid date", () => {
     const marchNow = new Date("2026-03-10T12:00:00Z");
     expect(resolveVisitedAt("2099-01-01", NOW)).toBeNull();

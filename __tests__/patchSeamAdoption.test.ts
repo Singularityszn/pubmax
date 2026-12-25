@@ -21,5 +21,3 @@ describe("loadWhatsOnTonight near param", () => {
     expect(url).toBe("/api/whats-on?window=tonight&limit=60&near=51.514,-0.137");
   });
 });
-
-// Node test environment: install a window + in-memory Storage.

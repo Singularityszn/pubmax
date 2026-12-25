@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openOverviewFold } from "./helpers/overviewFolds";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 /**
  * DIARY, PHASE 1: a drinker logs a visit from a pub's sheet with a half-star
@@ -19,7 +18,6 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
  */
 test.use({ viewport: { width: 390, height: 844 } });
 
-const SHOTS = runnerShotDir("pubmax-diary-phase1");
 const VENUE_ID = "venue-1f5ygjb";
 const VENUE_NAME = "The Bohemia";
 const OWNER = "00000000-0000-4000-8000-0000000000a1";
@@ -141,7 +139,6 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await expect(card.getByText("0 characters left")).toBeVisible();
   expect([...(await line.inputValue())]).toHaveLength(280);
   await line.fill("Calm back room, good pint.");
-  await page.screenshot({ path: `${SHOTS}/diary-composer-390.png` });
   await card.getByTestId("diary-log-submit").click();
 
   await expect(sheet.getByText(new RegExp(`Logged ${VENUE_NAME} for .* It's in your diary\\.`))).toBeVisible();
@@ -151,7 +148,6 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
     rating: 4.5,
     review: "Calm back room, good pint.",
   });
-  await page.screenshot({ path: `${SHOTS}/diary-logged-390.png` });
 
   // The same pub on the same day: the sheet says so in plain words.
   await expect(async () => {
@@ -174,7 +170,6 @@ test("log a visit from the pub sheet, see it on the profile, and a repeat is ref
   await expect(entry.getByRole("img", { name: `Your rating of ${VENUE_NAME}: 4.5 out of 5 stars` })).toBeVisible();
   await expect(entry.getByText("Calm back room, good pint.")).toBeVisible();
   await entry.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${SHOTS}/diary-profile-390.png`, fullPage: true });
 
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });

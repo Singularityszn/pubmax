@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   DEFAULT_NIGHT_PROFILE_INPUT,
   type NightProfile,
@@ -14,18 +15,6 @@ import {
   __resetNightProfileStore,
   memoryNightProfileStore,
 } from "@/lib/nightProfileStore";
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, value); },
-  };
-}
 
 describe("Night Profile contracts", () => {
   beforeEach(() => {

@@ -71,7 +71,7 @@ test("a chosen area reopens without a network or a map, and can be forgotten", a
 // Oracle: nearby navigation requires a connection and must explain its absence.
 // Real cached homepage and nearby documents must not answer under /near offline.
 for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
-  test(`offline ${path} explains the missing connection despite cached pages`, async ({ page, context }, info) => {
+  test(`offline ${path} explains the missing connection despite cached pages`, async ({ page, context }) => {
     test.setTimeout(90_000);
     await prepareOfflineNavigation(page);
     await page.evaluate(async ({ name, path }) => {
@@ -88,8 +88,6 @@ for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
       expect(new URL(page.url()).search).toBe(new URL(path, "https://example.test").search);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're offline.");
       await expect(page.getByText("Reconnect for live prices and last-train times.")).toBeVisible();
-      await page.screenshot({ path: info.outputPath("near-offline.png"), fullPage: true });
-      await info.attach("offline-nearby", { path: info.outputPath("near-offline.png"), contentType: "image/png" });
       await page.getByRole("link", { name: "Back to the map" }).click();
       await expect(page).toHaveURL(/\/map$/);
       await expect(page).not.toHaveTitle("You're offline. PUBMAXX");

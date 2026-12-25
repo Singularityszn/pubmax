@@ -6,6 +6,7 @@ import { expectScreenRules } from "./helpers/screenRules";
 import { expectHydrated } from "./helpers/streamedPage";
 import { installVibesFixtures } from "./helpers/vibesFixtures";
 import { installPalChatFixture, PAL_ANSWER } from "./helpers/palChatFixture";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The map paints only with software WebGL on a machine with no GPU.
 test.use({
@@ -36,12 +37,6 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "You", path: "/u/you", ready: "#you-title" },
   { name: "Unclaimed profile", path: "/u/testdrinker", ready: 'h1:has-text("Nobody has claimed @testdrinker")', status: 404 },
 ];
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

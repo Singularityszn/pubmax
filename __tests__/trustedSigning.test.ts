@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const playwrightConfigLoader = vi.hoisted(() => ({
   stubDefaultPorts(extra?: Record<string, string>) {
-    vi.stubEnv("PW_SCREENSHOTS", "");
     vi.stubEnv("PW_SKIP_WEBSERVER", "");
     vi.stubEnv("PW_PORT", "3100");
     vi.stubEnv("PW_KEYLESS_PORT", "3101");

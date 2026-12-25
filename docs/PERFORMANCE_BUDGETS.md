@@ -9,8 +9,7 @@ CI refuses a change that goes past it.
 - The rules and the failure table: [`lib/performanceBudgets.ts`](../lib/performanceBudgets.ts)
 - The measuring: [`e2e/performance-budget.spec.ts`](../e2e/performance-budget.spec.ts)
 - The method every perf spec shares: [`e2e/helpers/perfMeasurement.ts`](../e2e/helpers/perfMeasurement.ts)
-- The UX lane report: [`e2e/ux-lane-perf-verification.spec.ts`](../e2e/ux-lane-perf-verification.spec.ts) owns the arrival route list. It reports LCP, CLS, and decoded JavaScript in a Markdown table for the PR body. A route above its ceiling produces a warning. The job fails if it cannot measure a route.
-- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that); the UX lane report is its own `ux-lane-performance` job in the same workflow, because one 15-minute wall cannot hold two full sweeps
+- The gate: the `performance-budget` job in `.github/workflows/performance.yml`, which runs nightly on main and on demand since 15 September 2026 (it ran on every pull request in `ci.yml` before that)
 - A failed sweep compares breached routes with the merge base on the same runner. [The disposable runner](../scripts/e2e/run-disposable-plan-auth.mjs) runs [the comparison](../scripts/perf-ab.mjs) before it removes the branch build. The sweep stays red. The comparison skips identical commits and preserves time for the evidence upload. See [the performance rules](../perf/AGENTS.md).
 - The API gate: the `api-latency-budget` job in `.github/workflows/api-performance.yml` probes a successful main deployment
 
@@ -215,7 +214,7 @@ a regression rather than jitter, and the spread rule still covers the run where
 a box genuinely stalled. A network that does not drain within 20 seconds fails
 the run.
 
-The ceilings do not move because the runner changed. The two perf jobs use one runner label, so their figures compare.
+The ceilings do not move because the runner changed.
 
 The method is tracked rather than remembered. It lives in the `method` block of
 `perf/route-budgets.json`, which `lib/performanceBudgets.ts` types and both perf
@@ -715,8 +714,7 @@ never fails again; it had no rule for a crawlable route that was never added.
 
 `/map/{city}` is the one family with no row of its own, and deliberately: `/map`
 is budgeted, and a second ceiling over the same map would be two answers about
-one surface. `e2e/ux-lane-perf-verification.spec.ts` reports `/map/london`
-against `/map`'s own figure with the difference stated.
+one surface.
 
 These ten were seeded on a laptop under the tracked throttle rather than on the
 runner, so their ceilings are set in FAMILY with `/about` and `/pubs` the way

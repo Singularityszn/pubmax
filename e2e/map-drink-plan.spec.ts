@@ -146,7 +146,7 @@ const phoneRequests = [
 ] as const;
 
 for (const scenario of phoneRequests) {
-  test(`phone generation respects ${scenario.name}`, async ({ page }, testInfo) => {
+  test(`phone generation respects ${scenario.name}`, async ({ page }) => {
     const intent = await openPhonePlanner(page, scenario.category === "gin" ? "q=wine" : undefined);
     await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill(scenario.query);
     if (scenario.alcoholFree) {
@@ -178,14 +178,13 @@ for (const scenario of phoneRequests) {
     await expect(confidence).not.toContainText(/£\d|one (?:recorded )?pint/i);
     await expect(result.getByRole("link", { name: "Open in Plan" })).toBeVisible();
     await result.scrollIntoViewIfNeeded();
-    await testInfo.attach("phone-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
     await page.getByRole("button", { name: "Reverse route", exact: true }).click();
     await expect(result).toHaveCount(0);
     await expect(intent.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveValue(scenario.query);
   });
 }
 
-test("phone planner refuses an unsupported Gin brand before requesting a generic plan", async ({ page }, testInfo) => {
+test("phone planner refuses an unsupported Gin brand before requesting a generic plan", async ({ page }) => {
   let generationRequests = 0;
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/plans/generate" && request.method() === "POST") {
@@ -199,10 +198,9 @@ test("phone planner refuses an unsupported Gin brand before requesting a generic
   await expect(alert).toContainText("The planner cannot match Sipsmith yet.");
   expect(generationRequests).toBe(0);
   await alert.scrollIntoViewIfNeeded();
-  await testInfo.attach("phone-unsupported-drink", { body: await page.screenshot(), contentType: "image/png" });
 });
 
-test("generated Beer clears the previous Gin brand and style", async ({ page }, testInfo) => {
+test("generated Beer clears the previous Gin brand and style", async ({ page }) => {
   const intent = await openPhonePlanner(page, "drink=gin&brand=sipsmith&sub=gin-london-dry&alt=mocktail");
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Beer in Soho");
   const response = await generatePhonePlan(page, intent);
@@ -224,10 +222,9 @@ test("generated Beer clears the previous Gin brand and style", async ({ page }, 
   const contents = await readFile((await download.path())!, "utf8");
   expect(contents).toContain("pint stop");
   expect(contents).not.toContain("mocktail stop");
-  await testInfo.attach("generated-beer-activation", { body: await page.screenshot(), contentType: "image/png" });
 });
 
-test("Top shelf Beer plan keeps its refinement and unknown money through share and reopen", async ({ page }, testInfo) => {
+test("Top shelf Beer plan keeps its refinement and unknown money through share and reopen", async ({ page }) => {
   await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await dismissMapOnboarding(page);
@@ -257,7 +254,6 @@ test("Top shelf Beer plan keeps its refinement and unknown money through share a
   await openPlanner();
   await expectTopShelfPlan();
   await route.locator(".routeHeader").scrollIntoViewIfNeeded();
-  await testInfo.attach("top-shelf-plan", { body: await page.screenshot(), contentType: "image/png" });
   await route.getByRole("button", { name: "Start this crawl", exact: true }).click();
   const crawlProgress = route.getByTestId("crawl-progress");
   await crawlProgress.getByRole("button", { name: "Mark complete", exact: true }).click();
@@ -287,7 +283,6 @@ test("Top shelf Beer plan keeps its refinement and unknown money through share a
   expect(copied.searchParams.get("drink")).toBe("beer");
   expect(copied.searchParams.get("topshelf")).toBe("1");
   expect(copied.searchParams.get("pubs")).toBe(stops);
-  await testInfo.attach("top-shelf-reopened", { body: await page.screenshot(), contentType: "image/png" });
 });
 
 test("phone planner refuses a Top shelf Beer default before requesting a generic plan", async ({ page }) => {
@@ -313,7 +308,7 @@ for (const scenario of [
   { name: "Soft drinks in the No alcohol view", unpriced: true, query: "Soft drinks in Soho", view: "No alcohol", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
   { name: "Lemonade in the Food view", unpriced: false, query: "Lemonade in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
 ] as const) {
-  test(`generated ${scenario.name} keeps its drink, price decision and Copy link`, async ({ page }, testInfo) => {
+  test(`generated ${scenario.name} keeps its drink, price decision and Copy link`, async ({ page }) => {
     // Local mocked boundary evidence: the keyless store holds no trusted report,
     // so the category index answers one corroborated report for the first stop.
     const reportedAt = Date.now() - 60 * 60 * 1000;
@@ -376,7 +371,6 @@ for (const scenario of [
     await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
     await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
-    await testInfo.attach("generated-drink-other-view", { body: await page.screenshot(), contentType: "image/png" });
     const calendar = page.waitForEvent("download");
     await route.getByRole("button", { name: "Add to calendar (.ics)", exact: true }).click();
     const contents = await readFile((await (await calendar).path())!, "utf8");
@@ -388,7 +382,6 @@ for (const scenario of [
     await copyLink.click();
     await expect(copyLink).toHaveText("Copied");
     const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
-    await testInfo.attach("copied-link", { body: copied.href, contentType: "text/plain" });
     expect(copied.searchParams.get("drink")).toBe(scenario.drink);
     expect(copied.searchParams.get("routeDrink")).toBe(scenario.unpriced ? "other" : null);
     expect(copied.searchParams.get("pubs")).toBe(stops.join(","));
@@ -409,6 +402,5 @@ for (const scenario of [
     await expect(rows.nth(0)).toContainText(names[0]!);
     await expect(rows.nth(1)).toContainText(names[1]!);
     await expect(reportedPrice).toHaveText(priceLabel);
-    await testInfo.attach("copied-link-reopened", { body: await page.screenshot(), contentType: "image/png" });
   });
 }

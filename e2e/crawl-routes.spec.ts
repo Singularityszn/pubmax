@@ -1,5 +1,6 @@
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { test, expect, type Page } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // Explore-London routing (issue #20, user stories 25-26): a crawl is a real
 // walking/running route, not just a list. The planner's RoutePanel annotates
@@ -18,12 +19,6 @@ import { test, expect, type Page } from "@playwright/test";
 // Style matches the other new specs (e.g. e2e/borough-crawls-security.spec.ts):
 // watchPageErrors, web-first assertions, no waitForTimeout, .count()-guarded
 // populated-vs-empty branches.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 // Two stable, dataset-pinned venue ids from the "Victorian Soho" curated crawl
 // (lib/curatedCrawls.ts). Pinned against the bundled dataset by

@@ -1,8 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
-import { proofShotPath } from "@/e2e/helpers/proofShot";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 import { openVenueSecondaryActions } from "@/e2e/helpers/venueActions";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 test.setTimeout(60_000);
 
@@ -12,13 +12,7 @@ test.setTimeout(60_000);
 
 const PLANNING_INTENT_KEY = "pubmax:planning-intent:v1";
 
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-test("Near separates browsing from permanent Venue acceptance", async ({ page }, testInfo) => {
+test("Near separates browsing from permanent Venue acceptance", async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -139,9 +133,6 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   // another one, so it may not quietly turn an accepted arrival into browsing.
   await expect(page).toHaveURL(/[?&]accept=1(&|$)/);
   await expect(page).toHaveURL(/[?&]src=near(&|$)/);
-  await page.screenshot({
-    path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-map-390-light.png"),
-  });
   await page.evaluate(() => {
     localStorage.setItem("pubmax-theme", "dark");
   });
@@ -158,9 +149,6 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     });
-  });
-  await page.screenshot({
-    path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-map-390-dark.png"),
   });
   const stored = await page.evaluate((key) => {
     const raw = window.sessionStorage.getItem(key);

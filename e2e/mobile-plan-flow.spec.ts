@@ -177,7 +177,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
 });
 
 for (const platform of ["ios", "android"] as const) {
-  test(`native ${platform} planner can browse the map twice and retain its request`, async ({ page, context }, testInfo) => {
+  test(`native ${platform} planner can browse the map twice and retain its request`, async ({ page, context }) => {
     await page.setViewportSize(MOBILE_VIEWPORT);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installNativeShell(page, platform);
@@ -230,6 +230,5 @@ for (const platform of ["ios", "android"] as const) {
     await expect(expand).toBeFocused();
     expect(page.url()).toBe(url);
     expect(context.pages()).toHaveLength(1);
-    await page.screenshot({ path: testInfo.outputPath("planner-map-recovery.png"), animations: "disabled" });
   });
 }

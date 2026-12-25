@@ -36,7 +36,6 @@ test("cancelling during permission wait stops the tap chime and prevents a late 
   await stopped(page);
   expect(app.grants()).toBe(0);
   expect(app.sockets()).toBe(0);
-  await page.screenshot({ path: `${evidence}/cancelled-tap-chime.png`, fullPage: true });
   await writeFile(`${evidence}/cancelled-tap-chime.json`, JSON.stringify({ chime, grants: app.grants(), sockets: app.sockets() }, null, 2));
 });
 
@@ -214,7 +213,6 @@ for (const failure of ["grant", "sdk", "cancel"] as const) {
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
     await expect(page.getByRole("list", { name: "Pubs from the voice answer" })).toContainText("Disposable QA Pub");
     await expect(page.getByText(`At least ${failure === "grant" ? 27 : 18} minutes of voice left this month`, { exact: true })).toBeVisible();
-    await page.screenshot({ path: `${evidence}/resume-${failure}-retained.png`, fullPage: true });
     await page.getByRole("button", { name: "Carry on", exact: true }).click();
     await app.connected();
     expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Right, where were we?");
@@ -235,7 +233,6 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
     app.hear("Cheap pints in Soho");
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    await page.screenshot({ path: `${evidence}/connected-${width}.png`, fullPage: true });
     await nativeEvent(page, "pause");
     await nativeEvent(page, "pause");
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
@@ -245,7 +242,6 @@ for (const width of [390, 768, 1440]) {
     await nativeEvent(page, "resume");
     expect(app.grants()).toBe(1);
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-    await page.screenshot({ path: `${evidence}/carry-on-${width}.png`, fullPage: true });
     await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Carry on", exact: true }).click();
     await app.connected();
@@ -276,13 +272,11 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("timer")).toBeVisible();
     await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text))
       .toContain("About 30 seconds are left in this call. Finish the answer in one short sentence.");
-    await page.screenshot({ path: `${evidence}/countdown-${width}.png`, fullPage: true });
     await page.clock.fastForward(30_000);
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toBeHidden();
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
     await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
-    await page.screenshot({ path: `${evidence}/cap-ended-${width}.png`, fullPage: true });
     await stopped(page);
     await expect.poll(app.releases).toBe(1);
   });
@@ -296,13 +290,11 @@ test("a deferred first microphone request keeps starting through foreground inac
   await expect(page.getByRole("button", { name: "Starting", exact: true })).toBeVisible();
   await nativeEvent(page, "appStateChange", { isActive: false });
   await expect(page.getByRole("button", { name: "Starting", exact: true })).toBeVisible();
-  await page.screenshot({ path: `${evidence}/permission-pending.png`, fullPage: true });
   await nativeEvent(page, "appStateChange", { isActive: true });
   await page.evaluate(() => window.lifecycleProbe.allowMicrophone?.());
   await app.connected();
   expect(app.grants()).toBe(1);
   expect(app.releases()).toBe(0);
-  await page.screenshot({ path: `${evidence}/permission-connected.png`, fullPage: true });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page); await app.save("permission");
 });
@@ -328,7 +320,6 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await app.start(); await app.connected();
     app.say("Your conversation stays here when you return.");
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Your conversation stays here when you return.");
-    await page.screenshot({ path: `${evidence}/real-tab-connected.png`, fullPage: true });
     const { targetInfo } = await (await context.newCDPSession(page)).send("Target.getTargetInfo");
     const session = await context.browser()!.newBrowserCDPSession();
     const { targetId } = await session.send("Target.createTarget", { url: "about:blank", browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
@@ -340,7 +331,6 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await session.send("Target.closeTarget", { targetId });
     await session.send("Target.activateTarget", { targetId: targetInfo.targetId });
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe("visible");
-    await page.screenshot({ path: `${evidence}/real-tab-returned.png`, fullPage: true });
     await app.save("real-tab-returned");
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
     expect(app.grants()).toBe(1);
@@ -377,7 +367,6 @@ test("Cancel stops SDK tracks immediately and a retry waits for the old SDK star
     catch (error) { return (error as DOMException).name; }
   });
   expect(refusal).toBe("AbortError");
-  await page.screenshot({ path: `${evidence}/retry-waiting.png`, fullPage: true });
   app.finish();
   await app.connected();
   expect(app.sockets()).toBe(2);
@@ -409,6 +398,5 @@ test("a real SDK microphone stream delivered after Cancel is stopped", async ({ 
   await expect.poll(app.releases).toBe(1);
   expect(app.grants()).toBe(1);
   expect(app.pending()).toBe(false);
-  await page.screenshot({ path: `${evidence}/late-media-cancelled.png`, fullPage: true });
   await app.save("late-media-cancelled");
 });

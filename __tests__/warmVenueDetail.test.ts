@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { saveVenueDetail } from "@/lib/savedVenueDetails";
 import {
   __resetWarmVenueDetail,
@@ -151,13 +152,3 @@ describe("warmVenueDetail", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
-
-function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => {
-      values.set(key, value);
-    },
-  };
-}

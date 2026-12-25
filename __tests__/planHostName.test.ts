@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   clearDeviceAccountArtifacts,
 } from "@/lib/deviceAccountIdentity";
@@ -16,19 +17,8 @@ import {
   rememberPlanHostName,
 } from "@/lib/planHostName";
 
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, String(value)); },
-  };
-}
-
 describe("the remembered host name", () => {
+
   it("never remembers an email address, and never replays one already held", () => {
     const storage = memoryStorage();
     rememberPlanHostName(storage, "alice@example.com");
@@ -39,6 +29,7 @@ describe("the remembered host name", () => {
 });
 
 describe("the remembered host name belongs to the person on the device", () => {
+
   it("goes when the account changes or signs out", () => {
     const storage = memoryStorage();
     rememberPlanHostName(storage, "Karan");

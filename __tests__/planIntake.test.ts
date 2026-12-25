@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 
 import {
   PLAN_INTAKE_STEPS,
@@ -20,18 +21,6 @@ import {
 import type { NightContext } from "@/lib/nightPlanning";
 
 const NOW = Date.parse("2026-07-20T12:00:00.000Z");
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() { return values.size; },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => { values.delete(key); },
-    setItem: (key, value) => { values.set(key, String(value)); },
-  };
-}
 
 function answeredDraft(): PlanIntakeDraft {
   return {
@@ -68,6 +57,7 @@ describe("bounded Plan intake persistence", () => {
 });
 
 describe("Europe/London exact time", () => {
+
   it("uses the correct London offset across both DST transitions", () => {
     expect(nextLondonOccurrenceIso("after-work", new Date("2026-03-28T23:30:00.000Z")))
       .toBe("2026-03-29T16:30:00.000Z");

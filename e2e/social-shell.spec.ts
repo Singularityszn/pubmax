@@ -1,8 +1,6 @@
-import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { addSessionHint } from "@/e2e/helpers/authDoubles";
-import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
 const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
@@ -203,10 +201,6 @@ test("verified lanes stay chronological, wait for Nearby area, paginate explicit
   await expect(
     page.locator(".socialPostBody").allTextContents(),
   ).resolves.toEqual(["Newest first", "Older second"]);
-  await page.screenshot({
-    path: join(runnerShotDir("pubmax-social-shell"), "verified-feed-390.png"),
-    fullPage: true,
-  });
 
   await page.getByRole("button", { name: "Load more" }).click();
   await expect(page.locator(".socialPostCard")).toHaveCount(3);
@@ -224,7 +218,7 @@ test("verified lanes stay chronological, wait for Nearby area, paginate explicit
   expect(requests.at(-1)).toContain("lane=nearby&area=camden");
 });
 
-test("a reader can report a post and separately confirm a block on its author", async ({ page }, testInfo) => {
+test("a reader can report a post and separately confirm a block on its author", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockAccess(page, "verified");
   await mockActivity(page);
@@ -246,13 +240,11 @@ test("a reader can report a post and separately confirm a block on its author", 
   });
   await page.goto("/social");
   const report = page.getByRole("button", { name: "Report this post" });
-  const reportedPost = page.getByRole("article").filter({ has: report });
   await report.click();
   const reasons = page.getByRole("group", { name: "Why are you reporting this post?" });
   await expect(reasons).toBeVisible();
   await reasons.evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(reasons).toBeInViewport({ ratio: 1 });
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-options.png") });
   await report.click();
   await expect(reasons).toBeHidden();
   expect(writes).toHaveLength(0);
@@ -262,12 +254,10 @@ test("a reader can report a post and separately confirm a block on its author", 
   };
   await send();
   await expect(page.getByText("That report did not send. Try again.")).toBeVisible();
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-retry.png") });
   await send();
   await expect(page.getByText("Reported. The team reads every report.")).toBeVisible();
   const submission = { method: "POST", payload: { action: "report", kind: "post", id: item.id, reason: "harassment" } };
   expect(writes).toEqual([submission, submission]);
-  await reportedPost.screenshot({ path: testInfo.outputPath("report-sent.png") });
 
   await page.getByRole("link", { name: `@${author}`, exact: true }).click();
   await expect(page).toHaveURL(`/u/${author}`);
@@ -279,11 +269,9 @@ test("a reader can report a post and separately confirm a block on its author", 
   await block.click();
   const confirm = page.getByRole("button", { name: `Yes, block @${author}` });
   await confirm.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath("block-confirm.png") });
   await confirm.click();
   await expect(page.getByRole("button", { name: `Unblock @${author}` })).toBeVisible();
   expect(writes).toEqual([submission, submission, { method: "PUT", payload: { action: "block", targetHandle: author } }]);
-  await page.screenshot({ path: testInfo.outputPath("block-done.png") });
 });
 
 test("verified Activity rail shows reauthorised generic notifications only", async ({

@@ -1,14 +1,9 @@
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MIN_TAP_TARGET = 44;
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   await expect

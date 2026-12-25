@@ -50,7 +50,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
   await expect(page.getByRole("heading", { level: 1, name: "Plan a night" })).toBeVisible();
   await expect(page.getByRole("button", { name: `Start at ${venueName}`, exact: true })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
   await pickOwnPubs(page);
   await expect(page.getByText("Sign in to save and share.")).toBeVisible();
   // The header Sign in keeps this tab's guest Plan through the sign-in.
@@ -77,7 +76,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page.locator("#plan-route-status")).toHaveText(
     "We can't confirm step-free access at that pub for your plan. Your draft is kept.",
   );
-  await page.screenshot({ path: testInfo.outputPath("incomplete-plan-explained.png") });
 
   await expect(description).toHaveValue("Three pubs in Clapham, all step-free, with listed pint prices.");
   await description.fill("Three pubs in Clapham with listed pint prices.");
@@ -135,7 +133,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
     }).toPass({ timeout: 20_000 });
     await expect(route).toBeInViewport();
     await expect(guest.getByRole("link", { name: "Join the crew to see the route" })).toHaveCount(0);
-    await guest.screenshot({ path: testInfo.outputPath("guest-route-revealed.png") });
     expect(await guest.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   } finally {
     await guestContext.close();

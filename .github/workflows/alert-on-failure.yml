@@ -28,7 +28,6 @@ on:
       - Browser tests
       - CI
       - Database backup
-      - Drink price refresh
       - Heritage data refresh
       - Performance
       - Production smoke

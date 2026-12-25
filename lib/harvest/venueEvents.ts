@@ -8,7 +8,7 @@
 //   A KIND recognized by KIND_WORDS. Only an unambiguous word maps
 //   ("quiz night" -> quiz, "live music" -> music).
 //   A comedy night or a supper club is DROPPED rather than filed under the
-//   nearest kind, which is the same refusal eventsRefresh.mjs makes for a
+//   nearest kind, which is the same refusal eventNormalise.mjs makes for a
 //   Ticketmaster segment it cannot map.
 //
 //   A DATE. A listing may write the year down or leave it out. Left out, the

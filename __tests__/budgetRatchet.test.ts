@@ -74,6 +74,7 @@ beforeEach(() => {
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
 describe("check-budget-ratchet", () => {
+
   it("refuses a ceiling taken up with no record", () => {
     writeBudgets([route("/", { requests: 99 }), route("/map")]);
     const result = run();
@@ -99,5 +100,15 @@ describe("check-budget-ratchet", () => {
 
     expect(result.status).toBe(1);
     expect(result.output).toContain("raised from 2500 to 4000");
+  });
+});
+
+describe("the shipped budget file", () => {
+
+  it("holds the front door, the map and Pal to the programme's own 1500", () => {
+    for (const path of ["/", "/map", "/pal"]) {
+      const route = PERFORMANCE_BUDGETS.routes.find((entry) => entry.path === path);
+      expect(route?.lcpMs, path).toBeLessThanOrEqual(1500);
+    }
   });
 });

@@ -2,12 +2,7 @@ import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
+import { watchPageErrors } from "./helpers/pageErrors";
 
 async function expectTapTarget(
   locator: ReturnType<Page["locator"]>,
@@ -131,7 +126,7 @@ test("Explore search, drink filters and map layers are tappable", async ({
   expect(errors).toEqual([]);
 });
 
-test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }, testInfo) => {
+test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }) => {
   await page.setViewportSize({ width: 440, height: 894 });
   let available = false;
   let holdRetry = false;
@@ -158,7 +153,6 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
     return text.left >= box.left && text.right <= box.right && box.right <= parent.right && box.right <= innerWidth;
   });
   expect(retryFits).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("retry-large-text.png") });
   await largeText.evaluate((element) => element.parentNode?.removeChild(element));
   await page.setViewportSize({ width: 440, height: 894 });
   await (await mobileMapShellControl(page, "more")).click();

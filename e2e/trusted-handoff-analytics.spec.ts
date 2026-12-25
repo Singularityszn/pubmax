@@ -1,17 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { captureAnalytics } from "./helpers/capturedAnalytics";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
-
-async function captureAnalytics(page: import("@playwright/test").Page): Promise<unknown[]> {
-  const payloads: unknown[] = [];
-  await page.route("**/api/events", async (route) => {
-    const raw = route.request().postData();
-    if (raw) payloads.push(JSON.parse(raw));
-    await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
-  });
-  return payloads;
-}
 
 test.describe("trusted handoff analytics consent boundary", () => {
   test.use({ viewport: { width: 390, height: 844 } });

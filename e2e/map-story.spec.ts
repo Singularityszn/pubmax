@@ -1,4 +1,3 @@
-
 import { test, expect } from "./helpers/ownClientIp";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 
@@ -21,12 +20,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (same tiny,
-// stable, public hash used by e2e/smoke.spec.ts) so we can deep-link straight
-// to a known seed pub's detail sheet without depending on canvas pin clicks.
-
-// A known seed row from public/data/pint_prices_app_dataset.json ("Arnos
-// Arms") — same stable id smoke.spec.ts deep-links to.
 const DOVE_ID = "venue-1p5ftm3";
 const DOVE_PRICE_SOURCE =
   "https://www.pint-prices.com/pub/19%20Upper%20Mall,%20London%20W6%209TA/The%20Dove";

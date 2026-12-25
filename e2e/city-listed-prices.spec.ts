@@ -24,12 +24,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function capture(page: Page, name: string) {
-  const path = test.info().outputPath(`${name}.png`);
-  await page.screenshot({ path, animations: "disabled" });
-  await test.info().attach(name, { path, contentType: "image/png" });
-}
-
 async function closePub(page: Page) {
   await expect(async () => {
     const close = page.getByRole("button", { name: "Close pub detail", exact: true });
@@ -94,7 +88,6 @@ test("Manchester pub sheet, pin and pin card agree on the published listed pint"
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.locator(".venueInspector")).toContainText(price);
   await expectMapLoadingFrameReleased(page);
-  await capture(page, "manchester-sourced-sheet");
   await closePub(page);
   await expectMobileMapShellReady(page);
   await paintedPin(page, id, Number(price.replace("£", "")));
@@ -112,7 +105,6 @@ test("Manchester pub sheet, pin and pin card agree on the published listed pint"
     body: JSON.stringify({ name, id, price }),
     contentType: "application/json",
   });
-  await capture(page, "manchester-priced-pin-card");
 });
 
 // Since #3103 a pub with no recorded price shows a sampled estimate on purpose.
@@ -138,7 +130,6 @@ test("an unpriced Manchester pub shows its estimate as a plain price", async ({ 
   // pin may claim, so an estimate has none.
   await paintedPin(page, id);
   expect(await paintedPinPrice(page, id)).toBeNull();
-  await capture(page, "manchester-estimated-pub-sheet-and-pin");
   await closePub(page);
   const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
   await expect(listed).toContainText(/£\d/);

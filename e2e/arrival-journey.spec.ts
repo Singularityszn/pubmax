@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { addSessionHint } from "./helpers/authDoubles";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // Arrival is the moment of togetherness, never an admin form.
 //
@@ -21,7 +20,6 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-0000000000a1";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const HANDLE = "karan";
-const SHOTS = runnerShotDir("pubmax-arrival");
 
 type OnboardingBody = { complete: boolean; handle?: string };
 
@@ -127,7 +125,6 @@ test.describe("returning drinker", () => {
     await page.goto("/today");
     await page.waitForLoadState("domcontentloaded");
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${SHOTS}/returning-1-today.png` });
 
     await expect(identityDialog(page)).toHaveCount(0);
     await expect(page.getByText("Rename handle")).toHaveCount(0);
@@ -141,12 +138,10 @@ test.describe("returning drinker", () => {
       await page.waitForTimeout(1200);
       await expect(identityDialog(page)).toHaveCount(0);
     }
-    await page.screenshot({ path: `${SHOTS}/returning-2-after-tabs.png` });
 
     // A hard reload discarded the old React-only dismissal. It must stay quiet.
     await page.reload();
     await page.waitForTimeout(2500);
     await expect(identityDialog(page)).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/returning-3-after-reload.png` });
   });
 });

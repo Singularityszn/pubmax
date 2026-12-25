@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { attachSpillBill } from "./helpers/priceBill";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 /**
  * The second drinker's door, at 390 (Fable51Fix section 1, 5 Sept 2026).
@@ -128,19 +129,6 @@ async function installPintDropLane(page: Page): Promise<{ posts: URLSearchParams
     });
   });
   return { posts };
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible({ timeout: 30_000 });
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  await expect
-    .poll(async () => (await inspector.isVisible()) || (await expand.isVisible()))
-    .toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible();
-  return venueSheet;
 }
 
 /** On a phone the Overview's price chip and its door sit in the shut Price details fold. */

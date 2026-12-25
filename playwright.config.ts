@@ -21,7 +21,6 @@ const PORT = Number(process.env.PW_PORT ?? 3100);
 const BASE_URL = `http://${process.env.PW_DISPOSABLE_PLAN_DB === "1" && process.env.PW_DEV_SERVER !== "1" ? "127.0.0.1" : "localhost"}:${PORT}`;
 const KEYLESS_PORT = Number(process.env.PW_KEYLESS_PORT ?? PORT + 1);
 const KEYLESS_BASE_URL = `http://localhost:${KEYLESS_PORT}`;
-const SCREENSHOT_RUN = !!process.env.PW_SCREENSHOTS;
 const SKIP_WEBSERVER = process.env.PW_SKIP_WEBSERVER === "1";
 const SKIP_KEYLESS_WEBSERVER = process.env.PW_SKIP_KEYLESS_WEBSERVER === "1";
 const DISPOSABLE_PLAN_DB = process.env.PW_DISPOSABLE_PLAN_DB === "1";
@@ -53,7 +52,7 @@ if (DISPOSABLE_PLAN_DB) {
   if (!url || url.protocol !== "http:" || url.hostname !== "127.0.0.1" ||
     url.pathname !== "/" || url.search || url.hash || url.username || url.password ||
     !DISPOSABLE_SERVICE_ROLE_KEY || !SKIP_KEYLESS_WEBSERVER || (SKIP_WEBSERVER && !DISPOSABLE_PERF_AB) ||
-    process.env.PW_SCREENSHOTS || process.env.PUBMAX_E2E_LOGIN === "1") {
+    process.env.PUBMAX_E2E_LOGIN === "1") {
     throw new Error("Disposable Plan browser needs loopback PostgREST, a private service key, and its owned Playwright server only.");
   }
 }
@@ -150,7 +149,7 @@ if (PUBLIC_EVIDENCE_PHASE && (
   !["before", "after"].includes(PUBLIC_EVIDENCE_PHASE) ||
   !PUBLIC_EVIDENCE_ROOT || !isAbsolute(PUBLIC_EVIDENCE_ROOT) ||
   !process.env.CI || E2E_LOGIN || REAL_AUTH_CONFIGURED || DISPOSABLE_PLAN_DB ||
-  SKIP_WEBSERVER || !SKIP_KEYLESS_WEBSERVER || SCREENSHOT_RUN
+  SKIP_WEBSERVER || !SKIP_KEYLESS_WEBSERVER
 )) {
   throw new Error("Public evidence needs a separate absolute checkout and one keyless CI server");
 }
@@ -239,7 +238,7 @@ const KEYLESS_SERVER_ENV = {
 // nightly builds once and not once per shard (docs/CI_RUNBOOK.md, "The
 // nightly full suite").
 const PREBUILT = process.env.PW_PREBUILT === "1";
-if (PREBUILT && (SCREENSHOT_RUN || DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVIDENCE_PHASE)) {
+if (PREBUILT && (DISPOSABLE_PLAN_DB || E2E_LOGIN || PUBLIC_EVIDENCE_PHASE)) {
   throw new Error("PW_PREBUILT serves only the default and keyless production servers.");
 }
 // The build script spawns this argv without a shell, and the webServer command
@@ -299,13 +298,6 @@ export default defineConfig({
     screenshot: process.env.PW_FAILURE_EVIDENCE === "1" ? "only-on-failure" : "off",
     video: process.env.PUBMAX_GATE_Z_VIDEO ? "on" : "off",
   },
-  // Screenshot projects produce design-QA artifacts and assert each journey's
-  // ready state. e2e/screenshots.spec.ts owns the map-paint requirement. Keep
-  // them out of the `chromium` project (testIgnore below) and out of
-  // `playwright test`'s project list by default. Playwright runs every
-  // configured project when no --project filter is given, so these projects
-  // are added only when PW_SCREENSHOTS=1 is set. Each device/theme combination
-  // is a real Playwright project, so `npm run shots` reports the matrix.
   projects: [
     ...(DISPOSABLE_PLAN_SHORTLIST ? [
       {
@@ -328,14 +320,12 @@ export default defineConfig({
       },
       // The GL specs listed below need their dedicated projects' launch flags
       // (SwiftShader or --disable-webgl). This project supplies neither flag,
-      // so running those specs here would false-fail. Screenshots are
-      // design-QA artifacts, excluded too.
+      // so running those specs here would false-fail.
       testIgnore: [
         // The production smoke suite drives a deployed site, never this
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
         "**/reliability/**",
-        "**/screenshots.spec.ts",
         ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts", "**/a11y-plan-disposable.spec.ts", "**/plan-night-receipt.spec.ts", "**/mobile-plan-recap.spec.ts", "**/plan-join-reveal-disposable.spec.ts", "**/plan-privacy-boundary.spec.ts", "**/plan-privacy-member.spec.ts", "**/plan-public-preview-cache.spec.ts"]),
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
@@ -524,48 +514,15 @@ export default defineConfig({
         },
       },
     },
-    ...(process.env.PW_SCREENSHOTS
-      ? [
-          ...(["light", "dark"] as const).flatMap((theme) =>
-            [
-              { width: 390, height: 844, formFactor: "mobile" },
-              { width: 430, height: 932, formFactor: "mobile" },
-              { width: 1280, height: 800, formFactor: "desktop" },
-              { width: 1440, height: 900, formFactor: "desktop" },
-            ].map(({ width, height, formFactor }) => ({
-              name: `shots-${width}-${theme}`,
-              metadata: {
-                screenshotTheme: theme,
-                screenshotFormFactor: formFactor,
-                screenshotViewport: String(width),
-              },
-              use: {
-                ...(formFactor === "mobile" ? devices["iPhone 13"] : devices["Desktop Chrome"]),
-                browserName: "chromium" as const,
-                viewport: { width, height },
-                // Mobile and desktop both need a real GL stack: without
-                // SwiftShader headless Chromium can sit forever on the map
-                // loading shell and the visual gate would snapshot a lie.
-                launchOptions: {
-                  args: UI_UX_CHROMIUM_ARGS,
-                },
-              },
-              testMatch: "**/screenshots.spec.ts",
-            })),
-          ),
-        ]
-      : []),
   ],
   webServer: SKIP_WEBSERVER
     ? undefined
     : [
       {
         cwd: PUBLIC_EVIDENCE_PHASE ? PUBLIC_EVIDENCE_ROOT : undefined,
-        command: SCREENSHOT_RUN
-          ? startServer(PORT)
-          : DISPOSABLE_DEV_SERVER
-            ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --port ${PORT} --hostname localhost`
-            : buildThenStart(`${startServer(PORT)}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
+        command: DISPOSABLE_DEV_SERVER
+          ? `npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --port ${PORT} --hostname localhost`
+          : buildThenStart(`${startServer(PORT)}${DISPOSABLE_PLAN_DB ? " --hostname 127.0.0.1" : ""}`),
         // Trusted Plan claims never touch the keyless escape hatch: give each run a
         // fresh process-only signing key via env so it stays out of the command argv.
         env: CHROMIUM_SERVER_ENV,
@@ -576,8 +533,7 @@ export default defineConfig({
         stdout: "pipe",
         stderr: "pipe",
       },
-      ...(!SCREENSHOT_RUN &&
-      !FIREFOX_DESKTOP_MAP_CHROME_FIT &&
+      ...(!FIREFOX_DESKTOP_MAP_CHROME_FIT &&
       !SKIP_KEYLESS_WEBSERVER
         ? [{
             command: buildThenStart(startServer(KEYLESS_PORT)),

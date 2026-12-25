@@ -1,11 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import path from "node:path";
-
-import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
 test.use({ viewport: { width: 390, height: 844 } });
-
-const SHOTS = runnerShotDir("pubmax-step-out-nudge");
 
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000094";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
@@ -299,11 +294,6 @@ test.describe("Step Out weekly nudge opt-in (390x844)", () => {
     // Installed/standalone runtime: iOS install note is hidden.
     await expect(page.getByTestId("step-out-ios-install-note")).toHaveCount(0);
 
-    await page.screenshot({
-      path: path.join(SHOTS, "step-out-nudge-opt-in-390.png"),
-      fullPage: true,
-    });
-
     const registration = page.waitForRequest(
       (request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/push-tokens",
     );
@@ -323,11 +313,6 @@ test.describe("Step Out weekly nudge opt-in (390x844)", () => {
         __stepOutPushE2EState: { active: boolean; unsubscribeCalls: number };
       }
     ).__stepOutPushE2EState)).toEqual({ active: true, unsubscribeCalls: 0 });
-
-    await page.screenshot({
-      path: path.join(SHOTS, "step-out-nudge-withdrawn-390.png"),
-      fullPage: true,
-    });
   });
 
   test("keeps browser push active when cheap-pint alerts remain enabled", async ({

@@ -3,9 +3,6 @@ import { NextRequest } from "next/server";
 import { resolveRobots } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { parseRobotsTxt, robotsAllows } from "@/lib/harvest/robots";
 
-// Route modules can run assertServerEnv() at import scope. Homepage is light
-// but keep the house pattern available if a sibling pulls serverEnv later.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // Layout / page imports pull server-only modules; stub like cityMapMetadata.
 // next/font is not runnable under vitest; stub faces so the root layout can
 // export metadata without constructing real font CSS.

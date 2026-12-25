@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // (lib/morningReentry.ts). The pure gate (shouldShowMorningCard) is tested
 // directly; the storage wrappers run against an in-memory window (Node env),
 // the same idiom as __tests__/activePlan.test.ts.
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   MORNING_REENTRY_VERSION,
   isMorningCardShown,
@@ -18,25 +19,11 @@ import {
 const PLAN_ID = "11111111-2222-4333-8444-555555555555";
 const NOW = 1_800_000_000_000;
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 function installWindow(): void {
   const w = globalThis as { window?: unknown };
   w.window = {
-    localStorage: makeMemoryStorage(),
-    sessionStorage: makeMemoryStorage(),
+    localStorage: memoryStorage(),
+    sessionStorage: memoryStorage(),
     dispatchEvent: () => true,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,

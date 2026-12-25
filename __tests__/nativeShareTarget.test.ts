@@ -1,6 +1,7 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import SharePage from "@/app/share/page";
 import ShareToWanted from "@/app/share/ShareToWanted";
 import {
@@ -28,20 +29,6 @@ function findElement(node: ReactNode, type: unknown): ReactElement<Record<string
   const element = node as ReactElement<Record<string, unknown>>;
   if (element.type === type) return element;
   return findElement(element.props.children as ReactNode, type);
-}
-
-function memoryStorage(): Storage {
-  const values = new Map<string, string>();
-  return {
-    get length() {
-      return values.size;
-    },
-    clear: () => values.clear(),
-    getItem: (key) => values.get(key) ?? null,
-    key: (index) => [...values.keys()][index] ?? null,
-    removeItem: (key) => void values.delete(key),
-    setItem: (key, value) => void values.set(key, String(value)),
-  };
 }
 
 describe("the share page", () => {

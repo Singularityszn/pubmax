@@ -1,7 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "@/e2e/helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -18,13 +19,6 @@ test.beforeEach(async ({ page }) => {
 // Style matches e2e/smoke.spec.ts: watchPageErrors on deterministic surfaces,
 // status-200 + a stable selector + errors.toEqual([]). No waitForTimeout
 // sleeps anywhere; only web-first (auto-retrying) assertions.
-
-// Collect uncaught page errors so a single console-fatal fails the run loudly.
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 // A raw internal venue id looks like "venue-16pnwmm". The feed's honesty
 // guarantee (§9) is that a card links the pub by NAME, never leaking this id as

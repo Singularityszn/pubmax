@@ -102,7 +102,7 @@ async function pendingDraft(page: Page, planId: string): Promise<string | null> 
   return page.evaluate((key) => window.localStorage.getItem(key), `${PENDING_KEY_PREFIX}${planId}`);
 }
 
-test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }, testInfo) => {
+test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
@@ -119,7 +119,6 @@ test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-
   const crawl = page.getByRole("list", { name: "My crawls" }).getByRole("link", { name: "Route editor integrity" });
   await expect(crawl).toBeVisible();
   await crawl.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath("after-profile.png") });
   await expect(async () => {
     if (!page.url().endsWith(`/plan/${planId}`)) await crawl.click({ timeout: 1_000 });
     await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`), { timeout: 1_000 });

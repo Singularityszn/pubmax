@@ -51,9 +51,6 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(async ({ page }, info) => {
   const name = info.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  const imagePath = `${evidenceDir}/${name}.png`;
-  await page.screenshot({ path: imagePath, fullPage: true });
-  await info.attach("Product screenshot", { path: imagePath, contentType: "image/png" });
   await writeFile(`${evidenceDir}/${name}.txt`, await page.locator("main").innerText());
 });
 
@@ -103,7 +100,6 @@ test("swapping a saved priced alternative updates its quote and budget subtotal"
   const bohemia = page.locator(".planStop").filter({ hasText: "The Bohemia" });
   await expect(bohemia.locator(".planStop__price")).toHaveText("£5.20");
   await expect(page.locator(".planBudgetLedger")).toContainText("£11.80 for one pint at each stop");
-  await page.screenshot({ path: `${evidenceDir}/budget-swapped-quote.png`, fullPage: true });
   await bohemia.locator(".planStop__swap").click();
   await expect(page.getByText(/Swap again to take it/)).toBeVisible();
   await bohemia.locator(".planStop__swap").click();

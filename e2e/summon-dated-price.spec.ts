@@ -1,8 +1,7 @@
-import { expect, test, type Locator, type Page, type TestInfo } from "./helpers/routeTeardown";
+import { expect, test, type Locator, type Page } from "./helpers/routeTeardown";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { proofShotPath } from "./helpers/proofShot";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // A signed-out reader opens Summon on a London pub and shares the invite. The
@@ -105,13 +104,6 @@ async function openSummon(page: Page): Promise<void> {
   }).toPass();
 }
 
-async function shot(page: Page, testInfo: TestInfo, name: string): Promise<void> {
-  await summonDialog(page).screenshot({
-    path: proofShotPath(testInfo, `artifacts/summon-dated-price/${name}.png`),
-    animations: "disabled",
-  });
-}
-
 async function copied(page: Page): Promise<string | null> {
   return page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-copied"));
 }
@@ -120,7 +112,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("the committed row states no measure, so the invite goes without a price", async ({ page }, testInfo) => {
+test("the committed row states no measure, so the invite goes without a price", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await storeThemeChoice(page, "light");
   const served = await fixtureLambDetail(page, null);
@@ -134,7 +126,6 @@ test("the committed row states no measure, so the invite goes without a price", 
   await expect(dialog.getByRole("status")).toHaveText("Sharing didn't open, so we copied the invite and link.");
   expect(await copied(page)).toBe(`Come to The Lamb at 2:30pm? It's on the PUBMAXX map.\n${mapLink(page)}`);
   await expect(dialog.locator("[data-summon-preview]")).toHaveCount(0);
-  await shot(page, testInfo, "390-light-unmeasured");
 });
 
 for (const { width, height, theme } of [
@@ -142,7 +133,7 @@ for (const { width, height, theme } of [
   { width: 768, height: 1024, theme: "dark" },
   { width: 1440, height: 900, theme: "light" },
 ] as const) {
-  test(`a stated pint shows its price and copies without sources at ${width} in ${theme}`, async ({ page }, testInfo) => {
+  test(`a stated pint shows its price and copies without sources at ${width} in ${theme}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await storeThemeChoice(page, theme);
     await fixtureLambDetail(page, fixtureRow());
@@ -156,7 +147,6 @@ for (const { width, height, theme } of [
     );
     await expect(preview.locator('a[href="' + SOURCE + '"]')).toHaveCount(0);
     await expect(preview).not.toContainText("%20");
-    await shot(page, testInfo, `${width}-${theme}-priced`);
     const share = dialog.getByRole("button", { name: "Share a link", exact: true });
     await share.focus();
     await page.keyboard.press("Enter");
@@ -168,7 +158,7 @@ for (const { width, height, theme } of [
   });
 }
 
-test("a conditional listing is quoted whole at 390 with large text", async ({ page }, testInfo) => {
+test("a conditional listing is quoted whole at 390 with large text", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await storeThemeChoice(page, "dark");
   await fixtureLambDetail(page, fixtureRow({ price_text: CONDITIONS }));
@@ -179,7 +169,6 @@ test("a conditional listing is quoted whole at 390 with large text", async ({ pa
   await expect(dialog.locator("[data-summon-preview]")).toContainText(`Fixture Lager (pint): ${CONDITIONS}.`);
   const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  await shot(page, testInfo, "390-dark-large-conditions");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });

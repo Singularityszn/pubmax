@@ -1,8 +1,5 @@
-// scripts/whatson/quizRefresh.mjs and scripts/whatson/scrape_greene_king_sport.mjs
-// used to read robots.txt themselves and fail OPEN on any fetch error (a 403, a
-// 5xx, a network failure), and neither asked lib/harvest/sourcePolicy.ts. These
-// pins hold the replacement: no allowed policy row means no request at all, and
-// with a row, robots is read by lib/harvest/robots.ts and the directory walk
+// No allowed policy row means no request at all. With a row, robots is read by
+// lib/harvest/robots.ts, a failed robots read refuses, and the directory walk
 // stays on its own host.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,11 +21,6 @@ vi.mock("@/lib/harvest/sourcePolicy.ts", async (importOriginal) => {
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import {
   QUESTION_ONE_SOURCE_ID,
-  SPEEDQUIZZING_SOURCE_ID,
-  loadQuestionOne,
-  loadSpeedQuizzingCoverage,
-} from "@/scripts/whatson/quizRefresh.mjs";
-import {
   questionOneDirectoryPageUrl,
 } from "@/scripts/whatson/questionOneDirectory.mjs";
 import {
@@ -67,6 +59,7 @@ function fakeFetch(routes: Record<string, () => Response>) {
 
 const fetchedUrls = (mock: ReturnType<typeof fakeFetch>) => mock.mock.calls.map(([input]) => String(input));
 const noSleep = async () => {};
+const NOW = Date.parse("2026-10-16T20:00:00.000Z");
 
 afterEach(() => {
   policy.grants.clear();
@@ -83,33 +76,14 @@ function directoryPage(records: unknown[], totalPages: number) {
 }
 
 describe("what's-on crawlers: no allowed policy row, no request", () => {
-  it("allows Question One (captain, 28 Oct 2026) and holds no row for SpeedQuizzing or Greene King sport", () => {
+  it("allows Question One (captain, 28 Oct 2026) and holds no row for Greene King sport", () => {
     expect(harvestSource(QUESTION_ONE_SOURCE_ID)).toMatchObject({
       kind: "quiz-directory",
       firstParty: true,
       url: "https://questionone.com/wp-json/wp/v2/venues",
       access: { allowed: true, checkedOn: "2026-10-28" },
     });
-    expect(harvestSource(SPEEDQUIZZING_SOURCE_ID)).toBeUndefined();
     expect(harvestSource(GREENE_KING_SPORT_SOURCE_ID)).toBeUndefined();
-  });
-
-  it("refuses the Question One walk before any fetch when the row is missing", async () => {
-    policy.removed.add(QUESTION_ONE_SOURCE_ID);
-    const fetchImpl = fakeFetch({});
-    await expect(loadQuestionOne(null, { fetchImpl, sleep: noSleep })).rejects.toThrow(
-      /^REFUSED questionone-quiz-venues: .*no row/,
-    );
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("records SpeedQuizzing coverage as refused without a fetch", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const fetchImpl = fakeFetch({});
-    const coverage = await loadSpeedQuizzingCoverage(null, { fetchImpl, sleep: noSleep });
-    expect(coverage).toMatchObject({ totalEvents: 0, londonEvents: 0 });
-    expect(coverage.refused).toMatch(/^REFUSED speedquizzing-quiz-finder/);
-    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("refuses the Greene King sport reader before any fetch", async () => {
@@ -136,19 +110,16 @@ describe("what's-on crawlers: robots is read by lib/harvest/robots.ts", () => {
     it(`Question One refuses on ${label} and fetches no page`, async () => {
       grant(QUESTION_ONE_SOURCE_ID, QO_API);
       const fetchImpl = fakeFetch({ [QO_ROBOTS]: robots });
-      await expect(loadQuestionOne(null, { fetchImpl, sleep: noSleep })).rejects.toThrow(/^REFUSED /);
+      await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/^REFUSED /);
       expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS]);
     });
   }
 });
 
-// The Vercel cron (GET /api/cron/refresh-whats-on) used to walk Question One's
-// archive with a bare fetch: no policy row, no robots.txt. It now goes through
-// the same door as the CLI.
+// GET /api/cron/refresh-whats-on walks Question One's directory.
 describe("what's-on cron: the quiz lane asks the policy table first", () => {
   const QO_ROBOTS = "https://questionone.com/robots.txt";
   const QO_API = "https://questionone.com/wp-json/wp/v2/venues";
-  const NOW = Date.parse("2026-10-16T20:00:00.000Z");
 
   function memoryStore(stored: Map<string, WhatsOnRow[]>): WhatsOnListingStore {
     return {
@@ -209,10 +180,21 @@ describe("what's-on cron: the quiz lane asks the policy table first", () => {
     await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).resolves.toEqual([]);
     expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS, page1, page2]);
   });
+});
 
-  it("with a row, fetches no page when robots.txt refuses", async () => {
-    const fetchImpl = fakeFetch({ [QO_ROBOTS]: () => new Response("Forbidden", { status: 403 }) });
-    await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/^REFUSED /);
-    expect(fetchedUrls(fetchImpl)).toEqual([QO_ROBOTS]);
+it("releases a rejected directory body", async () => {
+  const cancel = vi.fn();
+  const source = harvestSource(QUESTION_ONE_SOURCE_ID);
+  if (!source) throw new Error("Missing permitted fixture source");
+  const QO_API = source.url;
+  const QO_ROBOTS = new URL("/robots.txt", QO_API).href;
+  grant(QUESTION_ONE_SOURCE_ID, QO_API);
+  const fetchImpl = fakeFetch({
+    [QO_ROBOTS]: () => new Response("", { status: 404 }),
+    [questionOneDirectoryPageUrl(QO_API, 1)]: () => new Response(new ReadableStream({ cancel }), {
+      status: 503, headers: { "content-type": "application/json" },
+    }),
   });
+  await expect(refreshQuestionOneQuiz(NOW, { fetchImpl })).rejects.toThrow(/returned 503/);
+  expect(cancel).toHaveBeenCalledOnce();
 });

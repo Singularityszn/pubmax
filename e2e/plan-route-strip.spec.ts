@@ -30,7 +30,7 @@ test("a failed route map leaves the generated stops editable", async ({ page }) 
   await expect(page.locator(".planStop__name")).toHaveText([names[0]!, names[2]!]);
 });
 
-test("a Clapham swap keeps the route map, known prices and the alternative after reload", async ({ page }, testInfo) => {
+test("a Clapham swap keeps the route map, known prices and the alternative after reload", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installDeterministicMapBasemap(page);
   await page.addInitScript(() => {
@@ -72,12 +72,10 @@ test("a Clapham swap keeps the route map, known prices and the alternative after
   await expect(summary).toContainText("£17.25");
   const strip = page.getByTestId("plan-route-strip");
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("priced-route.png") });
   await page.getByRole("button", { name: "Swap stop 3, currently The Coach & Horses" }).click();
   await expect(summary).toContainText("£11.25 for 2 priced stops");
   await expect(strip.getByRole("link")).toHaveAccessibleName(/The Alexandra, The Belle Vue, The Bread & Roses/);
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath("unpriced-swap.png") });
   await page.reload();
   await expect(summary).toContainText("£11.25 for 2 priced stops");
   await page.getByRole("button", { name: "Swap stop 3, currently The Bread & Roses" }).click();

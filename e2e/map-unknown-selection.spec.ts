@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // Honesty for a bogus `?sel=`: show a quiet note, keep the map open, do not
 // open a venue sheet. A real `?sel=` still opens the sheet.

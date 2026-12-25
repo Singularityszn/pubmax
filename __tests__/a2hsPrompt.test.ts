@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   A2HS_DECLINE_COOLDOWN_DAYS,
   EMPTY_A2HS_STATE,
@@ -17,20 +18,6 @@ import {
 } from "@/lib/a2hsPrompt";
 
 // --- shared memory-storage harness (mirrors cityPreference.test.ts) ---------
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function installWindow(storage: Storage): void {
   (globalThis as { window?: { localStorage: Storage } }).window = { localStorage: storage };
@@ -138,7 +125,7 @@ describe("evaluateA2hs (the gate)", () => {
 describe("storage-backed wrappers", () => {
   let storage: Storage;
   beforeEach(() => {
-    storage = makeMemoryStorage();
+    storage = memoryStorage();
     installWindow(storage);
   });
 

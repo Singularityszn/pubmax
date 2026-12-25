@@ -22,6 +22,7 @@ const fixture = (name: string) =>
 const LISTING = fixture("question-one-venues-page.html");
 
 describe("parseQuestionOneVenuesPage", () => {
+
   it("follows rel=next only on the page's own host", () => {
     const page = "https://questionone.com/venues/";
     const offHost = '<link rel="next" href="https://evil.example/venues/page/2/" />';
@@ -35,6 +36,7 @@ describe("parseQuestionOneVenuesPage", () => {
 });
 
 describe("Greater London filter", () => {
+
   it("uses the curated outward-code table for boundary areas", () => {
     expect(isGreaterLondonPostcode("TW1 3AB")).toBe(true); // Twickenham (LB Richmond)
     expect(isGreaterLondonPostcode("HA9 0WS")).toBe(true); // Wembley (LB Brent)
@@ -47,6 +49,7 @@ describe("Greater London filter", () => {
 });
 
 describe("nextWeeklyOccurrence (Europe/London)", () => {
+
   it("rolls to next week when the slot already passed today", () => {
     // 2026-07-14 is a Tuesday; observing at 20:00 London (19:00Z) is after 19:30.
     expect(nextWeeklyOccurrence("Tuesday", "19:30", "2026-07-14T19:00:00Z"))

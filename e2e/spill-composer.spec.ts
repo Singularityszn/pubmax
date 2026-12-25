@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // Price-first Spill composer E2E (activation report D2). WebGL-agnostic:
 // the composer is a DOM panel inside VenueInspector, opened by deep-linking to a
@@ -8,19 +9,6 @@ import { test, expect, type Page } from "@playwright/test";
 // extras disclosure. Mirrors e2e/social-loop.spec.ts / e2e/
 // map-story.spec.ts: watchPageErrors, web-first assertions, .count()-guards so an
 // empty/altered seed is never a hard failure, no waitForTimeout.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (the same tiny,
-// stable, public hash e2e/map-story.spec.ts + smoke.spec.ts use) so we can
-// deep-link straight to a known seed pub's detail sheet without a canvas click.
-
-// A known seed row from public/data/venues_slim.json ("Arnos Arms") — the same
-// stable id smoke.spec.ts deep-links to.
 
 // Open the composer inside the Prices panel and return the panel + form locators.
 

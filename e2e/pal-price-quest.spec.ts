@@ -8,7 +8,7 @@ import { readPriceSubmission } from "./helpers/priceBill";
 // own Pal asks today's price evidence mission in its own words, answering it
 // lands the day's stamp, and the stamp waits in the Pal's book on /pal
 // (components/pal/PalQuestStamps.tsx). The mission and the write are answered
-// here, so the test reads the screens. Shots land in artifacts/pal-quest/.
+// here, so the test reads the screens.
 
 const PAL_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 

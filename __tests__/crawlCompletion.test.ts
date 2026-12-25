@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   CRAWL_CELEBRATION_KEY,
   CRAWL_PROGRESS_KEY,
@@ -18,20 +19,6 @@ import {
 } from "@/lib/crawlCompletion";
 
 type WindowLike = { localStorage: Storage };
-
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
 
 function makeThrowingStorage(): Storage {
   const boom = () => {
@@ -68,7 +55,7 @@ afterEach(() => {
 
 describe("startCrawl / markStopVisited / isComplete", () => {
   it("starts a crawl, tracks visits, and completes when all stops are visited", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     const started = startCrawl("southbank", ["v1", "v2", "v3"], storage);
     expect(started).toMatchObject({
       stopIds: ["v1", "v2", "v3"],
@@ -90,7 +77,7 @@ describe("startCrawl / markStopVisited / isComplete", () => {
 
 describe("storage seam", () => {
   it("reads from window.localStorage when no storage arg is passed", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     installWindow(storage);
     startCrawl("windowed", ["p1", "p2"]);
     expect(readProgress().crawls.windowed?.stopIds).toEqual(["p1", "p2"]);
@@ -110,8 +97,9 @@ describe("storage seam", () => {
 });
 
 describe("Wave G2 celebration eligibility + one-shot flag", () => {
+
   it("becomes eligible on the transition to complete, then one-shot after claim", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     startCrawl("river", ["a", "b"], storage);
     markStopVisited("river", "a", storage);
     const done = markStopVisited("river", "b", storage);
@@ -128,7 +116,7 @@ describe("Wave G2 celebration eligibility + one-shot flag", () => {
   });
 
   it("crawlQuestChips uses the next milestone so target !== current", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     creditCrawlQuest("a", undefined, storage);
     expect(crawlQuestChips(storage)[0]).toMatchObject({ current: 1, target: 3 });
     creditCrawlQuest("b", undefined, storage);
@@ -137,7 +125,7 @@ describe("Wave G2 celebration eligibility + one-shot flag", () => {
   });
 
   it("placeQuestEventChips counts breadth quests inside a weekly window (Wave H3)", () => {
-    const storage = makeMemoryStorage();
+    const storage = memoryStorage();
     const now = Date.parse("2026-07-09T18:00:00.000Z");
     creditCrawlQuest(
       "riverside-heritage",

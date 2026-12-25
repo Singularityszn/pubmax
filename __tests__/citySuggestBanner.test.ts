@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 
 type WindowLike = {
   sessionStorage: Storage;
@@ -18,21 +19,7 @@ type WindowLike = {
   dispatchEvent?: (event: Event) => boolean;
 };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
-function installWindow(session: Storage, local = makeMemoryStorage()): void {
+function installWindow(session: Storage, local = memoryStorage()): void {
   setWindow({
     sessionStorage: session,
     localStorage: local,
@@ -59,7 +46,7 @@ afterEach(() => {
 
 describe("CitySuggestBanner opt-in geo", () => {
   beforeEach(() => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
   });
 
   it("does not call getCurrentPosition when the module is imported", async () => {

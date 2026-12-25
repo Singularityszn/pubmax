@@ -34,7 +34,7 @@ const crews = ["planning", "live"].map((phase, index) => ({
   viewer: { memberId: "30000000-0000-4000-8000-000000000001", role: "member" },
 }));
 
-test("crew phase filters cover complete lists and disappear for incomplete lists", async ({ page }, info) => {
+test("crew phase filters cover complete lists and disappear for incomplete lists", async ({ page }) => {
   await social(page);
   let partial = false;
   await page.route("**/api/social/crews", route => route.fulfill({ json: {
@@ -49,15 +49,13 @@ test("crew phase filters cover complete lists and disappear for incomplete lists
   await expect(panel.getByText("No crews match this filter.")).toBeVisible();
   await panel.getByRole("button", { name: "Show all crews" }).click();
   await expect(panel.getByRole("link")).toHaveCount(2);
-  await panel.screenshot({ path: info.outputPath("crew-complete.png") });
   partial = true;
   await page.reload();
   await expect(panel.getByRole("link")).toHaveCount(2);
   await expect(panel.getByRole("group", { name: "Filter your crews" })).toHaveCount(0);
-  await panel.screenshot({ path: info.outputPath("crew-incomplete.png") });
 });
 
-test("handle search shows loading and refusal, retries, and clears without following", async ({ page }, info) => {
+test("handle search shows loading and refusal, retries, and clears without following", async ({ page }) => {
   await social(page);
   let attempts = 0;
   let writes = 0;
@@ -84,7 +82,6 @@ test("handle search shows loading and refusal, retries, and clears without follo
   await expect(panel.getByRole("alert")).toContainText("search right now");
   await panel.getByRole("button", { name: "Try search again" }).click();
   await expect(panel.getByRole("link", { name: /alex/ })).toBeVisible();
-  await panel.screenshot({ path: info.outputPath("search-recovered.png") });
   await panel.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(field).toHaveValue("");
   await expect(field).toBeFocused();
@@ -93,7 +90,7 @@ test("handle search shows loading and refusal, retries, and clears without follo
   expect(writes).toBe(0);
 });
 
-test("switching accounts clears inbox search and filter without exposing the previous list", async ({ page }, info) => {
+test("switching accounts clears inbox search and filter without exposing the previous list", async ({ page }) => {
   const auth = await signedIn(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/messages?**", route => {
@@ -117,10 +114,9 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('.conversationLink[href="/messages/bob-only"]')).toHaveCount(0);
   await expect(page.locator(".conversationLink")).toHaveCount(1);
-  await page.screenshot({ path: info.outputPath("inbox-account-switched.png") });
 });
 
-test("hiding the author keeps the public projection anonymous and removes pub fields from the composer", async ({ page }, info) => {
+test("hiding the author keeps the public projection anonymous and removes pub fields from the composer", async ({ page }) => {
   await social(page);
   const at = "2026-10-26T18:00:00.000Z";
   await page.route("**/api/social/posts**", route => route.fulfill({ json: { posts: [{
@@ -140,5 +136,4 @@ test("hiding the author keeps the public projection anonymous and removes pub fi
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toHaveValue("public");
   await expect(dialog.getByRole("combobox", { name: "Visibility", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("textbox", { name: "Venue, friends only", exact: true })).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("hidden-name-composer.png") });
 });

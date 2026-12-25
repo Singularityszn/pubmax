@@ -7,8 +7,6 @@ import {
   installAuthDoubles,
 } from "./helpers/authDoubles";
 
-const SHOTS = "artifacts/auth-callback-confirmation";
-
 type StoredSession = {
   access_token: string;
   refresh_token: string;
@@ -58,7 +56,6 @@ test("unowned callback names account A before replacing account B; Cancel keeps 
   const actionsBox = await prompt.locator(".authCallbackNoticeActions").boundingBox();
   expect(labelBox?.width ?? 0).toBeGreaterThan(200);
   expect(actionsBox?.y ?? 0).toBeGreaterThan((labelBox?.y ?? 0) + (labelBox?.height ?? 0));
-  await page.screenshot({ path: `${SHOTS}/390-confirmation.png` });
 
   await prompt.getByRole("button", { name: "Cancel" }).click();
   await expect(prompt).toHaveCount(0);
@@ -101,7 +98,6 @@ test("unowned callback for an unverified email asks without naming the address",
   await expect(page.getByText(chosenEmail)).toHaveCount(0);
   await expect(page.getByRole("alert").filter({ hasText: "Sign in as" })).toHaveCount(0);
   expect((await storedSession(page))?.user.id).toBe(ACCOUNTS.B.id);
-  await page.screenshot({ path: `${SHOTS}/390-confirmation-unverified.png` });
 
   await prompt.getByRole("button", { name: "Cancel" }).click();
   await expect(prompt).toHaveCount(0);

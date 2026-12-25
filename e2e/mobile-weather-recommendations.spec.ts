@@ -15,8 +15,7 @@ import { openOverviewFold } from "./helpers/overviewFolds";
 
 const VIEWPORT = { width: 390, height: 844 };
 const ARNOS_ARMS_ID = "venue-xjf3n0";
-// Design-QA captures are opt-in, same deal as PW_SCREENSHOTS: an assertion run
-// should not litter a working tree.
+// Design-QA captures are opt-in: an assertion run should not litter a working tree.
 const SHOTS_DIR = process.env.WEATHER_REC_SHOTS_DIR ?? "";
 
 test.setTimeout(120_000);

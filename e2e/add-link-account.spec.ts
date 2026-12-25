@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSignedInSession as seedSession } from "./helpers/signedInSession";
 
 // The captain's growth link, /add/<handle>, from the browser's side.
 //
@@ -14,45 +15,17 @@ const PHONE = { width: 390, height: 844 };
 const TARGET = "karan";
 const TARGET_NAME = `@${TARGET}`;
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-00000000000e";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const VIEWER_HANDLE = "addlinkproof";
 // One marker per target handle, on the DEVICE: a magic link finishes the
 // sign-up in a fresh tab, so a per-tab marker would never survive the journey.
 const ADD_LINK_DOOR_MARKER_KEY = `pubmax:add-link-door:v1:${TARGET}`;
 
 async function seedSignedInSession(page: Page, options?: { doorTaken?: boolean }): Promise<void> {
-  await page.addInitScript(
-    ({ authStorageKey, userId, doorTaken, doorKey }) => {
-      window.localStorage.setItem(
-        authStorageKey,
-        JSON.stringify({
-          access_token: "pubmaxx-e2e-access-token",
-          refresh_token: "pubmaxx-e2e-refresh-token",
-          expires_at: Math.floor(Date.now() / 1000) + 86_400,
-          expires_in: 86_400,
-          token_type: "bearer",
-          user: {
-            id: userId,
-            aud: "authenticated",
-            role: "authenticated",
-            email: "add-link-e2e@example.test",
-            app_metadata: {},
-            user_metadata: {},
-            created_at: "2026-08-01T00:00:00.000Z",
-          },
-        }),
-      );
-      if (doorTaken) {
-        window.localStorage.setItem(doorKey, JSON.stringify({ at: Date.now() }));
-      }
-    },
-    {
-      authStorageKey: E2E_AUTH_STORAGE_KEY,
-      userId: E2E_AUTH_USER_ID,
-      doorTaken: options?.doorTaken === true,
-      doorKey: ADD_LINK_DOOR_MARKER_KEY,
-    },
-  );
+  await seedSession(page, { userId: E2E_AUTH_USER_ID, email: "add-link-e2e@example.test" });
+  if (!options?.doorTaken) return;
+  await page.addInitScript((doorKey) => {
+    window.localStorage.setItem(doorKey, JSON.stringify({ at: Date.now() }));
+  }, ADD_LINK_DOOR_MARKER_KEY);
 }
 
 test.use({ viewport: PHONE });

@@ -40,6 +40,7 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import ConfirmFollow from "@/components/social/ConfirmFollow";
 import { ADD_LINK_COPY, markAddLinkDoorTaken } from "@/lib/addLink";
 
@@ -179,19 +180,6 @@ async function commitReactWork(work: () => void | Promise<void>): Promise<void> 
     pending = work();
   });
   await pending;
-}
-
-function memoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      values.set(key, value);
-    },
-    removeItem: (key: string) => {
-      values.delete(key);
-    },
-  };
 }
 
 function mountEnvironment(): ReturnType<typeof memoryStorage> {

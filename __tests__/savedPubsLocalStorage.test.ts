@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { authedActionJson } from "@/lib/authedFetch";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
@@ -20,21 +21,7 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionJson: vi.fn() }));
 
 type WindowLike = { localStorage?: Storage };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
-function installWindow(storage: Storage, sessionStorage = makeMemoryStorage()): void {
+function installWindow(storage: Storage, sessionStorage = memoryStorage()): void {
   (globalThis as { window?: WindowLike }).window = Object.assign(new EventTarget(), { localStorage: storage, sessionStorage });
 }
 
@@ -67,7 +54,7 @@ describe("saved pubs when the browser refuses site data", () => {
 
 describe("saved pubs when storage is available", () => {
   it("keeps the new owner's bookmark when the old tab has no session stamp", async () => {
-    const local = makeMemoryStorage();
+    const local = memoryStorage();
     installWindow(local);
     bindDeviceAccountOwner("bob", local);
     await toggleSaveDurable("", "venue-1", "Want to Visit", "Bob's note");
@@ -83,11 +70,11 @@ describe("saved pubs when storage is available", () => {
   });
 
   it.each(["before", "during"])("ignores a shortcut when another tab changes account %s the save", async (when) => {
-    const local = makeMemoryStorage();
-    const tab = makeMemoryStorage();
+    const local = memoryStorage();
+    const tab = memoryStorage();
     installWindow(local, tab);
     bindDeviceAccountOwner("alice", local, tab);
-    const switchAccount = () => bindDeviceAccountOwner("bob", local, makeMemoryStorage());
+    const switchAccount = () => bindDeviceAccountOwner("bob", local, memoryStorage());
     const request = vi.mocked(authedActionJson).mockReset().mockResolvedValue({ response: new Response(), body: { outcome: "saved" } });
     const changed = vi.fn();
     const unsubscribe = subscribeSavedPubs(changed);
@@ -106,7 +93,7 @@ describe("saved pubs when storage is available", () => {
   });
 
   it("round-trips a signed-out save through localStorage", async () => {
-    installWindow(makeMemoryStorage());
+    installWindow(memoryStorage());
 
     expect(getSaved()).toEqual([]);
     await expect(toggleSaveDurable("", "venue-1", "Want to Visit")).resolves.toBeNull();

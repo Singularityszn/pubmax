@@ -1,10 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, readDeviceAccounts, readDeviceIdentity } from './helpers/authDoubles';
 
-// Oracle: G14 requires token refresh to preserve a draft and only banned refusals
-// to show the ban notice. The browser runs the real app and Supabase client.
-// Only external auth and owner-data responses use disposable fixture accounts.
-const EVIDENCE = process.env.PUBMAX_TEST_EVIDENCE_DIR;
 async function seed(page: Page, needed = false, width = 1440, theme = 'light') {
   await page.setViewportSize({ width, height: 1000 });
   await installAuthDoubles(page);
@@ -53,7 +49,6 @@ async function switchB(surface: ReturnType<Page['locator']>) {
 async function retired(page: Page) {
   await expect.poll(async () => (await readDeviceAccounts(page)).find(a => a.userId === ACCOUNTS.B.id)?.refreshToken).toBeNull();
 }
-async function shot(page: Page, name: string) { if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true }); }
 
 for (const path of ['switch', 'handoff'] as const) {
   for (const banned of [true, false]) {
@@ -67,12 +62,10 @@ for (const path of ['switch', 'handoff'] as const) {
       if (banned) {
         const alert = page.getByRole('alert').filter({ hasText: 'This account has been banned' });
         await expect(alert).toBeVisible();
-        await shot(page, `${path}-banned-global-notice`);
         await alert.getByRole('button', { name: 'Dismiss' }).click();
         await expect(alert).toHaveCount(0);
       } else {
         await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
-        await shot(page, `${path}-expired-no-ban-notice`);
       }
       if (path === 'switch') {
         await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
@@ -91,5 +84,4 @@ test('successful remembered switch changes the owner without a ban notice', asyn
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
   await expect(page.getByRole('alert').filter({ hasText: 'This account has been banned' })).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).user.id, AUTH_STORAGE_KEY)).toBe(ACCOUNTS.B.id);
-  await shot(page, 'successful-remembered-switch');
 });

@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
-import { proofShotPath } from "./helpers/proofShot";
 import { pickOwnPubs } from "./helpers/planDescribeFirst";
 
 const VENUE_ID = "venue-xjf3n0";
@@ -20,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("390px map pub opens the manual crawl builder with that pub first", async ({ page }, testInfo) => {
+test("390px map pub opens the manual crawl builder with that pub first", async ({ page }) => {
   await pinLondonEvening(page);
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
@@ -51,12 +50,10 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     localStorage.setItem("pubmax-theme", "light");
     document.documentElement.dataset.theme = "light";
   });
-  await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-light.png") });
   await page.evaluate(() => {
     localStorage.setItem("pubmax-theme", "dark");
     document.documentElement.dataset.theme = "dark";
   });
-  await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
   const search = await pickOwnPubs(page);
   const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
   await expect(stopNames).toHaveText([VENUE_NAME]);

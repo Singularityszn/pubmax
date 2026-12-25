@@ -876,8 +876,8 @@ export function medianSitsOnTheLine(
  * resample budget it may spend if `routeNeedsMoreEvidence` fires.
  *
  * It is a pure read of the route's own `noisy` record against the method
- * block, so the sweep, the UX lane report and the sweep's own timeout all get
- * the same answer from one place.
+ * block, so the sweep and the sweep's own timeout get the same answer
+ * from one place.
  */
 export type RouteRunPlan = {
   warmupRuns: number;

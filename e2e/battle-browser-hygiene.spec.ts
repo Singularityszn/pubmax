@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { signInForPlanner } from "./helpers/authDoubles";
 
 for (const width of [1280, 390]) {
-  test(`analytics denial survives the Home, map and Tonight journey at ${width}px`, async ({ page }, info) => {
+
+  test(`analytics denial survives the Home, map and Tonight journey at ${width}px`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => {
@@ -32,10 +33,9 @@ for (const width of [1280, 390]) {
     }
     await page.reload();
     await expect.poll(() => page.evaluate(() => localStorage.getItem("pubmaxx:analytics-consent:v1"))).toBe("denied");
-    await page.screenshot({ path: info.outputPath("consent-denied-after-navigation.png"), fullPage: true });
   });
 
-  test(`a failed import preserves the private list for a retry at ${width}px`, async ({ page }, info) => {
+  test(`a failed import preserves the private list for a retry at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await signInForPlanner(page);
     const submitted: unknown[] = [];
@@ -85,7 +85,6 @@ for (const width of [1280, 390]) {
       { text: "The Harp, Soho" }, { text: "The Harp, Soho" },
       { text: "The Harp, Soho\nThe Crown, Soho" },
     ]);
-    await page.screenshot({ path: info.outputPath("import-retry.png"), fullPage: true });
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(door).toBeFocused();

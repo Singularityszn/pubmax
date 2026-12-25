@@ -71,7 +71,7 @@ async function open(page: Page, role: "owner" | "member", attendance: (route: Ro
   return page.getByRole("region", { name: "Who came" });
 }
 
-test("a host marks a guest with the revision they saw, and the page says what saved", async ({ page }, info) => {
+test("a host marks a guest with the revision they saw, and the page says what saved", async ({ page }) => {
   const posts: Array<{ body: unknown; key: string | null }> = [];
   const save = deferred();
   const section = await open(page, "owner", async (route) => {
@@ -85,7 +85,6 @@ test("a host marks a guest with the revision they saw, and the page says what sa
   await expect(section.getByText("Not marked")).toBeVisible();
   await expect(section.getByRole("group", { name: /Attendance for @ana/ }).getByRole("button", { name: "Here", exact: true }))
     .toHaveAttribute("aria-pressed", "true");
-  await section.screenshot({ path: info.outputPath("host-before.png") });
   await bea.getByRole("button", { name: "Here", exact: true }).focus();
   await page.keyboard.press("Enter");
   const pressed = bea.getByRole("button", { name: "Saving…" });
@@ -97,7 +96,6 @@ test("a host marks a guest with the revision they saw, and the page says what sa
   await expect(bea.getByRole("button", { name: "Here", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(bea.getByRole("button", { name: "Here", exact: true })).toBeFocused();
   expect(posts).toEqual([{ body: { memberId: BEA, state: "attended", expectedRevision: 0 }, key: expect.stringMatching(/^crew-attendance-/) }]);
-  await section.screenshot({ path: info.outputPath("host-after.png") });
 });
 
 test("a list read again while a mark is saving waits for it, even after the crew page failed and recovered", async ({ page }) => {
@@ -126,7 +124,7 @@ test("a list read again while a mark is saving waits for it, even after the crew
   await expect(section.getByText("Not marked")).toHaveCount(0);
 });
 
-test("a host whose revision is stale keeps the list and their place while it reads again", async ({ page }, info) => {
+test("a host whose revision is stale keeps the list and their place while it reads again", async ({ page }) => {
   let reads = 0;
   const second = deferred();
   const section = await open(page, "owner", async (route) => {
@@ -148,10 +146,9 @@ test("a host whose revision is stale keeps the list and their place while it rea
   await expect(section.getByText("Marked not here")).toBeVisible();
   await expect(here).toBeFocused();
   await expect(section.getByRole("status")).toHaveText("That changed while you were looking. Check the list and mark again.");
-  await section.screenshot({ path: info.outputPath("host-stale-focus.png") });
 });
 
-test("a guest reports their own mark from the panel, and the report names its revision", async ({ page }, info) => {
+test("a guest reports their own mark from the panel, and the report names its revision", async ({ page }) => {
   const reports: unknown[] = [];
   const sent = deferred();
   const section = await open(page, "member", (route) => route.fulfill({ json: { canAttest: false, ...night,
@@ -164,7 +161,6 @@ test("a guest reports their own mark from the panel, and the report names its re
   await expect(section.getByText("A moderator marked you here.")).toBeVisible();
   await expect(section.getByText("@bea")).toHaveCount(0);
   await expect(section.getByRole("button")).toHaveCount(1);
-  await section.screenshot({ path: info.outputPath("guest.png") });
   const report = section.getByRole("button", { name: "Report this mark" });
   await report.focus();
   await page.keyboard.press("Enter");
@@ -175,5 +171,4 @@ test("a guest reports their own mark from the panel, and the report names its re
   await expect(section.getByRole("button", { name: "Reported" })).toHaveAttribute("aria-disabled", "true");
   await section.getByRole("button", { name: "Reported" }).press("Enter");
   expect(reports).toEqual([{ revision: 2 }]);
-  await section.screenshot({ path: info.outputPath("guest-reported.png") });
 });

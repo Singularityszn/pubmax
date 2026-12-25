@@ -28,7 +28,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   return { ...actual, callerUserId: async () => authState.userId };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 import { DELETE, PATCH } from "@/app/api/profiles/[handle]/route";
 import * as pintDrops from "@/lib/pintDrops";
