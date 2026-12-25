@@ -53,9 +53,12 @@ export default function MorningReentryCard() {
   useEffect(() => {
     if (!night) return;
     markMorningCardShown(night.planId);
+    // Anchor the habit label on the night itself, so a card opened days later
+    // still shows the run that ends on that night.
+    const completedAt = new Date(night.completedAt);
     try {
-      const record = recordNightKept(night.planId, window.localStorage);
-      queueMicrotask(() => setKeptLabel(nightsKeptLabel(record)));
+      const record = recordNightKept(night.planId, window.localStorage, completedAt);
+      queueMicrotask(() => setKeptLabel(nightsKeptLabel(record, completedAt)));
     } catch {
       queueMicrotask(() => setKeptLabel(nightsKeptLabel(readNightsKept(null))));
     }
