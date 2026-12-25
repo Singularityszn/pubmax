@@ -2,6 +2,7 @@ import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { planDraftCityId, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
+import { readPlanIntakeDraftWithMetadata, type PlanIntakeDraft } from "@/lib/planIntake";
 import { planInProgress } from "@/lib/planInProgress";
 import { readPlanOwnerHold } from "@/lib/planOwnerHold";
 import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
@@ -35,6 +36,17 @@ export function startPlanDraft(stops: readonly PlanDraftStop[], confirmReplace: 
   }, "manual", session).v2 ? "started" : "unsaved";
 }
 
+/** The latest answers this device holds. The tab's own copy is missing in a new tab. */
+function latestPlanAnswers(tab: ReturnType<typeof readPlanDraftEnvelope>) {
+  const saved = readPlanIntakeDraftWithMetadata(safeLocalStorage());
+  const draft = tab?.draft;
+  return saved && (!draft?.requestIntake || Date.parse(saved.savedAt) > Date.parse(tab?.savedAt ?? ""))
+    ? { requestIntake: saved.draft, explicitNightContext: saved.explicitNightContext ?? draft?.explicitNightContext }
+    : { requestIntake: draft?.requestIntake, explicitNightContext: draft?.explicitNightContext };
+}
+
+const withoutArea = (intake: PlanIntakeDraft): PlanIntakeDraft => ({ ...intake, answers: { ...intake.answers, area: null } });
+
 export type MapPlanCarry =
   | { status: "started" | "withheld" | "unsaved" }
   /** The unfinished plan holds pubs the map does not. `canAdd` says whether both sets fit in one plan. */
@@ -52,25 +64,28 @@ export function carryMapPlan(
 ): MapPlanCarry {
   if (readPlanOwnerHold().withheld) return { status: "withheld" };
   const session = safeSessionStorage();
-  const held = readPlanDraftEnvelope(session)?.draft ?? null;
-  const heldStops = held?.stops.length ? held.stops : readPlanRouteDraftEnvelope(safeLocalStorage())?.value.stops ?? [];
+  const tab = readPlanDraftEnvelope(session);
+  const held = tab?.draft ?? null;
+  const route = held?.stops.length ? null : readPlanRouteDraftEnvelope(safeLocalStorage())?.value ?? null;
+  const heldPlan = route?.stops.length ? { stops: route.stops, explicitNightContext: route.nightContext ?? undefined } : held;
+  const answers = latestPlanAnswers(tab);
   const picked = new Set(stops.map((stop) => stop.id));
-  const others = heldStops.flatMap(({ venueId, venueName }) =>
+  const others = (heldPlan?.stops ?? []).flatMap(({ venueId, venueName }) =>
     venueId && venueName && !picked.has(venueId) ? [{ id: venueId, name: venueName }] : []);
-  const heldCity = planDraftCityId(held);
+  const heldCity = planDraftCityId(heldPlan);
   const sameCity = !heldCity || heldCity === cityId;
   const canAdd = sameCity && others.length + stops.length <= MAX_PLAN_STOP_COUNT;
   if (others.length && !answer) return { status: "asks", others, canAdd };
   const carried = answer === "add" && canAdd ? [...others, ...stops] : stops;
   const explicitNightContext = {
-    ...(sameCity ? held?.explicitNightContext : {}),
+    ...(sameCity ? answers.explicitNightContext : {}),
     ...(drinkCategory ? { drinkCategory } : {}),
   };
   const draft = {
     cityId,
     title: held?.title ?? "", creatorName: held?.creatorName ?? "", startTime: held?.startTime ?? "", conciergeQuery: "",
     entryMode: "manual" as const,
-    ...(sameCity && held?.requestIntake ? { requestIntake: held.requestIntake } : {}),
+    ...(answers.requestIntake ? { requestIntake: sameCity ? answers.requestIntake : withoutArea(answers.requestIntake) } : {}),
     ...(Object.keys(explicitNightContext).length ? { explicitNightContext } : {}),
     stops: carried.map((stop, index) => ({ key: index + 1, venueId: stop.id, venueName: stop.name })),
   };

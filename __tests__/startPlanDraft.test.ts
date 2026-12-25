@@ -3,7 +3,9 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { readPlanOwnerHold, setAsideOwnerPlan } from "@/lib/planOwnerHold";
+import { writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { carryMapPlan, startPlanDraft } from "@/lib/startPlanDraft";
 
 const savePlan = (venueName: string) => writePlanDraftEnvelope({
@@ -44,4 +46,25 @@ it("keeps an unfinished plan's name and time, and asks before it drops a pub", (
 
   expect(carryMapPlan(picked, { cityId: "london", answer: "replace" }).status).toBe("started");
   expect(savedStops()).toEqual(["The Lemon Tree"]);
+});
+
+it("in a new tab, keeps the device's plan answers and never mixes two cities", () => {
+  onTestFinished(() => { localStorage.clear(); sessionStorage.clear(); });
+  const intake = createPlanIntakeDraft();
+  writePlanIntakeDraft({ ...intake, answers: { ...intake.answers, area: "soho", groupSize: 8 } }, localStorage);
+  expect(writePlanRouteDraftEnvelope({
+    anchorVenueId: null, anchorSource: null, outcome: "unanchored", alternatives: [], nightContext: null, routeTotals: null, transportBasis: null,
+    planningConfidence: null, warnings: [], groundingProof: null, operationKey: null, routeRevision: null, routeStale: false,
+    stops: [{ key: 1, venueId: "venue-11iolkd", venueName: "The Lemon Tree", alternatives: [] }],
+  }, "manual", localStorage).v2).toBe(true);
+  const london = [{ id: "venue-12ino21", name: "The Dolphin Tavern" }];
+  const manchester = [{ id: "venue-man-1", name: "Manchester pub" }];
+
+  expect(carryMapPlan(london, { cityId: "london" })).toMatchObject({ status: "asks", canAdd: true });
+  expect(carryMapPlan(manchester, { cityId: "manchester" })).toMatchObject({ status: "asks", canAdd: false });
+
+  expect(carryMapPlan(manchester, { cityId: "manchester", answer: "replace" }).status).toBe("started");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+    cityId: "manchester", stops: [{ venueName: "Manchester pub" }], requestIntake: { answers: { area: null, groupSize: 8 } },
+  });
 });

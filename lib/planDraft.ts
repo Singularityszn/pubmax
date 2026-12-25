@@ -57,7 +57,7 @@ export type StoredPlanDraft = {
   };
 };
 
-export function planDraftCityId(draft: StoredPlanDraft | null): CityId | null {
+export function planDraftCityId(draft: Pick<StoredPlanDraft, "cityId" | "acceptedAnchor" | "explicitNightContext" | "stops"> | null): CityId | null {
   if (!draft) return null;
   const areaCity = nightAreaCityIdForSlug(draft.explicitNightContext?.nightArea ?? null);
   const stop = draft.stops.find(({ venueId }) => venueId && !isNationalBaseVenueId(venueId));
