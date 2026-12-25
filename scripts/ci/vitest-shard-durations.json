@@ -85,8 +85,6 @@
   "__tests__/areaNewsUnavailable.test.ts": 76,
   "__tests__/areaRedirect.test.ts": 8139,
   "__tests__/areaSheetDrinkLens.test.ts": 92,
-  "__tests__/arizeTracing.test.ts": 546,
-  "__tests__/arizeTracingRegistration.test.ts": 45,
   "__tests__/arrivalWelcome.test.ts": 32,
   "__tests__/askAnswerHygiene.test.ts": 28,
   "__tests__/askClaudeModelLoop.test.ts": 50,

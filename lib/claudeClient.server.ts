@@ -57,8 +57,7 @@ export function claudeClient(apiKey: string): ClaudeClient {
 /**
  * The non-streaming SDK client for a key, for one JSON answer. No retry: each
  * caller already fails soft (an `unchecked` price, a retry line, a line-by-line
- * match). The JSON lane traces each read itself with a fixed route tag, so the
- * SDK's own spans are off. `fetcher` lets a test answer on the real wire.
+ * match). The SDK's own spans stay off, so a photo or pasted text never enters one. `fetcher` lets a test answer on the real wire.
  */
 export function claudeJsonClient(apiKey: string, fetcher?: typeof fetch): ClaudeJsonClient {
   const sdk = new Anthropic({

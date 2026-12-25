@@ -221,9 +221,7 @@ const config: KnipConfig = {
   // scripts/gen-store-screenshots.mjs). Neither is a direct root dependency.
   // The nested MCP package declares postcss itself; its proof CLIs use the
   // root Playwright installation, as scripts/chatgpt-map/README.md describes.
-  // openai is imported only by @arizeai/openinference-instrumentation-openai when
-  // Arize tracing registers; this app never imports it directly.
-  ignoreDependencies: ["postcss", "playwright", "openai"],
+  ignoreDependencies: ["postcss", "playwright"],
   // The bytes of lib/venues.ts feed the published price digest
   // (scripts/build_slim_index.mjs), so any edit there restamps every data pack.
   ignoreIssues: { "lib/venues.ts": ["exports"] },
