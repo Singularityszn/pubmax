@@ -575,9 +575,10 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={drinkLensCategory}
-        lensPriceShown={Boolean(lensPrice)}
+        lensPriceShown={Boolean(lensPrice) || shareNamedBeer}
         lensPriceStatus={lensPriceStatus}
         lensNoun={lensNoun}
+        requestedBeer={shareNamedBeer}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}
         leavePresenceHere={leavePresenceHere}

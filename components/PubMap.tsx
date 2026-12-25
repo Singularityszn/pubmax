@@ -250,6 +250,7 @@ import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useMapQueryArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import { usePhoneCompare } from "@/components/map/pubmap/usePhoneCompare";
 import VenueCompareDrink, { compareDrinkFor, type CompareDrink } from "@/components/map/VenueCompareDrink";
+import { requestedBeerLensPrice } from "@/components/map/requestedBeerPrice";
 import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import {
@@ -3455,13 +3456,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         planDoor={<VenuePeekPlanDoor door={planDoor} venueId={selectedVenue.id} venueName={selectedVenue.name} onAcceptStop1={acceptStop1} onToggleStop={toggleBuiltStop} />}
       />
     );
-    // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
-    const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && searchView.pricedBeer) ? null : <>
-      <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />
+    const selectedBeer = namedBeer
+      ? { brandId: namedBeer.id, label: namedBeer.label }
+      : searchView.pricedBeer ? { brandId: searchView.pricedBeer.id, label: searchView.pricedBeer.label } : null;
+    // A requested beer prices that pint. The cheapest-pint nearby list would name a different drink.
+    const cheaperNearby = pairedPint || experienceLens === "food" ? null : <>
+      {selectedBeer ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />}
       {experienceLens === "all" && selectedVenueIsPub && !coffeePilotLensOn ? <VenueCompareDrink onCompare={compareDrink}
-        drink={compareDrinkFor(selectedVenue, { brand: namedBeer && { brandId: namedBeer.id, label: namedBeer.label }, laneLabel: activeDrinkPick.noun, namesBeers: isLondon && mapDrinkLensCategory === null })} /> : null}
+        drink={compareDrinkFor(selectedVenue, { brand: selectedBeer, laneLabel: activeDrinkPick.noun, namesBeers: isLondon && mapDrinkLensCategory === null })} /> : null}
     </>;
-    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence), shareNamedBeer: namedBeer !== null };
+    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence), shareNamedBeer: selectedBeer !== null };
   }
 
   function renderVenuePanel() {
@@ -3543,7 +3547,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           lensNoun={activeLensNoun}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
-          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPrice={pairedPint ? null : activeLensPrices?.get(selectedVenue.id) ?? null} lensPriceStatus={drinkIndexStatus}
+          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPrice={pairedPint ? null : activeLensPrices?.get(selectedVenue.id) ?? (searchView.pricedBeer ? requestedBeerLensPrice(selectedVenue, searchView.pricedBeer) : null)} lensPriceStatus={namedBeer ? drinkIndexStatus : searchView.pricedBeer && selectedDetailStatus === "loading" ? "loading" : drinkIndexStatus}
           onGrabDragStart={mobileViewport ? undefined : onVenueSheetDragStart}
           onGrabDragMove={mobileViewport ? undefined : onVenueSheetDragMove}
           onGrabDragEnd={mobileViewport ? undefined : onVenueSheetDragEnd}

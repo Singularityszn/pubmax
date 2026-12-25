@@ -258,6 +258,7 @@ function overviewPriceAreaReach(
   experienceLens: MapExperienceLens,
   drinkLensCategory: DrinkCategory | null | undefined,
   lane: VenuePriceLane | null,
+  requestedBeer = false,
 ): {
   showsPriceSummary: boolean;
   laneLoggedPriceShown: boolean;
@@ -265,6 +266,7 @@ function overviewPriceAreaReach(
 } {
   const showsPriceSummary =
     !drinkLensCategory &&
+    !requestedBeer &&
     (experienceLens !== "no-alcohol" ||
       venue.kind === "food" ||
       venue.kind === "restaurant");
@@ -841,6 +843,7 @@ export default function VenueOverviewTab({
   lensPriceShown = false,
   lensPriceStatus = "ready",
   lensNoun = null,
+  requestedBeer = false,
   presenceState,
   markPresenceHere,
   leavePresenceHere,
@@ -897,6 +900,8 @@ export default function VenueOverviewTab({
   lensPriceShown?: boolean;
   lensPriceStatus?: CategoryPriceIndexStatus;
   lensNoun?: string | null;
+  /** True when the sheet prices one named beer, so a cheapest other pint may not stand in. */
+  requestedBeer?: boolean;
   presenceState: PresenceState;
   markPresenceHere: () => void;
   leavePresenceHere: () => void;
@@ -1047,6 +1052,7 @@ export default function VenueOverviewTab({
     experienceLens,
     drinkLensCategory,
     priceLane,
+    requestedBeer,
   );
   const reportBelow = showsPriceSummary && pub
     ? pintReportBelowPrice(drinkPriceRows, priceLane, latestPintDropAt, replacesEstimate,
@@ -1120,7 +1126,7 @@ export default function VenueOverviewTab({
       {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
       </>
     );
-  const pubPintView = restingPintView && pub && !lensPriceShown;
+  const pubPintView = restingPintView && pub && !lensPriceShown && !requestedBeer;
   const areaCompare = pubPintView ? (
     <VenueAreaPriceCompare
       priceGbp={comparedPintGbp}
@@ -1149,7 +1155,7 @@ export default function VenueOverviewTab({
       {phonePrice ? areaCompare : null}
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
-      {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
+      {tab === "overview" && restingPintView && !requestedBeer && !priceFocusRequest && !priceSignInRequested && cityId === "london"
         && !isNationalBaseVenueId(venue.id) && isPublicRankablePub(venue) && venue.prices?.length ? (
         <div onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest("details:not([open]) > summary")) onComparePints?.();
@@ -1159,7 +1165,7 @@ export default function VenueOverviewTab({
       ) : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
-      <PubHappyHour venueId={venue.id} enabled={restingPintView} />
+      <PubHappyHour venueId={venue.id} enabled={restingPintView && !requestedBeer} />
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
@@ -1231,7 +1237,7 @@ export default function VenueOverviewTab({
             so it reads on its own away from today's price, and it renders
             nothing for every other pub. Never a price lane: the figure is a
             units count somebody else read off a menu (lib/spoonsValue.ts). */}
-        <VenueSpoonsValueRow venueId={venue.id} visible={restingPintView} />
+        <VenueSpoonsValueRow venueId={venue.id} visible={restingPintView && !requestedBeer} />
         {/* What a pint here used to cost: one dated figure from the archives,
             against the price on record now. Its line prints both figures
             ("£3.10 in Jun 2019. £5.40 now."), so it reads on its own away from
@@ -1239,7 +1245,7 @@ export default function VenueOverviewTab({
             pins, cheapest buckets or the Pint Index (lib/priceHistory.ts).
             Renders nothing for a pub with no history. Hidden under a drink
             lens: an old pint does not answer coffee. */}
-        {restingPintView ? (
+        {restingPintView && !requestedBeer ? (
           <VenuePriceThen
             venueId={venue.id}
             // "Now" is only offered where today's figure is a pint. A bar or

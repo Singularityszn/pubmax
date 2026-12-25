@@ -280,8 +280,24 @@ describe("other action-card prices omit attribution", () => {
     await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
       venue, beer: { id: "guinness", label: "Guinness" }, checking: false, compact,
     })));
-    expect(host.textContent).toBe("£4.20");
-    expect(host.querySelector("a, time, small")).toBeNull();
+    expect(host.textContent).toBe("£4.20Guinness, pint");
+    expect(host.querySelector("a, time")).toBeNull();
+    expect(host.querySelector("small")?.textContent).toBe("Guinness, pint");
+  });
+
+  it("does not use another beer, a half or a missing pint as the requested pint", async () => {
+    const venue = {
+      ...slimVenueToPin({
+        id: "favourite-miss", name: "The Test Arms", lat: 51.52, lng: -0.11,
+        borough: "Camden", cheapestPrice: 2.43, kind: "pub",
+      }),
+      cheapestPint: "Bud Light", priceSource: "Menu", priceObservedAt: NOW,
+    };
+    await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
+      venue, beer: { id: "guinness", label: "Guinness" }, checking: false, compact: false,
+    })));
+    expect(host.textContent).toBe("Guinness price unavailable");
+    expect(host.textContent).not.toContain("£2.43");
   });
 
   it.each([true, false])("names the exact menu serving from the budget pin with compact=%s", async (compact) => {
