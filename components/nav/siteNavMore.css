@@ -17,23 +17,25 @@
   overscroll-behavior: contain;
 }
 
+/* Without CSS anchors, React measures the trigger once it starts. */
 .siteNavMoreMenu[popover] {
   display: none;
+  top: calc(var(--topbar-inset) + var(--topbar-h) + 8px);
+  right: 8px;
+  max-height: calc(100dvh - var(--topbar-inset) - var(--topbar-h) - 16px - var(--chrome-bottom-clearance, 0px));
 }
 
 .siteNavMoreMenu:popover-open {
   display: flex;
 }
 
-/* Until React measures the trigger, use its implicit popover anchor. */
-.siteNavMoreMenu[popover]:not([style]) {
-  top: calc(var(--topbar-inset) + var(--topbar-h) + 8px);
-  right: 8px;
-  max-height: calc(100dvh - var(--topbar-inset) - var(--topbar-h) - 16px - var(--chrome-bottom-clearance, 0px));
-}
-
 @supports (top: anchor(bottom)) {
-  .siteNavMoreMenu[popover]:not([style]) {
+  .siteNavMoreBtn[popovertarget] {
+    anchor-name: --site-nav-more;
+  }
+
+  .siteNavMoreMenu[popover] {
+    position-anchor: --site-nav-more;
     inset: calc(anchor(bottom) + 8px) max(8px, anchor(right)) calc(8px + var(--chrome-bottom-clearance, 0px)) 8px;
     margin: 0 0 auto auto;
     width: auto;

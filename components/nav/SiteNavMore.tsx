@@ -92,6 +92,7 @@ export default function SiteNavMore({
   const { user } = useAuth();
   const ready = useClientReady();
   const native = includeUtilities && (!ready || typeof HTMLElement.prototype.showPopover === "function");
+  const anchored = native && (!ready || window.CSS?.supports("top", "anchor(bottom)"));
   const pathname = usePathname() ?? "";
   const router = useRouter();
   const theme = useThemeChoice();
@@ -147,12 +148,11 @@ export default function SiteNavMore({
   }, []);
 
   useLayoutEffect(() => {
-    if (!open) return;
-    measure();
-  }, [open, measure]);
+    if (open && !anchored) measure();
+  }, [open, anchored, measure]);
 
   useLayoutEffect(() => {
-    if (!open || !coords || !pendingFocusRef.current) return;
+    if (!open || (!anchored && !coords) || !pendingFocusRef.current) return;
     const focusableItems = itemRefs.current.filter(Boolean) as HTMLElement[];
     const target =
       pendingFocusRef.current === "last"
@@ -160,10 +160,10 @@ export default function SiteNavMore({
         : focusableItems[0];
     pendingFocusRef.current = null;
     target?.focus();
-  }, [coords, open]);
+  }, [anchored, coords, open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || anchored) return;
     function onPointerDown(event: MouseEvent) {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -183,7 +183,7 @@ export default function SiteNavMore({
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
     };
-  }, [open, measure, native]);
+  }, [open, anchored, measure, native]);
 
   function onMenuKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (!open) return;
@@ -220,7 +220,8 @@ export default function SiteNavMore({
 
   function openFromTrigger(target: "first" | "last") {
     pendingFocusRef.current = target;
-    if (open && coords) {
+    if (native && !menuRef.current?.matches(":popover-open")) menuRef.current?.showPopover();
+    if (open && (anchored || coords)) {
       const focusableItems = itemRefs.current.filter(Boolean) as HTMLElement[];
       const item =
         target === "last"
@@ -230,10 +231,7 @@ export default function SiteNavMore({
       item?.focus();
       return;
     }
-    if (native) {
-      menuRef.current?.showPopover();
-      return;
-    }
+    if (native) return;
     if (!open) setOpenGeneration((value) => value + 1);
     setOpen(true);
   }
@@ -270,70 +268,71 @@ export default function SiteNavMore({
         .filter((item) => (item.href !== "/wall" || hasPhotos) &&
           !(user && (item.href === "/messages" || item.href === "/activity" || item.href === "/help")))
         .map((item, index) => {
-        const contents = (
-          <>
-            <span className="siteNavMoreLabel">{item.label}</span>
-            <span className="siteNavMoreDescription">
-              {item.description}
-            </span>
-          </>
-        );
-        if (!ready && (!item.href || item.label === "Share a Moment")) {
-          return <button key={item.label} type="button" role="menuitem" disabled className="siteNavMoreItem">{contents}</button>;
-        }
-        if (item.href) {
-          const active = navPathMatches(pathname, item.match ?? [item.href]);
-          return (
-          <Link<string>
-            // Share a Moment's href is recomputed once the client is
-            // ready; keying by it would remount the focused item and
-            // drop the press it was about to take. Identity is the item.
-            key={item.id ?? item.label}
-            ref={(el) => {
-              itemRefs.current[index] = el;
-            }}
-            href={item.href}
-            role="menuitem"
-            className={active ? "siteNavMoreItem isActive" : "siteNavMoreItem"}
-            aria-current={active ? "page" : undefined}
-            onPointerDown={(event) => {
-              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-            }}
-            onContextMenu={(event) => {
-              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-            }}
-            onClick={(event) => {
-              if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
-              close();
-            }}
-            onNavigate={(event) => {
-              if (!includeUtilities || item.label !== "Share a Moment") return;
-              event.preventDefault();
-              router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
-            }}
-          >
-            {contents}
-          </Link>
+          const contents = (
+            <>
+              <span className="siteNavMoreLabel">{item.label}</span>
+              <span className="siteNavMoreDescription">
+                {item.description}
+              </span>
+            </>
           );
-        }
-        return (
-          <button
-            key={item.id}
-            ref={(el) => {
-              itemRefs.current[index] = el;
-            }}
-            type="button"
-            role="menuitem"
-            className="siteNavMoreItem"
-            onClick={() => {
-              close();
-              buttonRef.current?.focus();
-              void item.onSelect?.();
-            }}
-          >
-            {contents}
-          </button>
-        );
+          if (!ready && (!item.href || item.label === "Share a Moment")) {
+            return <button key={item.label} type="button" role="menuitem" disabled className="siteNavMoreItem">{contents}</button>;
+          }
+          if (item.href) {
+            const active = navPathMatches(pathname, item.match ?? [item.href]);
+            return (
+              <Link<string>
+                // Share a Moment's href is recomputed once the client is
+                // ready; keying by it would remount the focused item and
+                // drop the press it was about to take. Identity is the item.
+                key={item.id ?? item.label}
+                ref={(el) => {
+                  itemRefs.current[index] = el;
+                }}
+                autoFocus={native && index === 0}
+                href={item.href}
+                role="menuitem"
+                className={active ? "siteNavMoreItem isActive" : "siteNavMoreItem"}
+                aria-current={active ? "page" : undefined}
+                onPointerDown={(event) => {
+                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                }}
+                onContextMenu={(event) => {
+                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                }}
+                onClick={(event) => {
+                  if (includeUtilities && item.label === "Share a Moment") event.currentTarget.href = momentHref(returnToFromLocation(window.location, pathname));
+                  close();
+                }}
+                onNavigate={(event) => {
+                  if (!includeUtilities || item.label !== "Share a Moment") return;
+                  event.preventDefault();
+                  router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
+                }}
+              >
+                {contents}
+              </Link>
+            );
+          }
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                itemRefs.current[index] = el;
+              }}
+              type="button"
+              role="menuitem"
+              className="siteNavMoreItem"
+              onClick={() => {
+                close();
+                buttonRef.current?.focus();
+                void item.onSelect?.();
+              }}
+            >
+              {contents}
+            </button>
+          );
       })}
     </div>
   ) : null;
