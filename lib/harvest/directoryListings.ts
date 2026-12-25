@@ -1,4 +1,6 @@
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
+import { isCiderLabel } from "@/lib/beerPintServing";
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { branchMenuRows, type BranchMenuPack } from "@/lib/harvest/branchMenuListings";
@@ -6,6 +8,7 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "pintindex-uk", publisher: "PintIndex", file: "pintindex_uk.json" },
   { sourceId: "london-pint-finder", publisher: "London Pint Finder", file: "london_pint_finder.json" },
   { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
   { sourceId: "pinpint-uk", publisher: "PinPint", file: "pinpint_uk.json" },
@@ -15,6 +18,11 @@ export const DIRECTORY_LISTINGS = [
 
 type DirectoryPrice = {
   venueId: string;
+  venueName?: string;
+  card?: {
+    path: string; venue: string; product: string; price: string; serving: string;
+    age: string; readAt: string; receiptSha256: string;
+  };
   sourceUrl: string;
   drinkLabel: string;
   servingSize: string;
@@ -60,6 +68,25 @@ function londonMenuMatches(row: DirectoryPrice, path: string) {
   return row.basis === "packaged-menu" ? !pint : row.basis === "draught-menu" && row.headlineStatus === "exact";
 }
 
+// PintIndex prints a relative week on each card and names the product on the
+// pub page. A week count cannot establish the actual day the price was paid.
+function pintIndexMatches(row: DirectoryPrice, path: string, packReadAt: number) {
+  const card = row.card;
+  const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
+  const weeks = /^Updated ([1-9]\d?) weeks? ago$/.exec(row.checkedAge);
+  if (!card || !osm || !weeks || !path.startsWith("/pubs/") || path !== card.path ||
+      !card.venue?.trim() || card.venue !== row.venueName || card.product !== row.drinkLabel ||
+      !namedComparisonDrinkKey(row.drinkLabel) || isCiderLabel(row.drinkLabel)) return false;
+  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + osm[1]![0] + osm[2]) return false;
+  if (row.currency !== "GBP" || row.basis !== "named-pint" || row.category !== "beer" ||
+      row.servingSize !== "Pint" || card.serving !== "Pint" || row.priceGbp !== Number(row.priceGbp.toFixed(2)) ||
+      card.price !== "£ " + row.priceGbp.toFixed(2) || card.age !== row.checkedAge ||
+      !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") || !/^[a-f0-9]{64}$/.test(card.receiptSha256) ||
+      !isValidObservedAt(card.readAt, packReadAt) || row.dateBasis !== "earliest-week-bound") return false;
+  const earliest = new Date(Date.parse(card.readAt) - (Number(weeks[1]) + 1) * 7 * 86_400_000);
+  return row.observedAt === earliest.toISOString().slice(0, 10);
+}
+
 function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "")) return false;
   if (sourceId === "pint-tracker-ni") {
@@ -88,6 +115,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "pintindex-uk") return pintIndexMatches(row, url.pathname, readAt);
       if (sourceId === "london-pint-finder") return londonMenuMatches(row, url.pathname);
       if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
       return sourceId === "unipints-uk"
