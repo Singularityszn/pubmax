@@ -16,7 +16,7 @@
 // "use client" component. Import lib/planInvite.ts instead for the
 // browser-safe constants and DTO shapes.
 
-import { admin, isForeignKeyViolation, isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
+import { admin, isForeignKeyViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
@@ -169,14 +169,10 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       p_joined_at: new Date().toISOString(),
       p_rsvp_ceiling: RSVP_PLAN_CEILING,
     };
-    const client = admin();
-    let { data, error } = await client.rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
+    const { data, error } = await admin().rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
       ...input,
       ...(userId ? { p_user_id: userId } : {}),
     });
-    if (!userId && isMissingDatabaseFunction(error)) {
-      ({ data, error } = await client.rpc("upsert_plan_invite_rsvp_membership_atomic", input));
-    }
     if (error) {
       if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
       throw new Error(error.message);

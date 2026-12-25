@@ -9,7 +9,6 @@ import {
   planCoverObjectKey,
   type PlanCoverFailure,
   type PlanCoverResult,
-  type PlanCoverState,
 } from "@/lib/planCover";
 import {
   hashPlanMemberToken,
@@ -35,8 +34,7 @@ export type PlanCoverBytesResult =
 
 type Failure = { ok: false; error: PlanCoverFailure; message?: string };
 type Backend = {
-  /** The stored cover id, or `missing` while the column does not exist yet. */
-  coverId(planId: string): Promise<string | null | "missing">;
+  coverId(planId: string): Promise<string | null>;
   bytes(planId: string, coverId: string): Promise<Buffer | null>;
   /** Stores the photo and points the Plan at it. Returns the new cover id. */
   put(planId: string, token: string, image: PreparedImage): Promise<string | Failure>;
@@ -80,11 +78,6 @@ const memory: Backend = {
   },
 };
 
-function isMissingCoverColumn(error: { code?: string; message?: string }): boolean {
-  return error.code === "42703" || error.code === "PGRST204"
-    || /cover_object_key/.test(error.message ?? "");
-}
-
 async function removeObject(key: string | null): Promise<void> {
   if (!key) return;
   await requireSupabaseAdmin().storage.from(STORAGE_BUCKET).remove([key]).catch(() => null);
@@ -108,10 +101,7 @@ const database: Backend = {
   coverId: async (planId) => {
     const { data, error } = await requireSupabaseAdmin().from("plans")
       .select("cover_object_key").eq("id", planId).maybeSingle();
-    if (error) {
-      if (isMissingCoverColumn(error)) return "missing";
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
     return planCoverIdFromKey(planId, data?.cover_object_key);
   },
   bytes: async (planId, coverId) =>
@@ -152,10 +142,7 @@ async function guarded<T extends { ok: boolean }>(run: () => Promise<T | Failure
 
 async function stateFor(planId: string, role: Exclude<Role, null>): Promise<PlanCoverResult> {
   const coverId = await backend().coverId(planId);
-  const state: PlanCoverState = coverId === "missing"
-    ? { available: false, coverId: null, canEdit: false }
-    : { available: true, coverId, canEdit: role === "host" };
-  return { ok: true, ...state };
+  return { ok: true, available: true, coverId, canEdit: role === "host" };
 }
 
 /** What a reader may know about the cover. A stranger and an unknown Plan answer alike. */
@@ -175,7 +162,7 @@ export async function readPlanCoverBytes(planId: string, reader: PlanCoverReader
     if (role === "error") return fail("error");
     if (!role) return fail("forbidden");
     const coverId = await backend().coverId(planId);
-    if (!coverId || coverId === "missing") return fail("not_found");
+    if (!coverId) return fail("not_found");
     const bytes = await backend().bytes(planId, coverId);
     return bytes ? { ok: true, coverId, bytes } : fail("not_found");
   });
@@ -187,7 +174,7 @@ async function hostOnly(planId: string, token: unknown): Promise<string | Failur
   const role = await roleOf(planId, { memberToken: token });
   if (role === "error") return fail("error");
   if (role !== "host") return fail("forbidden");
-  return (await backend().coverId(planId)) === "missing" ? fail("unavailable") : token.trim();
+  return token.trim();
 }
 
 /** The host sets the cover. The stored bytes are a metadata-free JPEG, never the upload. */

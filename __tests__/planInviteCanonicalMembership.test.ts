@@ -108,18 +108,6 @@ describe("canonical invite RSVP membership store", () => {
     expect(result.membership?.memberToken).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it("still saves the RSVP while the notice migration is pending", async () => {
-    storeHarness.rpc
-      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } })
-      .mockResolvedValueOnce({ data: { outcome: "saved", is_update: true, member_id: null }, error: null });
-
-    expect(await supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "Priya", "declined"))
-      .toMatchObject({ isUpdate: true, statusChanged: false, membership: null });
-    expect(storeHarness.rpc).toHaveBeenLastCalledWith(
-      "upsert_plan_invite_rsvp_membership_atomic", expect.objectContaining({ p_status: "declined" }),
-    );
-  });
-
   it("passes an existing canonical guest membership through the atomic write", async () => {
     storeHarness.rpc.mockResolvedValue({
       data: { outcome: "saved", is_update: false, member_id: MEMBER_ID },
