@@ -35,7 +35,7 @@ import "@/components/seo/factLayer.css";
 import "./pint-index.css";
 
 const SITE_URL = "https://pubmaxxing.com";
-const NO_AVERAGE_LEDE = "We don't have a London average to show right now. Fare zone prices are below.";
+const NO_AVERAGE_LEDE = "We don't have a London average to show right now.";
 
 type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
 
@@ -157,7 +157,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
       <PintIndexScreen
         title={PINT_INDEX_QUESTION}
-        lede={answer?.text ?? NO_AVERAGE_LEDE}
+        lede={answer?.text ?? (zoneIndex?.ranked.length ? `${NO_AVERAGE_LEDE} Fare zone prices are below.` : NO_AVERAGE_LEDE)}
         csvHref={rows.length > 0 ? "/pint-index/data.csv" : undefined}
       >
         {summary.averageGbp !== null ? (

@@ -1,5 +1,5 @@
 import type { FaqItem } from "@/lib/pintFacts";
-import { buildLeagueTable, formatPintIndexDate, indexSummary, type PintIndexSnapshot } from "@/lib/pintIndex";
+import { buildLeagueTable, formatPintIndexDate, indexSummary, type LeagueRow, type PintIndexSnapshot } from "@/lib/pintIndex";
 import { londonMonthOf, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { formatPrice } from "@/lib/venues";
 import { formatZoneGbp, type ZonePintIndex } from "@/lib/zones";
@@ -12,24 +12,27 @@ function pubs(count: number): string {
 
 /** The words that answer the page's question. Null while the index has no average. */
 export function pintIndexAnswer(snapshot: PintIndexSnapshot, zoneIndex: ZonePintIndex | null) {
-  const { averageGbp, pubCount, cheapestBorough: low, dearestBorough: high } = indexSummary(buildLeagueTable(snapshot));
+  const rows = buildLeagueTable(snapshot);
+  const { averageGbp, pubCount, cheapestBorough: low, dearestBorough: high } = indexSummary(rows);
   if (averageGbp === null) return null;
 
   const average = `A pint in London costs ${formatPrice(averageGbp)} on average, across ${pubs(pubCount)} in our ${formatPintIndexDate(snapshot.generatedAt)} index.`;
-  const spread = low && high && low.averageGbp < high.averageGbp ? { low, high } : null;
+  const holders = (row: LeagueRow) => rows.filter((other) => formatPrice(other.averageGbp) === formatPrice(row.averageGbp)).length;
+  // A tie at either end has no single cheapest or dearest borough to name.
+  const spread = low && high && low !== high && holders(low) === 1 && holders(high) === 1 ? { low, high } : null;
   const boroughs = spread
-    ? `${spread.low.name} is the cheapest borough at ${formatPrice(spread.low.averageGbp)} and ${spread.high.name} the dearest at ${formatPrice(spread.high.averageGbp)}.`
+    ? `By borough average, ${spread.low.name} is cheapest at ${formatPrice(spread.low.averageGbp)} and ${spread.high.name} dearest at ${formatPrice(spread.high.averageGbp)}.`
     : null;
 
   const faq: FaqItem[] = [{ question: PINT_INDEX_QUESTION, answer: average }];
   if (spread) {
     faq.push(
       {
-        question: "Which London borough has the cheapest pint?",
+        question: "Which London borough has the cheapest average pint?",
         answer: `${spread.low.name}. A pint there costs ${formatPrice(spread.low.averageGbp)} on average, across ${pubs(spread.low.pubCount)}.`,
       },
       {
-        question: "Which London borough has the dearest pint?",
+        question: "Which London borough has the dearest average pint?",
         answer: `${spread.high.name}. A pint there costs ${formatPrice(spread.high.averageGbp)} on average, across ${pubs(spread.high.pubCount)}.`,
       },
     );
