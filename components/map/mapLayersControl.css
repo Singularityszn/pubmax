@@ -1,5 +1,5 @@
 /* Corner Layers FAB + popover — all viewports (Wave J declutter).
-   Replaces desktop mid-map .poiToggle / .placeStoriesControl strip.
+   Replaces desktop mid-map .poiToggle strip.
    Structure matches #63; do not rebuild Outer London / security. */
 
 .mapLayersControl {

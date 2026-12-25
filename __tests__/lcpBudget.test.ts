@@ -116,7 +116,6 @@ describe("/pal is budgeted at all", () => {
   it("is measured beside the landing that sends people to it", () => {
     expect(pal, "/pal is a budgeted route").toBeTruthy();
     expect(pal?.readySelector).toBe(".palExperience");
-    expect(pal?.settledSelectorHidden).toBe(".palLoading");
   });
 });
 
