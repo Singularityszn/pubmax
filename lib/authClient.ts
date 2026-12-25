@@ -450,9 +450,3 @@ export async function createIsolatedAuth(): Promise<SupabaseClient["auth"] | nul
   await client.auth.stopAutoRefresh();
   return client.auth;
 }
-
-export function preloadPasswordRecoveryAuth(): void {
-  if (typeof window === "undefined") return;
-  const pending = modulePromise ??= import("@supabase/supabase-js");
-  void pending.catch(() => { if (modulePromise === pending) modulePromise = undefined; });
-}

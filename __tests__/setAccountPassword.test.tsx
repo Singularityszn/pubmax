@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 // Creating or changing a password is a signed-in act on the caller's own
-// session. GoTrue binds `auth.updateUser` to the caller's JWT, so the form never
-// goes through a route of ours that could name another handle. The read of
+// account. The route binds the mutation to a one-use database proof; an
+// existing password also returns the fresh replacement session. The read of
 // `hasPassword` is tri-state, and a read that did not answer renders nothing.
 
 import { act, createElement } from "react";
@@ -21,7 +21,8 @@ const auth = vi.hoisted(() => ({
 }));
 const readAuthedIdentity = vi.hoisted(() => vi.fn());
 const authedActionFetch = vi.hoisted(() => vi.fn());
-const updateUser = vi.hoisted(() => vi.fn());
+const setSession = vi.hoisted(() => vi.fn());
+const persistSessionForResume = vi.hoisted(() => vi.fn());
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => auth.state }));
 vi.mock("@/lib/currentIdentityRead", () => ({ readAuthedIdentity }));
@@ -29,10 +30,10 @@ vi.mock("@/lib/authedFetch", () => ({
   AuthActionSessionError: class AuthActionSessionError extends Error {},
   authedActionFetch,
 }));
-// Only `updateUser` exists on this client, so an admin or by-id write throws.
 vi.mock("@/lib/authClient", () => ({
-  ensureSupabaseBrowser: async () => ({ auth: { updateUser } }),
+  ensureSupabaseBrowser: async () => ({ auth: { setSession } }),
 }));
+vi.mock("@/lib/authSessionResumeClient", () => ({ persistSessionForResume }));
 
 import SetAccountPassword from "@/components/auth/SetAccountPassword";
 
@@ -46,8 +47,11 @@ let root: Root;
 beforeEach(() => {
   auth.state = { configured: true, user: { id: "account-a" }, identityResolved: true };
   readAuthedIdentity.mockReset();
-  authedActionFetch.mockReset();
-  updateUser.mockReset().mockResolvedValue({ error: null });
+  authedActionFetch.mockReset().mockResolvedValue(
+    new Response(JSON.stringify({ saved: true }), { status: 200 }),
+  );
+  setSession.mockReset().mockResolvedValue({ data: { session: {} }, error: null });
+  persistSessionForResume.mockReset().mockResolvedValue("stored");
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -154,15 +158,18 @@ describe("an account with no password", () => {
     expect(hint()).toContain("not yet");
   });
 
-  it("saves through the caller's own session and nothing else", async () => {
+  it("saves through the guarded route and never calls GoTrue directly", async () => {
     identity({ handle: "karan", hasPassword: false });
     await mount();
     await type("new-password", GOOD);
     await type("new-password-confirmation", GOOD);
     await submit();
 
-    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ password: GOOD });
-    expect(authedActionFetch).not.toHaveBeenCalled();
+    expect(authedActionFetch).toHaveBeenCalledOnce();
+    const [path, init] = authedActionFetch.mock.calls[0] ?? [];
+    expect(path).toBe("/api/auth/change-password/verify");
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ password: GOOD });
+    expect(setSession).not.toHaveBeenCalled();
     expect(alertText()).toBeNull();
     expect(host.querySelector('[role="status"]')?.textContent).toContain("Password saved");
   });
@@ -177,7 +184,7 @@ describe("an account with no password", () => {
     const check = checkPassword("pubmaxxx");
     expect(check.ok).toBe(false);
     expect(alertText()).toBe(check.ok ? null : check.message);
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(authedActionFetch).not.toHaveBeenCalled();
   });
 
   it("asks for a handle before any password is saved", async () => {
@@ -188,7 +195,7 @@ describe("an account with no password", () => {
     await submit();
 
     expect(alertText()).toBe("Claim a handle before setting a password.");
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(authedActionFetch).not.toHaveBeenCalled();
   });
 });
 
@@ -206,7 +213,15 @@ describe("an account that has a password", () => {
 
   it("checks the current password before the new one is written", async () => {
     identity({ handle: "karan", hasPassword: true });
-    authedActionFetch.mockResolvedValue(new Response("{}", { status: 200 }));
+    authedActionFetch.mockResolvedValue(
+      new Response(JSON.stringify({
+        saved: true,
+        session: {
+          access_token: "fresh-access",
+          refresh_token: "fresh-refresh",
+        },
+      }), { status: 200 }),
+    );
     await mount();
     await type("current-password", "Old-pass1");
     await type("new-password", GOOD);
@@ -216,8 +231,18 @@ describe("an account that has a password", () => {
     expect(authedActionFetch).toHaveBeenCalledOnce();
     const [path, init] = authedActionFetch.mock.calls[0] ?? [];
     expect(path).toBe("/api/auth/change-password/verify");
-    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ currentPassword: "Old-pass1" });
-    expect(updateUser).toHaveBeenCalledExactlyOnceWith({ password: GOOD });
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      currentPassword: "Old-pass1",
+      password: GOOD,
+    });
+    expect(setSession).toHaveBeenCalledWith({
+      access_token: "fresh-access",
+      refresh_token: "fresh-refresh",
+    });
+    expect(persistSessionForResume).toHaveBeenCalledWith({
+      access_token: "fresh-access",
+      refresh_token: "fresh-refresh",
+    });
   });
 
   it("writes nothing when the current password is wrong", async () => {
@@ -232,6 +257,6 @@ describe("an account that has a password", () => {
     await submit();
 
     expect(alertText()).toBe(PASSWORD_CURRENT_WRONG_ERROR);
-    expect(updateUser).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
   });
 });

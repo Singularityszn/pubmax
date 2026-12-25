@@ -42,12 +42,18 @@ grant usage on schema auth to anon, authenticated, service_role;
 create table if not exists auth.users (
   id uuid primary key,
   encrypted_password text,
+  raw_app_meta_data jsonb not null default '{}'::jsonb,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
   banned_until timestamptz,
   created_at timestamptz not null default now()
 );
 
 alter table auth.users
   add column if not exists encrypted_password text;
+alter table auth.users
+  add column if not exists raw_app_meta_data jsonb not null default '{}'::jsonb;
+alter table auth.users
+  add column if not exists raw_user_meta_data jsonb not null default '{}'::jsonb;
 alter table auth.users
   add column if not exists banned_until timestamptz;
 alter table auth.users
