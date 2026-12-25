@@ -949,6 +949,10 @@ it empty or `off` in both Vercel Preview and Production. Set it to `on` for a
 local keyless demo; the e2e server sets it itself. The setting is read at build
 time, so a change needs a fresh deployment.
 
+## Contributing
+
+Small bug fixes with proof are welcome. Before you start, read [CONTRIBUTING.md](CONTRIBUTING.md) to see when you need an agreed issue and what proof to include.
+
 ## Deeper docs
 
 - **`docs/teach.md`** — full repo tour: architecture, data model, map lifecycle, backend, trust boundaries, with `file:line` anchors.
