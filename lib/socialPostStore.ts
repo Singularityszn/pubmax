@@ -1117,9 +1117,8 @@ export function socialPostStore(): SocialPostStore {
 export async function createSystemSocialPostCard(
   actor: SocialPostActor,
   card: { body: string; venueId: string },
-  store: SocialPostStore = socialPostStore(),
 ): Promise<SocialPostDTO> {
-  return store.create(actor, {
+  return socialPostStore().create(actor, {
     kind: "standard",
     visibility: "friends",
     body: card.body,

@@ -140,11 +140,10 @@ export async function confirmPintDropByModerator(
  */
 export async function readVenuePintTrust(
   venueId: string,
-  now: number = Date.now(),
 ): Promise<PintTrustState | null> {
   try {
     const candidates = await pintDropsStore().listConfirmationCandidates(venueId);
-    return pintTrustFor(candidates, now).state;
+    return pintTrustFor(candidates, Date.now()).state;
   } catch (err) {
     log("warn", "pint_drop.trust_read_failed", {
       error: err instanceof Error ? err.message : String(err),

@@ -126,8 +126,8 @@ export function isValidNationalPintBenchmark(
 /** Keep only rows that carry a publisher, a link, a day and a stated measure. */
 export function citableNationalBenchmarks(
   rows: readonly unknown[],
-  now: number = Date.now(),
 ): NationalPintBenchmark[] {
+  const now = Date.now();
   return rows.filter((row): row is NationalPintBenchmark =>
     isValidNationalPintBenchmark(row, now));
 }

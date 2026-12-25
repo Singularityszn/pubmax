@@ -80,10 +80,9 @@ export type ReactionPostOutcome =
 
 export async function postReactionToggle(
   body: { id: string; actor: string; reaction: string },
-  fetchImpl: typeof fetch = fetch,
 ): Promise<ReactionPostOutcome> {
   try {
-    const res = await fetchImpl("/api/pint-drops/reactions", {
+    const res = await fetch("/api/pint-drops/reactions", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),

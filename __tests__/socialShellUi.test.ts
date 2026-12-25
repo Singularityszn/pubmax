@@ -93,15 +93,7 @@ describe("Social access boundary", () => {
       expect(html).not.toContain(protectedPost.author.handle);
       expect(html).not.toContain(protectedPost.id);
       expect(html).not.toContain("/api/social/posts");
-      if (state === "sign_in_required") {
-        if (friendsLaunchEnabled) {
-          expect(html).not.toContain('href="/login?mode=signin&amp;from=%2Fsocial"');
-        } else {
-          expect(html).toContain('href="/login?mode=signin&amp;from=%2Fsocial"');
-        }
-      } else {
-        expect(html).not.toContain("href=");
-      }
+      expect(html).not.toContain("href=");
     },
   );
 

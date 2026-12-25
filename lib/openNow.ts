@@ -90,9 +90,8 @@ export function openNowStatesForVenues(
   venues: readonly WetherspoonsMatchVenue[],
   pubs: readonly WetherspoonsPub[],
   now: Date = new Date(),
-  timeZone = "Europe/London",
 ): ReadonlyMap<string, OpenNowState> {
   const match = wetherspoonsDirectoryMatcher(pubs);
   return new Map(venues.map((venue) =>
-    [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
+    [venue.id, openStateForWetherspoonsPub(match(venue), now)]));
 }

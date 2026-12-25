@@ -134,9 +134,8 @@ export function buildBoroughPassport(
   drops: readonly ProfileDrop[] | null | undefined,
   boroughName: string,
   venueIdsInBorough: readonly string[],
-  counts: PassportCounts = {},
 ): PassportData {
-  return buildPassport(filterDropsInBorough(drops, boroughName, venueIdsInBorough), counts);
+  return buildPassport(filterDropsInBorough(drops, boroughName, venueIdsInBorough));
 }
 
 /**

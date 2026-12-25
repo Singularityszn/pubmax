@@ -88,9 +88,8 @@ export function parseLondonFoodPack(value: unknown): LondonFoodPlace[] | null {
 
 /** Read the pack. Rejects when it cannot be read or does not decode. */
 export async function loadLondonFoodPlaces(
-  fetchImpl: typeof fetch = fetch,
 ): Promise<LondonFoodPlace[]> {
-  const response = await fetchImpl(LONDON_FOOD_PACK_PATH);
+  const response = await fetch(LONDON_FOOD_PACK_PATH);
   if (!response.ok) {
     throw new Error(`${LONDON_FOOD_PACK_PATH} answered ${response.status}`);
   }
