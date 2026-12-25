@@ -109,7 +109,7 @@ async function readHeldLogs(venueId: string) {
 export async function readVenueReport(venueId: string): Promise<readonly number[]> {
   const { rows, drop } = await readHeldLogs(venueId);
   const inRecord = [drop.provisionalContributorPrice, ...(drop.disputedPrices?.prices ?? [])];
-  return rows.map((row) => row.priceGbp).filter((priceGbp) => !inRecord.includes(priceGbp));
+  return rows.filter((row) => !row.fromPub).map((row) => row.priceGbp).filter((priceGbp) => !inRecord.includes(priceGbp));
 }
 
 /** What drinkers logged at a pub of the UK layer, in the order of its sheet. The page prints it below a different price. */
@@ -122,7 +122,7 @@ export async function readBasePubLog(pub: UkBasePub): Promise<readonly number[]>
     presence: "absent",
     readsAnswered: true,
   });
-  return note ? [note.priceGbp] : dropNote ?? (lead.kind === "logged" ? [lead.priceGbp] : []);
+  return note ? [note.priceGbp] : dropNote ?? (lead.kind === "logged" && !lead.report?.fromPub ? [lead.priceGbp] : []);
 }
 
 /** The price of one curated pub by its id. Null when the map shows none. */

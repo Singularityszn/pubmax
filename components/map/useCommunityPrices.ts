@@ -6,6 +6,7 @@ import {
   freshestCommunityPrice,
   freshestPintByVenue,
   freshestPintPrice,
+  priceMarks,
   validateCommunityPrice,
   type CommunityPrice,
   type CommunityPriceAttribution,
@@ -258,16 +259,14 @@ export function readCommunityPriceAttribution(
 function readMapCandidate(value: unknown): CommunityPriceMapCandidate | undefined {
   if (!value || typeof value !== "object") return undefined;
   const candidate = value as Partial<CommunityPriceMapCandidate>;
-  if (typeof candidate.priceGbp !== "number" || !Number.isFinite(candidate.priceGbp)) {
-    return undefined;
-  }
+  if (typeof candidate.priceGbp !== "number" || !Number.isFinite(candidate.priceGbp)) return undefined;
   if (typeof candidate.submittedAt !== "number" || !Number.isFinite(candidate.submittedAt)) {
     return undefined;
   }
   return {
     priceGbp: candidate.priceGbp,
     submittedAt: candidate.submittedAt,
-    ...(candidate.accountVerified === true ? { accountVerified: true as const } : {}),
+    ...priceMarks(candidate),
     corroborations:
       typeof candidate.corroborations === "number" && Number.isFinite(candidate.corroborations)
         ? Math.max(1, Math.floor(candidate.corroborations))
@@ -297,7 +296,7 @@ function readPrices(value: unknown): CommunityPrice[] | null {
       priceGbp: price.priceGbp,
       submittedAt: price.submittedAt,
       source: "community",
-      ...(price.accountVerified === true ? { accountVerified: true as const } : {}),
+      ...priceMarks(price),
       // The trust count is the server's to state. A missing or nonsensical
       // value reads as the cautious 1, never as "corroborated" - a payload we
       // can't trust must not be able to talk its way onto the map.

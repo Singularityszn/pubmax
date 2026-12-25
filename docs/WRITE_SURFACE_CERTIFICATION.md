@@ -1200,6 +1200,10 @@ commit.
   It declines a `pending` or `accepted` proposal, so a moderator can undo acceptance.
   Other transitions return 409 `CONFLICT` without changing the proposal or its fact.
   A missing proposal returns 404 `NOT_FOUND`.
+- **Approved price:** a decision on a drink price also saves or hides the pub's
+  own row in the community price store (`lib/savePubPint.server.ts`). That write
+  follows the decision and is not in its transaction. If it fails, the route
+  returns a retryable 503, and the same decision sent again finishes it with 200.
 - **Atomic publication:** the durable store calls `decide_operator_proposal`
   (migration 0235). The function locks the proposal row and checks its status.
   It publishes one operator fact on acceptance, or withdraws the fact on decline,

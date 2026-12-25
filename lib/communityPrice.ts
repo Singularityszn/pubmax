@@ -85,6 +85,8 @@ export type CommunityPriceMapCandidate = {
   corroborations: number;
   /** Set when nothing here is corroborated and this is the newest report of an account. */
   accountVerified?: true;
+  /** Set when this is the price the pub sent and a moderator approved. */
+  fromPub?: true;
 };
 
 /** One community-submitted price observation, as stored and as returned. */
@@ -106,6 +108,8 @@ export type CommunityPrice = {
   source: "community";
   /** Set by the server only when this observation belongs to an account. */
   accountVerified?: true;
+  /** Set by the server only for the price the pub sent and a moderator approved. */
+  fromPub?: true;
   /** Set only on the client's optimistic entry until the server answers for it. */
   pending?: true;
   /** On a pending entry: the confirmed row it covers, which the map keeps reading. */
@@ -410,14 +414,34 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   return best ? { row: best, corroborations: bestCount } : null;
 }
 
+const PUB_ACTOR_PREFIX = "pub:";
+
+/** The submitter of a pub's own approved price. Only lib/savePubPint.server.ts writes one. */
+export function pubActor(venueId: string): string {
+  return `${PUB_ACTOR_PREFIX}${venueId}`;
+}
+
+export function isPubActor(actor: string | null): boolean {
+  return actor?.startsWith(PUB_ACTOR_PREFIX) ?? false;
+}
+
 /**
- * A corroborated community price drives the map, whatever its age.
+ * A corroborated community price drives the map, whatever its age. So does the
+ * price a pub sent, because a moderator approved it (ADR 0010).
  * `mapPintOf` also admits an account report for a venue with no recorded price.
  */
 export function drivesMap(
-  price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
+  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "fromPub">,
 ): boolean {
-  return isCorroborated(price);
+  return price.fromPub === true || isCorroborated(price);
+}
+
+/** The two marks a price can carry, copied from a row or an API payload that may hold neither. */
+export function priceMarks(price: { accountVerified?: unknown; fromPub?: unknown }): Pick<CommunityPrice, "accountVerified" | "fromPub"> {
+  return {
+    ...(price.accountVerified === true ? { accountVerified: true } : {}),
+    ...(price.fromPub === true ? { fromPub: true } : {}),
+  };
 }
 
 /**
@@ -438,7 +462,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
     submittedAt: candidate.submittedAt,
     source: "community",
     corroborations: candidate.corroborations,
-    ...(candidate.accountVerified ? { accountVerified: true as const } : {}),
+    ...priceMarks(candidate),
   };
 }
 
@@ -514,7 +538,7 @@ export function mapPintOf(
  * three fields the gate reads, so a sheet row and a full record can both ask it.
  */
 function mapCandidateDrivesMap(
-  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate">,
+  price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate" | "fromPub">,
 ): boolean {
   return drivesMap(price.mapCandidate ?? price);
 }
@@ -619,7 +643,7 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
 export function marksMapProvisionally(
   price: Pick<
     CommunityPrice,
-    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
+    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending" | "fromPub"
   >,
   replacesEstimate: () => boolean = () => false,
 ): boolean {
