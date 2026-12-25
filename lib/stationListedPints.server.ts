@@ -13,6 +13,7 @@ import type { Venue } from "@/lib/venues";
 const FURTHER_OUT_METRES = 3000;
 const FURTHER_OUT_PUBS = 5;
 const NEXT_STATIONS = 3;
+const NEXT_STATION_METRES = 5000;
 
 type Index = ReadonlyMap<string, IndexedVenue> | null;
 
@@ -50,10 +51,11 @@ export async function pintsFurtherOut(station: Station, details: readonly Venue[
     .slice(0, FURTHER_OUT_PUBS);
 }
 
-/** The nearest other stations whose guides list a pint. */
+/** The nearest other stations whose guides list a pint, close enough to call nearby. */
 export async function nextPricedStations(station: Station, details: readonly Venue[], index: Index) {
   const next = [];
   for (const other of stationsByDistance(station)) {
+    if (other.distanceMetres > NEXT_STATION_METRES) break;
     const pubs = await stationListedPints(other.station, details, index);
     if (pubs[0]) next.push({ ...other, pubCount: pubs.length });
     if (next.length === NEXT_STATIONS) break;

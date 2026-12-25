@@ -55,6 +55,11 @@ export function nearbyStationPubs(station: Station, venues: readonly Venue[], wi
   }).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.venue.name.localeCompare(b.venue.name) || a.venue.id.localeCompare(b.venue.id));
 }
 
+/** Most pubs mapped at an airport are past security. */
+export function isAirportStation(station: Station) {
+  return station.name.startsWith("Heathrow");
+}
+
 // Map choices are ordered by distance, never included in the price comparison.
 // If few pubs have a comparable pint, show the other pubs as well as bars.
 export function nearbyStationPlaces(
@@ -65,7 +70,7 @@ export function nearbyStationPlaces(
 ) {
   if (!selectable) return [];
   const ranked = new Set(pubs.map(({ venue }) => venue.id));
-  const quiet = ranked.size <= FEW_LISTED_PINTS;
+  const quiet = ranked.size <= (isAirportStation(station) ? 0 : FEW_LISTED_PINTS);
   const places: { venue: VenueRef; distanceMetres: number }[] = [];
   for (const venue of venues) {
     if (venue.kind !== "bar" && (!quiet || !isPubVenueKind(venue.kind))) continue;
