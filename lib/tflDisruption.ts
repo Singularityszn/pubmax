@@ -231,7 +231,7 @@ const KIND_RANK: Record<MaterialKind, number> = {
  * answers. A malformed body (an object, an error page parsed as JSON, a list
  * with nulls in it) makes the Tube notice quietly absent, never a crash.
  */
-function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
+export function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
   if (!Array.isArray(body)) return null;
   return body.filter(isRecord) as RawLineStatus[];
 }
