@@ -80,7 +80,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   // A new ranking must never change the pub under a finger or a keyboard highlight.
   const choosing = london && choice === query;
   const field = choosing ? null : binding;
-  const opening = useOpeningMatches(query.trim(), !binding && london && !choosing);
+  const opening = useOpeningMatches(query.trim(), !field && london);
   const drinks = london && !field ? mapSearchPints(query) : [];
   const rows = london && !field ? [...drinks, ...opening] : [];
   const select = (row?: Match | Beer) => {
@@ -97,7 +97,8 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     mode: "overlay", query,
     // Drink suggestions already match the text in the field while the map catches up.
     querySettled: drinks.length > 0 || query === props.query,
-    searchIndexLoading: !field && rows.length !== 1,
+    searchIndexLoading: !field && !choosing && rows.length !== 1,
+    defaultItem: opening[0] ?? (query.trim() && drinks.length === 1 ? drinks[0] : undefined),
     items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (

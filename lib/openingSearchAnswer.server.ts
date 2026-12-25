@@ -173,13 +173,18 @@ export async function answerOpeningSearch(query: string): Promise<OpeningSearchA
   const drinks = mapSearchPints(query).map(({ label }) => ({
     name: label, area: "Compare pint prices", href: `/map?${new URLSearchParams({ q: label })}`,
   }));
-  const results = [...drinks, ...places, ...pubs, ...towns].slice(0, LIMIT);
+  const matchesHere = [...places, ...pubs, ...towns];
+  const results = [...drinks, ...matchesHere].slice(0, LIMIT);
   // "lager" is no pub's name, so a pub called The Villager is no answer to it.
-  if (results.length > 0 || isDrinkQuestion(query)) return { results, ...partial };
+  if (matchesHere.length > 0 || isDrinkQuestion(query)) return { results, ...partial };
 
   const national = searchUkNationalPubs(query, LIMIT, undefined, true);
-  if (national.status !== "ready") throw new Error("opening search: the UK pub index could not be read");
-  return { results: national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) })) };
+  if (national.status !== "ready") {
+    if (drinks.length) return { results: drinks, partial: true };
+    throw new Error("opening search: the UK pub index could not be read");
+  }
+  const ukPubs = national.hits.map(({ id, name, address }) => ({ name, area: address, href: pubHref(id) }));
+  return { results: [...drinks, ...ukPubs].slice(0, LIMIT) };
 }
 
 function isDrinkQuestion(query: string): boolean {

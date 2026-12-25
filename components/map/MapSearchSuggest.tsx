@@ -100,6 +100,7 @@ export type MapSearchSuggestProps = {
   onQueryChange: (query: string) => void;
   venues: Venue[];
   drinkCategory?: string;
+  allowPints?: boolean;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   /** Greater London locality gazetteer; [] for other cities / before it loads. */
   localities: Locality[];
@@ -159,6 +160,7 @@ export default function MapSearchSuggest({
   localities,
   places = [],
   includeLocalResults = true,
+  allowPints,
   ukBasePubs = [],
   userLocation, mapCenter, placeholder,
   onSelectVenue,
@@ -337,7 +339,7 @@ export default function MapSearchSuggest({
     topVenueName: currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name,
   });
 
-  const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory });
+  const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints });
   const drinks = useMemo(() => pints && querySettled && !priceResults ? mapSearchPints(trimmed) : [], [pints, querySettled, priceResults, trimmed]);
   const items = useMemo<FlatItem[]>(() => {
     const beers = drinks.map((item) => ({ type: "drink" as const, item }));
@@ -435,6 +437,7 @@ export default function MapSearchSuggest({
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
     query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
+    defaultItem: trimmed ? items[drinks.length] ?? (drinks.length === 1 ? items[0] : undefined) : undefined,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,

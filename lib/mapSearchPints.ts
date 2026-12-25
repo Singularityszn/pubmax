@@ -3,12 +3,13 @@ import { normalizeSearchText } from "@/lib/textSlug";
 
 export const PINT_SEARCH_LABEL = "Search pubs, areas or drinks";
 
-export function canSuggestPints({ cityId, includeLocalResults, drinkCategory }: {
+export function canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints }: {
   cityId: string;
   includeLocalResults?: boolean;
   drinkCategory?: string;
+  allowPints?: boolean;
 }) {
-  return cityId === "london" && includeLocalResults !== false && (!drinkCategory || drinkCategory === "beer");
+  return allowPints !== false && cityId === "london" && includeLocalResults !== false && (!drinkCategory || drinkCategory === "beer");
 }
 
 const featured = BEERS.filter(({ id }) => id === "guinness" || id === "peroni");
