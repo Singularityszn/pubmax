@@ -33,7 +33,7 @@ import type { PublicProfile } from "@/lib/profiles";
  * calls a lot, and inventing a request queue here would be a second membership
  * model beside the one the copy already promises.
  */
-export const PROFILE_VIEWER_RELATIONS = ["owner", "mate", "stranger"] as const;
+const PROFILE_VIEWER_RELATIONS = ["owner", "mate", "stranger"] as const;
 
 export type ProfileViewerRelation = (typeof PROFILE_VIEWER_RELATIONS)[number];
 

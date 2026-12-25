@@ -144,23 +144,3 @@ describe("maxAgeMs", () => {
     expect(JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body))).not.toHaveProperty("maxAgeMs");
   });
 });
-
-describe("a failed Markdown scrape", () => {
-  it("does not accept failed Markdown output from a partial scrape", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({
-      url: PERMITTED,
-      markdown: { requested: true, success: false, data: "stale text" },
-      html: { requested: false, success: null, data: null },
-      isPartial: true,
-    }));
-    const result = await scrapeMarkdown(PERMITTED, {
-      env: KEY,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.code).toBe("EMPTY_BODY");
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-});

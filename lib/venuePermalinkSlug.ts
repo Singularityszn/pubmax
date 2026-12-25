@@ -27,7 +27,7 @@ export function postcodeOutwardFromText(text: string): string | null {
  * District prefixes a permalink may use. W1F also answers W1 so a short area
  * token still finds the pub without guessing between two W1 pubs.
  */
-export function postcodeDistrictPrefixes(outward: string): string[] {
+function postcodeDistrictPrefixes(outward: string): string[] {
   const clean = outward.trim().toLowerCase();
   if (!clean) return [];
   const prefixes = new Set<string>([clean]);
@@ -38,13 +38,13 @@ export function postcodeDistrictPrefixes(outward: string): string[] {
   return [...prefixes];
 }
 
-export type PermalinkSlugParts = {
+type PermalinkSlugParts = {
   nameSlug: string;
   district: string | null;
 };
 
 /** Split `the-ship-w1` into name + trailing district when the tail looks UK. */
-export function parsePermalinkSlug(slug: string): PermalinkSlugParts | null {
+function parsePermalinkSlug(slug: string): PermalinkSlugParts | null {
   const clean = slug.trim().toLowerCase().replace(/^\/+|\/+$/g, "");
   if (!clean || clean.length > 120) return null;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)) return null;

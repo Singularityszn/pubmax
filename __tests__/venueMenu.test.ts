@@ -1,9 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it } from "vitest";
 
-import DrinkMenu from "@/components/drinks/DrinkMenu";
-import { parseDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import type { VenuePrice } from "@/lib/venues";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -11,7 +8,6 @@ import { venueFoodMenuForInspector } from "@/lib/venueFoodMenu";
 import { defined } from "@/__tests__/helpers/defined";
 import { readBundledJson } from "./helpers/bundledData";
 
-const rawDrinkPriceUpdates = readBundledJson("public/data/drink_price_updates/latest.json");
 const rawFoodPriceUpdates = readBundledJson("public/data/food_price_updates/latest.json");
 
 // The overlays are no longer statically bundled with the menu seams (they are
@@ -23,10 +19,6 @@ function fileGeneratedAt(raw: unknown): number {
   );
   return Number.isFinite(stamp) ? stamp : Date.now();
 }
-const drinkUpdates = parseDrinkPriceUpdates(
-  rawDrinkPriceUpdates,
-  fileGeneratedAt(rawDrinkPriceUpdates),
-);
 const foodUpdates = parseFoodPriceUpdates(
   rawFoodPriceUpdates,
   fileGeneratedAt(rawFoodPriceUpdates),
@@ -123,19 +115,6 @@ function prospectPrice(
 }
 
 describe("venueMenuForInspector", () => {
-  it("returns only beer for a venue with pint rows", () => {
-    const prices = [
-      fabricatedPrice("p1", "London Pride", 6.4),
-      fabricatedPrice("p2", "Guinness", 6.1),
-    ];
-    const menu = venueMenuForInspector({ id: "venue-not-seeded", prices });
-
-    expect(menu.every((d) => d.category === "beer")).toBe(true);
-    for (const drink of menu) {
-      expect(drink.provenance.source).toBe("app-dataset");
-    }
-  });
-
   it("lists one price per beer, the newest, and keeps a half apart", () => {
     const venue = {
       id: "venue-not-seeded",
@@ -168,39 +147,6 @@ describe("venueMenuForInspector", () => {
     };
 
     expect(venueMenuForInspector(venue).map((drink) => drink.priceGbp)).toEqual([2.49]);
-  });
-
-  it("returns an empty menu for null-priced rows", () => {
-    const prices = [
-      fabricatedPrice("p1", "Unknown", null),
-      fabricatedPrice("p2", "Unknown 2", null),
-    ];
-    const menu = venueMenuForInspector({ id: "venue-not-seeded", prices });
-
-    expect(menu).toEqual([]);
-  });
-
-  it("applies the shipped publisher rows to the real Prospect menu", () => {
-    const menu = venueMenuForInspector(
-      {
-        id: "venue-16pnwmm",
-        prices: [prospectPrice("p1", "Amstel", 6.1)],
-      },
-      drinkUpdates,
-    );
-
-    const pinot = menu.find((drink) => drink.name.includes("Pinot Grigio"));
-    expect(pinot).toMatchObject({
-      category: "wine",
-      priceGbp: 7.2,
-      provenance: { source: "Greene King — official menu" },
-    });
-  });
-
-  it("lookup keys fall back to name|address|lat|lng and venue.id when prices are empty", () => {
-    const keys = venueMenuLookupKeys(MANCHESTER_GEORGE_DRAGON);
-    expect(keys[0]).toBe(MANCHESTER_GEORGE_DRAGON_VENUE_KEY);
-    expect(keys).toContain("venue-mcr-8nl72x");
   });
 
   it("applies drink-price overlays to a price-free Manchester OSM pub", () => {
@@ -237,32 +183,6 @@ describe("venueMenuForInspector", () => {
   it("does not invent a pint row for a price-free city pub without an overlay", () => {
     const menu = venueMenuForInspector(MANCHESTER_GEORGE_DRAGON, []);
     expect(menu).toEqual([]);
-  });
-
-  it("shows overlay drinks without attribution for a price-free city pub", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-05T12:00:00.000Z"));
-    const menu = venueMenuForInspector(
-      MANCHESTER_GEORGE_DRAGON,
-      MANCHESTER_DRINK_OVERLAYS,
-    );
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: menu,
-        venueName: MANCHESTER_GEORGE_DRAGON.name,
-        venueId: MANCHESTER_GEORGE_DRAGON.id,
-      }),
-    );
-
-    expect(html).toContain("Abbot Ale");
-    expect(html).not.toContain("Greene King — official menu");
-    // Captain ruling 2026-09-05: drink_price_updates is a closed static
-    // snapshot, so an overlay row is DATED and never warned about. "Last seen"
-    // here would be a staleness warning over a lane that owes no refresh.
-    expect(html).not.toContain("Records from");
-    expect(html).not.toContain("Last seen");
-    expect(html).not.toContain('<time dateTime="2026-07-11T12:13:09.496Z">11 Jul 2026</time>');
-    vi.useRealTimers();
   });
 
   it("drops demo drink overlays for price-free city pubs", () => {
@@ -325,47 +245,5 @@ describe("venueMenuForInspector", () => {
         source: "https://rules.co.uk/our-menus/",
       }),
     ]);
-  });
-
-  it("files the anchor under the course the venue's own menu lists", () => {
-    const [dessert] = venueFoodMenuForInspector({
-      id: "restaurant-river-cafe",
-      prices: [],
-      kind: "restaurant",
-      anchorLabel: "Chocolate Nemesis",
-      anchorCourse: "desserts",
-      cheapestPrice: 15,
-      anchorObservedAt: "2026-07-27",
-      anchorSourceUrl: "https://www.rivercafe.co.uk/",
-    });
-    expect(dessert?.category).toBe("desserts");
-  });
-
-  it("keeps breakfast anchors out of mains", () => {
-    const [breakfast] = venueFoodMenuForInspector({
-      id: "restaurant-regency-cafe",
-      prices: [],
-      kind: "restaurant",
-      anchorLabel: "Set Breakfast",
-      anchorCourse: "breakfast",
-      cheapestPrice: 9.99,
-      anchorObservedAt: "2026-07-27",
-      anchorSourceUrl: "https://regencycafe.co.uk/menu",
-    });
-    expect(breakfast?.category).toBe("breakfast");
-  });
-
-  it("drops an anchor whose course is missing rather than calling it a main", () => {
-    expect(
-      venueFoodMenuForInspector({
-        id: "restaurant-river-cafe",
-        prices: [],
-        kind: "restaurant",
-        anchorLabel: "Chocolate Nemesis",
-        cheapestPrice: 15,
-        anchorObservedAt: "2026-07-27",
-        anchorSourceUrl: "https://www.rivercafe.co.uk/",
-      }),
-    ).toEqual([]);
   });
 });

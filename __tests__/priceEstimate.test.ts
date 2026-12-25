@@ -2,7 +2,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
-  ESTIMATE_BASES,
   MIN_ESTIMATE_SAMPLE,
   estimateForPub,
   hostOf,
@@ -61,9 +60,6 @@ const baselines: EstimateBaselines = {
 };
 
 describe("estimate engine", () => {
-  it("names exactly two bases", () => {
-    expect(ESTIMATE_BASES).toEqual(["chain_menu", "regional_baseline"]);
-  });
 
   it("matches a chain on its OSM operator whatever the spelling", () => {
     for (const operator of ["Greene King", "greene king plc", "GREENE KING LTD"]) {

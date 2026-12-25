@@ -5,7 +5,7 @@
 // we never emit "word …".
 import type { ExpressionSpecification } from "maplibre-gl";
 
-export const ROUTE_STOP_LABEL_MAX = 18;
+const ROUTE_STOP_LABEL_MAX = 18;
 
 /** Keep the endpoint's name inside the framed route, including fallback anchors. */
 export const ROUTE_STOP_NAME_ANCHOR_OFFSET = [

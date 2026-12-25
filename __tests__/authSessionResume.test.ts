@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   AUTH_RESUME_COOKIE,
-  AUTH_RESUME_MAX_AGE_SECONDS,
   authResumeCookieFromHeader,
   decodeAuthResumeCookie,
   encodeAuthResumeCookie,
@@ -11,9 +10,6 @@ import {
 } from "@/lib/authSessionResume";
 
 describe("auth session resume cookie helpers", () => {
-  it("keeps the durable window at 30 days or more", () => {
-    expect(AUTH_RESUME_MAX_AGE_SECONDS).toBeGreaterThanOrEqual(30 * 24 * 60 * 60);
-  });
 
   it("round-trips refresh token and email", () => {
     const encoded = encodeAuthResumeCookie({

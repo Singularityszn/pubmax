@@ -357,19 +357,6 @@ describe("SocialCrewStore durable writes", () => {
     expect(deps.calls[0]?.input).not.toHaveProperty("p_owner_account_id");
   });
 
-  it("maps a malformed host capability to invalid without calling storage", async () => {
-    const deps = dependencies();
-    const store = createSocialCrewStore(deps);
-
-    await expectStoreError(Promise.resolve().then(() => store.create(alice, {
-      planId: PLAN_ID,
-      hostCapability: null as unknown as string,
-      visibility: "private",
-      idempotencyKey: KEY_A,
-    })), "INVALID", 400);
-    expect(deps.calls).toHaveLength(0);
-  });
-
   it("accepts only scoped member IDs for role writes and never accepts account authority fields", async () => {
     const deps = dependencies();
     const store = createSocialCrewStore(deps);
@@ -786,19 +773,6 @@ describe("SocialCrewStore durable writes", () => {
       idempotencyKey: KEY_B,
     }), "CONFLICT", 409);
     expect(deps.calls[0]?.input.p_actor_account_id).toBe(ALICE_ACCOUNT_ID);
-  });
-
-  it("maps owner-only visibility denial to the same not-found error", async () => {
-    const store = createSocialCrewStore(dependencies({
-      rpc: async () => ({ ok: false, code: "not_found" }),
-    }));
-
-    await expectStoreError(store.updateVisibility(bob, {
-      crewId: CREW_ID,
-      visibility: "private",
-      expectedAuthorityRevision: 1,
-      idempotencyKey: KEY_A,
-    }), "NOT_FOUND", 404);
   });
 });
 

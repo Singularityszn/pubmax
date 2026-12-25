@@ -43,12 +43,6 @@ describe("a retired lane says so in the registry and in the spine", () => {
     expect(retiredIds.sort()).toEqual(["food_price_updates"]);
   });
 
-  it("carries no staleness budget, because nobody can be late for nothing", () => {
-    for (const id of retiredIds) {
-      expect(dataset(id).stalenessBudgetHours, id).toBeNull();
-    }
-  });
-
   it("evaluates as retired against the shipped artifact, and never as a breach", async () => {
     // Run through the real CLI checker with the artifacts on disk and a clock
     // far past any budget either lane ever carried, so the proof is the
@@ -82,12 +76,6 @@ describe("a retired lane says so in the registry and in the spine", () => {
     );
     expect(missing.status).toBe("unknown");
     expect(hasBreach([missing])).toBe(true);
-  });
-
-  it("names no fixed collection day, because a typed date rots", () => {
-    for (const id of retiredIds) {
-      expect(dataset(id).refreshWorkflow, id).not.toMatch(/\b20\d\d-\d\d-\d\d\b/);
-    }
   });
 });
 

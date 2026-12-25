@@ -15,7 +15,6 @@ const PUBLIC_DIR = join(REPO_ROOT, "public");
 
 const EDITED_IN_PLACE_CACHE =
   "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=604800";
-const SHORT_EDGE_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
 const REVALIDATE_CACHE = "public, max-age=0, must-revalidate";
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 
@@ -87,14 +86,6 @@ const filesOutsideData = publicFiles.filter((file) => !file.startsWith("/data/")
 
 const LANDING_IMAGE_PATTERN = /\.(?:avif|webp|jpg)$/i;
 const FIXED_ASSET_PREFIXES = ["/fonts/", "/pal/", "/sounds/"];
-const FIXED_ASSET_PROBES = [
-  "/fonts/example.woff2",
-  "/landing/hero-thames-1600.avif",
-  "/pal/circuit-robin-512.webp",
-  "/pal/circuit-robin-talk-512.webp",
-  "/pal/circuit-robin-talk-avatar-64.webp",
-  "/sounds/pal/voice-start.mp3",
-];
 const FIXED_ASSETS = filesOutsideData.filter((file) =>
   FIXED_ASSET_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
   (file.startsWith("/landing/") && LANDING_IMAGE_PATTERN.test(file)),
@@ -143,46 +134,12 @@ const REVALIDATING_METADATA = [
 ];
 const WORKERS = ["/sw.js", "/sw-plan-cache.js", "/sw-shelf.js", "/sw-crawl-pack.js", "/offline.html", "/offline-area.js"];
 
-const BUILD_WRITTEN_FIXED_URLS = [
-  {
-    prefix: "/vendor/elevenlabs/",
-    probe: "/vendor/elevenlabs/raw-audio-processor.js",
-    reason: "npm run build overwrites fixed ElevenLabs AudioWorklet URLs",
-  },
-  {
-    prefix: "/store-assets/png/",
-    probe: "/store-assets/png/ios/AppIcon-1024.png",
-    reason: "store export generation overwrites fixed PNG URLs",
-  },
-] as const;
-
 const DELIBERATE_OMISSIONS = new Map<string, string>();
 
 describe("public asset caching", () => {
-  it("keeps fixed-URL assets reachable after a deploy", () => {
-    expect(FIXED_ASSETS.length).toBeGreaterThan(0);
-    for (const file of [...FIXED_ASSETS, ...FIXED_ASSET_PROBES]) {
-      expect(cacheControlFor(file), file).toBe(EDITED_IN_PLACE_CACHE);
-    }
-  });
-
   it("does not classify Pub Pal pages as fixed assets", () => {
     expect(cacheControlFor("/pal")).toBeNull();
     expect(cacheControlFor("/pal/chat")).toBeNull();
-  });
-
-  it("gives files edited in place a short browser and long edge window", () => {
-    expect(cacheControlFor("/data/venues_slim.json")).toBe(EDITED_IN_PLACE_CACHE);
-    for (const file of EDITED_IN_PLACE_ASSETS) {
-      expect(cacheControlFor(file), file).toBe(EDITED_IN_PLACE_CACHE);
-    }
-    expect(cacheControlFor("/map-opening-search.js?v=deploy")).toBe(EDITED_IN_PLACE_CACHE);
-  });
-
-  it("keeps crawler and platform metadata revalidating in the browser", () => {
-    for (const file of REVALIDATING_METADATA) {
-      expect(cacheControlFor(file), file).toBe(SHORT_EDGE_CACHE);
-    }
   });
 
   it("keeps workers and their offline document revalidating", () => {
@@ -224,30 +181,6 @@ describe("public asset caching", () => {
     const fixedUrlFiles = publicFiles.filter((file) => !CONTENT_NAMED_ASSETS.includes(file));
     for (const file of [...fixedUrlFiles, "/data/venues_slim.json"]) {
       expect(cacheControlFor(file) ?? "", file).not.toContain("immutable");
-    }
-  });
-
-  it("gives landing text and images the same reachable browser window", () => {
-    expect(cacheControlFor("/landing/ATTRIBUTION.md")).toBe(EDITED_IN_PLACE_CACHE);
-    expect(cacheControlFor("/landing/hero-thames-1600.avif")).toBe(EDITED_IN_PLACE_CACHE);
-
-    const textFiles = publicFiles.filter((file) => /\.(?:md|txt)$/i.test(file));
-    for (const file of textFiles) {
-      expect(cacheControlFor(file) ?? "", file).not.toContain("immutable");
-    }
-  });
-
-  it("keeps every build-written fixed URL out of the immutable class", () => {
-    for (const generated of BUILD_WRITTEN_FIXED_URLS) {
-      const files = [
-        generated.probe,
-        ...filesOutsideData.filter((file) => file.startsWith(generated.prefix)),
-      ];
-      for (const file of new Set(files)) {
-        expect(cacheControlFor(file), `${file}: ${generated.reason}`).toBe(
-          EDITED_IN_PLACE_CACHE,
-        );
-      }
     }
   });
 

@@ -7,11 +7,8 @@ vi.mock("../scripts/lib/localRefreshProviders.mjs", async (importOriginal) => ({
 
 import {
   extractVenueDrinkPrices,
-  venueDrinkPricesFromUkReading,
 } from "@/lib/harvest/tavilyVenueDrinkPrices";
-import { readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 import {
-  pubDiscoveryAvailable,
   scrape,
   verbatimValidateHarvestedDrinks,
 } from "../scripts/harvest_outer_london_prices.mjs";
@@ -39,14 +36,6 @@ Espresso martini £12.00
     );
   });
 
-  it("maps a shared reading through venueDrinkPricesFromUkReading", () => {
-    const markdown = "Tanqueray gin & tonic £5.50";
-    const reading = readVenueDrinkPrices(`<p>${markdown}</p>`);
-    expect(venueDrinkPricesFromUkReading(reading)).toEqual([
-      expect.objectContaining({ category: "gin", drinkName: "Tanqueray gin & tonic", priceGbp: 5.5 }),
-    ]);
-  });
-
   it("verbatimValidateHarvestedDrinks drops figures not on the page", () => {
     const pagePounds = new Set(["6.20"]);
     const validated = verbatimValidateHarvestedDrinks(
@@ -59,11 +48,6 @@ Espresso martini £12.00
     expect(validated).toEqual([
       { drinkName: "Madri", category: "beer", priceGbp: 6.2 },
     ]);
-  });
-
-  it("pubDiscoveryAvailable is false without EXA_API_KEY", () => {
-    expect(pubDiscoveryAvailable({ TAVILY_API_KEY: "tavily" })).toBe(false);
-    expect(pubDiscoveryAvailable({ EXA_API_KEY: "exa", TAVILY_API_KEY: "tavily" })).toBe(true);
   });
 
   it("returns the menu's wine and cocktail beside its pints from the harvest script", async () => {

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
-import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
-import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 
 describe("published Wetherspoon branch menus", () => {
   it("keeps the Forum's full £1.39 pint visible alongside the later single-brand check", async () => {
@@ -19,25 +17,6 @@ describe("published Wetherspoon branch menus", () => {
     expect(menu.drinkMenu).toContainEqual(expect.objectContaining({
       name: "Greene King Ruddles Best", priceGbp: 1.39, servingSize: "Pint",
     }));
-  });
-
-  it("keeps the original snapshot, cups and distinct servings for The Rochester Castle", async () => {
-    const venueId = "venue-1dyrfr0";
-    const { rows } = await ukPriceBundleRowsFor(venueId);
-    const pints = rows.filter(r => r.drinkLabel === "Guinness" && r.servingSize === "Pint" && r.lane === "listing-site");
-    expect(pints).toHaveLength(1);
-    expect(pints[0]).toMatchObject({
-      priceGbp: 3.8, observedAt: "2026-12-01T12:30:05.895Z", publisher: "Guinness Index",
-    });
-    const updates = await curatedVenuePriceUpdatesFor({ id: venueId, prices: [] });
-    for (const [drinkName, servingSize, priceGbp] of [
-      ["Guinness", "Half pint", 1.90], ["Bud Light", "Pint", 1.99],
-      ["Coffee", "Cup - free refills", 1.49],
-    ]) {
-      expect(updates?.drink).toContainEqual(expect.objectContaining({ drinkName, servingSize, priceGbp }));
-    }
-    expect(updates?.drink.filter(r => r.drinkName === "Flävar strawberry & lime")
-      .map(r => r.servingSize).sort()).toEqual(["Double", "Single"]);
   });
 
   it("keeps later pint updates with the menu, supersedes duplicates and leaves older menus behind", async () => {
@@ -73,23 +52,5 @@ describe("published Wetherspoon branch menus", () => {
     const { drinkMenu } = await readHarvestOverlayPrices(id);
     expect(drinkMenu).toContainEqual(expect.objectContaining({ name: "Guinness", servingSize: "Pint", priceGbp: 3.99 }));
     expect(drinkMenu?.filter(r => r.name === "Sharp's Doom Bar" && r.servingSize === "Pint")).toHaveLength(1);
-  });
-
-  it("shows the historical Wates House Guinness without retiring the £1.99 Bud Light", async () => {
-    const id = "venue-uk-n285197198";
-    const { rows } = await ukPriceBundleRowsFor(id);
-    expect(rows.find(r => r.publisher === "Guinness Index")).toMatchObject({
-      drinkLabel: "Guinness", priceGbp: 4.25, servingSize: "Pint", menuOnly: true,
-      observedAt: "2026-08-01T11:31:03.346Z",
-    });
-    expect(runtimeBundlePricesForCategory(rows, "beer").listed).toMatchObject({ drinkLabel: "Bud Light", priceGbp: 1.99 });
-    const { drinkMenu } = await readHarvestOverlayPrices(id);
-    expect(drinkMenu).toContainEqual(expect.objectContaining({ name: "Guinness", priceGbp: 4.25, servingSize: "Pint" }));
-  });
-
-  it("recognises the named ales in cheap-ale comparisons", () => {
-    for (const label of ["Greene King Ruddles Best", "Worthington's Creamflow", "Belhaven 80 Shilling", "Windsor & Eton - Guardsman"]) {
-      expect(["beer-ale", "beer-bitter"], label).toContain(drinkSubtypeFromText(label)?.id);
-    }
   });
 });

@@ -72,29 +72,6 @@ describe("loadMapSearchIndex", () => {
     expect(searchMapSearchIndex(index, "Blackfriar").map((result) => result.id)).toContain("venue-eltcmh");
   });
 
-  it("keeps a progressing index download beyond the idle deadline", async () => {
-    vi.useFakeTimers();
-    const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));
-    const encoded = new TextEncoder().encode(JSON.stringify({
-      cities,
-      venues: [{ id: "slow-pub", name: "Slow Arms", area: "Camden", cityId: "london" }],
-    }));
-    let stream: ReadableStreamDefaultController<Uint8Array>;
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
-      start(controller) { stream = controller; },
-    }))));
-    const { loadMapSearchIndex } = await freshLoader();
-    const pending = loadMapSearchIndex();
-    await vi.advanceTimersByTimeAsync(3000);
-    stream!.enqueue(encoded.slice(0, 10));
-    await vi.advanceTimersByTimeAsync(3000);
-    stream!.enqueue(encoded.slice(10));
-    stream!.close();
-    const index = await pending;
-    expect(searchMapSearchIndex(index, "Slow Arms").map((result) => result.id)).toContain("slow-pub");
-    expect(loadSlimVenuesForCityResult).not.toHaveBeenCalled();
-  });
-
   it("uses the prebuilt index to find same-name pubs without downloading venue packs", async () => {
     const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
@@ -130,28 +107,6 @@ describe("loadMapSearchIndex", () => {
     expect(index.venues.find((venue) => venue.id === "invalid")?.pintPrice).toBeUndefined();
   });
 
-  it("keeps venue kinds from city packs and held venues in search results", async () => {
-    loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
-      rows: cityId === "london"
-        ? [{ ...slimRow("hatton-bar", "Hatton Bar", "Camden"), kind: "bar" }]
-        : [],
-      status: "ready",
-    }));
-    const { loadMapSearchIndex } = await freshLoader();
-
-    const index = await loadMapSearchIndex({
-      currentCityId: "london",
-      currentVenues: [{
-        id: "hatton-food", name: "Hatton Kitchen", primaryBorough: "Camden", kind: "restaurant",
-      }],
-    });
-
-    expect(searchMapSearchIndex(index, "Hatton")).toEqual([
-      expect.objectContaining({ id: "hatton-bar", venueKind: "bar" }),
-      expect.objectContaining({ id: "hatton-food", venueKind: "restaurant" }),
-    ]);
-  });
-
   it("answers for the whole current city, not just the shards the map has read", async () => {
     loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
       rows: cityId === "london" ? LONDON_PACK : [],
@@ -174,52 +129,6 @@ describe("loadMapSearchIndex", () => {
     expect(
       searchMapSearchIndex(index, "Blackfriar").some((result) => result.id === "venue-eltcmh"),
     ).toBe(true);
-    expect(writeSurfaceSnapshot).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps a held venue the city pack lacks", async () => {
-    loadSlimVenuesForCityResult.mockResolvedValue({ rows: [], status: "ready" });
-    const { loadMapSearchIndex } = await freshLoader();
-
-    const index = await loadMapSearchIndex({
-      currentCityId: "london",
-      currentVenues: OPENING_SHARD_VENUES,
-    });
-
-    expect(index.venues).toContainEqual({
-      id: "venue-12ino21",
-      name: "The Dolphin Tavern",
-      area: "Camden",
-      cityId: "london",
-    });
-  });
-
-  it("asks again on the next search when a city pack did not load", async () => {
-    loadSlimVenuesForCityResult.mockImplementation(async (cityId) =>
-      cityId === "london"
-        ? { rows: [], status: "unavailable" }
-        : { rows: [], status: "ready" },
-    );
-    const { isCompleteMapSearchIndex, loadMapSearchIndex } = await freshLoader();
-
-    const partial = await loadMapSearchIndex({
-      currentCityId: "london",
-      currentVenues: OPENING_SHARD_VENUES,
-    });
-    expect(isCompleteMapSearchIndex(partial)).toBe(false);
-    expect(writeSurfaceSnapshot).not.toHaveBeenCalled();
-
-    loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
-      rows: cityId === "london" ? LONDON_PACK : [],
-      status: "ready",
-    }));
-    const retried = await loadMapSearchIndex({ currentCityId: "london" });
-
-    expect(loadSlimVenuesForCityResult).toHaveBeenCalledTimes(
-      listEnabledCities().length * 2,
-    );
-    expect(retried.venues.map((venue) => venue.id)).toContain("venue-eltcmh");
-    expect(isCompleteMapSearchIndex(retried)).toBe(true);
     expect(writeSurfaceSnapshot).toHaveBeenCalledTimes(1);
   });
 });

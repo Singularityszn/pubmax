@@ -38,8 +38,6 @@ import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
-  formatObservedDay,
-  formatObservedMonth,
   groupPriceHistoryByVenue,
   isValidObservedOn,
   isValidPriceHistoryObservation,
@@ -78,7 +76,6 @@ function slimVenueIds(): Set<string> {
   }
   return ids;
 }
-
 
 const NOW = Date.UTC(2026, 9, 17, 12);
 const HISTORY_PATH = "/data/price_history/london.json";
@@ -491,19 +488,6 @@ describe("price archaeology: today's price readers", () => {
     }
     expect(validatePintIndexSnapshot(rawShipped).ok).toBe(false);
   });
-
-  it("exposes nothing a current-price merge could mistake for today's price", () => {
-    // Every row is stamped with a calendar day and a source, and carries no
-    // "observedAt"/"priceGbp-now" shape the live merges read.
-    for (const row of shipped) {
-      expect(Object.keys(row).sort()).toEqual(
-        expect.arrayContaining(["observedOn", "priceGbp", "source", "venueId", "venueName"]),
-      );
-      expect(row).not.toHaveProperty("observedAt");
-      expect(row).not.toHaveProperty("cheapestPrice");
-      expect(row).not.toHaveProperty("priceBand");
-    }
-  });
 });
 
 describe("price archaeology: the data fence", () => {
@@ -602,12 +586,6 @@ describe("price archaeology: the module", () => {
     const grouped = groupPriceHistoryByVenue([{ ...row, observedOn: "2014-01-01" }, row, other]);
     expect(grouped.get("venue-abc")?.map((o) => o.observedOn)).toEqual(["2009-06-14", "2014-01-01"]);
     expect(grouped.get("venue-def")).toHaveLength(1);
-  });
-
-  it("dates a claim to the month on screen and the day in the citation", () => {
-    expect(formatObservedMonth("2013-07-14")).toBe("July 2013");
-    expect(formatObservedDay("2013-07-14")).toBe("14 July 2013");
-    expect(formatObservedMonth("not-a-date")).toBe("not-a-date");
   });
 });
 

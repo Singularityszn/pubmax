@@ -98,7 +98,7 @@ export interface EmailProvider {
 
 /** The env keys the real Resend sender needs. Both must be present to go live.
  *  An API key with no verified From address cannot deliver. */
-export function isResendConfigured(): boolean {
+function isResendConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 }
 

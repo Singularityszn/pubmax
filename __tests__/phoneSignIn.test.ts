@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   checkPhoneCode,
-  displayPhoneNumber,
   parsePhoneCode,
   parsePhoneNumber,
   PHONE_CODE_CHECK_ERROR_MESSAGE,
@@ -50,12 +49,6 @@ describe("parsePhoneNumber", () => {
     "+44 20 7946 0123",
   ])("refuses %j, which is not a UK mobile", (input) => {
     expect(parsePhoneNumber(input)).toBeNull();
-  });
-});
-
-describe("displayPhoneNumber", () => {
-  it("prints the number the way a person wrote it, not as E.164", () => {
-    expect(displayPhoneNumber("+447700900123")).toBe("07700 900 123");
   });
 });
 

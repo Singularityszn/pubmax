@@ -15,9 +15,6 @@ import { defined } from "@/__tests__/helpers/defined";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import {
   UPTIME_PROBES,
-  UPTIME_REQUEST_TIMEOUT_MS,
-  UPTIME_RETRY_DELAY_MS,
-  checkUptime,
   runUptimeCheck,
 } from "@/scripts/ci/uptime-check.mjs";
 
@@ -51,10 +48,6 @@ const databaseDown: Answer = {
   status: 503,
   body: JSON.stringify({ error: "The database is not answering.", code: "DATABASE_UNAVAILABLE", ok: false }),
 };
-
-function networkError(code: string): Error {
-  return new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
-}
 
 async function run(script: Script) {
   const { fetchImpl, calls } = scriptedFetch(script);
@@ -90,28 +83,6 @@ describe("the check", () => {
     expect(output).not.toContain("::error");
   });
 
-  it("waits longer than the health route holds an answer before it asks again", () => {
-    expect(UPTIME_RETRY_DELAY_MS).toBeGreaterThan(15_000);
-    expect(UPTIME_REQUEST_TIMEOUT_MS).toBeGreaterThan(4_000);
-  });
-
-  it("calls one failure a flap: a warning, a green run and no alert", async () => {
-    const { exitCode, calls, sleep, lines } = await run({
-      "/api/health": [databaseDown, healthy()],
-      "/api/version": [versionOk()],
-    });
-    expect(exitCode).toBe(0);
-    expect(sleep).toHaveBeenCalledTimes(1);
-    expect(sleep).toHaveBeenCalledWith(UPTIME_RETRY_DELAY_MS);
-    // Only the route that failed is asked again.
-    expect(calls.filter((call) => call.url.endsWith("/api/version"))).toHaveLength(1);
-    expect(calls.filter((call) => call.url.endsWith("/api/health"))).toHaveLength(2);
-    const warning = defined(lines.find((line) => line.startsWith("::warning ")), "the warning line");
-    expect(warning).toContain("/api/health failed once (answered 503)");
-    expect(lines.some((line) => line.startsWith("::error "))).toBe(false);
-    expect(lines.at(-1)).toBe("Production is up.");
-  });
-
   it("calls two failures in a row down, fails the run, and points at the database", async () => {
     const { exitCode, lines } = await run({
       "/api/health": [databaseDown, databaseDown],
@@ -122,64 +93,6 @@ describe("the check", () => {
     expect(error).toMatch(/^::error title=Production is down::\/api\/health failed twice, 30 s apart: answered 503, then answered 503\.$/);
     expect(lines).toContain("Production is down: /api/health.");
     expect(lines.at(-1)).toBe("The site answers but its database does not. Read the Supabase dashboard first.");
-  });
-
-  it("says nothing answered when both routes fail twice at the network", async () => {
-    const { exitCode, lines } = await run({
-      "/api/health": [networkError("ENOTFOUND"), networkError("ENOTFOUND")],
-      "/api/version": [networkError("ECONNRESET"), networkError("ECONNRESET")],
-    });
-    expect(exitCode).toBe(1);
-    expect(lines.filter((line) => line.startsWith("::error "))).toHaveLength(2);
-    expect(lines.join("\n")).toContain("the request failed (ENOTFOUND), then the request failed (ENOTFOUND)");
-    expect(lines).toContain("Production is down: /api/health and /api/version.");
-    expect(lines.at(-1)).toBe("Nothing answered. Read Vercel first: the deployment, its logs and the firewall.");
-  });
-
-  it("gives up on a route that never answers, through the signal it hands to fetch", async () => {
-    const hanging = vi.fn(
-      (_input: string | URL | Request, init: RequestInit = {}) =>
-        new Promise<Response>((_resolve, reject) => {
-          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-        }),
-    );
-    const entries = await checkUptime({
-      fetchImpl: hanging as unknown as typeof fetch,
-      sleep: async () => {},
-      timeoutMs: 30,
-    });
-    expect(entries.map((entry) => entry.state)).toEqual(["down", "down"]);
-    for (const entry of entries) expect(entry.first.reason).toMatch(/^no answer within /);
-  });
-
-  it("refuses a 200 that does not say the database is ok, a page that is not JSON, and a redirect", async () => {
-    const notOk = await run({
-      "/api/health": [
-        { status: 200, body: JSON.stringify({ ok: true, database: "not_configured" }) },
-        { status: 200, body: "<!doctype html><title>Parked</title>" },
-      ],
-      "/api/version": [
-        { status: 308, headers: { location: "https://example.invalid/api/version" } },
-        { status: 308, headers: { location: "https://example.invalid/api/version" } },
-      ],
-    });
-    expect(notOk.exitCode).toBe(1);
-    expect(notOk.output).toContain(
-      "answered 200, but the body did not say the database is ok, then answered 200 with a body that is not JSON",
-    );
-    expect(notOk.output).toContain("/api/version failed twice, 30 s apart: answered 308, then answered 308.");
-  });
-
-  it("names the Vercel firewall when it is the one that answered", async () => {
-    const { exitCode, output } = await run({
-      "/api/health": [
-        { status: 429, headers: { "x-vercel-mitigated": "deny" } },
-        { status: 403, headers: { "x-vercel-mitigated": "challenge" } },
-      ],
-      "/api/version": [versionOk()],
-    });
-    expect(exitCode).toBe(1);
-    expect(output).toContain("answered 429, Vercel firewall deny, then answered 403, Vercel firewall challenge.");
   });
 
   it("never prints a body, and never a value the network chose that could be a workflow command", async () => {

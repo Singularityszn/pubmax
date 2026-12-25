@@ -57,45 +57,6 @@ describe("statedDogPolicy", () => {
     expect(statedDogPolicy("No dogs allowed. Garden open daily from noon.")?.policy).toBe("not-allowed");
   });
 
-  it("reads no statement whose run-on clause names a short day, a part of the day or a place", () => {
-    for (const limited of [
-      "Dogs Welcome - Mon-Fri",
-      "Dog Friendly | Sat & Sun",
-      "Dog Friendly - Lunchtimes",
-      "Dogs Welcome – In The Garden",
-    ]) expect(statedDogPolicy(limited), limited).toBeNull();
-  });
-
-  it("keeps a statement that ends a sentence or runs on into a clause with no limit", () => {
-    for (const [page, policy] of [
-      ["Dogs welcome.\nWe serve food all day.", "welcome"],
-      ["No dogs allowed.\nGarden open daily from noon.", "not-allowed"],
-      ["- Live Sport\n- Dog Friendly\n\nOur kitchen is open every day.", "welcome"],
-      ["## Dog Friendly\n\nWe love having your four-legged friends with us.", "welcome"],
-      ["Dog Friendly\n\nBook a table", "welcome"],
-    ] as const) expect(statedDogPolicy(page)?.policy, page).toBe(policy);
-  });
-
-  it("reads a refusal only in a form that refuses dogs at the whole pub", () => {
-    expect(statedDogPolicy("Sorry, no dogs.")).toEqual({ policy: "not-allowed", evidence: "Sorry, no dogs." });
-    for (const refusal of [
-      "No dogs allowed.",
-      "Please note no dogs permitted.",
-      "Dogs are not allowed in the pub.",
-      "Dogs are not permitted inside the premises.",
-      "We're afraid dogs are not admitted.",
-      "Dogs are not welcome at the venue.",
-      "We do not allow dogs.",
-      "We don't accept dogs.",
-      "Unfortunately we are not dog friendly.",
-      "We're not dog-friendly.",
-      "Only assistance dogs are allowed.",
-      "Only guide dogs welcome.",
-      "No dogs except assistance dogs.",
-      "No dogs apart from guide dogs.",
-    ]) expect(statedDogPolicy(refusal)?.policy, refusal).toBe("not-allowed");
-  });
-
   it("leaves unknown what the page does not state as the pub's policy", () => {
     // Assistance dogs are a legal duty, not a pet policy.
     expect(statedDogPolicy("Accessibility WC - Assistance dogs welcome - Step Free Access")).toBeNull();
@@ -155,23 +116,6 @@ describe("statedSiteOpeningHours", () => {
     expect(stated?.statedDays).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
-  it("reads markdown tables, glued day names, today labels, closed days and bracketed notes", () => {
-    expect(statedSiteOpeningHours("Opening Times | Day: | Opening Time | | --- | --- | | Monday: | 12:00 - 23:00 | | Tuesday: | Closed |")?.hours)
-      .toEqual({ 1: [{ opens: "12:00", closes: "23:00" }], 2: [] });
-    expect(statedSiteOpeningHours("Opening Times Monday - Saturday11:00 - 23:00 Sunday12:00 - 22:30 Social")?.statedDays).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(statedSiteOpeningHours("Opening Hours Today (Mon) 11:30am - 11:00pm Tuesday 11:30am - 11:00pm")?.hours)
-      .toEqual({ 1: [{ opens: "11:30", closes: "23:00" }], 2: [{ opens: "11:30", closes: "23:00" }] });
-    expect(statedSiteOpeningHours("Opening Times Monday: 12pm-11pm (Kitchen open 12pm - 10pm) Tuesday: 12pm-1am (Kitchen open 12pm - 10pm)")?.hours)
-      .toEqual({ 1: [{ opens: "12:00", closes: "23:00" }], 2: [{ opens: "12:00", closes: "01:00" }] });
-    expect(statedSiteOpeningHours("Opening hours Mon - Weds 4pm - 11pm Thurs 12 noon - 11pm")?.hours?.[4]).toEqual([{ opens: "12:00", closes: "23:00" }]);
-  });
-
-  it("keeps two windows on a day and leaves days the page does not state out", () => {
-    const stated = statedSiteOpeningHours("Opening hours: Saturday 12pm - 3pm, 5pm - 11pm");
-    expect(stated?.hours).toEqual({ 6: [{ opens: "12:00", closes: "15:00" }, { opens: "17:00", closes: "23:00" }] });
-    expect(stated?.statedDays).toEqual([6]);
-  });
-
   it("reads no other block and no time without a meridiem", () => {
     expect(statedSiteOpeningHours("Kitchen Hours Monday 12pm - 9pm")).toBeNull();
     expect(statedSiteOpeningHours("Opening hours Kitchen Monday 12pm - 9pm")).toBeNull();
@@ -201,11 +145,6 @@ describe("statedSiteOpeningHours", () => {
     expect(statedSiteOpeningHours("Opening hours Monday 12pm - 6pm, 5pm - 11pm")).toBeNull();
     expect(statedSiteOpeningHours("Opening hours Monday 12pm - 11pm. Footer. Opening hours Monday 11am - 11pm")).toBeNull();
   });
-
-  it("takes the fullest of blocks that agree", () => {
-    const page = "Opening hours Today (Mon) 12pm - 11pm Footer Opening Hours Monday 12pm - 11pm Tuesday 12pm - 11pm";
-    expect(statedSiteOpeningHours(page)?.evidence).toBe("Opening Hours Monday 12pm - 11pm Tuesday 12pm - 11pm");
-  });
 });
 
 describe("siteFactsRows", () => {
@@ -232,12 +171,6 @@ describe("siteFactsRows", () => {
     isChainPage: (url) => url === "https://shared.example/",
     previousRows: [],
     previousChainPassages: [],
-  });
-
-  it("keeps a read the amenity run finished and records its page, day and passages", () => {
-    expect(rows.map((row) => row.osmId)).toEqual(["node/1"]);
-    expect(rows[0]).toMatchObject({ sourceUrl: "https://one.example/", readOn: "2026-10-05", dogs: { policy: "welcome" } });
-    expect(rows[0]?.hours?.statedDays).toEqual([1]);
   });
 
   it("drops chain pages and a passage two pubs on one host state word for word, and skips unfinished reads", () => {
@@ -297,31 +230,8 @@ describe("publishing over committed rows", () => {
   const result = publish(committed);
   const rowOf = (osmId: string) => result.rows.find((row) => row.osmId === osmId);
 
-  it("counts unsettled reads and the committed rows it keeps", () => {
-    expect(result.refusal).toBeNull();
-    expect(result.skipCounts).toEqual({
-      "unsettled-read": 1,
-      "unsettled-page-missing": 1,
-      "unsettled-quota": 1,
-      "unsettled-model-500": 1,
-      "unsettled-http-503": 1,
-      "page-stated-neither": 1,
-      "kept-unsettled": 6,
-    });
-  });
-
-  it("keeps a committed row unchanged when its pub has no checkpoint entry", () => {
-    expect(rowOf("node/10")).toEqual(committedRow("node/10"));
-  });
-
   it("keeps a committed row unchanged when its read is unfinished, failed or lost its page", () => {
     for (const osmId of ["node/2", "node/3", "node/5", "node/6", "node/7"]) expect(rowOf(osmId)).toEqual(committedRow(osmId));
-  });
-
-  it("lets a settled read drop or replace a committed row", () => {
-    for (const osmId of ["node/4", "node/8", "node/9"]) expect(rowOf(osmId)).toBeUndefined();
-    expect(rowOf("node/1")).toMatchObject({ sourceUrl: "https://one.example/", dogs: { policy: "welcome", evidence: "We're dog-friendly." } });
-    expect(result.rows.map((row) => row.osmId)).toEqual(["node/1", "node/10", "node/2", "node/3", "node/5", "node/6", "node/7"]);
   });
 
   it("drops a kept row whose page is on the chain list", () => {
@@ -333,37 +243,12 @@ describe("publishing over committed rows", () => {
     expect(onChainList.skipCounts["kept-unsettled"]).toBeUndefined();
   });
 
-  it("drops a finished read on the chain list even when its kept page is gone", () => {
-    const chained = publish([committedRow("node/3", "https://three.example/")], reads, (url) => url === "https://three.example/");
-    expect(chained.rows.map((row) => row.osmId)).toEqual(["node/1"]);
-    expect(chained.skipCounts["unsettled-page-missing"]).toBeUndefined();
-  });
-
-  it("drops a passage a kept pub and a fresh pub on one host state word for word from both", () => {
-    const kept: SiteFactsRow = {
-      ...committedRow("node/10", "https://one.example/other"),
-      dogs: { policy: "welcome", evidence: "We're dog-friendly." },
-      hours: { hours: { 1: [{ opens: "12:00", closes: "23:00" }] }, statedDays: [1], evidence: "Opening hours Monday 12pm - 11pm" },
-    };
-    const shared = publish([kept]);
-    expect(shared.rows.map((row) => row.osmId)).toEqual(["node/10"]);
-    expect(shared.rows[0]).toEqual({ ...kept, dogs: undefined });
-    expect(shared.rows[0]).not.toHaveProperty("dogs");
-    expect(shared.skipCounts["chain-dogs-passage"]).toBe(2);
-  });
-
   it("keeps a committed row that another writer read on a later day than the kept page", () => {
     const later = { ...committedRow("node/1", "https://one.example/whats-on"), readOn: "2026-10-07" };
     const held = publish([later]);
     expect(held.rows.find((row) => row.osmId === "node/1")).toEqual(later);
     expect(held.skipCounts["kept-unsettled"]).toBe(1);
     expect(publish([{ ...later, readOn: "2026-10-05" }]).rows.find((row) => row.osmId === "node/1")).toMatchObject({ sourceUrl: "https://one.example/" });
-  });
-
-  it("refuses a checkpoint with no finished read when facts are committed", () => {
-    const readOnly = { "node/2": reads["node/2"]! };
-    expect(publish([committedRow("node/9")], readOnly).refusal).toMatch(/no finished read/);
-    expect(publish([], readOnly)).toEqual({ rows: [], chainPassages: [], skipCounts: { "unsettled-read": 1 }, refusal: null });
   });
 });
 

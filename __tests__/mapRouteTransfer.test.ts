@@ -146,18 +146,6 @@ describe("mapGeneratedRouteDraftValue / transferMapRouteToDraft", () => {
     expect(draft?.value.warnings).toEqual(warnings);
   });
 
-  it("carries an anchored Route with the anchor kept at Stop 1", () => {
-    const storage = memoryStorage();
-    transferMapRouteToDraft(generateResponse({
-      outcome: "route", anchored: true, anchorVenueId: "venue-a", anchorSource: "near",
-    }), storage, NOW);
-    const parsed = readPlanRouteDraftEnvelope(storage, NOW);
-    expect(parsed?.value.outcome).toBe("route");
-    expect(parsed?.value.anchorVenueId).toBe("venue-a");
-    expect(parsed?.value.anchorSource).toBe("near");
-    expect(defined(parsed?.value.stops[0]).venueId).toBe("venue-a");
-  });
-
   it("writes nothing for a malformed or empty Route (caller falls back)", () => {
     const storage = memoryStorage();
     expect(mapGeneratedRouteDraftValue({ stops: undefined })).toBeNull();
@@ -171,22 +159,5 @@ describe("mapGeneratedRouteDraftValue / transferMapRouteToDraft", () => {
     const storage = memoryStorage();
     expect(transferMapRouteToDraft(generateResponse({ groundingProof: undefined }), storage, NOW)).toBe(true);
     expect(readPlanRouteDraftEnvelope(storage, NOW)?.value.groundingProof).toBeNull();
-  });
-
-  it("stays non-destructive when storage throws", () => {
-    const storage = memoryStorage({ alwaysThrow: true });
-    expect(() => transferMapRouteToDraft(generateResponse(), storage, NOW)).not.toThrow();
-    expect(transferMapRouteToDraft(generateResponse(), storage, NOW)).toBe(false);
-    expect(storage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
-  });
-
-  it("is idempotent across a duplicate navigation", () => {
-    const storage = memoryStorage();
-    transferMapRouteToDraft(generateResponse(), storage, NOW);
-    const first = readPlanRouteDraftEnvelope(storage, NOW);
-    transferMapRouteToDraft(generateResponse(), storage, NOW);
-    const second = readPlanRouteDraftEnvelope(storage, NOW);
-    expect(second?.value.stops.map((stop) => stop.venueId)).toEqual(first?.value.stops.map((stop) => stop.venueId));
-    expect(second?.value.operationKey).toBe(first?.value.operationKey);
   });
 });

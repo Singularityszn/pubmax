@@ -33,19 +33,6 @@ export function say(socket: WebSocketRoute, text: string): void {
   }
 }
 
-/** One Pal line in three audio chunks, each with the provider's character timing. */
-export function sayAligned(socket: WebSocketRoute, text: string): void {
-  eventId += 1;
-  socket.send(JSON.stringify({ type: "agent_response", agent_response_event: { agent_response: text, event_id: eventId } }));
-  const chars = [...text];
-  const size = Math.ceil(chars.length / 3);
-  for (let start = 0; start < chars.length; start += size) {
-    const part = chars.slice(start, start + size);
-    const alignment = { chars: part, char_start_times_ms: part.map((_, index) => index * 20), char_durations_ms: part.map(() => 20) };
-    socket.send(JSON.stringify({ type: "audio", audio_event: { audio_base_64: toneChunk(), event_id: eventId, alignment } }));
-  }
-}
-
 export function hear(socket: WebSocketRoute, text: string, tentative = false): void {
   eventId += 1;
   socket.send(JSON.stringify(tentative

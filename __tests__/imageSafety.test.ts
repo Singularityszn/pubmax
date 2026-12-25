@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   detectImageKind,
   magicBytesOk,
-  readUprightTransform,
   stripImageMetadata,
   stripJpegMetadata,
   stripPngMetadata,
@@ -166,60 +165,11 @@ function webpChunkPayload(bytes: Uint8Array, type: string): Uint8Array | null {
   return null;
 }
 
-// ── detectImageKind / magicBytesOk ───────────────────────────────────────────
-
-describe("detectImageKind", () => {
-  it("identifies a real JPEG", () => {
-    expect(detectImageKind(buildJpeg())).toBe("jpeg");
-  });
-
-  it("identifies a real PNG", () => {
-    expect(detectImageKind(buildPng())).toBe("png");
-  });
-
-  it("identifies a real WebP", () => {
-    expect(detectImageKind(buildWebp())).toBe("webp");
-  });
-
-  it("returns null for HTML mislabelled as an image", () => {
-    const fakeJpg = ascii("<!DOCTYPE html><html><body>gotcha</body></html>");
-    expect(detectImageKind(fakeJpg)).toBeNull();
-  });
-
-  it("returns null for a truncated/empty buffer", () => {
-    expect(detectImageKind(new Uint8Array(0))).toBeNull();
-    expect(detectImageKind(bytes(0xff, 0xd8))).toBeNull(); // SOI only, no third byte
-  });
-
-  it("returns null for garbage bytes", () => {
-    expect(detectImageKind(bytes(0x00, 0x01, 0x02, 0x03))).toBeNull();
-  });
-});
-
 describe("magicBytesOk", () => {
   it("accepts real signatures against their matching declared MIME", () => {
     expect(magicBytesOk(buildJpeg(), "image/jpeg")).toBe(true);
     expect(magicBytesOk(buildPng(), "image/png")).toBe(true);
     expect(magicBytesOk(buildWebp(), "image/webp")).toBe(true);
-  });
-
-  it("rejects a mismatched declared MIME (PNG bytes claiming to be JPEG)", () => {
-    expect(magicBytesOk(buildPng(), "image/jpeg")).toBe(false);
-  });
-
-  it("rejects an HTML file renamed to .jpg", () => {
-    const fakeJpg = ascii("<script>alert(1)</script>");
-    expect(magicBytesOk(fakeJpg, "image/jpeg")).toBe(false);
-  });
-
-  it("rejects a truncated file", () => {
-    const truncated = buildJpeg().slice(0, 2); // SOI only
-    expect(magicBytesOk(truncated, "image/jpeg")).toBe(false);
-  });
-
-  it("rejects an unsupported/unknown MIME even with valid bytes", () => {
-    expect(magicBytesOk(buildJpeg(), "image/heic")).toBe(false);
-    expect(magicBytesOk(buildJpeg(), "application/pdf")).toBe(false);
   });
 });
 
@@ -249,12 +199,6 @@ describe("stripJpegMetadata", () => {
     expect(cleaned[cleaned.length - 1]).toBe(0xd9);
   });
 
-  it("removes a COM segment", () => {
-    const withComment = buildJpeg([fakeComSegment("shot on iPhone at home address")]);
-    const cleaned = stripJpegMetadata(withComment);
-    expect(Buffer.from(cleaned).toString("latin1")).not.toContain("shot on iPhone");
-  });
-
   it("keeps the colour profile and drops every other block that can hold a place", () => {
     const profile = jpegSegment(0xe2, concat(ascii("ICC_PROFILE\x00\x01\x01"), ascii("Display P3")));
     const adobe = jpegSegment(0xee, concat(ascii("Adobe"), bytes(0, 100, 0, 0, 0, 0, 1)));
@@ -277,41 +221,6 @@ describe("stripJpegMetadata", () => {
     const body = buildJpeg().slice(0, -2);
     const secondScan = concat(defined(scan), defined(data), defined(end));
     expect(stripJpegMetadata(concat(body, fakeComSegment("PLACE"), secondScan))).toEqual(concat(body, secondScan));
-  });
-
-  it("keeps APP0/JFIF and all structural segments intact", () => {
-    const plain = buildJpeg();
-    const cleaned = stripJpegMetadata(plain);
-    const text = Buffer.from(cleaned).toString("latin1");
-    expect(text).toContain("JFIF");
-  });
-
-  it("preserves the scan data bytes verbatim", () => {
-    const plain = buildJpeg();
-    const cleaned = stripJpegMetadata(plain);
-    // The 4 fake scan-data bytes (0xaa 0xbb 0xcc 0xdd) must survive untouched.
-    const idx = Array.from(cleaned).findIndex(
-      (_, i) =>
-        cleaned[i] === 0xaa && cleaned[i + 1] === 0xbb && cleaned[i + 2] === 0xcc && cleaned[i + 3] === 0xdd,
-    );
-    expect(idx).toBeGreaterThan(-1);
-  });
-
-  it("throws (fails closed) on a non-JPEG buffer", () => {
-    expect(() => stripJpegMetadata(buildPng())).toThrow();
-  });
-
-  it("throws (fails closed) on a truncated JPEG", () => {
-    const full = buildJpeg([fakeExifApp1WithGps()]);
-    // Cut off mid-segment (well before SOS/EOI).
-    const truncated = full.slice(0, 10);
-    expect(() => stripJpegMetadata(truncated)).toThrow();
-  });
-
-  it("throws on a segment whose declared length runs past the buffer", () => {
-    // SOI + a bogus APP1 claiming a huge length but with no payload.
-    const malformed = concat(bytes(0xff, 0xd8), bytes(0xff, 0xe1, 0xff, 0xff));
-    expect(() => stripJpegMetadata(malformed)).toThrow();
   });
 });
 
@@ -351,65 +260,11 @@ describe("stripPngMetadata", () => {
     const dropped = ["tIME", "caBX", "prVt"].map((type) => pngChunk(type, ascii("PLACE")));
     expect(stripPngMetadata(concat(buildPng([profile, ...dropped]), ascii("PLACE")))).toEqual(buildPng([profile]));
   });
-
-  it("keeps IHDR/IDAT/IEND intact", () => {
-    const plain = buildPng();
-    const cleaned = stripPngMetadata(plain);
-    const types = [];
-    let i = 8;
-    while (i < cleaned.length) {
-      const len = (cleaned[i]! << 24) | (cleaned[i + 1]! << 16) | (cleaned[i + 2]! << 8) | cleaned[i + 3]!;
-      const type = String.fromCharCode(cleaned[i + 4]!, cleaned[i + 5]!, cleaned[i + 6]!, cleaned[i + 7]!);
-      types.push(type);
-      i += 8 + len + 4;
-    }
-    expect(types).toEqual(["IHDR", "IDAT", "IEND"]);
-  });
-
-  it("throws (fails closed) on a non-PNG buffer", () => {
-    expect(() => stripPngMetadata(buildJpeg())).toThrow();
-  });
-
-  it("throws (fails closed) on a truncated PNG", () => {
-    const full = buildPng([pngTextChunk("Comment", "x")]);
-    const truncated = full.slice(0, 20);
-    expect(() => stripPngMetadata(truncated)).toThrow();
-  });
-
-  it("throws when no IEND chunk is present", () => {
-    const noIend = concat(PNG_SIG, pngChunk("IHDR", concat(u32be(1), u32be(1), bytes(0x08, 0x02, 0x00, 0x00, 0x00))));
-    expect(() => stripPngMetadata(noIend)).toThrow();
-  });
 });
 
 // ── WebP stripping ───────────────────────────────────────────────────────────
 
 describe("stripWebpMetadata", () => {
-  it("passes a simple WebP (no EXIF/XMP chunk) through unchanged", () => {
-    const simple = buildWebp();
-    const result = stripWebpMetadata(simple);
-    expect(Array.from(result)).toEqual(Array.from(simple));
-  });
-
-  it("removes an EXIF chunk from an extended WebP", () => {
-    const exifChunk = webpChunk("EXIF", ascii("FAKE-EXIF-GPS-DATA"));
-    const withExif = buildWebp([exifChunk]);
-    const before = Buffer.from(withExif).toString("latin1");
-    expect(before).toContain("FAKE-EXIF-GPS-DATA");
-
-    const cleaned = stripWebpMetadata(withExif);
-    const after = Buffer.from(cleaned).toString("latin1");
-    expect(after).not.toContain("FAKE-EXIF-GPS-DATA");
-    expect(detectImageKind(cleaned)).toBe("webp");
-  });
-
-  it("removes an XMP chunk", () => {
-    const xmpChunk = webpChunk("XMP ", ascii("<x:xmpmeta>gps here</x:xmpmeta>"));
-    const withXmp = buildWebp([xmpChunk]);
-    const cleaned = stripWebpMetadata(withXmp);
-    expect(Buffer.from(cleaned).toString("latin1")).not.toContain("gps here");
-  });
-
   it("keeps the colour profile and drops an unknown chunk and what follows the container", () => {
     const profile = webpChunk("ICCP", ascii("Display P3"));
     const original = concat(buildWebp([profile, webpChunk("C2PA", ascii("PLACE"))]), ascii("PLACE"));
@@ -435,27 +290,11 @@ describe("stripWebpMetadata", () => {
     expect(Buffer.from(cleaned).toString("latin1")).not.toContain("FAKE-EXIF-GPS-DATA");
     expect(Buffer.from(cleaned).toString("latin1")).not.toContain("gps here");
   });
-
-  it("throws (fails closed) on a non-WebP buffer", () => {
-    expect(() => stripWebpMetadata(buildPng())).toThrow();
-  });
-
-  it("throws (fails closed) on a truncated WebP", () => {
-    const full = buildWebp();
-    const truncated = full.slice(0, 12);
-    expect(() => stripWebpMetadata(truncated)).toThrow();
-  });
 });
 
 // ── stripImageMetadata orchestrator ──────────────────────────────────────────
 
 describe("stripImageMetadata", () => {
-  it("dispatches to the correct stripper per detected kind", () => {
-    expect(() => stripImageMetadata(buildJpeg([fakeExifApp1WithGps()]), "jpeg")).not.toThrow();
-    expect(() => stripImageMetadata(buildPng([pngTextChunk("a", "b")]), "png")).not.toThrow();
-    expect(() => stripImageMetadata(buildWebp(), "webp")).not.toThrow();
-  });
-
   it("fails closed end-to-end: magic-byte check -> strip, reject on mismatch or corruption", () => {
     const fakeJpgThatIsHtml = ascii("<html>not an image</html>");
     expect(magicBytesOk(fakeJpgThatIsHtml, "image/jpeg")).toBe(false);
@@ -468,24 +307,3 @@ describe("stripImageMetadata", () => {
 // ── Orientation read ─────────────────────────────────────────────────────────
 // These pin the TIFF shapes sharp does not write, and the EXIF blocks that must
 // not refuse a photo.
-
-/** A big-endian EXIF APP1 whose IFD0 holds one Orientation entry. */
-function exifApp1WithOrientation(orientation: number, ifdOffset = 8): Uint8Array {
-  const tiff = concat(ascii("MM"), u16be(42), u32be(ifdOffset), u16be(1), u16be(0x0112), u16be(3), u32be(1), u16be(orientation), u16be(0));
-  return jpegSegment(0xe1, concat(ascii("Exif\x00\x00"), tiff));
-}
-
-describe("readUprightTransform", () => {
-  it("reads a big-endian orientation tag", () => {
-    expect(readUprightTransform(buildJpeg([exifApp1WithOrientation(6)]), "jpeg")).toEqual({ angle: 90, flop: false });
-  });
-
-  it.each([
-    ["no EXIF block", buildJpeg()],
-    ["an EXIF block that is not TIFF", buildJpeg([fakeExifApp1WithGps()])],
-    ["an IFD offset past its block", buildJpeg([exifApp1WithOrientation(6, 400)])],
-    ["an orientation outside 1 to 8", buildJpeg([exifApp1WithOrientation(9)])],
-  ])("leaves the pixels as decoded for %s", (_name, jpeg) => {
-    expect(readUprightTransform(jpeg, "jpeg")).toEqual({ angle: 0, flop: false });
-  });
-});

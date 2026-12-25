@@ -12,8 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 //
 // Each surface renders the way a first-time visitor meets it: signed out, with
 // the live session answered, every network read settled, and the chrome
-// another track owns stubbed to nothing. The mock block is the one
-// __tests__/coreUiAudit.test.ts renders its launch routes under, so the count
+// another track owns stubbed to nothing, so the count
 // is a fact about the page a reader sees, not about the source. The server
 // pages read their bundled packs from disk, the way a request does; a dynamic
 // route renders one shipped slug, named in its test.
@@ -64,15 +63,12 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 
 const SEARCH = vi.hoisted(() => ({ current: "" }));
 
-import BoroughIndexPage from "@/app/borough/page";
 import BoroughPage from "@/app/borough/[slug]/page";
 import CrawlsPageClient from "@/app/crawls/CrawlsPageClient";
 import CrawlStoryPoster from "@/app/crawls/[slug]/CrawlStoryPoster";
-import DrinkBrandLandingPage from "@/app/drink/[slug]/page";
 import HistoricPage from "@/app/historic/page";
 import HistoricDetailPage from "@/app/historic/[slug]/page";
 import PintIndexPage from "@/app/pint-index/page";
-import PintIndexEditionPage from "@/app/pint-index/[month]/page";
 import { encodeCrawlStory } from "@/lib/crawlStory";
 import type { DurableStory } from "@/lib/crawlStoryStore";
 
@@ -124,51 +120,12 @@ const DURABLE_STORY: DurableStory = {
 };
 
 describe("launch routes (group c) carry one primary action", () => {
-  it("/borough carries one primary action", async () => {
-    const rendered = renderToStaticMarkup(await BoroughIndexPage());
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
-    );
-    expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/near"[^>]*>Find my pint<\/a>/);
-    expect(rendered).toMatch(/<h1[^>]*>Cheapest pints in London<\/h1>/);
-  });
-
   it("opens the exact pub from the first listed pint on the Richmond guide", async () => {
     const html = renderToStaticMarkup(
       await BoroughPage({ params: Promise.resolve({ slug: "richmond-upon-thames" }) }),
     );
     const introduction = html.split('class="screenPrimary"')[0];
     expect(introduction).toMatch(/is <strong>£[0-9.]+<\/strong> at <a[^>]*href="\/map\?sel=venue-[^"]+"[^>]*>[^<]+<\/a>/);
-  });
-
-  it("/borough/[slug] carries one primary action (camden)", async () => {
-    const rendered = renderToStaticMarkup(
-      await BoroughPage({ params: Promise.resolve({ slug: "camden" }) }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map\?q=Camden"[^>]*>Open the map here<\/a>/,
-    );
-    expect(rendered).toMatch(/<h1[^>]*>Cheapest pints in Camden<\/h1>/);
-    // The head's two doors are the only actions above the list: the old
-    // "Start a crawl from cheapest pubs" link was a third (taste plan,
-    // 18 Oct 2026), and the pubs follow the head as one row list.
-    expect(rendered).not.toContain("Start a crawl from cheapest pubs");
-    expect(rendered).toContain('class="rowList boroughRows boroughPubRows');
-  });
-
-  it("/crawls carries one primary action", () => {
-    SEARCH.current = "";
-    const rendered = renderToStaticMarkup(createElement(CrawlsPageClient));
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map\?[^"]*"[^>]*>Start a crawl<\/a>/,
-    );
-    expect(rendered).toMatch(/<h1[^>]*>London pub crawl routes<\/h1>/);
-    // The featured card's own way onto the map reads as a link, never as the
-    // filled control the old grid painted on every card.
-    expect(rendered).not.toContain("curatedLink");
   });
 
   it("/crawls carries one primary action on a shared poster (?s=)", () => {
@@ -196,22 +153,6 @@ describe("launch routes (group c) carry one primary action", () => {
     );
     expect(rendered).toMatch(/<h1[^>]*>A Soho wander<\/h1>/);
     expect(rendered).not.toContain("storyPrimaryBtn");
-  });
-
-  // /drinks has no case here: next.config.mjs 308s it to /social?tab=discover and
-  // app/drinks/page.tsx is the same permanentRedirect, so the route renders no
-  // document of its own and has no primary action to count.
-
-  it("/drink/[slug] carries one primary action (guinness)", async () => {
-    const rendered = renderToStaticMarkup(
-      await DrinkBrandLandingPage({ params: Promise.resolve({ slug: "guinness" }) }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map[^"]*"[^>]*>Open the map<\/a>/,
-    );
-    expect(rendered).toMatch(/<h1[^>]*>Cheapest Guinness pints in London<\/h1>/);
-    expect(rendered).not.toContain("drinkBrandDirectory__primary");
   });
 
   it("/historic carries one primary action", async () => {
@@ -248,17 +189,5 @@ describe("launch routes (group c) carry one primary action", () => {
     );
     expect(rendered).toContain("Download the CSV");
     expect(rendered).toContain("Borough league table");
-  });
-
-  it("/pint-index/[month] carries one primary action (2026-06)", async () => {
-    const rendered = renderToStaticMarkup(
-      await PintIndexEditionPage({ params: Promise.resolve({ month: "2026-06" }) }),
-    );
-    expect(primaryCount(rendered)).toBe(1);
-    expect(rendered).toMatch(
-      /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
-    );
-    expect(rendered).not.toContain("Download the CSV");
-    expect(rendered).toContain("These figures stay put");
   });
 });

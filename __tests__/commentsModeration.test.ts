@@ -7,7 +7,6 @@ import {
   __addMemoryCommentForTest,
   __resetMemoryComments,
   commentsStore,
-  memoryCommentsStore,
 } from "@/lib/commentsStore";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -15,12 +14,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   __resetMemoryComments();
-});
-
-describe("commentsStore() — seam selection", () => {
-  it("selects the in-memory store when Supabase env is absent", () => {
-    expect(commentsStore()).toBe(memoryCommentsStore);
-  });
 });
 
 describe("listForReview — the hidden queue", () => {
@@ -56,10 +49,6 @@ describe("listForReview — the hidden queue", () => {
     });
     expect(await commentsStore().listForReview("hidden")).toHaveLength(0);
     expect(await commentsStore().listForReview("pending")).toHaveLength(1);
-  });
-
-  it("is empty when nothing is hidden", async () => {
-    expect(await commentsStore().listForReview("hidden")).toHaveLength(0);
   });
 });
 

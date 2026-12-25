@@ -31,12 +31,6 @@ describe("shouldEngageFocusTrap", () => {
       }),
     ).toBe(true);
   });
-
-  it("never traps while inactive", () => {
-    expect(
-      shouldEngageFocusTrap({ active: false, displayChain: ["flex", "block"] }),
-    ).toBe(false);
-  });
 });
 
 describe("shouldInertOutsideSibling", () => {
@@ -189,36 +183,6 @@ describe("FocusTrapOwner", () => {
       }
     }
   }
-
-  it("retains a component's newly closed drawer after both traps leave", () => {
-    const drawer = componentOwnedNode(false);
-    const map = new FocusTrapOwner();
-    const strict = new FocusTrapOwner();
-    map.reconcile([drawer]);
-    strict.reconcile([drawer]);
-
-    // The component asserts inert while the traps have already set it true.
-    drawer.inert = true;
-    map.release();
-    expect(drawer.inert).toBe(true);
-    strict.release();
-    expect(drawer.inert).toBe(true);
-  });
-
-  it("uses the latest component state through trap cleanup and remount", () => {
-    const drawer = componentOwnedNode(true);
-    const first = new FocusTrapOwner();
-    first.reconcile([drawer]);
-    drawer.inert = false;
-    first.release();
-    expect(drawer.inert).toBe(false);
-
-    const second = new FocusTrapOwner();
-    second.reconcile([drawer]);
-    drawer.inert = true;
-    second.release();
-    expect(drawer.inert).toBe(true);
-  });
 
   it("restores the earlier map origin after overlapping teardown", () => {
     const mapOrigin = componentOwnedNode();

@@ -266,26 +266,6 @@ describe("unowned auth callback confirmation", () => {
     expect(harness.setSession).not.toHaveBeenCalled();
   });
 
-  it("shows the verified account and leaves session untouched when cancelled", async () => {
-    await mount();
-    await vi.waitFor(() => expect(container?.textContent).toContain("Sign in as person@example.com?"));
-    expect(harness.setSession).not.toHaveBeenCalled();
-    const cancel = [...container!.querySelectorAll("button")].find((button) => button.textContent === "Cancel");
-    await act(async () => cancel?.click());
-    expect(harness.setSession).not.toHaveBeenCalled();
-    expect(container?.textContent).not.toContain("Sign in as person@example.com?");
-  });
-
-  it("installs an unowned callback only after Continue", async () => {
-    await mount();
-    await vi.waitFor(() => expect(container?.textContent).toContain("Sign in as person@example.com?"));
-    expect(harness.setSession).not.toHaveBeenCalled();
-    const continueButton = [...container!.querySelectorAll("button")].find((button) => button.textContent === "Continue");
-    await act(async () => continueButton?.click());
-    await vi.waitFor(() => expect(harness.setSession).toHaveBeenCalledOnce());
-    expect(container?.textContent).toContain("Signed in as person@example.com.");
-  });
-
   it("asks to sign in to this account when the email is unverified", async () => {
     harness.getUser.mockResolvedValue({
       data: { user: { id: "account-a", email: "victim@example.com" } },

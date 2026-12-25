@@ -39,8 +39,8 @@ import { median } from "./performanceBudgets";
  * in 600 ms and has no pins on it for another four seconds is a good LCP and a
  * bad night, so both are recorded and both are fenced.
  */
-export const VITAL_METRICS = ["lcpMs", "inpMs", "cls"] as const;
-export type VitalMetric = (typeof VITAL_METRICS)[number];
+const VITAL_METRICS = ["lcpMs", "inpMs", "cls"] as const;
+type VitalMetric = (typeof VITAL_METRICS)[number];
 
 const VITAL_METRIC_LABELS: Record<VitalMetric, string> = {
   lcpMs: "LCP (ms)",
@@ -54,7 +54,7 @@ const VITAL_METRIC_LABELS: Record<VitalMetric, string> = {
  * recorded as debt with its reason, because deleting the measurement is how a
  * slow route stops being slow on paper.
  */
-export const CORE_WEB_VITAL_TARGETS: Record<VitalMetric, number> = {
+const CORE_WEB_VITAL_TARGETS: Record<VitalMetric, number> = {
   lcpMs: 2500,
   inpMs: 200,
   cls: 0.1,
@@ -205,25 +205,13 @@ export const REQUIRED_BASELINE_DEVICES: readonly VitalsDevice[] = ["mobile"];
  * mobile table predates it and a device's rows are only ever re-taken by a run
  * of that device.
  */
-export const REQUIRED_DESKTOP_BASELINE_ROUTES = ["/", "/map", "/pal"] as const;
+const REQUIRED_DESKTOP_BASELINE_ROUTES = ["/", "/map", "/pal"] as const;
 
 /** Which routes a sweep measures on each device. */
 export const BASELINE_ROUTES_BY_DEVICE: Record<VitalsDevice, readonly string[]> = {
   mobile: REQUIRED_BASELINE_ROUTES,
   desktop: REQUIRED_DESKTOP_BASELINE_ROUTES,
 };
-
-/**
- * Every route any device measures.
- *
- * The sweep fails a route whose primary action never appeared, so each route on
- * this list must name one: a route measurable on one device and unnamed there
- * would record the Event Timing floor and read as the fastest thing on the
- * table.
- */
-export const MEASURABLE_BASELINE_ROUTES: readonly string[] = Array.from(
-  new Set(Object.values(BASELINE_ROUTES_BY_DEVICE).flat()),
-);
 
 /**
  * The product timing the baseline may never be without.
@@ -305,7 +293,7 @@ export type VitalsRegression = {
 };
 
 /** The one place the allowance is computed, so the fence and its table agree. */
-export function regressionCeiling(metric: string, baseline: number): number {
+function regressionCeiling(metric: string, baseline: number): number {
   const tolerance = REGRESSION_TOLERANCE[metric] ?? PRODUCT_MS_TOLERANCE;
   return baseline + Math.max(baseline * tolerance.pct, tolerance.floor);
 }
@@ -385,7 +373,7 @@ export type TargetBreach = {
  * is over target" and "here is why we are carrying it" - travel together and a
  * reader never has to guess whether the debt was noticed.
  */
-export function findTargetBreaches(baseline: readonly VitalsRecord[]): TargetBreach[] {
+function findTargetBreaches(baseline: readonly VitalsRecord[]): TargetBreach[] {
   const breaches: TargetBreach[] = [];
   for (const record of baseline) {
     for (const metric of VITAL_METRICS) {

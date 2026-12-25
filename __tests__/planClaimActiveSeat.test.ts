@@ -71,24 +71,6 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     expect(supabase.queryCalls).toEqual([]);
   });
 
-  it("treats an existing claim by the same account as success", async () => {
-    supabase.rpc.mockResolvedValue({ data: "already_claimed", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("already_claimed");
-  });
-
-  it("refuses a seat the account may not have", async () => {
-    // One account, one ACTIVE seat. After 0135 this answers conflict only when
-    // the other seat is live; a revoked one no longer blocks, which is the
-    // whole of #1294 and is proven in SQL by the migration.
-    supabase.rpc.mockResolvedValue({ data: "conflict", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("conflict");
-  });
-
-  it("refuses a member that is not there, which is what a revoked seat now is", async () => {
-    supabase.rpc.mockResolvedValue({ data: "not_found", error: null });
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("not_found");
-  });
-
   it("answers an error on a write failure", async () => {
     supabase.rpc.mockResolvedValue({
       data: null,

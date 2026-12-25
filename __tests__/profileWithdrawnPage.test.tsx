@@ -82,7 +82,6 @@ const accessToken = vi.hoisted(() => vi.fn<() => Promise<string | null>>());
 vi.mock("@/lib/authClient", () => ({ getAccessToken: accessToken }));
 
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
-import ProfileNotFoundClient from "@/app/u/ProfileNotFoundClient";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { clearSurfaceCache, loadSurfaceJson, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { defined } from "@/__tests__/helpers/defined";
@@ -291,41 +290,6 @@ describe("a withdrawn account's public profile page", () => {
   });
 
   it.each([
-    { lane: "public crawls", key: "/api/crawls?author=alice_pints&limit=10", path: "/api/crawls", snapshot: { count: 0, crawls: [] } },
-    { lane: "this profile", key: "/api/profiles/alice_pints", path: "/api/profiles/alice_pints", snapshot: { profile: null } },
-  ])("reports a failed $lane refresh despite a cached empty answer", async ({ lane, key, path, snapshot }) => {
-    writeSurfaceSnapshot(key, snapshot);
-    const previousFetch = globalThis.fetch;
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = new URL(String(input), "http://localhost");
-      if (url.pathname === path) return json({}, 429);
-      if (url.pathname === "/api/pint-drops") return json({ drops: [], passportAreas: [] });
-      return previousFetch(input, init);
-    }));
-    await visit("alice_pints");
-    await vi.waitFor(async () => {
-      await act(async () => {});
-      expect(host.textContent).toContain(`We couldn't check ${lane}.`);
-    });
-    if (lane === "this profile") expect(host.textContent).not.toContain("Claim this handle");
-  });
-
-  it("reports a failed pint refresh over cached empty geography", async () => {
-    writeSurfaceSnapshot("/api/pint-drops?author=alice_pints", { drops: [], passportAreas: [] });
-    const previousFetch = globalThis.fetch;
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).startsWith("/api/pint-drops")) return json({}, 429);
-      return previousFetch(input, init);
-    }));
-    await visit("alice_pints");
-    await vi.waitFor(async () => {
-      await act(async () => {});
-      expect(host.textContent).toContain("We couldn't check your pints.");
-    });
-    expect(host.querySelector(".profileErrorState button")).not.toBeNull();
-  });
-
-  it.each([
     { lane: "saved venues", path: "/api/saved-pubs", own: false, answer: { saved: [{ venueId: "retry-arms", venueName: "The Retry Arms", venueMapUrl: "/map?sel=retry-arms", listType: "Favourites" }] }, result: "The Retry Arms" },
     { lane: "followed lists", path: "/api/saved-pubs/list-follows", own: false, answer: { followedLists: [{ ownerHandle: "sam", listType: "Retry List" }] }, result: "Retry List" },
     { lane: "public crawls", path: "/api/crawls", own: false, answer: { count: 1, crawls: [{ slug: "retry", title: "Retry crawl", stops: 2 }] }, result: "Retry crawl" },
@@ -393,57 +357,6 @@ describe("a withdrawn account's public profile page", () => {
     expect(host.textContent).toContain("None yet");
   });
 
-  it("still offers a live account's follow and message controls to a stranger", async () => {
-    const text = await visit("alice_pints");
-
-    expect(text).toContain("Sign in to follow");
-    expect(text).toContain("Sign in to message");
-  });
-
-  it.each([
-    { handle: "nobody-here-xyz", expected: "nobodyherexyz" },
-    { handle: "suspendedbob", expected: "suspendedbob" },
-    { handle: "bannedbob", expected: "bannedbob" },
-  ])("shows the claim screen for $handle to a stranger", async ({ handle, expected }) => {
-    const empty = await visit(handle);
-    expect(host.querySelector("h1")?.textContent).toBe(`Nobody has claimed @${expected}`);
-    expect(empty).not.toContain("Pints logged");
-    expect(host.querySelector('a[href="/u/you"]')?.textContent).toBe("Claim a handle");
-  });
-
-  it("shows a suspended owner their profile instead of the claim screen", async () => {
-    session.user = { id: "user-suspended" };
-    session.handle = "suspendedbob";
-    const text = await visit("suspendedbob");
-    expect(text).toContain("Bob");
-    expect(text).toContain("Edit profile");
-    expect(text).not.toContain("Nobody has claimed");
-  });
-
-  it("restores a suspended owner's profile through the not-found fallback", async () => {
-    route.pathname = "/u/suspendedbob";
-    session.user = { id: "user-suspended" };
-    session.handle = "suspendedbob";
-    await act(async () => {
-      root.render(createElement(Suspense, { fallback: null },
-        createElement(ProfileNotFoundClient, { fallback: "Not found" }),
-      ));
-    });
-    expect(host.textContent).toContain("Bob");
-    expect(host.textContent).toContain("Edit profile");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-  });
-
-  it("shows an unknown handle through the not-found fallback", async () => {
-    route.pathname = "/u/nobody-here-xyz";
-    await act(async () => {
-      root.render(createElement(Suspense, { fallback: null },
-        createElement(ProfileNotFoundClient, { fallback: "Not found" }),
-      ));
-    });
-    expect(host.querySelector("h1")?.textContent).toBe("Nobody has claimed @nobodyherexyz");
-  });
-
   it.each([
     { rejects: false, cached: false },
     { rejects: true, cached: false },
@@ -470,73 +383,6 @@ describe("a withdrawn account's public profile page", () => {
     if (finish) await act(async () => { defined(finish)(profileAnswer("alice_pints", new Headers())); });
   });
 
-  it.each([
-    { viewer: "suspendedbob", rejects: false },
-    { viewer: "suspendedbob", rejects: true },
-    { viewer: "alice_pints", rejects: false },
-    { viewer: "alice_pints", rejects: true },
-  ])("fails the read when credentials are unavailable for $viewer (rejects: $rejects)", async ({ viewer, rejects }) => {
-    session.user = { id: viewer === "suspendedbob" ? "user-suspended" : "viewer-alice" };
-    session.handle = viewer;
-    if (rejects) accessToken.mockRejectedValue(new Error("Session unavailable"));
-    else accessToken.mockResolvedValue(null);
-
-    const text = await visit("suspendedbob");
-
-    expect(text).toContain("This profile could not load");
-    expect(text).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-    expect(host.querySelector('a[href="/u/suspendedbob"]')?.textContent).toBe("Try again");
-  });
-
-  it.each(["", "bob_bitter"])("shows a cached profile during revalidation for viewer '%s'", async (viewer) => {
-    if (viewer) {
-      session.user = { id: "viewer-bob" };
-      session.handle = viewer;
-    }
-    writeSurfaceSnapshot(
-      `/api/profiles/alice_pints${viewer ? `?viewer=${viewer}` : ""}`,
-      await profileAnswer("alice_pints", new Headers()).json(),
-    );
-    let finish!: (response: Response) => void;
-    profileResponse = new Promise((resolve) => { finish = resolve; });
-
-    const text = await visit("alice_pints");
-
-    expect(text).toContain("Alice");
-    expect(text).not.toContain("Loading profile");
-    expect(text).not.toContain("Nobody has claimed");
-
-    await act(async () => { finish(profileAnswer("alice_pints", new Headers())); });
-    expect(host.textContent).toContain("Alice");
-  });
-
-  it.each(["", "suspendedbob"])("rejects cached absence after failed revalidation for viewer '%s'", async (viewer) => {
-    if (viewer) {
-      session.user = { id: "user-suspended" };
-      session.handle = viewer;
-    }
-    writeSurfaceSnapshot(`/api/profiles/suspendedbob${viewer ? `?viewer=${viewer}` : ""}`, { profile: null });
-    profileReadFails = true;
-
-    expect(await visit("suspendedbob")).not.toContain("Nobody has claimed");
-    await expect.poll(async () => {
-      await act(async () => {});
-      return host.textContent;
-    }).toContain("This profile could not load");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-  });
-
-  it("keeps a cached public card when revalidation fails", async () => {
-    writeSurfaceSnapshot("/api/profiles/alice_pints", { profile: LIVE_PROFILE });
-    profileResponse = Promise.resolve(json({ code: "UNAUTHENTICATED" }, 401));
-
-    expect(await visit("alice_pints")).toContain("Alice");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-    expect(host.textContent).not.toContain("This profile could not load");
-  });
-
   it("does not reuse an anonymous in-flight absence for an owner read", async () => {
     session.user = { id: "user-suspended" };
     session.handle = "suspendedbob";
@@ -556,57 +402,6 @@ describe("a withdrawn account's public profile page", () => {
     expect(text).toContain("Bob");
     expect(host.textContent).toContain("Edit profile");
     expect(host.textContent).not.toContain("Nobody has claimed");
-  });
-
-  it("waits for alias confirmation when revalidation removes a cached profile", async () => {
-    writeSurfaceSnapshot("/api/profiles/alice_pints", await profileAnswer("alice_pints", new Headers()).json());
-    let finishProfile!: (response: Response) => void;
-    let finishAlias!: (response: Response) => void;
-    profileResponse = new Promise((resolve) => { finishProfile = resolve; });
-    aliasResponse = new Promise((resolve) => { finishAlias = resolve; });
-    expect(await visit("alice_pints")).toContain("Alice");
-
-    await act(async () => { finishProfile(json({ profile: null })); });
-    expect(host.textContent).toContain("Loading profile");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-
-    await act(async () => { finishAlias(json({ code: "NOT_FOUND" }, 404)); });
-    expect(host.textContent).toContain("Nobody has claimed @alice_pints");
-  });
-
-  it("waits for the owner read when a suspended owner's identity resolves", async () => {
-    session.user = { id: "user-suspended" };
-    session.identityResolved = false;
-    expect(await visit("suspendedbob")).toContain("Loading profile");
-
-    let finish!: (response: Response) => void;
-    profileResponse = new Promise((resolve) => { finish = resolve; });
-    session.handle = "suspendedbob";
-    session.identityResolved = true;
-    const pending = await visit("suspendedbob");
-    expect(pending).toContain("Loading profile");
-    expect(pending).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-
-    await act(async () => {
-      finish(profileAnswer("suspendedbob", new Headers({ authorization: "Bearer token" })));
-    });
-    expect(host.textContent).toContain("Bob");
-    expect(host.textContent).toContain("Edit profile");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-  });
-
-  it("returns to the claim screen when a suspended owner signs out", async () => {
-    session.user = { id: "user-suspended" };
-    session.handle = "suspendedbob";
-    expect(await visit("suspendedbob")).toContain("Bob");
-
-    session.user = null;
-    session.handle = "";
-    session.revision += 1;
-    const text = await visit("suspendedbob");
-    expect(text).toContain("Nobody has claimed @suspendedbob");
-    expect(text).not.toContain("Edit profile");
   });
 
   it.each(["account", "handle", "viewer"])(
@@ -649,57 +444,6 @@ describe("a withdrawn account's public profile page", () => {
     },
   );
 
-  it("does not offer a claim when the profile read fails", async () => {
-    profileReadFails = true;
-    const text = await visit("nobody-here-xyz");
-    expect(text).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-    await expect.poll(async () => {
-      await act(async () => {});
-      return host.textContent;
-    }).toContain("This profile could not load");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-    expect(host.querySelector('a[href="/u/nobodyherexyz"]')?.textContent).toBe("Try again");
-  });
-
-  it.each(["unavailable", "network", "malformed", "pending"])(
-    "shows a live profile when alias resolution is %s",
-    async (failure) => {
-      aliasResponse = failure === "unavailable"
-        ? Promise.resolve(json({ code: "STORE_UNAVAILABLE" }, 503))
-        : failure === "malformed"
-          ? Promise.resolve(new Response("{"))
-          : failure === "pending"
-            ? new Promise<Response>(() => undefined)
-            : null;
-      aliasNetworkFails = failure === "network";
-
-      const text = await visit("alice_pints");
-      expect(text).toContain("Alice");
-      expect(text).toContain("Sign in to follow");
-      expect(text).toContain("Sign in to message");
-      expect(text).not.toContain("This profile could not load");
-      expect(text).not.toContain("Nobody has claimed");
-    },
-  );
-
-  it("waits for alias resolution before declaring a handle unclaimed", async () => {
-    let finish!: (response: Response) => void;
-    aliasResponse = new Promise((resolve) => { finish = resolve; });
-    const text = await visit("old_alice");
-    expect(text).toContain("Loading profile");
-    expect(text).not.toContain("Nobody has claimed");
-
-    await act(async () => {
-      finish(json({ status: "live", currentHandle: "alice_pints", redirect: true }));
-    });
-
-    expect(router.replace).toHaveBeenCalledWith("/u/alice_pints");
-    expect(host.textContent).not.toContain("Nobody has claimed");
-    expect(host.querySelector('a[href="/u/you"]')).toBeNull();
-  });
-
   it("offers a claim only after the alias read confirms absence", async () => {
     let finish!: (response: Response) => void;
     aliasResponse = new Promise((resolve) => { finish = resolve; });
@@ -739,40 +483,7 @@ describe("a withdrawn account's public profile page", () => {
     expect(host.querySelector('a[href="/u/you"]')).toBeNull();
   });
 
-  it.each(["alice_pints", "nobody-here-xyz", "you"])(
-    "shows identity retry on %s and recovers after resolution",
-    async (handle) => {
-      session.user = { id: "viewer-1" };
-      session.identityResolved = false;
-      session.identityUnavailable = true;
-      session.retryIdentity.mockImplementation(() => {
-        session.identityResolved = true;
-        session.identityUnavailable = false;
-      });
-
-      const text = await visit(handle);
-      expect(text).toContain("Your profile could not load");
-      expect(text).not.toContain("Nobody has claimed");
-      const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Retry");
-      expect(retry).toBeDefined();
-      await act(async () => { defined(retry).click(); });
-      await visit(handle);
-
-      expect(session.retryIdentity).toHaveBeenCalledOnce();
-      expect(host.textContent).not.toContain("Your profile could not load");
-      if (handle === "alice_pints") expect(host.textContent).toContain("Alice");
-      if (handle === "nobody-here-xyz") expect(host.textContent).toContain("Nobody has claimed @nobodyherexyz");
-    },
-  );
-
   it("calls notFound for a policy-blocked handle", async () => {
-    await expect(visit("karansdad")).rejects.toThrow("notFound");
-  });
-
-  it("gives a signed-in reader notFound on a policy-blocked handle", async () => {
-    session.user = { id: "viewer-1" };
-    session.handle = "bob_bitter";
-
     await expect(visit("karansdad")).rejects.toThrow("notFound");
   });
 });

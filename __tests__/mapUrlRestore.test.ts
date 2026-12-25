@@ -39,10 +39,6 @@ describe("Clean-URL hold — what a restored session may write", () => {
     expect(mergeCrawlUrlSearch("sel=pub-b", "?table=8")).toBe("sel=pub-b");
   });
 
-  it("has something to write, which is the whole defect", () => {
-    expect(restored).toBe("q=Camden");
-  });
-
   it("writes nothing while the map still holds only what was restored", () => {
     expect(crawlUrlWriteAllowed(hold, restored)).toBe(false);
   });

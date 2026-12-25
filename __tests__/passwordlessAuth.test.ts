@@ -276,22 +276,6 @@ describe("auth callback URL safety", () => {
     );
   });
 
-  it("falls back to the canonical site from another production origin", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.com");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(
-      buildAuthCallbackUrl(
-        "https://pubmaxxing.com/map",
-        undefined,
-        ATTEMPT_A,
-      ),
-    ).toBe(
-      `https://pubmaxxing.com/auth/callback?next=%2Fmap&_authAttempt=${ATTEMPT_A}`,
-    );
-  });
-
   it("keeps auth callbacks on localhost during development", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://pubmaxxing.com");

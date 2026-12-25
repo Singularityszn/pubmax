@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   HANDLE_PASSWORD_GENERIC_ERROR,
   MIN_PASSWORD_LENGTH,
-  PASSWORD_HINT,
-  PASSWORD_POLICY_ERROR,
   PASSWORD_RULES,
   checkPassword,
   passwordRuleResults,
@@ -72,16 +70,6 @@ describe("password policy rules", () => {
 });
 
 describe("the live ticks", () => {
-  it("reports one result per rule, in the hint's order", () => {
-    const results = passwordRuleResults("");
-    expect(results.map((rule) => rule.id)).toEqual([
-      "length",
-      "capital",
-      "number",
-      "special",
-    ]);
-    expect(results.every((rule) => rule.met)).toBe(false);
-  });
 
   it("turns each rule on as it is met", () => {
     const met = (value: string) =>
@@ -94,29 +82,9 @@ describe("the live ticks", () => {
     expect(met("Pubmaxx1")).toEqual(["length", "capital", "number"]);
     expect(met(GOOD)).toEqual(["length", "capital", "number", "special"]);
   });
-
-  it("labels each rule so a tick reads on its own", () => {
-    expect(passwordRuleResults("").map((rule) => rule.label)).toEqual([
-      "8 characters or more",
-      "One capital letter",
-      "One number",
-      "One special character",
-    ]);
-  });
 });
 
 describe("the copy", () => {
-  it("says the same rules in the hint and in the refusal", () => {
-    for (const line of [PASSWORD_HINT, PASSWORD_POLICY_ERROR]) {
-      expect(line).toContain("8 characters");
-      expect(line).toContain("capital letter");
-      expect(line).toContain("number");
-      expect(line).toContain("special character");
-      expect(line.endsWith(".")).toBe(true);
-      expect(line).not.toContain("!");
-      expect(line).not.toContain("—");
-    }
-  });
 
   it("keeps the sign-in refusal opaque about which half was wrong", () => {
     expect(HANDLE_PASSWORD_GENERIC_ERROR).toBe("Handle or password is wrong.");

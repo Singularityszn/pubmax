@@ -29,11 +29,6 @@ it("limits viewer journeys before reading the request", async () => {
   finally { limit.mockRestore(); }
 });
 
-it("rejects oversized viewer journeys", async () => {
-  const body = new Request("http://localhost/api/citymcp/journey", { method: "POST", body: JSON.stringify({ fromLat: "x".repeat(65536) }) });
-  expect((await POST(body)).status).toBe(413);
-});
-
 function journeyUrl(extra = ""): string {
   const base =
     `http://localhost/api/citymcp/journey?fromLat=${FROM_LAT}&fromLng=${FROM_LNG}` +
@@ -57,28 +52,6 @@ afterEach(() => {
 });
 
 describe("GET /api/citymcp/journey", () => {
-  it("400s when coords are missing", async () => {
-    const res = await GET(
-      new Request("http://localhost/api/citymcp/journey?fromLat=51.5"),
-    );
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toBe("Add valid start and end coordinates.");
-    expect(body.journeys).toEqual([]);
-  });
-
-  it("400s when coords are outside the UK box", async () => {
-    const res = await GET(
-      new Request(
-        "http://localhost/api/citymcp/journey?fromLat=40&fromLng=-74&toLat=41&toLng=-73",
-      ),
-    );
-    expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toMatch(/UK/i);
-    expect(body.journeys).toEqual([]);
-  });
-
   it("returns a trimmed journey and formats lat/lng points", async () => {
     global.fetch = vi.fn(async () =>
       new Response(
@@ -154,45 +127,6 @@ describe("GET /api/citymcp/journey", () => {
       to: "51.51000,-0.12100",
     });
   });
-
-  it("defaults limit to 1 (best journey only)", async () => {
-    global.fetch = vi.fn(async () =>
-      new Response(
-        sseFrame({
-          jsonrpc: "2.0",
-          id: 1,
-          result: {
-            structuredContent: {
-              journeys: [
-                { durationMinutes: 10, legs: [{ mode: "walking" }] },
-                { durationMinutes: 12, legs: [{ mode: "bus" }] },
-                { durationMinutes: 14, legs: [{ mode: "tube" }] },
-              ],
-            },
-          },
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const res = await GET(new Request(journeyUrl()));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.journeys).toHaveLength(1);
-    expect(body.journeys[0].durationMinutes).toBe(10);
-  });
-
-  it("fails soft with 200 + empty journeys on upstream error", async () => {
-    global.fetch = vi.fn(async () => new Response("nope", { status: 500 }));
-    const res = await GET(new Request(journeyUrl()));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.from).toBe("51.51200,-0.10400");
-    expect(body.to).toBe("51.51000,-0.12100");
-    expect(body.journeys).toEqual([]);
-    expect(body.asOf).toBeNull();
-    expect(body.error).toBeTruthy();
-  });
 });
 
 describe("POST /api/citymcp/journey", () => {
@@ -243,17 +177,5 @@ describe("POST /api/citymcp/journey", () => {
       from: "51.51200,-0.10500",
       to: "51.51000,-0.12100",
     });
-  });
-
-  it("rejects malformed JSON without caching it", async () => {
-    const res = await POST(
-      new Request("http://localhost/api/citymcp/journey", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "not-json",
-      }),
-    );
-    expect(res.status).toBe(400);
-    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });

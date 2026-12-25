@@ -274,7 +274,7 @@ function AnswerCards({
  * The Guinness lane's one line, linked to the governed brand page. With no
  * listed Guinness in reach it prints nothing at all, never "Unknown".
  */
-export function NearGuinnessLine({ answer }: { answer: NearGuinnessAnswer | null }) {
+function NearGuinnessLine({ answer }: { answer: NearGuinnessAnswer | null }) {
   if (!answer) return null;
   return (
     <p className="nmnGuinness">

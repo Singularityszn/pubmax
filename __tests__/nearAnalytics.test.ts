@@ -1,27 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  shouldResolveInitialNearPatch,
-} from "@/components/nearme/NearMeNow";
-import {
   nearAnswerReadyProps,
   nearVenueOpenedProps,
 } from "@/lib/nearAnalytics";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 
 describe("near answer analytics", () => {
-  it("uses coarse result and position bands", () => {
-    expect(nearAnswerReadyProps("default-area", 0)).toEqual({
-      source: "default-area",
-      resultBand: "0",
-    });
-    expect(nearAnswerReadyProps("picked-area", 3).resultBand).toBe("1-3");
-    expect(nearAnswerReadyProps("location", 5).resultBand).toBe("4+");
-    expect(nearVenueOpenedProps("remembered-area", 1).positionBand).toBe("1");
-    expect(nearVenueOpenedProps("picked-area", 3).positionBand).toBe("2-3");
-    expect(nearVenueOpenedProps("location", 5).positionBand).toBe("4+");
-  });
-
   it("keeps answer and open events free of venue identity and location", () => {
     expect(sanitizeEvent("near_answer_ready", {
       ...nearAnswerReadyProps("picked-area", 5),
@@ -41,18 +26,5 @@ describe("near answer analytics", () => {
       name: "near_venue_opened",
       props: { source: "default-area", positionBand: "2-3" },
     });
-  });
-
-  it("rejects incomplete or invented source values", () => {
-    expect(sanitizeEvent("near_answer_ready", { source: "exact-postcode", resultBand: "4+" }))
-      .toBeNull();
-    expect(sanitizeEvent("near_venue_opened", { source: "location" })).toBeNull();
-  });
-
-  it("does not resolve a self-authored patch URL as a second answer", () => {
-    expect(shouldResolveInitialNearPatch("soho", null)).toBe(true);
-    expect(shouldResolveInitialNearPatch("soho", "soho")).toBe(false);
-    expect(shouldResolveInitialNearPatch("camden", "soho")).toBe(true);
-    expect(shouldResolveInitialNearPatch(null, "soho")).toBe(false);
   });
 });

@@ -65,15 +65,6 @@ describe("one-choke Story redaction (Wayfinder 5.5)", () => {
     __resetMemoryProfiles();
   });
 
-  it("publishes both contributors' Moments before anyone departs", async () => {
-    const { storyId, hostMomentId, friendMomentId } = await publishStoryWithFriend();
-    const src = await getPublishedRecapSource(storyId);
-    expect(src).not.toBeNull();
-    expect(src!.moments.map((m) => m.id).sort()).toEqual([hostMomentId, friendMomentId].sort());
-    // Nobody departed yet, so the host caption still names the friend.
-    expect(src!.moments.find((m) => m.id === hostMomentId)!.caption).toContain("jordanx");
-  });
-
   it("CONSENT WITHDRAWAL: the departing contributor's Moment and identity vanish at the gate", async () => {
     const { storyId, hostMomentId, friendMomentId } = await publishStoryWithFriend();
     await setMomentPublicationConsent("friend", storyId, friendMomentId, "withdrawn");

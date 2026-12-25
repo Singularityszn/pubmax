@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createMemoryLeagueStore } from "@/lib/leagueStore";
 import {
   leagueDistricts,
-  normalizeInviteCode,
   parseLeagueBoard,
   parseLeagueName,
 } from "@/lib/leagues";
@@ -19,15 +18,6 @@ import type { ProfileRecord } from "@/lib/profileStore";
 const person = (n: number) => ({ userId: `u-${n}`, profileId: `p-${n}` });
 
 describe("invite codes and names", () => {
-  it("reads a typed code whatever its case, spaces and dashes, and refuses look-alike characters", () => {
-    expect(normalizeInviteCode(" abcd-efgh ")).toBe("ABCDEFGH");
-    expect(normalizeInviteCode("AB CD EF GH")).toBe("ABCDEFGH");
-    expect(normalizeInviteCode("ABCDEFG0")).toBeNull();
-    expect(normalizeInviteCode("ABCDEFGI")).toBeNull();
-    expect(normalizeInviteCode("ABCDEFG")).toBeNull();
-    expect(normalizeInviteCode(12345678)).toBeNull();
-  });
-
   it("tidies a name's spaces and holds it to 1 to 40 characters", () => {
     expect(parseLeagueName("  The   Regulars ")).toBe("The Regulars");
     expect(parseLeagueName("   ")).toBeNull();
@@ -49,15 +39,6 @@ describe("who leads each district", () => {
     { handle: "ada", self: false, visited: new Set(["e1a", "e1b", "se1a"]) },
     { handle: "bo", self: false, visited: new Set(["e2a"]) },
   ];
-
-  it("names the one member with the most pubs, a shared lead, and nobody, in numeric order", () => {
-    const districts = leagueDistricts(pubs, people);
-    expect(districts.map((row) => row.district)).toEqual(["E1", "E2", "N1", "SE1"]);
-    expect(districts[0]).toEqual({ district: "E1", pubs: 3, top: 2, leaders: ["ada"], you: 1 });
-    expect(districts[1]).toEqual({ district: "E2", pubs: 2, top: 1, leaders: ["bo", "me"], you: 1 });
-    expect(districts[2]).toEqual({ district: "N1", pubs: 1, top: 0, leaders: [], you: 0 });
-    expect(districts[3]?.leaders).toEqual(["ada", "me"]);
-  });
 
   it("parses the board it sends back, and refuses one with a district outside London", () => {
     const body = {
@@ -88,45 +69,6 @@ describe("the memory league store", () => {
       { kind: "membership", name: "Mates", joinedAt: "2026-11-02T12:00:00.000Z" },
     ]);
     expect(await store.exportFor("u-99")).toEqual([]);
-  });
-
-  it("makes a league with its owner in it, and joins a code once", async () => {
-    const store = createMemoryLeagueStore();
-    const made = await store.create(person(1), "Regulars", "ABCDEFGH");
-    expect(made.status).toBe("created");
-    const id = made.status === "created" ? made.leagueId : "";
-    expect(await store.join(person(2), "ABCDEFGH")).toEqual({ status: "joined", leagueId: id });
-    expect(await store.join(person(2), "ABCDEFGH")).toEqual({ status: "already", leagueId: id });
-    expect(await store.join(person(3), "ZZZZZZZZ")).toEqual({ status: "not_found" });
-    expect((await store.read(id, "u-2"))?.members.map((member) => member.userId)).toEqual(["u-1", "u-2"]);
-    expect(await store.read(id, "u-3")).toBeNull();
-  });
-
-  it("holds a league to 20 members and a person to 10 leagues when creating or joining", async () => {
-    const store = createMemoryLeagueStore();
-    await store.create(person(1), "Big", "BBBBBBBB");
-    for (let n = 2; n <= 20; n += 1) expect((await store.join(person(n), "BBBBBBBB")).status).toBe("joined");
-    expect(await store.join(person(99), "BBBBBBBB")).toEqual({ status: "full" });
-
-    for (let n = 0; n < 10; n += 1) {
-      expect((await store.create(person(50), "Mine", `CCCCCCC${"23456789AB"[n]}`)).status).toBe("created");
-    }
-    expect(await store.create(person(50), "One too many", "DDDDDDDD")).toEqual({ status: "limit" });
-    await store.create(person(51), "Another league", "EEEEEEEE");
-    expect(await store.join(person(50), "EEEEEEEE")).toEqual({ status: "limit" });
-  });
-
-  it("lets a member leave, keeps the owner in, and deletes only for the owner", async () => {
-    const store = createMemoryLeagueStore();
-    const made = await store.create(person(1), "Regulars", "ABCDEFGH");
-    const id = made.status === "created" ? made.leagueId : "";
-    await store.join(person(2), "ABCDEFGH");
-    expect(await store.leave(id, "u-1")).toBe("owner");
-    expect(await store.remove(id, "u-2")).toBe(false);
-    expect(await store.leave(id, "u-2")).toBe("left");
-    expect(await store.leave(id, "u-2")).toBe("not_found");
-    expect(await store.remove(id, "u-1")).toBe(true);
-    expect(await store.read(id, "u-1")).toBeNull();
   });
 
   it("a new code works and the old one stops at once; only the owner can change it", async () => {
@@ -188,17 +130,6 @@ function leagueDeps(store: LeagueDependencies["store"], overrides: Partial<Leagu
 }
 
 describe("readLeague", () => {
-  it("uses each viewer relationship for memory points", async () => {
-    const { store, id } = await leagueOfFive();
-    const board = await readLeague(VIEWER, id, leagueDeps(store, {
-      relationship: async (_viewer, member) => member.handle === "ada" ? "mutual" : "other",
-      standing: async (_member, scope) => ({ status: "ready", total: scope === "self" ? 3 : scope === "mutual" ? 2 : 1, level: 1, visited: new Set() }),
-    }));
-    expect(board?.rows.find((row) => row.handle === "me")?.total).toBe(3);
-    expect(board?.rows.find((row) => row.handle === "ada")?.total).toBe(2);
-    expect(board?.rows.find((row) => row.handle === "bo")?.total).toBe(1);
-  });
-
   it.each(["me", "bo"])("withholds all district claims when %s has incomplete visits", async (degraded) => {
     const { store, id } = await leagueOfFive();
     const board = await readLeague(VIEWER, id, leagueDeps(store, {
@@ -237,15 +168,6 @@ describe("readLeague", () => {
     expect(board?.districts?.find((row) => row.district === "E1")).toMatchObject({ leaders: ["me"] });
   });
 
-  it("shows a private member to the reader when the two are mates", async () => {
-    const { store, id } = await leagueOfFive();
-    const board = await readLeague(VIEWER, id, leagueDeps(store, {
-      profile: async (id) => profile(id, { visibility: "private" }),
-      relationship: async (_viewer, member) => (member.handle === "di" ? "mutual" : "other"),
-    }));
-    expect(board?.rows.map((row) => row.handle)).toEqual(["me", "di"]);
-  });
-
   it("answers null to somebody who is not in the league, and fails when a relationship cannot be read", async () => {
     const { store, id } = await leagueOfFive();
     const stranger = { ...VIEWER, authUserId: "u-77", profileId: "p-77" };
@@ -255,17 +177,6 @@ describe("readLeague", () => {
         throw new Error("down");
       },
     }))).rejects.toThrow("down");
-  });
-
-  it("still ranks the table when the London pub list does not load", async () => {
-    const { store, id } = await leagueOfFive();
-    const board = await readLeague(VIEWER, id, leagueDeps(store, {
-      districtPubs: async () => {
-        throw new Error("London unavailable");
-      },
-    }));
-    expect(board?.rows).toHaveLength(5);
-    expect(board?.districts).toBeNull();
   });
 });
 

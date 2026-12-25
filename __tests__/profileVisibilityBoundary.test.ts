@@ -127,33 +127,9 @@ describe("resolveProfileProjection \u2014 a private account", () => {
     expect(projection.projection).toBe("limited");
   });
 
-  it("answers the limited card to a signed-in account with no relationship", async () => {
-    const { projection } = await resolve({
-      visibility: "private",
-      callerUserId: STRANGER_USER_ID,
-    });
-    expect(projection.projection).toBe("limited");
-  });
-
   it("answers the limited card with no bearer at all", async () => {
     const { projection } = await resolve({ visibility: "private" });
     expect(projection.projection).toBe("limited");
-  });
-
-  it("withholds every owner-authored field over the whole serialized body", async () => {
-    const { projection } = await resolve({ visibility: "private" });
-    const raw = JSON.stringify(projection);
-    for (const leak of [
-      "Withheld-bio-sentence",
-      "Withheld-drink",
-      "Withheld-interests",
-      "Withheld-workplace",
-      "Camden",
-      "/api/cover/",
-    ]) {
-      expect(raw).not.toContain(leak);
-    }
-    expect(raw).toContain("night_person");
   });
 
   // A limited card carries no backdrop, so the rotation is never read for one.

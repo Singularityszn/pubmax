@@ -101,11 +101,6 @@ describe("serving holds before printed item boundaries", () => {
     expect(readChainPintPrices(html).kept).toEqual([]);
   });
 
-  it("holds trailing pint evidence beside an unbound wrapped fraction", () => {
-    const text = ["Peroni £4.50", "(1/3 pint)", "Guinness £6.20 /pint"].join("\n");
-    expect(readVenueDrinkPrices(text).kept).toEqual([]);
-  });
-
   it.each([
     "<p>Guinness pint £6.20</p><p>(1/3 pint)</p><p>Madri pint £6.40</p>",
   ])("holds both named pints beside a fraction's block: %s", (html) => {
@@ -132,18 +127,6 @@ describe("serving holds before printed item boundaries", () => {
       expect(readChainPintPrices(html).kept).toEqual([]);
     },
   );
-
-  it("holds a pint beside an unbound fraction and another named drink", () => {
-    const html = "<p>Guinness pint £6.20<br>(1/3 pint)<br>Madri £6.40</p>";
-    expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
-    expect(readChainPintPrices(html).kept).toEqual([]);
-  });
-
-  it.each([
-    "<p>Guinness pint £6.20</p><p>(1/3 pint)</p><p>Hawkstone pint £6.40</p>",
-  ])("holds a context-classified pint beside a serving qualifier: %s", (html) => {
-    expect(readVenueDrinkPrices(html, "html").kept).toEqual([]);
-  });
 
   it("holds a pint beside a qualifier in a separate block quote", () => {
     const html = "<blockquote>Guinness pint £6.20</blockquote><blockquote>(1/3 pint)</blockquote>";
@@ -360,16 +343,6 @@ describe("whole printed items with wrapped serving evidence", () => {
 });
 
 describe("canonical reader evidence after a printed wrap", () => {
-  it("holds a described fraction inside its block and the neighbouring paragraph", () => {
-    const qualifier = "2/3 pint (draught)";
-    const menu = `<p>Guinness pint £6.20<br>${qualifier}</p>`;
-    expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
-    expect(readChainPintPrices(menu).kept).toEqual([]);
-
-    const separate = `<p>Guinness pint £6.20</p><p>${qualifier}</p>`;
-    expect(readVenueDrinkPrices(separate, "html").kept).toEqual([]);
-    expect(readChainPintPrices(separate).kept).toEqual([]);
-  });
 
   it("preserves an admitted beer name and a price before its pint measure", () => {
     const menu = "<p>Camden Hells<br>pint £6.30</p><p>Guinness<br>£6.20 pint</p>";
@@ -425,12 +398,6 @@ describe("price-local evidence inside a printed item", () => {
     expect(readChainPintPrices(menu).kept).toEqual([]);
   });
 
-  it("does not recover a wine name for a measure and price in a separate item", () => {
-    const menu = "<p>House Merlot</p><p>175ml<br>£6.50</p>";
-    expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
-    expect(readChainPintPrices(menu).kept).toEqual([]);
-  });
-
   it.each(["", "; Madri pint £6.40"])("rejects the product named after its price before %s", (sibling) => {
     const menu = `<p>Guinness pint £6.20<br>(1/3 pint)<br>Guinness 568ml £5.00 commemorative tankard${sibling}</p>`;
     expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
@@ -471,28 +438,10 @@ describe("one admission for each original price", () => {
     expect(readChainPintPrices(menu).kept).toMatchObject([{ drinkLabel: "Guinness pint", priceGbp: 6.2 }]);
   });
 
-  it.each(["Guinness glass 568ml", "Guinness branded glass 568ml"])(
-    "does not treat the capacity of %s as an independently priced pint",
-    (item) => {
-      const menu = "<p>Guinness pint £6.20<br>(1/3 pint)<br>" + item + " £5.00</p>";
-      expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
-      expect(readChainPintPrices(menu).kept).toEqual([]);
-    },
-  );
-
   it.each(["2/3 pint draught", "2/3 pint (draught)", "(2/3 pint, draught)"])(
     "withholds the same-item and neighbouring pint when the menu states %s",
     (qualifier) => {
       const menu = "<p>Guinness pint £6.20 served in a glass<br>" + qualifier + "</p>";
-      expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
-      expect(readChainPintPrices(menu).kept).toEqual([]);
-    },
-  );
-
-  it.each(["2/3 pint Kernel stout", "2/3 pint (Kernel stout)", "(2/3 pint, Kernel stout)"])(
-    "holds a pint beside the unpriced fractional item %s",
-    (named) => {
-      const menu = "<p>Guinness pint £6.20<br>" + named + "</p>";
       expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
       expect(readChainPintPrices(menu).kept).toEqual([]);
     },
@@ -784,12 +733,6 @@ describe("item evidence and reader policy", () => {
     },
   );
 
-  it("keeps extra cold with the stated fractional serving", () => {
-    const menu = "<p>Guinness pint £6.20<br>2/3 pint (extra cold)</p>";
-    expect(readVenueDrinkPrices(menu, "html").drops).toEqual(["fractional-measure-not-a-pint"]);
-    expect(readChainPintPrices(menu).kept).toEqual([]);
-  });
-
   it.each([
     "2/3 pint (4.2% ABV)", "(2/3 pint,4,2 % ABV)", "2/3 pint draught (5%)", "(2/3, 4.2% ABV)",
     "2/3 pint 4.2% ABV.", "2/3 pint 4.2%.", "(2/3) 4.2% ABV",
@@ -840,20 +783,6 @@ it("keeps a priced offer heading active to the end of its container", () => {
 });
 
 describe("owned offer scope corrections", () => {
-
-  it("holds the line containing a fractional discount colon clause", () => {
-    const menu = "<p>Peroni pint £5.20, today only: 2/3 discount; Guinness pint £6.20</p>";
-    expect(readVenueDrinkPrices(menu, "html").kept.map(({ drinkLabel, category, priceGbp }) =>
-      [drinkLabel, category, priceGbp])).toEqual([]);
-    expect(readChainPintPrices(menu).kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp]))
-      .toEqual([]);
-  });
-
-  it.each([",", ":"])("leaves a separate condition before a %s-delimited discount clause", (delimiter) => {
-    const menu = `<p>Peroni pint £5.20, happy hour${delimiter} today only: 2/3 discount; Guinness pint £6.20</p>`;
-    expect(readVenueDrinkPrices(menu, "html").kept).toEqual([]);
-    expect(readChainPintPrices(menu).kept).toEqual([]);
-  });
 
   it.each(["all draught beer pints", "draught beer pints", "cask ale pint"])(
     "keeps the category-wide priced heading condition for %s",

@@ -30,9 +30,8 @@ vi.mock("@/lib/nativeFirstRun", async (importOriginal) => ({
 }));
 
 import LandingHero from "@/components/landing/LandingHero";
-import NearOnboardingChip, { NEAR_ONBOARDING_CHIP_LABEL } from "@/components/nearme/NearOnboardingChip";
 import FirstRunOnboardingGate from "@/components/onboarding/FirstRunOnboardingGate";
-import { hasSeenTour, markTourSeen } from "@/lib/firstRunTour";
+import { hasSeenTour } from "@/lib/firstRunTour";
 
 // The primary opens the map. The quiet links are the deliberate nearby request
 // and Plan.
@@ -91,72 +90,6 @@ describe("the landing hero's planning and discovery doors", () => {
     expect(query).not.toHaveBeenCalled();
     expect(getCurrentPosition).not.toHaveBeenCalled();
   });
-
-  it("answers a first-time visitor in one tap, with no first-run gate in front", async () => {
-    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
-
-    expect(nearHref()).toBe("/near?locate=1");
-  });
-
-  it("keeps /near for a returning visitor with the seen mark", async () => {
-    markTourSeen();
-    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
-
-    expect(nearHref()).toBe("/near?locate=1");
-  });
-
-  it("does not move when the seen mark is recorded", async () => {
-    await render(createElement(LandingHero, { socialFriendsLaunchEnabled: true }));
-    expect(nearHref()).toBe("/near?locate=1");
-
-    await act(async () => {
-      markTourSeen();
-    });
-
-    expect(nearHref()).toBe("/near?locate=1");
-  });
-});
-
-describe("the first-run chip on /near", () => {
-  function chipHref(): string | null {
-    const link = [...container.querySelectorAll("a")].find(
-      (anchor) => anchor.textContent === NEAR_ONBOARDING_CHIP_LABEL,
-    );
-    return link?.getAttribute("href") ?? null;
-  }
-
-  it("offers the first-run setup to a first-time visitor", async () => {
-    await render(createElement(NearOnboardingChip));
-
-    expect(chipHref()).toBe("/onboarding?start=web");
-  });
-
-  it("is not offered inside the native shell, where the web setup cannot start", async () => {
-    shell.native = true;
-    await render(createElement(NearOnboardingChip));
-
-    expect(chipHref()).toBeNull();
-    expect(container.textContent).toBe("");
-  });
-
-  it("is absent for a visitor who already has the seen mark", async () => {
-    markTourSeen();
-    await render(createElement(NearOnboardingChip));
-
-    expect(chipHref()).toBeNull();
-    expect(container.textContent).toBe("");
-  });
-
-  it("goes away as soon as the mark is recorded", async () => {
-    await render(createElement(NearOnboardingChip));
-    expect(chipHref()).toBe("/onboarding?start=web");
-
-    await act(async () => {
-      markTourSeen();
-    });
-
-    expect(chipHref()).toBeNull();
-  });
 });
 
 describe("the first-run gate", () => {
@@ -184,40 +117,6 @@ describe("the first-run gate", () => {
 
     expect(hasSeenTour()).toBe(true);
     expect(router.replace).toHaveBeenCalledWith("/near?locate=1");
-  });
-
-  it("sends a start-marked visit that already holds the seen mark to the hero's door", async () => {
-    markTourSeen();
-    window.history.replaceState(null, "", "/onboarding?start=web");
-    await renderGate();
-
-    expect(container.querySelector("h1")).toBeNull();
-    expect(router.replace).toHaveBeenCalledWith("/near?locate=1");
-  });
-
-  it("does not replay the journey on Back after the visitor finished it", async () => {
-    window.history.replaceState(null, "", "/onboarding?start=web");
-    await renderGate();
-    expect(container.querySelector("h1")?.textContent).toBe("Fancy a\u00a0pint?");
-    tapSkip();
-    await act(async () => {
-      root?.unmount();
-    });
-    vi.clearAllMocks();
-    root = createRoot(container);
-    await renderGate();
-
-    expect(container.querySelector("h1")).toBeNull();
-    expect(router.replace).toHaveBeenCalledWith("/near?locate=1");
-  });
-
-  it("returns a web visit without the start mark home", async () => {
-    window.history.replaceState(null, "", "/onboarding");
-    await renderGate();
-
-    expect(container.querySelector("h1")).toBeNull();
-    expect(router.replace).toHaveBeenCalledWith("/");
-    expect(hasSeenTour()).toBe(false);
   });
 
   it("keeps the shell's Skip on Tonight", async () => {

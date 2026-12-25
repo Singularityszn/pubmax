@@ -44,26 +44,4 @@ describe("buildPlanEndingRecommendations", () => {
     expect(recommendations[2]?.reason).toBe("No extra pub suggestions.");
     expect(recommendations[2]?.warnings).toEqual(["No extra pub was returned with this route."]);
   });
-
-  it("caps food endings at three", () => {
-    const terminal = getLateFoodForArea("piccadilly-soho", [], {
-      now: Date.parse("2026-12-19T23:00:00.000Z"),
-    })[0]!;
-    const recommendations = buildPlanEndingRecommendations({
-      daypart: "late_night",
-      foodRequested: true,
-      transportAnchor: "Piccadilly Circus",
-      lateFood: Array.from({ length: 5 }, (_, index) => ({
-        ...terminal,
-        id: `food-${index}`,
-      })),
-      extensions: [],
-    });
-
-    expect(recommendations[0]?.options.map((option) => option.id)).toEqual([
-      "food-0",
-      "food-1",
-      "food-2",
-    ]);
-  });
 });

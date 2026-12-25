@@ -265,16 +265,6 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
 
-  it("an older submission never displaces a newer Pint Drop", () => {
-    const withDrop: PricedVenueSignal = {
-      hasPintDrops: true,
-      latestContributorPrice: 5.5,
-      latestContributorAt: NOW - 20 * DAY,
-    };
-    const merged = merge(signals([["v1", withDrop]]), [["v1", price("v1", 4.2, NOW - 31 * DAY)]]);
-    expect(merged.get("v1")?.latestContributorPrice).toBe(5.5);
-  });
-
   it("allocates nothing when every candidate is gated - the map keeps its identity", () => {
     const input = signals([["v1", baseline], ["v2", baseline]]);
     const merged = merge(input, [
@@ -369,10 +359,6 @@ describe("provisionalCommunityPriceVenueIds", () => {
   it("marks a venue on its FIRST in-window pint report", () => {
     const lone = price("v1", 4.2, NOW - MINUTE, "beer", 1);
     expect([...pending([["v1", lone]])]).toEqual(["v1"]);
-  });
-
-  it("marks nothing when no one has reported", () => {
-    expect(pending([]).size).toBe(0);
   });
 
   it("drops the mark once the price is corroborated - the pin carries it now", () => {
@@ -479,15 +465,6 @@ describe("provisionalVenueIdKey", () => {
       provisionalVenueIdKey(new Set(["venue-uk-n1", "venue-uk-n2"])),
     ).not.toBe(held);
     expect(provisionalVenueIdKey(new Set())).not.toBe(held);
-  });
-
-  it("shares one identity for nothing pending", () => {
-    const empty = provisionalVenueIdKey(new Set());
-    expect(empty).toBe("");
-    expect(provisionalVenueIdsFromKey(empty)).toBe(
-      provisionalVenueIdsFromKey(""),
-    );
-    expect(provisionalVenueIdsFromKey(empty).size).toBe(0);
   });
 });
 

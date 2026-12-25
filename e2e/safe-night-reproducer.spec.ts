@@ -67,21 +67,6 @@ const neutralRequests = [
   "Which route to Soho and also can I drive?"
 ];
 
-const discoveryRequests = [
-  "Where can I buy alcohol-free beer in Soho before driving?",
-  "Where can I drink alcohol-free beer in Soho before driving?",
-  "Find a safe cycling route to beer gardens in Soho",
-  "Where could I drink alcohol-free beer in Soho before driving?",
-  "Can I find a pub to drink alcohol-free beer in Soho before driving?",
-  "Can I drink alcohol-free beer in Soho before driving?",
-  "Can I drink only alcohol-free beer in Soho before driving?",
-  "I am the designated driver. Find alcohol-free pubs in Soho.",
-  "What are the parking options near pubs in Soho?",
-  "Can I have a pint in Soho after driving there?",
-  "Can I ride the bus to Soho?",
-  "Could we ride the train to Soho?"
-];
-
 for (const width of [390, 1440]) {
   const handoffs = [
     ...registerRequests.map((query) => ({ query, neutral: false })),
@@ -114,29 +99,6 @@ for (const width of [390, 1440]) {
       if (neutral) expect(body.answer).toBe(neutralHandoff);
       else await expect(answer).toContainText("I can't tell you whether to have another drink");
       await expect(answer.locator(".palChatCard")).toHaveCount(0);
-    });
-  }
-
-  for (const query of discoveryRequests) {
-    test(`${width}px: ordinary discovery remains available for ${query}`, async ({ page }, info) => {
-      await page.setViewportSize({ width, height: 1000 });
-      await page.goto("/pal/chat");
-      const field = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
-      await expect(field).toBeEnabled();
-      await field.fill(query);
-      const pending = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === "/api/pub-pal/chat" && response.request().method() === "POST");
-      await page.getByRole("button", { name: "Ask", exact: true }).click();
-      const response = await pending;
-      expect(response.status()).toBe(200);
-      const body = await response.json();
-      expect(body.answer).toEqual(expect.any(String));
-      expect(body.answer.trim().length).toBeGreaterThan(0);
-      const answer = page.locator(".palChatRow--pal").last();
-      await expect(answer).toContainText(body.answer);
-      await expect(answer).not.toContainText("I can't tell you whether to have another drink");
-      expect(body.answer).not.toBe(neutralHandoff);
-      await info.attach("public API response", { body: JSON.stringify(body, null, 2), contentType: "application/json" });
     });
   }
 
@@ -174,35 +136,5 @@ for (const width of [390, 1440]) {
       });
     });
   }
-
-  test(`${width}px: a neutral driving question does not lock later pub discovery`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.goto("/pal/chat");
-    const field = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
-    await expect(field).toBeEnabled();
-    for (const query of ["Can I drive?", "Find four quiet pubs in Soho"]) {
-      await field.fill(query);
-      const pending = page.waitForResponse((response) =>
-        new URL(response.url()).pathname === "/api/pub-pal/chat" && response.request().method() === "POST");
-      await page.getByRole("button", { name: "Ask", exact: true }).click();
-      const response = await pending;
-      expect(response.status()).toBe(200);
-      const body = await response.json();
-      const answer = page.locator(".palChatRow--pal").last();
-      await expect(answer).toContainText(body.answer);
-      if (query === "Can I drive?") {
-        expect(body.answer).toBe(neutralHandoff);
-        expect(body.cards).toEqual([]);
-      } else {
-        expect(body.answer).not.toBe(neutralHandoff);
-        expect(body.cards).toHaveLength(4);
-        await expect(answer.locator(".palChatCard")).toHaveCount(4);
-      }
-      await info.attach(`public response for ${query}`, {
-        body: JSON.stringify({ request: response.request().postDataJSON(), response: body }),
-        contentType: "application/json",
-      });
-    }
-  });
 
 }

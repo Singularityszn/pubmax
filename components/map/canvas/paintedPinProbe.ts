@@ -34,7 +34,7 @@ const PAINTED_LONDON_PLACE_PROBE_KEY = "__pubmaxPaintedLondonPlaceTapPoints";
 const PAINTED_ROUTE_PROBE_KEY = "__pubmaxPaintedRouteTapPoints";
 
 /** A pub mark the map is painting, in viewport coordinates a tap can use. */
-export type PaintedMapTapPoint = {
+type PaintedMapTapPoint = {
   /** `pin` opens a venue sheet; `cluster` opens the pubs inside it. */
   kind: "pin" | "cluster";
   priceGbp?: number;

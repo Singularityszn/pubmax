@@ -6,7 +6,7 @@ name: Alert on scheduled failure
 # performance), which fires after a Git-integration deploy with nobody at the
 # terminal. One workflow watches all of them through workflow_run, so the
 # pull request workflows (Browser tests, CI) stay free of the secrets
-# context, which __tests__/ciRunnerIsolation.test.ts holds. This workflow checks
+# context. This workflow checks
 # out nothing and runs no repository code: it only posts a link.
 #
 # The webhook is the PUBMAX_ALERT_WEBHOOK_URL repository secret, the same value

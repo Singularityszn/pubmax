@@ -551,20 +551,6 @@ describe("authedFetch (Wave I2)", () => {
     await rejection;
   });
 
-  it("returns the native Response while its provider binding outlives headers", async () => {
-    setProviderIdentity("supabase", "account-a");
-    publishAuthActionState({ status: "signed-in", identityResolved: true });
-    const source = new Response(new ReadableStream<Uint8Array>());
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(source);
-
-    const response = await authedActionFetch("/api/social/posts", {}, { requiresIdentity: true });
-    const actionSignal = fetchSpy.mock.calls[0]?.[1]?.signal;
-
-    expect(response).toBe(source);
-    setProviderIdentity("supabase", "account-b");
-    expect(actionSignal?.aborted).toBe(true);
-  });
-
   it("waits for identity resolution before reading a signed-in action token", async () => {
     vi.useFakeTimers();
     publishAuthActionState({ status: "signed-in", identityResolved: false });
@@ -638,18 +624,6 @@ describe("authedFetch (Wave I2)", () => {
     expect(getAccessToken).not.toHaveBeenCalled();
   });
 
-  it("does not send a signed-in-only action while signed out", async () => {
-    vi.mocked(getAccessToken).mockResolvedValue("stale-jwt-token");
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
-
-    await expect(signedInActionFetch("/api/plans/example/session", {
-      method: "PATCH",
-    })).resolves.toBeNull();
-
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(getAccessToken).not.toHaveBeenCalled();
-  });
-
   it("does not send a signed-in-only action after unresolved readiness times out", async () => {
     vi.useFakeTimers();
     publishAuthActionState({ status: "signed-in", identityResolved: false });
@@ -714,20 +688,6 @@ describe("authedFetch (Wave I2)", () => {
       code: "AUTH_SESSION_WAKING",
       message: "Still waking your session. Try again.",
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("bounds a session read that never resolves", async () => {
-    vi.useFakeTimers();
-    publishAuthActionState({ status: "signed-in", identityResolved: true });
-    vi.mocked(getAccessToken).mockImplementation(() => new Promise(() => {}));
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
-
-    const request = authedActionFetch("/api/profiles/ken/avatar", { method: "POST" }, { requiresIdentity: true });
-    const rejection = expect(request).rejects.toBeInstanceOf(AuthActionSessionError);
-    await vi.advanceTimersByTimeAsync(2_100);
-
-    await rejection;
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

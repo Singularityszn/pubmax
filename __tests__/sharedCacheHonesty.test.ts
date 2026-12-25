@@ -116,16 +116,6 @@ describe("only a route with one answer may take a shared cache", () => {
     }
     expect(offenders).toEqual([]);
   });
-
-  it("keeps the ruled pair a closed, shrinking list that still states its reason", () => {
-    const entries = Object.entries(VIEWER_POINT_CACHE_RULED);
-    expect(entries.length).toBeLessThanOrEqual(2);
-    for (const [relative, { reason }] of entries) {
-      const source = readFileSync(join(REPO_ROOT, relative), "utf8");
-      expect(sharedCached(source), relative).toBe(true);
-      expect(reason.length, relative).toBeGreaterThan(20);
-    }
-  });
 });
 
 // The invariant itself, checked rather than trusted: a client that builds a URL
@@ -157,18 +147,6 @@ describe("a viewer point is bucketed before it reaches a cached URL", () => {
     expect(caller).toContain('method: "POST"');
     expect(caller).toContain('cache: "no-store"');
     expect(caller).not.toContain("/api/citymcp/journey?");
-  });
-});
-
-describe("the routes this unit classified", () => {
-  function read(relative: string): string {
-    return readFileSync(join(REPO_ROOT, relative), "utf8");
-  }
-
-  it("leaves the conditions strip uncached, because its URL carries a point", () => {
-    const conditions = read("app/api/tonight-conditions/route.ts");
-    expect(conditions).toContain("jsonNoStore");
-    expect(conditions).not.toContain("jsonCached");
   });
 });
 

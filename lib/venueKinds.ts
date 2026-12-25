@@ -10,7 +10,7 @@
  * is false for them, so no price is assumed, no pint lane opens, and no pub
  * surface claims them. Building anything for them is a separate wave.
  */
-export const VENUE_KINDS = [
+const VENUE_KINDS = [
   "pub",
   "bar",
   "club",

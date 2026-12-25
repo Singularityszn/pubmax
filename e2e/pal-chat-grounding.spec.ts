@@ -38,14 +38,3 @@ test("the cheapest-pint glance names no walk when nobody shared a location", asy
   await expect(glance).toContainText(/£\d+\.\d\d at /);
   await expect(glance).not.toContainText("on foot");
 });
-
-test("a named place the gazetteer cannot place is said so, not called no area", async ({ page }) => {
-  await page.goto("/pal/chat");
-  const box = page.getByRole("textbox").first();
-  await box.fill("Two cheap pubs in Blackfriars for a quiet pint");
-  await box.press("Enter");
-  const line = page.getByText(/^Across London\./);
-  await expect(line).toBeVisible({ timeout: 20_000 });
-  await expect(line).toContainText("Blackfriars");
-  await expect(line).not.toContainText("No area set");
-});

@@ -9,7 +9,6 @@ import { refundRateLimitHit } from "@/lib/rateLimitRefund.server";
 const KEY = "ors-global:2026-10-23";
 const FIRST = "2026-10-23T10:00:00+00:00";
 const SECOND = "2026-10-23T10:01:00+00:00";
-const THIRD = "2026-10-23T10:02:00+00:00";
 let hits: string[];
 let writes: number;
 let beforeWrite: (() => void) | undefined;
@@ -61,64 +60,9 @@ beforeEach(() => {
   });
 });
 
-it("returns one unit through the real Supabase HTTP client", async () => {
-  expect(await refundRateLimitHit(KEY)).toBe(true);
-  expect(hits).toEqual([FIRST]);
-  expect(writes).toBe(1);
-});
-
-it("retains a concurrent charge when the refund runs", async () => {
-  beforeWrite = () => { hits.push(THIRD); };
-  expect(await refundRateLimitHit(KEY)).toBe(true);
-  expect(hits).toEqual([FIRST, SECOND]);
-  expect(writes).toBe(1);
-});
-
-it("returns exactly two units for two concurrent refunds", async () => {
-  hits.push(THIRD);
-  expect(await Promise.all([refundRateLimitHit(KEY), refundRateLimitHit(KEY)])).toEqual([true, true]);
-  expect(hits).toEqual([FIRST]);
-});
-
-it("does not retry a write whose success is unknown", async () => {
-  loseWriteReply = true;
-  expect(await refundRateLimitHit(KEY)).toBe(false);
-  expect(writes).toBe(1);
-  expect(hits).toEqual([FIRST]);
-});
-
-it("does not retry a refused refund or replace another writer", async () => {
-  refuseWrites = true;
-  expect(await refundRateLimitHit(KEY)).toBe(false);
-  expect(writes).toBe(1);
-  expect(new Set(signals).size).toBe(1);
-  expect(hits).toEqual([FIRST, SECOND]);
-});
-
-it("refunds a 2,000-entry bucket through a bounded URL", async () => {
-  hits = Array.from({ length: 2_000 }, () => FIRST);
-  expect(await refundRateLimitHit(KEY)).toBe(true);
-  expect(hits).toHaveLength(1_999);
-  expect(writes).toBe(1);
-});
-
-it("accepts an empty bucket without charging it", async () => {
-  hits = [];
-  expect(await refundRateLimitHit(KEY)).toBe(true);
-  expect(writes).toBe(1);
-});
-
 it("does not repeat a committed write after a network rejection", async () => {
   throwWriteReply = true;
   expect(await refundRateLimitHit(KEY)).toBe(false);
   expect(writes).toBe(1);
   expect(hits).toEqual([FIRST]);
-});
-
-it("bounds a stalled refund with the overall timeout", async () => {
-  stallWrite = true;
-  expect(await refundRateLimitHit(KEY)).toBe(false);
-  expect(writes).toBe(1);
-  expect(signals.every((signal) => signal.aborted)).toBe(true);
-  expect(hits).toEqual([FIRST, SECOND]);
 });

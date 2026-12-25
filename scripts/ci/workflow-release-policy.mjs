@@ -99,11 +99,11 @@ export function releasePolicy(workflows, check) {
       const run = step(job, "Unit tests with coverage");
       assert.equal(all["ci.yml"].on.pull_request, null);
       assert(!run.run.split(/\s+/).some((word) => word === "related" || word.startsWith("--changed")));
-      assert.deepEqual(job.strategy?.matrix?.shard, [1, 2, 3, 4, 5]);
+      assert.deepEqual(job.strategy?.matrix?.shard, [1, 2, 3]);
       for (const shard of job.strategy.matrix.shard) {
         const words = run.run.replaceAll("${{ matrix.shard }}", String(shard)).trim().split(/\s+/);
         assert.deepEqual(words.slice(0, 4), ["npm", "run", "coverage", "--"]);
-        for (const word of [`--shard=${shard}/5`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
+        for (const word of [`--shard=${shard}/3`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
         assert.equal(run.env?.PUBMAX_RLS_NO_PG, "1");
       }
       // Coverage merges the blobs and enforces the thresholds once every shard passed.

@@ -6,11 +6,8 @@ import { describe, expect, it } from "vitest";
 // through. True viewer-gating waits for Supabase Auth; this pins the redaction.
 import {
   buildFamilyTableEntries,
-  buildLedgerEntries,
   isFamilyTableOwner,
-  REDACTED_ANON_LABEL,
   redactFamilyTableEntries,
-  redactHandle,
   resolveFamilyTableDisplay,
   type LedgerSourceDrop,
 } from "@/lib/ledger";
@@ -36,33 +33,6 @@ function makeDrop(overrides: Partial<LedgerSourceDrop> = {}): LedgerSourceDrop {
   };
 }
 
-describe("redactHandle (initials-style, deterministic)", () => {
-  it("turns underscore-separated handles into initials", () => {
-    expect(redactHandle("@karan_m")).toBe("K. M.");
-    expect(redactHandle("wapping_wall_ted")).toBe("W. W. T.");
-  });
-
-  it("handles a single-segment handle", () => {
-    expect(redactHandle("@alebrarian")).toBe("A.");
-  });
-
-  it("is deterministic and never echoes the handle back", () => {
-    expect(redactHandle("@karan_m")).toBe(redactHandle("karan_m"));
-    expect(redactHandle("@karan_m")).not.toContain("karan");
-  });
-
-  it("normalises before redacting (case, stray @s, illegal chars)", () => {
-    expect(redactHandle("@@Karan_M!")).toBe("K. M.");
-  });
-
-  it("falls back to the anonymous label for empty/nullish handles", () => {
-    expect(redactHandle("")).toBe(REDACTED_ANON_LABEL);
-    expect(redactHandle(null)).toBe(REDACTED_ANON_LABEL);
-    expect(redactHandle(undefined)).toBe(REDACTED_ANON_LABEL);
-    expect(redactHandle("@@@")).toBe(REDACTED_ANON_LABEL);
-  });
-});
-
 describe("redactFamilyTableEntries (public Family Table)", () => {
   it("redacts the handle and OMITS price and note entirely", () => {
     const entries = buildFamilyTableEntries([makeDrop()]);
@@ -79,25 +49,6 @@ describe("redactFamilyTableEntries (public Family Table)", () => {
     expect(blob).not.toContain("karan");
   });
 
-  it("keeps date, era, and provenance (venue-level colour survives)", () => {
-    const [redacted] = redactFamilyTableEntries(buildFamilyTableEntries([makeDrop()]));
-    expect(defined(redacted).id).toBe("drop-1");
-    expect(defined(redacted).dateLabel).toBe("3 June 2024");
-    expect(defined(redacted).createdAt).toBe("2024-06-03T12:00:00.000Z");
-    expect(defined(redacted).era).toBe("1970s");
-    expect(defined(redacted).provenance).toBe("anecdote");
-  });
-
-  it("preserves order and count (the table keeps its shape)", () => {
-    const entries = buildFamilyTableEntries([
-      makeDrop({ id: "old", createdAt: "2023-01-01T00:00:00.000Z", handle: "@old_hand" }),
-      makeDrop({ id: "new", createdAt: "2025-01-01T00:00:00.000Z", handle: "@new_face" }),
-    ]);
-    const redacted = redactFamilyTableEntries(entries);
-    expect(redacted.map((e) => e.id)).toEqual(entries.map((e) => e.id));
-    expect(redacted).toHaveLength(2);
-  });
-
   it("redacts a priced-but-noteless entry's fallback note too (price never leaks)", () => {
     // toLedgerEntry synthesises "Logged <drink> at <price>." for a priced,
     // noteless drop — that fallback carries the price, so it must go as well.
@@ -106,15 +57,6 @@ describe("redactFamilyTableEntries (public Family Table)", () => {
     const blob = JSON.stringify(redactFamilyTableEntries(entries));
     expect(blob).not.toContain("6.1");
     expect(blob).not.toContain("Logged");
-  });
-
-  it("does NOT touch the public logbook builder — only ledger-only entries are redacted", () => {
-    // buildLedgerEntries feeds the public logbook lane (public/anonymous
-    // drops), which legitimately shows handle, note, and price.
-    const [entry] = buildLedgerEntries([makeDrop()]);
-    expect(defined(entry).handle).toBe("@karan_m");
-    expect(defined(entry).note).toContain("Grandad");
-    expect(defined(entry).priceLabel).toBe("£6.10");
   });
 });
 

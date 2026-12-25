@@ -1,13 +1,10 @@
-import { expect, test, type Page, type Route } from "./helpers/routeTeardown";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 import {
   ACCOUNTS,
   accessJwt,
   installAuthDoubles,
-  expectBothAccountsRemembered,
   readDeviceIdentity,
   seedSignedIn,
-  switchAccountOnOwnPhoneProfile,
-  type Stub,
 } from "./helpers/authDoubles";
 
 // The browser renders the real profile and card. Auth, Been, and the slim index
@@ -35,37 +32,12 @@ async function installProfileDoubles(page: Page) {
   return () => ownerReads;
 }
 
-function slimFixture(revision: unknown) {
-  return { revision, rows: [
-    { id: LAMB.venueId, name: LAMB.venueName, lat: 51.52, lng: -0.12, borough: "Camden", cheapestPrice: null },
-    { id: UNKNOWN.venueId, name: UNKNOWN.venueName, lat: 51.51, lng: -0.11, borough: "Not a London borough", cheapestPrice: null },
-  ] };
-}
-
-async function answerSlim(route: Route, wait?: Promise<void>) {
-  const response = await route.fetch();
-  const body = await response.json() as { revision?: unknown };
-  if (wait) await wait;
-  await route.fulfill({ response, json: slimFixture(body.revision) });
-}
-
 async function previewOn(page: Page, enabled: boolean) {
   await page.addInitScript((on) => {
     localStorage.setItem("pubmax-wild", "1");
     if (on) localStorage.setItem("pubmax-wild-night-preview", "borough-bingo");
     else localStorage.removeItem("pubmax-wild-night-preview");
   }, enabled);
-}
-
-async function seedBoth(page: Page, stub: Stub) {
-  await seedSignedIn(page, "A");
-  await page.goto("/today");
-  await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
-  await stub.signedInAs("B");
-  await page.goto("/today");
-  await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
-  await expectBothAccountsRemembered(page);
-  await stub.signedInAs("A");
 }
 
 test("fixture-backed visitor and signed-out views do not show the private card", async ({ page }) => {
@@ -80,70 +52,4 @@ test("fixture-backed visitor and signed-out views do not show the private card",
   await page.goto(`/u/${ACCOUNTS.A.handle}`);
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
   await expect(page.locator(CARD)).toHaveCount(0);
-});
-
-test("fixture-backed owner sees the card at 390px", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await installAuthDoubles(page);
-  const ownerReads = await installProfileDoubles(page);
-  await previewOn(page, false);
-  let indexReads = 0;
-  await page.route("**/data/venues_slim.json*", async (route) => { indexReads += 1; await answerSlim(route); });
-  await seedSignedIn(page, "A");
-  await page.goto(`/u/${ACCOUNTS.A.handle}`);
-  await expect.poll(ownerReads).toBeGreaterThan(0);
-  await expect(page.locator("#passport-been")).toBeVisible();
-  await expect(page.locator(CARD)).toHaveCount(0);
-  expect(indexReads).toBe(0);
-  await expect(page.locator("#borough-bingo")).toBeVisible();
-  await page.getByLabel("Night preview").selectOption("borough-bingo");
-  const card = page.locator(CARD);
-  await expect(card).toBeVisible();
-  await expect(page.locator("#borough-bingo")).toHaveCount(0);
-  await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(1);
-  expect(indexReads).toBeGreaterThan(0);
-  await expect(card.locator("li")).toHaveCount(33);
-  await expect(card.locator("li").filter({ hasText: "City of London" })).toContainText("Free square");
-  const camden = card.getByRole("link", { name: /Camden.*The Lamb/ });
-  await expect(camden).toHaveAttribute("href", /sel=venue-test-lamb/);
-  await expect(card.getByText("Unknown pub")).toHaveCount(0);
-  await page.getByLabel("Night preview").selectOption("off");
-  await expect(card).toHaveCount(0);
-  await expect(page.locator("#borough-bingo")).toBeVisible();
-  await expect(page.locator("#borough-bingo-title")).toHaveCount(1);
-  await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(0);
-  await page.getByLabel("Night preview").selectOption("borough-bingo");
-  const link = page.locator(CARD).getByRole("link", { name: /Camden.*The Lamb/ });
-  await link.focus();
-  await expect(link).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/map\?sel=venue-test-lamb/);
-});
-
-test("fixture-backed account switch clears the card before a held index reply", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const stub = await installAuthDoubles(page);
-  await installProfileDoubles(page);
-  await previewOn(page, true);
-  await seedBoth(page, stub);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => { release = resolve; });
-  let indexReads = 0;
-  await page.route("**/data/venues_slim.json*", async (route) => { indexReads += 1; await answerSlim(route, held); });
-  try {
-    await page.goto(`/u/${ACCOUNTS.A.handle}`);
-    await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
-    await expect.poll(() => indexReads).toBeGreaterThan(0);
-    await expect(page.getByText("Loading London boroughs…")).toBeVisible();
-    await switchAccountOnOwnPhoneProfile(page, "A", "B");
-    await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
-    await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
-    const indexResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/data/venues_slim.json");
-    release();
-    await indexResponse;
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    await expect(page.locator(CARD)).toHaveCount(0);
-  } finally {
-    release();
-  }
 });

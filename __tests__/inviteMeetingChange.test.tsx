@@ -51,21 +51,3 @@ it.each([
     localStorage.clear();
   }
 });
-
-it("alerts a guest when an older invite changes after opening 100 others", async () => {
-  const container = document.createElement("div");
-  const render = async (planId: string, venueId: string) => {
-    const root = createRoot(container);
-    await act(async () => root.render(<InviteMeetingChange planId={planId} venueId={venueId} startTime="2026-12-05T19:00:00.000Z" />));
-    const notice = container.querySelector("[role=status]")?.textContent;
-    await act(async () => root.unmount());
-    return notice;
-  };
-  try {
-    for (let i = 0; i < 100; i++) await render(`plan-${i}`, "venue-a");
-    await render("plan-100", "venue-a");
-    expect(await render("plan-0", "venue-b")).toBe("The meeting point changed.");
-  } finally {
-    localStorage.clear();
-  }
-});

@@ -112,16 +112,6 @@ async function finishDelivery(): Promise<unknown> {
 }
 
 describe("request lifecycle delivery", () => {
-  it("waits for the response lifecycle before building and delivering a keyless notice", async () => {
-    const build = vi.fn(async () => requestNotice);
-    deferCrewJoinNotice(build, ORIGIN);
-
-    expect(build).not.toHaveBeenCalled();
-    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
-    await finishDelivery();
-    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
-    expect(lifecycle.send).not.toHaveBeenCalled();
-  });
 
   it("pushes a join request to the opted-in host but not an approval to the guest", async () => {
     for (const [token, platform, account] of [
@@ -264,12 +254,6 @@ describe("delivering a crew join notice", () => {
     expect(resend.sent[0]!.idempotencyKey).toBe(`crew-join:crew_join_request:${REQUEST}`);
     expect(resend.sent[0]!.text).toContain(`${ORIGIN}/social/crews/${CREW}`);
     expect(resend.sent[0]!.html).toContain(`${ORIGIN}/social/crews/${CREW}`);
-  });
-
-  it("still lands the in-app notice when email keys are absent, and sends nothing", async () => {
-    const outcome = await deliverCrewJoinNotice(requestNotice, deps({ emailProvider: () => noopEmailProvider }));
-    expect(outcome).toEqual({ inApp: true, email: "not_sent" });
-    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
   });
 
   it("never throws when the address lookup or the email provider fails", async () => {

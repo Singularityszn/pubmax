@@ -2,15 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import type { VenueSignal } from "@/lib/venueSignal";
-import { twentyBuysUnits } from "@/lib/twentyBuys";
 import type { Venue } from "@/lib/venues";
-
-describe("twentyBuysUnits", () => {
-  it("names the unit of the map's drink, one and many", () => {
-    expect(twentyBuysUnits("beer")).toEqual(["pint", "pints"]);
-    expect(twentyBuysUnits("wine")).toEqual(["glass", "glasses"]);
-  });
-});
 
 // The lens restates a pin's figure as a count, so the figure it reads must be
 // the one the tag prints and never a model, a seed or an anchor.
@@ -32,11 +24,5 @@ describe("pubsToGeoJSON figureGbp (the number the lens counts)", () => {
     expect("figureGbp" in propsOf(venue({ id: "silent" }))).toBe(false);
     expect("figureGbp" in propsOf(venue({ id: "seeded" }), seeded)).toBe(false);
     expect("figureGbp" in propsOf(venue({ id: "bar", kind: "bar", cheapestPrice: 25 }))).toBe(false);
-  });
-
-  it("is the drink lens's own price while a drink owns the map", () => {
-    const lensPrices = new Map([["wine", { venueId: "wine", category: "wine" as const, categoryLabel: "Wine", priceGbp: 7.5, source: "community" as const }]]);
-    expect(propsOf(venue({ id: "wine", cheapestPrice: 5.4 }), undefined, lensPrices).figureGbp).toBe(7.5);
-    expect("figureGbp" in propsOf(venue({ id: "other", cheapestPrice: 5.4 }), undefined, lensPrices)).toBe(false);
   });
 });

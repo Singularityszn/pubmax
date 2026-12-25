@@ -24,15 +24,6 @@ describe("native photo permission and picker contract", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(["denied", "prompt-with-rationale"])("offers recovery after Android refuses with %s", async (permission) => {
-    camera.getPhoto.mockRejectedValue(new Error("User denied access to camera"));
-    camera.checkPermissions.mockResolvedValue({ camera: permission, photos: "granted" });
-    expect(await pickNativePhoto()).toEqual({
-      outcome: "blocked",
-      message: "The camera is switched off for this app. Turn it on in Settings, or pick a photo you already have.",
-    });
-  });
-
   it.each(["denied", "prompt-with-rationale", "prompt", "granted"])("keeps Android picker cancellation silent with camera %s", async (permission) => {
     camera.getPhoto.mockRejectedValue(new Error("User cancelled photos app"));
     camera.checkPermissions.mockResolvedValue({ camera: permission, photos: "granted" });

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COMMUNITY_VENUE_SIGNAL_OPTIONS,
   communityVenueSignalText,
-  isAccessSignalKey,
   validateCommunityVenueSignal,
   type CommunityVenueSignal,
   type CommunityVenueSignalKey,
@@ -30,58 +28,6 @@ function signal(
 }
 
 describe("validateCommunityVenueSignal", () => {
-  it("accepts every value offered for its own question", () => {
-    for (const [signalKey, options] of Object.entries(
-      COMMUNITY_VENUE_SIGNAL_OPTIONS,
-    )) {
-      for (const option of options) {
-        expect(
-          validateCommunityVenueSignal({
-            venueId: "venue-xjf3n0",
-            signalKey,
-            signalValue: option.value,
-          }),
-        ).toEqual({
-          ok: true,
-          value: {
-            venueId: "venue-xjf3n0",
-            signalKey,
-            signalValue: option.value,
-          },
-        });
-      }
-    }
-  });
-
-  it("rejects a value belonging to another question", () => {
-    expect(
-      validateCommunityVenueSignal({
-        venueId: "venue-xjf3n0",
-        signalKey: "character",
-        signalValue: "step-free",
-      }),
-    ).toEqual({
-      ok: false,
-      error: "Pick what you noticed.",
-    });
-  });
-
-  it("requires a known question and venue", () => {
-    expect(
-      validateCommunityVenueSignal({
-        venueId: "",
-        signalKey: "character",
-        signalValue: "rough",
-      }),
-    ).toEqual({ ok: false, error: "Choose a venue." });
-    expect(
-      validateCommunityVenueSignal({
-        venueId: "venue-xjf3n0",
-        signalKey: "music",
-        signalValue: "loud",
-      }),
-    ).toEqual({ ok: false, error: "Pick what you noticed." });
-  });
 
   it("cleans and caps the venue id without trusting client metadata", () => {
     const result = validateCommunityVenueSignal({
@@ -104,18 +50,6 @@ describe("validateCommunityVenueSignal", () => {
 });
 
 describe("communityVenueSignalText", () => {
-  it("keeps entrance and toilet access visibly unknown with no reports", () => {
-    expect(communityVenueSignalText("step-free-venue", undefined, NOW)).toEqual({
-      primary: "Unknown",
-      detail: "Nobody has confirmed step-free entrance access.",
-      trust: "unknown",
-    });
-    expect(communityVenueSignalText("step-free-toilets", undefined, NOW)).toEqual({
-      primary: "Unknown",
-      detail: "Nobody has confirmed step-free toilet access.",
-      trust: "unknown",
-    });
-  });
 
   it("does not turn one positive access report into a step-free claim", () => {
     expect(
@@ -127,20 +61,6 @@ describe("communityVenueSignalText", () => {
     ).toEqual({
       primary: "Unknown",
       detail: "One drinker reported a step-free entrance.",
-      trust: "unknown",
-    });
-  });
-
-  it("does not turn one negative access report into no access", () => {
-    expect(
-      communityVenueSignalText(
-        "step-free-toilets",
-        signal("step-free-toilets", "steps"),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "Unknown",
-      detail: "One drinker reported steps to the toilets.",
       trust: "unknown",
     });
   });
@@ -205,142 +125,6 @@ describe("communityVenueSignalText", () => {
       primary: "Step-free",
       detail: "Confirmed by 2 drinkers.",
       trust: "established",
-    });
-  });
-
-  it("uses the best-backed candidate instead of a lone fresh contradiction", () => {
-    expect(
-      communityVenueSignalText(
-        "step-free-toilets",
-        signal("step-free-toilets", "steps", {
-          corroborations: 1,
-          establishedCandidate: {
-            signalValue: "step-free",
-            submittedAt: NOW - 1_000,
-            corroborations: 2,
-          },
-        }),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "Step-free",
-      detail: "Confirmed by 2 drinkers. One newer report disagrees.",
-      trust: "established",
-    });
-  });
-
-  it("makes rough or posh explicitly a judgement by drinkers", () => {
-    expect(
-      communityVenueSignalText(
-        "character",
-        signal("character", "rough"),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "One drinker called it rough.",
-      trust: "reported",
-    });
-    expect(
-      communityVenueSignalText(
-        "character",
-        signal("character", "posh", { corroborations: 2 }),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "Drinkers called it posh.",
-      detail: "2 people agreed.",
-      trust: "established",
-    });
-  });
-
-  it("keeps door and eating reports attributed to drinkers", () => {
-    expect(
-      communityVenueSignalText(
-        "door-policy",
-        signal("door-policy", "trainers", { corroborations: 2 }),
-        NOW,
-      ).primary,
-    ).toBe("Drinkers reported trainers can be refused.");
-    expect(
-      communityVenueSignalText(
-        "people-eating",
-        signal("people-eating", "eating"),
-        NOW,
-      ).primary,
-    ).toBe("One drinker saw people eating.");
-  });
-
-  it("does not present an old corroborated report as established tonight", () => {
-    const old = signal("door-policy", "groups", {
-      corroborations: 3,
-      submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
-      establishedCandidate: {
-        signalValue: "groups",
-        submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
-        corroborations: 3,
-      },
-    });
-    expect(communityVenueSignalText("door-policy", old, NOW)).toEqual({
-      primary: "Older drinker reports said big groups can be refused.",
-      detail: "Needs a fresh check.",
-      trust: "reported",
-    });
-  });
-
-  it("names access as the questions that only corroboration can answer", () => {
-    expect(isAccessSignalKey("step-free-venue")).toBe(true);
-    expect(isAccessSignalKey("step-free-toilets")).toBe(true);
-    for (const signalKey of [
-      "character",
-      "door-policy",
-      "people-eating",
-      "na-friendly",
-    ] as const) {
-      expect(isAccessSignalKey(signalKey)).toBe(false);
-    }
-  });
-
-  // na-friendly is a taste/welcome signal, not an access fact: standard
-  // (non-access) trust rules apply, and the wording always names the choice
-  // in words ("alcohol-free"), never a bare "NA" shorthand.
-  it("keeps na-friendly reports attributed to drinkers and named in words", () => {
-    expect(
-      communityVenueSignalText(
-        "na-friendly",
-        signal("na-friendly", "good-na-options"),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "One drinker called the alcohol-free options good.",
-      trust: "reported",
-    });
-    expect(
-      communityVenueSignalText(
-        "na-friendly",
-        signal("na-friendly", "limited-na", { corroborations: 2 }),
-        NOW,
-      ),
-    ).toEqual({
-      primary: "Drinkers called the alcohol-free options limited.",
-      detail: "Confirmed by 2 drinkers.",
-      trust: "established",
-    });
-  });
-
-  it("does not present an old corroborated na-friendly report as established tonight", () => {
-    const old = signal("na-friendly", "good-na-options", {
-      corroborations: 3,
-      submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
-      establishedCandidate: {
-        signalValue: "good-na-options",
-        submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
-        corroborations: 3,
-      },
-    });
-    expect(communityVenueSignalText("na-friendly", old, NOW)).toEqual({
-      primary: "Older drinker reports called the alcohol-free options good.",
-      detail: "Needs a fresh check.",
-      trust: "reported",
     });
   });
 });

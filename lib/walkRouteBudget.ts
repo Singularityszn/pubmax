@@ -59,14 +59,14 @@ const ORS_BUDGET_EXHAUSTED_TTL_MS = 5 * 60 * 1000;
  * non-numeric, or non-positive value falls back to ORS_DAILY_BUDGET_DEFAULT.
  * Read per call so an env change (or a test stub) takes effect without a reload.
  */
-export function orsDailyBudget(): number {
+function orsDailyBudget(): number {
   const raw = Number(process.env.ORS_DAILY_BUDGET);
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : ORS_DAILY_BUDGET_DEFAULT;
 }
 
 /** The global bucket key for a given instant: `ors-global:<UTC-date>`. Rolls at
  *  UTC midnight so each calendar day gets a fresh budget. */
-export function orsBudgetKey(now: number = Date.now()): string {
+function orsBudgetKey(now: number = Date.now()): string {
   return `ors-global:${new Date(now).toISOString().slice(0, 10)}`;
 }
 

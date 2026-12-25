@@ -31,7 +31,3 @@ export function loadPintIndexLeagueRows(): Promise<LeagueRow[]> {
   return leaguePromise;
 }
 
-/** Test seam: forget the cached fetch. */
-export function resetPintIndexLeagueLoader(): void {
-  leaguePromise = null;
-}

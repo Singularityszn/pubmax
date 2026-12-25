@@ -44,10 +44,10 @@ type RecapPhoto = {
   mediaObjectKey: string;
 };
 
-export type RecapEndingView = { kind: CrawlEnding; label: string };
+type RecapEndingView = { kind: CrawlEnding; label: string };
 export type RecapGuardianView = { label: string; tone: "safe" | "risk" };
 
-export type RecapStats = {
+type RecapStats = {
   stopCount: number;
   pintCount: number;
   totalGbp: number | null;
@@ -69,7 +69,7 @@ export type RecapView = {
   stats: RecapStats;
 };
 
-export { formatGbp } from "@/lib/formatGbp";
+
 
 function trimmed(value: string | null | undefined): string | null {
   const text = typeof value === "string" ? value.trim() : "";
@@ -77,7 +77,7 @@ function trimmed(value: string | null | undefined): string | null {
 }
 
 /** The chosen ending, rendered from persisted evidence — never a guess. */
-export function endingView(
+function endingView(
   ending: CrawlEnding | null | undefined,
   selection: EndingSelection | null | undefined,
 ): RecapEndingView | null {
@@ -111,7 +111,7 @@ export function guardianView(input: {
 }
 
 /** A factual closing line derived only from what the recap already knows. */
-export function dryLondonClosingLine(view: {
+function dryLondonClosingLine(view: {
   ending: RecapEndingView | null;
   guardian: RecapGuardianView | null;
   stats: RecapStats;

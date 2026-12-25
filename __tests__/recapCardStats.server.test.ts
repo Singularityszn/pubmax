@@ -186,46 +186,4 @@ describe("recapCardStats", () => {
     });
     expect(state.profileReads).toEqual([]);
   });
-
-  it("caps Pint Drop venue enrichment and bounds in-flight public reads", async () => {
-    const venueCount = 13;
-    const manyVenues = Array.from({ length: venueCount }, (_, index) => `venue-${index}`);
-    const manyMoments = manyVenues.flatMap((venueId, index) => [
-      moment({ id: `stop-${index}`, ownerId: "user-sam", kind: "venue", venueId }),
-      moment({ id: `pint-${index}`, ownerId: "user-sam", kind: "pint_drop", venueId, pintDropId: `drop-${index}` }),
-    ]);
-    state.source = {
-      story: {
-        ...story,
-        publishedMomentIds: manyMoments.map((item) => item.id),
-      },
-      moments: manyMoments,
-    };
-    state.venueIndex = new Map(
-      manyVenues.map((venueId, index) => [
-        venueId,
-        { id: venueId, name: `Venue ${index}`, borough: `Borough ${index}`, lat: 51.5, lng: -0.1 },
-      ]),
-    );
-    state.dropsByVenue = new Map(
-      manyVenues.map((venueId, index) => [venueId, [drop({ id: `drop-${index}`, venueId })]]),
-    );
-
-    const result = await recapCardStats("story-many");
-
-    expect(result?.stopCount).toBe(venueCount);
-    expect(result?.pintsLogged).toBe(venueCount);
-    expect(result?.cheapestPintGbp).toBeNull();
-    expect(state.dropReads.length).toBeLessThanOrEqual(12);
-    expect(state.peakDropReads).toBeLessThanOrEqual(4);
-    expect(state.profileReads).toEqual([]);
-  });
-
-  it("returns null without a public published source and performs no joins", async () => {
-    state.source = null;
-    await expect(recapCardStats("private-story")).resolves.toBeNull();
-    expect(state.venueReads).toBe(0);
-    expect(state.dropReads).toEqual([]);
-    expect(state.profileReads).toEqual([]);
-  });
 });

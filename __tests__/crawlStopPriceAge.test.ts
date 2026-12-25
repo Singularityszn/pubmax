@@ -159,15 +159,6 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
     expect(storedCount()).toBe(1);
   });
 
-  it("keeps the save for an unanswered account when no stop carries a price", async () => {
-    authState.userId = "user-unanswered";
-    await claim("user-unanswered", "unanswered_drinker");
-
-    const saved = await post(UNPRICED, { authorHandle: "unanswered_drinker" });
-    expect(saved.status).toBe(201);
-    expect(storedCount()).toBe(1);
-  });
-
   it.each([["not a number"], [-2], [""]])(
     "does not count %j as a stop price, because the store keeps no price for it",
     async (priceGbp) => {

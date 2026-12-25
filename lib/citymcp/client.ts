@@ -240,7 +240,7 @@ export type SearchPlacesRow = {
  * one JSON-RPC envelope. We return the parsed envelope, or throw a typed
  * `CityMcpError` on shape/JSON failures. Exported for unit testing.
  */
-export function parseSseJsonRpcBody(body: string): {
+function parseSseJsonRpcBody(body: string): {
   jsonrpc?: string;
   id?: number | string;
   result?: unknown;

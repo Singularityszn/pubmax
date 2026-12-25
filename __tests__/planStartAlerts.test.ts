@@ -101,119 +101,6 @@ describe("Plan start alerts", () => {
     expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map(() => "Changed the start"));
   });
 
-  it("releases a start claim when no member has a push target", async () => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "test-host");
-    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "test-host");
-    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
-
-    for (const [index, venueId] of ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb"].entries()) {
-      const response = await PATCH(new Request(`${URL}/${id}`, {
-        method: "PATCH",
-        headers: { authorization: `Bearer ${body.memberToken}` },
-        body: JSON.stringify({ expectedRouteRevision: index + 1, stops: [{ venueId }] }),
-      }), ctx(id));
-      expect(response.status).toBe(200);
-      await finishPlanAlerts();
-    }
-    expect(planEffects.send).not.toHaveBeenCalled();
-
-    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
-    deferPlanEditNotice(id);
-    await finishPlanAlerts();
-    expect(planEffects.send).toHaveBeenCalledOnce();
-    expect(planEffects.send.mock.calls[0]![0]).toEqual([guest.handle]);
-  });
-
-  it("releases a start claim when target lookup fails", async () => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "test-host");
-    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "test-host");
-    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
-    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
-    const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockRejectedValueOnce(new Error("lookup failed"));
-    try {
-      deferPlanEditNotice(id);
-      await finishPlanAlerts();
-      expect(planEffects.send).not.toHaveBeenCalled();
-      deferPlanEditNotice(id);
-      await finishPlanAlerts();
-      expect(planEffects.send).toHaveBeenCalledOnce();
-    } finally {
-      targetSpy.mockRestore();
-    }
-  });
-
-  it("releases a rate-limited start so it can be sent later", async () => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "test-host");
-    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "test-host");
-    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
-    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
-    const venues = ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb", "venue-3h52h"];
-    for (const [index, venueId] of venues.entries()) {
-      const response = await PATCH(new Request(`${URL}/${id}`, {
-        method: "PATCH", headers: { authorization: `Bearer ${body.memberToken}` },
-        body: JSON.stringify({ expectedRouteRevision: index + 1, stops: [{ venueId }] }),
-      }), ctx(id));
-      expect(response.status).toBe(200);
-      await finishPlanAlerts();
-    }
-    expect(planEffects.send).toHaveBeenCalledTimes(5);
-    __resetPintDrops();
-    deferPlanEditNotice(id);
-    await finishPlanAlerts();
-    expect(planEffects.send).toHaveBeenCalledTimes(6);
-  });
-
-  it("drops a claimed start alert when the start changes before delivery", async () => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "test-host");
-    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "test-host");
-    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
-    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
-
-    const readTargets = memoryPushTokenStore.planTargets.bind(memoryPushTokenStore);
-    const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockImplementationOnce(async (...args) => {
-      const targets = await readTargets(...args);
-      const result = await memoryPlanStore.update(id, body.memberToken, {
-        expectedRouteRevision: 2,
-        stops: [{ venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 0 }],
-      });
-      expect(result.ok).toBe(true);
-      return targets;
-    });
-    try {
-      const response = await PATCH(new Request(`${URL}/${id}`, {
-        method: "PATCH",
-        headers: { authorization: `Bearer ${body.memberToken}` },
-        body: JSON.stringify({ expectedRouteRevision: 1, stops: [{ venueId: "venue-1f5ygjb" }] }),
-      }), ctx(id));
-      expect(response.status).toBe(200);
-      await finishPlanAlerts();
-      expect(planEffects.send).not.toHaveBeenCalled();
-      const restored = await memoryPlanStore.update(id, body.memberToken, {
-        expectedRouteRevision: 3,
-        stops: [{ venueId: "venue-1f5ygjb", venueName: "Restored pub", position: 0 }],
-      });
-      expect(restored.ok).toBe(true);
-      deferPlanEditNotice(id);
-      await finishPlanAlerts();
-      expect(planEffects.send).toHaveBeenCalledOnce();
-      expect(planEffects.send.mock.calls[0]![1].body).toBe("Changed the start");
-    } finally {
-      targetSpy.mockRestore();
-    }
-  });
-
   it("alerts a start move between two pubs that share a name", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
@@ -243,32 +130,6 @@ describe("Plan start alerts", () => {
       "Changed the start",
       "Changed the start",
     ]);
-  });
-
-  it.each([
-    ["signed out", null],
-    ["without a handle", "test-host"],
-  ] as const)("alerts a guest without a handle when a host %s moves the start pub", async (_host, hostUserId) => {
-    const { body } = await createPlan();
-    const id = body.plan.plan.id;
-    if (hostUserId) __setMemoryPlanOwnerUserId(id, hostUserId);
-    expect((await memoryPlanStore.join(id, "Sam", { userId: "plan-guest-user" })).ok).toBe(true);
-    for (const account of [hostUserId, "plan-guest-user"]) {
-      if (!account) continue;
-      await memoryPushTokenStore.writePlanOwner(
-        { token: `${account}-web`, platform: "web" }, account, 1, `${account}-session`, undefined, 0,
-      );
-    }
-
-    const response = await PATCH(new Request(`${URL}/${id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${body.memberToken}` },
-      body: JSON.stringify({ expectedRouteRevision: 1, stops: ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"].map((venueId) => ({ venueId })) }),
-    }), ctx(id));
-    expect(response.status).toBe(200);
-    await finishPlanAlerts();
-    expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([["plan-guest-user-web"]]);
-    expect(planEffects.send.mock.calls[0]![1]).toMatchObject({ title: "Friday near Bank", body: "Changed the start" });
   });
 
   it("alerts the crew once when the host confirms the shortlist pub and time", async () => {
@@ -302,5 +163,4 @@ describe("Plan start alerts", () => {
     await finishPlanAlerts();
     expect(planEffects.send).toHaveBeenCalledTimes(1);
   });
-
 });

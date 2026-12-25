@@ -75,7 +75,7 @@ const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
 
 const warmedTabs = new Set<string>();
 
-export function buildTabs(
+function buildTabs(
   socialLabel: string = socialSurfaceName(true),
 ): Tab[] {
   return PHONE_NAV_ITEMS

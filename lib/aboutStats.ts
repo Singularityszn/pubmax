@@ -132,17 +132,6 @@ export function loadAboutStats(): Promise<AboutStats> {
   return cachedStats;
 }
 
-/** Test-only: drop the memoized figures between hermetic cases. */
-export function resetAboutStatsForTests(): void {
-  if (
-    process.env.NODE_ENV === "test" ||
-    Boolean(process.env.VITEST) ||
-    Boolean(process.env.VITEST_WORKER_ID)
-  ) {
-    cachedStats = null;
-  }
-}
-
 async function readAboutStats(): Promise<{ stats: AboutStats; huntAvailable: boolean }> {
   const [historic, dataset, recent] = await Promise.all([loadHistoricPubs(), getVenuePriceDataset(), loadRecentCityPintsOrNull("london")]);
 

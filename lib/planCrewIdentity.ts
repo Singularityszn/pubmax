@@ -8,7 +8,6 @@ import "server-only";
 
 import { isPlanId } from "@/lib/plan";
 import {
-  __setMemoryPlanOwnerUserId,
   claimMemoryPlanMembership,
   hashPlanMemberToken,
   memoryPlanCrewUserIds,
@@ -23,7 +22,6 @@ import {
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 const MEMBERS = "plan_crew_members";
-const PLANS = "plans";
 const PLAN_ACCOUNT_RECOVERY_OPERATION = "plan-account-session-recovery";
 
 function planAccountRecoveryKey(planId: string, userId: string): string {
@@ -137,40 +135,6 @@ export async function recoverPlanMembership(
       error instanceof Error ? error.message : error,
     );
     return { ok: false, error: "error" };
-  }
-}
-
-/** Stamp the plan owner when the host creates while signed in. */
-export async function linkPlanOwnerUser(
-  planId: string,
-  userId: string,
-): Promise<boolean> {
-  if (!isPlanId(planId)) return false;
-  const uid = cleanUserId(userId);
-  if (!uid) return false;
-
-  if (!isSupabaseConfigured()) {
-    return __setMemoryPlanOwnerUserId(planId, uid);
-  }
-  try {
-    const { data, error } = await requireSupabaseAdmin()
-      .from(PLANS)
-      .update({ owner_user_id: uid })
-      .eq("id", planId)
-      .is("owner_user_id", null)
-      .select("id")
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (data) return true;
-    const existing = await requireSupabaseAdmin()
-      .from(PLANS)
-      .select("owner_user_id")
-      .eq("id", planId)
-      .maybeSingle();
-    if (existing.error) throw new Error(existing.error.message);
-    return existing.data?.owner_user_id === uid;
-  } catch {
-    return false;
   }
 }
 

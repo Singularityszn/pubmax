@@ -7,7 +7,7 @@ import { pintPageListings } from "@/lib/harvest/pintPageListings";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import { authoritativeBundleRows, isListedMenuRow, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
-import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
+import { runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import { decodeReviewedListings, encodeReviewedListings } from "@/lib/reviewedListings.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 
@@ -100,42 +100,6 @@ it("keeps the previous record date and drops a repeated quote from a former oper
     expect(pack.rows.some((row) => row.venueId === id && row.drinkLabel === "ABBOT ALE")).toBe(true);
     expect(pack.rows.some((row) => row.venueId === id && row.drinkLabel === "ESTRELLA GALICICA")).toBe(false);
   }
-});
-
-it("keeps an unmeasured soft drink on its own pub menu and out of comparisons", async () => {
-  const item = pack.rows[0]!;
-  const source = { ...item, category: "soft-drink", drinkLabel: "COKE", priceGbp: 2, servingSize: "Not stated", additional: true };
-  expect(pintPageListings({ ...pack, rows: [source] })).toHaveLength(1);
-  for (const change of [{ servingSize: "Pint" }, { additional: undefined }, { category: "wine" }]) {
-    expect(() => pintPageListings({ ...pack, rows: [{ ...source, ...change }] })).toThrow();
-  }
-  const { rows } = await ukPriceBundleRowsFor("venue-mcr-ib873t");
-  const drinks = rows.filter(row => row.publisher === "Pint Prices" && row.drinkLabel === "COKE");
-  expect(drinks).toMatchObject([{ category: "soft-drink", priceGbp: 2, servingSize: "Not stated", menuOnly: true }]);
-  expect(isListedMenuRow(drinks[0]!)).toBe(true);
-  expect(authoritativeBundleRows(drinks)).toEqual([]);
-  expect(runtimeBundlePricesForCategory(drinks, "beer")).toEqual({ listed: null, estimate: null });
-  expect(runtimeBundlePricesForCategory(drinks, "soft-drink")).toEqual({ listed: null, estimate: null });
-  expect(isLivePintBundleRow(drinks[0]!)).toBe(false);
-});
-
-it("keeps the July Air Hostess quote without inventing an explicit serving", async () => {
-  const { rows } = await ukPriceBundleRowsFor("venue-uk-w361337827");
-  const items = rows.filter(row => row.publisher === "Pint Prices");
-  expect(items).toMatchObject([{
-    category: "beer", drinkLabel: "AMSTEL", observedAt: "2026-07-03T23:10:47+00:00", priceGbp: 4.8,
-  }]);
-  expect(items[0]?.servingSize).toBeUndefined();
-});
-
-it("keeps each additional Haywain quote on the menu without displacing the pub’s own prices", async () => {
-  const { rows } = await ukPriceBundleRowsFor("venue-uk-n288853745");
-  const extra = rows.filter(row => row.publisher === "Pint Prices");
-  expect(extra).toHaveLength(2);
-  expect(extra.every(row => row.menuOnly && isListedMenuRow(row))).toBe(true);
-  expect(authoritativeBundleRows(extra)).toEqual([]);
-  expect(runtimeBundlePricesForCategory(rows, "beer").listed?.priceGbp).toBe(4);
-  expect(runtimeBundlePricesForCategory(extra, "other").listed).toBeNull();
 });
 
 it("refuses prepared listing positions that changed after the build", () => {

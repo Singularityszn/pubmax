@@ -48,7 +48,7 @@ export type AskRouterJudgment = {
  * `"0.95"`, `95` and `true` all satisfy `>= 0.6` under JavaScript coercion, so
  * a malformed body must never reach a comparison.
  */
-export function isAskRouterProbability(value: unknown): value is number {
+function isAskRouterProbability(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 

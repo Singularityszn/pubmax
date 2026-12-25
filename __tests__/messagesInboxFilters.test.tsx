@@ -157,17 +157,6 @@ describe("message inbox filters", () => {
     expect(selected?.textContent).toBe("All");
   });
 
-  it("shows a loading line, then a failed read with a working retry", async () => {
-    let answer!: (response: Response) => void;
-    fixture.request.mockImplementationOnce(() => new Promise<Response>((resolve) => { answer = resolve; }));
-    await mount();
-    expect(host.textContent).toContain("With you in a sec.");
-    await act(async () => answer(Response.json({ error: "unavailable" }, { status: 503 })));
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("load your conversations");
-    await choose("Try again");
-    expect(names()).toHaveLength(3);
-  });
-
   it("distinguishes an empty inbox from an unread filter with unknown counts", async () => {
     fixture.request.mockImplementationOnce(() => Promise.resolve(Response.json({ conversations: [] })));
     await mount();

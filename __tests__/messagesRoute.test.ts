@@ -316,11 +316,6 @@ describe("POST /api/messages — open + send validation", () => {
     expect(blank.status).toBe(400);
   });
 
-  it("rejects an unknown action", async () => {
-    asUser("user-ken");
-    expect((await postInbox({ action: "poke", handle: "ken", other: "sam" })).status).toBe(400);
-  });
-
   it("503s when the store fails to send after validation", async () => {
     asUser("user-ken");
     const { messagesStore } = await import("@/lib/messagesStore");

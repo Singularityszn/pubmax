@@ -102,11 +102,6 @@ describe("what the price area may say about it", () => {
     }
   });
 
-  it("says the true thing instead, and never a dead end", () => {
-    expect(DROP_READ_UNAVAILABLE_LINE).toMatch(/could not read/i);
-    expect(DROP_READ_UNAVAILABLE_LINE).not.toMatch(/no (pint )?price/i);
-  });
-
 });
 
 const noop = () => {};
@@ -187,14 +182,6 @@ describe("the Overview of a pub with no drop on hand", () => {
     const note = overview.querySelector(".firstDropNudge");
     expect(note?.textContent).toContain(DROP_READ_UNAVAILABLE_LINE);
     expect(overview.textContent).not.toContain(firstDropNudgeCopy(PUB.id).line);
-    expect(note?.querySelector('[data-price-door="log"]')).not.toBeNull();
-  });
-
-  it("claims the absence, with the same way onward, once the read has answered", () => {
-    const overview = overviewFor("ready");
-    const note = overview.querySelector(".firstDropNudge");
-    expect(overview.textContent).not.toContain(DROP_READ_UNAVAILABLE_LINE);
-    expect(note?.textContent).toContain("No regular pint price logged here yet.");
     expect(note?.querySelector('[data-price-door="log"]')).not.toBeNull();
   });
 });

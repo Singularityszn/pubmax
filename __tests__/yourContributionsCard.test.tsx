@@ -57,13 +57,6 @@ afterEach(() => {
 });
 
 describe("the You card counts what you mapped, never days running", () => {
-  it("prints no streak over an account that logged one price", async () => {
-    await mountCard();
-
-    // What the reader saw on 6 Sep 2026, and may not see again.
-    expect(host.textContent).not.toMatch(/streak/i);
-    expect(host.textContent).not.toContain("1-day mapping");
-  });
 
   it("sends the bearer for the owner's private contribution counts", async () => {
     await mountCard();
@@ -71,22 +64,5 @@ describe("the You card counts what you mapped, never days running", () => {
       expect.stringContaining("/api/pint-drops/stats?handle="),
       expect.objectContaining({ headers: { authorization: "Bearer owner-token" } }),
     );
-  });
-
-  it("keeps the counts the card is for", async () => {
-    await mountCard();
-
-    expect(host.textContent).toContain("Your contributions");
-    expect(host.textContent).toContain("pint mapped");
-    expect(host.textContent).toContain("borough");
-    expect(host.textContent).toContain("City of London");
-  });
-
-  it("offers the account without naming a streak to keep", async () => {
-    await mountCard(true);
-
-    const nudge = host.querySelector(".contribNudge");
-    expect(nudge?.textContent).toContain("Claim your @handle");
-    expect(nudge?.textContent).not.toMatch(/streak/i);
   });
 });

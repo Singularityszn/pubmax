@@ -1,68 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canGroupGetIn,
-  estimateBusyness,
   evaluateOpenState,
   resolveBookingOption,
-  type BusynessReport,
 } from "@/lib/busyness";
-
-describe("estimateBusyness", () => {
-  it("marks a Friday evening as typically busy and stays honest about provenance", () => {
-    const result = estimateBusyness({
-      now: new Date("2026-07-10T19:30:00.000Z"),
-      timeZone: "Europe/London",
-    });
-
-    expect(result).toMatchObject({
-      level: "busy",
-      source: "typical-pattern",
-      isOpen: "unknown",
-      label: "Usually busy",
-    });
-  });
-
-  it("uses a fresh community report without presenting it as measured footfall", () => {
-    const reports: BusynessReport[] = [
-      {
-        level: "rammed",
-        reportedAt: "2026-07-10T19:24:00.000Z",
-        reporterName: "Priya",
-      },
-    ];
-
-    const result = estimateBusyness({
-      now: new Date("2026-07-10T19:30:00.000Z"),
-      timeZone: "Europe/London",
-      reports,
-    });
-
-    expect(result).toMatchObject({
-      level: "rammed",
-      source: "community-report",
-      label: "Reported rammed",
-      reportCount: 1,
-    });
-  });
-
-  it("ignores stale community reports", () => {
-    const result = estimateBusyness({
-      now: new Date("2026-07-10T19:30:00.000Z"),
-      timeZone: "Europe/London",
-      reports: [
-        {
-          level: "quiet",
-          reportedAt: "2026-07-10T16:00:00.000Z",
-          reporterName: "Sam",
-        },
-      ],
-    });
-
-    expect(result.source).toBe("typical-pattern");
-    expect(result.level).toBe("busy");
-  });
-});
 
 describe("evaluateOpenState", () => {
   it("exports the shared open/closed/unknown evaluator used by the map filter", () => {
@@ -93,37 +34,6 @@ describe("evaluateOpenState", () => {
 
     const sundayBeforeItsOwnOpening = new Date("2026-01-11T08:30:00.000Z"); // Sunday 08:30, before 10:00 open
     expect(evaluateOpenState({ now: sundayBeforeItsOwnOpening, openingHours })).toBe(false);
-  });
-});
-
-describe("canGroupGetIn", () => {
-  // The evidence a pub with unknown hours and nobody reporting really carries.
-  // Both answers below are about the GROUP rather than the door, so they are
-  // honest whatever this says, which is why the gate does not reach them.
-  const noEvidence = {
-    openState: "unknown",
-    reportCount: 0,
-    busynessSource: "typical-pattern",
-  } as const;
-
-  it("does not promise entry when a large group meets a busy estimate", () => {
-    expect(
-      canGroupGetIn({ groupSize: 8, level: "busy", hasBookingLink: false, evidence: noEvidence }),
-    ).toEqual({
-      fit: "unlikely",
-      label: "Call ahead",
-      reason: "A group of 8 may struggle at a usually busy time.",
-      confidence: "unknown",
-    });
-  });
-
-  it("offers booking as the honest next step when a link exists", () => {
-    expect(
-      canGroupGetIn({ groupSize: 6, level: "rammed", hasBookingLink: true, evidence: noEvidence }),
-    ).toMatchObject({
-      fit: "book-ahead",
-      label: "Book ahead",
-    });
   });
 });
 

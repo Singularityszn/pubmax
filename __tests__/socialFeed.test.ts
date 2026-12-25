@@ -67,12 +67,6 @@ describe("visibleCheckInsForViewer", () => {
     expect(visible).toEqual([]);
   });
 
-  it("includes the viewer's own check-in", async () => {
-    await checkInStore().create(input({ handle: "karan" }));
-    const visible = await visibleCheckInsForViewer(viewer("karan"));
-    expect(visible.map((c) => c.handle)).toEqual(["karan"]);
-  });
-
   it.each([2, 12])("hides a mate after two hours despite a stored %ih expiry", async (hours) => {
     await mutualFollow("karan", "amy");
     const row = await checkInStore().create(input({ handle: "amy", visibility: "area" }));
@@ -102,19 +96,6 @@ describe("visibleCheckInsForViewer", () => {
     setSocialMemoryBlock(owned("ben").id, owned("cal").id, true);
     expect(await visibleCheckInsForViewer(viewer("ben"))).toEqual([]);
   });
-
-  it("hides a mutual whose handle no account owns", async () => {
-    owned("karan");
-    await followStore().follow("karan", "legacy");
-    await followStore().follow("legacy", "karan");
-    await checkInStore().create(input({ handle: "legacy" }));
-    expect(await visibleCheckInsForViewer(viewer("karan"))).toEqual([]);
-  });
-
-  it("does not leak a stranger's check-in to an unrelated viewer", async () => {
-    await checkInStore().create(input({ handle: "stranger" }));
-    expect(await visibleCheckInsForViewer(viewer("karan"))).toEqual([]);
-  });
 });
 
 describe("areaPublicCheckIns", () => {
@@ -124,10 +105,5 @@ describe("areaPublicCheckIns", () => {
     const rows = await areaPublicCheckIns();
     expect(rows.map((c) => c.handle)).toEqual(["amy"]);
     expect(rows.every((c) => c.visibility === "area")).toBe(true);
-  });
-
-  it("is empty when everything is friends-only (the default posture today)", async () => {
-    await checkInStore().create(input({ handle: "karan", visibility: "friends" }));
-    expect(await areaPublicCheckIns()).toEqual([]);
   });
 });

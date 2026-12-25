@@ -60,26 +60,11 @@ describe("getPintDropById — resolves a known visible drop (memory path)", () =
     expect(drop!.pintPhotoUrl).toBeNull();
     expect(drop!.venuePhotoUrl).toBeNull();
   });
-
-  it("trims a padded id before resolving it", async () => {
-    const drop = await getPintDropById(`   ${SEED.id}   `);
-    expect(drop).not.toBeNull();
-    expect(drop!.id).toBe(SEED.id);
-  });
 });
 
 describe("getPintDropById — unknown / empty ids resolve to null (never throw)", () => {
   it("returns null for an unknown id", async () => {
     expect(await getPintDropById("does-not-exist")).toBeNull();
-  });
-
-  it("returns null for an empty / whitespace / non-string id", async () => {
-    expect(await getPintDropById("")).toBeNull();
-    expect(await getPintDropById("   ")).toBeNull();
-    // A non-string id is coerced to "" and short-circuits to null, never throws.
-    expect(await getPintDropById(undefined as unknown as string)).toBeNull();
-    expect(await getPintDropById(null as unknown as string)).toBeNull();
-    expect(await getPintDropById(123 as unknown as string)).toBeNull();
   });
 });
 

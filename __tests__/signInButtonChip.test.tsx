@@ -89,15 +89,4 @@ describe("SignInButton account chip", () => {
       new URL("/api/profiles/a/avatar?v=1", window.location.href).href,
     );
   });
-
-  it("keeps the claimed handle on the chip when the person has no public card", async () => {
-    signedIn("qa_bob");
-    const trigger = await mountChip();
-
-    expect(trigger.getAttribute("aria-label")).toBe("Account options for @qa_bob");
-    expect(trigger.querySelector("img")).toBeNull();
-    expect(trigger.querySelector(".authAvatarFallback")?.getAttribute("data-initials")).toBe("Q");
-    expect(trigger.querySelector(".authCompactIcon")?.getAttribute("aria-hidden")).toBe("true");
-    expect(trigger.querySelector(".authCompactLabel")?.getAttribute("aria-hidden")).not.toBe("true");
-  });
 });

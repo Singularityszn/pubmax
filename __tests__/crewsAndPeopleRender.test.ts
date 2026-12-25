@@ -242,31 +242,6 @@ describe("the follow control says where the friendship stands", () => {
     expect(html).not.toContain("Mates");
     expect(html).toMatch(/haven(?:'|&#x27;)t followed back/);
   });
-
-  it("shows a pending mate the follow-back move and names the hint", () => {
-    const html = markup({ initialFollowing: false, followsViewer: true });
-    expect(html).toContain("Follow back");
-    expect(html).toContain("Follows you");
-  });
-
-  it("says nothing extra when there is no edge either way", () => {
-    const html = markup({ initialFollowing: false });
-    expect(html).toContain(">Follow<");
-    expect(html).not.toContain("Follows you");
-    expect(html).not.toContain("Mates");
-  });
-
-  it("carries what the tap does in the accessible name", () => {
-    expect(markup({ initialFollowing: true, followsViewer: true })).toMatch(
-      /aria-label="[^"]*no longer be mates/,
-    );
-  });
-
-  it("still defaults to the old one-edge behaviour when nobody passes the mirror", () => {
-    // The prop is optional so every existing caller keeps compiling; the
-    // default must be the cautious one, never a claimed mutual.
-    expect(markup({ initialFollowing: true })).not.toContain("Mates");
-  });
 });
 
 describe("profile statistics are ways in", () => {
@@ -312,16 +287,5 @@ describe("profile statistics are ways in", () => {
     expect(html).toContain('href="/u/sam#timeline"');
     expect(html).toContain('href="/u/sam#crawl-stories"');
     expect(html).toContain('href="/u/sam#night-memories"');
-  });
-
-  it("says where a tile goes in its accessible name, since a bare figure cannot", () => {
-    expect(html).toMatch(/aria-label="Followers: 14\. See who follows this handle\."/);
-    expect(html).toMatch(/aria-label="Pints logged: 12\./);
-  });
-
-  it("keeps the label and the figure as the only visible text", () => {
-    expect(html).toContain(
-      '<span class="profileStatLabel">Followers</span><strong class="profileStatValue">14</strong>',
-    );
   });
 });

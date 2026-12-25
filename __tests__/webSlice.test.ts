@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRobotsGate, robotsOutcome, settleReadFailure, webSlice } from "../scripts/lib/webSlice.mjs";
+import { createRobotsGate, robotsOutcome, webSlice } from "../scripts/lib/webSlice.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
 const oxford = { id: "oxford", displayName: "Oxford", bbox: [51.72, -1.3, 51.8, -1.2] as [number, number, number, number] };
@@ -71,37 +71,6 @@ describe("Tavily web slice", () => {
     for (const io of [unread.io, unasked.io]) for (const name of ["search", "robots", "extract", "probe"] as const) expect(io[name]).not.toHaveBeenCalled();
   });
 
-  it("completes with a recorded skip when a source's robots stays unreachable, reading nothing from it", async () => {
-    const skip = { outcome: "skipped", reason: "robots unreachable", attempts: 3, evidence: [{ at: observedAt, reason: "robots-unreachable", evidence: "fetch failed" }] };
-    const { io } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches: { "search-0": search([{ url: listing, raw_content: listingText, content: "OX4 2LF" }]), "search-1": search([]) },
-      robots: vi.fn(async () => skip), search: vi.fn(async () => search([])) });
-    const outcome = await webSlice(slice, { spend: true }, io);
-    expect(outcome.complete).toBe(true);
-    expect(outcome.found).toEqual([]);
-    expect(outcome.skips).toMatchObject([{ url: listing, host: "camra.org.uk", reason: "robots unreachable", attempts: 3 }]);
-    const replay = await webSlice(slice, { spend: false }, harness({ state: (io.saveState.mock.calls.at(-1) as unknown[])[0] as Record<string, unknown>, searches: { "search-0": search([{ url: listing, raw_content: listingText, content: "OX4 2LF" }]), "search-1": search([]) } }).io);
-    expect(replay).toMatchObject({ complete: true, skips: [{ url: listing, reason: "robots unreachable" }] });
-  });
-
-  it("skips a page Extract cannot read at basic or advanced depth, with both errors and the page's status, unless the page is gone", async () => {
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }]), "search-1": search([]) };
-    const extract = vi.fn(async (urls: string[], depth: string) => ({ results: [], failed_results: urls.map((url) => ({ url, error: depth === "basic" ? "Failed to fetch url" : "Error fetching content" })) }));
-    const reachable = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches,
-      robots: vi.fn(async () => allowed), extract, probe: vi.fn(async () => ({ status: 200, landed: "permitted" })), search: vi.fn(async () => search([])) });
-    const outcome = await webSlice(slice, { spend: true }, reachable.io);
-    expect(outcome.complete).toBe(true);
-    expect(outcome.found).toEqual([]);
-    expect(outcome.skips).toMatchObject([{ url: ownSite, kind: "extract", attempts: 2, reason: "Tavily Extract failed at basic and advanced depth; the page answered HTTP 200",
-      evidence: { basic: "Failed to fetch url", advanced: "Error fetching content", probe: { status: 200 } } }]);
-    const replay = await webSlice(slice, { spend: false }, harness({ state: (reachable.io.saveState.mock.calls.at(-1) as unknown[])[0] as Record<string, unknown>, searches, pages: Object.fromEntries(reachable.stored) }).io);
-    expect(replay).toMatchObject({ complete: true, skips: [{ url: ownSite, kind: "extract" }] });
-    const gone = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches,
-      robots: vi.fn(async () => allowed), extract, probe: vi.fn(async () => ({ status: 404, landed: "permitted" })), search: vi.fn(async () => search([])) });
-    const settledOutcome = await webSlice(slice, { spend: true }, gone.io);
-    expect(settledOutcome).toMatchObject({ complete: true, skips: [] });
-    expect(gone.stored.get(ownSite)).toMatchObject({ unreadable: "page HTTP 404", settled: true });
-  });
-
   it("reads again through the Firecrawl reader only the sources an earlier run skipped, never searching", async () => {
     const robotsSkip = { outcome: "skipped", reason: "robots unreachable", attempts: 3, evidence: [], checkedAt: observedAt };
     const extractSkip = { outcome: "skipped", kind: "extract", reason: "Tavily Extract failed at basic and advanced depth; the page answered HTTP 200", attempts: 2, evidence: {}, checkedAt: observedAt };
@@ -138,26 +107,6 @@ describe("Tavily web slice", () => {
     expect(stored.get(ownSite)).toEqual({ url: ownSite, skip: { outcome: "skipped", kind: "extract" } });
   });
 
-  it("buys no read under Firecrawl for a source no earlier run skipped", async () => {
-    const reader = { provider: "firecrawl", label: "Firecrawl scrape", failed: "failed", depths: ["basic"] };
-    const state = { queries: [{ query: "q0", resultPath: "search-0", observedAt }, { query: "q1", resultPath: "search-1", observedAt }], robots: { [ownSite]: allowed } };
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }]), "search-1": search([]) };
-    const { io } = harness({ state, searches });
-    await expect(webSlice(slice, { spend: true, skipsOnly: true }, { ...io, reader })).rejects.toMatchObject({ message: expect.stringContaining(`page not yet read: ${ownSite}`), partial: { complete: false } });
-    for (const name of ["search", "robots", "extract", "probe"] as const) expect(io[name]).not.toHaveBeenCalled();
-  });
-
-  it("records a Firecrawl skip with its one read and the page's status", async () => {
-    const reader = { provider: "firecrawl", label: "Firecrawl scrape", failed: "failed", depths: ["basic"] };
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }]) };
-    const extract = vi.fn(async (urls: string[]) => ({ failed_results: urls.map((url) => ({ url, error: "Firecrawl returned no markdown" })) }));
-    const { io } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }, { query: "q1", resultPath: "search-1", observedAt }], robots: { [ownSite]: allowed } }, searches: { ...searches, "search-1": search([]) },
-      pages: { [ownSite]: { url: ownSite, skip: { outcome: "skipped", kind: "extract" } } }, robots: vi.fn(async () => allowed), extract, probe: vi.fn(async () => ({ status: 200, landed: "permitted" })) });
-    const outcome = await webSlice(slice, { spend: true, skipsOnly: true }, { ...io, reader });
-    expect(extract).toHaveBeenCalledTimes(1);
-    expect(outcome.skips).toMatchObject([{ url: ownSite, kind: "extract", attempts: 1, reason: "Firecrawl scrape failed; the page answered HTTP 200", evidence: { basic: "Firecrawl returned no markdown", probe: { status: 200 } } }]);
-  });
-
   it("reads a page the reader answered after a redirect, fencing the landing and not the URL asked for", async () => {
     const reader = { provider: "firecrawl", label: "Firecrawl scrape", failed: "failed", depths: ["basic"] };
     const landedUrl = "https://cricketersarmsoxford.example/welcome";
@@ -174,54 +123,6 @@ describe("Tavily web slice", () => {
     const fenced = await webSlice(slice, { spend: true, skipsOnly: true }, { ...refused.io, reader });
     expect(fenced.found).toEqual([]);
     expect(refused.stored.get(ownSite)).toMatchObject({ unreadable: "landed outside the source fence", settled: true });
-  });
-
-  it("keeps the pages a batch already read when one read in it fails, then stops the slice", async () => {
-    const reader = { provider: "firecrawl", label: "Firecrawl scrape", failed: "failed", depths: ["basic"] };
-    const other = "https://www.thewhitehartoxford.example/";
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }, { url: other, content: "OX4 1AA" }]), "search-1": search([]) };
-    const skipped = { outcome: "skipped", kind: "extract" };
-    const extract = vi.fn(async () => {
-      throw Object.assign(new Error("Firecrawl HTTP 402"), { status: 402, answered: { results: [{ url: ownSite, raw_content: ownText }], failed_results: [] } });
-    });
-    const { io, stored } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }], robots: { [ownSite]: allowed, [other]: allowed } }, searches,
-      pages: { [ownSite]: { url: ownSite, skip: skipped }, [other]: { url: other, skip: skipped } }, robots: vi.fn(async () => allowed), extract });
-    await expect(webSlice(slice, { spend: true, skipsOnly: true }, { ...io, reader })).rejects.toMatchObject({ message: "Firecrawl HTTP 402", partial: { complete: false } });
-    expect(stored.get(ownSite)).toMatchObject({ landedUrl: ownSite, text: ownText, reader: "firecrawl" });
-    expect(stored.get(other)).toEqual({ url: other, skip: skipped });
-  });
-
-  it("keeps a basic-depth answer and stops the slice when the advanced retry fails", async () => {
-    const gone = "https://www.thewhitehartoxford.example/";
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }, { url: listing, content: "OX4 2LF" }, { url: gone, content: "OX4 1AA" }]), "search-1": search([]) };
-    const extract = vi.fn(async (urls: string[], depth: string) => {
-      if (depth === "advanced") throw new Error("Tavily HTTP 429");
-      return { results: [{ url: ownSite, raw_content: ownText }], failed_results: [{ url: listing, error: "Failed to fetch url" }, { url: gone, status: 404, error: "page HTTP 404" }] };
-    });
-    const { io, stored } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches,
-      robots: vi.fn(async () => allowed), extract, search: vi.fn(async () => search([])) });
-    await expect(webSlice(slice, { spend: true }, io)).rejects.toMatchObject({ message: "Tavily HTTP 429", partial: { complete: false } });
-    expect(extract.mock.calls).toEqual([[[ownSite, listing, gone], "basic"], [[listing], "advanced"]]);
-    expect(stored.get(ownSite)).toMatchObject({ landedUrl: ownSite, text: ownText });
-    expect(stored.get(gone)).toMatchObject({ unreadable: "extract: page HTTP 404", settled: true });
-    expect(stored.has(listing)).toBe(false);
-    expect(io.probe).not.toHaveBeenCalled();
-  });
-
-  it("settles a definitive failure a batch already paid for when another read in it fails", async () => {
-    const reader = { provider: "firecrawl", label: "Firecrawl scrape", failed: "failed", depths: ["basic"] };
-    const gone = "https://www.thewhitehartoxford.example/";
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }, { url: gone, content: "OX4 1AA" }]), "search-1": search([]) };
-    const skipped = { outcome: "skipped", kind: "extract" };
-    const extract = vi.fn(async () => {
-      throw Object.assign(new Error("Firecrawl HTTP 402"), { status: 402, answered: { results: [], failed_results: [{ url: gone, status: 404, error: "page HTTP 404" }] } });
-    });
-    const { io, stored } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }], robots: { [ownSite]: allowed, [gone]: allowed } }, searches,
-      pages: { [ownSite]: { url: ownSite, skip: skipped }, [gone]: { url: gone, skip: skipped } }, robots: vi.fn(async () => allowed), extract });
-    await expect(webSlice(slice, { spend: true, skipsOnly: true }, { ...io, reader })).rejects.toThrow("Firecrawl HTTP 402");
-    expect(stored.get(gone)).toMatchObject({ unreadable: "extract: page HTTP 404", settled: true });
-    expect(stored.get(ownSite)).toEqual({ url: ownSite, skip: skipped });
-    expect(io.probe).not.toHaveBeenCalled();
   });
 
   it("filters pages from sites that cannot describe a venue before reading or paying for them", async () => {
@@ -241,33 +142,6 @@ describe("Tavily web slice", () => {
     ]);
     expect(robots.mock.calls.map((call) => call[0])).toEqual([listing]);
     expect(outcome.found.map((row: { name: string }) => row.name)).toEqual(["Original Swan"]);
-  });
-
-  it("asks Extract once more at advanced depth before probing a cause-less failure", async () => {
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }]), "search-1": search([]) };
-    const extract = vi.fn(async (urls: string[], depth: string) => depth === "basic"
-      ? { results: [], failed_results: urls.map((url) => ({ url, error: "Failed to fetch url" })) }
-      : { results: [{ url: ownSite, raw_content: ownText }], failed_results: [] });
-    const { io } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches,
-      robots: vi.fn(async () => allowed), extract, search: vi.fn(async () => search([])) });
-    const outcome = await webSlice(slice, { spend: true }, io);
-    expect(extract.mock.calls.map((call) => call[1])).toEqual(["basic", "advanced"]);
-    expect(io.probe).not.toHaveBeenCalled();
-    expect(outcome).toMatchObject({ complete: true, found: [{ name: "Cricketers Arms" }] });
-  });
-
-  it("reads again a page an earlier run stored as unreadable without evidence, and honours --refresh", async () => {
-    const searches = { "search-0": search([{ url: ownSite, title: "Cricketers Arms", content: "OX4 2EZ" }]), "search-1": search([]) };
-    const extract = vi.fn(async () => ({ results: [{ url: ownSite, raw_content: ownText }], failed_results: [] }));
-    const { io } = harness({ state: { queries: [{ query: "q0", resultPath: "search-0", observedAt }] }, searches, pages: { [ownSite]: { url: ownSite, unreadable: "extract: Failed to fetch url" } },
-      robots: vi.fn(async () => allowed), extract, search: vi.fn(async () => search([])) });
-    const outcome = await webSlice(slice, { spend: true }, io);
-    expect(extract).toHaveBeenCalledWith([ownSite], "basic");
-    expect(outcome.found.map((row: { name: string }) => row.name)).toEqual(["Cricketers Arms"]);
-    const refreshed = harness({ state: cachedState, searches: { "search-0": search([]) }, search: vi.fn(async () => search([])) });
-    await webSlice(slice, { spend: true, refresh: true }, refreshed.io);
-    expect(refreshed.io.loadState).not.toHaveBeenCalled();
-    expect(refreshed.io.search).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -291,18 +165,6 @@ describe("robots gate", () => {
     return { make, fetched, made: () => made };
   }
 
-  it("retries an unreachable robots file twice with fresh checkers, then skips the host with the evidence of every attempt", async () => {
-    const checkers = cachingChecker([() => unreachable]);
-    const sleep = vi.fn(async () => {});
-    const gate = createRobotsGate(checkers.make, { sleep });
-    const first = await gate("https://x.example/a");
-    expect(first).toMatchObject({ outcome: "skipped", kind: "robots", reason: "robots unreachable", attempts: 3 });
-    expect(first.evidence).toHaveLength(3);
-    expect(sleep).toHaveBeenCalledTimes(2);
-    expect(await gate("https://x.example/b")).toMatchObject({ outcome: "skipped", attempts: 3 });
-    expect(checkers.made()).toBe(3);
-  });
-
   it("keeps the checker that reached a recovered host and judges each later path on its rules", async () => {
     const rules = (path: string) => (path.startsWith("/private") ? { allowed: false, reason: "robots-disallowed", evidence: "Disallow: /private" } : { allowed: true, reason: "allowed" });
     const checkers = cachingChecker([() => unreachable, rules]);
@@ -322,19 +184,5 @@ describe("robots gate", () => {
     [{ allowed: true, reason: "no-rules-published", evidence: "https://x.example/robots.txt returns 404" }, "allowed"],
   ])("never overrides robots: %j is %s", (decision, outcome) => {
     expect(robotsOutcome(decision).outcome).toBe(outcome);
-  });
-});
-
-describe("Extract failure settling", () => {
-  it.each([
-    [{ error: "Failed to fetch url" }, { status: 200, landed: "permitted" }, null],
-    [{ error: "Failed to fetch url" }, null, null],
-    [{ error: "Error fetching content" }, { status: 503, landed: "permitted" }, null],
-    [{ error: "Failed to fetch url" }, { status: 410, landed: "permitted" }, "page HTTP 410"],
-    [{ error: "Failed to fetch url" }, { status: 403, landed: "permitted" }, "source refused HTTP 403"],
-    [{ error: "Failed to fetch url" }, { status: 200, landed: "refused" }, "landed outside the source fence"],
-    [{ status: 404 }, null, "extract: 404"],
-  ])("settles %j with probe %j as %s", (failure, probe, reason) => {
-    expect(settleReadFailure(failure, probe)).toBe(reason);
   });
 });

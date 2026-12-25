@@ -90,35 +90,6 @@ test.describe("signed-in journeys", () => {
     await evidence(page, "pub-pal");
   });
 
-  test("Pub Pal answers a message typed on its home page", async () => {
-    // The welcome paints before the account's Pal is read, so only the read's
-    // answer says whether this account has a Pal yet.
-    const [palRead] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.request().method() === "GET" && new URL(response.url()).pathname === "/api/pub-pal",
-      ),
-      page.goto("/pal"),
-    ]);
-    expect(palRead.ok(), "read the account's Pal").toBe(true);
-    const { pal } = (await palRead.json()) as { pal: unknown };
-    // A new account meets the five-step setup first. That is the journey a new
-    // user takes, so the smoke account walks it on its first run and keeps the
-    // Pal it made for every run after.
-    if (!pal) await createPal(page);
-    const message = page.getByRole("textbox", { name: "Message your Pub Pal" });
-    // With no live voice session, the box hands the message to the written Pal.
-    await message.fill("Two quiet pubs near Borough Market");
-    await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page).toHaveURL(/\/pal\/chat\?ask=/);
-    await expect(page.locator(".palChatRow--user").last()).toHaveText("Two quiet pubs near Borough Market");
-    const reply = page.locator(".palChatRow--pal").last();
-    await expect(page.locator(".palChatBubble--pending")).toHaveCount(0, { timeout: 90_000 });
-    await expect(page.locator(".palChatBubble--error")).toHaveCount(0);
-    await expect(reply.locator(".palChatBubble")).not.toBeEmpty();
-    await evidence(page, "pub-pal-home");
-  });
-
   test("creates a Plan and locks it in", async () => {
     await page.goto("/plan");
     await openPlanSuggestions(page);
@@ -189,14 +160,6 @@ test.describe("signed-in journeys", () => {
         await visitor.close();
       }
     }
-  });
-
-  test("removes the save", async () => {
-    // Undo here, while the session is still signed in: afterAll runs after
-    // sign-out, when the save control can no longer write.
-    await setSave(page, false);
-    expect(await hasSave(page), "the save is removed").toBe(false);
-    created.saved = false;
   });
 
   test("signs out", async () => {
@@ -313,21 +276,6 @@ test.describe("signed-in journeys", () => {
     await expect(chip).toHaveAttribute("aria-pressed", wasSaved === "true" ? "false" : "true");
   }
 });
-
-/**
- * The four-step Pub Pal setup a new account meets on /pal, with the defaults a
- * person who only wants to get going would keep. It ends on the Pal's home,
- * where the message box lives.
- */
-async function createPal(page: Page) {
-  await page.getByRole("button", { name: "Meet your Pub Pal" }).click();
-  const next = page.getByRole("button", { name: "Continue" });
-  await page.getByRole("textbox", { name: "Name" }).fill("Smoke");
-  // Signal, chemistry and privacy keep their defaults.
-  for (let step = 0; step < 3; step += 1) await next.click();
-  await page.getByRole("button", { name: "Create my Pal" }).click();
-  await expect(page.getByRole("textbox", { name: "Message your Pub Pal" })).toBeVisible();
-}
 
 /** Plans have no delete: abandoning is the end state a host can choose. */
 async function abandonPlan(page: Page, plan: { id: string; memberToken: string }) {

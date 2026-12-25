@@ -339,7 +339,7 @@ Voice uses the same opening builder in its first-message override.
    The client deadline covers policy loading, the request, response reading and history normalisation.
    A newer request prevents an older request from publishing text or committing its result.
    Thread reads and writes in `lib/palChatThread.ts` are asynchronous and use the same history policy.
-   Regression coverage includes `__tests__/palChatPolicyLoading.test.ts`, `__tests__/palChatClient.test.ts` and `__tests__/palChatThread.test.ts`.
+   Regression coverage includes `__tests__/palChatClient.test.ts` and `__tests__/palChatThread.test.ts`.
    `refineVenueLocalityFollowUp` preserves the prior area or proximity relation for supported short, requirement and same-area budget refinements.
    An explicit place in the current request takes priority over inherited locality.
    `windowPalSessionTurns` applies this policy before older turns leave the window.

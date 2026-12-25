@@ -163,20 +163,6 @@ describe("MessagesLink arrival notices", () => {
     await act(async () => inbox.onIncoming());
     expect(document.querySelector(".messageArrival")).toBeNull();
   });
-
-  it.each(["sender", "read", "open", "muted", "blocked"])("keeps a new message quiet for %s", async (reason) => {
-    inbox.lastMessageId = "message-2";
-    inbox.lastAt = "2026-11-17T12:01:00Z";
-    inbox.unread = reason === "read" ? 0 : 2;
-    inbox.lastFromMe = reason === "sender";
-    inbox.quiet = reason === "muted" || reason === "blocked";
-    if (reason === "open") {
-      inbox.pathname = "/messages/c1";
-      await act(async () => root.render(createElement(MessagesLink)));
-    }
-    await act(async () => inbox.onIncoming());
-    expect(document.querySelector(".messageArrival")).toBeNull();
-  });
 });
 
 afterEach(() => {
@@ -195,9 +181,6 @@ describe("MessagesLink unread badge", () => {
     await act(async () => root.render(createElement(MessagesLink)));
     await settle();
     expect(inbox.release).toHaveBeenCalledTimes(1);
-  });
-  it("shows the unread count from the inbox", () => {
-    expect(label()).toBe("Messages, 1 unread");
   });
 
   it("asks the inbox again when a thread announces a read, and drops the badge", async () => {

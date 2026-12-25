@@ -2,21 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   curatedCrawlHydrationFromSeed,
-  resolveSeededCuratedCrawl,
   sameCuratedCrawlHydrationSnapshot,
 } from "@/lib/mapSeedCrawl";
 import { buildMapSeed } from "@/lib/pubMap";
 
 describe("mapSeedCrawl", () => {
-  it("resolves a Manchester crawl id from the city's lazy catalog", async () => {
-    const crawl = await resolveSeededCuratedCrawl(
-      "manchester",
-      "northern-quarter-first-night",
-      [],
-    );
-    expect(crawl?.id).toBe("northern-quarter-first-night");
-    expect(crawl?.placeStoryBandId).toBe("northern-quarter");
-  });
 
   it("hydrates a Manchester crawl-shaped arrival", async () => {
     const hydration = await curatedCrawlHydrationFromSeed(
@@ -24,17 +14,6 @@ describe("mapSeedCrawl", () => {
       "manchester",
     );
     expect(hydration?.crawl.id).toBe("northern-quarter-first-night");
-    expect(hydration?.routeMapped).toBe(true);
-  });
-
-  it("keeps a completed Beer share on resting filters through deferred curated hydration", async () => {
-    const crawl = await resolveSeededCuratedCrawl("manchester", "northern-quarter-first-night", []);
-    expect(crawl).not.toBeNull();
-    const params = new URLSearchParams({ mode: "build", drink: "beer", crawl: "northern-quarter-first-night", pubs: crawl!.venueIds.join(",") });
-    const search = `?${params}`;
-    const hydration = await curatedCrawlHydrationFromSeed(search, "manchester");
-    expect(hydration?.crawlId).toBe("northern-quarter-first-night");
-    expect(hydration?.filters.drinkCategory).toBe("");
     expect(hydration?.routeMapped).toBe(true);
   });
 

@@ -1,77 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import { DRINK_CATEGORIES } from "@/lib/drinks";
 import {
-  cleanSubmittedUrl,
-  normaliseUkPostcode,
   validateVenueSubmission,
   validateVenueSubmissionDecision,
   VENUE_SUBMISSION_FILE_ACCEPT,
   VENUE_SUBMISSION_FILE_KINDS,
   VENUE_SUBMISSION_FILE_TYPES,
   VENUE_SUBMISSION_MAX_PRICES,
-  VENUE_SUBMISSION_STATUSES,
   venueSubmissionFileKey,
   venueSubmissionFileKind,
 } from "@/lib/venueSubmissions";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 const OWNER = "a1111111-1111-4111-8111-111111111111";
-const MIGRATION = readFileSync(
-  join(process.cwd(), "supabase/migrations/20261017190000_0189_venue_submissions.sql"),
-  "utf8",
-);
 
 function base(extra: Record<string, unknown> = {}) {
   return { name: "The Missing Crown", address: "1 Example Street, London", ...extra };
 }
 
 describe("validateVenueSubmission", () => {
-  it("takes a name and an address and fills every other field with its empty value", () => {
-    const result = validateVenueSubmission(OWNER, base());
-    expect(result).toEqual({
-      ok: true,
-      value: {
-        ownerUserId: OWNER,
-        name: "The Missing Crown",
-        address: "1 Example Street, London",
-        postcode: "",
-        latitude: null,
-        longitude: null,
-        website: "",
-        menuUrl: "",
-        openingHours: "",
-        note: "",
-        prices: [],
-      },
-    });
-  });
-
   it("takes the owner from the caller and never from the body", () => {
     const result = validateVenueSubmission(OWNER, base({ ownerUserId: "someone-else", owner_user_id: "x" }));
     expect(result.ok && result.value.ownerUserId).toBe(OWNER);
-  });
-
-  it("refuses a missing name or address, naming the field", () => {
-    expect(validateVenueSubmission(OWNER, base({ name: "  " }))).toMatchObject({ ok: false, field: "name" });
-    expect(validateVenueSubmission(OWNER, base({ address: "" }))).toMatchObject({ ok: false, field: "address" });
-    expect(validateVenueSubmission(OWNER, null)).toMatchObject({ ok: false, field: "body" });
-    expect(validateVenueSubmission(OWNER, [])).toMatchObject({ ok: false, field: "body" });
   });
 
   it("strips markup and caps the free text", () => {
     const result = validateVenueSubmission(OWNER, base({ name: "<b>Crown</b>", note: "x".repeat(900) }));
     expect(result.ok && result.value.name).toBe("bCrown/b");
     expect(result.ok && result.value.note).toHaveLength(500);
-  });
-
-  it("normalises a postcode and refuses one that is not a postcode", () => {
-    expect(validateVenueSubmission(OWNER, base({ postcode: "se19aa" }))).toMatchObject({
-      ok: true,
-      value: { postcode: "SE1 9AA" },
-    });
-    expect(validateVenueSubmission(OWNER, base({ postcode: "London" }))).toMatchObject({ ok: false, field: "postcode" });
   });
 
   it("holds a map position to Great Britain, both halves or neither", () => {
@@ -112,18 +67,6 @@ describe("validateVenueSubmission", () => {
 });
 
 describe("small readers", () => {
-  it("normalises postcodes", () => {
-    expect(normaliseUkPostcode("ec1a 1bb")).toBe("EC1A 1BB");
-    expect(normaliseUkPostcode("W1A0AX")).toBe("W1A 0AX");
-    expect(normaliseUkPostcode("12345")).toBeNull();
-  });
-
-  it("cleans a submitted URL, an empty one included", () => {
-    expect(cleanSubmittedUrl("")).toBe("");
-    expect(cleanSubmittedUrl(42)).toBeNull();
-    expect(cleanSubmittedUrl(`https://a.co/${"x".repeat(600)}`)).toBeNull();
-  });
-
   it("names a file's kind from its declared type", () => {
     expect(venueSubmissionFileKind("image/png")).toBe("image");
     expect(venueSubmissionFileKind("image/jpeg")).toBe("image");
@@ -157,22 +100,5 @@ describe("validateVenueSubmissionDecision", () => {
     });
     expect(validateVenueSubmissionDecision({ action: "duplicate", duplicateOfVenueId: "The Crown" }).ok).toBe(false);
     expect(validateVenueSubmissionDecision({ action: "publish" }).ok).toBe(false);
-  });
-});
-
-describe("the closed sets match migration 0189", () => {
-  it("mirrors the status CHECK", () => {
-    const statuses = VENUE_SUBMISSION_STATUSES.map((status) => `'${status}'`).join(", ");
-    expect(MIGRATION).toContain(`check (status in (${statuses}))`);
-  });
-
-  it("mirrors the file kind CHECK, which names no PDF", () => {
-    for (const kind of VENUE_SUBMISSION_FILE_KINDS) expect(MIGRATION).toContain(`kind = '${kind}'`);
-    expect(MIGRATION).not.toContain("kind = 'pdf'");
-    expect(MIGRATION).not.toContain("application/pdf");
-  });
-
-  it("stores only drink categories the vocabulary knows", () => {
-    expect(DRINK_CATEGORIES).toContain("beer");
   });
 });

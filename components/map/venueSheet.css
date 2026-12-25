@@ -1004,7 +1004,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
    --brass-ink exists for: --brass reads 2.49:1 to 2.91:1 as a word on the
    light elevation ladder and points back at --brass in dark, so one token
    serves both. axe reported this as a serious contrast violation on
-   /map?sel= at 1440 light (e2e/a11y-core-journeys.spec.ts). The tint, the
+   /map?sel= at 1440 light. The tint, the
    border and the hover are untouched. */
 .venueTabPanel .saveToListToggle {
   border-color: var(--line);

@@ -82,7 +82,7 @@ function notify(eventName: string): void {
 }
 
 /** Coerce a raw stopIndex into a safe non-negative integer (defaults to 0). */
-export function cleanStopIndex(value: unknown): number {
+function cleanStopIndex(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n) || n < 0) return 0;
   return Math.floor(n);

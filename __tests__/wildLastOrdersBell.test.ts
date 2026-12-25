@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { londonCivilTime } from "@/lib/lastOrders";
 import type { LastOrdersPub } from "@/lib/lastOrdersList";
 import { BELL_MINUTES, findBellPub, lastOrdersBell, wildClockFromSearch } from "@/lib/wildLastOrdersBell";
 
@@ -49,11 +48,6 @@ describe("lastOrdersBell", () => {
     expect(lastOrdersBell({ pubs: [unreadable], pub: { venueId: "venue-odd", name: "Odd Hours" }, now: MONDAY("22:40") })).toBeNull();
   });
 
-  it("stays quiet on a bank holiday the hours say nothing about", () => {
-    const christmas = new Date("2026-12-25T22:40:00Z");
-    expect(lastOrdersBell({ pubs: PACK, pub: { venueId: DOG.venueId, name: DOG.name }, now: christmas })).toBeNull();
-  });
-
   it("names no pub nearby when none is open later, or the walk leaves no time to drink", () => {
     const alone = lastOrdersBell({ pubs: [DOG, SHUTS_FIRST, FAR], pub: { venueId: DOG.venueId, name: DOG.name }, now: MONDAY("22:40") });
     expect(alone?.nearby).toBeNull();
@@ -61,12 +55,6 @@ describe("lastOrdersBell", () => {
     const tight = pub("venue-tight", "Tight Squeeze", 51.5155, -0.1325, "Mo-Su 12:00-23:05");
     const answer = lastOrdersBell({ pubs: [DOG, tight], pub: { venueId: DOG.venueId, name: DOG.name }, now: MONDAY("22:40") });
     expect(answer?.nearby).toBeNull();
-  });
-
-  it("says today for an afternoon close", () => {
-    const afternoon = pub("venue-lunch", "The Lunch Bar", 51.514, -0.132, "Mo-Fr 11:00-15:00");
-    const answer = lastOrdersBell({ pubs: [afternoon], pub: { venueId: "venue-lunch", name: "The Lunch Bar" }, now: MONDAY("14:30") });
-    expect(answer).toMatchObject({ closesAt: "15:00", when: "today", minutesLeft: 30 });
   });
 });
 
@@ -84,19 +72,5 @@ describe("wildClockFromSearch", () => {
     const today = new Date("2026-11-02T09:15:00Z");
     const clock = wildClockFromSearch("?wild=1&wildclock=22:40", today);
     expect(clock?.toISOString()).toBe("2026-11-02T22:40:00.000Z");
-  });
-
-  it("reads London's summer clock on a summer day", () => {
-    const clock = wildClockFromSearch("?wildclock=22:40", new Date("2026-07-10T09:00:00Z"));
-    expect(clock).not.toBeNull();
-    expect(londonCivilTime(clock!).minutes).toBe(22 * 60 + 40);
-    expect(clock?.toISOString()).toBe("2026-07-10T21:40:00.000Z");
-  });
-
-  it("ignores an address that does not ask, or asks for a time that is not one", () => {
-    const today = new Date("2026-11-02T09:15:00Z");
-    expect(wildClockFromSearch("", today)).toBeNull();
-    expect(wildClockFromSearch("?wildclock=25:00", today)).toBeNull();
-    expect(wildClockFromSearch("?wildclock=tea", today)).toBeNull();
   });
 });

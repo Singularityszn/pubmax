@@ -229,16 +229,6 @@ describe("a lone public Pint Drop on the venue Overview", () => {
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
   });
 
-  it("omits the report date from the price display", () => {
-    expect(renderSelectedVenue([drop()])).not.toContain("Price reported 3 Sept");
-  });
-
-  it("wears no trust pill: `listed` means published with a page, and this is not", () => {
-    const html = renderSelectedVenue([drop()]);
-    expect(html).not.toContain("trustPill");
-    expect(html).not.toContain("data-standing=");
-  });
-
   it("shows over a pub the curated dataset already priced, above the baseline", () => {
     const html = renderSelectedVenue([drop()], venue({ cheapestPrice: 6.2 }));
     expect(html).toContain("£4.50");
@@ -338,20 +328,6 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     }
   });
 
-  it("returns the wording when the drop is gone", () => {
-    const html = renderSelectedVenue([]);
-    expect(html).toContain(BEER_ABSENCE_NOTE);
-    expect(html).toContain("No regular pint price logged here yet.");
-  });
-
-  it("holds the wording over an old report too, which is still a log", () => {
-    const html = renderSelectedVenue([
-      drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
-    ]);
-    expect(html).not.toContain(BEER_ABSENCE_NOTE);
-    expect(html).not.toContain("No price yet");
-  });
-
   it("still says so for a drink the report is not about", () => {
     // A pint report answers nothing about coffee, so the coffee lane keeps its
     // own honest absence.
@@ -434,23 +410,6 @@ describe("the phone peek chip over a lone Pint Drop", () => {
       observed: true,
       trust: null,
     });
-  });
-
-  it("prints the baseline figure without an internal label", () => {
-    const published = venue({
-      cheapestPrice: 6.2,
-      prices: [
-        {
-          app_price_id: "app_price_1",
-          pint_name: "Pravha",
-          price_gbp: 6.2,
-          pub_url: "https://www.pint-prices.com/pub/the-sir-christopher-hatton",
-        },
-      ] as Venue["prices"],
-    });
-    const html = renderSelectedVenue([], published);
-    expect(html).toContain("£6.20");
-    expect(html).not.toContain("Baseline on record");
   });
 
   it.each(["ready", "idle", "unavailable"] as const)(

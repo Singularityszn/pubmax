@@ -5,7 +5,7 @@ import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
 import type { CheaperNearbyEvidence } from "@/lib/cheaperNearbyMatch";
-export { cheaperNearbyFor, CHEAPER_NEARBY_KM, type CheaperNearbyEvidence } from "@/lib/cheaperNearbyMatch";
+export { cheaperNearbyFor,  type CheaperNearbyEvidence } from "@/lib/cheaperNearbyMatch";
 
 type Signals = ReadonlyMap<string, { latestContributorPrice: number | null }>;
 
@@ -44,7 +44,7 @@ function pintCheaperEvidence(venue: Venue, signals: Signals, zoneIndex: ZonePint
 }
 
 /** A drink lens figure with its source. */
-export function lensCheaperEvidence(price: MapLensPrice | null | undefined): CheaperNearbyEvidence | null {
+function lensCheaperEvidence(price: MapLensPrice | null | undefined): CheaperNearbyEvidence | null {
   if (!price) return null;
   const found = evidence(price.priceGbp, price.source === "community" ? "drinker report" : "listed price");
   return found && price.source === "listed-menu" ? { ...found, drinkLabel: price.drinkLabel, servingSize: price.servingSize, namedWine: price.category === "wine" } : found;

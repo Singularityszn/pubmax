@@ -34,7 +34,7 @@ export const PLATFORM_CLIENT_IP_HEADERS = [
 export const FORWARDED_FOR_HEADER = "x-forwarded-for";
 
 /** What a caller we could not name is called. Never an empty string. */
-export const UNKNOWN_CLIENT_IP = "unknown";
+const UNKNOWN_CLIENT_IP = "unknown";
 
 // An IPv6 address with an embedded IPv4 tail is 45 characters at its longest.
 const MAX_CLIENT_IP_LENGTH = 45;
@@ -46,7 +46,7 @@ const MAX_CLIENT_IP_LENGTH = 45;
 const CLIENT_IP_SHAPE = /^\[?[0-9a-f]*(?:[.:][0-9a-f]*)+\]?(?:%[0-9a-z]{1,16})?$/i;
 
 /** Is this candidate shaped like an address rather than free text? */
-export function looksLikeClientIp(value: string): boolean {
+function looksLikeClientIp(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > MAX_CLIENT_IP_LENGTH) return false;
   return CLIENT_IP_SHAPE.test(trimmed);

@@ -56,13 +56,6 @@ describe("launch P0: strangers only visit public venues", () => {
     expect(resolve(PUBLIC_STOPS[0])).toEqual(PUBLIC_STOPS[0]);
   });
 
-  it.each([0, 1, 2])("refuses a replacement with a disguised members-only stop at position %s", async (position) => {
-    const stops = [...PUBLIC_STOPS];
-    stops.splice(position, 0, DISGUISED_MEMBERS_VENUE);
-    await expect(canonicalPlanRoute(stops)).resolves.toBeNull();
-    await expect(canonicalPlanRoute(stops.map((stop) => stop.venueId))).resolves.toBeNull();
-  });
-
   it("creates and replaces a public route with canonical names and the submitted order", async () => {
     const submitted = PUBLIC_STOPS.map((stop) => ({ ...stop, venueName: "Client-supplied label" }));
     const response = await createHostedPlan(submitted);

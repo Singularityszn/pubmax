@@ -47,7 +47,7 @@ function stopToLngLat(stop: PlanWalkingStop): LngLat {
   return [stop.lng, stop.lat];
 }
 
-export function routePathDistanceKm(coordinates: readonly LngLat[]): number {
+function routePathDistanceKm(coordinates: readonly LngLat[]): number {
   let km = 0;
   for (let index = 0; index < coordinates.length - 1; index += 1) {
     const from = coordinates[index];

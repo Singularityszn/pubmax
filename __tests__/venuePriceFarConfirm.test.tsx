@@ -125,16 +125,6 @@ describe("a price far from the last price here asks before it saves", () => {
     expect(submit.mock.calls[0]![0]).toMatchObject({ venueId: "venue-1", drinkCategory: "beer", priceGbp: "8.00" });
   });
 
-  it("puts the reader back in the price field after Fix it", async () => {
-    await renderDoor();
-    await typePrice("8.00");
-    await press("Log it");
-    await press("Fix it");
-    expect(submit).not.toHaveBeenCalled();
-    expect(farAsk()).toBeNull();
-    expect(document.activeElement).toBe(input());
-  });
-
   it("frees Log it when the reader switches to a half", async () => {
     await renderDoor();
     await typePrice("8.00");

@@ -4,7 +4,7 @@ import type { PubPalMemory, PubPalMemoryKind } from "@/lib/pubPal";
 import { palTastePreamble, type PalTaste } from "@/lib/palTaste";
 import { readPalTaste } from "@/lib/palTaste.server";
 import { listPalMemoriesResult } from "@/lib/pubPalStore";
-import { PAL_RECALL_MEMORY_LIMIT, selectPalMemoriesForAsk } from "@/lib/palMemoryRelevance";
+import { selectPalMemoriesForAsk } from "@/lib/palMemoryRelevance";
 import { readPubPalToolTurn, readPubPalToolTurnBinding } from "@/lib/pubPalToolTurnStore";
 
 /**
@@ -14,7 +14,7 @@ import { readPubPalToolTurn, readPubPalToolTurnBinding } from "@/lib/pubPalToolT
  */
 const CONFIRMED_PROVENANCE = new Set<PubPalMemory["provenance"]>(["user_confirmed", "user_correction"]);
 
-export { PAL_RECALL_MEMORY_LIMIT };
+
 const PAL_RECALL_VALUE_LIMIT = 200;
 
 /** The Pal-only webhook tool that reads the bound owner's confirmed memories. It is not an ADR 0014 Ask tool. */

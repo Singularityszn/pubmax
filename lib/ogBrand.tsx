@@ -142,7 +142,7 @@ export function priceStamp(value: number | null | undefined): string | null {
 // a literal here because a fourth copy of the coordinates is how the shipped
 // home-screen icon drifted off the brand. Re-exported under this name so the
 // ~17 card consumers stay untouched.
-export { MARK_POLYGONS };
+
 
 // The PUBMAXX X mark as an inline-literal SVG: one thick descending stroke (\)
 // and two thin parallel ascending strokes (/) either side of it, plus a lit

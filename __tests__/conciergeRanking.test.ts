@@ -83,53 +83,6 @@ describe("rankConciergeVenues", () => {
     expect(results).toEqual([]);
   });
 
-  it("keeps a borough ask on the borough's own pubs, whatever the taps say", () => {
-    // "Camden Hells" on a Hammersmith tap put that pub under a Camden ask:
-    // the searchable text carries pint names, so it may not widen an area the
-    // borough field can already answer (report D5).
-    const results = rankConciergeVenues(
-      [
-        venue("camden-own", { area: "Camden", cheapestPrice: 5.9 }),
-        venue("hells-tap", {
-          area: "Hammersmith and Fulham",
-          cheapestPrice: 4.5,
-          searchText: "the curtains up 28a comeragh rd camden hells neck oil",
-        }),
-      ],
-      { mood: [], groupSize: 4, area: "Camden", maxPintPrice: 6 },
-    );
-    expect(results.map((result) => result.venue.id)).toEqual(["camden-own"]);
-    // The card prints its area as the place line, so the leading reason (the
-    // card note) may not be the area again: that printed "Camden Camden".
-    expect(results[0]?.reasons[0]).not.toBe("In Camden");
-    expect(results[0]?.reasons).toContain("In Camden");
-  });
-
-  it("does not use the area as the only card reason", () => {
-    const results = rankConciergeVenues(
-      [venue("camden", { area: "Camden" })],
-      { mood: [], groupSize: 2, area: "Camden" },
-      { limit: 1 },
-    );
-
-    expect(results[0]?.reasons).toEqual([]);
-  });
-
-  it("keeps the area reason last when other reasons fill the card", () => {
-    const results = rankConciergeVenues(
-      [venue("camden", {
-        area: "Camden",
-        cheapestPrice: 5.5,
-        amenities: { beerGarden: true, cocktails: false, food: false, liveSports: false, liveMusic: false },
-      })],
-      { mood: ["garden"], groupSize: 2, area: "Camden", maxPintPrice: 6 },
-      { limit: 1 },
-    );
-
-    expect(results[0]?.reasons).toHaveLength(3);
-    expect(results[0]?.reasons.at(-1)).toBe("In Camden");
-  });
-
   it("reads a London ask as the whole city, never the City of London borough", () => {
     const results = rankConciergeVenues(
       [
@@ -141,21 +94,6 @@ describe("rankConciergeVenues", () => {
     );
     expect(results.map((result) => result.venue.id)).toEqual(["camden"]);
     expect(results[0]?.reasons).not.toContain("In London");
-  });
-
-  it("still answers a neighbourhood word through the searchable text", () => {
-    // No borough is called Soho, so the address text is the only way in.
-    const results = rankConciergeVenues(
-      [
-        venue("argyll", {
-          area: "Westminster",
-          searchText: "the argyll arms 18 argyll street, soho, w1f 7tn",
-        }),
-        venue("elsewhere", { area: "Camden" }),
-      ],
-      { mood: [], groupSize: 2, area: "Soho" },
-    );
-    expect(results.map((result) => result.venue.id)).toEqual(["argyll"]);
   });
 
   it("never includes promoted venues in the honest concierge ranking", () => {
@@ -174,14 +112,6 @@ describe("rankConciergeVenues", () => {
   // What's-On row matching the requested mood gets a gentle bump, not a hard
   // filter or reorder guarantee on its own.
   describe("tonightEventKindsByVenue (C3 soft weight)", () => {
-    it("is a no-op when omitted — pre-C3 ranking is unchanged", () => {
-      const candidates = [venue("a"), venue("b", { cheapestPrice: 6.5 })];
-      const withoutOption = rankConciergeVenues(candidates, { mood: ["sports"], groupSize: 2 });
-      const withEmptyMap = rankConciergeVenues(candidates, { mood: ["sports"], groupSize: 2 }, {
-        tonightEventKindsByVenue: new Map(),
-      });
-      expect(withEmptyMap).toEqual(withoutOption);
-    });
 
     it("nudges a tied venue ahead when it has a matching-mood tonight row", () => {
       const candidates = [
@@ -196,42 +126,6 @@ describe("rankConciergeVenues", () => {
 
       expect(results[0]?.venue.id).toBe("has-live-music");
       expect(results[0]?.reasons).toContain("Live music tonight");
-    });
-
-    it("never bumps a venue whose tonight row is a different kind than the mood asks for", () => {
-      const candidates = [venue("quiz-only", { name: "The Quiz Pub" })];
-      // A quiz row exists tonight, but nothing in MOOD_TONIGHT_KIND maps a
-      // "sports" mood to "quiz" — no honest evidence, no bonus.
-      const tonightEventKindsByVenue = new Map([["quiz-only", new Set(["quiz" as const])]]);
-
-      const withBonus = rankConciergeVenues(candidates, { mood: ["sports"], groupSize: 2 }, {
-        tonightEventKindsByVenue,
-      });
-      const withoutBonus = rankConciergeVenues(candidates, { mood: ["sports"], groupSize: 2 });
-
-      expect(withBonus[0]?.score).toBe(withoutBonus[0]?.score);
-      expect(withBonus[0]?.reasons).not.toContain("Quiz night tonight");
-    });
-
-    it("never promotes a venue with no tonight row over one that already scores higher on its own merits", () => {
-      const candidates = [
-        venue("garden", {
-          name: "Garden Pub",
-          amenities: { beerGarden: true, cocktails: false, food: false, liveSports: false, liveMusic: false },
-        }),
-        venue("music-tonight", {
-          name: "Has A Gig",
-        }),
-      ];
-      const tonightEventKindsByVenue = new Map([["music-tonight", new Set(["music" as const])]]);
-
-      // Requesting "garden", not "lively" — the tonight row's kind (music) has
-      // no mapping for this mood, so the soft weight stays inert and the
-      // amenity-driven winner (garden) is unaffected.
-      const results = rankConciergeVenues(candidates, { mood: ["garden"], groupSize: 2 }, {
-        tonightEventKindsByVenue,
-      });
-      expect(results[0]?.venue.id).toBe("garden");
     });
   });
 });

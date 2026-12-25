@@ -117,7 +117,7 @@ export type LateFoodApiSuccessResponse = {
   missingEvidence: string[];
 };
 
-export type LateFoodApiErrorResponse = {
+type LateFoodApiErrorResponse = {
   error: string;
   code: string;
   retryable: false;

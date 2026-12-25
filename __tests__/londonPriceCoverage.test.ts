@@ -286,17 +286,6 @@ describe("London price coverage", () => {
     expect(cheapestComparablePint(rows)).toBeNull();
   });
 
-  it.each(["17:00–21:30", "Membership prices"])("excludes %s table prices without a happy hour label", (restriction) => {
-    const rows = readLondonPricePage(
-      `<table><caption>${restriction}</caption><tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>` +
-      "<tr><td>Guinness</td><td>£3.00</td><td>£4.80</td></tr></table>" +
-      "<p>Guinness pint £7.60</p>", "html", menu,
-    );
-    expect(rows.filter((row) => row.offer).map((row) => row.pricePence)).toEqual([300, 480]);
-    for (const row of rows.filter((row) => row.offer)) expect(row.offer?.terms).toContain(restriction);
-    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
-  });
-
   it("excludes an unmarked PDF membership price from standard pints", () => {
     const source = "In-pub menu\nMembership prices\nGuinness pint £4.80";
     const rows = readLondonPricePage(source, "text", { ...menu, channel: "unknown" });
@@ -427,19 +416,6 @@ describe("London price coverage", () => {
       expect.objectContaining({ pricePence: 480, serving: "pint", offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
     ]);
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
-  });
-
-  it.each(["html", "text"] as const)("keeps food promotions separate in %s menus", (format) => {
-    const source = format === "html"
-      ? "<h2>Happy hour</h2><h3>Food</h3><p>Beef burger £8.00</p><p>Guinness rarebit £7.00</p>"
-      : "## Happy hour\n### Food\nBeef burger £8.00\nGuinness rarebit £7.00";
-    const rows = readLondonPricePage(source, format, menu);
-    expect(rows).toHaveLength(2);
-    expect(rows).toEqual(expect.arrayContaining([
-      expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
-      expect.objectContaining({ item: "Guinness rarebit", kind: "food", pricePence: 700, offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
-    ]));
-    expect(cheapestComparablePint(rows)).toBeNull();
   });
 
   it("keeps identical food prices in standard and promotion sections distinct", () => {

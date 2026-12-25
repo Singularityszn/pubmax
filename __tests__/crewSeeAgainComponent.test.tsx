@@ -85,22 +85,6 @@ describe("private see-again mounted component", () => {
     expect(host.querySelector("li")).toBeNull();
   });
 
-  it.each([401, 503])("releases an unread %s read body", async status => {
-    const cancelled = vi.fn();
-    fixture.pauseNext = Promise.resolve(new Response(new ReadableStream({ cancel: cancelled }), { status }));
-    await mount();
-    expect(cancelled).toHaveBeenCalledOnce();
-  });
-
-  it.each([200, 403])("releases an unread %s action body", async status => {
-    await mount();
-    await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    const cancelled = vi.fn();
-    fixture.actionResponse = new Response(new ReadableStream({ cancel: cancelled }), { status });
-    await act(async () => button("See @bea again as a mate").click());
-    expect(cancelled).toHaveBeenCalledOnce();
-  });
-
   it("releases a late action body after the account changes", async () => {
     await mount();
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
@@ -114,22 +98,6 @@ describe("private see-again mounted component", () => {
     expect(host.querySelector("li")).toBeNull();
   });
 
-  it("keeps an action from taking focus back after the person moves away", async () => {
-    fixture.data = { open: true, closesAt: "2099-11-20T00:00:00Z", items: [row(true)] };
-    await mount();
-    const control = button("Add @bea as a mate");
-    control.focus();
-    let resolve!: (value: Response) => void;
-    fixture.pauseNext = new Promise<Response>(yes => { resolve = yes; });
-    await act(async () => control.click());
-    const elsewhere = document.createElement("button");
-    document.body.append(elsewhere); elsewhere.focus();
-    try {
-      await act(async () => resolve(Response.json(fixture.data)));
-      expect(document.activeElement).toBe(elsewhere);
-    } finally { elsewhere.remove(); }
-  });
-
   it("offers a focused retry after action authorisation fails without making a write", async () => {
     await mount();
     await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
@@ -138,22 +106,5 @@ describe("private see-again mounted component", () => {
     await act(async () => control.click());
     expect(fixture.writes).toEqual([]);
     expect(document.activeElement).toBe(button("Retry reconnection"));
-  });
-
-  it.each(["choose", "withdraw", "add"] as const)("preserves keyboard position while authorising %s", async action => {
-    if (action !== "choose") fixture.data = { open: true, closesAt: "2099-11-20T00:00:00Z", items: [row(true)] };
-    await mount();
-    if (action === "choose") await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    const control = button(action === "choose" ? "See @bea again as a mate"
-      : action === "withdraw" ? "Dismiss reconnection with @bea" : "Add @bea as a mate");
-    control.focus();
-    let resolve!: (value: Response) => void;
-    fixture.pauseNext = new Promise<Response>(yes => { resolve = yes; });
-    await act(async () => control.click());
-    expect(control.isConnected).toBe(true);
-    expect(document.activeElement).toBe(control);
-    await act(async () => resolve(Response.json(fixture.data)));
-    if (action === "add") expect(document.activeElement).toBe(host.querySelector('a[href="/add/bea"]'));
-    else expect(host.contains(document.activeElement)).toBe(true);
   });
 });

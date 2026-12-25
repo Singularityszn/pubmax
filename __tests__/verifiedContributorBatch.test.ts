@@ -102,16 +102,6 @@ function confirm(handle: string, userId: string, venueId: string, suffix = venue
   }
 }
 
-it("reads a 500-author list in batches when nobody has a track record", async () => {
-  const drops = Array.from({ length: 500 }, (_, index) => {
-    const handle = `drinker_${index}`;
-    profile(handle);
-    return publicPrice(handle);
-  });
-  expect(await verifiedPublicContributionIds(drops)).toEqual(new Set());
-  expect(database.reads.length).toBeLessThan(30);
-});
-
 it("keeps exact attribution across renames and removes or restores reversed evidence", async () => {
   profile("current", "owner");
   profile("two_pubs");

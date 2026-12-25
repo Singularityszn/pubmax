@@ -7,7 +7,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/plans/[id]/pals/route";
-import { CREW_PALS_MAX, crewPalLook, crewPalsFromBody } from "@/lib/crewPals";
+import { crewPalsFromBody } from "@/lib/crewPals";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
@@ -133,15 +133,5 @@ describe("the crew Pals the map reads", () => {
     expect(crewPalsFromBody({ visibility: "member", pals: [good, { id: "", name: "x" }, { ...good, species: "dragon" }, "nope"] })).toEqual([
       { id: "p1", name: "Ripley", species: "robin", personality: DEFAULT_PAL_DRAFT.personality, muted: true },
     ]);
-  });
-
-  it("draws at most a handful beside the reader's own", () => {
-    const pals = Array.from({ length: 9 }, (_, index) => ({ id: `p${index}`, name: `Pal ${index}`, species: "fox", personality: DEFAULT_PAL_DRAFT.personality }));
-    expect(crewPalsFromBody({ visibility: "member", pals })).toHaveLength(CREW_PALS_MAX);
-  });
-
-  it("hands the marker the Pal's look and nothing else", () => {
-    const [pal] = crewPalsFromBody({ visibility: "member", pals: [{ id: "p1", name: "Ripley", species: "robin", personality: DEFAULT_PAL_DRAFT.personality }] });
-    expect(crewPalLook(pal!)).toEqual({ id: "p1", personality: DEFAULT_PAL_DRAFT.personality, muted: false, appearance: { species: "robin" } });
   });
 });

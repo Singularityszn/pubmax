@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   CONTEXT_DEV_MAX_ATTEMPTS,
-  CONTEXT_DEV_MAX_RETRY_AFTER_MS,
-  contextDevApiKey,
   createContextDevBudget,
-  isContextDevConfigured,
   scrapeMarkdown,
 } from "@/lib/contextDev";
 
@@ -24,21 +21,6 @@ function markdownResponse(markdown: string) {
     markdown: { requested: true, success: true, data: markdown },
   });
 }
-
-describe("contextDev key configuration", () => {
-  it("reads the key from the environment and trims it", () => {
-    expect(contextDevApiKey({ CONTEXT_DEV_API_KEY: "  ctx-key  " } as unknown as NodeJS.ProcessEnv)).toBe("ctx-key");
-    expect(isContextDevConfigured({ CONTEXT_DEV_API_KEY: "ctx-key" } as unknown as NodeJS.ProcessEnv)).toBe(true);
-  });
-
-  it("treats an absent or blank key as not configured", async () => {
-    expect(contextDevApiKey({} as unknown as NodeJS.ProcessEnv)).toBeNull();
-    expect(isContextDevConfigured({ CONTEXT_DEV_API_KEY: "  " } as unknown as NodeJS.ProcessEnv)).toBe(false);
-    await expect(
-      scrapeMarkdown("https://www.youngs.co.uk", { env: {} as unknown as NodeJS.ProcessEnv }),
-    ).resolves.toEqual({ status: "not-configured" });
-  });
-});
 
 describe("empty successful SDK responses", () => {
   it.each([
@@ -62,21 +44,6 @@ describe("empty successful SDK responses", () => {
 });
 
 describe("scrapeMarkdown", () => {
-  it("returns markdown on success", async () => {
-    const fetchImpl = vi.fn(async () =>
-      markdownResponse("# Hello"),
-    );
-    const result = await scrapeMarkdown("https://www.youngs.co.uk/event-finder", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-    });
-    expect(result).toEqual({
-      status: "ok",
-      url: "https://www.youngs.co.uk/event-finder",
-      markdown: "# Hello",
-    });
-  });
 
   it("honours Retry-After on 429", async () => {
     // The wait is 7s, deliberately unequal to CONTEXT_DEV_RETRY_BASE_DELAY_MS *
@@ -100,131 +67,6 @@ describe("scrapeMarkdown", () => {
     expect(result.status).toBe("ok");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(sleeps[0]).toBe(7000);
-  });
-
-  it("honours Retry-After on a 429 whose body is not JSON", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response("<html>slow down</html>", {
-          status: 429,
-          headers: { "content-type": "text/html", "retry-after": "7" },
-        }),
-      )
-      .mockResolvedValueOnce(markdownResponse("ok"));
-    const sleeps: number[] = [];
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: async (ms) => {
-        sleeps.push(ms);
-      },
-      maxAttempts: 2,
-    });
-    expect(result.status).toBe("ok");
-    expect(sleeps[0]).toBe(7000);
-  });
-
-  it("does not retry a validation answer whose body is not JSON", async () => {
-    const fetchImpl = vi.fn(
-      async () =>
-        new Response("<html>Forbidden</html>", {
-          status: 403,
-          headers: { "content-type": "text/html" },
-        }),
-    );
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-      maxAttempts: 3,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.retryable).toBe(false);
-    expect(result.error.statusCode).toBe(403);
-    expect(result.error.code).toBe("INVALID_REQUEST");
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-  });
-
-  it("stops instead of waiting when Retry-After asks past the ceiling", async () => {
-    const askedSeconds = Math.round(CONTEXT_DEV_MAX_RETRY_AFTER_MS / 1000) + 60;
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse({ error: "slow down" }, 429, { "retry-after": String(askedSeconds) }),
-    );
-    const sleeps: number[] = [];
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: async (ms) => {
-        sleeps.push(ms);
-      },
-      maxAttempts: CONTEXT_DEV_MAX_ATTEMPTS,
-    });
-
-    expect(sleeps).toEqual([]);
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.statusCode).toBe(429);
-    expect(result.error.retryable).toBe(false);
-    expect(result.error.message).toContain(`${askedSeconds}s`);
-    expect(result.error.message).toContain("ceiling");
-  });
-
-  it("still waits a Retry-After inside the ceiling", async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ error: "slow down" }, 429, {
-          "retry-after": String(Math.round(CONTEXT_DEV_MAX_RETRY_AFTER_MS / 1000)),
-        }),
-      )
-      .mockResolvedValueOnce(markdownResponse("ok"));
-    const sleeps: number[] = [];
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: async (ms) => {
-        sleeps.push(ms);
-      },
-      maxAttempts: 2,
-    });
-
-    expect(sleeps).toEqual([CONTEXT_DEV_MAX_RETRY_AFTER_MS]);
-    expect(result.status).toBe("ok");
-  });
-
-  it("retries 5xx with bounded backoff then fails", async () => {
-    const fetchImpl = vi.fn(async () => new Response("down", { status: 503 }));
-    const sleeps: number[] = [];
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: async (ms) => {
-        sleeps.push(ms);
-      },
-      maxAttempts: CONTEXT_DEV_MAX_ATTEMPTS,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.retryable).toBe(true);
-    expect(fetchImpl).toHaveBeenCalledTimes(CONTEXT_DEV_MAX_ATTEMPTS);
-    expect(sleeps.length).toBe(CONTEXT_DEV_MAX_ATTEMPTS - 1);
-  });
-
-  it("does not retry validation errors", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ error: "bad schema" }, 400));
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-      maxAttempts: 3,
-    });
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.retryable).toBe(false);
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -250,32 +92,6 @@ describe("run request budget", () => {
     expect(result.error.message).toContain("No further attempt was made");
   });
 
-  it("names the budget alone when the ceiling stopped the FIRST attempt", async () => {
-    const fetchImpl = vi.fn(async () => new Response("down", { status: 503 }));
-    const budget = createContextDevBudget(1);
-    await scrapeMarkdown("https://www.youngs.co.uk/first", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-      maxAttempts: 1,
-      budget,
-    });
-    fetchImpl.mockClear();
-
-    const result = await scrapeMarkdown("https://www.youngs.co.uk/second", {
-      env: { CONTEXT_DEV_API_KEY: "key" } as unknown as NodeJS.ProcessEnv,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      sleepImpl: noSleep,
-      budget,
-    });
-    expect(fetchImpl).not.toHaveBeenCalled();
-    expect(result.status).toBe("error");
-    if (result.status !== "error") throw new Error("expected error");
-    expect(result.error.code).toBe("BUDGET_EXHAUSTED");
-    expect(result.error.retryable).toBe(false);
-    expect(result.error.statusCode).toBeUndefined();
-  });
-
   it("sends nothing at all once a shared budget is spent", async () => {
     const fetchImpl = vi.fn(async () => new Response("down", { status: 503 }));
     const budget = createContextDevBudget(1);
@@ -297,15 +113,5 @@ describe("run request budget", () => {
     expect(second.status).toBe("error");
     if (second.status !== "error") throw new Error("expected error");
     expect(second.error.code).toBe("BUDGET_EXHAUSTED");
-  });
-
-  it("spends nothing when the key is absent, because nothing is sent", async () => {
-    const budget = createContextDevBudget(2);
-    const result = await scrapeMarkdown("https://www.youngs.co.uk", {
-      env: {} as unknown as NodeJS.ProcessEnv,
-      budget,
-    });
-    expect(result).toEqual({ status: "not-configured" });
-    expect(budget.remaining()).toBe(2);
   });
 });

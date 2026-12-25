@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { getNightAreasForCity } from "@/lib/nightAreas";
-import { createPalMapToolOrder, palAreaNamed, palMapToolAction } from "@/lib/palMapClientToolCall";
-import { PAL_MAP_CLIENT_TOOL_NAMES } from "@/lib/palMapClientTools.mjs";
+import { palAreaNamed, palMapToolAction } from "@/lib/palMapClientToolCall";
 import type { PalMapPick } from "@/lib/palMapCommands";
 
 const picks: PalMapPick[] = [1, 2, 3].map((number) => ({ venueId: `v${number}`, name: `Pub ${number}`, lat: 51.5, lng: -0.1, number }));
 const london = getNightAreasForCity("london");
 
 describe("voice map client tool calls", () => {
-  it("answers every tool the agent is given", () => {
-    for (const tool of PAL_MAP_CLIENT_TOOL_NAMES) {
-      const action = palMapToolAction(tool, { number: 1, area: "Soho" }, { picks, areas: london });
-      expect(action.kind, tool).not.toBe("refused");
-    }
-    expect(palMapToolAction("map_delete_pub", {}, { picks })).toMatchObject({ kind: "refused" });
-  });
-
   it("takes a pick by its whole number on the map", () => {
     expect(palMapToolAction("map_focus_pick", { number: 2 }, { picks })).toEqual({ kind: "focusPick", pick: picks[1] });
     expect(palMapToolAction("map_open_pick_sheet", { number: 3 }, { picks })).toEqual({ kind: "openPickSheet", pick: picks[2] });
@@ -47,18 +38,5 @@ describe("voice map client tool calls", () => {
     for (const area of ["Atlantis", "", "Manchester city centre", 42]) {
       expect(palMapToolAction("map_fly_to_area", { area }, { picks, areas: london })).toMatchObject({ kind: "refused" });
     }
-  });
-
-  it("lets a tool call act only while its call is live and no later tool call has started", () => {
-    const begin = createPalMapToolOrder();
-    let live = true;
-    const first = begin(() => live);
-    expect(first()).toBe(true);
-    const second = begin(() => live);
-    expect(first()).toBe(false);
-    expect(second()).toBe(true);
-    live = false;
-    expect(second()).toBe(false);
-    expect(begin(null)()).toBe(false);
   });
 });

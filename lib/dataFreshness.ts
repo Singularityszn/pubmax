@@ -25,16 +25,6 @@ export { formatMonthYear, formatObservedDate, formatSnapshotFrom, isoDate, SNAPS
 export const PINT_DATASET_FILE = "pint_prices_app_dataset.json";
 
 /**
- * The bundled dataset's NEGLECT ceiling, copied from the freshness registry:
- * how long the bundle may go un-re-collected before the release gate alarms
- * (scripts/check_freshness.mjs, run by the freshness job in CI).
- *
- * It must never decide what a drinker is told about a price: a price does not
- * age out.
- */
-export const PINT_DATASET_STALENESS_BUDGET_DAYS = pintFreshness.stalenessBudgetHours / 24;
-
-/**
  * The calendar day the bundled dataset's prices were collected. Drives every
  * user-facing "collected" stamp and the JSON-LD dates.
  *

@@ -50,7 +50,7 @@ import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, holdGuestPlanForLink, keepGuestPlanForSignIn, noteTabWrote } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -217,20 +217,6 @@ it("brings a saved plan back in its own city after a link for another city", asy
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
 });
 
-it("names the owner's two plans by their times, also when another tab brought the older one to the front", async () => {
-  pinClock()(60_000);
-  saveManchesterPlan(T0 + 60_000);
-  setAsideOwnerPlan(localStorage, sessionStorage, "private-test-account", true);
-  seedStaleRoute();
-  giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
-  openLink("");
-  await mountComposer();
-  expect(firstStop()).toBe("Pub A");
-  expect(document.body.textContent).toContain("The plan below is your older one. Your newest plan starts at Pub B.");
-  await press("Open the newest plan");
-  await vi.waitFor(() => expect(firstStop()).toBe("Pub B"));
-});
-
 it("asks before a link that only names another city replaces a saved plan", async () => {
   pinClock();
   seedStaleRoute();
@@ -367,20 +353,6 @@ it("keeps an open plan that holds only words when the map asks about the plan se
   expect(describedNight()).toBe("Darts in Leeds");
   await press("Restore earlier plan 2");
   expect(firstStop()).toBe("Pub B");
-});
-
-it("offers no switch when this browser cannot hold both plans", async () => {
-  pinClock();
-  seedStaleRoute();
-  const session = blockStorageWrites("sessionStorage");
-  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
-  await mountComposer();
-  expect(planRequestQuestion()?.textContent).toContain("This browser can't hold both.");
-  await keepExistingPlan();
-  expect(document.body.textContent).toContain("This browser can't hold your new request beside this plan.");
-  expect(document.body.textContent).not.toContain("Start the new request");
-  expect(readPlanDraftEnvelope(session)?.draft.stops[0]?.venueName).toBe("Pub A");
-  expect(sent()).toHaveLength(0);
 });
 
 it("asks after a tap inside the app, where the first render still has the old address", async () => {

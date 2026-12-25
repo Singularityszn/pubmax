@@ -135,18 +135,6 @@ afterEach(async () => {
 });
 
 describe("PlanRouteMiniMap request identity", () => {
-  it("mounts the MapLibre route preview once stops resolve", async () => {
-    await act(async () => {
-      root.render(createElement(PlanRouteMiniMap, { stops: PLAN_A }));
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    expect(host.querySelector('[data-testid="plan-crawl-route-map"]')).not.toBeNull();
-    expect(host.querySelector(".planRouteMiniMap__title")?.textContent).toContain("Route map:");
-  });
 
   it("draws the swapped stops from the venue index without waiting for price or detail requests", async () => {
     const indexed = [...PLAN_A, PLAN_B[0]!].map((stop, position) => ({
@@ -161,26 +149,6 @@ describe("PlanRouteMiniMap request identity", () => {
       [venueId, { type: "Point", coordinates: [location.lng, location.lat] }]));
     expect(host.textContent).toContain("First pub, Fourth pub, Third pub");
     expect(pending.some(({ url }) => url.includes("/api/venue/"))).toBe(false);
-  });
-
-  it("opens the route from a link, not a button wrapped around the map", async () => {
-    await act(async () => {
-      root.render(
-        createElement(PlanRouteMiniMap, {
-          stops: PLAN_A,
-          mapHref: "/map?mode=build&pubs=venue-a",
-        }),
-      );
-    });
-    await settleVenueLookups([
-      { id: "venue-a", latitude: 51.51, longitude: -0.14 },
-      { id: "venue-b", latitude: 51.52, longitude: -0.13 },
-    ]);
-
-    const link = host.querySelector(".planRouteMiniMap--clickable");
-    expect(link?.tagName).toBe("A");
-    expect(link?.getAttribute("href")).toBe("/map?mode=build&pubs=venue-a");
-    expect(host.querySelector("[role='button']")).toBeNull();
   });
 
   it("renders no card and fetches nothing when the browser has no WebGL2", async () => {

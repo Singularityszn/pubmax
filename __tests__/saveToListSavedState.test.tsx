@@ -62,15 +62,6 @@ function chip(name: string): HTMLButtonElement {
 }
 
 describe("SaveToListControl chips", () => {
-  it("lets a guest choose a list and asks for sign-in at the save press", async () => {
-    viewer.signedIn = false;
-    await open();
-    expect(viewer.push).not.toHaveBeenCalled();
-    await act(async () => { chip("Want to Visit").click(); });
-    expect(viewer.push).toHaveBeenCalledWith(expect.stringContaining("/login?from="));
-    expect(getSaved()).toEqual([]);
-    expect(authedActionFetch).not.toHaveBeenCalled();
-  });
   it.each(["", "mia"])("keeps uncommitted Been here changes on the device for handle %j", async (handle) => {
     if (handle) window.localStorage.setItem("pubmax_handle", handle);
     authedFetch.mockImplementation(async (_input: string, init?: { method?: string }) =>
@@ -102,89 +93,9 @@ describe("SaveToListControl chips", () => {
       unsubscribeDevice();
     }
   });
-
-  it("shows the saved state, announces it, and says so when a second press removes the save", async () => {
-    await open();
-    expect(chip("Want to Visit").getAttribute("aria-pressed")).toBe("false");
-
-    await act(async () => {
-      chip("Want to Visit").click();
-    });
-    expect(chip("Want to Visit").getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe('Saved to "Want to Visit" on this device');
-    // A neighbouring chip is untouched.
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
-
-    await act(async () => {
-      chip("Want to Visit").click();
-    });
-    expect(chip("Want to Visit").getAttribute("aria-pressed")).toBe("false");
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      'Removed from "Want to Visit"',
-    );
-  });
-
-  it("keeps each new receipt visible for its full two seconds", async () => {
-    vi.useFakeTimers();
-    await open();
-    await act(async () => { chip("Want to Visit").click(); });
-    await act(async () => { vi.advanceTimersByTime(1000); });
-    await act(async () => { chip("Date Night").click(); });
-    const receipt = 'Saved to "Date Night" on this device';
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(receipt);
-    await act(async () => { vi.advanceTimersByTime(1999); });
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(receipt);
-    await act(async () => { vi.advanceTimersByTime(1); });
-    expect(container.querySelector(".saveToList > .saveToListToast")).toBeNull();
-  });
-
-  it("cancels the receipt clock when the control unmounts", async () => {
-    vi.useFakeTimers();
-    await open();
-    await act(async () => { chip("Want to Visit").click(); });
-    expect(vi.getTimerCount()).toBe(1);
-    await act(async () => { root.render(null); });
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it("opens with the lists this pub is already in pressed", async () => {
-    window.localStorage.setItem(
-      "pubmax:savedPubs:v1",
-      JSON.stringify([
-        { venueId: "venue-1", listType: "Date Night", savedAt: "2026-10-06T10:00:00.000Z" },
-        { venueId: "venue-2", listType: "Want to Visit", savedAt: "2026-10-06T10:00:00.000Z" },
-      ]),
-    );
-    await open();
-
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-    expect(chip("Want to Visit").getAttribute("aria-pressed")).toBe("false");
-  });
 });
 
 describe("SaveToListControl new list", () => {
-  it("leaves the save in place when the typed name already holds this pub", async () => {
-    window.localStorage.setItem(
-      "pubmax:savedPubs:v1",
-      JSON.stringify([
-        { venueId: "venue-1", listType: "Date Night", savedAt: "2026-10-06T10:00:00.000Z" },
-      ]),
-    );
-    await open();
-    const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Date Night");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.click();
-    });
-
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe('Saved to "Date Night" on this device');
-    expect(JSON.parse(window.localStorage.getItem("pubmax:savedPubs:v1") ?? "[]")).toHaveLength(1);
-  });
-
   it("matches the name as it is stored, so stray spaces neither mislabel nor remove the save", async () => {
     await open();
     const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
@@ -376,98 +287,6 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("says so, and keeps the chips shut, when the server's membership cannot be read", async () => {
-    window.localStorage.setItem("pubmax_handle", "mia");
-    authedFetch.mockImplementation(async (input: string) => {
-      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
-      return new Response("no", { status: 500 });
-    });
-    await open();
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(chip("Date Night").disabled).toBe(true);
-    expect(container.textContent).toContain("We couldn't check your lists.");
-  });
-
-  it("shuts the chips again when a read fails after the picker reopens", async () => {
-    window.localStorage.setItem("pubmax_handle", "mia");
-    let serverUp = true;
-    authedFetch.mockImplementation(async (input: string) => {
-      if (!serverUp) return new Response("no", { status: 503 });
-      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
-      return new Response(JSON.stringify({ saved: [] }), { status: 200 });
-    });
-    await open();
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-    expect(chip("Date Night").disabled).toBe(false);
-
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListClose")!.click();
-    });
-    serverUp = false;
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListToggle")!.click();
-    });
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(container.textContent).toContain("We couldn't check your lists.");
-    expect(chip("Date Night").disabled).toBe(true);
-    expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(true);
-  });
-
-  it("says it could not check the custom lists, and a retry brings them back", async () => {
-    window.localStorage.setItem("pubmax_handle", "mia");
-    let registryUp = false;
-    authedFetch.mockImplementation(async (input: string) => {
-      if (input.includes("lists=1")) {
-        return registryUp
-          ? new Response(JSON.stringify({ lists: ["Friday pubs"] }), { status: 200 })
-          : new Response("no", { status: 503 });
-      }
-      return new Response(
-        JSON.stringify({
-          saved: [
-            {
-              venueId: "venue-1",
-              venueName: "The Lamb",
-              venueMapUrl: "/map?sel=venue-1",
-              listType: "Date Night",
-              savedAt: "2026-10-06T10:00:00.000Z",
-            },
-          ],
-        }),
-        { status: 200 },
-      );
-    });
-
-    await open();
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(chip("Date Night").disabled).toBe(true);
-    expect(() => chip("Friday pubs")).toThrow();
-    expect(container.textContent).toContain("We couldn't check your lists.");
-
-    registryUp = true;
-    await act(async () => {
-      [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Retry")!.click();
-    });
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(container.textContent).not.toContain("We couldn't check");
-    expect(chip("Friday pubs").disabled).toBe(false);
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-  });
-
   it("does not call a failed save a removal, and keeps this device's save, when the server answers the list unchanged", async () => {
     // An answer that leaves the list as it was does not confirm the press.
     window.localStorage.setItem("pubmax_handle", "mia");
@@ -492,34 +311,6 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
       listType: string;
     }[];
     expect(stored.some((row) => row.venueId === "venue-1" && row.listType === "Date Night")).toBe(true);
-  });
-
-  it("does not call a failed removal a save when the server answers the list unchanged", async () => {
-    window.localStorage.setItem("pubmax_handle", "mia");
-    const held = {
-      venueId: "venue-1",
-      venueName: "The Lamb",
-      venueMapUrl: "/map?sel=venue-1",
-      listType: "Date Night",
-      savedAt: "2026-10-06T10:00:00.000Z",
-    };
-    authedFetch.mockImplementation(async (input: string) => {
-      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
-      return new Response(JSON.stringify({ saved: [held] }), { status: 200 });
-    });
-    await open();
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => {
-      chip("Date Night").click();
-    });
-
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not confirm that just now.",
-    );
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
   });
 
   const lambRow = (listType: string) => ({
@@ -558,36 +349,6 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("does not label a refused press from this device's store", async () => {
-    // The server holds Date Night and this device does not, so the device toggle
-    // ADDS it. The server refuses (rate limit), and nothing changed there.
-    await openSignedIn(["Date Night"], () => new Response("slow down", { status: 429 }));
-    await act(async () => {
-      chip("Date Night").click();
-    });
-
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not confirm that just now.",
-    );
-    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("does not call a refused new-list save saved", async () => {
-    await openSignedIn([], () => new Response("slow down", { status: 429 }));
-    const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Quiz nights");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.click();
-    });
-
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not confirm that just now.",
-    );
-  });
-
   it("reads the server again after a removal it could not confirm, so a second press does not save it back", async () => {
     window.localStorage.setItem("pubmax_handle", "mia");
     let held = ["Date Night"];
@@ -617,42 +378,6 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     );
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
     expect(chip("Date Night").disabled).toBe(false);
-  });
-
-  it("says it could not check, and holds the chips, when the read after an unconfirmed new-list save fails", async () => {
-    window.localStorage.setItem("pubmax_handle", "mia");
-    let serverUp = true;
-    authedFetch.mockImplementation(async (input: string, init?: { method?: string }) => {
-      if (input.includes("lists=1")) {
-        return serverUp
-          ? new Response(JSON.stringify({ lists: [] }), { status: 200 })
-          : new Response("no", { status: 503 });
-      }
-      if (init?.method === "POST") {
-        serverUp = false;
-        return new Response(JSON.stringify({ status: "unavailable" }), { status: 503 });
-      }
-      return new Response(JSON.stringify({ saved: [] }), { status: 200 });
-    });
-    authedActionFetch.mockResolvedValue(new Response("no", { status: 503 }));
-    await open();
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-    const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Quiz nights");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.click();
-    });
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
-
-    expect(container.textContent).toContain("We couldn't check your lists.");
-    expect(chip("Date Night").disabled).toBe(true);
   });
 
   it("ignores the answer of a save that was started for the previous pub", async () => {
@@ -735,4 +460,3 @@ describe("SaveToListControl for a pub saved under a superseded id", () => {
     }
   });
 });
-

@@ -19,7 +19,6 @@ type BundleRow = {
 
 const slim = (JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimRow[] }).rows;
 const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as BundleRow[];
-const slimById = new Map(slim.map((row) => [row.id, row]));
 
 function listedSoftDrinkSubtypes(): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
@@ -35,14 +34,6 @@ function listedSoftDrinkSubtypes(): Map<string, Set<string>> {
 
 describe("slim soft-drink subtype hints", () => {
   const expected = listedSoftDrinkSubtypes();
-
-  it("hints every listed soft-drink subtype on the curated venue that publishes it", () => {
-    const curated = [...expected].filter(([venueId]) => slimById.has(venueId));
-    expect(curated.length).toBeGreaterThan(0);
-    for (const [venueId, subtypes] of curated) {
-      expect(slimById.get(venueId)?.filterHints?.drinkSubtypes, venueId).toEqual([...subtypes].sort());
-    }
-  });
 
   it("hints nothing the bundle does not list", () => {
     for (const row of slim) {

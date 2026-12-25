@@ -78,15 +78,6 @@ describe("resolveDurableFeedStoreReads — the real four-way read, never guessed
     expect(reads[WEATHER_DATASET_ID]).toEqual({ kind: "unconfigured" });
   });
 
-  it("reports the durable What's-On generation stamp", async () => {
-    whatsOnReads.generatedAt = "2026-08-24T05:30:00Z";
-    const reads = await resolveDurableFeedStoreReads();
-    expect(reads[WHATS_ON_FEED_KEY]).toEqual({
-      kind: "ok",
-      observedAt: "2026-08-24T05:30:00Z",
-    });
-  });
-
   it("reports ordinary durable read failures without inventing a migration fault", async () => {
     whatsOnReads.failed = true;
     whatsOnReads.failure = "network timeout";

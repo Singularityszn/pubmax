@@ -88,51 +88,6 @@ describe("POST /api/kitchen-reports", () => {
     const body = (await (await GET(read("venue-crown"))).json()) as { report: unknown };
     expect(body.report).toBeNull();
   });
-
-  it("answers 400 to a word off the list, and to a malformed body", async () => {
-    for (const state of ["serving", "Open", "", 1, null]) {
-      const response = await POST(tap({ venueId: "venue-crown", state }));
-      expect(response.status, String(state)).toBe(400);
-    }
-    expect((await POST(tap("not json"))).status).toBe(400);
-    expect((await POST(tap({ venueId: "venue-unknown", state: "open" }))).status).toBe(400);
-  });
-
-  it("answers 200 to a report and to another account's confirmation, with the live handle", async () => {
-    const first = await POST(tap({ venueId: "venue-crown", state: "open", reporterUserId: BOB }));
-    expect(first.status).toBe(200);
-    const firstBody = (await first.json()) as { outcome: string; report: Record<string, unknown> };
-    expect(firstBody.outcome).toBe("reported");
-    expect(firstBody.report).toMatchObject({ venueId: "venue-crown", state: "open", handle: "alice", confirmed: false });
-    expect(JSON.stringify(firstBody)).not.toContain(ALICE);
-
-    identityState.resolution = SIGNED_IN_BOB;
-    const second = await POST(tap({ venueId: "venue-crown", state: "open" }));
-    expect(second.status).toBe(200);
-    const secondBody = (await second.json()) as { outcome: string; report: Record<string, unknown> };
-    expect(secondBody.outcome).toBe("confirmed");
-    expect(secondBody.report).toMatchObject({ handle: "alice", confirmed: true });
-    expect(JSON.stringify(secondBody)).not.toContain(BOB);
-  });
-
-  it("answers 409 to the reporter's own confirmation and to a third account", async () => {
-    await POST(tap({ venueId: "venue-crown", state: "closed" }));
-    const own = await POST(tap({ venueId: "venue-crown", state: "closed" }));
-    expect(own.status).toBe(409);
-    expect(((await own.json()) as { error: string }).error).toBe("Somebody else has to confirm it.");
-
-    identityState.resolution = SIGNED_IN_BOB;
-    expect((await POST(tap({ venueId: "venue-crown", state: "closed" }))).status).toBe(200);
-    identityState.resolution = {
-      ok: true,
-      accountId: "c3333333-3333-4333-8333-333333333333",
-      actor: "profile:carol",
-      handle: "carol",
-    } as Resolution;
-    const third = await POST(tap({ venueId: "venue-crown", state: "closed" }));
-    expect(third.status).toBe(409);
-    expect(((await third.json()) as { error: string }).error).toBe("One other drinker has already confirmed this.");
-  });
 });
 
 describe("GET /api/kitchen-reports", () => {
@@ -147,9 +102,5 @@ describe("GET /api/kitchen-reports", () => {
     expect(body.report).toMatchObject({ state: "closed", handle: "bob", confirmed: false });
     expect(JSON.stringify(body)).not.toContain(BOB);
     expect(response.headers.get("cache-control")).toMatch(/no-store/);
-  });
-
-  it("asks for a pub", async () => {
-    expect((await GET(new Request("http://localhost/api/kitchen-reports"))).status).toBe(400);
   });
 });

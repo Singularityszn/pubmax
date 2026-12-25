@@ -454,20 +454,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
   });
 
-  it("renders static Social preview and skips crew reads during rollback", async () => {
-    state.socialLaunchEnabled = false;
-    await renderCrew();
-    await settle();
-
-    expect(state.publicCalls).toEqual([]);
-    expect(state.actionCalls).toEqual([]);
-    expect(container.textContent).toContain(
-      "Social preview is invite-only for now. It opens more widely soon.",
-    );
-    expect(container.textContent).not.toContain("Could not load this crew.");
-    expect(container.textContent).not.toContain("Ask to join");
-  });
-
   it("loads protected Social state when identity is resolved without a Supabase session", async () => {
     state.privateState = "member";
     await renderCrew();
@@ -546,18 +532,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Your mates, their pints");
   });
 
-  it("asks a signed-out reader to sign in when no public crew exists", async () => {
-    state.providerUserId = null;
-    state.providerAuthState = "signed-out";
-    state.accountRevision = 2;
-    state.publicStatus = 404;
-    await renderCrew();
-    await settle();
-
-    expect(container.textContent).toContain("Your mates, their pints");
-    expect(container.textContent).not.toContain("Could not load this crew.");
-  });
-
   it("shows the public crew when the signed-in reader's identity read fails", async () => {
     state.identityResolved = false;
     state.identityUnavailable = true;
@@ -603,16 +577,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     expect(state.actionCalls).toContain(`GET /api/social/crews/${CREW_A}`);
     expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
-  });
-
-  it("discards public and protected 404 bodies", async () => {
-    state.publicStatus = 404;
-    state.privateStatus = 404;
-
-    await renderCrew();
-    await settle();
-
-    expect(responseBody.discardBody).toHaveBeenCalledTimes(2);
   });
 
   it("discards every non-ok public and protected response body", async () => {

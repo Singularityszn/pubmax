@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
-import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
+import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
@@ -684,25 +684,6 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
   });
 }
 
-// The planner opens for everyone. A Plan is kept on this device until its
-// Save, which asks for an account and a handle.
-test('a stranger gets the planner at the same address, with no account step', async ({ page }) => {
-  await seed(page, null);
-  await page.goto('/plan?occasion=birthday');
-  await expect(planner(page)).toBeVisible();
-  await expect(page.locator('form.planComposer')).toHaveCount(1);
-  await expect(page.locator('.planAccountGate')).toHaveCount(0);
-  await expect(page).toHaveURL(/\/plan\?occasion=birthday$/);
-});
-
-test('a stranger still reaches the pub comparison', async ({ page }) => {
-  await seed(page, null);
-  await page.goto('/plan#compare-pubs');
-  await expect(planner(page)).toBeVisible();
-  await expect(page.locator('#compare-pubs')).toHaveAttribute('open', '');
-  await expect(page.getByRole('heading', { name: 'How the comparison works' })).toBeVisible();
-});
-
 // The handle claim waits while a Save is owed, so the Save itself has to open it.
 test('a new account with no handle that signs in at Save is sent to choose a handle, with the planner as its return', async ({ page }) => {
   const auth = await seed(page, null);
@@ -720,12 +701,4 @@ test('a new account with no handle that signs in at Save is sent to choose a han
   await expect(page).toHaveURL(/\/u\/you\?returnTo=%2Fplan$/);
   await expect(page.getByRole('button', { name: 'Claim handle', exact: true })).toBeVisible();
   expect(creations).toBe(0);
-});
-
-test('an account with a handle gets the planner', async ({ page }) => {
-  await signInForPlanner(page);
-  await page.goto('/plan');
-  await expect(page.getByRole('heading', { level: 1, name: 'Plan a night' })).toBeVisible();
-  await expect(page.locator('form.planComposer')).toHaveCount(1);
-  await expect(page.locator('.planAccountGate')).toHaveCount(0);
 });

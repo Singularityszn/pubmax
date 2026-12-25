@@ -174,7 +174,7 @@ export const STORY_BANDS: StoryBand[] = [
 // present and coherent: real anchors, a positive radius, grounded copy, at
 // least one source, and a non-empty colour token. Returns the list of problems
 // (empty = valid) so the build-time check can report exactly what's wrong.
-export function validateStoryBand(
+function validateStoryBand(
   band: StoryBand,
   catalog: readonly Landmark[] = landmarks,
 ): string[] {

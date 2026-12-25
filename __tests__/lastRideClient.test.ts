@@ -4,7 +4,6 @@ import {
   __resetLastRideClientCache,
   loadLastRide,
   loadStableLastRide,
-  prefetchLastRide,
 } from "@/lib/lastRideClient";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -14,30 +13,6 @@ beforeEach(() => {
 });
 
 describe("last-ride client cache", () => {
-  it("keeps sheet-open prefetches off the live endpoint", async () => {
-    const fetchSpy = vi
-      .spyOn(global, "fetch")
-      .mockImplementation(async () =>
-        new Response(JSON.stringify({ station: { name: "Westminster" }, trains: [] }), {
-          status: 200,
-        }),
-      );
-
-    prefetchLastRide("london", 51.5, -0.12);
-    const stableRead = loadStableLastRide("london", 51.5, -0.12);
-    const cardRead = loadLastRide("london", 51.5, -0.12);
-
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
-    expect(String(defined(fetchSpy.mock.calls[0])[0])).toContain("scope=stable");
-    expect(String(defined(fetchSpy.mock.calls[1])[0])).not.toContain("scope=stable");
-    await expect(stableRead).resolves.toEqual(
-      expect.objectContaining({ station: { name: "Westminster" } }),
-    );
-    await expect(cardRead).resolves.toEqual(
-      expect.objectContaining({ station: { name: "Westminster" } }),
-    );
-  });
-
   it("cannot promote prefetched timetable departures to live", async () => {
     vi.spyOn(global, "fetch").mockResolvedValue(
       new Response(

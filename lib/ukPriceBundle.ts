@@ -54,7 +54,7 @@ export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
  * report can name the lane that is thin without re-deciding what its rows are
  * worth.
  */
-export const UK_PRICE_BUNDLE_LANES = [
+const UK_PRICE_BUNDLE_LANES = [
   // A pub's or a chain's own website, read by scripts/harvest/uk-prices.
   "site-harvest",
   // The reviewed drink-price publish, public/data/drink_price_updates.
@@ -499,7 +499,7 @@ function isFinitePrice(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-export function isUkPriceBundleLane(value: unknown): value is UkPriceBundleLane {
+function isUkPriceBundleLane(value: unknown): value is UkPriceBundleLane {
   return typeof value === "string" && (UK_PRICE_BUNDLE_LANES as readonly string[]).includes(value);
 }
 

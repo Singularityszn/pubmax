@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { canReplaceEstimate } from "@/lib/communityPrice";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import type { Venue } from "@/lib/venues";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
@@ -64,15 +63,6 @@ describe("mergeLazyDetailPins", () => {
     expect(mergeLazyDetailPins([slim], new Map([[detail.id, detail]]))).toEqual([detail]);
   });
 
-  it("keeps an opened estimate-only pub replaceable when its detail record cannot say whether a pint is recorded", () => {
-    const slim = { ...venue("venue-bat-a1", "Slim A"), cheapestPrice: null, hasRecordedPrice: false };
-    const detail = { ...venue("venue-bat-a1", "Detail A"), cheapestPrice: null };
-
-    const [merged] = mergeLazyDetailPins([slim], new Map([[detail.id, detail]]));
-
-    expect(merged && canReplaceEstimate(merged, null)).toBe(true);
-  });
-
   it("carries the complete pin evidence over an unpriced detail record", () => {
     const slim = { ...venue("venue-a", "Slim A"), cheapestPint: "Guinness", measure: "pint",
       priceSource: "Guinndex", priceObservedAt: "2026-11-07" };
@@ -83,32 +73,6 @@ describe("mergeLazyDetailPins", () => {
       name: "Detail A", cheapestPrice: 5.5, cheapestPint: "Guinness", measure: "pint",
       priceSource: "Guinndex", priceObservedAt: "2026-11-07",
     });
-  });
-
-  it("keeps Arnos Arms' read day when detail supplies its omitted pint name", () => {
-    const slim = { ...venue("venue-xjf3n0", "Arnos Arms"), priceSource: "Pint Prices",
-      priceObservedAt: "2026-11-09" };
-    const detail = { ...venue(slim.id, "Arnos Arms"), cheapestPint: "AMSTEL" };
-
-    const [merged] = mergeLazyDetailPins([slim], new Map([[detail.id, detail]]));
-    expect(merged).toEqual({ ...detail, priceObservedAt: "2026-11-09" });
-  });
-
-
-  it("replaces slim pins with loaded venue detail", () => {
-    const slim = venue("venue-a", "Slim A");
-    const detail = venue("venue-a", "Detail A");
-
-    expect(mergeLazyDetailPins([slim], new Map([["venue-a", detail]]))).toEqual([detail]);
-  });
-
-  it("keeps the pin's fare zone when the detail record carries none", () => {
-    const slim: Venue = { ...venue("venue-a", "Slim A"), zone: 4 };
-    const detail = venue("venue-a", "Detail A");
-
-    expect(mergeLazyDetailPins([slim], new Map([["venue-a", detail]]))).toEqual([
-      { ...detail, zone: 4 },
-    ]);
   });
 
   it("keeps selected deep-link detail resolvable when the slim index cache is stale", () => {

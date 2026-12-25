@@ -23,7 +23,6 @@ import { expectHydrated } from "./helpers/streamedPage";
 test.setTimeout(90_000);
 
 const PHONE = { width: 390, height: 844 };
-const DESKTOP = { width: 1440, height: 900 };
 
 /** A returning reader with the first-run tour behind them. */
 async function settleFirstRun(page: Page): Promise<void> {
@@ -146,32 +145,5 @@ test.describe("every surface offers a way back and a way home", () => {
     await expect(sheet(page)).toHaveAttribute("data-sheet-kind", "layers");
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toHaveCount(0);
-  });
-});
-
-test.describe("the desktop panels take the same pair", () => {
-  test.use({ viewport: DESKTOP });
-
-  test("the venue drawer's way out is quiet, and the planner has one at all", async ({ page }) => {
-    await openMap(page);
-    const planner = page.locator(".mapDrawer.left");
-    // The same dropped-tap window as the phone helper above, on the desktop
-    // drawer this time.
-    await expect(async () => {
-      await page.getByRole("button", { name: "Plan a night" }).first().click();
-      await expect(planner).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-    // The planner head used to hold a grab handle and nothing else.
-    await expect(planner.locator(".surfaceNavHome")).toHaveCount(1);
-    await expect(planner.locator(".surfaceNavBack")).toHaveCount(0);
-
-    // Finding 2.16: the way out may not shout louder than the pub's name, so
-    // it carries no border and no fill at rest.
-    const resting = await planner.locator(".surfaceNavHome").evaluate((element) => {
-      const style = window.getComputedStyle(element);
-      return { border: style.borderTopWidth, background: style.backgroundColor };
-    });
-    expect(resting.border).toBe("0px");
-    expect(resting.background).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
   });
 });

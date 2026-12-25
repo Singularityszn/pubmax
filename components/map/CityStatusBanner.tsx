@@ -183,7 +183,7 @@ function iconFor(kind: "signal" | "tube" | "weather", severity: string) {
  * second centred pill under the city switcher was pure boot clutter. Exported
  * for the unit test.
  */
-export function isSevereCityStatus(
+function isSevereCityStatus(
   headline: { kind: "signal" | "tube" | "weather"; severity: string } | null,
   affectedTubeLineCount = 0,
 ): boolean {
@@ -198,7 +198,7 @@ export function isSevereCityStatus(
 
 // Alerts precede transport and events to keep safety-relevant context first.
 
-export type SignalKindGroup = "alert" | "transport" | "event" | "other";
+type SignalKindGroup = "alert" | "transport" | "event" | "other";
 
 const KIND_ORDER: SignalKindGroup[] = ["alert", "transport", "event", "other"];
 const KIND_LABELS: Record<SignalKindGroup, string> = {
@@ -208,7 +208,7 @@ const KIND_LABELS: Record<SignalKindGroup, string> = {
   other: "Other",
 };
 
-export function normaliseSignalKind(kind: string | undefined): SignalKindGroup {
+function normaliseSignalKind(kind: string | undefined): SignalKindGroup {
   const k = String(kind ?? "").trim().toLowerCase();
   if (k === "alert" || k === "alerts") return "alert";
   if (k === "transport" || k === "transit" || k === "tube" || k === "tfl") return "transport";
@@ -218,7 +218,7 @@ export function normaliseSignalKind(kind: string | undefined): SignalKindGroup {
 
 export type SignalGroup = { kind: SignalKindGroup; label: string; signals: Signal[] };
 
-export function groupSignalsByKind(signals: Signal[] | undefined): SignalGroup[] {
+function groupSignalsByKind(signals: Signal[] | undefined): SignalGroup[] {
   if (!Array.isArray(signals) || signals.length === 0) return [];
   const buckets = new Map<SignalKindGroup, Signal[]>();
   for (const s of signals) {

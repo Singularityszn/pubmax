@@ -226,7 +226,7 @@ export function isVenueSubmissionStatus(value: unknown): value is VenueSubmissio
 }
 
 /** "sw1a1aa" and "SW1A  1AA" both read as "SW1A 1AA"; anything else is null. */
-export function normaliseUkPostcode(value: unknown): string | null {
+function normaliseUkPostcode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const match = UK_POSTCODE.exec(value.trim().toUpperCase());
   return match ? `${match[1]} ${match[2]}` : null;
@@ -240,7 +240,7 @@ export function normaliseUkPostcode(value: unknown): string | null {
  * are refused: the link is stored for a reviewer to open, and it must not be a
  * way to hand them a password or a script.
  */
-export function cleanSubmittedUrl(value: unknown): string | null {
+function cleanSubmittedUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed) return "";

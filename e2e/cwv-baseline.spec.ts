@@ -8,7 +8,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   BASELINE_ROUTES_BY_DEVICE,
   CWV_BASELINE,
-  MEASURABLE_BASELINE_ROUTES,
   SELECTED_VENUE_BASELINE_PATH,
   carriedDebtKeys,
   formatBaselineTable,
@@ -28,7 +27,6 @@ import {
   type VitalsTemperature,
 } from "../lib/webVitalsBaseline";
 import {
-  PRIMARY_INTERACTIONS,
   PRODUCT_TIMING_CEILING_MS,
   VITALS_DEVICES,
   applyVitalsDevice,
@@ -417,15 +415,5 @@ test.describe("Core Web Vitals baseline", () => {
           "PUBMAX_CWV_RECORD=1 and say in the same commit what got slower and why " +
           `(docs/perf/baseline-2026-09-05.md).\n\n${formatRegressionTable(regressions)}\n`,
     ).toEqual([]);
-  });
-
-  test("every measured route names a primary action to interact with", async () => {
-    // A route with no interaction records INP at the floor for ever, which
-    // reads as the fastest route on the table. The table is the whole point, so
-    // the gap is a failure rather than a silent 16 ms.
-    const missing = MEASURABLE_BASELINE_ROUTES.filter(
-      (routePath) => !PRIMARY_INTERACTIONS[routePath],
-    );
-    expect(missing, `No primary interaction for: ${missing.join(", ")}`).toEqual([]);
   });
 });

@@ -28,7 +28,6 @@ import {
   joinPriceFigures,
   pintDropsAgree,
   pintPriceSplitOf,
-  pintPriceSplitRange,
 } from "@/lib/pintDropAgreement";
 import {
   CHOOSE_PRICE_DOOR_LABEL,
@@ -332,14 +331,6 @@ describe("the split reading", () => {
     expect(corroboratedPriceDrop(backed)?.priceGbp).toBe(4.5);
     expect(disputedPintPrices(backed, NOW)).toBeNull();
     expect(pintTrustFor(backed, NOW).state).toBe("corroborated");
-  });
-
-  it("words the split the same way everywhere", () => {
-    expect(joinPriceFigures([4.5, 4.7])).toBe(
-      "£4.50 and £4.70",
-    );
-    expect(joinPriceFigures([4.5, 4.7, 5])).toBe("£4.50, £4.70 and £5.00");
-    expect(pintPriceSplitRange({ prices: [4.5, 4.7], reporters: 2 })).toBe("£4.50-£4.70");
   });
 });
 

@@ -24,8 +24,6 @@ export const LANDING_PRIMARY_LABEL = "Open the map";
  * a blank price form. Pub-specific confirmation links keep their own seed.
  */
 export const LANDING_RECEIPT_LABEL = "Log what you paid";
-/** The general price door asks the reader to choose a pub first. */
-export const LANDING_FALLBACK_RECEIPT_HREF = "/map?log=1";
 
 /**
  * The Pint Drop door for one pub: the map opens on that pub with the composer

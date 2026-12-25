@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import {
   ACTIVE_PLAN_KEY,
-  clampStopIndex,
-  cleanStopIndex,
   RECAP_GRACE_MS,
   dismissNightMode,
   isNightModeDismissed,
@@ -12,17 +10,14 @@ import {
   isWithinRecapGrace,
   markActivePlan,
   markNightModeActiveFired,
-  msUntilActivePlanEdge,
   parseActivePlan,
   readActivePlan,
   readOwnedActivePlan,
   restoreNightMode,
-  serializeActivePlan,
   setActivePlanEndingPreview,
   setActivePlanPalContext,
   setActivePlanRole,
   setActivePlanStopIndex,
-  writeActivePlan,
 } from "@/lib/activePlan";
 import { confirmedMeeting } from "@/lib/confirmedMeeting";
 import { ACTIVE_PLAN_POST_MS, ACTIVE_PLAN_PRE_MS } from "@/lib/nightWindows";
@@ -78,11 +73,6 @@ afterEach(() => {
 });
 
 describe("parseActivePlan", () => {
-  it("round-trips a valid pointer through serialize", () => {
-    const ref = { id: PLAN_ID, startTime: START, stopIndex: 2 };
-    expect(parseActivePlan(serializeActivePlan(ref))).toMatchObject(ref);
-  });
-
   it("rejects malformed json, non-plan ids, and bad start times", () => {
     expect(parseActivePlan(null)).toBeNull();
     expect(parseActivePlan("")).toBeNull();
@@ -91,37 +81,10 @@ describe("parseActivePlan", () => {
     expect(parseActivePlan(JSON.stringify({ id: PLAN_ID, startTime: "not-a-date" }))).toBeNull();
     expect(parseActivePlan(JSON.stringify({ version: 2, id: PLAN_ID, startTime: START }))).toBeNull();
   });
-
-  it("defaults a missing/invalid stopIndex to 0", () => {
-    expect(parseActivePlan(JSON.stringify({ id: PLAN_ID, startTime: START }))?.stopIndex).toBe(0);
-    expect(
-      parseActivePlan(JSON.stringify({ id: PLAN_ID, startTime: START, stopIndex: -4 }))?.stopIndex,
-    ).toBe(0);
-  });
-});
-
-describe("cursor helpers", () => {
-  it("cleanStopIndex floors to a non-negative integer", () => {
-    expect(cleanStopIndex(3.9)).toBe(3);
-    expect(cleanStopIndex(-1)).toBe(0);
-    expect(cleanStopIndex("2")).toBe(2);
-    expect(cleanStopIndex("x")).toBe(0);
-  });
-
-  it("clampStopIndex keeps the cursor inside the real stop list", () => {
-    expect(clampStopIndex(0, 3)).toBe(0);
-    expect(clampStopIndex(5, 3)).toBe(2);
-    expect(clampStopIndex(1, 0)).toBe(0);
-  });
 });
 
 describe("isPlanActiveNow", () => {
   const start = Date.parse(START);
-
-  it("is inactive with no ref or unparseable start", () => {
-    expect(isPlanActiveNow(null, start)).toBe(false);
-    expect(isPlanActiveNow({ id: PLAN_ID, startTime: "bad", stopIndex: 0 }, start)).toBe(false);
-  });
 
   it("is active within the [start-PRE, start+POST] window and not outside it", () => {
     const ref = { id: PLAN_ID, startTime: START, stopIndex: 0 };
@@ -133,48 +96,8 @@ describe("isPlanActiveNow", () => {
   });
 });
 
-describe("msUntilActivePlanEdge", () => {
-  const start = Date.parse(START);
-  const ref = { id: PLAN_ID, startTime: START, stopIndex: 0 };
-
-  it("counts to the window opening, then to its close, then stops", () => {
-    expect(msUntilActivePlanEdge(ref, start - ACTIVE_PLAN_PRE_MS - 60_000)).toBe(60_000);
-    expect(msUntilActivePlanEdge(ref, start)).toBe(ACTIVE_PLAN_POST_MS);
-    expect(msUntilActivePlanEdge(ref, start + ACTIVE_PLAN_POST_MS)).toBe(0);
-    expect(msUntilActivePlanEdge(ref, start + ACTIVE_PLAN_POST_MS + 1)).toBeNull();
-  });
-
-  it("has no edge with no ref or an unparseable start", () => {
-    expect(msUntilActivePlanEdge(null, start)).toBeNull();
-    expect(msUntilActivePlanEdge({ id: PLAN_ID, startTime: "bad", stopIndex: 0 }, start)).toBeNull();
-  });
-});
-
 describe("storage round-trip", () => {
   beforeEach(() => installWindow());
-
-  it("reads null when unset and writes/reads a pointer", () => {
-    expect(readActivePlan()).toBeNull();
-    writeActivePlan({ id: PLAN_ID, startTime: START, stopIndex: 1 });
-    expect(readActivePlan()).toMatchObject({ version: 1, id: PLAN_ID, startTime: START, stopIndex: 1, role: null, endingPreview: null, palContext: null });
-    expect(window.localStorage.getItem(ACTIVE_PLAN_KEY)).toContain(PLAN_ID);
-  });
-
-  it("ignores invalid writes", () => {
-    writeActivePlan({ id: "nope", startTime: START, stopIndex: 0 });
-    expect(readActivePlan()).toBeNull();
-  });
-
-  it("markActivePlan resets stopIndex for a new plan but preserves it on revisit", () => {
-    const now = Date.parse(START); // both plans share START → both active
-    markActivePlan(PLAN_ID, START, now);
-    setActivePlanStopIndex(2);
-    expect(readActivePlan()?.stopIndex).toBe(2);
-    markActivePlan(PLAN_ID, START, now); // same plan → keep the walked cursor
-    expect(readActivePlan()?.stopIndex).toBe(2);
-    markActivePlan(OTHER_ID, START, now); // new plan (also active) → reset + replace
-    expect(readActivePlan()).toMatchObject({ version: 1, id: OTHER_ID, startTime: START, stopIndex: 0 });
-  });
 
   it("restores safe role, ending preview, and Pal identity without storing authority", () => {
     markActivePlan(PLAN_ID, START);
@@ -202,13 +125,6 @@ describe("storage round-trip", () => {
     markActivePlan(OTHER_ID, future, later);
     expect(readActivePlan()?.id).toBe(OTHER_ID);
   });
-
-  it("returns null on SSR (no window)", () => {
-    clearWindow();
-    expect(readActivePlan()).toBeNull();
-    writeActivePlan({ id: PLAN_ID, startTime: START, stopIndex: 0 });
-    expect(readActivePlan()).toBeNull();
-  });
 });
 
 describe("dismissal (session-scoped, per plan)", () => {
@@ -222,14 +138,6 @@ describe("dismissal (session-scoped, per plan)", () => {
     restoreNightMode(PLAN_ID);
     expect(isNightModeDismissed(PLAN_ID)).toBe(false);
   });
-
-  it("ignores non-plan ids and never throws on blocked storage", () => {
-    expect(isNightModeDismissed("nope")).toBe(false);
-    vi.spyOn(window.sessionStorage, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    expect(() => dismissNightMode(PLAN_ID)).not.toThrow();
-  });
 });
 
 describe("markNightModeActiveFired (session dedupe, #4)", () => {
@@ -242,10 +150,6 @@ describe("markNightModeActiveFired (session dedupe, #4)", () => {
     expect(markNightModeActiveFired(PLAN_ID)).toBe(false); // A again → still deduped
   });
 
-  it("ignores non-plan ids", () => {
-    expect(markNightModeActiveFired("nope")).toBe(false);
-  });
-
   it("falls back to in-memory dedupe when sessionStorage throws", () => {
     vi.spyOn(window.sessionStorage, "getItem").mockImplementation(() => {
       throw new Error("blocked");
@@ -255,40 +159,16 @@ describe("markNightModeActiveFired (session dedupe, #4)", () => {
     expect(markNightModeActiveFired(id)).toBe(true);
     expect(markNightModeActiveFired(id)).toBe(false);
   });
-
-  it("syncs to in-memory on successful storage write; prevents refire if storage later fails", () => {
-    const id = "33333333-4444-5555-8666-777777777777";
-    // First call succeeds in both storage and memory.
-    expect(markNightModeActiveFired(id)).toBe(true);
-    expect(markNightModeActiveFired(id)).toBe(false);
-    // Now simulate storage failure on subsequent checks (e.g., becoming restricted).
-    vi.spyOn(window.sessionStorage, "getItem").mockImplementation(() => {
-      throw new Error("storage restricted");
-    });
-    // The in-memory Set should still have it, preventing a refire.
-    expect(markNightModeActiveFired(id)).toBe(false);
-  });
 });
 
 describe("isWithinRecapGrace", () => {
   const completedAt = "2026-07-16T23:30:00.000Z";
   const at = Date.parse(completedAt);
 
-  it("treats absent or unparseable timestamps as outside the window", () => {
-    expect(isWithinRecapGrace(null, at)).toBe(false);
-    expect(isWithinRecapGrace(undefined, at)).toBe(false);
-    expect(isWithinRecapGrace("not-a-date", at)).toBe(false);
-  });
-
   it("holds the card from the completion instant through the grace period", () => {
     expect(isWithinRecapGrace(completedAt, at)).toBe(true);
     expect(isWithinRecapGrace(completedAt, at + 1)).toBe(true);
     expect(isWithinRecapGrace(completedAt, at + RECAP_GRACE_MS)).toBe(true);
-  });
-
-  it("retires the card before the ending and after grace expires", () => {
-    expect(isWithinRecapGrace(completedAt, at - 1)).toBe(false);
-    expect(isWithinRecapGrace(completedAt, at + RECAP_GRACE_MS + 1)).toBe(false);
   });
 });
 

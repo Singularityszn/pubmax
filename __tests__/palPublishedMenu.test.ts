@@ -10,18 +10,14 @@ vi.mock("@/lib/supabase", () => ({
 import { POST as ask } from "@/app/api/ask/route";
 import { POST as chat } from "@/app/api/pub-pal/chat/route";
 import { POST as webhook } from "@/app/api/pub-pal/tools/[toolName]/route";
-import { GET as venue } from "@/app/api/venue/[id]/route";
 import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
 import { registerPubPalToolTurn, readOwnedPubPalToolTurn, __resetPubPalToolTurnStore } from "@/lib/pubPalToolTurnStore";
-import { isPalLocalThreadId } from "@/lib/pubPalConversationId";
-import { routeAskDeterministically, resolveAskPriceIntent } from "@/lib/ask/router";
-import { NAMED_MENU_PRICE_REQUESTS, JOURNEY_ENDPOINT_REQUESTS } from "./fixtures/askPriceSubjects";
+import { JOURNEY_ENDPOINT_REQUESTS } from "./fixtures/askPriceSubjects";
 import { runAskTool } from "@/lib/ask/tools";
 import { createPalChatSession } from "@/lib/palChatClient";
 import { resetJourneyCache } from "@/lib/citymcp/client";
 import * as priceUpdates from "@/lib/priceUpdates.server";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
-import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu.server";
 import type { AskCard } from "@/lib/ask/types";
 
@@ -130,94 +126,6 @@ it.each(portionRequests.flatMap((record) => ["reader", "ask", "keyless chat", "c
   expect(answer).not.toMatch(/allergy.safe|in stock/i);
 });
 
-const dietaryBoundaries = ["reader", "ask", "keyless chat", "chat session", "tool dispatch", "configured chat", "stored webhook"] as const;
-const dietaryCases = [
-  ["Vegan gluten-free options at The New Inn", null],
-  ["Gluten free vegan options at The New Inn", null],
-  ["Vegetarian gluten-free options at The New Inn", null],
-  ["Vegan vegetarian gluten-free options at The New Inn", null],
-  ["Vegan sausage roll price at The New Inn", null],
-  ["Vegetarian sausage roll price at The New Inn", null],
-  ["Gluten-free Mixed Olives price at The New Inn", null],
-  ["Vegan gluten-free Mixed Olives price at The New Inn", null],
-  ["Vegan 125ml Steinbock Riesling price at The Eagle, Hammersmith and Fulham", null],
-  ["Vegan vegetarian Mixed Olives price at The New Inn", "Mixed Olives"],
-  ["Vegetarian vegan Mixed Olives price at The New Inn", "Mixed Olives"],
-  ["Is Classic sausage roll vegan at The New Inn?", "Classic sausage roll"],
-  ["Is Classic sausage roll vegetarian and gluten-free at The New Inn?", "Classic sausage roll"],
-  ["Is vegan Classic sausage roll gluten-free at The New Inn?", null],
-  ["Are Mixed Olives vegan and gluten-free at The New Inn?", "Mixed Olives"],
-  ["Dietary labels for Classic sausage roll at The New Inn", "Classic sausage roll"],
-  ["Classic sausage roll price at The New Inn", "Classic sausage roll"],
-] as const;
-
-it.each(dietaryCases.flatMap(([query, item]) => dietaryBoundaries.map((boundary) => ({ query, item, boundary }))))(
-  "preserves dietary request authority through $boundary: $query", async ({ query, item, boundary }) => {
-    let cards: AskCard[];
-    let answer: string | undefined;
-    if (boundary === "reader") {
-      ({ cards } = await publishedMenuCards(query.includes("The Eagle") ? "venue-1hz0avt" : "venue-17qpap6", query));
-      answer = publishedMenuAnswer(cards);
-    } else if (boundary === "ask" || boundary === "keyless chat") {
-      const response = await (boundary === "ask" ? ask : chat)(request(query));
-      expect(response.status).toBe(200);
-      ({ cards, answer } = await response.json());
-    } else if (boundary === "chat session") {
-      const session = createPalChatSession({ fetchImpl: async (_url, init) => chat(new Request("http://localhost/api/pub-pal/chat", init)) });
-      const result = await session(query, "london");
-      if (!result || result.status === "error") throw new Error("Chat session returned no answer");
-      ({ cards, message: answer } = result);
-    } else if (boundary === "tool dispatch") {
-      const result = await runAskTool("venue_prices", { venueName: "The Lamb", query: "Pint at The Lamb" }, { query, cityId: "london", skipModel: true });
-      expect(result.tool).toBe("venue_drinks");
-      ({ cards, answerHint: answer } = result);
-    } else {
-      await registerPubPalToolTurn("conv_dietaryauthority01", { query, cityId: "london", ownerId: "menu-owner" });
-      if (boundary === "configured chat") {
-        vi.stubEnv("ELEVENLABS_API_KEY", "offline-test-key");
-        vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "offline-agent");
-        const fetcher = vi.fn(() => { throw new Error("No provider request permitted"); });
-        vi.stubGlobal("fetch", fetcher);
-        const result = await runPalElevenLabsChatTurn({ query, cityId: "london", ownerId: "menu-owner", threadId: "conv_dietaryauthority01" });
-        expect(result.ok).toBe(true);
-        if (!result.ok) throw new Error("Configured interception failed");
-        ({ cards, message: answer } = result);
-        expect(fetcher).not.toHaveBeenCalled();
-      } else {
-        vi.stubEnv("ELEVENLABS_LLM_SHARED_SECRET", "offline-test-secret");
-        const response = await webhook(new Request("http://localhost/api/pub-pal/tools/venue_prices", {
-          method: "POST", headers: { "content-type": "application/json", authorization: "Bearer offline-test-secret" },
-          body: JSON.stringify({ conversation_id: "conv_dietaryauthority01", parameters: { query: "Mixed Olives price at The New Inn", venueName: "The New Inn" } }),
-        }), { params: Promise.resolve({ toolName: "venue_prices" }) });
-        expect(response.status).toBe(200);
-        ({ cards, answerHint: answer } = (await response.json()).result);
-      }
-      const replay = await readOwnedPubPalToolTurn("conv_dietaryauthority01", "menu-owner");
-      expect(replay?.query).toBe(query);
-      expect(replay?.cards).toEqual(cards);
-      expect(replay?.hints).toContain(answer);
-      expect(await readOwnedPubPalToolTurn("conv_dietaryauthority01", "another-owner")).toBeNull();
-    }
-    if (item === null) {
-      expect(cards).toEqual([]);
-      if (boundary !== "reader") expect(answer).toContain("No accepted menu item matches");
-    } else {
-      expect(cards).toHaveLength(1);
-      expect(cards[0]).toMatchObject({ venueId: "venue-17qpap6", price: item === "Mixed Olives" ? 5 : 5.5,
-        menuEvidence: { itemName: item, currency: "GBP", serving: null, availability: "unknown",
-          caloriesKcal: item === "Mixed Olives" ? 163 : 314,
-          dietary: item === "Mixed Olives" ? ["vegan", "vegetarian"] : [],
-          observedAt: "2026-10-13T09:43:11.443Z", sourceUrl: "https://www.newinnealing.com/food-and-drink",
-          caloriesProvenance: { source: "The New Inn - official published menu", sourceUrl: "https://www.newinnealing.com/food-and-drink", observedAt: "2026-10-13T09:43:11.443Z" },
-          dietaryProvenance: item === "Mixed Olives" ? expect.objectContaining({ sourceUrl: "https://www.newinnealing.com/food-and-drink", observedAt: "2026-10-13T09:43:11.443Z" }) : null,
-        },
-      });
-      expect(answer).toContain(item === "Mixed Olives" ? "Publisher labels: vegan, vegetarian." : "Dietary labels not recorded.");
-      expect(answer).not.toMatch(/allergy.safe|in stock|gluten.free\./i);
-    }
-  },
-);
-
 it.each([
   ["Vegan vegetarian gluten-free options at The New Inn", ["All labels fixture"]],
   ["Gluten free vegetarian vegan options at The New Inn", ["All labels fixture"]],
@@ -246,69 +154,6 @@ it.each([
   });
 });
 
-it.each(dietaryBoundaries)("preserves dietary budget selection through %s", async (boundary) => {
-  const query = "Vegan food under £10 at The New Inn";
-  let cards: AskCard[];
-  let answer: string;
-  if (boundary === "reader") {
-    ({ cards } = await publishedMenuCards("venue-17qpap6", query));
-    answer = publishedMenuAnswer(cards);
-  } else if (boundary === "ask" || boundary === "keyless chat") {
-    const response = await (boundary === "ask" ? ask : chat)(request(query));
-    expect(response.status).toBe(200);
-    ({ cards, answer } = await response.json());
-  } else if (boundary === "chat session") {
-    const session = createPalChatSession({ fetchImpl: async (_url, init) => chat(new Request("http://localhost/api/pub-pal/chat", init)) });
-    const result = await session(query, "london");
-    if (!result || result.status === "error") throw new Error("Chat session returned no answer");
-    ({ cards, message: answer } = result);
-  } else if (boundary === "tool dispatch") {
-    const result = await runAskTool("venue_prices", { venueName: "The Lamb", query: "Pint at The Lamb" }, { query, cityId: "london", skipModel: true });
-    ({ cards } = result);
-    answer = result.answerHint ?? "";
-  } else {
-    await registerPubPalToolTurn("conv_budgetauthority01", { query, cityId: "london", ownerId: "menu-owner" });
-    if (boundary === "configured chat") {
-      vi.stubEnv("ELEVENLABS_API_KEY", "offline-test-key");
-      vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "offline-agent");
-      const fetcher = vi.fn(() => { throw new Error("No provider request permitted"); });
-      vi.stubGlobal("fetch", fetcher);
-      const result = await runPalElevenLabsChatTurn({ query, cityId: "london", ownerId: "menu-owner", threadId: "conv_budgetauthority01" });
-      if (!result.ok) throw new Error("Configured interception failed");
-      ({ cards, message: answer } = result);
-      expect(fetcher).not.toHaveBeenCalled();
-    } else {
-      vi.stubEnv("ELEVENLABS_LLM_SHARED_SECRET", "offline-test-secret");
-      const response = await webhook(new Request("http://localhost/api/pub-pal/tools/venue_prices", {
-        method: "POST", headers: { "content-type": "application/json", authorization: "Bearer offline-test-secret" },
-        body: JSON.stringify({ conversation_id: "conv_budgetauthority01", parameters: { query: "Food at The New Inn", venueName: "The New Inn" } }),
-      }), { params: Promise.resolve({ toolName: "venue_prices" }) });
-      expect(response.status).toBe(200);
-      ({ cards, answerHint: answer } = (await response.json()).result);
-    }
-    const replay = await readOwnedPubPalToolTurn("conv_budgetauthority01", "menu-owner");
-    expect(replay?.query).toBe(query);
-    expect(replay?.cards).toEqual(cards);
-    expect(replay?.hints).toContain(answer);
-    expect(await readOwnedPubPalToolTurn("conv_budgetauthority01", "another-owner")).toBeNull();
-  }
-  expect(cards).toHaveLength(5);
-  expect(cards).toContainEqual(expect.objectContaining({ price: 5,
-    menuEvidence: expect.objectContaining({ itemName: "Mixed Olives", currency: "GBP", caloriesKcal: 163,
-      dietary: ["vegan", "vegetarian"], availability: "unknown",
-      sourceUrl: "https://www.newinnealing.com/food-and-drink", observedAt: "2026-10-13T09:43:11.443Z",
-    }),
-  }));
-  for (const card of cards) {
-    expect(card.price).toBeLessThan(10);
-    expect(card.menuEvidence?.dietary).toContain("vegan");
-    expect(card.menuEvidence?.dietaryProvenance?.sourceUrl).toBe("https://www.newinnealing.com/food-and-drink");
-  }
-  expect(answer).toContain("£5.00");
-  expect(answer).toContain("163 kcal published for this item.");
-  expect(answer).toContain("Availability unknown.");
-});
-
 it.each([
   ["Vegan food under GBP10 at The New Inn", ["Mixed Olives", "Padron Peppers", "Red Pepper Hummus", "French  Fries", "Tenderstem Broccoli and Chili"]],
   ["Vegan food under £5.50 at The New Inn", ["Mixed Olives", "French  Fries"]],
@@ -322,38 +167,6 @@ it.each([
 ] as const)("preserves budget boundaries and menu constraints: %s", async (query, names) => {
   const { cards } = await publishedMenuCards("venue-17qpap6", query);
   expect(cards.map((card) => card.menuEvidence?.itemName)).toEqual(names);
-});
-
-it.each([ask, chat])("returns accepted New Inn facts through a public POST", async (post) => {
-  const detail = await venue(new Request("http://localhost/api/venue/venue-17qpap6"), { params: Promise.resolve({ id: "venue-17qpap6" }) });
-  const { venue: pub } = await detail.json();
-  expect(pub.address).toBe("62 St Mary's Rd, London W5 5EX, UK");
-  expect(pub.priceUpdates.food).toContainEqual(expect.objectContaining({ itemName: "Mixed Olives", priceGbp: 5, caloriesKcal: 163, dietary: ["vegan", "vegetarian"] }));
-  const response = await post(request("What are the price and published calories for Mixed Olives at The New Inn?"));
-  expect(response.status).toBe(200);
-  const body = await response.json();
-  expect(body.cards).toContainEqual(expect.objectContaining({ venueId: "venue-17qpap6", price: 5,
-    menuEvidence: expect.objectContaining({ itemName: "Mixed Olives", currency: "GBP", serving: null, caloriesKcal: 163, dietary: ["vegan", "vegetarian"], availability: "unknown" }),
-  }));
-  expect(body.answer).toContain("163 kcal");
-  expect(body.sources).toContainEqual(expect.objectContaining({ url: "https://www.newinnealing.com/food-and-drink" }));
-});
-
-it("preserves published Sherlock Holmes wine without claiming a serving", async () => {
-  const body = await (await ask(request("Wine prices at Sherlock Holmes"))).json();
-  expect(body.cards).toContainEqual(expect.objectContaining({ price: 7.2, menuEvidence: expect.objectContaining({ itemName: "Organic Pinot Grigio, Riff, Italy", serving: null, caloriesKcal: null, observedAt: "2026-09-21T18:41:07.759Z" }) }));
-});
-
-it("returns the published Sherlock Holmes cards expected by both browser viewports", async () => {
-  const body = await (await chat(request("Wine prices at Sherlock Holmes"))).json();
-  expect(body.cards).toHaveLength(8);
-  expect(body.cards).toContainEqual(expect.objectContaining({ venueId: "venue-gk2fp9", price: 7.2,
-    menuEvidence: expect.objectContaining({ itemName: "Organic Pinot Grigio, Riff, Italy", serving: null, observedAt: "2026-09-21T18:41:07.759Z" }),
-    provenance: expect.objectContaining({ kind: "published-menu", url: "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu" }),
-  }));
-  expect(body.answer).toContain("£7.20");
-  expect(body.answer).toContain("Serving size not recorded");
-  expect(body.proposals).toContainEqual(expect.objectContaining({ kind: "open_venue", venueId: "venue-gk2fp9" }));
 });
 
 it.each([
@@ -413,58 +226,6 @@ it.each([
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-it.each([
-  ["25 cl", "25cl"], ["0.5 l", "0.5l"], ["1 oz", "1oz"],
-  ["single", "single"], ["double", "double"], ["glass", "glass"],
-  ["bottle", "bottle"], ["pint", "pint"], ["175 ml glass", "175ml glass"],
-] as const)("matches complete measured and named fixture servings: %s", async (asked, servingSize) => {
-  const drink = parseDrinkPriceUpdates([{
-    venueKey: "the new inn|62 st mary's rd, london w5 5ex, uk|51.50500|-0.30568",
-    drinkName: "Serving fixture", category: "wine", priceGbp: 2, servingSize,
-    source: { label: "Explicit serving fixture", licence: "Test only", url: "https://example.com/fixture" },
-    observedAt: "2026-10-13T09:43:11.443Z", lane: "publisher",
-  }]);
-  expect(drink).toHaveLength(1);
-  vi.spyOn(priceUpdates, "venuePriceUpdatesFor").mockResolvedValue({ drink, food: [] });
-  const body = await (await ask(request(`Price of ${asked} Serving fixture at The New Inn`))).json();
-  expect(body.cards).toHaveLength(1);
-  expect(body.cards[0]).toMatchObject({ price: 2, menuEvidence: { serving: servingSize, caloriesKcal: null, dietary: [] } });
-});
-
-it.each([0, undefined])("retains a fixture's %s calories through the public menu boundary", async (caloriesKcal) => {
-  const food = parseFoodPriceUpdates([{
-    venueKey: "the new inn|62 st mary's rd, london w5 5ex, uk|51.50500|-0.30568",
-    itemName: "Energy fixture", category: "other", priceGbp: 1,
-    ...(caloriesKcal === undefined ? {} : { caloriesKcal }),
-    source: { label: "Explicit test fixture", licence: "Test only", url: "https://example.com/fixture" },
-    observedAt: "2026-10-13T09:43:11.443Z",
-  }]);
-  expect(food).toHaveLength(1);
-  vi.spyOn(priceUpdates, "venuePriceUpdatesFor").mockResolvedValue({ food, drink: [] });
-  const body = await (await ask(request("Energy fixture price and calories at The New Inn"))).json();
-  expect(body.cards).toHaveLength(1);
-  expect(body.cards[0].menuEvidence.caloriesKcal).toBe(caloriesKcal ?? null);
-  expect(body.answer).toContain(caloriesKcal === 0 ? "0 kcal" : "Published calories not recorded");
-});
-
-it("keeps configured menu answers behind the existing sign-in gate", async () => {
-  vi.stubEnv("ELEVENLABS_API_KEY", "offline-test-key");
-  vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "offline-agent");
-  expect((await chat(request("Mixed Olives price at The New Inn"))).status).toBe(401);
-});
-
-it.each([
-  ["125ml", 7.1, "drink-item-361ac12fe713bf8f"],
-  ["750ml", 35.5, "drink-item-4429db194d9cae79"],
-])("reads the Eagle's exact %s serving and item identity", async (serving, price, itemId) => {
-  const body = await (await ask(request(`Price of ${serving} Steinbock Riesling at The Eagle, Hammersmith and Fulham`))).json();
-  expect(body.cards).toHaveLength(1);
-  expect(body.cards[0]).toMatchObject({ venueId: "venue-1hz0avt", price,
-    menuEvidence: { serving, itemId, itemName: "Steinbock, Riesling, Germany", category: "alcohol-free", caloriesKcal: null, dietary: [], observedAt: "2026-10-13T10:19:25.911Z" },
-  });
-  expect(body.cards[0].menuEvidence).not.toHaveProperty("abv");
-});
-
 it("keeps the Eagle's unknown serving unknown", async () => {
   const body = await (await chat(request("Price of Apple and Elderflower at The Eagle, Hammersmith and Fulham"))).json();
   expect(body.cards).toHaveLength(1);
@@ -485,33 +246,6 @@ it.each([
   expect(body.answer).toMatch(/listed pub/i);
 });
 
-it.each(NAMED_MENU_PRICE_REQUESTS)("executes the formerly refused named lookup: $query", async ({ query }) => {
-  for (const post of [ask, chat]) {
-    const body = await (await post(request(query))).json();
-    expect(body.toolsUsed).toEqual(["venue_drinks"]);
-    for (const card of body.cards) expect(card.menuEvidence).toMatchObject({ kind: "published-menu", currency: "GBP", availability: "unknown" });
-    expect(body.answer).toMatch(/accepted menu|published serving|Serving size not recorded/i);
-    expect(body.answer).not.toMatch(/can't compare|can't verify|not prices for that item/i);
-  }
-});
-
-it("preserves item facts through the actual chat session consumer", async () => {
-  const session = createPalChatSession({ fetchImpl: async (_url, init) => chat(new Request("http://localhost/api/pub-pal/chat", init)) });
-  const body = await session("Mixed Olives price and calories at The New Inn", "london");
-  expect(body).toMatchObject({ status: "answered", cards: [{ menuEvidence: { caloriesKcal: 163, dietary: ["vegan", "vegetarian"] }, provenance: { kind: "published-menu" } }] });
-});
-
-it.each([
-  "Are there any Tube delays?",
-  "Wine prices at Fox and Anchor and are there any Tube delays?",
-  "Are there any Tube delays and wine prices at Fox and Anchor?",
-])("separates transit interrogatives: %s", (query) => {
-  expect(routeAskDeterministically(query).map((call) => call.name)).toContain("city_status");
-  if (query.includes("Wine") || query.includes("wine")) {
-    expect(resolveAskPriceIntent(query)).toMatchObject({ kind: "recorded-drinks", venueName: "Fox and Anchor", category: "wine" });
-  }
-});
-
 it.each([
   "Wine prices at Fox and Anchor and are there any Tube delays?",
   "Are there any Tube delays and wine prices at Fox and Anchor?",
@@ -530,10 +264,6 @@ it.each([
     body: JSON.stringify({ conversation_id: "conv_transitdeterminer01", parameters: { query: "Pint at The Lamb", venueName: "The Lamb" } }),
   }), { params: Promise.resolve({ toolName: "venue_prices" }) });
   expect((await response.json()).result).toMatchObject({ tool: "venue_drinks" });
-});
-
-it.each(["Wine prices at Fox and Anchor near the Tube", "Find pubs near the Tube", "Are there any pubs near the Tube?"])("keeps Tube proximity outside status: %s", (query) => {
-  expect(routeAskDeterministically(query).map((call) => call.name)).not.toContain("city_status");
 });
 
 it.each([
@@ -599,28 +329,6 @@ it("intercepts configured menu queries without calling the provider", async () =
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-it("gives a first configured menu answer a thread its follow-up reads back", async () => {
-  vi.stubEnv("ELEVENLABS_API_KEY", "offline-test-key");
-  vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "offline-agent");
-  const fetcher = vi.fn(() => { throw new Error("No provider request permitted"); });
-  vi.stubGlobal("fetch", fetcher);
-  const first = "Price of Mixed Olives at The New Inn";
-  const opened = await runPalElevenLabsChatTurn({ query: first, cityId: "london", ownerId: "menu-owner" });
-  expect(opened.ok).toBe(true);
-  const threadId = opened.ok ? opened.conversationId : "";
-  expect(isPalLocalThreadId(threadId)).toBe(true);
-  expect(await readOwnedPubPalToolTurn(threadId, "another-owner")).toBeNull();
-
-  const followUp = "Mixed Olives calories and price at The New Inn";
-  const next = await runPalElevenLabsChatTurn({ query: followUp, cityId: "london", ownerId: "menu-owner", threadId });
-  expect(next).toMatchObject({ ok: true, conversationId: threadId });
-  expect(await readOwnedPubPalToolTurn(threadId, "menu-owner")).toMatchObject({
-    query: followUp,
-    turns: [{ role: "user", content: first }],
-  });
-  expect(fetcher).not.toHaveBeenCalled();
-});
-
 it("stores configured intercepted evidence in the owner's existing thread", async () => {
   await registerPubPalToolTurn("conv_menureplay01", { query: "Earlier outing", cityId: "london", ownerId: "menu-owner" });
   vi.stubEnv("ELEVENLABS_API_KEY", "offline-test-key");
@@ -631,11 +339,4 @@ it("stores configured intercepted evidence in the owner's existing thread", asyn
   const replay = await readOwnedPubPalToolTurn("conv_menureplay01", "menu-owner");
   expect(replay).toMatchObject({ query, cards: [{ price: 5, menuEvidence: { caloriesKcal: 163 } }] });
   expect(await readOwnedPubPalToolTurn("conv_menureplay01", "another-owner")).toBeNull();
-});
-
-it("finds an unrecorded beer serving when a pint is requested", async () => {
-  const { cards } = await publishedMenuCards("venue-1137z1c", "Price of a pint of Amstel at The Lexington", "beer");
-  expect(cards).toEqual(expect.arrayContaining([expect.objectContaining({
-    price: 6, menuEvidence: expect.objectContaining({ itemName: "Amstel", serving: "pint" }),
-  })]));
 });

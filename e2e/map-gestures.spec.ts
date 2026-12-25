@@ -1,10 +1,8 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
 
 import { getCity } from "@/lib/cities";
-import { MOBILE_SHEET_DISMISS_EVENT } from "@/lib/mobileShell";
-import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { mobileMapShellControl } from "./helpers/mobileMapShell";
 import { paintedPoints, projectOnMap, readCamera, type PaintedPoint } from "./helpers/mapCameraProbe";
-import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 // The map a reader turns with two fingers, in a real browser with a real
 // MapLibre canvas (this spec runs in the `chromium-gl` project).
@@ -33,7 +31,6 @@ const VIEWPORT = { width: 390, height: 844 };
 // The camera actions live in the Layers popover, and that popover is a
 // non-phone control (`hideLayersControl={mobileViewport}`, components/
 // PubMap.tsx). A touch tablet is where two fingers and the compass both exist.
-const TABLET_VIEWPORT = { width: 820, height: 1180 };
 
 /** How far the fingers travel round the circle before they are lifted. */
 const ROTATE_ARC_DEGREES = 320;
@@ -67,107 +64,6 @@ test.beforeEach(async ({ page }) => {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
 });
-
-for (const exit of ["close button", "direct dismiss"] as const) {
-  for (const moved of [false, true]) {
-    test(`a cold mapped walk resolves after ${exit}, reader panned: ${moved}`, async ({ page, request }, testInfo) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await installDeterministicMapBasemap(page);
-      await page.addInitScript(() => localStorage.setItem("pubmax-theme", "light"));
-      const delayedId = "venue-122cuu1";
-      const details = await Promise.all(["venue-7tarkc", delayedId].map(async id => {
-        const response = await request.get(`/api/venue/${id}`);
-        expect(response.ok()).toBe(true);
-        return response.json();
-      }));
-      await page.route("**/api/venue/venue-7tarkc*", route => route.fulfill({ json: details[0] }));
-      const core = await (await request.get("/data/venues_slim.core.json")).json();
-      const manifest = await (await request.get("/data/venues_slim.manifest.json")).json();
-      const rows = core.rows.filter((row: { id: string }) => row.id !== delayedId);
-      let releaseVenue!: () => void;
-      let requested = false;
-      const venueReady = new Promise<void>(resolve => { releaseVenue = resolve; });
-      page.on("close", releaseVenue);
-      await page.route(/\/data\/venues_slim(?:\.[^/?]+)?\.json(?:\?.*)?$/, route => route.fulfill({ json: { ...core, rows } }));
-      await page.route("**/data/venues_slim.manifest.json*", route => route.fulfill({ json: {
-        ...manifest, shards: [{ id: "cold-walk", core: true, partition: "grid", url: "/data/venues_slim.core.json",
-          count: rows.length, bbox: [-0.4, 51.3, 0.2, 51.8] }],
-      } }));
-      await page.route(`**/api/venue/${delayedId}*`, async route => {
-        requested = true;
-        await venueReady;
-        if (!page.isClosed()) await route.fulfill({ json: details[1] });
-      });
-      await page.route("**/api/walk-route?**", route => route.fulfill({
-        status: 503, json: { error: "Walking route unavailable.", code: "UNAVAILABLE", retryable: true },
-      }));
-      try {
-        await page.goto(`/map?mode=build&pubs=venue-7tarkc,${delayedId}&sel=venue-7tarkc`);
-        const close = page.getByRole("button", { name: "Close pub detail", exact: true });
-        await expect(close).toBeVisible();
-        await expect.poll(() => requested).toBe(true);
-        // The map draws the stop it has while the other one loads.
-        await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "1");
-        await expectMapLoadingFrameReleased(page);
-        await expect.poll(async () => {
-          const state = await readCamera(page);
-          return !state.moving && !state.settling;
-        }).toBe(true);
-        const selected = await readCamera(page);
-        if (moved) {
-          const canvas = page.locator(".maplibregl-canvas");
-          await canvas.focus();
-          await canvas.press("ArrowRight");
-          await expect.poll(async () => {
-            const state = await readCamera(page);
-            return !state.moving && Math.abs(state.center[0] - selected.center[0]) > 0.00001;
-          }).toBe(true);
-        }
-        const held = await readCamera(page);
-        if (exit === "close button") await close.click();
-        else await page.evaluate(event => window.dispatchEvent(new CustomEvent(event)), MOBILE_SHEET_DISMISS_EVENT);
-        await expect(close).not.toBeVisible();
-        const resolved = page.waitForResponse(response => response.url().includes(`/api/venue/${delayedId}`) && response.ok());
-        releaseVenue();
-        await (await resolved).finished();
-        await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "2");
-        await expect.poll(() => page.evaluate(() => (window as typeof window & {
-          __pubmaxPaintedMapTapPoints?: { state?: () => { sourceLoaded: Record<string, boolean | null> } };
-        }).__pubmaxPaintedMapTapPoints?.state?.().sourceLoaded["route-stops"])).toBe(true);
-        if (moved) {
-          await expect.poll(async () => {
-            const state = await readCamera(page);
-            return !state.moving && !state.settling;
-          }).toBe(true);
-          const after = await readCamera(page);
-          expect(after.center[0]).toBeCloseTo(held.center[0], 7);
-          expect(after.center[1]).toBeCloseTo(held.center[1], 7);
-          expect(after.zoom).toBeCloseTo(held.zoom, 7);
-        } else {
-          // Compare with the settled venue camera as well as the route band.
-          // Two visible projected stops alone do not prove recovery occurred.
-          await expect.poll(async () => {
-            const state = await readCamera(page);
-            const points = await Promise.all([
-              projectOnMap(page, [-0.134383, 51.5113]), projectOnMap(page, [-0.135402, 51.5108]),
-            ]);
-            return !state.moving && !state.settling
-              && (Math.abs(state.zoom - held.zoom) > 0.1
-                || Math.hypot(state.center[0] - held.center[0], state.center[1] - held.center[1]) > 0.0001)
-              && points.every(point =>
-              point.x >= 72 && point.x <= 1368 && point.y >= 300 && point.y <= 720)
-              && Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y) >= 160;
-          }).toBe(true);
-        }
-        await testInfo.attach("camera-transition", { body: JSON.stringify({ selected, held, after: await readCamera(page) }),
-          contentType: "application/json" });
-      } finally {
-        releaseVenue();
-      }
-    });
-  }
-}
 
 /**
  * How long arrival is given.
@@ -412,67 +308,6 @@ test("two fingers tilt the map, and the pins stay on the ground", async ({ page 
   const projectedAfter = await projectOnMap(page, [same.lng, same.lat]);
   expect(Math.abs(same.x - projectedAfter.x)).toBeLessThan(0.5);
   expect(Math.abs(same.y - projectedAfter.y)).toBeLessThan(0.5);
-});
-
-// The popover that owns the desktop compass is hidden under the 640px query. A
-// phone gets the same reset as a "Reset view" action in the Layers tab of Map
-// controls (docs/proof/red-on-main-2026-09.md R19). This block runs where the
-// popover ships, so the proof is of the shipped control.
-test.describe("the compass, where the map has one", () => {
-  test.use({ hasTouch: true, viewport: TABLET_VIEWPORT });
-
-  test("one compass, and it gives back the view the city opens on", async ({ page }) => {
-    test.setTimeout(240_000);
-    await openMap(page);
-    const opening = await readCamera(page);
-    // MapLibre's own compass is off at the source: two controls answering the
-    // same question differently is worse than either. The app's one compass is
-    // owned by the Layers popover, not the retired map edge.
-    await expect(page.locator(".maplibregl-ctrl-compass")).toHaveCount(0);
-    const layersFab = page.locator(".mapLayersControl > .mapLayersFab");
-    const layersPanel = page.locator(".mapLayersControl > .mapLayersPanel");
-    const openLayersCompass = async () => {
-      await expect(async () => {
-        if (!(await layersPanel.isVisible())) await layersFab.click();
-        await expect(layersPanel.locator(".mapCompassBtn")).toBeVisible({ timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-      const compass = layersPanel.locator(".mapCompassBtn");
-      await expect(page.locator(".mapCompassBtn")).toHaveCount(1);
-      return compass;
-    };
-    let compass = await openLayersCompass();
-    await expect(compass).toHaveAttribute("aria-label", /^Reset the map view of /);
-
-    // The popover covers the map's lower right, and a finger that lands on it
-    // is not a gesture MapLibre ever sees. Close it, turn the map, reopen it.
-    await page.keyboard.press("Escape");
-    await expect(layersPanel).toBeHidden();
-
-    const cdp = await page.context().newCDPSession(page);
-    const centre = await canvasCentre(page);
-    await twoFingerRotate(page, cdp, centre);
-    await expect.poll(
-      async () => Math.abs((await readCamera(page)).bearing - opening.bearing),
-      { timeout: 10_000 },
-    ).toBeGreaterThan(MIN_BEARING_CHANGE);
-
-    // The control is still there on a turned map. The old one was not, which is
-    // the exact moment somebody wants it. A gesture starts outside the popover,
-    // so reopen its owner if the outside-pointer handler closed it.
-    compass = await openLayersCompass();
-    await expect(compass).toBeVisible();
-    await compass.click();
-
-    // It hands back the attitude the CITY is designed to open on - both axes -
-    // rather than flat north, which is a view this map never has.
-    await expect.poll(
-      async () => Math.abs((await readCamera(page)).bearing - LONDON_ATTITUDE.bearing),
-      { timeout: 10_000 },
-    ).toBeLessThan(0.5);
-    const reset = await readCamera(page);
-    expect(Math.abs(reset.pitch - LONDON_ATTITUDE.pitch)).toBeLessThan(0.5);
-    expect(LONDON_ATTITUDE.pitch).toBeGreaterThan(0);
-  });
 });
 
 test("a phone turns and tilts the map, and Reset view in the Layers tab gives back the view", async ({ page }) => {

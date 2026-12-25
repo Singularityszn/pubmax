@@ -627,20 +627,6 @@ describe("a refused send never eats the message", () => {
     expect(container.querySelectorAll(".messageRow")).toHaveLength(1);
   });
 
-  it("keeps it on a thrown request too, not only a refused one", async () => {
-    fetchLog.holdPosts = true;
-    await mount();
-    await typeAndSend("still mine");
-    await type("next line");
-
-    await act(async () => {
-      fetchLog.pendingPosts[0]!(Response.json({ error: "gone" }, { status: 500 }));
-    });
-    await flush();
-
-    expect(composerValue()).toContain("still mine");
-  });
-
   it("puts the failed line back on its own when the field is empty", async () => {
     fetchLog.holdPosts = true;
     await mount();

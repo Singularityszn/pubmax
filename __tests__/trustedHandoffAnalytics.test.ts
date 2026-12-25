@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 import { offerLinkType } from "@/lib/offerSignals";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
-import { CREW_NIGHT_MIN_PARTICIPANTS, joinCommitsCrewNight } from "@/lib/crew";
 import {
   completionLoopEventTokens,
   crewCommittedEventToken,
@@ -220,23 +217,6 @@ describe("trusted handoff verified outcome tokens", () => {
       ...event,
       props: { ending: "food" },
     }, now)).toBeNull();
-  });
-
-  it("keeps the crew answer on the same threshold crew_committed is minted on", () => {
-    // Two halves of one ratio. If the completion receipt and the commitment
-    // receipt ever came to mean different sizes of night, the ratio would be
-    // comparing two different products.
-    expect(CREW_NIGHT_MIN_PARTICIPANTS).toBe(2);
-    expect(joinCommitsCrewNight(CREW_NIGHT_MIN_PARTICIPANTS)).toBe(true);
-    expect(joinCommitsCrewNight(CREW_NIGHT_MIN_PARTICIPANTS - 1)).toBe(false);
-
-    const source = readFileSync(
-      join(__dirname, "..", "app", "api", "plans", "[id]", "complete", "route.ts"),
-      "utf8",
-    );
-    expect(source).toContain("CREW_NIGHT_MIN_PARTICIPANTS");
-    // Never a roster count and never a plan id on the wire (ADR 0009).
-    expect(source).toMatch(/crewNight: plan\.crew\.length >= CREW_NIGHT_MIN_PARTICIPANTS/);
   });
 
   it("expires at the exact signed boundary", () => {

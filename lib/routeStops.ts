@@ -73,7 +73,7 @@ export function venueStreetLabel(address: string): string | null {
 }
 
 /** The area a stop sits in, in the venue's own words. */
-export function routeStopAreaLabel(stop: RouteStopPlace): string {
+function routeStopAreaLabel(stop: RouteStopPlace): string {
   return (
     stop.storyTag?.trim() ||
     venueAreaLabel({

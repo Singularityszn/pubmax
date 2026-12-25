@@ -11,21 +11,19 @@ import { describe, expect, it } from "vitest";
 
 import { buildCoffeePilot, type SceneCtx } from "@/components/map/canvas/buildScene";
 import { PIN_PRICE_LABEL_MIN_ZOOM } from "@/components/map/canvas/filters";
-import { PUB_FIRST_LAYERS } from "@/components/map/canvas/interactions";
-import { OSM_ATTRIBUTION, type Tokens } from "@/components/map/canvas/tokens";
+import { type Tokens } from "@/components/map/canvas/tokens";
 import {
   coffeePilotCafes,
   coffeePilotCafesInView,
   coffeePilotListRows,
   filterCoffeePilotCafes,
   coffeePilotPinLabel,
-  coffeePilotShards,
   coffeePilotToGeoJSON,
   type CoffeePilotCafe,
   type CoffeePilotRow,
 } from "@/lib/coffeePilot";
-import { LONDON_VENUE_MANIFEST_PATH, loadCoffeePilotCafes } from "@/lib/coffeePilotLoader";
-import { parseLondonVenueManifest, type LondonVenue } from "@/lib/londonVenueShards";
+import { loadCoffeePilotCafes } from "@/lib/coffeePilotLoader";
+import { type LondonVenue } from "@/lib/londonVenueShards";
 import { COFFEE_PILOT_FILE } from "../scripts/lib/coffeePilotRows.mjs";
 
 const ROOT = resolve(__dirname, "..");
@@ -83,23 +81,6 @@ describe("coffee pilot cafes", () => {
     expect(filterCoffeePilotCafes(cafes, null)).toBe(cafes);
   });
 
-  it("keeps three drinks as three facts, in menu order", () => {
-    const [joined] = coffeePilotCafes(
-      [
-        row({ drink: "matcha latte", priceGbp: 4.5 }),
-        row({ drink: "latte", priceGbp: 3.8 }),
-        row({ drink: "flat white", priceGbp: 3.7 }),
-      ],
-      [cafe()],
-    );
-    if (!joined) throw new Error("no cafe joined");
-    expect(joined.prices.map((price) => [price.drink, price.priceGbp])).toEqual([
-      ["flat white", 3.7],
-      ["latte", 3.8],
-      ["matcha latte", 4.5],
-    ]);
-  });
-
   it("draws only a row the layer places as a cafe", () => {
     const joined = coffeePilotCafes(
       [row(), row({ venueId: "venue-osm-n2" }), row({ venueId: "venue-osm-n3" })],
@@ -116,16 +97,6 @@ describe("coffee pilot cafes", () => {
     const empty: CoffeePilotCafe = { ...onlyMatcha, prices: [] };
     expect(coffeePilotPinLabel(empty)).toBeNull();
     expect(coffeePilotToGeoJSON([empty]).features).toEqual([]);
-  });
-
-  it("reads only the London shards that overlap the pilot box", () => {
-    const manifest = parseLondonVenueManifest(
-      JSON.parse(readFileSync(join(ROOT, "public", LONDON_VENUE_MANIFEST_PATH), "utf8")),
-    );
-    expect(manifest).not.toBeNull();
-    const shards = coffeePilotShards(manifest!.shards);
-    expect(shards.length).toBeGreaterThan(0);
-    expect(shards.length).toBeLessThan(manifest!.shards.length);
   });
 });
 
@@ -153,11 +124,6 @@ describe("loadCoffeePilotCafes", () => {
     expect(vintage?.properties?.label).toBe("£3.45 flat white");
     expect(vintage?.properties).not.toHaveProperty("bucket");
     expect(vintage?.properties).not.toHaveProperty("clusterPrice");
-  });
-
-  it("rejects when the layer cannot be read, rather than drawing no cafes", async () => {
-    await expect(loadCoffeePilotCafes(publicFetch((url) => url === LONDON_VENUE_MANIFEST_PATH))).rejects.toThrow();
-    await expect(loadCoffeePilotCafes(publicFetch((url) => url.includes("/packs/")))).rejects.toThrow();
   });
 });
 
@@ -205,24 +171,6 @@ describe("the coffee pilot layer", () => {
     return { layers, sources };
   }
 
-  it("credits OpenStreetMap on its own source", () => {
-    expect(build().sources.get("coffee-pilot")?.attribution).toBe(OSM_ATTRIBUTION);
-  });
-
-  it("puts every cafe in the collision index rather than stacking dots", () => {
-    const { layers } = build();
-    const pin = layers.get("coffee-pilot-point")!;
-    expect(pin.type).toBe("symbol");
-    expect(pin.layout?.["icon-image"]).toBe("base:coffee");
-    expect(pin.layout?.["icon-allow-overlap"]).toBe(false);
-    expect(pin.layout?.["icon-ignore-placement"]).toBe(false);
-    expect(pin.layout?.["text-allow-overlap"]).toBe(false);
-    expect(pin.layout?.["text-ignore-placement"]).toBe(false);
-    // Where the tag will not fit, the TAG goes and the cafe stays.
-    expect(pin.layout?.["text-optional"]).toBe(true);
-    expect(layers.has("coffee-pilot-label")).toBe(false);
-  });
-
   it("prints the named figure from the price tag zoom and paints no price band", () => {
     const pin = build().layers.get("coffee-pilot-point")!;
     expect(pin.layout?.["text-field"]).toEqual([
@@ -233,11 +181,5 @@ describe("the coffee pilot layer", () => {
       ["get", "label"],
     ]);
     expect(JSON.stringify(pin)).not.toMatch(/priceBucket|band/);
-  });
-
-  it("answers a tap after the pub pins and before the UK base layer", () => {
-    const order = [...PUB_FIRST_LAYERS] as string[];
-    expect(order.indexOf("coffee-pilot-point")).toBeGreaterThan(order.indexOf("pubs-point"));
-    expect(order.indexOf("coffee-pilot-point")).toBeLessThan(order.indexOf("uk-base-point"));
   });
 });

@@ -69,7 +69,7 @@ rather than minting a second gate.
 | The token set a launch surface may paint with | Launch tokens, below; `app/globals.css` owns the values | None |
 | A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | None |
 | A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | None |
-| One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/coreUiAudit.test.ts`, `__tests__/launchPrimitives.test.tsx` |
+| One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/launchPrimitives.test.tsx` |
 | The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | None |
 | A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | None |
 | Monospace is for figures alone, never a label, nav or prose | Launch tokens > Monospace is for figures | No automated visual check |
@@ -82,7 +82,7 @@ rather than minting a second gate.
 | A price wears its band and no other colour | `docs/PRICE_BANDS.md` | `__tests__/priceBand.test.ts` |
 | The template-pattern ban list | `docs/VOICE.md` > Template patterns | None |
 | A loading card is the real card drawn from sample values: inert, hidden, a 600 ms grace and still under reduced motion | Motion > Loading: the sample skeleton | None |
-| Copy voice: no em dash, British spelling, no hedge line | `docs/VOICE.md` | `__tests__/emDashLaw.test.ts` |
+| Copy voice: no em dash, British spelling, no hedge line | `docs/VOICE.md` | `voice-honesty/copy` in ESLint |
 
 Open design debt and raised design decisions live in
 [`docs/design/BACKLOG.md`](./design/BACKLOG.md). Finished measurements follow
@@ -333,7 +333,7 @@ reading as a price is the tint under it, not the ink over it. They are still a
 Each rule's own `color`-over-`background` pair is judged in both themes
 against the surfaces the DOM really paints - the `body` remap, not the `:root`
 values the map reads.
-Two shapes a source check cannot see stay with `e2e/a11y-core-journeys.spec.ts`: a rule that
+Two shapes a source check cannot see need a rendered check: a rule that
 declares no background of its own, and a translucent fill whose composite
 depends on an ancestor.
 

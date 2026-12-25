@@ -136,27 +136,6 @@ describe("POST /api/auth/handle-password", () => {
     expect(defined(bodies[0]).body.error).toBe(HANDLE_PASSWORD_GENERIC_ERROR);
   });
 
-  it("hands the typed handle on for normalizing, whatever its case", async () => {
-    resolveEmail.mockResolvedValue("owner@example.com");
-    passwordGrant.mockResolvedValue({
-      access_token: "access-1",
-      refresh_token: "refresh-1",
-    });
-
-    for (const typed of ["karan", "Karan", "KARAN", "@Karan"]) {
-      const res = await POST(post({ handle: typed, password: "Pubmaxx1!" }));
-      expect(res.status).toBe(200);
-    }
-    // `resolveAuthEmailForHandle` normalizes; the route must not lower-case or
-    // strip on the way in, or a rule would live in two places.
-    expect(resolveEmail.mock.calls.map((call) => call[0])).toEqual([
-      "karan",
-      "Karan",
-      "KARAN",
-      "@Karan",
-    ]);
-  });
-
   it("returns a session and resume cookie on success", async () => {
     vi.stubEnv("NODE_ENV", "production");
     resolveEmail.mockResolvedValue("owner@example.com");

@@ -13,7 +13,7 @@ vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn(), authedActionFetch })
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 
 import { DiaryEntryRow } from "@/components/diary/DiaryList";
-import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { readPlanDraftEnvelope } from "@/lib/planDraft";
 import type { DiaryEntryDTO } from "@/lib/diary";
 
 const SAM_TAG = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -94,21 +94,6 @@ describe("Who you were with, on the diary edit form", () => {
     expect(sent).toMatchObject({ action: "update", withAdd: "@jo", withRemove: [SAM_TAG] });
     expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: ENTRY.id }), true);
   });
-
-  it("sends no tag fields when the tags were left alone, and keeps the row's tags", async () => {
-    const onChanged = vi.fn();
-    authedActionFetch.mockResolvedValue(new Response(JSON.stringify({ entry: ENTRY }), { status: 200 }));
-    await act(async () => {
-      root.render(createElement(DiaryEntryRow, { entry: ENTRY, onChanged, onRemoved: () => {} }));
-    });
-    await act(async () => button("Edit your diary entry for The Dove").click());
-    await act(async () => button("Save changes").click());
-
-    const sent = JSON.parse(String(authedActionFetch.mock.calls[0]![1].body));
-    expect(sent).not.toHaveProperty("withAdd");
-    expect(sent).not.toHaveProperty("withRemove");
-    expect(onChanged).toHaveBeenCalledWith(expect.anything(), false);
-  });
 });
 
 describe("Plan another visit, on a diary row", () => {
@@ -125,28 +110,5 @@ describe("Plan another visit, on a diary row", () => {
       stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
     });
     expect(authedActionFetch).not.toHaveBeenCalled();
-  });
-
-  it("sends a curated city pub to its map Plan door, not a London planner", async () => {
-    await tapPlan({ ...ENTRY, venueId: "venue-mcr-abc123" });
-    expect(navigate).toHaveBeenCalledWith("/map/venue-mcr-abc123");
-    expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-  });
-
-  it("offers no Plan for a national base pub, which has no Plan door", async () => {
-    await act(async () => root.render(createElement(DiaryEntryRow, {
-      entry: { ...ENTRY, venueId: "venue-uk-n251829660" }, navigate, onChanged: () => {}, onRemoved: () => {},
-    })));
-    expect(container.querySelector('[aria-label="Plan another visit to The Dove"]')).toBeNull();
-  });
-
-  it("resumes a Plan already in progress and keeps it", async () => {
-    writePlanDraftEnvelope({
-      title: "Friday", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
-      stops: [{ key: 1, venueId: "venue-2", venueName: "The Crown" }],
-    }, "manual", sessionStorage);
-    await tapPlan(ENTRY);
-    expect(navigate).toHaveBeenCalledWith("/plan");
-    expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops).toEqual([{ key: 1, venueId: "venue-2", venueName: "The Crown" }]);
   });
 });

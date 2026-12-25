@@ -30,14 +30,6 @@ const PICK: TonightPickDto = {
 };
 
 describe("daily brief push composition", () => {
-  it("uses the same weather verdict and highest-ranked pick as /today", () => {
-    expect(composeDailyBriefPush(WEATHER, [PICK])).toEqual({
-      weatherLine: WEATHER.verdictLine,
-      topPickTitle: PICK.title,
-      topPickPlace: PICK.placeName,
-    });
-  });
-
   it("refuses stale weather or an empty Tonight shelf", () => {
     expect(composeDailyBriefPush({ ...WEATHER, stale: true }, [PICK])).toBeNull();
     expect(

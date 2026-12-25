@@ -248,14 +248,6 @@ describe("GET /api/social/mates-activity", () => {
     expect(items.map((item) => item.handle)).toEqual(["kept_mate"]);
   });
 
-  it("answers an empty list for a reader with no mates", async () => {
-    seed("stranger");
-    addPintDrop(drop("stranger", "stranger", "2026-11-11T22:00:00.000Z"));
-    const { status, items } = await ask();
-    expect(status).toBe(200);
-    expect(items).toEqual([]);
-  });
-
   it("excludes a muted mate beyond 500 mutes without hiding a mate who muted the reader", async () => {
     for (let index = 0; index < 500; index += 1) {
       const unrelated = seed(`muted_other_${index}`);

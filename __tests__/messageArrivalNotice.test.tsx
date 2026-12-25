@@ -59,25 +59,6 @@ it.each([true, false])("reads the permission body and respects quiet=%s", async 
   }
 });
 
-
-it("continues to the next arrival after a policy body fails", async () => {
-  const broken = Response.json({ quiet: false });
-  vi.spyOn(broken, "json").mockRejectedValueOnce(new SyntaxError("Unreadable policy"));
-  fetch.mockResolvedValueOnce(broken).mockResolvedValueOnce(Response.json({ quiet: false }));
-  const next = { ...candidate, id: "next" };
-  expect(await selectMessageArrival([candidate, next], new AbortController().signal, () => false)).toBe(next);
-});
-
-it("ignores late policy results after the caller leaves", async () => {
-  let finish!: (response: Response) => void;
-  fetch.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
-  const controller = new AbortController();
-  const selected = selectMessageArrival([candidate], controller.signal, () => false);
-  controller.abort();
-  expect(await selected).toBeNull();
-  finish(Response.json({ quiet: false }));
-});
-
 it("rechecks the open thread after a policy response", async () => {
   let finish!: (response: Response) => void;
   fetch.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));

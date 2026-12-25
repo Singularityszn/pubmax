@@ -13,9 +13,9 @@ const BUS_PREDICTION_FUTURE_TOLERANCE_MS = 5_000;
 // maxDuration and reserves BUS_ROUTE_RESERVE_MS for its own work, so every
 // upstream deadline is whatever is left of the budget rather than a fixed slice
 // summed by hand.
-export const BUS_ROUTE_BUDGET_MS = 15_000;
+const BUS_ROUTE_BUDGET_MS = 15_000;
 const BUS_ROUTE_RESERVE_MS = 1_000;
-export const BUS_UPSTREAM_BUDGET_MS = BUS_ROUTE_BUDGET_MS - BUS_ROUTE_RESERVE_MS;
+const BUS_UPSTREAM_BUDGET_MS = BUS_ROUTE_BUDGET_MS - BUS_ROUTE_RESERVE_MS;
 export const BUS_STOP_LOOKUP_TIMEOUT_MS = 9_000;
 export const BUS_ARRIVALS_TIMEOUT_MS = 5_000;
 // An attempt with less time than this cannot succeed, so the route stops and
@@ -39,7 +39,7 @@ export function busUpstreamTimeoutMs(
 // refresh interval is what asks TfL again, and only ever while the card is on
 // screen. The wait is how long the card shows a spinner before it says it has
 // not heard back, which never aborts the request underneath it.
-export const BUS_DEPARTURES_TICK_MS = 15_000;
+const BUS_DEPARTURES_TICK_MS = 15_000;
 export const BUS_DEPARTURES_REFRESH_MS = 30_000;
 export const BUS_DEPARTURES_SLOW_WAIT_MS = 6_000;
 // A check old enough to name, and the age past which a counted-down minute

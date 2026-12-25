@@ -17,7 +17,6 @@
 //   junk token and silently filter every venue out.
 // Reword an ask only with the tests open.
 
-import type { Route } from "next";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import type { ConciergeMood } from "@/lib/concierge/rank";
 
@@ -133,7 +132,7 @@ export const VIBE_SLUGS: Record<VibeChipId, string> = {
 };
 
 /** Runtime guard: is `value` one of the seven locked share slugs. */
-export function isVibeSlug(value: unknown): value is string {
+function isVibeSlug(value: unknown): value is string {
   return typeof value === "string" && Object.values(VIBE_SLUGS).includes(value);
 }
 

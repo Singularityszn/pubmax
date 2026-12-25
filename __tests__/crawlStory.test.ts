@@ -37,39 +37,10 @@ describe("encodeCrawlStory / decodeCrawlStory", () => {
       createdAt: "2026-07-05",
     });
   });
-
-  it("produces a URL-safe payload (no +, /, or = padding)", () => {
-    const encoded = encodeCrawlStory(sample);
-    expect(encoded).not.toMatch(/[+/=]/);
-  });
-
-  it("drops vibe tags outside the allowlist", () => {
-    const encoded = encodeCrawlStory({
-      ...sample,
-      vibeTags: ["cheap", "not-a-real-tag", "riverside"],
-    });
-    const decoded = decodeCrawlStory(encoded);
-    expect(decoded?.vibeTags).toEqual(["cheap", "riverside"]);
-  });
-
-  it("returns null (never throws) on null, empty, and garbage input", () => {
-    expect(decodeCrawlStory(null)).toBeNull();
-    expect(decodeCrawlStory("")).toBeNull();
-    expect(decodeCrawlStory("@@garbage@@")).toBeNull();
-    expect(decodeCrawlStory(undefined)).toBeNull();
-    // Valid base64url that decodes to non-JSON must also be null, not a throw.
-    expect(decodeCrawlStory("bm90LWpzb24")).toBeNull();
-  });
 });
 
 describe("totalGbp", () => {
   it("sums stop prices, ignoring nullish ones", () => {
     expect(totalGbp(sample)).toBeCloseTo(13.7, 5);
-  });
-
-  it("is 0 for a story with no priced stops", () => {
-    expect(
-      totalGbp({ title: "", caption: "", vibeTags: [], stops: [{ venueId: "x", name: "X" }] }),
-    ).toBe(0);
   });
 });

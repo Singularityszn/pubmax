@@ -177,7 +177,7 @@ const SCHEDULE_LINE = new RegExp(
   "i",
 );
 
-export type ParsedSchedule = {
+type ParsedSchedule = {
   days: WeekdayName[];
   cadenceLabel: string;
   startTime: string | null;
@@ -185,7 +185,7 @@ export type ParsedSchedule = {
 };
 
 /** Read one whole line as a schedule, or null when it is not one. */
-export function parseScheduleLine(line: string): ParsedSchedule | null {
+function parseScheduleLine(line: string): ParsedSchedule | null {
   const cleaned = normaliseDashes(line).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
   if (cleaned.length === 0 || cleaned.length > 60) return null;
   const match = SCHEDULE_LINE.exec(cleaned);

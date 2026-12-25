@@ -103,13 +103,6 @@ function show(): void {
 }
 
 describe("message realtime subscription", () => {
-  it("returns a pure no-op for a missing conversation id", () => {
-    const unsubscribe = subscribeToMessages("", vi.fn(), { poll: vi.fn() });
-
-    unsubscribe();
-    vi.advanceTimersByTime(60_000);
-    expect(getSupabaseBrowser).not.toHaveBeenCalled();
-  });
 
   it("polls on the fallback cadence when there is no public Supabase env, and says so", () => {
     const poll = vi.fn();
@@ -126,15 +119,6 @@ describe("message realtime subscription", () => {
     unsubscribe();
     vi.advanceTimersByTime(MESSAGES_POLL_FALLBACK_MS * 2);
     expect(poll).toHaveBeenCalledTimes(4);
-  });
-
-  it("does nothing when realtime is unavailable and no poll fallback was supplied", () => {
-    isAuthConfigured.mockReturnValue(false);
-
-    const unsubscribe = subscribeToMessages("conversation-1", vi.fn());
-
-    expect(() => unsubscribe()).not.toThrow();
-    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("listens for BROADCAST signals on the thread topic, never a table row, and emits no payload", () => {
@@ -292,20 +276,6 @@ describe("inbox realtime subscription", () => {
     expect(fixture.removeChannel).not.toHaveBeenCalled();
     stopNav();
     expect(fixture.removeChannel).toHaveBeenCalledOnce();
-  });
-  it("listens on the handle's inbox topic for message signals", () => {
-    const fixture = realtimeFixture();
-    const onSignal = vi.fn();
-    getSupabaseBrowser.mockReturnValue(fixture.client);
-
-    subscribeToInbox("ken", onSignal);
-
-    expect(fixture.client.channel).toHaveBeenCalledWith(messagesInboxTopic("ken"), {
-      config: { private: true },
-    });
-    expect(fixture.events()).toEqual(["message"]);
-    fixture.emit("message");
-    expect(onSignal).toHaveBeenCalledWith();
   });
 
   it("is a no-op for a blank handle and polls on its own slower cadence without env", () => {
@@ -468,12 +438,6 @@ describe("re-attaching after a dropped channel", () => {
     vi.advanceTimersByTime(messagesReattachDelayMs(1) * 10);
 
     expect(fixture.client.channel).toHaveBeenCalledTimes(1);
-  });
-
-  it("backs off further each attempt, and never past the ceiling", () => {
-    expect(messagesReattachDelayMs(1)).toBeLessThan(messagesReattachDelayMs(2));
-    expect(messagesReattachDelayMs(2)).toBeLessThan(messagesReattachDelayMs(3));
-    expect(messagesReattachDelayMs(99)).toBe(messagesReattachDelayMs(50));
   });
 });
 

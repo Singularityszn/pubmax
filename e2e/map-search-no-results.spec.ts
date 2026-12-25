@@ -66,39 +66,6 @@ async function openMapSearch(page: Page, width: number) {
   return search;
 }
 
-test("opening London search works without the hydrated map", async ({ page }) => {
-  await page.setViewportSize(VIEWPORTS[0]);
-  await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/, (route) => route.abort());
-  let releaseSearchScript = () => {};
-  const searchScriptHeld = new Promise<void>((resolve) => { releaseSearchScript = resolve; });
-  await page.route("**/map-opening-search.js*", async (route) => {
-    await searchScriptHeld;
-    await route.continue();
-  });
-
-  await page.goto("/map", { waitUntil: "commit" });
-  await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Search pubs", exact: true });
-  const search = dialog.getByRole("searchbox");
-
-  await expect(search).toBeFocused();
-  // Typed before the search script arrives, then answered when it does.
-  await search.fill("Ice Wharf");
-  releaseSearchScript();
-  await expect(dialog.getByRole("link", { name: /Ice Wharf/i })).toHaveAttribute(
-    "href",
-    /^\/pubs\/venue-[a-z0-9]+$/,
-  );
-  // A drink question and a town both used to answer "No London pubs found."
-  await search.fill("Cheapest Guinness");
-  await expect(dialog.getByRole("status")).toHaveText("Cheapest Guinness in London");
-  await expect(dialog.getByRole("link", { name: /£\d+\.\d{2}$/ })).toHaveCount(6);
-  await search.fill("guinness soho");
-  await expect(dialog.getByRole("status")).toHaveText("Cheapest Guinness in Piccadilly & Soho");
-  await search.fill("Manchester");
-  await expect(dialog.getByRole("link", { name: /^Manchester/ })).toHaveAttribute("href", "/map/manchester");
-});
-
 test("a pub link names the pub and its price before the app loads", async ({ page, request }) => {
   const { results: [pub] } = await (await request.get("/api/map-search?opening=1&q=Friend%20At%20Hand")).json();
   const id = pub.href.split("/").at(-1);

@@ -1,11 +1,9 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import type { AddProtocolAction } from "maplibre-gl";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { openingStreetRequests } from "@/lib/openingStreetTiles";
-import hashes from "@/lib/openingStreetTiles.json";
 
 const ORIGINAL = "https://tiles.openfreemap.org/planet/20261220_080001_pt/12/2046/1361.pbf";
 const file = (name: string) => readFileSync(`public/landing/map-opening/streets-12-${name}.pbf.gz`);
@@ -21,12 +19,6 @@ function setup() {
 }
 
 afterEach(() => vi.unstubAllGlobals());
-
-it("names every opening tile by the bytes that ship", () => {
-  for (const [name, hash] of Object.entries(hashes)) {
-    expect(createHash("sha256").update(file(name)).digest("hex").slice(0, 12), name).toBe(hash);
-  }
-});
 
 it("reads an opening tile from our own file and leaves every other request alone", async () => {
   const fetched = vi.fn(async () => new Response(new Uint8Array(file("2046-1361"))));

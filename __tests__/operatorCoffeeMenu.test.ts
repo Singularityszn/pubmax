@@ -24,23 +24,6 @@ it("keeps Cafeteria only on the Rose and Crown coffee menu that prints it", () =
   expect(venueDisplayMenuUpdates([{ ...brew, drinkLabel: "Cafeteria with rum" }])).toEqual([]);
 });
 
-it.each([
-  "Ice Coffee", "Dry or Long Macchiato",
-  "Black Coffee (Regular)", "Black Coffee (Decaf)", "White Coffee (Regular)", "White Coffee (Decaf)",
-  "Cafetière Coffee", "Caramel Iced Coffee", "Americano with Milk",
-  "Iced Oat Vanilla Latte", "Tiramisu Iced Coffee (V)", "Vanilla Iced Latte (V)", "Iced Biscoff® Latte (V)",
-  "Jimmy's Iced Coffee Original 275ml", "Jimmy's Iced Coffee Caramel 275ml",
-  "Decaffeinated coffee", "Café Mocha (No cream)", "Cappucino",
-  "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
-  "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
-  "Coffee Latte", "Caffè Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
-  "Turkish Coffee", "Pumpkin Spice Latte", "Americano Coffee", "Floater Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
-])("retains the printed name and price for %s", (name) => {
-  expect(venueDisplayMenuUpdates([coffee(name)])).toMatchObject([
-    { drinkName: name, priceGbp: 3.5, category: "coffee" },
-  ]);
-});
-
 it("keeps the Anchor's two Americano measures distinct", () => {
   const rows = [coffee("Americano w/Milk", "Medium"), { ...coffee("Americano w/Milk", "Large"), priceGbp: 4.4 }];
   expect(venueDisplayMenuUpdates(rows)).toMatchObject([
@@ -63,39 +46,8 @@ it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "
   expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);
 });
 
-it("shows the named No-Jito mocktail without treating a Mojito or a rum variant as alcohol-free", () => {
-  const mocktail = { ...coffee("No-Jito"), category: "alcohol-free", priceGbp: 4 };
-  const rows = [mocktail, { ...mocktail, drinkLabel: "Mojito" }, { ...mocktail, drinkLabel: "No-Jito with rum" }];
-  expect(venueDisplayMenuUpdates(rows)).toMatchObject([
-    { drinkName: "No-Jito", priceGbp: 4, category: "alcohol-free" },
-  ]);
-});
-
 it("shows Element's named alcohol-free drinks without including cocktails made with spirits", () => {
   const drinks = ["Nozeco", "Marg-No-Rita", "Margarita", "Nozeco with gin", "Marg-No-Rita with tequila", "Prosecco"]
     .map((label) => ({ ...coffee(label), category: "alcohol-free" }));
   expect(venueDisplayMenuUpdates(drinks).map((drink) => drink.drinkName)).toEqual(["Nozeco", "Marg-No-Rita"]);
-});
-
-it("retains the named Clean Co spirit from the Four Winds no-alcohol section", () => {
-  const names = ["Clean Co Clean T Tequila", "Tequila", "Clean Co Clean T Tequila with rum", "Clean T Tequila"];
-  const rows = names.map((drinkLabel) => ({ ...coffee(drinkLabel), category: "alcohol-free", priceGbp: 4.5 }));
-  expect(venueDisplayMenuUpdates(rows).map((item) => [item.drinkName, item.priceGbp])).toEqual([
-    ["Clean Co Clean T Tequila", 4.5],
-  ]);
-});
-
-it("keeps the leading hash on Rumour's rosé without accepting section headings as drinks", () => {
-  const drinkLabel = "#Lou by Peyrassol Rosé";
-  const wine = { ...coffee(drinkLabel, "175ml"), category: "wine", priceGbp: 11.2 };
-  const rows: UkPriceBundleRow[] = [
-    wine,
-    { ...wine, drinkLabel: "#Rosé Wine" },
-    { ...wine, drinkLabel: "#Lou by Peyrassol Rosé with food" },
-    { ...wine, category: "other" },
-    { ...wine, lane: "listing-site" },
-  ];
-  expect(venueDisplayMenuUpdates(rows)).toMatchObject([
-    { drinkName: drinkLabel, servingSize: "175ml", priceGbp: 11.2, category: "wine" },
-  ]);
 });

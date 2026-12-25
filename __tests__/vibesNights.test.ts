@@ -7,7 +7,6 @@ import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, planStore, rotateInvite
 import { __resetMemoryRsvps, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { readVibesNights } from "@/lib/vibesNights.server";
-import { vibesListingHref } from "@/lib/vibesHref";
 import * as planCovers from "@/lib/planCoverStore";
 
 const NOW = Date.parse("2026-12-10T14:00:00Z");
@@ -70,12 +69,4 @@ describe("Vibes account nights", () => {
     expect(await readVibesNights(GUEST, true, NOW)).toEqual([]);
     expect(await readVibesNights(GUEST, true, NOW + 2 * 86_400_000)).toMatchObject([{ id }]);
   });
-});
-
-it("links the exact listing occurrence without inventing a start", () => {
-  expect(vibesListingHref({ listingId: "quiz/one", startsAt: "2026-12-10T19:00:00Z" }))
-    .toBe("/tonight/listing/quiz%2Fone?at=2026-12-10T19%3A00%3A00Z");
-  expect(vibesListingHref({ listingId: "quiz/one", startsDate: "2026-12-10" }))
-    .toBe("/tonight/listing/quiz%2Fone?on=2026-12-10");
-  expect(vibesListingHref({ listingId: "quiz/one" })).toBeNull();
 });

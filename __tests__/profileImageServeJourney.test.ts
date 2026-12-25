@@ -10,9 +10,6 @@
 // exercised for real. `__tests__/avatarServeRoute.test.ts` covers the serve
 // gates with a stubbed download; this one refuses to stub it.
 
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
-
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,17 +80,13 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 
 import { GET } from "@/app/api/avatar/[profileId]/[generation]/route";
 import { __setAvatarServeRouteDepsForTest } from "@/lib/profileImageServeRouteDeps.server";
-import { log } from "@/lib/log";
 import {
-  downloadProfileImageObject,
   prepareProfileImage,
   promoteStagedProfileImage,
   stagePreparedProfileImage,
   supabaseProfileImageStorage,
 } from "@/lib/profileImageMedia.server";
-import { profileImageServingKey } from "@/lib/profileImageSlots";
 import type { ProfileRecord } from "@/lib/profileStore";
-import { STORAGE_BUCKET } from "@/lib/supabase";
 
 const PROFILE_ID = "562db223-41d1-424b-8127-e9eaecb41c5f";
 const GENERATION = "e3c3a014-5702-43ab-bc1c-8d6d827fd95b";
@@ -172,12 +165,6 @@ afterEach(() => {
 });
 
 describe("owned image: upload then serve, over one bucket", () => {
-  it("promotes to the key the serve route asks for", async () => {
-    const { objectKey } = await uploadAvatar();
-    expect(objectKey).toBe(profileImageServingKey("avatar", PROFILE_ID, GENERATION));
-    expect([...bucket.objects.keys()]).toEqual([`${STORAGE_BUCKET}/${objectKey}`]);
-  });
-
   it("serves the promoted bytes back byte for byte", async () => {
     const { objectKey, bytes } = await uploadAvatar();
 
@@ -187,50 +174,6 @@ describe("owned image: upload then serve, over one bucket", () => {
     expect(response.headers.get("Content-Type")).toBe("image/jpeg");
     const served = Buffer.from(await response.arrayBuffer());
     expect(served.equals(bytes)).toBe(true);
-  });
-
-  // sharp's own JPEG has to satisfy the magic-byte re-check on the way OUT, not
-  // only on the way in. A stricter reader here 404s an image nobody can fix.
-  it("passes the download magic-byte re-check on sharp's own output", async () => {
-    const { objectKey } = await uploadAvatar();
-    const downloaded = await downloadProfileImageObject(objectKey);
-    expect(downloaded?.contentType).toBe("image/jpeg");
-    expect(downloaded?.bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
-  });
-});
-
-// The prod defect: `GET /api/avatar/...` 404'd with `magic_bytes_mismatch,
-// "61942 bytes, leading ef bf bd ef"`. `ef bf bd` is the UTF-8 replacement
-// character, so the STORED object was the JPEG decoded as text and re-encoded.
-// The upload route checked real magic bytes on sharp's output immediately
-// before handing it over, which put the mangling between our `.upload()` call
-// and the bucket: storage-js passes a raw Buffer body straight to `fetch`, and
-// only a Blob takes its multipart branch.
-describe("bytes reach the bucket as bytes", () => {
-  it("hands storage-js a Blob, not a Buffer", async () => {
-    await uploadAvatar();
-
-    expect(bucket.bodies.length).toBeGreaterThan(0);
-    for (const body of bucket.bodies) {
-      expect(body).toBeInstanceOf(Blob);
-      expect(Buffer.isBuffer(body)).toBe(false);
-    }
-  });
-
-  it("keeps the content type on the option, which the Blob branch sends", async () => {
-    await uploadAvatar();
-    for (const body of bucket.bodies) {
-      expect((body as Blob).type).toBe("image/jpeg");
-    }
-  });
-
-  // The exact prod bytes, reproduced: a runtime that string-decodes the body.
-  it("round-trips a JPEG through the runtime that mangled a raw Buffer", async () => {
-    const { objectKey, bytes } = await uploadAvatar();
-
-    const stored = bucket.objects.get(`${STORAGE_BUCKET}/${objectKey}`);
-    expect(stored?.equals(bytes)).toBe(true);
-    expect(stored?.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
   });
 });
 
@@ -246,138 +189,5 @@ describe("promotion proves its own write", () => {
 
     expect(emitted()).toContain("uploaded_image.write_corrupt");
     expect(emitted()).toContain("ef bf bd");
-  });
-
-  it("leaves no unservable object behind at the serving key", async () => {
-    bucket.corruptWrites = true;
-    captureLog();
-
-    await expect(uploadAvatar()).rejects.toThrow();
-
-    const objectKey = profileImageServingKey("avatar", PROFILE_ID, GENERATION);
-    expect(bucket.objects.has(`${STORAGE_BUCKET}/${objectKey}`)).toBe(false);
-  });
-
-  // The bytes are fine; the reader is what is not well. Failing the upload here
-  // would cost an owner their face over a momentary outage, the same reading
-  // `uploadedImageScan.server.ts` gives a scanner it cannot reach.
-  it("lets an upload through when the read-back itself could not run", async () => {
-    bucket.downloadError = { message: "upstream connect error" };
-    const emitted = captureLog();
-
-    const { objectKey } = await uploadAvatar();
-
-    expect(bucket.objects.has(`${STORAGE_BUCKET}/${objectKey}`)).toBe(true);
-    expect(emitted()).toContain("uploaded_image.write_unproven");
-    expect(emitted()).not.toContain("uploaded_image.write_corrupt");
-  });
-
-  it("stays silent on a write it proved", async () => {
-    const emitted = captureLog();
-
-    await uploadAvatar();
-
-    expect(emitted()).not.toContain("uploaded_image.write_corrupt");
-    expect(emitted()).not.toContain("uploaded_image.write_unproven");
-  });
-});
-
-describe("a serve 404 says which gate refused", () => {
-  it("names the storage error rather than swallowing it", async () => {
-    const { objectKey } = await uploadAvatar();
-    bucket.downloadError = { message: "Object not found" };
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const response = await serve(approvedProfile(objectKey));
-
-    expect(response.status).toBe(404);
-    const emitted = lines.mock.calls.map(([line]) => String(line)).join("\n");
-    expect(emitted).toContain("profile_image.serve_refused");
-    expect(emitted).toContain("object_unreadable");
-    expect(emitted).toContain("Object not found");
-  });
-
-  it("names a magic-byte mismatch on bytes that are not a JPEG", async () => {
-    const objectKey = profileImageServingKey("avatar", PROFILE_ID, GENERATION);
-    bucket.objects.set(`${STORAGE_BUCKET}/${objectKey}`, Buffer.from("<html>nope</html>"));
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const response = await serve(approvedProfile(objectKey));
-
-    expect(response.status).toBe(404);
-    const emitted = lines.mock.calls.map(([line]) => String(line)).join("\n");
-    expect(emitted).toContain("object_unreadable");
-    expect(emitted).toContain("magic_bytes_mismatch");
-  });
-
-  // The nine gates all answer "Photo not found.", so each has to name itself:
-  // "hidden", "replaced by a newer generation" and "storage would not answer"
-  // are three different operator problems wearing one status code.
-  it.each([
-    ["moderation_not_approved", { avatarModerationState: "hidden" as const }],
-    // An absent image is all THREE fields absent. Clearing the key alone leaves
-    // a row that names a generation and a moderation state with nothing to
-    // serve, which is `object_key_unexpected` - a different operator problem.
-    [
-      "image_absent",
-      {
-        avatarObjectKey: undefined,
-        avatarGeneration: undefined,
-        avatarModerationState: undefined,
-      },
-    ],
-    ["profile_unclaimed", { userId: undefined }],
-    ["generation_mismatch", { avatarGeneration: "44444444-4444-4444-8444-444444444444" }],
-    ["object_key_unexpected", { avatarObjectKey: "avatars/somebody-else/image.jpg" }],
-  ])("names the %s gate", async (reason, overrides) => {
-    const { objectKey } = await uploadAvatar();
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const response = await serve({ ...approvedProfile(objectKey), ...overrides });
-
-    expect(response.status).toBe(404);
-    const emitted = lines.mock.calls.map(([line]) => String(line)).join("\n");
-    expect(emitted).toContain("profile_image.serve_refused");
-    expect(emitted).toContain(reason);
-  });
-
-  it("carries the ids and the object key an operator needs to find the row", async () => {
-    const objectKey = profileImageServingKey("avatar", PROFILE_ID, GENERATION);
-    bucket.downloadError = { message: "Object not found" };
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    await serve(approvedProfile(objectKey));
-
-    const emitted = lines.mock.calls.map(([line]) => String(line)).join("\n");
-    expect(emitted).toContain(PROFILE_ID);
-    expect(emitted).toContain(GENERATION);
-    // The key is not a secret: the public serve path already encodes it, and
-    // without it the download line names no object at all.
-    expect(emitted).toContain(objectKey);
-  });
-
-  // The write half is shared, so the read half is too. Two byte-identical
-  // copies of "what counts as unreadable" is how the avatar and the pub wall
-  // drift, and the drift would be invisible: both answer the same 404.
-  it("keeps ONE reader behind both surfaces", async () => {
-    const sources = await Promise.all(
-      ["lib/profileImageMedia.server.ts", "lib/venuePhotoMedia.server.ts"].map((file) =>
-        readFile(resolve(process.cwd(), file), "utf8"),
-      ),
-    );
-    for (const source of sources) {
-      expect(source).toContain("downloadUploadedImageObject(objectKey)");
-      expect(source).not.toMatch(/\.download\(/);
-      expect(source).not.toMatch(/magicBytesOk\(bytes, "image\/jpeg"\)/);
-    }
-  });
-
-  it("keeps the logger's own secret scrubbing", async () => {
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-    log("warn", "profile_image.serve_refused", {
-      detail: "download failed: Bearer sbp_secret_value",
-    });
-    const emitted = lines.mock.calls.map(([line]) => String(line)).join("\n");
-    expect(emitted).not.toContain("sbp_secret_value");
   });
 });

@@ -8,7 +8,7 @@ import type { PlanningIntentArea } from "@/lib/planningIntent";
  * privacy-safe display and read a machine-readable conflict.
  */
 
-export const ANCHOR_CONFLICT_CODES = [
+const ANCHOR_CONFLICT_CODES = [
   "ANCHOR_VENUE_INVALID",
   "ANCHOR_CITY_MISMATCH",
   "ANCHOR_AREA_CONFLICT",

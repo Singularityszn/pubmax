@@ -71,12 +71,12 @@ const PLANNED_SEVERITY_KIND: Record<number, MaterialKind> = {
 };
 
 /** True for a severity code that is a live, night-shaping disruption. */
-export function isLiveMaterialSeverity(code: number | undefined | null): boolean {
+function isLiveMaterialSeverity(code: number | undefined | null): boolean {
   return typeof code === "number" && code in LIVE_SEVERITY_KIND;
 }
 
 /** True for a severity code that is a planned closure (window-gated elsewhere). */
-export function isPlannedClosureSeverity(code: number | undefined | null): boolean {
+function isPlannedClosureSeverity(code: number | undefined | null): boolean {
   return typeof code === "number" && code in PLANNED_SEVERITY_KIND;
 }
 
@@ -94,7 +94,7 @@ export function isPlannedClosureSeverity(code: number | undefined | null): boole
 // overground" id, because TfL's Status feed can return either.
 //
 // Keep this in lockstep with lib/nightPatches.ts NIGHT_PATCHES.
-export const LINE_PATCH_RELEVANCE: Record<NightPatchId, readonly string[]> = {
+const LINE_PATCH_RELEVANCE: Record<NightPatchId, readonly string[]> = {
   // Oxford Circus / Tottenham Court Road / Piccadilly Circus / Leicester Square.
   soho: ["victoria", "bakerloo", "central", "northern", "piccadilly", "elizabeth"],
   // Old Street (Northern), Liverpool Street (Central, Elizabeth), Shoreditch High
@@ -126,8 +126,8 @@ export const LINE_PATCH_RELEVANCE: Record<NightPatchId, readonly string[]> = {
 // This is what lets a planned-closure window (which TfL gives as absolute ISO
 // instants) be compared honestly regardless of the server timezone or BST/GMT.
 
-export const NIGHT_WINDOW_OPEN_HOUR = 17;
-export const NIGHT_WINDOW_CLOSE_HOUR = 2;
+const NIGHT_WINDOW_OPEN_HOUR = 17;
+const NIGHT_WINDOW_CLOSE_HOUR = 2;
 
 /**
  * Tonight's window as absolute epoch-ms bounds: [17:00, 02:00) London. Before
@@ -159,7 +159,7 @@ export function tonightWindow(now: Date): { start: number; end: number } {
 // Wire shapes (only the fields we read off TfL Line Status).
 // ---------------------------------------------------------------------------
 
-export type LineStatusPeriod = {
+type LineStatusPeriod = {
   fromDate?: string;
   toDate?: string;
   isNow?: boolean;
@@ -186,7 +186,7 @@ export type RawLineStatus = {
  * usable dates but is flagged isNow is treated as overlapping (it is in effect
  * right now, which is inside tonight). Anything else does not overlap.
  */
-export function periodOverlapsTonight(
+function periodOverlapsTonight(
   period: LineStatusPeriod,
   window: { start: number; end: number },
 ): boolean {
@@ -227,7 +227,7 @@ const KIND_RANK: Record<MaterialKind, number> = {
  * answers. A malformed body (an object, an error page parsed as JSON, a list
  * with nulls in it) makes the Tube notice quietly absent, never a crash.
  */
-export function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
+function lineStatusesFromBody(body: unknown): RawLineStatus[] | null {
   if (!Array.isArray(body)) return null;
   return body.filter(isRecord) as RawLineStatus[];
 }
@@ -292,7 +292,7 @@ export function materialDisruptionsFor(
 
 /** The single most material disruption from a list, or null. Stable: ties keep
  *  input order, so the caller's line ordering (patch relevance) breaks ties. */
-export function pickTopDisruption(
+function pickTopDisruption(
   disruptions: readonly MaterialDisruption[],
 ): MaterialDisruption | null {
   let top: MaterialDisruption | null = null;

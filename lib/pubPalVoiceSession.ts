@@ -34,7 +34,7 @@ export function palVoiceLineDropped(details: unknown): boolean {
  * silence backstop both close the line with code 1000, which the SDK reports
  * as `reason: "agent"`. The panel shows that as a friendly end, not an error.
  */
-export function palVoiceEndedByPal(details: unknown): boolean {
+function palVoiceEndedByPal(details: unknown): boolean {
   return !!details && typeof details === "object" && (details as { reason?: unknown }).reason === "agent";
 }
 

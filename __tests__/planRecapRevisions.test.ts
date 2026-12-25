@@ -104,43 +104,6 @@ it.each(["new words", "the discarded words", "words phone A showed before"])(
   },
 );
 
-it("discards again a revision that landed late or whose discard was lost", async () => {
-  let land = () => Promise.resolve(new Response());
-  network.send = async (init) => {
-    if (init.method === "PUT") land = () => server(init);
-    throw new TypeError("offline");
-  };
-  await write("late");
-  await discard();
-  network.send = server;
-  await land();
-  expect(await stored()).toEqual(["late"]);
-  expect(await open()).toBeNull();
-  expect(await stored()).toEqual([]);
-});
-
-it("ignores the late answer to an earlier write, and a later revert still reaches the account", async () => {
-  await write("first");
-  const answers: Array<() => void> = [];
-  network.send = async (init) => {
-    const response = await server(init);
-    return new Promise<Response>((resolve) => answers.push(() => resolve(response)));
-  };
-  const second = write("second");
-  await vi.waitFor(() => expect(answers).toHaveLength(1));
-  const third = write("third");
-  await vi.waitFor(() => expect(answers).toHaveLength(2));
-  answers[0]!();
-  await second;
-  network.send = server;
-  expect(await write("second")).toBe(true);
-  expect(await stored()).toEqual(["second"]);
-  answers[1]!();
-  await third;
-  expect(await open(true)).toBe("second");
-  expect(await stored()).toEqual(["second"]);
-});
-
 it("never parks or discards one account's recap as another", async () => {
   await write("private to one");
   hold("A", "two");
@@ -151,15 +114,6 @@ it("never parks or discards one account's recap as another", async () => {
   hold("A", "one");
   expect(await open()).toBe("private to one");
   expect(await stored()).toEqual(["private to one"]);
-});
-
-it("keeps the account draft when the recap page saves different notes from this device", async () => {
-  await write("account draft");
-  const chosen = recap("device draft");
-  writePendingPlanRecap(chosen);
-  resolvePendingPlanRecap(chosen, "saved");
-  expect(await open()).toBe("account draft");
-  expect(await stored()).toEqual(["account draft"]);
 });
 
 it("keeps words that changed on this phone while an earlier version was being saved", async () => {

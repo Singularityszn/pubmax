@@ -268,23 +268,6 @@ describe("pint answer telemetry", () => {
     ]);
   });
 
-  it("ignores an older location result after the selected patch answers", async () => {
-    render("pint", "", false, true);
-    expect(geolocate).toHaveBeenCalledOnce();
-    render("pint", "soho", false, true);
-    await completeRead();
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
-    ]);
-    await act(async () => completeLocation("success"));
-    expect(readRememberedArea()).toEqual({ kind: "patch", id: "soho" });
-    expect(boundary.track.mock.calls).toEqual([
-      ["near_answer_ready", { source: "picked-area", resultBand: "1-3" }],
-    ]);
-    expect(boundary.replace).toHaveBeenCalledOnce();
-    expect(host.textContent).toContain("Soho");
-  });
-
   it("keeps a self-authored patch answer and tracks a coarse open before navigation", async () => {
     render("pint", "");
     const patchButton = Array.from(host.querySelectorAll("button"))

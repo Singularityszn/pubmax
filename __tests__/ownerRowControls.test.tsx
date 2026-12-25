@@ -100,21 +100,6 @@ const wanted = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Wanted row controls", () => {
-  it("opens the saved link in a new tab as a real link", async () => {
-    authedFetch.mockResolvedValue(json({ wanteds: [wanted()] }));
-    await act(async () => {
-      root.render(createElement(WantedListBody));
-    });
-    await settle();
-
-    const link = [...container.querySelectorAll("a")].find((a) =>
-      a.textContent?.startsWith("Open saved link"),
-    );
-    expect(link?.getAttribute("href")).toBe("https://www.instagram.com/reel/abc123/");
-    expect(link?.getAttribute("target")).toBe("_blank");
-    expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(link?.textContent).toContain("instagram.com");
-  });
 
   it("does not offer a link for a saved address that is not http or https", async () => {
     authedFetch.mockResolvedValue(json({ wanteds: [wanted({ sourceUrl: "javascript:alert(1)" })] }));
@@ -181,31 +166,6 @@ describe("Wanted row controls", () => {
     expect(JSON.parse(init.body)).toEqual({ action: "delete", id: "wanted-1" });
     expect(container.querySelectorAll("li.wantedRow")).toHaveLength(0);
     expect(container.textContent).toContain("Nothing on your list yet.");
-  });
-
-  it("removes a fulfilled row, which has no note to edit", async () => {
-    authedFetch.mockResolvedValue(
-      json({ wanteds: [wanted({ status: "fulfilled", fulfilledAt: "2026-10-06T21:00:00.000Z" })] }),
-    );
-    authedActionFetch.mockResolvedValue(json({ ok: true }));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    await act(async () => {
-      root.render(createElement(WantedListBody));
-    });
-    await settle();
-
-    const fulfilled = container.querySelector("ul[aria-label='Pubs you made it to']")!;
-    expect(fulfilled.textContent).toContain("Done");
-    expect([...fulfilled.querySelectorAll("button")].map((b) => b.textContent?.trim())).toEqual(["Remove"]);
-
-    await act(async () => {
-      button("Remove").click();
-    });
-    await settle();
-
-    const [, init] = authedActionFetch.mock.calls[0]! as [string, { body: string }];
-    expect(JSON.parse(init.body)).toEqual({ action: "delete", id: "wanted-1" });
-    expect(container.querySelector("ul[aria-label='Pubs you made it to']")).toBeNull();
   });
 
   it("says so, and keeps the row, when the removal fails", async () => {

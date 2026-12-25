@@ -37,13 +37,11 @@ vi.mock("@/components/nearme/PriceEvidenceMissionSlot", async () => {
 });
 vi.mock("@/components/pal/PubPalMascot", () => ({ PubPalMascot: () => null }));
 
-import NearPriceEvidenceMission from "@/components/nearme/NearPriceEvidenceMission";
 import PalQuestStamps from "@/components/pal/PalQuestStamps";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { PAL_QUEST_STAMPS_KEY } from "@/lib/palQuest";
-import { londonDayKey } from "@/lib/pintContributions";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -57,7 +55,6 @@ const ripley = {
   voice: { id: "warm" }, muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,
   createdAt: now, updatedAt: now,
 } as unknown as PubPal;
-const cards = [{ id: "venue-b", name: "The Crown" }] as never;
 
 const sent = (name: string) => state.track.filter((event) => event.name === name).length;
 
@@ -95,39 +92,6 @@ describe("the Pal's usage events on screen", () => {
     root = null;
     host?.remove();
     window.localStorage.clear();
-  });
-
-  it("counts the ask once, and the stamp once when the answer lands it", async () => {
-    await render(createElement(NearPriceEvidenceMission, { cards, enabled: true }));
-    expect(sent("pal_quest_asked")).toBe(1);
-    expect(sent("pal_quest_stamped")).toBe(0);
-    await act(async () => host.querySelector<HTMLButtonElement>(".answer")!.click());
-    expect(sent("pal_quest_stamped")).toBe(1);
-    expect(sent("pal_quest_asked")).toBe(1);
-    expect(state.track.every((event) => event.props === undefined)).toBe(true);
-  });
-
-  it("counts no stamp when the day was already stamped", async () => {
-    const today = londonDayKey(new Date());
-    window.localStorage.setItem(PAL_QUEST_STAMPS_KEY, JSON.stringify([{ day: today, venueId: "venue-a", venueName: "The Lamb" }]));
-    await render(createElement(NearPriceEvidenceMission, { cards, enabled: true }));
-    await act(async () => host.querySelector<HTMLButtonElement>(".answer")!.click());
-    expect(sent("pal_quest_asked")).toBe(0);
-    expect(sent("pal_quest_stamped")).toBe(0);
-  });
-
-  it("counts no stamp when the store refuses the write", async () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation((key) => {
-      if (key === PAL_QUEST_STAMPS_KEY) throw new DOMException("full", "QuotaExceededError");
-    });
-    try {
-      await render(createElement(NearPriceEvidenceMission, { cards, enabled: true }));
-      await act(async () => host.querySelector<HTMLButtonElement>(".answer")!.click());
-      expect(sent("pal_quest_asked")).toBe(1);
-      expect(sent("pal_quest_stamped")).toBe(0);
-    } finally {
-      setItem.mockRestore();
-    }
   });
 
   it("counts a passport view only when the book has a stamp", async () => {

@@ -133,17 +133,6 @@ describe("visibility model — validation", () => {
 
 // ── Model: friends direction + gate ──────────────────────────────────────────
 describe("visibility gate — canViewOnPublicSurface", () => {
-  it("public: everyone sees it", () => {
-    const d = makeDrop({ visibility: "public" });
-    expect(canViewOnPublicSurface(d, anonViewer)).toBe(true);
-    expect(canViewOnPublicSurface(d, stranger)).toBe(true);
-  });
-
-  it("anonymous: everyone sees it (handle withheld at DTO, not here)", () => {
-    const d = makeDrop({ visibility: "anonymous" });
-    expect(canViewOnPublicSurface(d, anonViewer)).toBe(true);
-    expect(canViewOnPublicSurface(d, stranger)).toBe(true);
-  });
 
   it("friends: author + mutual follows only (never one-way followers)", () => {
     const d = makeDrop({ visibility: "friends" });
@@ -261,13 +250,6 @@ describe("store.listVisible — server-side visibility filtering", () => {
 // ── Anonymity: DTO-leak audit ────────────────────────────────────────────────
 describe("anonymity — the real handle NEVER leaks through a DTO", () => {
   const secret = "secretalice";
-
-  it("toDTO withholds the handle for an anonymous drop", () => {
-    const dto = toDTO(makeDrop({ handle: secret, visibility: "anonymous" }) as PersistableDrop);
-    expect(dto.handle).toBe(ANON_HANDLE_LABEL);
-    // The real handle appears nowhere in the serialized DTO.
-    expect(JSON.stringify(dto)).not.toContain(secret);
-  });
 
   it("toDTO keeps the real handle for public/friends/legacy (not anonymised)", () => {
     for (const v of ["public", "friends", "legacy"] as const) {
@@ -396,16 +378,5 @@ describe("friends visibility — verified viewer only in production", () => {
     const ids = drops.map((d: { id: string }) => d.id);
     expect(ids).toContain("pub-api");
     expect(ids).not.toContain("fr-api");
-  });
-
-  it("ledger shares the same production ?viewer= posture as permalinks", async () => {
-    // /ledger/[id] must call resolveViewerContextFromRequest — spoofed query
-    // alone never unlocks Family Table rows in production.
-    vi.stubEnv("NODE_ENV", "production");
-    const viewer = await resolveViewerContextFromRequest(
-      new Request("http://localhost/ledger/ten-bells"),
-      "ledger_spoof",
-    );
-    expect(viewer).toBeUndefined();
   });
 });

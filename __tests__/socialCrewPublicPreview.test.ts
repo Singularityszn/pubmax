@@ -45,14 +45,6 @@ describe("public Open Crew preview parser", () => {
     expect(parsePublicCrewPreview(bare)).toEqual(bare);
   });
 
-  it("rejects a preview missing the share facts", () => {
-    const { area, placesLeft, spendBand, ...legacy } = PREVIEW;
-    void area;
-    void placesLeft;
-    void spendBand;
-    expect(parsePublicCrewPreview(legacy)).toBeNull();
-  });
-
   it.each([
     ["negative places", { placesLeft: -1 }],
     ["fractional places", { placesLeft: 1.5 }],

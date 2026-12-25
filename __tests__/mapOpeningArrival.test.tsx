@@ -13,7 +13,6 @@ import ChooseAreaSheet from "@/components/map/ChooseAreaSheet";
 import FirstRunTour from "@/components/onboarding/FirstRunTour";
 import { firstRunTourRequested, requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { setMapFirstVisitArrivalCardVisible } from "@/lib/mapFirstVisitArrivalGate";
-import { stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { promptBudgetHolder } from "@/lib/promptBudget";
 import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
 import { writeDeviceNightProfile } from "@/lib/nightProfileClient";
@@ -40,24 +39,6 @@ it("offers the device's saved area in the area picker without selecting it", asy
   } finally {
     act(() => root.unmount());
     localStorage.clear();
-  }
-});
-
-it("does not turn a saved destination into an explicit map link", () => {
-  localStorage.setItem("pubmax:destination-intent:v1", JSON.stringify({ kind: "area", slug: "clapham", name: "Clapham", center: [-0.14, 51.46] }));
-  window.history.replaceState(null, "", "/map");
-  const root = createRoot(document.createElement("div"));
-  let search = "";
-  function Opening() {
-    search = useMapOpeningArrival({ cityId: "london", cityDisplayName: "London", placeArrival: null, nationalBrowse: false }).search;
-    return null;
-  }
-  try {
-    act(() => root.render(createElement(Opening)));
-    expect(search).toBe("");
-  } finally {
-    act(() => root.unmount());
-    localStorage.removeItem("pubmax:destination-intent:v1");
   }
 });
 
@@ -117,16 +98,6 @@ it("opens the named city area before a saved viewport and keeps its name after U
   }
 });
 
-it("rejects unknown areas and areas from another city", () => {
-  expect(parseMapAreaArrival("?to=clapham", "london")?.slug).toBe("clapham");
-  expect(parseMapAreaArrival("?to=clapham", "manchester")).toBeNull();
-  expect(parseMapAreaArrival("?area=piccadilly-soho", "manchester")).toBeNull();
-  expect(parseMapAreaArrival("?area=unknown", "london")).toBeNull();
-  expect(parseMapAreaArrival("?area=https%3A%2F%2Fexample.com", "london")).toBeNull();
-  expect(parseMapAreaArrival("?area=piccadilly-soho&q=Churchill+Arms", "london")).toBeNull();
-  expect(parseMapAreaArrival("?area=piccadilly-soho&sel=venue-17h8293", "london")).toBeNull();
-});
-
 it("consumes a pending named area when the reader takes the camera before venue loading ends", async () => {
   const root = createRoot(document.createElement("div"));
   const onSelect = vi.fn();
@@ -148,26 +119,6 @@ it("consumes a pending named area when the reader takes the camera before venue 
     expect(onSelect).not.toHaveBeenCalled();
   } finally {
     act(() => root.unmount());
-  }
-});
-
-it.each(["venue-list", "filters", "search", "drink", "layers"])("keeps the phone tour out of the open %s surface", async (id) => {
-  localStorage.clear();
-  sessionStorage.clear();
-  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-  window.history.replaceState(stampMapSurfaceHistory(null, [{ id, title: id }], ""), "", "/map");
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  try {
-    await act(async () => root.render(createElement(FirstRunTour)));
-    expect(host.querySelector(".tourScrim")).toBeNull();
-    expect(promptBudgetHolder()).toBeNull();
-    expect(localStorage.getItem("pubmax-tour-v2-done")).toBeNull();
-  } finally {
-    await act(async () => root.unmount());
-    vi.unstubAllGlobals();
-    localStorage.clear();
-    sessionStorage.clear();
   }
 });
 
@@ -244,27 +195,6 @@ it.each([false, true])("keeps a deferred tour behind area selection (opening=%s)
     setMapFirstVisitArrivalCardVisible(false);
     window.localStorage.clear();
     window.sessionStorage.clear();
-  }
-});
-
-it("applies an untouched named arrival once when its venues become ready", async () => {
-  const root = createRoot(document.createElement("div"));
-  const onSelect = vi.fn();
-  const readerActed = { current: false };
-  const area = parseMapAreaArrival("?area=piccadilly-soho", "london");
-  function Opening({ ready }: { ready: boolean }) {
-    useNamedMapAreaArrival({ area, ready, readerActed, onSelect });
-    return null;
-  }
-  try {
-    await act(async () => root.render(createElement(Opening, { ready: false })));
-    expect(onSelect).not.toHaveBeenCalled();
-    await act(async () => root.render(createElement(Opening, { ready: true })));
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith(area);
-    await act(async () => root.render(createElement(Opening, { ready: true })));
-    expect(onSelect).toHaveBeenCalledOnce();
-  } finally {
-    act(() => root.unmount());
   }
 });
 

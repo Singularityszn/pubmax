@@ -245,7 +245,7 @@ function labelNamesADrink(label: unknown): boolean {
  * neither may be a third, a taster or a garbled parse, and the front door does
  * not stake a national claim on it.
  */
-export function huntRowNamesItsDrink(row: {
+function huntRowNamesItsDrink(row: {
   drinkLabel?: string | null;
   servingSize?: string | null;
 }): boolean {
@@ -293,7 +293,7 @@ function sourceNamesNoOtherBranch(sourceUrl: string, ownWords: readonly string[]
 }
 
 /** The evidence one candidate row carries, in the lane it came down. */
-export type HuntEvidence =
+type HuntEvidence =
   | {
       lane: "london-list";
       row: Pick<Venue["prices"][number], "has_individual_pub_page_row" | "data_quality_notes" | "pub_url">;
@@ -312,7 +312,7 @@ export type HuntEvidence =
  * source URL names no branch, or names this one. Everything else may stay on
  * the map and the sheet, and may not stand in a cheapest or dearest line.
  */
-export function huntPriceIsCorroborated(evidence: HuntEvidence): boolean {
+function huntPriceIsCorroborated(evidence: HuntEvidence): boolean {
   if (evidence.lane === "london-list") return legacyPriceSeenAtPub(evidence.row);
   if (!evidence.sourceUrl) return false;
   const { name, placeName, address } = evidence.pub;

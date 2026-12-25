@@ -2,11 +2,6 @@ import type { Page, Route } from "@playwright/test";
 
 import type { BasemapProvider } from "@/components/map/canvas/tokens";
 
-/** Take our own copy of the opening streets away, so an OpenFreeMap outage reaches the map. */
-export async function cutOwnOpeningStreets(page: Page): Promise<void> {
-  await page.route("**/landing/map-opening/streets-12-*", (route) => route.abort("failed"));
-}
-
 const EMPTY_RASTER_TILE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64",

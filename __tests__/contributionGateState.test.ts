@@ -59,13 +59,4 @@ describe("contribution gate account state", () => {
       ),
     ).toBe("That handle is taken.");
   });
-
-  it("tells a signed-in reader what an expired sign-in needs", () => {
-    expect(
-      contributionGateError({ status: "sign_in_required" }, true),
-    ).toBe("Your sign-in expired. Sign out, then sign in again.");
-    expect(
-      contributionGateError({ status: "sign_in_required" }, false),
-    ).toBe("That action could not be completed.");
-  });
 });

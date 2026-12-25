@@ -2,7 +2,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 const { getSession, viewer } = vi.hoisted(() => ({
   getSession: vi.fn(), viewer: { signedIn: true, identityResolved: true },
@@ -19,7 +19,7 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 
 import MatesPricesLine from "@/components/map/MatesPricesLine";
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 

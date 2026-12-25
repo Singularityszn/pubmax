@@ -59,9 +59,9 @@ import {
 import type { EditableStop, PendingRoute, RouteEditorNotice, RouteRevision } from "@/lib/planRouteEditor";
 
 import { clearPendingRoute, cleanStops, parsePendingRoute, pendingRouteKey, readPendingRoute, routeRevisionFromPlanState, writePendingRoute } from "@/components/plan/planSummaryRouteStorage";
-export { PLAN_PENDING_ROUTE_PREFIX, parsePendingRoute } from "@/components/plan/planSummaryRouteStorage";
+export { PLAN_PENDING_ROUTE_PREFIX,  } from "@/components/plan/planSummaryRouteStorage";
 
-export { canBeginPlanRouteEdit, routeHasChanged } from "@/lib/planRouteEditor";
+
 
 function planCityId(state: PlanState): CityId | null {
   const areaCityId = state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : null;
@@ -91,7 +91,7 @@ function toInvitePreview(preview: PlanPrivacyPreviewDTO): InvitePrivacyPreviewDT
  * outcome, and only the server's own sentence names which check refused the
  * kept pub, so it is read before the empty-route sentence.
  */
-export function refreshedRouteRejection(
+function refreshedRouteRejection(
   body: unknown,
   generated: ReadonlyArray<EditableStop>,
   requestedStopCount: number,

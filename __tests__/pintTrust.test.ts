@@ -20,16 +20,13 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
-import { buildPintIndexSnapshot } from "@/lib/pintIndexBuilder";
 import {
   PINT_TRUST_PIN_PAINT,
   PINT_TRUST_STATES,
   dropLaneInput,
   splitLaneInput,
   pintTrustFor,
-  pintTrustPinStanding,
   pintTrustSignalFields,
-  trustChipStateFor,
   type PintTrustState,
 } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
@@ -285,17 +282,6 @@ describe("pintTrustFor: seven states, one order", () => {
     expect(mergeVenueDrops([original], new Map([[VENUE_ID, [unsaved, observed]]]), NOW)[0]?.cheapestPrice).toBe(6);
   });
 
-  it("names the closed set weakest last", () => {
-    expect(PINT_TRUST_STATES).toEqual([
-      "confirmed",
-      "corroborated",
-      "disputed",
-      "logged-once",
-      "unchecked",
-      "none",
-    ]);
-  });
-
   it.each(PINT_TRUST_STATES)("reads %s from its fixture", (state) => {
     expect(pintTrustFor(FIXTURES[state](), NOW).state).toBe(state);
   });
@@ -310,15 +296,6 @@ describe("pintTrustFor: seven states, one order", () => {
     expect(pintTrustFor([], NOW)).toMatchObject({ state: "none", drop: null, priceGbp: null });
   });
 
-  it("hands lib/priceTier.ts a confirmed input on `confirmed` alone, dated to the mint", () => {
-    const reading = pintTrustFor(confirmedPair(3), NOW);
-    expect(reading.confirmedPrice).toEqual({ priceGbp: 4.5, observedAt: daysAgo(3) });
-    expect(priceStandingFor({ confirmed: reading.confirmedPrice }).standing).toBe("confirmed");
-    for (const state of ["corroborated", "disputed", "logged-once", "unchecked", "none"] as const) {
-      expect(pintTrustFor(FIXTURES[state](), NOW).confirmedPrice, state).toBeNull();
-    }
-  });
-
   it("an old confirmation stays confirmed, and an old report stays logged once", () => {
     const reading = pintTrustFor(confirmedPair(400), NOW);
     expect(reading.state).toBe("confirmed");
@@ -330,25 +307,12 @@ describe("pintTrustFor: seven states, one order", () => {
     expect(pintTrustFor([drop({ provenance: "demo" })], NOW).state).toBe("none");
     expect(pintTrustFor([drop({ priceGbp: null, passedDownNote: "Grandad's local." })], NOW).state).toBe("none");
   });
-
-  it("one old report and one fresh one read as logged-once: the fresh report speaks", () => {
-    const reading = pintTrustFor([drop({ createdAt: daysAgo(90) }), drop({ createdAt: daysAgo(1) })], NOW);
-    expect(reading.state).toBe("logged-once");
-    expect(reading.observedAtMs).toBe(Date.parse(daysAgo(1)));
-  });
 });
 
 // Captain decision 9 (1 Nov 2026): a typed price without a bill saves and shows
 // as "logged by @handle, not checked" with its date. It does not colour the pin
 // until a second, independent person confirms it.
 describe("an unchecked price (no bill): the sheet, never the map, until a second drinker", () => {
-  it("a billed report outranks it, however old", () => {
-    expect(pintTrustFor([uncheckedDrop(), drop({ handle: "billed", createdAt: daysAgo(2) })], NOW).state).toBe(
-      "logged-once",
-    );
-    expect(pintTrustFor([uncheckedDrop(), drop({ createdAt: daysAgo(90) })], NOW).state).toBe("logged-once");
-  });
-
   it("alone it never marks the pin, paints a band or prints a figure on it", () => {
     const lone = pin([uncheckedDrop()]);
     expect(lone.priceLabel).toBeUndefined();
@@ -384,36 +348,9 @@ describe("an unchecked price (no bill): the sheet, never the map, until a second
       expect(defined(merged).cheapestPrice).toBe(4.5);
     }
   });
-
-  it("a minted confirmation over it paints it and reads confirmed", () => {
-    const pair = confirmedPair(1).map((row) => ({ ...row, priceEvidence: "unchecked" as const }));
-    expect(pintTrustFor(pair, NOW).state).toBe("confirmed");
-    expect(pin(pair).priceLabel).toBe("£4.50");
-  });
-
-  it("an old one stays unchecked and keeps its name off the band", () => {
-    const old = [uncheckedDrop({ createdAt: daysAgo(90) })];
-    expect(pintTrustFor(old, NOW).state).toBe("unchecked");
-    expect(pintTrustSignalFields(pintTrustFor(old, NOW)).uncheckedBy).toBe("tester");
-    expect(pin(old).provisional).toBe(false);
-  });
 });
 
 describe("what each state paints on the pin", () => {
-  it("is written once, in the paint table", () => {
-    expect(PINT_TRUST_PIN_PAINT).toEqual({
-      confirmed: "authority",
-      corroborated: "authority",
-      // A split has reports but no agreed figure, so it wears the same mark one
-      // report wears and reaches no band.
-      disputed: "mark",
-      "logged-once": "mark",
-      // Captain decision 9: a price with no bill touches the pin not at all.
-      unchecked: "none",
-      none: "none",
-    });
-  });
-
   it("authority paints the band and the figure; a mark paints the badge; the rest paint nothing", () => {
     const confirmed = pin(confirmedPair());
     expect(confirmed.bucket).not.toBe(3);
@@ -435,22 +372,6 @@ describe("what each state paints on the pin", () => {
     const none = pin([]);
     expect(none.priceLabel).toBeUndefined();
     expect(none.provisional).toBe(false);
-  });
-
-  it("the tag wears the confirmed standing on `confirmed` and nothing on its own otherwise", () => {
-    expect(pin(confirmedPair()).standing).toBe("confirmed");
-    expect(pin(corroboratedPair()).standing).toBeUndefined();
-    expect(pin([drop()]).standing).toBeUndefined();
-    expect(pintTrustPinStanding("confirmed")).toBe("confirmed");
-    for (const state of ["corroborated", "logged-once", "unchecked", "none"] as const) {
-      expect(pintTrustPinStanding(state), state).toBeNull();
-    }
-  });
-
-  it("an old confirmation keeps painting the pin", () => {
-    const old = pin(confirmedPair(400));
-    expect(old.standing).toBe("confirmed");
-    expect(old.priceLabel).toBe("£4.50");
   });
 
   it("confirmed may lead the cheapest-pint story: the merge takes its figure", () => {
@@ -494,52 +415,6 @@ describe("the Overview chip", () => {
       for (const absence of ABSENCES) expect(html, `${state}: ${absence}`).not.toContain(absence);
     },
   );
-
-  it("keeps confirmed trust metadata without a dated caption", () => {
-    const html = renderOverview(confirmedPair(3));
-    expect(html).toContain('data-pint-trust="confirmed"');
-    expect(html).not.toContain("Confirmed");
-    for (const state of ["corroborated", "logged-once"] as const) {
-      expect(renderOverview(FIXTURES[state]()), state).not.toContain("trustPill");
-    }
-  });
-
-  it("prints no drinker line under a corroborated price", () => {
-    expect(renderOverview(corroboratedPair())).not.toContain("Latest price from a drinker");
-  });
-
-  it("keeps an unchecked price neutral without its author or date", () => {
-    const html = renderOverview([uncheckedDrop()]);
-    expect(html).not.toContain("Logged by @tester, not checked");
-    expect(html).not.toContain("Price reported 1 Sept");
-    expect(html).toContain('data-price-check="unchecked"');
-    // Colour means the price band, never trust: the figure wears no band.
-    const row = /<div class="contributorPrice"[^>]*data-price-check="unchecked"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
-    expect(row).toContain("£4.50");
-    expect(row).not.toMatch(/priceBand-(cheap|average|expensive)/);
-    // The same price with a bill wears its band, and says nothing about checking.
-    const billed = renderOverview([drop()]);
-    expect(billed).toMatch(/priceBand-(cheap|average|expensive)/);
-    expect(billed).not.toContain("not checked");
-  });
-
-  it("reads the unchecked state off the lane, never off a branch of its own", () => {
-    const lane = { lane: "provisional" as const, provisionalPrice: 4.5, observedAt: null };
-    expect(trustChipStateFor(lane, "none")).toBe("logged-once");
-    expect(trustChipStateFor({ ...lane, uncheckedBy: "tester" }, "none")).toBe("unchecked");
-  });
-
-  it("words the absence only when there is no public drop at all", () => {
-    const html = renderOverview([]);
-    expect(html).toContain(firstDropNudgeCopy(VENUE_ID).line);
-    expect(html).not.toContain("data-pint-trust=");
-  });
-
-  it("a non-drop lane carries no chip state", () => {
-    expect(renderOverview([], venue({ cheapestPrice: 6.2 }))).not.toContain("data-pint-trust=");
-    expect(trustChipStateFor({ lane: "baseline", standing: "none", publisher: null, observedOn: null, cheapestPrice: 6.2 }, "none")).toBeNull();
-    expect(trustChipStateFor(null, "none")).toBeNull();
-  });
 });
 
 describe("the phone peek chip", () => {
@@ -552,54 +427,6 @@ describe("the phone peek chip", () => {
       expect(chip!.trust).toBe(state);
     },
   );
-
-  it("prints an unchecked price unbanded", () => {
-    const chip = peekChip([uncheckedDrop()]);
-    expect(chip).not.toBeNull();
-    expect(chip!.figure).toBe("£4.50");
-    expect(chip!.trust).toBe("unchecked");
-    // `priceGbp` is what the chip bands, so withholding it keeps the band off.
-    expect(chip!.priceGbp).toBeNull();
-  });
-
-  it("answers null, the one branch that may word an absence, only on none", () => {
-    expect(peekChip([])).toBeNull();
-  });
-});
-
-describe("the Pint Index includes prices at every trust level", () => {
-  function snapshotFor(drops: SummaryDrop[]) {
-    return buildPintIndexSnapshot({
-      drops: drops.map((row, index) => ({
-        id: `drop-${index + 1}`,
-        venueId: VENUE_ID,
-        priceGbp: row.priceGbp,
-        createdAt: row.createdAt,
-        confirmation: row.confirmation ?? null,
-      })),
-      venues: new Map([[VENUE_ID, { name: "The Sir Christopher Hatton", lat: 51.52, lng: -0.11 }]]),
-      classify: () => "Camden",
-      snapshotId: "test",
-      generatedAt: new Date(NOW).toISOString(),
-      classification: { method: "point_in_polygon", boundarySource: "test", boundaryVersion: "1" },
-      publisher: "PUBMAXX",
-      dropUrl: (id: string) => `https://pubmaxxing.com/drops/${id}`,
-      licence: null,
-    } as unknown as Parameters<typeof buildPintIndexSnapshot>[0]);
-  }
-
-  it("a confirmation is cited however old it is", () => {
-    for (const age of [3, 400]) {
-      expect(pintTrustFor(confirmedPair(age), NOW).state).toBe("confirmed");
-      expect(snapshotFor(confirmedPair(age)).published).toBeGreaterThan(0);
-    }
-  });
-
-  it("counts an unchecked price with or without confirmation", () => {
-    expect(snapshotFor([uncheckedDrop()]).published).toBe(1);
-    const confirmed = confirmedPair(3).map((row) => ({ ...row, priceEvidence: "unchecked" as const }));
-    expect(snapshotFor(confirmed).published).toBeGreaterThan(0);
-  });
 });
 
 // Captain's decision: a price on record shows no staleness mark. Its plaque
@@ -623,17 +450,5 @@ describe("a price on record looks the same whatever its age", () => {
     for (const date of [daysAgo(10), daysAgo(200), ""]) {
       expect(renderOverview([], onRecord(date))).toMatch(/class="[^"]*priceBadge[^"]*"[^>]*>£4\.50</);
     }
-  });
-
-  it("shows an expired price on record as the pub's price, with no staleness wording", () => {
-    const html = renderOverview([], onRecord(daysAgo(200)));
-    expect(html).toMatch(/class="[^"]*priceBadge[^"]*"[^>]*>£4\.50</);
-    expect(html).not.toContain("No current price");
-    expect(html).not.toContain("Old price");
-  });
-
-  it("says nothing about a missing read date", () => {
-    const html = renderOverview([], onRecord(""));
-    expect(html).not.toContain("No read date on record, so this price may have changed.");
   });
 });

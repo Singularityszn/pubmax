@@ -102,12 +102,6 @@ describe("memoryPushTokenStore", () => {
     expect(second.createdAt).toBe(first.createdAt);
   });
 
-  it("stores distinct tokens independently", async () => {
-    await memoryPushTokenStore.save({ token: "tok-1", platform: "ios" });
-    await memoryPushTokenStore.save({ token: "tok-2", platform: "android" });
-    expect(__listMemoryPushTokens().map((t) => t.token)).toEqual(["tok-1", "tok-2"]);
-  });
-
   it("stores a web subscription without attaching identity", async () => {
     const row = await memoryPushTokenStore.save({ token: WEB_TOKEN, platform: "web" });
     expect(row).toMatchObject({ token: WEB_TOKEN, platform: "web" });

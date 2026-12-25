@@ -5,7 +5,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 import PlanComposer from "@/components/plan/PlanComposer";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./planComposerHarness";
-import { startNewRequest } from "./planRequestQuestion";
 import { createPlanIntakeDraft, nextLondonOccurrenceIso, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
@@ -25,7 +24,7 @@ export function clientProof(label: string): string {
   return `${btoa(JSON.stringify({ v: 1, expiresAt: Date.now() + 86_400_000 }))}.${label}`;
 }
 
-export let oldProof: string;
+let oldProof: string;
 
 export let newProof: string;
 
@@ -176,18 +175,6 @@ export async function saveRoute(): Promise<Record<string, unknown>> {
   return JSON.parse(String(post![1]?.body));
 }
 
-export function seedCurrentRouteBeforeFailedGeneration(): void {
-  seedStaleRoute();
-  const route = JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!);
-  const generated = generatedProofFixture();
-  const reference = { savedAt: route.savedAt, operationKey: generated.operationKey };
-  localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({
-    ...route, routeStale: false, groundingProof: generated.groundingProof, createOperationKey: generated.operationKey,
-  }));
-  const plan = readPlanDraftEnvelope(sessionStorage)!;
-  expect(writePlanDraftEnvelope({ ...plan.draft, routeReference: reference }, plan.origin, sessionStorage, T0).v2).toBe(true);
-}
-
 export function seedTuneRoute(origin: "map-generated" | "plan-generated", withIntake = false): void {
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + 3_600_000 }));
   expect(transferGeneratedRouteToDraft({
@@ -246,30 +233,6 @@ export async function generateFromDescription(query = "Clapham tonight"): Promis
   await settle();
 }
 
-export async function confirmFreshAsk(channel: "url" | "session", query: string): Promise<void> {
-  if (channel === "url") {
-    window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(query)}`);
-  } else {
-    sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query }));
-  }
-  await remountComposer();
-  if (channel === "url") await startNewRequest();
-}
-
-export function seedTimedRoute(timeWindow: "after-work" | "evening" | "late", input: string): void {
-  seedStaleRoute();
-  const route = JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!);
-  localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({
-    ...route, nightContext: { ...route.nightContext, daypart: timeWindow === "late" ? "late_night" : timeWindow === "after-work" ? "after_work" : "evening" },
-  }));
-  const intake = readPlanIntakeDraftWithMetadata(localStorage, T0)!.draft;
-  const timed = { ...intake, answers: { ...intake.answers, timeWindow, exactStartIso: `${input}:00.000Z` } };
-  expect(writePlanIntakeDraft(timed, localStorage, T0)).toBe(true);
-  expect(readPlanIntakeDraftWithMetadata(localStorage, T0)?.draft).toEqual(timed);
-  const session = readPlanDraftEnvelope(sessionStorage)!;
-  writePlanDraftEnvelope({ ...session.draft, startTime: input }, session.origin, sessionStorage, T0);
-}
-
 export function generateWithServerContext(): void {
   fetchMock.mockImplementation(async (input, init) => {
     let body: unknown = [];
@@ -283,17 +246,6 @@ export function generateWithServerContext(): void {
     return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
   });
 }
-
-export const TIME_EDITS = [
-  { from: "evening", input: START, daypart: "late_night", window: "late", output: "2026-11-03T22:00" },
-  { from: "late", input: "2026-11-03T23:30", daypart: "evening", window: "evening", output: START },
-  { from: "after-work", input: "2026-11-03T17:45", daypart: "evening", window: "evening", output: START },
-  { from: "evening", input: "2026-11-03T22:30", daypart: "late_night", window: "late", output: "2026-11-03T22:30" },
-  { from: "late", input: "2026-11-03T22:30", daypart: "evening", window: "evening", output: "2026-11-03T22:30" },
-  { from: "late", input: "2026-11-04T01:30", daypart: "evening", window: "evening", output: "2026-11-04T19:00" },
-  { from: "evening", input: START, daypart: "daytime", window: null, output: START },
-  { from: "evening", input: START, daypart: "get_home", window: null, output: START },
-] as const;
 
 export function generatedProofFixture(stopCount: 1 | 3 = 1) {
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + CLIENT_PROOF_LIFETIME }));
@@ -341,23 +293,6 @@ export async function chooseFiveStops(): Promise<void> {
   expect(picker.getAttribute("aria-pressed")).toBe("true");
 }
 
-export function seedCompletedFiveStopIntake(): void {
-  const draft = skipRemainingPlanIntake(createPlanIntakeDraft());
-  expect(writePlanIntakeDraft({
-    ...draft, answers: { ...draft.answers, stopCount: 5, stopCountSource: "picker" },
-  }, localStorage, T0)).toBe(true);
-}
-
-export function seedSplitSaveRequest(query: string, count: 1 | 3): void {
-  const complete = skipRemainingPlanIntake(createPlanIntakeDraft());
-  const intake = { ...complete, answers: { ...complete.answers, stopCount: count } };
-  expect(writePlanIntakeDraft(intake, localStorage, T0, null, {})).toBe(true);
-  expect(writePlanDraftEnvelope({
-    title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: query,
-    stops: [], requestedStopCount: count, requestIntake: intake, routeReference: null, explicitNightContext: {},
-  }, "manual", sessionStorage, T0)).toMatchObject({ v1: true, v2: true });
-}
-
 export type SaveMatrixField = "count" | "description" | "time-preset" | "time-no-preset" | "title";
 
 export type SaveMatrixMode = "intake-only-empty" | "session-only-valid" | "neither-empty" | "neither-valid" | "both-valid";
@@ -400,8 +335,6 @@ export function saveMatrixPublicReads(field: SaveMatrixField) {
 }
 
 export type AutomaticNameSource = "account-handle" | "account-full-name" | "account-name" | "remembered-host";
-
-export const automaticNameSources: AutomaticNameSource[] = ["account-handle"];
 
 export function seedAutomaticName(source: AutomaticNameSource): void {
   if (source === "remembered-host") {

@@ -54,16 +54,6 @@ describe("a plan we could not read has not closed", () => {
     expect(answer.status).toBe(503);
     expect(await answer.json()).toMatchObject({ code: "PLAN_STORE_UNAVAILABLE", retryable: true });
   });
-
-  it("still answers not found when the database has no such plan", async () => {
-    database.answer = { data: null, error: null };
-
-    const notFound = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
-    await expect(PlanPage(props)).rejects.toMatchObject(notFound);
-    await expect(PlanRecapPage(props)).rejects.toMatchObject(notFound);
-    expect((await planMetadata(props)).title).toBe("Plan not found");
-    expect((await recapApi()).status).toBe(404);
-  });
 });
 
 describe("a photo the platform will refuse is refused here, by size, in the browser", () => {

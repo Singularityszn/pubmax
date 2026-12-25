@@ -94,6 +94,8 @@ const config: KnipConfig = {
     // The sidecar half of every `.mjs` + `.d.mts` pair; see declaredMjsPairs.
     "**/*.d.mts",
 
+    // Rewrites lib/ask/placeNames.generated.json. Run by hand after a place change.
+    "scripts/gen_ask_place_names.ts",
     // Refreshes TypeSafe fixture probabilities for Pub Pal fence tests.
     "scripts/record_pubpal_fence_probabilities.ts",
     // The same, for Ask-router fixtures: needs TYPESAFE_API_KEY and writes

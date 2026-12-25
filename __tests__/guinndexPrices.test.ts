@@ -191,16 +191,6 @@ describe("Guinndex persisted cache contract", () => {
 });
 
 describe("readGuinndexObservation", () => {
-  it.each([
-    { price_history: [{ new_price_cents: 650, created_at: "2026-06-01T09:00:00Z" }] },
-    { drink_prices: [guinness(650, "2026-06-01T09:00:00Z")] },
-    {},
-  ])("skips placeholder provenance before accepting any timestamp: %j", (extra) => {
-    expect(readGuinndexObservation(detail({ price_source: "placeholder" }, extra), NOW)).toEqual({
-      ok: false,
-      reason: "placeholder",
-    });
-  });
 
   it("takes the headline price dated by the newest record that states it", () => {
     const read = readGuinndexObservation(

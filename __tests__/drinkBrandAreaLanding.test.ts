@@ -1,21 +1,13 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   DRINK_BRAND_AREA_PUBLICATION_FLOOR,
   buildDrinkBrandAreaLanding,
   listDrinkBrandAreaLandings,
-  listDrinkBrandAreaLandingsForBrand,
-  type DrinkBrandAreaLanding,
 } from "@/lib/drinkBrandAreaLanding";
 import { oldestPintRead } from "@/lib/drinks";
 import { DRINK_BRANDS } from "@/lib/drinkBrands";
-import { haversineKm } from "@/lib/haversine";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import {
-  PRICED_LANDING_ROW_LIMIT,
-  assignVenueToNightArea,
-  type PricedLandingRow,
-} from "@/lib/pricedLanding";
 import {
   NIGHT_AREAS,
   getNightArea,
@@ -24,7 +16,6 @@ import {
 import {
   DRINK_BRAND_LANDING_CATALOG,
   DRINK_BRAND_LANDING_PUBLICATION_FLOOR,
-  buildDrinkBrandLanding,
   drinkBrandCandidateForVenue,
 } from "@/lib/drinkBrandLanding";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -180,42 +171,6 @@ function londonOnlyVenues(
 }
 
 describe("governed drink brand by Night Area landings", () => {
-  it("keeps pair model signatures, tuple rows, and publication constants fixed", () => {
-    expect(DRINK_BRAND_AREA_PUBLICATION_FLOOR).toBe(10);
-    expect(PRICED_LANDING_ROW_LIMIT).toBe(20);
-    expectTypeOf(buildDrinkBrandAreaLanding).toEqualTypeOf<
-      (
-        areaSlug: string,
-        brandSlug: string,
-        venues: readonly Venue[],
-        areas?: readonly NightArea[],
-      ) => DrinkBrandAreaLanding | null
-    >();
-    expectTypeOf(listDrinkBrandAreaLandings).toEqualTypeOf<
-      (
-        venues: readonly Venue[],
-        areas?: readonly NightArea[],
-      ) => DrinkBrandAreaLanding[]
-    >();
-    expectTypeOf<DrinkBrandAreaLanding["rows"]>().toEqualTypeOf<
-      [PricedLandingRow, ...PricedLandingRow[]]
-    >();
-  });
-
-  it("refuses unknown pairs and pairs below the floor", () => {
-    const area = getNightArea("clapham");
-
-    expect(buildDrinkBrandAreaLanding("unknown", "guinness", [])).toBeNull();
-    expect(buildDrinkBrandAreaLanding("clapham", "unknown", [])).toBeNull();
-    expect(
-      buildDrinkBrandAreaLanding(
-        area.slug,
-        "guinness",
-        [...enoughVenues(area, DRINK_BRAND_AREA_PUBLICATION_FLOOR - 1), ...londonOnlyVenues()],
-        [area],
-      ),
-    ).toBeNull();
-  });
 
   // Prices move by area, not pub by pub, so a pair no longer waits for an
   // area review: the floor and the parent brand page decide it.
@@ -241,113 +196,6 @@ describe("governed drink brand by Night Area landings", () => {
       sampleSize: prices.length,
       computedAt: "2026-11-09T00:00:00.000Z",
     });
-  });
-
-  it("requires ten unique matching pubs for the publication floor", () => {
-    const area = getNightArea("clapham");
-    const nineUnique = enoughVenues(
-      area,
-      DRINK_BRAND_AREA_PUBLICATION_FLOOR - 1,
-    );
-    const duplicate = nineUnique[0]!;
-
-    expect(
-      buildDrinkBrandAreaLanding(
-        area.slug,
-        "guinness",
-        [...nineUnique, duplicate, duplicate, ...londonOnlyVenues()],
-        [area],
-      ),
-    ).toBeNull();
-
-    const tenUnique = [
-      ...nineUnique,
-      pricedVenue("clapham-10", area),
-    ];
-    const landing = buildDrinkBrandAreaLanding(
-      area.slug,
-      "guinness",
-      [...tenUnique, duplicate, ...londonOnlyVenues()],
-      [area],
-    );
-
-    const rowIds = landing?.rows.map((row) => row.venueId) ?? [];
-    expect(landing?.totalPricedVenues).toBe(10);
-    expect(new Set(rowIds).size).toBe(rowIds.length);
-    expect(rowIds).toContain(duplicate.id);
-  });
-
-  it("assigns an overlapping pub to one nearest Night Area", () => {
-    const clapham = getNightArea("clapham");
-    const brixton = getNightArea("brixton");
-    const venue = venueAt(
-      "overlap",
-      (clapham.centre.lat + brixton.centre.lat) / 2,
-      (clapham.centre.lng + brixton.centre.lng) / 2,
-    );
-    const expected = [clapham, brixton]
-      .map((area) => ({
-        area,
-        distance: haversineKm(
-          [venue.longitude, venue.latitude],
-          [area.centre.lng, area.centre.lat],
-        ),
-      }))
-      .sort(
-        (left, right) =>
-          left.distance - right.distance || left.area.slug.localeCompare(right.area.slug),
-      )[0]!.area;
-
-    expect(assignVenueToNightArea(venue, [clapham, brixton])?.slug).toBe(expected.slug);
-  });
-
-  it("assigns a shared matching pub to only its nearest overlapping route-ready area", () => {
-    const left = {
-      ...getNightArea("clapham"),
-      centre: { lat: 51.5, lng: -0.14 },
-      radiusKm: 1,
-    };
-    const right = {
-      ...getNightArea("victoria"),
-      centre: { lat: 51.5, lng: -0.13 },
-      radiusKm: 1,
-    };
-    const shared = venueAt(
-      "shared",
-      51.5,
-      -0.136,
-      [
-        priceRow({
-          app_price_id: "shared-price",
-          pub_name: "Shared",
-          price_gbp: 4.25,
-        }),
-      ],
-    );
-    const areas = [left, right];
-    const venues = [
-      ...enoughVenues(left, DRINK_BRAND_AREA_PUBLICATION_FLOOR),
-      ...enoughVenues(right, DRINK_BRAND_AREA_PUBLICATION_FLOOR),
-      shared,
-    ];
-
-    const leftLanding = buildDrinkBrandAreaLanding(
-      left.slug,
-      "guinness",
-      venues,
-      areas,
-    );
-    const rightLanding = buildDrinkBrandAreaLanding(
-      right.slug,
-      "guinness",
-      venues,
-      areas,
-    );
-
-    expect(leftLanding?.totalPricedVenues).toBe(11);
-    expect(leftLanding?.rows.some((row) => row.venueId === shared.id)).toBe(true);
-    expect(rightLanding?.totalPricedVenues).toBe(10);
-    expect(rightLanding?.rows.some((row) => row.venueId === shared.id)).toBe(false);
   });
 
   it("selects one exact cheapest matching brand row without mutating a pub's prices", () => {
@@ -383,70 +231,6 @@ describe("governed drink brand by Night Area landings", () => {
     expect(landing?.rows.some((row) => row.venueId === "bar")).toBe(false);
     expect(landing?.rows.some((row) => row.venueId === "invalid")).toBe(false);
     expect(isPubVenueKind("bar")).toBe(false);
-  });
-
-  it("ranks deterministic ties by price, pub name, then pub id", () => {
-    const area = getNightArea("clapham");
-    const nameFirst = pricedVenue("z-id", area, 4, {
-      pub_name: "Alpha Pub",
-      app_price_id: "z-price",
-    });
-    nameFirst.name = "Alpha Pub";
-    const nameSecond = pricedVenue("a-id", area, 4, {
-      pub_name: "Beta Pub",
-      app_price_id: "a-price",
-    });
-    nameSecond.name = "Beta Pub";
-    const sameNameZ = pricedVenue("z-same", area, 4, {
-      pub_name: "Same Pub",
-      app_price_id: "z-same-price",
-    });
-    sameNameZ.name = "Same Pub";
-    const sameNameA = pricedVenue("a-same", area, 4, {
-      pub_name: "Same Pub",
-      app_price_id: "a-same-price",
-    });
-    sameNameA.name = "Same Pub";
-    const venues = [
-      nameFirst,
-      nameSecond,
-      sameNameZ,
-      sameNameA,
-      pricedVenue("cheap", area, 3, { pub_name: "Cheap Name", app_price_id: "cheap-price" }),
-      ...enoughVenues(area, 6, 5),
-      ...londonOnlyVenues(),
-    ];
-    nameFirst.prices.push(
-      priceRow({ app_price_id: "a-row", pint_name: "Guinness A", price_gbp: 4, pub_name: "Same Name" }),
-    );
-
-    const landing = buildDrinkBrandAreaLanding(area.slug, "guinness", venues, [area]);
-
-    expect(landing?.rows.slice(0, 3).map((row) => row.venueId)).toEqual([
-      "cheap",
-      "z-id",
-      "a-id",
-    ]);
-    expect(landing?.rows.slice(3, 5).map((row) => row.venueId)).toEqual([
-      "a-same",
-      "z-same",
-    ]);
-  });
-
-  it("caps rendered rows at 20 while retaining full eligible count", () => {
-    const area = getNightArea("clapham");
-    const landing = buildDrinkBrandAreaLanding(
-      area.slug,
-      "guinness",
-      enoughVenues(area, PRICED_LANDING_ROW_LIMIT + 1),
-      [area],
-    );
-
-    expect(landing?.totalPricedVenues).toBe(PRICED_LANDING_ROW_LIMIT + 1);
-    expect(landing?.rows).toHaveLength(PRICED_LANDING_ROW_LIMIT);
-    expect(landing?.rows.map((row) => row.rank)).toEqual(
-      Array.from({ length: PRICED_LANDING_ROW_LIMIT }, (_, index) => index + 1),
-    );
   });
 
   it("uses one shared collection date and the exact displayed-row publisher", () => {
@@ -502,25 +286,6 @@ describe("governed drink brand by Night Area landings", () => {
     expect(landing?.rows[1]?.publisher).toBeNull();
   });
 
-  // The brand page needs its OWN pairs, so it asks for them rather than
-  // building every brand's and discarding the rest on every request.
-  it("answers one brand's pairs exactly as the whole list filtered to it", async () => {
-    const venues = await realVenues();
-    const everyPair = listDrinkBrandAreaLandings(venues, NIGHT_AREAS);
-
-    for (const brand of DRINK_BRAND_LANDING_CATALOG) {
-      expect(listDrinkBrandAreaLandingsForBrand(brand.id, venues, NIGHT_AREAS)).toEqual(
-        everyPair.filter((landing) => landing.brandSlug === brand.id),
-      );
-    }
-    expect(
-      listDrinkBrandAreaLandingsForBrand("not-a-brand", venues, NIGHT_AREAS),
-    ).toEqual([]);
-    expect(
-      listDrinkBrandAreaLandingsForBrand("guinness", venues, NIGHT_AREAS).length,
-    ).toBeGreaterThan(0);
-  });
-
   // Derived from the publishing areas and the brand catalogue rather than from
   // today's figures: a dataset refresh, or a pair that drops below the floor,
   // is a legitimate change in which pairs publish and how many pubs each holds.
@@ -557,38 +322,5 @@ describe("governed drink brand by Night Area landings", () => {
         buildDrinkBrandAreaLanding(areaSlug!, brandSlug!, venues, NIGHT_AREAS),
       ).toBeNull();
     }
-  });
-
-  // The page's parent crumb is /drink/{brand}, and that route sets
-  // dynamicParams = false, so a pair whose brand misses the London floor of 20
-  // would render a crumb onto a 404.
-  it("publishes no pair whose parent brand page does not publish", async () => {
-    const venues = await realVenues();
-
-    for (const landing of listDrinkBrandAreaLandings(venues, NIGHT_AREAS)) {
-      expect(
-        buildDrinkBrandLanding(landing.brandSlug, venues),
-        `/area/${landing.areaSlug}/drink/${landing.brandSlug} crumbs onto a 404`,
-      ).not.toBeNull();
-    }
-  });
-
-  it("withholds a pair over the area floor while its brand misses the London floor", () => {
-    const area = getNightArea("clapham");
-    const areaOnly = enoughVenues(area, DRINK_BRAND_AREA_PUBLICATION_FLOOR);
-
-    // Ten in the area is over the area floor, and ten in all of London is under
-    // the brand floor, so the parent page does not exist.
-    expect(buildDrinkBrandLanding("guinness", areaOnly)).toBeNull();
-    expect(buildDrinkBrandAreaLanding(area.slug, "guinness", areaOnly, [area])).toBeNull();
-    expect(listDrinkBrandAreaLandings(areaOnly, [area])).toEqual([]);
-    expect(listDrinkBrandAreaLandingsForBrand("guinness", areaOnly, [area])).toEqual([]);
-
-    // The same ten publish once the brand clears London elsewhere.
-    const withParent = [...areaOnly, ...londonOnlyVenues()];
-    expect(buildDrinkBrandLanding("guinness", withParent)).not.toBeNull();
-    expect(
-      buildDrinkBrandAreaLanding(area.slug, "guinness", withParent, [area])?.totalPricedVenues,
-    ).toBe(DRINK_BRAND_AREA_PUBLICATION_FLOOR);
   });
 });

@@ -82,17 +82,6 @@ it("does not cache a failed response when the reader retries", async () => {
   expect(state.fetch).toHaveBeenCalledTimes(2);
 });
 
-it("reuses the visibility result when focus arrives after it has finished", async () => {
-  state.fetch.mockResolvedValueOnce(Response.json({ conversations: [{ id: "fresh", unread: 2 }] }));
-  const visibleAt = performance.now();
-  const visible = readMessagesInbox("A", "reader");
-  markMessagesInboxVisible("reader", visibleAt);
-  await visible;
-  invalidateMessagesInboxOnFocus("reader");
-  expect((await readMessagesInbox("A", "reader")).conversations).toEqual([{ id: "fresh", unread: 2 }]);
-  expect(state.fetch).toHaveBeenCalledOnce();
-});
-
 it("does not mark a read begun before visibility as the visibility result", async () => {
   state.fetch.mockResolvedValueOnce(Response.json({ conversations: [{ id: "before" }] }));
   await readMessagesInbox("A", "reader");

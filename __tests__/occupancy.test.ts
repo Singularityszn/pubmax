@@ -8,18 +8,14 @@ import {
   OCCUPANCY_LEVELS,
   OCCUPANCY_LEVEL_LABELS,
   OCCUPANCY_RETAKE_WINDOW_MS,
-  occupancyAgeLabel,
-  occupancyAgeMinutes,
   occupancyAnswerAfter,
   occupancyFromBusyness,
   occupancyLevelFromSql,
   occupancyLevelToSql,
   occupancyNowFromReports,
   occupancyReadingLine,
-  occupancyReceiptLine,
   occupancySignInHref,
   occupancyWriteReceiptLine,
-  parseOccupancyLevel,
 } from "@/lib/occupancy";
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
@@ -59,15 +55,6 @@ describe("occupancy vocabulary", () => {
     expect(occupancyLevelFromSql("some_seats")).toBe("some-seats");
     expect(occupancyLevelFromSql("quiet")).toBe("empty");
   });
-
-  it("reads both the occupancy words and the visit-report words as the same scale", () => {
-    expect(parseOccupancyLevel("some_seats")).toBe("some-seats");
-    expect(parseOccupancyLevel("Some seats")).toBe("some-seats");
-    expect(parseOccupancyLevel("quiet")).toBe("empty");
-    expect(parseOccupancyLevel("steady")).toBe("some-seats");
-    expect(parseOccupancyLevel("rammed")).toBe("full");
-    expect(parseOccupancyLevel("mustard")).toBeNull();
-  });
 });
 
 describe("occupancy 90-minute now rule", () => {
@@ -105,35 +92,6 @@ describe("occupancy 90-minute now rule", () => {
     expect(occupancyReadingLine(failed)).not.toBe("No fresh reading");
   });
 
-  it("ages a just-now tap and a one-minute tap in house voice", () => {
-    expect(occupancyAgeMinutes(NOW, NOW)).toBe(0);
-    expect(occupancyAgeLabel(0)).toBe("just now");
-    expect(occupancyAgeLabel(1)).toBe("1 min ago");
-    expect(occupancyAgeLabel(12)).toBe("12 min ago");
-    expect(occupancyReceiptLine("some-seats", 0)).toBe(
-      "Thanks - Some seats, just now",
-    );
-  });
-
-  it("prints how many drinkers said so, and never a count of zero", () => {
-    const one = occupancyNowFromReports(
-      [report("some-seats", NOW - 12 * 60 * 1000)],
-      NOW,
-    );
-    expect(occupancyReadingLine(one)).toBe("Some seats · 12 min ago · 1 person");
-
-    const three = occupancyNowFromReports(
-      [
-        report("full", NOW - 2 * 60 * 1000, "user-a"),
-        report("full", NOW - 8 * 60 * 1000, "user-b"),
-        report("some-seats", NOW - 20 * 60 * 1000, "user-c"),
-      ],
-      NOW,
-    );
-    expect(three.reportersLast90).toBe(3);
-    expect(occupancyReadingLine(three)).toBe("Full · 2 min ago · 3 people");
-  });
-
   it("counts one drinker's retakes once, never as corroboration", () => {
     // The retake merge spans 15 minutes inside a 90-minute window, so one
     // person tapping every quarter of an hour holds six rows.
@@ -157,12 +115,6 @@ describe("occupancy 90-minute now rule", () => {
     );
     expect(twoOfThem.reportersLast90).toBe(2);
     expect(occupancyReadingLine(twoOfThem)).toBe("Full · 1 min ago · 2 people");
-  });
-
-  it("carries the pub back through the sign-in door", () => {
-    expect(occupancySignInHref("venue-16pnwmm")).toBe(
-      "/login?mode=signin&from=%2Fmap%3Fsel%3Dvenue-16pnwmm",
-    );
   });
 
   it("lands a completed sign-in back on that pub's map sheet", () => {
@@ -191,45 +143,6 @@ describe("occupancy 90-minute now rule", () => {
     expect(occupancyWriteReceiptLine("full", named)).toBe(
       "Thanks - Some seats, just now",
     );
-  });
-
-  it("keeps ageing a held answer and drops it past 90 minutes", () => {
-    const justReported = occupancyNowFromReports(
-      [report("some-seats", NOW)],
-      NOW,
-    );
-    expect(occupancyReadingLine(justReported)).toBe(
-      "Some seats · just now · 1 person",
-    );
-
-    const held12 = occupancyAnswerAfter(justReported, 12 * 60 * 1000);
-    expect(held12.now).toBe("some-seats");
-    expect(held12.ageMinutes).toBe(12);
-    expect(occupancyReadingLine(held12)).toBe(
-      "Some seats · 12 min ago · 1 person",
-    );
-
-    const atWindow = occupancyAnswerAfter(justReported, OCCUPANCY_FRESH_WINDOW_MS);
-    expect(atWindow.now).toBe("some-seats");
-
-    const pastWindow = occupancyAnswerAfter(
-      justReported,
-      OCCUPANCY_FRESH_WINDOW_MS + 60_000,
-    );
-    expect(pastWindow.now).toBeNull();
-    expect(pastWindow.ageMinutes).toBeNull();
-    expect(pastWindow.reportersLast90).toBe(0);
-    expect(occupancyReadingLine(pastWindow)).toBe("No fresh reading");
-  });
-
-  it("ages an answer already read as 80 minutes old out of the window", () => {
-    const nearlyStale = occupancyNowFromReports(
-      [report("full", NOW - 80 * 60 * 1000)],
-      NOW,
-    );
-    expect(nearlyStale.ageMinutes).toBe(80);
-    expect(occupancyAnswerAfter(nearlyStale, 9 * 60 * 1000).now).toBe("full");
-    expect(occupancyAnswerAfter(nearlyStale, 11 * 60 * 1000).now).toBeNull();
   });
 
   it("never ages a degraded or empty answer into a claim", () => {

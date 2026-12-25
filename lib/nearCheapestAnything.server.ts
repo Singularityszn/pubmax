@@ -46,7 +46,7 @@ const NOT_A_GLASS_OF_WINE =
 const HOUSE_WINE_SUBTYPES: ReadonlySet<string> = new Set(["wine-red", "wine-white", "wine-rose"]);
 
 /** A still red, white or rosé the row's own label names. */
-export function isHouseWineLabel(label: string | null | undefined): boolean {
+function isHouseWineLabel(label: string | null | undefined): boolean {
   if (typeof label !== "string" || label.trim().length < 3) return false;
   if (NOT_A_GLASS_OF_WINE.test(label)) return false;
   const subtype = drinkSubtypeFromText(label, "wine");
@@ -64,7 +64,7 @@ export function isCoffeeLabel(label: string | null | undefined): boolean {
 }
 
 /** An alcohol-free row needs a name, so the answer can say what it is. */
-export function isAlcoholFreeLabel(label: string | null | undefined): boolean {
+function isAlcoholFreeLabel(label: string | null | undefined): boolean {
   return typeof label === "string" && label.trim().length >= 3;
 }
 

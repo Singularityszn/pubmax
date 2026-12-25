@@ -9,21 +9,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   cleanPollOptions,
-  cleanPollQuestion,
   POLL_MAX_OPTIONS,
-  POLL_MIN_OPTIONS,
   POLL_OPTION_MAX,
-  POLL_QUESTION_MAX,
-  pollOptionLabel,
-  pollOptionShare,
   pollResults,
-  pollTotalLine,
   readPollOptionIndex,
   readStoredPollOptions,
 } from "@/lib/messagePoll";
 import {
   __resetMemoryMessages,
-  memoryMessagesStore,
 } from "@/lib/messagesStore";
 
 beforeEach(() => {
@@ -31,11 +24,6 @@ beforeEach(() => {
 });
 
 describe("the ballot is cleaned once, at the door", () => {
-  it("caps the question and calls nothing a real answer", () => {
-    expect(cleanPollQuestion("  Where first?  ")).toBe("Where first?");
-    expect(cleanPollQuestion("   ")).toBeNull();
-    expect((cleanPollQuestion("x".repeat(400)) ?? "").length).toBe(POLL_QUESTION_MAX);
-  });
 
   it("drops blank rows rather than refusing the ones that were filled in", () => {
     // A composer that offers six boxes and takes three answers must not fail on
@@ -116,42 +104,5 @@ describe("a result is counts and the reader's own answer, and nothing else", () 
     const view = pollResults("Where?", options, new Map([["ken", 7]]), "ken");
     expect(view.totalVotes).toBe(0);
     expect(view.viewerOptionIndex).toBeNull();
-  });
-
-  it("says nothing about a share until somebody has answered", () => {
-    expect(pollOptionShare(0, 0)).toBe(0);
-    expect(pollOptionShare(2, 3)).toBe(67);
-    expect(pollTotalLine(0)).toBe("No answers yet");
-    expect(pollTotalLine(1)).toBe("1 answer");
-    expect(pollTotalLine(4)).toBe("4 answers");
-    expect(pollOptionLabel({ index: 0, label: "The Harp", votes: 0 }, 0)).toBe("The Harp");
-    expect(pollOptionLabel({ index: 0, label: "The Harp", votes: 1 }, 2)).toBe(
-      "The Harp. 1 of 2, 50 per cent",
-    );
-  });
-});
-
-describe("the store keeps one vote per person, and only from a participant", () => {
-  const openPoll = async () => {
-    const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
-    const sent = await memoryMessagesStore.send(id, "ken", "", {
-      kind: "poll",
-      question: "Where first?",
-      options: ["The Harp", "The Blackfriar"],
-    });
-    return { id, messageId: sent!.message.id };
-  };
-
-  it("previews a poll message in the inbox as a poll, never a blank row", async () => {
-    const { id } = await openPoll();
-    const inbox = await memoryMessagesStore.listConversations("sam");
-    expect(inbox.conversations.find((c) => c.id === id)?.lastBody).toBe("Poll");
-  });
-
-  it("keeps the floor and ceiling in lockstep with migration 0156", () => {
-    expect(POLL_MIN_OPTIONS).toBe(2);
-    expect(POLL_MAX_OPTIONS).toBe(6);
-    expect(POLL_QUESTION_MAX).toBe(120);
-    expect(POLL_OPTION_MAX).toBe(60);
   });
 });

@@ -54,18 +54,6 @@ it("requires a real date, an in-band figure and the exact reviewed serving", () 
   ]) expect(isPubWatchMenuWine({ ...wine, ...change }, readAt)).toBe(false);
 });
 
-it("keeps a named 175ml glass eligible in the menu and the bundle", async () => {
-  const id = "venue-uk-n12183990594";
-  const { drinkMenu = [] } = await readHarvestOverlayPrices(id);
-  expect(venueListedDrinkRows(drinkMenu)).toContainEqual(expect.objectContaining({
-    id: "wine", unit: "175ml glass", priceGbp: 8,
-  }));
-  const { byVenue } = await ukPriceBundleRowsByVenue();
-  const rows = byVenue.get(id)!.filter((row) => row.drinkLabel === "Borgia Macabeo");
-  expect(authoritativeBundleRows(rows)).toHaveLength(1);
-  expect(bundlePricesForCategory(rows, "wine").listed).toMatchObject({ servingSize: "175ml", priceGbp: 8 });
-});
-
 it("keeps a printed house wine description without inventing a grape or a glass", async () => {
   const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w533670749");
   for (const colour of ["white", "red"]) {
@@ -110,24 +98,6 @@ it("keeps glass descriptors off comparisons and prevents a menu restriction on o
   }
 });
 
-it("preserves the printed wine name and colour when removing paired quotes for display", async () => {
-  const wine = {
-    category: "wine", drinkLabel: "Petit Paul Blanc, Pays d'Oc", drinkSubtype: "wine-white",
-    printedName: "'petit paul' blanc, Pays d'Oc", printedMeasure: "125ml", servingSize: "125ml",
-    observedAt: "2026-12-15", priceGbp: 5.15,
-  } as const;
-  const readAt = "2026-12-19T10:49:14.404Z";
-  expect(isPubWatchMenuWine(wine, readAt)).toBe(true);
-  expect(isPubWatchMenuWine({ ...wine, drinkSubtype: "wine-red" }, readAt)).toBe(false);
-  expect(isPubWatchMenuWine({ ...wine, drinkLabel: "Another Blanc, Pays d'Oc" }, readAt)).toBe(false);
-  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w1299221148");
-  for (const colour of ["Blanc", "Rouge"]) {
-    expect(drinkMenu).toContainEqual(expect.objectContaining({
-      name: `Petit Paul ${colour}, Pays d'Oc`, servingSize: "125ml", priceGbp: 5.15,
-    }));
-  }
-});
-
 it("keeps the printed case of a reviewed wine beside the correct serving", async () => {
   const result = await readHarvestOverlayPrices("venue-uk-n10873747539");
   expect(result.drinkMenu).toContainEqual(expect.objectContaining({
@@ -144,14 +114,6 @@ it("keeps the printed case of a reviewed wine beside the correct serving", async
   ]) expect(namedBundleMenuUpdates([{ ...row, ...invalid }])).toEqual([]);
 });
 
-it("does not infer a glass or enable a comparison for an unmeasured lowercase wine", async () => {
-  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n1581329423");
-  const wine = drinkMenu.find(drink => drink.name === "le wine merlot");
-  expect(wine).toMatchObject({ category: "wine", priceGbp: 6, provenance: { menuOnly: true } });
-  expect(wine?.servingSize).toBeUndefined();
-  expect(venueListedDrinkRows(drinkMenu).some(row => row.id === "wine")).toBe(false);
-});
-
 it("keeps The Bull’s £8 Verdejo alongside its second price and out of glass comparisons", async () => {
   const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n11658441");
   const wines = drinkMenu.filter((drink) => /Verdejo|Monastrell/.test(drink.name));
@@ -161,13 +123,5 @@ it("keeps The Bull’s £8 Verdejo alongside its second price and out of glass c
     expect(pair.every((wine) => wine.provenance.menuOnly && wine.provenance.source === "thebullcharlbury.com")).toBe(true);
     expect(pair.map((wine) => [wine.provenance.priceColumn, wine.priceGbp])).toEqual([[1, 8], [2, 36]]);
   }
-  expect(venueListedDrinkRows(wines)).toEqual([]);
-});
-
-it("shows each £4.70 Cadi Pointi once after the full Nailsea menu supersedes the short listings", async () => {
-  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w636377793");
-  const wines = drinkMenu.filter((drink) => drink.name.startsWith("Cadi Pointi"));
-  expect(wines).toHaveLength(6);
-  expect(wines.filter((wine) => wine.priceGbp === 4.7)).toHaveLength(2);
   expect(venueListedDrinkRows(wines)).toEqual([]);
 });

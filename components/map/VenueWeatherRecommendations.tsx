@@ -89,7 +89,7 @@ function readRecommendation(value: unknown): WeatherRecommendation | null {
   };
 }
 
-export function readWeatherRecommendationVenueLoad(
+function readWeatherRecommendationVenueLoad(
   value: unknown,
 ): WeatherRecommendationVenueLoadResult {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -139,7 +139,7 @@ function recommendationDay(submittedAt: number): string {
   });
 }
 
-export function WeatherRecommendationList({
+function WeatherRecommendationList({
   venueName,
   recommendations,
   weatherStatus,

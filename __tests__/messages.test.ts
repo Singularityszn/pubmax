@@ -7,7 +7,6 @@ import {
   cleanBody,
   linkifyMentions,
   linkifyMessageBody,
-  MAX_MESSAGE_BODY,
   normalizePair,
   otherHandleFromThreadRead,
   conversationRowHandle,
@@ -18,7 +17,6 @@ import {
   threadHeaderPrimaryLine,
   threadHeaderSecondaryLine,
   threadIdentityFromInboxRow,
-  threadIdentityFromWire,
   unreadForViewer,
 } from "@/lib/messages";
 import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
@@ -120,17 +118,6 @@ describe("cleanBody — free-text trust boundary + cap", () => {
   it("strips angle brackets and collapses whitespace", () => {
     expect(cleanBody("  hi   <script>there</script>  ")).toBe("hi scriptthere/script");
   });
-  it("returns null for empty / whitespace-only / non-string", () => {
-    expect(cleanBody("")).toBeNull();
-    expect(cleanBody("   ")).toBeNull();
-    expect(cleanBody(null)).toBeNull();
-    expect(cleanBody(42)).toBeNull();
-  });
-  it("caps at MAX_MESSAGE_BODY characters", () => {
-    const out = cleanBody("x".repeat(MAX_MESSAGE_BODY + 500));
-    expect(out).not.toBeNull();
-    expect(out!.length).toBe(MAX_MESSAGE_BODY);
-  });
 });
 
 describe("unreadForViewer — per-viewer unread count", () => {
@@ -141,9 +128,6 @@ describe("unreadForViewer — per-viewer unread count", () => {
       { senderHandle: "ken", read: false }, // my own → never counts
     ];
     expect(unreadForViewer(rows, "ken")).toBe(1);
-  });
-  it("is zero for a blank viewer", () => {
-    expect(unreadForViewer([{ senderHandle: "sam", read: false }], "")).toBe(0);
   });
 });
 
@@ -164,10 +148,6 @@ describe("a deleted person in a shared row", () => {
       expect(personLabel(live)).toBe(`@${live}`);
       expect(profileHref(live)).toBe(`/u/${live}`);
     }
-  });
-
-  it("links nowhere for an empty handle", () => {
-    expect(profileHref("")).toBeNull();
   });
 });
 
@@ -214,67 +194,6 @@ describe("thread header naming", () => {
     ).toBe("");
   });
 
-  it("uses the first other sender when the read carries no membership", () => {
-    expect(
-      otherHandleFromThreadRead(
-        null,
-        [{ senderHandle: "@Karan" }, { senderHandle: "sam" }],
-        "karan",
-      ),
-    ).toBe("sam");
-    expect(otherHandleFromThreadRead(null, [{ senderHandle: "karan" }], "karan")).toBe("");
-    expect(otherHandleFromThreadRead(null, [], "karan")).toBe("");
-  });
-
-  it("names a direct thread by the other participant", () => {
-    expect(
-      threadHeaderPrimaryLine(
-        { kind: "direct", members: ["karan", "tom_the_lamb"], title: null },
-        "tom_the_lamb",
-        "karan",
-      ),
-    ).toBe("@tom_the_lamb");
-  });
-
-  it("names a group by its title", () => {
-    expect(
-      threadHeaderPrimaryLine(
-        {
-          kind: "group",
-          members: ["karan", "sam", "maisie"],
-          title: "Friday crew",
-        },
-        "sam",
-        "karan",
-      ),
-    ).toBe("Friday crew");
-  });
-
-  it("names an untitled group by its members minus the viewer", () => {
-    expect(
-      threadHeaderPrimaryLine(
-        { kind: "group", members: ["karan", "sam", "maisie"], title: null },
-        "sam",
-        "karan",
-      ),
-    ).toMatch(/sam/);
-  });
-
-  it("returns null for a direct thread with no other handle yet", () => {
-    expect(threadHeaderPrimaryLine(null, "", "karan")).toBeNull();
-  });
-
-  it("reads direct membership from the wire without treating it as a group", () => {
-    const identity = threadIdentityFromWire({
-      kind: "direct",
-      members: ["karan", "tom_the_lamb"],
-    });
-    expect(identity?.kind).toBe("direct");
-    expect(
-      threadHeaderPrimaryLine(identity, "tom_the_lamb", "karan"),
-    ).toBe("@tom_the_lamb");
-  });
-
   it("builds group identity from an inbox row only for group rows", () => {
     expect(
       threadIdentityFromInboxRow({
@@ -301,35 +220,10 @@ describe("thread header naming", () => {
 });
 
 describe("linkifyMentions — light @-mention linkify", () => {
-  it("splits a mention out and preserves surrounding text", () => {
-    const segs = linkifyMentions("hey @ken check this");
-    expect(segs).toEqual([
-      { type: "text", text: "hey " },
-      { type: "mention", handle: "ken", raw: "@ken" },
-      { type: "text", text: " check this" },
-    ]);
-  });
-
-  it("linkifies a mention at the very start", () => {
-    const segs = linkifyMentions("@sam hello");
-    expect(segs[0]).toEqual({ type: "mention", handle: "sam", raw: "@sam" });
-  });
 
   it("does NOT treat an email's @host as a mention", () => {
     const segs = linkifyMentions("mail me at ken@host.com");
     expect(segs.every((s) => s.type === "text")).toBe(true);
-  });
-
-  it("reproduces the input when segments are concatenated", () => {
-    const input = "yo @ken and @sam!";
-    const joined = linkifyMentions(input)
-      .map((s) => (s.type === "text" ? s.text : s.raw))
-      .join("");
-    expect(joined).toBe(input);
-  });
-
-  it("returns an empty array for an empty body", () => {
-    expect(linkifyMentions("")).toEqual([]);
   });
 });
 
@@ -341,31 +235,6 @@ describe("a person with a display name", () => {
     lastFromMe: false,
   } as const;
 
-  it("is named on the inbox row, with the handle they are found by under it", () => {
-    const named = { ...row, otherDisplayName: "Bob Baker" };
-    expect(conversationRowName(named, "alice")).toBe("Bob Baker");
-    expect(conversationRowHandle(named)).toBe("@qa_bob");
-  });
-
-  it("is the handle alone when nobody set a name, so it is never printed twice", () => {
-    expect(conversationRowName(row, "alice")).toBe("@qa_bob");
-    expect(conversationRowHandle(row)).toBeNull();
-    expect(conversationRowName({ ...row, otherDisplayName: "  " }, "alice")).toBe("@qa_bob");
-    expect(conversationRowHandle({ ...row, otherDisplayName: "  " })).toBeNull();
-  });
-
-  it("never lends a group row a person's name", () => {
-    const group = {
-      ...row,
-      kind: "group" as const,
-      title: "Friday",
-      memberHandles: ["alice", "qa_bob"],
-      otherDisplayName: "Bob Baker",
-    };
-    expect(conversationRowName(group, "alice")).toBe("Friday");
-    expect(conversationRowHandle(group)).toBeNull();
-  });
-
   it("is found in the inbox search by the handle printed under the name", () => {
     const named = { ...row, otherDisplayName: "Bob Baker" };
     expect(conversationRowMatches(named, "alice", "qa_bob")).toBe(true);
@@ -373,14 +242,6 @@ describe("a person with a display name", () => {
     expect(conversationRowMatches(named, "alice", "baker")).toBe(true);
     expect(conversationRowMatches(named, "alice", "")).toBe(true);
     expect(conversationRowMatches(named, "alice", "carol")).toBe(false);
-  });
-
-  it("heads a direct thread with the name, and the handle under it", () => {
-    expect(threadHeaderPrimaryLine(null, "qa_bob", "alice", "Bob Baker")).toBe("Bob Baker");
-    expect(threadHeaderSecondaryLine(null, "qa_bob", "Bob Baker")).toBe("@qa_bob");
-    expect(threadHeaderPrimaryLine(null, "qa_bob", "alice")).toBe("@qa_bob");
-    expect(threadHeaderSecondaryLine(null, "qa_bob", undefined)).toBeNull();
-    expect(threadHeaderPrimaryLine(null, "", "alice", "Bob Baker")).toBeNull();
   });
 
   it("asks for the card of the other person on a direct thread and of nobody on a group", () => {

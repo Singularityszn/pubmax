@@ -7,7 +7,7 @@ import { ROUND_CODE_LENGTH, isValidRoundCode, normalizeRoundCode } from "@/lib/r
 
 import "./roundStarter.css";
 
-export const ROUND_CODE_HINT = `A Round code is ${ROUND_CODE_LENGTH} letters and numbers.`;
+const ROUND_CODE_HINT = `A Round code is ${ROUND_CODE_LENGTH} letters and numbers.`;
 
 /**
  * Join a Round by its code. A mate read the code out, or it came in a text
