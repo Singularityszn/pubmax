@@ -462,6 +462,87 @@ describe("PlanComposer's hydration remount", () => {
     expect(host.querySelector(".planNight h1")?.textContent).toBe("How many people");
   });
 
+  describe("the painted people editor", () => {
+    function paintForm() {
+      vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+      vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+      host = document.createElement("main");
+      host.innerHTML = renderToString(createElement(PlanComposer));
+      document.body.append(host);
+      // The parser runs the editor's script before it reaches the rows below it.
+      const body = host.querySelector(".planNight__body")!;
+      const [parent, next] = [body.parentNode!, body.nextSibling];
+      body.remove();
+      runScript(host.querySelector<HTMLScriptElement>(".planNight__early + script")!);
+      parent.insertBefore(body, next);
+      runScript(host.querySelector<HTMLScriptElement>(".planNight__rows + script")!);
+      onTestFinished(() => { vi.restoreAllMocks(); });
+    }
+    const tap = (label: string) => {
+      const target = [...host!.querySelectorAll<HTMLButtonElement>("button")]
+        .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent) === label && !candidate.closest("[hidden]"))!;
+      target.focus();
+      target.click();
+    };
+    const peopleRow = () => host!.querySelector<HTMLElement>('[data-night-row="people"]')!;
+    const hydrate = () => act(async () => { root = hydrateRoot(host!, createElement(PlanComposer)); });
+
+    it.each([false, true])("hands an open count to the planner, signed in: %s", async (signed) => {
+      signedIn.current = signed;
+      paintForm();
+      peopleRow().click();
+      const early = host!.querySelector<HTMLElement>(".planNight__early")!;
+      expect(early.hidden).toBe(false);
+      tap("One more");
+      tap("One more");
+      tap("One fewer");
+      expect(early.querySelector("output")!.textContent).toBe("3");
+      await hydrate();
+      expect(host!.querySelector(".planNight__early")).toBeNull();
+      expect(host!.querySelector(".planNight h1")?.textContent).toBe("How many people");
+      expect(host!.querySelector(".planNight__stepper output")?.textContent).toBe("3");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("One fewer");
+    });
+
+    it("keeps a count saved with Done, then the planner's editor starts from it", async () => {
+      paintForm();
+      peopleRow().click();
+      tap("One more");
+      tap("Done");
+      expect(host!.querySelector<HTMLElement>(".planNight__early")!.hidden).toBe(true);
+      expect(peopleRow().textContent).toBe("3 people");
+      expect(document.activeElement).toBe(peopleRow());
+      await hydrate();
+      expect(peopleRow().textContent).toBe("3 people");
+      expect(host!.querySelector(".planNight h1")?.textContent).not.toBe("How many people");
+      // The saved night keeps it, so going back to the page restores it.
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(readPlanIntakeDraft()?.answers.groupSize).toBe(3);
+      });
+      await act(async () => peopleRow().click());
+      expect(host!.querySelector(".planNight__stepper output")?.textContent).toBe("3");
+    });
+
+    it("drops a count left with Back or Escape", async () => {
+      paintForm();
+      peopleRow().click();
+      tap("One more");
+      tap("Back");
+      peopleRow().click();
+      expect(host!.querySelector(".planNight__early output")!.textContent).toBe("2");
+      tap("One more");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(host!.querySelector<HTMLElement>(".planNight__early")!.hidden).toBe(true);
+      expect(peopleRow().textContent).toBe("How many people");
+      await hydrate();
+      expect(peopleRow().textContent).toBe("How many people");
+      expect(host!.querySelector(".planNight h1")?.textContent).not.toBe("How many people");
+    });
+  });
+
   it("keeps the server-painted form when there is nothing to recover", async () => {
     const { painted, live } = await hydrateAt("");
 
