@@ -53,21 +53,19 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { MapSearchVenueMeta } from "@/components/map/MapSearchPriceResults";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { Beer } from "@/lib/beers";
-import { canSuggestPints, defaultSearchIndex, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
+import { canSuggestPints, defaultSearchIndex, mapSearchPints, pintChoiceQuery, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/components/map/MapSearchDrinkSuggestions";
 
 import "./mapSearchSuggest.css";
 
-// The map's as-you-type search: the house SearchField plus a suggestions popup
-// beneath it, listing matching AREAS (the modelled areas + boroughs) and PUBS.
-// This is the same search surface PubMap already owns — same filters.query, same
-// selectVenue fly, same flyToArea camera — extended, not forked.
-//
-// aria-combobox pattern: the input is the combobox, the panel is its listbox,
-// options are addressed by aria-activedescendant so focus never leaves the
-// input. Desktop gets arrow-key + Enter navigation; a tap works everywhere.
+// A style such as IPA must not offer a pub such as the Municipal Club on Enter.
+const NO_PLACES = {
+  indexedCities: [], currentCityVenueItems: [], crossCityIndexedVenues: [], mergedUkBasePubs: [],
+  suggestions: { areas: [], pubs: [], places: [], hasResults: false, exactArea: false, origin: "map-centre" as const },
+  pubGroupLabel: "", indexedVenueCount: 0,
+};
 
 type FlatItem =
   | { type: "drink"; item: Beer }
@@ -307,10 +305,12 @@ export default function MapSearchSuggest({
   const trimmed = query.trim();
   const deferredTrimmed = deferredQuery.trim();
   const querySettled = deferredTrimmed === trimmed;
+  const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints });
+  const { drinks, heading } = useMemo(() => mapSearchPints(querySettled && !priceResults ? trimmed : null, pints), [pints, querySettled, priceResults, trimmed]);
   const nearbyLink = useRef<HTMLAnchorElement>(null);
   const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
   const localMiss = panelEnabled && querySettled && !localLoading && onSelectUkBasePub &&
-    !nearby && priceResults === null && !newSuggestions.hasResults && indexedResults.length === 0;
+    !nearby && !heading && priceResults === null && !newSuggestions.hasResults && indexedResults.length === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   const searchIndexLoading = localLoading || national.loading;
   const newMergedUkBasePubs = useMemo(
@@ -318,7 +318,7 @@ export default function MapSearchSuggest({
     [national.rows, newSuggestions.ukBasePubs],
   );
 
-  const { rows, onPointerDown } = usePressedMapResults(query, {
+  const { rows, onPointerDown } = usePressedMapResults(query, heading ? NO_PLACES : {
     indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
     crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
     pubGroupLabel: national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL,
@@ -339,8 +339,6 @@ export default function MapSearchSuggest({
     topVenueName: currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name,
   });
 
-  const pints = canSuggestPints({ cityId, includeLocalResults, drinkCategory, allowPints });
-  const drinks = useMemo(() => pints && querySettled && !priceResults ? mapSearchPints(trimmed) : [], [pints, querySettled, priceResults, trimmed]);
   const items = useMemo<FlatItem[]>(() => {
     const beers = drinks.map((item) => ({ type: "drink" as const, item }));
     const cities = indexedCities.map((item) => ({ type: "city" as const, item }));
@@ -365,7 +363,7 @@ export default function MapSearchSuggest({
   const hasResults =
     nearby ||
     priceResults !== null ||
-    drinks.length > 0 ||
+    Boolean(heading ?? drinks.length) ||
     suggestions.hasResults ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const searchBusy = !querySettled || searchIndexLoading;
@@ -389,7 +387,7 @@ export default function MapSearchSuggest({
         return;
       }
       if (entry.type === "drink") {
-        onQueryChange(entry.item.label);
+        onQueryChange(pintChoiceQuery(trimmed, entry.item.label));
         return;
       }
       trackEvent("map_search_jump");
@@ -432,7 +430,7 @@ export default function MapSearchSuggest({
         closeToolbarPanel();
       }
     },
-    [closeToolbarPanel, leaveMap, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled],
+    [closeToolbarPanel, leaveMap, onFlyToArea, onQueryChange, onSelectCity, onSelectPlace, onSelectUkBasePub, onSelectVenue, querySettled, trimmed],
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
@@ -636,7 +634,7 @@ export default function MapSearchSuggest({
           {querySettled && priceResults}
           <div className="mapSearchSuggestScroll">
             <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
-              <MapSearchDrinkSuggestions drinks={drinks} optionId={optionId} active={safeActive}
+              <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={optionId} active={safeActive}
                 highlight={chooseActiveIndex} onPick={(item) => activate({ type: "drink", item })} />
               {indexedCities.length > 0 ? (
                 <div role="group" aria-label="Cities" className="mapSearchSuggestGroup">

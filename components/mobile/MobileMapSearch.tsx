@@ -12,7 +12,7 @@ import MapSearchDrinkSuggestions, { mapSearchFieldPlaceholder } from "@/componen
 import { useMapSearchInput, useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
 import type { Beer } from "@/lib/beers";
-import { canSuggestPints, mapSearchPints, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
+import { canSuggestPints, mapSearchPints, pintChoiceQuery, PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { trackEvent } from "@/lib/analytics";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
 import { discardBody } from "@/lib/responseBody";
@@ -80,14 +80,14 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
   // A new ranking must never change the pub under a finger or a keyboard highlight.
   const choosing = london && choice === query;
   const field = choosing ? null : binding;
-  const opening = useOpeningMatches(query.trim(), !field && london);
-  const drinks = london && !field ? mapSearchPints(query) : [];
+  const { drinks, heading } = mapSearchPints(!field && !props.priceResults ? query : null, pints);
+  const opening = useOpeningMatches(query.trim(), !field && london && !heading);
   const rows = london && !field ? [...drinks, ...opening] : [];
   const select = (row?: Match | Beer) => {
     if (!row) return;
     if ("label" in row) {
       setChoice(null);
-      onQueryChange(row.label);
+      onQueryChange(pintChoiceQuery(query, row.label));
       return;
     }
     trackEvent("map_search_jump");
@@ -120,13 +120,13 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         {...field?.input}
       />
       {!query.trim() && !props.priceResults ? <UkPriceTotalsLine totals={priceTotals} className="mapSearchSuggestTotals" /> : null}
-      {rows.length > 0 ? (
+      {rows.length > 0 || heading ? (
         <div className="mapSearchSuggestPanel">
           <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London search results"
             onPointerDown={() => setChoice(query)}
             onPointerCancel={() => setChoice(null)}
             onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>
-            <MapSearchDrinkSuggestions drinks={drinks} optionId={(index) => `${listId}-${index}`} active={keys.safeActive}
+            <MapSearchDrinkSuggestions drinks={drinks} heading={heading} optionId={(index) => `${listId}-${index}`} active={keys.safeActive}
               highlight={keys.chooseActiveIndex} onPick={select} />
             {opening.map((row, offset) => {
               const index = drinks.length + offset;

@@ -8,17 +8,18 @@ export function mapSearchFieldPlaceholder(placeholder: string, pints: boolean): 
   return placeholder === "Search" ? "Pub, area or drink" : "Search London pubs, areas or drinks";
 }
 
-export default function MapSearchDrinkSuggestions({ drinks, optionId, active, highlight, onPick }: {
+export default function MapSearchDrinkSuggestions({ drinks, heading, optionId, active, highlight, onPick }: {
   drinks: Beer[];
+  heading?: string;
   optionId: (index: number) => string;
   active: number;
   highlight: (index: number) => void;
   onPick: (beer: Beer) => void;
 }) {
-  if (!drinks.length) return null;
+  if (!drinks.length) return heading ? <p className="mapSearchSuggestEmpty" role="status">{heading}</p> : null;
   return (
     <div className="mapSearchSuggestGroup" role="group" aria-label="Pints">
-      <p className="mapSearchSuggestGroupHead"><span>Pints</span></p>
+      <p className="mapSearchSuggestGroupHead"><span>{heading ?? "Pints"}</span></p>
       {drinks.map((beer, index) => (
         <div
           key={beer.id}

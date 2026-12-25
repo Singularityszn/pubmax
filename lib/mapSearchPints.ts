@@ -1,4 +1,6 @@
 import { BEER_PLACE_ALIAS, BEERS, beerNamed, type Beer } from "@/lib/beers";
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
+import { pintQuestion, readMapSearchView } from "@/lib/mapSearchView";
 import { normalizeSearchText } from "@/lib/textSlug";
 
 export const PINT_SEARCH_LABEL = "Search pubs, areas or drinks";
@@ -20,7 +22,7 @@ export function defaultSearchIndex(total: number, drinks: number): number {
 }
 
 /** Exact beers get a price answer. Camden on its own is the place. */
-export function mapSearchPints(query: string): Beer[] {
+function prefixMatches(query: string): Beer[] {
   if (!query.trim()) return featured;
   const typed = normalizeSearchText(query);
   if (typed.length < 2 || beerNamed(typed)) return [];
@@ -28,4 +30,21 @@ export function mapSearchPints(query: string): Beer[] {
     if (aliases.includes(BEER_PLACE_ALIAS) && BEER_PLACE_ALIAS.startsWith(typed)) return false;
     return [label, ...aliases].some((name) => normalizeSearchText(name).startsWith(typed));
   }).slice(0, 5);
+}
+
+export function mapSearchPints(query: string | null, enabled = true): { drinks: Beer[]; heading?: string } {
+  if (query === null) return { drinks: [] };
+  const { style } = readMapSearchView(query);
+  if (!style) return { drinks: enabled ? prefixMatches(query) : [] };
+  const drinks = enabled
+    ? BEERS.filter(({ label }) => drinkSubtypeFromText(label, "beer")?.id === `beer-${style}`).slice(0, 5)
+    : [];
+  const name = style === "ipa" ? "IPA" : style;
+  const heading = drinks.length ? `Compare ${name} prices` : `We can’t compare ${name} prices here yet.`;
+  return { drinks, heading };
+}
+
+export function pintChoiceQuery(query: string, label: string): string {
+  const view = readMapSearchView(query);
+  return view.style ? pintQuestion(view, label) : label;
 }

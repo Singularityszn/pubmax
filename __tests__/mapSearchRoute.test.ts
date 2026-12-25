@@ -12,6 +12,11 @@ describe("GET /api/map-search", () => {
 
     const listed = new Map<string, number>((await (await GET(new Request("http://localhost/api/map-search?beer=guinness"))).json()).prices);
     const lowest = Math.min(...listed.values());
+    const ipa = await ask("IPA in Soho under £6");
+    expect(ipa.results.map((row: { href: string }) => row.href)).toEqual([
+      "/map?q=Neck+Oil+in+Soho+under+%C2%A36.00",
+    ]);
+    expect((await ask("cheapest cider")).results).toEqual([]);
     const guinness = await ask("Cheapest Guinness");
     expect(guinness.heading).toBe("Cheapest Guinness in London");
     expect(guinness.results[0].price).toBe(`£${lowest.toFixed(2)}`);

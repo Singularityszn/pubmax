@@ -22,8 +22,8 @@ describe("readMapSearchView", () => {
     expect(readMapSearchView("cheapest wine near camden")).toMatchObject({ nameText: "camden", drink: "wine", anyPint: false });
     expect(readMapSearchView("cheap pint camden").area?.name).toBe("Camden");
     expect(readMapSearchView("the cheapest beer in london")).toMatchObject({ nameText: "", anyPint: true, area: null });
-    // No guess at a place the map does not hold, and no pint price for cider.
-    for (const query of ["cheapest pint near me", "cheapest pint in vauxhall", "cheapest cider in soho"]) {
+    // No guess at a place the map does not hold.
+    for (const query of ["cheapest pint near me", "cheapest pint in vauxhall"]) {
       expect(readMapSearchView(query)).toMatchObject({ nameText: expect.stringContaining("cheapest"), area: null });
     }
     expect(["The Pint Shop", "a"].map((query) => readMapSearchView(query).anyPint)).toEqual([false, false]);
@@ -44,7 +44,7 @@ describe("readMapSearchView", () => {
   });
 
   it("lets a price control show and replace the current search limit", () => {
-    for (const name of ["Guinness", "cheapest pint"]) {
+    for (const name of ["Guinness", "cheapest pint", "lager"]) {
       const search = { ...initialFilters, query: `${name} in Soho under £6` };
       expect(pintBudgetForControls(search)).toBe(5.99);
       expect(withPintBudget(search, 5.99)).toEqual(search);
@@ -59,6 +59,14 @@ describe("readMapSearchView", () => {
     }
     const wine = { ...initialFilters, query: "wine under £6" };
     expect(withPintBudget(wine, 7).query).toBe(wine.query);
+  });
+
+  it("never answers a style with the price of a different pint", () => {
+    const cider = readMapSearchView("cheapest cider in Soho under £5");
+    expect(cider).toMatchObject({ style: "cider", nameText: "soho", beer: null, anyPint: false });
+    expect(searchAnswerMode(cider)).toBe("none");
+    expect(searchAnswerMode(readMapSearchView("The Ale House"))).toBe("name");
+    expect(searchAnswerMode(readMapSearchView("lager"))).toBe("none");
   });
 
   it("reads a beer after an article when the question also names a price", () => {
