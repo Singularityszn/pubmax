@@ -32,7 +32,6 @@ export const STORAGE_REMOVE_BATCH = 1000;
  */
 export const MAX_OWNED_OBJECTS = 5000;
 
-/** The Night Moment photo prefix for one owner, or one owner's Memory. */
 export function nightMomentObjectPrefix(ownerId: string, memoryId?: string): string {
   return memoryId ? `night-moments/${ownerId}/${memoryId}` : `night-moments/${ownerId}`;
 }

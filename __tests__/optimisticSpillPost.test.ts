@@ -7,7 +7,6 @@ import {
   createOptimisticSpillPhotoPreview,
   failOptimisticSpill,
   markOptimisticSpillRetrying,
-  mergeOptimisticSpillDrops,
   readOptimisticSpills,
   reconcileOptimisticSpill,
   revokeOptimisticSpillPhotoPreview,
@@ -332,34 +331,6 @@ describe("optimistic Spill posting", () => {
           },
         },
       },
-    ]);
-  });
-
-  it("merges local optimistic drops ahead of server drops without duplicating reconciled ids", () => {
-    const local = [
-      { clientRequestId: "client-1", drop: serverDrop({ id: "server-1" }) },
-      {
-        clientRequestId: "client-2",
-        drop: buildOptimisticSpillDrop({
-          clientRequestId: "client-2",
-          venueId: "venue-2",
-          handle: "sam",
-          priceGbp: "4.5",
-          drink: "Lager",
-          passedDownNote: "",
-          era: "",
-          visibility: "public",
-          vibeTags: [],
-          pintPhotoUrl: null,
-          venuePhotoUrl: null,
-          createdAt: "2026-07-07T21:03:00.000Z",
-        }),
-      },
-    ];
-
-    expect(mergeOptimisticSpillDrops([serverDrop({ id: "server-1" })], local).map((d) => d.id)).toEqual([
-      "server-1",
-      "optimistic-client-2",
     ]);
   });
 

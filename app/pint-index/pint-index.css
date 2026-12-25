@@ -162,11 +162,6 @@
   font-weight: 700;
 }
 
-.pintIndexNoPrice {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
 /* --- CSV download + methodology ------------------------------------------- */
 
 /* A neutral secondary on the --control-* row: the head paints the primary. */

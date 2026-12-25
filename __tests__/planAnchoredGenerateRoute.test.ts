@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NightSignalClaim } from "@/lib/nightSignalClaims";
 
-vi.mock("server-only", () => ({}));
-
 const { isLimitedMock, loadConciergeVenuesMock, resolvePlanningAnchorMock, categoryIndexMock, signalSnapshot } = vi.hoisted(() => ({
   isLimitedMock: vi.fn(async () => false),
   loadConciergeVenuesMock: vi.fn(),
@@ -11,7 +9,6 @@ const { isLimitedMock, loadConciergeVenuesMock, resolvePlanningAnchorMock, categ
   signalSnapshot: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", claims: [] as NightSignalClaim[] },
 }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/public/data/weather/latest.json", () => ({
   default: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", observations: [] },
 }));

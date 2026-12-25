@@ -25,10 +25,3 @@ export const NEW_RESERVED_CONTRIBUTOR_HANDLE_INPUTS = [
   " tiffany ",
   "TIFFANY",
 ] as const;
-
-export const RESERVED_CONTRIBUTOR_HANDLE_INPUTS = [
-  ...EXPECTED_RESERVED_CONTRIBUTOR_HANDLES,
-  "Nikhil",
-  " tiffany ",
-  "TIFFANY",
-] as const;

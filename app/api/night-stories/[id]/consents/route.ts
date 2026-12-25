@@ -7,9 +7,7 @@ import type { MomentConsentStatus } from "@/lib/nightMemory";
 import { setMomentPublicationConsent } from "@/lib/nightMemoryStore";
 import { cleanText } from "@/lib/textClean";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/night-stories/[id]/consents">): Promise<Response> {
   const limiterKey = `night-story-consents:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

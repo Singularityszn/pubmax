@@ -19,8 +19,6 @@ import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 // prefill survives a `sessionStorage` that THROWS - which it does outright when
 // site data is blocked or the document is a sandboxed frame.
 
-vi.mock("server-only", () => ({}));
-
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) =>
     createElement("a", { href }, children),
@@ -846,15 +844,9 @@ describe("The host name comes from the account", () => {
     expect(document.body.textContent).toContain("Route ready");
   }
 
-  it("does not ask for a separate host name", async () => {
-    await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
-  });
-
   it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });

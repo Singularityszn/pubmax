@@ -97,17 +97,6 @@ export function upsertSaved(list: readonly SavedPub[], entry: SavedPub): SavedPu
   return next;
 }
 
-// Remove the entry matching (venueId, listType). Returns a NEW list; removing a
-// missing key is a no-op that still returns a fresh array (idempotent).
-export function removeSaved(
-  list: readonly SavedPub[],
-  venueId: string,
-  listType: string,
-): SavedPub[] {
-  const key = savedKey(venueId, listType);
-  return list.filter((e) => keyOf(e) !== key);
-}
-
 // Is (venueId, listType) present in the list?
 export function isSaved(
   list: readonly SavedPub[],
@@ -116,19 +105,6 @@ export function isSaved(
 ): boolean {
   const key = savedKey(venueId, listType);
   return list.some((e) => keyOf(e) === key);
-}
-
-// Group a flat list into { listType: SavedPub[] }, only including lists that
-// have at least one pub. Within a group, newest save first.
-export function groupByList(list: readonly SavedPub[]): Partial<Record<ListType, SavedPub[]>> {
-  const groups: Partial<Record<ListType, SavedPub[]>> = {};
-  for (const entry of list) {
-    (groups[entry.listType] ??= []).push(entry);
-  }
-  for (const key of Object.keys(groups) as ListType[]) {
-    groups[key]!.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
-  }
-  return groups;
 }
 
 // ── localStorage-backed store (SSR-safe) ─────────────────────────────────────

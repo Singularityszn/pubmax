@@ -245,7 +245,6 @@ export default function ShareBar({ url, title, text, compact = false, onShare }:
             <XMark />
           </a>
 
-          {/* Copy link — confirms with "Copied" for a beat, then quietly resets. */}
           <button
             type="button"
             className="shareBar__btn"

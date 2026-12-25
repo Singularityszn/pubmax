@@ -343,23 +343,6 @@ export async function buildOptimisticSpillRetryFormData(
   return body;
 }
 
-export function mergeOptimisticSpillDrops(
-  serverDrops: PintDropDTO[],
-  stored: StoredOptimisticSpill[],
-): PintDropDTO[] {
-  const localDrops = stored.map((entry) => entry.drop);
-  const localIds = new Set(localDrops.map((drop) => drop.id));
-  const localClientIds = new Set(
-    localDrops.map((drop) => drop.optimistic?.clientRequestId).filter(Boolean),
-  );
-  return [
-    ...localDrops,
-    ...serverDrops.filter(
-      (drop) => !localIds.has(drop.id) && !localClientIds.has(drop.optimistic?.clientRequestId),
-    ),
-  ];
-}
-
 function isStoredOptimisticSpill(value: unknown): value is StoredOptimisticSpill {
   if (!value || typeof value !== "object") return false;
   const entry = value as Partial<StoredOptimisticSpill>;

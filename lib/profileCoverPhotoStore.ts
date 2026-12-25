@@ -81,7 +81,6 @@ export type ProfileCoverPhotoStore = {
   /** The rotation, approved only, in the owner's order. */
   listApproved(profileId: string): Promise<ProfileCoverPhoto[]>;
   listForOwner(profileId: string): Promise<ProfileCoverPhoto[]>;
-  hasEvidence(id: string): Promise<boolean>;
   /** How many stored covers this profile already holds. */
   countForProfile(profileId: string): Promise<number>;
   getById(id: string): Promise<ProfileCoverPhoto | null>;
@@ -104,18 +103,6 @@ export type ProfileCoverPhotoStore = {
     state: ProfileCoverModerationState,
     note?: string,
   ): Promise<boolean>;
-  /**
-   * The SAME moderator decision, applied to every cover this profile holds.
-   * A hide on `profiles.cover_*` is a decision about this person's backdrop, and
-   * the rotation carries up to five photographs the admin lane never named; the
-   * two lanes must not disagree about whether a backdrop may be seen. Returns
-   * how many rows moved.
-   */
-  moderateAllForProfile(
-    profileId: string,
-    state: ProfileCoverModerationState,
-    note?: string,
-  ): Promise<number>;
   /** Moderator queue: flagged and undecided. Throws when durable read fails. */
   listForReview(): Promise<ProfileCoverPhoto[]>;
   /** Moderator hidden lane, so a hide stays reversible. Throws when durable read fails. */
@@ -310,7 +297,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async listForOwner(profileId) {
     return memoryRowsFor(profileId).sort(byCoverPosition);
   },
-  async hasEvidence(id) { return coverEvidence.has(id); },
 
   async countForProfile(profileId) {
     return memoryRowsFor(profileId).length;
@@ -402,16 +388,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     hit.moderatedAt = new Date().toISOString();
     if (note) hit.moderatorNote = note;
     return true;
-  },
-
-  async moderateAllForProfile(profileId, state, note) {
-    const rows = memoryRowsFor(profileId);
-    for (const row of rows) {
-      row.moderationState = state;
-      row.moderatedAt = new Date().toISOString();
-      if (note) row.moderatorNote = note;
-    }
-    return rows.length;
   },
 
   async listForReview() {
@@ -556,11 +532,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
 
   async listForOwner(profileId) {
     return listStoredProfileCovers(profileId);
-  },
-  async hasEvidence(id) {
-    const { data, error } = await admin().from("profile_cover_illegal_evidence").select("cover_id").eq("cover_id", id).limit(1);
-    if (error) throw new Error(error.message);
-    return (data ?? []).length > 0;
   },
 
   async countForProfile(profileId) {
@@ -736,32 +707,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
           .select("id");
         if (error) throw new Error(error.message);
         return (data ?? []).length > 0;
-      },
-    });
-  },
-
-  async moderateAllForProfile(profileId, state, note) {
-    return guard<number>({
-      context: "moderateAllForProfile",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryProfileCoverPhotoStore.moderateAllForProfile(profileId, state, note),
-        }),
-      run: async () => {
-        const { data, error } = await admin()
-          .from(TABLE)
-          .update({
-            moderation_state: state,
-            moderated_at: new Date().toISOString(),
-            ...(note ? { moderator_note: note } : {}),
-          })
-          .eq("profile_id", profileId)
-          .select("id");
-        if (error) throw new Error(error.message);
-        return (data ?? []).length;
       },
     });
   },

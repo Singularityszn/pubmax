@@ -147,7 +147,6 @@ async function renderSocial(state: SocialRenderState = initialState): Promise<vo
     root.render(
       createElement(SocialPageClient, {
         initialState: state,
-        rivalry: [],
         heritageCrawls: [],
       }),
     );

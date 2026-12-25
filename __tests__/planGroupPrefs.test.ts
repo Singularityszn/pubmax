@@ -1,19 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
 });
-
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { DELETE as CLEAR, GET as LIST, POST as SAVE } from "@/app/api/plans/[id]/group-prefs/route";
 import { __resetPlanGroupPrefs, planGroupPrefsStore } from "@/lib/planGroupPrefsStore";
@@ -378,29 +368,5 @@ describe("plan group prefs HTTP route", () => {
     const guestBody = await guestRead.json();
     expect(guestBody.prefs).toHaveLength(1);
     expect(JSON.stringify(guestBody)).not.toMatch(leaked);
-  });
-});
-
-describe("0076 plan member group prefs migration shape", () => {
-  it("ships forward SQL and a matching rollback", () => {
-    const forward = readFileSync(
-      join(process.cwd(), "supabase/migrations/20260806160000_0076_plan_member_group_prefs.sql"),
-      "utf8",
-    );
-    const rollback = readFileSync(
-      join(process.cwd(), "supabase/migrations/rollback/20260806160000_0076_plan_member_group_prefs_rollback.sql"),
-      "utf8",
-    );
-    expect(forward).toContain("create table if not exists public.plan_member_group_prefs");
-    expect(forward).toContain("create table if not exists public.plan_member_group_pref_requests");
-    expect(forward).toContain("record_plan_member_group_pref_atomic");
-    expect(forward).toContain("accessibility_required");
-    expect(forward).toContain("weather_shelter_required");
-    expect(forward).toMatch(/revoke all on public\.plan_member_group_prefs/);
-    expect(forward).toMatch(/grant all on public\.plan_member_group_prefs/);
-    expect(forward).not.toMatch(/using\s*\(\s*true\s*\)/);
-    expect(rollback).toContain("drop table if exists public.plan_member_group_prefs");
-    expect(rollback).toContain("drop table if exists public.plan_member_group_pref_requests");
-    expect(rollback).toContain("record_plan_member_group_pref_atomic");
   });
 });

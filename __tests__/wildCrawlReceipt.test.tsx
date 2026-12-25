@@ -4,9 +4,7 @@ import { join } from "node:path";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import CrawlReceipt from "@/components/wild/CrawlReceipt";
 import PintLine from "@/components/wild/PintLine";

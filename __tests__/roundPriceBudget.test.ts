@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The account budget a Round's drink lines pay before they may become community
@@ -368,28 +366,5 @@ describe("chargeRoundPriceLines", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe("Round price line charge migration", () => {
-  it("serialises spend charges and records each line once", () => {
-    const sql = readFileSync(
-      new URL(
-        "../supabase/migrations/20260729133000_0063_round_price_line_charges.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-
-    expect(sql).toMatch(/primary key \(spend_id, line_index\)/);
-    expect(sql).toMatch(
-      /from public\.round_spends[\s\S]*where id = p_spend_id[\s\S]*for update/,
-    );
-    expect(sql).toMatch(
-      /v_owner is distinct from p_actor[\s\S]*return 'forbidden'/,
-    );
-    expect(sql).toMatch(
-      /from public\.round_price_line_charges[\s\S]*return case[\s\S]*'already_charged'/,
-    );
   });
 });

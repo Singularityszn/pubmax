@@ -2,7 +2,7 @@
 
 // Night-crawl mode (U7) — the mid-crawl "we're out, where next" surface. Option A
 // (card-stack glance screen) as the skeleton, with Option B's giant arrive slab
-// grafted in as the one dominant target. See docs/design-explorations/night-crawl.
+// grafted in as the one dominant target.
 //
 // Entry: this mounts on the plan page. While THIS plan's night is on (its active
 // window, per lib/activePlan), on a phone it becomes the default surface —

@@ -22,11 +22,6 @@ async function readPack(contents: Promise<string>): Promise<unknown> {
 
 let cached: Promise<{ links: OsmWikidataLinks | null; history: WikidataHistory | null }> | undefined;
 
-/** The dated, cited Wikidata facts the packs hold for this venue, or []. */
-export async function packWikidataHistoryForVenue(venueId: string): Promise<HeritageFact[]> {
-  return (await packWikidataHistoryForVenueWithStatus(venueId)).facts;
-}
-
 export async function packWikidataHistoryForVenueWithStatus(venueId: string): Promise<{ status: "ready" | "degraded"; facts: HeritageFact[] }> {
   cached ??= Promise.all([
     readPack(readFile(path.join(process.cwd(), "public/data/osm_wikidata/london.json"), "utf8")),

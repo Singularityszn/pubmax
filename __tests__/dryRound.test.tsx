@@ -5,36 +5,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { WhatsOnRow } from "@/lib/whatsOn";
-
 // THE DRY ROUND (launch review B4): a planner option and a Tonight door that
 // plan listed alcohol-free stops only, print the alcohol-free price beside the
 // pint at every stop, say "too few" in words, and name the thing in words.
 // The server half is __tests__/dryRoundGenerate.test.ts.
 
-const listings = vi.hoisted(() => ({ status: "empty", rows: [] as WhatsOnRow[] }));
-
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
   useRouter: () => ({ prefetch: () => Promise.resolve(), push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
-}));
-vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
-vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/map/useWhatsOnTonight", () => ({
-  useWhatsOnTonight: () => ({ ...listings, sourceFreshnessKind: "unknown", kindObservedAt: {}, retry: vi.fn() }),
-}));
-vi.mock("@/components/out/useOutListings", () => ({
-  useOutListings: () => ({
-    body: { status: "ready", listingsStatus: "ready", events: [], venueMatch: "ready" },
-    failed: false,
-    pending: false,
-    retry: vi.fn(),
-  }),
 }));
 
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";

@@ -9,7 +9,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // The serve route refuses outright when storage is unconfigured, so the two
 // serve cases flip this on and hand the handler its own deps: the flag never
 // reaches a store, which stays the in-memory one throughout.

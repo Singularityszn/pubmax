@@ -13,6 +13,19 @@ export function recapMomentId(memoryId: string, position: number): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
+/**
+ * The first save writes the Memory, then its pubs. A save that lands between the two waits for the pubs,
+ * so it never compares its words with a half-written night. An older Memory with no pubs is not waited for.
+ */
+async function firstSaveWritten(memoryId: string, createdAt: string, recap: PendingPlanRecap): Promise<void> {
+  const ids = recap.stops.map((stop) => recapMomentId(memoryId, stop.position));
+  for (let tries = 0; tries < 20 && Date.now() - Date.parse(createdAt) < 5_000; tries += 1) {
+    const { data, error } = await requireSupabaseAdmin().from("night_moments").select("id").eq("memory_id", memoryId).in("id", ids);
+    if (error || data.length) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
 /** Only the first save can name the Memory. A repair can add a missing set of pubs to that exact Memory. */
 export async function insertFirstRecapMemory(
   ownerId: string,
@@ -35,11 +48,14 @@ export async function insertFirstRecapMemory(
     if (error && !isUniqueViolation(error)) return null;
     if (!error) return insertPubs();
   }
-  const held = await admin.from("night_memories").select("id")
+  const held = await admin.from("night_memories").select("id, created_at")
     .eq("owner_id", ownerId).eq("plan_completion_id", recap.completionId).maybeSingle();
   if (held.error) return null;
   if (!held.data || (repairMemoryId !== undefined && held.data.id !== repairMemoryId)) return "changed";
-  if (repairMemoryId === undefined) return { memoryId: held.data.id, existing: true };
+  if (repairMemoryId === undefined) {
+    await firstSaveWritten(held.data.id, held.data.created_at, recap);
+    return { memoryId: held.data.id, existing: true };
+  }
   return insertPubs();
 
   // One plain insert. A single existing pub prevents the entire batch, even if two tabs race.

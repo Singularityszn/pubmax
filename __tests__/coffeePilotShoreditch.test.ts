@@ -11,7 +11,6 @@ import registry from "@/data/freshness_registry.json";
 import {
   COFFEE_PILOT_FILE,
   coffeePilotProblems,
-  shoreditchCafeIds,
   shoreditchCafeNames,
 } from "../scripts/lib/coffeePilotRows.mjs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -36,8 +35,8 @@ describe("Shoreditch coffee pilot", () => {
   const file = JSON.parse(readFileSync(FILE, "utf8")) as {
     rows: unknown[];
   };
-  const venueIds = shoreditchCafeIds(ROOT);
   const venueNames = shoreditchCafeNames(ROOT);
+  const venueIds = new Set(venueNames.keys());
   const sampleId = [...venueIds][0];
 
   it("holds only listed rows for the three named drinks", () => {

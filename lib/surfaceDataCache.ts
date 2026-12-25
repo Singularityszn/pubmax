@@ -1,5 +1,3 @@
-"use client";
-
 // A returning tab should show the LAST answer it was given, not an empty frame
 // while the same request is made again. This is that memory: one in-process
 // store of the JSON a surface has already read, handed back on the way in and

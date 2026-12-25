@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 // The Christmas crawl template's words go through the real generator, keyless,
 // on the shipped venue record, and come back a grounded route. A template that
 // 422s on its own words would be a promise the planner cannot keep.
 
 const { isLimitedMock } = vi.hoisted(() => ({ isLimitedMock: vi.fn(async () => false) }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/public/data/weather/latest.json", () => ({
   default: { version: 1, generatedAt: "2026-01-01T00:00:00.000Z", observations: [] },
 }));

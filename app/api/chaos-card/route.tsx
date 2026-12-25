@@ -65,7 +65,6 @@ export async function GET(request: Request) {
           position: "relative",
         }}
       >
-        {/* Hairline field-guide border — matches crawl-card's frame language */}
         <div
           style={{
             position: "absolute",

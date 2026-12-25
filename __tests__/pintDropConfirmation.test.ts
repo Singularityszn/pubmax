@@ -21,7 +21,6 @@ import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
   confirmPintDropByModerator,
-  confirmVenueBySecondReporter,
   runSecondReporterPass,
 } from "@/lib/pintDropConfirm.server";
 
@@ -325,7 +324,8 @@ describe("the minted record", () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 4.2 }));
     addPintDrop(drop({ id: "b", authorityKey: "key-two", priceGbp: 4.2 }));
 
-    const confirmation = await confirmVenueBySecondReporter(VENUE, NOW);
+    const outcome = await runSecondReporterPass(VENUE, NOW);
+    const confirmation = outcome.status === "confirmed" ? outcome.confirmation : undefined;
     expect(confirmation?.basis).toBe("second_reporter");
     expect(confirmation?.confirmationId).toMatch(/[0-9a-f-]{36}/);
     expect(confirmation?.confirmingDropId).toBeTruthy();
@@ -339,15 +339,15 @@ describe("the minted record", () => {
   it("does not mint a second confirmation for a third agreeing drinker", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one" }));
     addPintDrop(drop({ id: "b", authorityKey: "key-two" }));
-    const first = await confirmVenueBySecondReporter(VENUE, NOW);
+    const first = await runSecondReporterPass(VENUE, NOW);
     addPintDrop(drop({ id: "c", authorityKey: "key-three" }));
-    expect(await confirmVenueBySecondReporter(VENUE, NOW)).toBeNull();
+    expect((await runSecondReporterPass(VENUE, NOW)).status).not.toBe("confirmed");
 
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
     expect(rows.find((row) => row.id === "c")?.confirmation).toBeUndefined();
     expect(rows.find((row) => row.id === "a")?.confirmation?.confirmationId).toBe(
-      first?.confirmationId,
+      first.status === "confirmed" ? first.confirmation.confirmationId : "not confirmed",
     );
   });
 
@@ -468,7 +468,7 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
   it("stops reading Confirmed once a moderator hides the second drop", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 3 }));
     addPintDrop(drop({ id: "b", authorityKey: "key-two", priceGbp: 3 }));
-    expect(await confirmVenueBySecondReporter(VENUE, NOW)).not.toBeNull();
+    expect((await runSecondReporterPass(VENUE, NOW)).status).toBe("confirmed");
 
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     expect(await pintDropsStore().moderate("b", "hidden")).toBe(true);

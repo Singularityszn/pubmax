@@ -104,7 +104,6 @@ export async function readBillPhoto(
       schema: billSchema,
       maxTokens: BILL_READ_MAX_TOKENS,
       timeoutMs: BILL_READ_TIMEOUT_MS,
-      failure: "Bill read failed.",
     },
     deps,
   );

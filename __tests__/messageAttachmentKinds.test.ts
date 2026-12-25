@@ -298,18 +298,6 @@ describe("an event card is the plan's ANONYMOUS preview", () => {
 });
 
 describe("the store round-trips every kind, and a report takes it down", () => {
-  it("stores an id and reads back an unresolved card", async () => {
-    const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
-    await memoryMessagesStore.send(id, "ken", "this is her", {
-      kind: "contact",
-      handle: "jen",
-    });
-    await memoryMessagesStore.send(id, "ken", "", { kind: "event", planId: PLAN_ID });
-    const thread = await memoryMessagesStore.listMessages(id, "sam");
-    expect(thread?.[0]?.attachment).toEqual({ kind: "contact", handle: "jen", card: null });
-    expect(thread?.[1]?.attachment).toEqual({ kind: "event", planId: PLAN_ID, card: null });
-  });
-
   it("drops the attachment off a REPORTED message, whatever kind it was", async () => {
     const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
     const sent = await memoryMessagesStore.send(id, "ken", "look", {

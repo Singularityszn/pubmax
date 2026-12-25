@@ -143,29 +143,24 @@ describe("GET /api/freshness", () => {
     // Two closed lanes and two different facts, so two different words. The
     // per-drink lane above HAS a producer: a weekly retrieval-only workflow
     // that runs and finds nothing, so its rows are dated and final and
-    // `snapshot` is the honest name. These two have no writer at all - the
-    // baseline publish and its stub parser are deleted, and nothing has ever
-    // written the food pack - so a word that describes a lane somebody might
-    // still refresh would leave a reader waiting. Neither is a breach.
+    // `snapshot` is the honest name. Nothing writes the food pack, so a word that describes a lane somebody might
+    // still refresh would leave a reader waiting. It is not a breach.
     const res = await GET();
     const body = (await res.json()) as {
       summary: Record<string, number>;
       datasets: Array<{ id: string; status: string; observedAt: string | null }>;
     };
 
-    for (const id of ["price_updates", "food_price_updates"]) {
-      const row = body.datasets.find((d) => d.id === id);
-      expect(row?.status, id).toBe("retired");
-      // The artifact's own date still rides along: a reader is owed it even
-      // when no refresh is.
-      expect(Number.isFinite(Date.parse(row?.observedAt ?? "")), id).toBe(true);
-    }
-    expect(body.summary.retired).toBe(2);
+    const row = body.datasets.find((d) => d.id === "food_price_updates");
+    expect(row?.status).toBe("retired");
+    // The artifact's own date still rides along: a reader is owed it even
+    // when no refresh is.
+    expect(Number.isFinite(Date.parse(row?.observedAt ?? ""))).toBe(true);
+    expect(body.summary.retired).toBe(1);
     // A retired lane is never counted as stale. Other lanes may be over their
     // cadence budget on the day the suite runs, so the stale count is checked
     // against the rows themselves rather than pinned to zero.
     const staleIds = body.datasets.filter((d) => d.status === "stale").map((d) => d.id);
-    expect(staleIds).not.toContain("price_updates");
     expect(staleIds).not.toContain("food_price_updates");
     expect(body.summary.stale ?? 0).toBe(staleIds.length);
   });

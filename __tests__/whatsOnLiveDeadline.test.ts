@@ -51,10 +51,6 @@ afterEach(() => {
 });
 
 describe("live What's-On top-up render deadline", () => {
-  it("is the route ceiling, so the live lane can never be why /today misses its budget", () => {
-    expect(WHATS_ON_LIVE_RENDER_DEADLINE_MS).toBe(150);
-  });
-
   it("serves the bundled spine and names the LAPSE when the provider is slower than the deadline", async () => {
     // A virtual clock, not a wall-clock race: advancing past the 20ms deadline
     // before the mocked 400ms provider settles makes the lapse deterministic

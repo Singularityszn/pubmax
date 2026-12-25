@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   searchUkBasePubsByName,
   SUGGEST_UK_BASE_PUB_LIMIT,
-  UK_BASE_SEARCH_GROUP_LABEL,
 } from "@/lib/ukBasePubSearch";
 import { parseUkBaseShard, type UkBasePub } from "@/lib/ukBasePubs";
 import { defined } from "@/__tests__/helpers/defined";
@@ -196,9 +195,5 @@ describe("searchUkBasePubsByName — resident shards only", () => {
         mapCenter: SHEFFIELD_CENTRE,
       }).map((row) => row.id),
     ).toEqual(["venue-uk-n1"]);
-  });
-
-  it("ships the group label the suggest panel prints", () => {
-    expect(UK_BASE_SEARCH_GROUP_LABEL).toBe("Pubs on the map");
   });
 });

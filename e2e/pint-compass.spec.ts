@@ -119,7 +119,6 @@ for (const theme of ["light", "dark"] as const) {
 
     // The card shows the price alone, with no source line.
     await expect(card.locator(".pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-    await expect(card.locator(".pcTrust")).toHaveCount(0);
     await expect(card.locator(".pcCount")).toHaveText(/^1 of \d+$/);
     const bearing = Number(await card.getAttribute("data-bearing"));
     expect(Number.isFinite(bearing)).toBe(true);
@@ -202,7 +201,6 @@ test("a refused location offers the areas, and an area answers", async ({ page }
   await page.getByRole("group", { name: "Pick an area" }).getByRole("button", { name: "Soho" }).click();
   await expect(page.getByText("From the middle of Soho.")).toBeVisible();
   await expect(page.locator(".pcCard .pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-  await expect(page.locator(".pcCard .pcTrust")).toHaveCount(0);
   await page.waitForTimeout(500); // let the needle finish its swing
 });
 

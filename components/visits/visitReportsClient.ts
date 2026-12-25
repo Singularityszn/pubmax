@@ -1,5 +1,3 @@
-"use client";
-
 // Client plumbing for the Visit Report surface: the venue read, account-bound
 // create write, and public flag.
 

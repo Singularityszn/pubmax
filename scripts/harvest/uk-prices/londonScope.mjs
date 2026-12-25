@@ -18,21 +18,6 @@ export function hostOfWebsite(website) {
   }
 }
 
-/** Drop pubs outside Greater London and remove hosts with no pubs left. */
-export function filterHostEntriesToGreaterLondon(hostEntries) {
-  const kept = [];
-  for (const entry of hostEntries) {
-    const pubs = (entry.pubs ?? []).filter((pub) =>
-      typeof pub.lat === "number" &&
-      typeof pub.lng === "number" &&
-      inGreaterLondon(pub),
-    );
-    if (pubs.length === 0) continue;
-    kept.push({ ...entry, pubs });
-  }
-  return kept;
-}
-
 /** venue id → { lat, lng } from the shipped slim index. */
 export function venueCoordsFromSlim(filePath = DEFAULT_VENUES_SLIM) {
   if (!existsSync(filePath)) return new Map();

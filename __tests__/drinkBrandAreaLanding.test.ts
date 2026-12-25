@@ -1,6 +1,4 @@
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
   DRINK_BRAND_AREA_PUBLICATION_FLOOR,

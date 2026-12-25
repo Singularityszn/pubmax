@@ -4,11 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import recorded from "@/e2e/fixtures/soho-walk-route.json";
 import type { PubComparisonResponse, PubComparisonResultVenue, PubComparisonWalk } from "@/lib/pubComparison";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (original) => ({
-  ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
 // The recorded route starts at The Lyric. Use that public point in this test's
 // meeting-point catalogue, without claiming it is a production landmark.
 vi.mock("@/lib/landmarks", () => ({ landmarks: [

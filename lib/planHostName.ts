@@ -12,7 +12,7 @@ export const PLAN_HOST_NAME_KEY = "pubmax:plan-host-name:v1";
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "setItem">;
 
-// An email address is never a host name (battle test L05, lib/crew.ts), so one
+// An email address is never a host name (battle test L05), so one
 // typed into the field is used for that plan and not remembered.
 function rememberable(name: string): boolean {
   return Boolean(name) && !name.includes("@");

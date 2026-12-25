@@ -117,7 +117,7 @@ async function mount(surface: "social" | "discover" | "you") {
         initialState: surface === "discover"
           ? { valid: true, tab: "discover", feed: null, area: null }
           : { valid: true, tab: "posts", feed: "following", area: null },
-        rivalry: [], heritageCrawls: [],
+        heritageCrawls: [],
         publicFeed: Promise.resolve<PublicFeed>({
           publicCrawls: [],
           publicPints: [],
@@ -137,7 +137,7 @@ async function mount(surface: "social" | "discover" | "you") {
           },
         }),
       }));
-  await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false },
+  await act(async () => root.render(createElement(AuthProvider, null,
     createElement(Probe), createElement(Suspense, { fallback: "Loading" }, content))));
 }
 function retry() {

@@ -47,21 +47,11 @@ export function occupancyLevelToSql(level: OccupancyLevel): OccupancySqlLevel {
   return level === "some-seats" ? "some_seats" : level;
 }
 
-const BUSYNESS_BY_LEVEL: Record<OccupancyLevel, Busyness> = {
-  empty: "quiet",
-  "some-seats": "steady",
-  full: "rammed",
-};
-
 const LEVEL_BY_BUSYNESS: Record<Busyness, OccupancyLevel> = {
   quiet: "empty",
   steady: "some-seats",
   rammed: "full",
 };
-
-export function occupancyToBusyness(level: OccupancyLevel): Busyness {
-  return BUSYNESS_BY_LEVEL[level];
-}
 
 export function occupancyFromBusyness(busyness: Busyness): OccupancyLevel {
   return LEVEL_BY_BUSYNESS[busyness];
@@ -110,7 +100,7 @@ export type OccupancyNowAnswer = {
   id: string | null;
 };
 
-export type OccupancyReadState = "fresh" | "stale" | "none" | "degraded";
+type OccupancyReadState = "fresh" | "stale" | "none" | "degraded";
 
 export function occupancyAgeMinutes(
   reportedAtMs: number,
@@ -255,12 +245,6 @@ export function occupancyAnswerAfter(
     };
   }
   return { ...answer, ageMinutes: Math.floor(agedMs / 60_000) };
-}
-
-export function occupancyReadState(
-  answer: OccupancyNowAnswer,
-): OccupancyReadState {
-  return answer.state;
 }
 
 export function occupancyReadingLine(answer: OccupancyNowAnswer): string {

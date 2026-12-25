@@ -111,12 +111,6 @@ node --max-old-space-size=2048 scripts/harvest/uk-pubs/run.mjs --bars --enumerat
 node --max-old-space-size=2048 scripts/harvest/uk-pubs/run.mjs --bars --enrich
 ```
 
-Or wait on the live pub run, then start the bars wave:
-
-```bash
-node scripts/harvest/uk-pubs/start-bars-when-pubs-done.mjs
-```
-
 Bars shards go to `data-harvest/bars-enriched/` with their own progress
 file, so they cannot overwrite the pub harvest. Same citation law. Same
 resume design.

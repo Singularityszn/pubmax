@@ -1,5 +1,3 @@
-"use client";
-
 // One page load asked `/api/identity/handle/current` four to twelve times: the
 // provider asked on mount and again on every auth event, and the password
 // prompt, the account hub and the founders strip each asked for themselves.

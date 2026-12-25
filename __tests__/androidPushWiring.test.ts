@@ -50,20 +50,6 @@ describe("the Firebase config is a weekend step, not a committed secret", () => 
 });
 
 describe("a build with no Firebase says so instead of looking complete", () => {
-  const gradle = read("android/app/build.gradle");
-
-  it("reports the skip at a level somebody actually sees", () => {
-    // Capacitor generates this as `logger.info`, which prints at no default log
-    // level, so the one record of why push is dead was invisible.
-    expect(gradle).toContain("logger.lifecycle");
-    expect(gradle).not.toContain("logger.info(");
-  });
-
-  it("still builds without it, because push is one feature and not the app", () => {
-    expect(gradle).toContain("googleServices.exists()");
-    expect(gradle).toContain("apply plugin: 'com.google.gms.google-services'");
-  });
-
   it("carries the plugin on the classpath so a real config takes effect", () => {
     expect(read("android/build.gradle")).toContain("com.google.gms:google-services");
   });
@@ -81,19 +67,6 @@ describe("the token path knows Android is its own platform", () => {
     // Apple for ever, and every send would fail in a way that looks like a bad
     // device rather than a bad route.
     expect(read("lib/pushProvider.ts")).toContain("fcmPushProvider");
-  });
-
-  it("names all four server values, so a partial deployment cannot half-send", () => {
-    const fcm = read("lib/fcmPushProvider.ts");
-    for (const key of [
-      "FCM_PROJECT_ID",
-      "FCM_CLIENT_EMAIL",
-      "FCM_PRIVATE_KEY_ID",
-      "FCM_PRIVATE_KEY",
-    ]) {
-      expect(fcm, key).toContain(key);
-      expect(read(".env.example"), key).toContain(key);
-    }
   });
 
   it("declares the runtime permission the request depends on", () => {

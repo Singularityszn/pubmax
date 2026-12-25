@@ -13,7 +13,6 @@ import {
 } from "@/lib/dutyCensus";
 
 const { countDrops } = vi.hoisted(() => ({ countDrops: vi.fn() }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dutyCensusStore.server", () => ({ dutyCensusStore: () => ({ count: countDrops }) }));
 vi.mock("@/lib/log", () => ({ log: vi.fn() }));
 

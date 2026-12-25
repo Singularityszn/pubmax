@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const routeState = vi.hoisted(() => ({ access: null as unknown, limited: false }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async () => routeState.access,
 }));
@@ -198,23 +197,6 @@ describe("DELETE /api/presence", () => {
     expect((await DELETE(request("DELETE", "demo_presence_p0", "anonymous"))).status).toBe(200);
     expect(await recentPresence()).toEqual([]);
   });
-});
-
-describe("POST /api/presence asks no age question", () => {
-  function tap(handle: string): Promise<Response> {
-    return POST(new Request("http://localhost/api/presence", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer fixture-me" },
-      body: JSON.stringify({ handle, venueId: VENUE }),
-    }));
-  }
-
-  it("marks an account with no age answer at the pub", async () => {
-    expect((await tap(ME)).status).toBe(200);
-    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
-      .toEqual([{ handle: ME, venueId: VENUE }]);
-  });
-
 });
 
 describe("GET /api/presence", () => {

@@ -181,13 +181,3 @@ function shoreditchCafes(rootDir) {
 export function shoreditchCafeNames(rootDir) {
   return shoreditchCafes(rootDir);
 }
-
-/**
- * Cafe ids on the London venue layer inside the pilot box.
- *
- * @param {string} rootDir
- * @returns {Set<string>}
- */
-export function shoreditchCafeIds(rootDir) {
-  return new Set(shoreditchCafes(rootDir).keys());
-}

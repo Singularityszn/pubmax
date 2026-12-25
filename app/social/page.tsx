@@ -5,7 +5,6 @@ import SiteNav from "@/components/nav/SiteNav";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { withoutAuthReturnParams } from "@/lib/authRedirect";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
-import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
@@ -129,14 +128,11 @@ export default async function SocialPage({
     return <SocialAccountGate returnTo={socialShellHref(state)} server={account} />;
   }
   const posts = state.tab === "posts" && sendsSocialPage(account);
-  const [rivalry, heritageCrawls] = state.tab === "discover"
-    ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
-    : [[], []];
+  const heritageCrawls = state.tab === "discover" ? await loadHeritageCrawls() : [];
 
   const page = (
     <SocialClientShell
       initialState={state}
-      rivalry={rivalry}
       heritageCrawls={heritageCrawls}
       walks={state.tab === "discover" ? discoverWalks() : undefined}
       friendsLaunchEnabled={friendsLaunchEnabled}

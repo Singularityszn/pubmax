@@ -45,7 +45,6 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   setProviderIdentity("supabase", "account-a");
-  setProviderIdentity("clerk", null);
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -58,7 +57,6 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   setProviderIdentity("supabase", null);
-  setProviderIdentity("clerk", null);
   vi.unstubAllGlobals();
 });
 

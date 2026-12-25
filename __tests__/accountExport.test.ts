@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // (`lib/accountExport.server.ts`, over fake stores).
 //
@@ -6,8 +6,6 @@ import { describe, expect, it, vi } from "vitest";
 // messages are exported and the other side's words are not; a read that could
 // not be run is `unavailable` rather than an empty lane; an account with no
 // handle still gets its Memories; and the cap says so when it bites.
-
-vi.mock("server-only", () => ({}));
 
 import {
   ACCOUNT_EXPORT_LANE_CAP,

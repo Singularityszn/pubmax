@@ -1,15 +1,13 @@
 "use client";
 
 // Mounted once in the root layout. The root layout inlines public/theme-init.js
-// and sets html[data-theme], html[data-legacy] and html[data-mode] before paint,
-// but a client-rendered not-found segment (such as /crawls/nope, /recap/abc or
-// /plan/nope) gets its <html> rebuilt in the browser without that script
-// running. The page then has none of the three,
-// so a person in dark sees light tokens (QA journeys report F15) and a person
-// in Legacy Mode or the Ledger view gets standard type and the Lock-In view.
+// and sets html[data-theme] before paint, but a client-rendered not-found
+// segment (such as /crawls/nope, /recap/abc or /plan/nope) gets its <html>
+// rebuilt in the browser without that script running, so a person in dark sees
+// light tokens (QA journeys report F15).
 // ThemeToggle re-asserts the theme on mount, but those pages carry no toggle.
-// For these three attributes, it repeats theme-init.js only where a value is
-// missing. It renders nothing and preserves values that are already set.
+// It repeats theme-init.js only where the value is missing. It renders nothing
+// and preserves a value that is already set.
 //
 // It also follows the night theme as the clock passes 21:30 and 04:00 (the
 // final effect), and keeps the browser bar on the page's colour. The root
@@ -30,13 +28,6 @@ import {
   storedThemePreference,
 } from "@/lib/themePreference";
 import { followStoredThemeChange } from "@/lib/useThemeChoice";
-import {
-  LEGACY_STORAGE_KEY,
-  MODE_STORAGE_KEY,
-  modeEnablesLegacy,
-  parseMode,
-  resolveMode,
-} from "@/lib/viewMode";
 
 /** How often the night theme looks at the clock. A minute is the rule's grain. */
 const NIGHT_THEME_TICK_MS = 60_000;
@@ -45,14 +36,6 @@ function paintBrowserBar(theme: string | undefined): void {
   if (theme !== "light" && theme !== "dark") return;
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     meta.content = BROWSER_BAR_COLOR[theme];
-  }
-}
-
-function storedValue(storage: Storage | null, key: string): string | null {
-  try {
-    return storage?.getItem(key) ?? null;
-  } catch {
-    return null;
   }
 }
 
@@ -92,17 +75,6 @@ export default function ThemeAttribute() {
         storedThemePreference(storage),
         window.matchMedia("(prefers-color-scheme: dark)").matches,
       );
-    }
-    const storedLegacy = storedValue(storage, LEGACY_STORAGE_KEY);
-    if (root.dataset.legacy === undefined && storedLegacy === "1") {
-      root.dataset.legacy = "1";
-    }
-    if (parseMode(root.dataset.mode) === null) {
-      const mode = resolveMode(storedValue(storage, MODE_STORAGE_KEY), storedLegacy);
-      root.dataset.mode = mode;
-      if (modeEnablesLegacy(mode) && root.dataset.legacy === undefined) {
-        root.dataset.legacy = "1";
-      }
     }
 
     paintBrowserBar(root.dataset.theme);

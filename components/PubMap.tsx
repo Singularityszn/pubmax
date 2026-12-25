@@ -106,12 +106,8 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 });
 // A PHONE SHEET KEEPS ITS HEIGHT WHILE ITS BODY'S CHUNK LOADS. The phone sheet
 // is as tall as its content, up to its snap cap (mobileMapShell.css). The Key
-// and Layers tabs are made of the lazy panels below, so the sheet opened at
-// 158px (its header and tab row only) and grew to its 704px cap when the
-// chunks landed, half a second to three seconds later (390x844, production
-// build). The tab row went with the sheet's top edge, from the bottom of the
-// screen to the top. A tap pressed on Layers in that window was released on
-// the panel behind it, so the tab never changed (layout shard 2, PR #2471).
+// and Layers tabs are made of the lazy panels below, so without this the sheet
+// grows when the chunks land and a tap pressed on a tab misses it.
 // While a panel loads, this placeholder asks for more than the cap, so the
 // sheet sits at its resting height from its first frame. It is the venue
 // sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
@@ -533,12 +529,6 @@ function drawerSideLaneViewportSnapshot(): boolean {
 // the URL is the only share and restore source. Clear removes a leftover copy.
 const BUILT_STORAGE_KEY = "pubmax_built_ids";
 
-// crawlStopsFromPubIds, filtersForCuratedCrawl, resolveSeededCuratedCrawl,
-// MapSeed and buildMapSeed (all pure) now live in @/lib/pubMap.
-
-// useLandmarkJourney and useLogIntent now live in
-// components/map/pubmap/useLandmarkJourney.ts and .../useLogIntent.ts.
-
 const TONIGHT_OVERLAY_DISMISSED_KEY = "pubmaxx.tonightOverlay.dismissed";
 
 function readOnboardingDismissed(): boolean {
@@ -558,8 +548,6 @@ function readTonightOverlayDismissed(): boolean {
     return false;
   }
 }
-
-// normaliseTonightVenueLookup (pure) now lives in @/lib/pubMap.
 
 // G3: per-band session dismiss for the Place story deep-link chip. Distinct from
 // ONBOARDING_DISMISSED_KEY so dismissing one never silences the other.
@@ -2292,10 +2280,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       if (!pickable) return current;
       return [...current, id];
     });
-    // A picked pub is a stop in the crawl the reader is BUILDING. The mode
-    // used to stay "suggest", so the route the tap mapped was the suggested
-    // six-stop crawl and the pill read "6-stop plan" over one picked pub
-    // (verify-preview-4, J04); the built route is only read in build mode.
+    // A picked pub is a stop in the crawl the reader is BUILDING, and the built
+    // route is only read in build mode.
     setMode("build");
     mapRoute();
     setActiveCrawl(null); // a manual stop change is no longer "the curated crawl"
@@ -2364,11 +2350,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
   const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => { nextCameraRequestToken(); return replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)); }, [openCuratedCrawl, replaceRoute]);
 
-  // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
-  // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
-  // Build mode exactly like a curated crawl so the URL (?mode=build&pubs=…) makes
-  // it shareable. No new mechanism — this reuses the curated-crawl path.
-  // Issue #15 landmark → journey actions (see useLandmarkJourney above).
   const { startCrawlFromPubs, askPubmaxxerAtPub } = useLandmarkJourney({
     selectVenue,
     showLoadedRoute,
@@ -3309,7 +3290,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       tonightLanePending,
       mapOrientationPending,
     });
-  // Show the first four curated crawls as the onboarding picks.
 
   /* An empty planner says which filter emptied it, and hands back the way out. */
   function renderPlannerEmptyState() {
@@ -3687,12 +3667,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               <List size={16} aria-hidden="true" />
               {mapListOpen ? "Hide venue list" : "List view"}
             </Button>
-            {/* Log a price without a pub picked yet: the map asks which pub.
-                It left the floating create button for the map (1 Nov 2026). */}
+            {/* Log a price without a pub picked yet: the map asks which pub. */}
             <MapPriceLogDoor />
-            {/* Pub Pal left the one top bar so the place name beside the
-                wordmark stays whole (finding 2.3). It keeps a named
-                shortcut here, beside the map's other destinations. */}
             <Button
               asChild
               variant="secondary"
@@ -4268,9 +4244,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       ) : null}
       {/* City-wide ambient banners dock under the control bar and step off the
           map when the reader moves the camera. Local news follows the settled
-          view (design judgement 2026-08-01,
-          finding 2.15). They used to park in the exact centre of the
-          viewport, over the pins the map exists to show. */}
+          view. */}
       {ambientBannerLaneOpen ? (
         <CitySuggestBanner
           cityId={cityId} leaveMap={leaveMap}
@@ -4555,10 +4529,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             onPointerUp={onVenueSheetDragEnd}
             onPointerCancel={onVenueSheetDragEnd}
           >
-            {/* Finding 2.16: this close used to be a bordered box that drew a
-                coral ring on hover, so the way out shouted louder than the pub's
-                name. SurfaceNav is quiet, and it brings the Back the venue sheet
-                never had. */}
             <SurfaceNav
               backLabel={mapSurfaceTrail.backLabel}
               rootListBackLabel={splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable) ? "Back to pubs in this view" : undefined}

@@ -34,7 +34,7 @@ const workflows = readdirSync(join(ROOT, ".github/workflows"))
 
 describe("dependency install scripts", () => {
   it("are off in every package this repo installs", () => {
-    for (const npmrc of [".npmrc", "scripts/chatgpt-map/.npmrc"]) {
+    for (const npmrc of [".npmrc"]) {
       const lines = readFileSync(join(ROOT, npmrc), "utf8").split("\n").map((line) => line.trim());
       expect(lines, npmrc).toContain("ignore-scripts=true");
     }
@@ -43,7 +43,7 @@ describe("dependency install scripts", () => {
   it("leave no pre or post npm hook for ignore-scripts to skip without a word", () => {
     // `ignore-scripts` also skips `prebuild` around `npm run build`. A hook
     // left in place would vanish from the build on every machine at once.
-    for (const manifest of ["package.json", "scripts/chatgpt-map/package.json"]) {
+    for (const manifest of ["package.json"]) {
       const scripts: Record<string, string> = JSON.parse(readFileSync(join(ROOT, manifest), "utf8")).scripts;
       const hooks = Object.keys(scripts).filter((name) => {
         const hooked = /^(pre|post)(.+)$/.exec(name)?.[2];

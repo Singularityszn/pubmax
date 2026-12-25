@@ -12,8 +12,6 @@ import { assertServerEnv } from "@/lib/serverEnv";
 
 assertServerEnv();
 
-type RouteContext = { params: Promise<{ id: string; messageId: string }> };
-
-export async function GET(request: Request, context: RouteContext): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/messages/[id]/photo/[messageId]">): Promise<Response> {
   return handleMessagePhotoServe(request, await context.params, messagePhotoServeRouteDeps());
 }

@@ -3,14 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
-  useRouter: () => ({ prefetch: () => Promise.resolve() }),
-}));
-vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/nav/MessagesLink", () => ({ default: () => null }));
-vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import BoroughPhoto from "@/app/borough/[slug]/BoroughPhoto";

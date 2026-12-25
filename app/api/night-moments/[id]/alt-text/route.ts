@@ -6,15 +6,13 @@ import { callerUserId } from "@/lib/authServer";
 import { hasConfirmedAltText, NIGHT_MOMENT_ALT_TEXT_MAX } from "@/lib/nightMemory";
 import { setMomentAltText } from "@/lib/nightMemoryStore";
 
-type Context = { params: Promise<{ id: string }> };
-
 /**
  * Author-confirm the alt text on the caller's OWN photo Moment (Wayfinder 5.6).
  * This is a PRIVATE authoring write — deliberately NOT behind the social freeze
  * and never a publication. Saving a non-empty description IS the confirmation;
  * saving an empty one clears it. `setMomentAltText` enforces owner + has-media.
  */
-export async function PATCH(request: Request, context: Context): Promise<Response> {
+export async function PATCH(request: Request, context: RouteContext<"/api/night-moments/[id]/alt-text">): Promise<Response> {
   const limiterKey = `night-moment-alt-text:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

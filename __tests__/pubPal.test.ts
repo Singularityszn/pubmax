@@ -31,10 +31,6 @@ describe("Pub Pal domain", () => {
     expect(compatiblePalSpecies("night_bot")).toBe("bot");
   });
 
-  it("defaults new Pal drafts to the circuit robin", () => {
-    expect(DEFAULT_PAL_DRAFT.appearance.species).toBe("robin");
-  });
-
   it("ships seven reviewed launch visuals with every emotional state", () => {
     expect(Object.keys(PAL_VISUAL_MANIFEST)).toEqual(["robin", "greyhound", "cat", "fox", "pigeon", "badger", "corgi"]);
     expect(PAL_ANIMATION_STATES).toEqual(["idle", "noticing", "listening", "thinking", "speaking", "celebrating", "sleeping", "waking", "error"]);

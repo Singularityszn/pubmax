@@ -20,7 +20,3 @@ export function heritagePlaceConflict(input: {
   sourceRef?: string | null;
   venueBorough?: string | null;
 }): HeritagePlaceConflict | null;
-export function partitionFactsByPlace<T extends HeritagePlaceFact>(
-  facts: readonly T[] | null | undefined,
-  venueBorough: string | null | undefined,
-): { published: T[]; quarantined: { fact: T; conflict: HeritagePlaceConflict }[] };

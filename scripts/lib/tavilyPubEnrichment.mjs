@@ -3,6 +3,7 @@ import { isHarvestableOperatorUrl } from "../../lib/harvest/sourcePolicy.ts";
 import { extractPintPrices } from "../../lib/harvest/tavilyPintPrices.ts";
 
 import { classifyChainPub, hostMatches, hostnameOf, isChainHost } from "./chainPubClassifier.mjs";
+import { normaliseVenueKeyPart } from "./venueMatch.mjs";
 
 export { classifyChainPub, extractPintPrices };
 
@@ -88,10 +89,6 @@ function pathnameOf(value) {
   } catch {
     return null;
   }
-}
-
-function normaliseVenueKeyPart(value) {
-  return String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 export function venueKeyForOsmPub(pub) {

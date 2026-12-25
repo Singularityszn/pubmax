@@ -9,7 +9,7 @@ import { POST } from "@/app/api/heritage/route";
 import * as historic from "@/lib/historic";
 import {
   answerHeritage,
-  retrieveHeritage,
+  retrieveHeritageWithStatus,
   storedFactSource,
 } from "@/lib/heritage";
 import { parseOverlayRow } from "@/lib/harvestFold";
@@ -53,7 +53,7 @@ function post(body: unknown): Promise<Response> {
 
 const SOURCED_SOURCES = new Set(["osm", "wikidata", "wikipedia", "seed"]);
 
-describe("retrieveHeritage — trust boundary", () => {
+describe("retrieveHeritageWithStatus — trust boundary", () => {
   it("reads a repeated fact once and keeps separate credits for a quote and our note on the same page", async () => {
     const cacheFact = "The Black Friar was built about 1875.";
     const [record] = await historic.loadHistoricPubs();
@@ -87,7 +87,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("ignores a forged client context entirely (context is no longer accepted)", async () => {
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       // "Nowhere Tavern" has no server facts, so with context ignored there are none.
       venueName: "Nowhere Tavern",
       // @ts-expect-error — context is no longer part of the input type; a client
@@ -104,7 +104,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("reads server cache facts back as sourced", async () => {
-    const facts = await retrieveHeritage({ venueName: "Prospect of Whitby" });
+    const { facts } = await retrieveHeritageWithStatus({ venueName: "Prospect of Whitby" });
     const sourced = facts.filter((f) => SOURCED_SOURCES.has(f.source));
     expect(sourced.length).toBeGreaterThanOrEqual(2);
     // The shipped seed/wikidata cache facts are present and trusted.
@@ -113,7 +113,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("does not combine caller name facts with an OSM-specific request", async () => {
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       venueId: "node/123",
       venueName: "Prospect of Whitby",
     });
@@ -123,7 +123,7 @@ describe("retrieveHeritage — trust boundary", () => {
   });
 
   it("uses the resolved venue name for legacy facts", async () => {
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       venueId: "venue-16pnwmm",
       venueName: "Nowhere Tavern",
     });
@@ -145,7 +145,7 @@ describe("retrieveHeritage — trust boundary", () => {
         sources: ["https://redlion.example/"],
       }),
     ]);
-    const byId = await retrieveHeritage({
+    const { facts: byId } = await retrieveHeritageWithStatus({
       venueId: "venue-uk-n123",
       venueName: "Nowhere Tavern",
     });
@@ -154,7 +154,7 @@ describe("retrieveHeritage — trust boundary", () => {
       true,
     );
 
-    const byName = await retrieveHeritage({ venueName: "The Red Lion" });
+    const { facts: byName } = await retrieveHeritageWithStatus({ venueName: "The Red Lion" });
     expect(byName.some((f) => f.source === "web")).toBe(false);
   });
 
@@ -171,7 +171,7 @@ describe("retrieveHeritage — trust boundary", () => {
         sources: ["https://history.example/peveril"],
       }),
     ]);
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       venueId: "venue-mcr-1lwo5lo",
       venueName: "Peveril of the Peak",
     });
@@ -202,7 +202,7 @@ describe("retrieveHeritage — trust boundary", () => {
       }),
     ]);
 
-    const facts = await retrieveHeritage({
+    const { facts } = await retrieveHeritageWithStatus({
       venueId: "venue-1ha28jc",
       venueName: "The Grenadier",
     });

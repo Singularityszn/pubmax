@@ -8,7 +8,8 @@ import { formatSavedVenueCount } from "@/lib/savedListPresentation";
 import { readPublicSavedList, savedListCover } from "@/lib/savedListShare.server";
 import { savedListPath } from "@/lib/savedListUrl";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
-import { savedListFollowsStore, type SavedPubDTO } from "@/lib/savedPubsStore";
+import type { SavedPubDTO } from "@/lib/savedPubs";
+import { savedListFollowsStore } from "@/lib/savedPubsStore";
 
 import SavedListCover from "./SavedListCover";
 import "../../profile.css";

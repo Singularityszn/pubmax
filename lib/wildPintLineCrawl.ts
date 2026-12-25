@@ -125,7 +125,6 @@ export function formatKm(km: number): string {
   return `${km.toFixed(1)} km`;
 }
 
-/** "1 stop", "5 stops". */
 export function stopsText(count: number): string {
   return `${count} ${count === 1 ? "stop" : "stops"}`;
 }

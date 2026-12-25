@@ -4,11 +4,6 @@ import { PLANNED_NIGHT_STATUSES, type PlannedNightStatus } from "@/lib/plan";
 
 const override: { status?: PlannedNightStatus } = {};
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-
 vi.mock("@/lib/planStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/planStore")>();
   return {

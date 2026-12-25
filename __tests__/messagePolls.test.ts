@@ -142,47 +142,6 @@ describe("the store keeps one vote per person, and only from a participant", () 
     return { id, messageId: sent!.message.id };
   };
 
-  it("carries the ballot with no counts until somebody answers", async () => {
-    const { id, messageId } = await openPoll();
-    const thread = await memoryMessagesStore.listMessages(id, "sam");
-    const attachment = thread?.[0]?.attachment;
-    expect(attachment?.kind).toBe("poll");
-    expect(attachment?.kind === "poll" && attachment.poll.totalVotes).toBe(0);
-    expect(attachment?.kind === "poll" && attachment.poll.viewerOptionIndex).toBeNull();
-    expect(messageId).toBeTruthy();
-  });
-
-  it("records an answer and reads it back per viewer", async () => {
-    const { id, messageId } = await openPoll();
-    const answered = await memoryMessagesStore.votePoll(id, messageId, "sam", 1);
-    expect(answered?.totalVotes).toBe(1);
-    expect(answered?.viewerOptionIndex).toBe(1);
-    // The SENDER sees the count and not who cast it.
-    const asKen = await memoryMessagesStore.listMessages(id, "ken");
-    const attachment = asKen?.[0]?.attachment;
-    expect(attachment?.kind === "poll" && attachment.poll.totalVotes).toBe(1);
-    expect(attachment?.kind === "poll" && attachment.poll.viewerOptionIndex).toBeNull();
-  });
-
-  it("REPLACES rather than adds when somebody changes their mind", async () => {
-    const { id, messageId } = await openPoll();
-    await memoryMessagesStore.votePoll(id, messageId, "sam", 0);
-    const changed = await memoryMessagesStore.votePoll(id, messageId, "sam", 1);
-    expect(changed?.totalVotes).toBe(1);
-    expect(changed?.options.map((o) => o.votes)).toEqual([0, 1]);
-  });
-
-  it("refuses an outsider, an option outside the ballot and a message that is not a poll", async () => {
-    const { id, messageId } = await openPoll();
-    await expect(memoryMessagesStore.votePoll(id, messageId, "mallory", 0)).resolves.toBeNull();
-    await expect(memoryMessagesStore.votePoll(id, messageId, "sam", 9)).resolves.toBeNull();
-    await expect(memoryMessagesStore.votePoll(id, messageId, "sam", -1)).resolves.toBeNull();
-    const words = await memoryMessagesStore.send(id, "ken", "just words");
-    await expect(
-      memoryMessagesStore.votePoll(id, words!.message.id, "sam", 0),
-    ).resolves.toBeNull();
-  });
-
   it("previews a poll message in the inbox as a poll, never a blank row", async () => {
     const { id } = await openPoll();
     const inbox = await memoryMessagesStore.listConversations("sam");

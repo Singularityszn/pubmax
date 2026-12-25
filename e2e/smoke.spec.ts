@@ -102,7 +102,7 @@ test("/discover renders the cheap-pint leaderboard section", async ({ page }) =>
   const errors = watchPageErrors(page);
   const response = await page.goto("/discover");
   expect(response?.status()).toBe(200);
-  // Stable, app-owned heading (id in app/discover/page.tsx).
+  // Stable, app-owned heading (id in app/discover/DiscoverPageClient.tsx).
   await expect(page.locator("#cheap-title").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -199,8 +199,6 @@ test("mobile map shell controls stay inside the coordinated chrome at 390px", as
   expect(response?.status()).toBe(200);
 
   await expectMobileMapShellReady(page, 20_000);
-  // The phone map chrome is ONE bar (design judgement 2026-08-01, finding 2.3).
-  await expect(page.locator(".mobileMapRail")).toHaveCount(0);
 
   for (const selector of [".exploreMapDock"]) {
     const control = page.locator(selector);

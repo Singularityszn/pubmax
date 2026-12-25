@@ -6,11 +6,6 @@
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const state = vi.hoisted(() => ({
   identity: { ok: true as const, accountId: "acct-alice", actor: "profile:alice", handle: "alice" },
   social: {

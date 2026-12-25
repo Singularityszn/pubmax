@@ -6,8 +6,6 @@ import { verifyCallerAuth } from "@/lib/authServer";
 import { removeNightMomentPhoto } from "@/lib/nightMomentMedia";
 import { removeNightMemory } from "@/lib/nightMemoryStore";
 
-type Context = { params: Promise<{ id: string }> };
-
 /**
  * Remove one private Memory the caller owns, with the Moments inside it.
  *
@@ -16,7 +14,7 @@ type Context = { params: Promise<{ id: string }> };
  * the storage keys of the photos it removed and this route deletes the bytes,
  * the same split the Moment POST uses when it uploads them.
  */
-export async function DELETE(request: Request, context: Context): Promise<Response> {
+export async function DELETE(request: Request, context: RouteContext<"/api/night-memories/[id]">): Promise<Response> {
   const limiterKey = `night-memory-remove:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

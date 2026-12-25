@@ -4,7 +4,7 @@
 // so a "use client" preview component shares the EXACT validation the route
 // enforces (no fake success on the client that the server would then reject).
 //
-// The taste doctrine (docs/UNIVERSAL_DAY0_PRD.md) governs this surface: value
+// The taste doctrine governs this surface: value
 // first, never a form-wall, and areas people actually SAY. So the "area" here is
 // free text as the user typed/picked it (e.g. "Peckham"), optionally matched to
 // a supported patch. Email is OPTIONAL — demand is captured WITHOUT it; an

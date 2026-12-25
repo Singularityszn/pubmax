@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   answerEvidenceFor,
   LANDING_FALLBACK_RECEIPT_HREF,
-  LANDING_RECEIPT_LABEL,
   pintDropDoorHref,
 } from "@/lib/landingHero";
 import { mapLogIntentPrice } from "@/lib/mapLogIntent";
@@ -12,11 +11,6 @@ import { defined } from "@/__tests__/helpers/defined";
 const NOW = Date.parse("2026-09-04T12:00:00.000Z");
 
 describe("landing hero policy", () => {
-  it("says what the receipt door does, rather than asking a riddle about a price", () => {
-    // UX audit 16 Oct 2026: "Still £6.50?" did not say it opened a composer.
-    expect(LANDING_RECEIPT_LABEL).toBe("Log what you paid");
-  });
-
   it("opens the Pint Drop door of that pub: the map, that pub selected, the composer open", () => {
     expect(pintDropDoorHref("venue-eltcmh")).toBe("/map?sel=venue-eltcmh&log=1");
   });

@@ -6,7 +6,6 @@ import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import * as venueDetails from "@/lib/venueDetailIndex";
 
 const dataset = vi.hoisted(() => ({ venues: [] as Venue[] }));
-vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "test-nonce" }) }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => dataset.venues,

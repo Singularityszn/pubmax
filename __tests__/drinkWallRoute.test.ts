@@ -1,7 +1,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/venueIndex", () => ({
   resolveVenue: async (id: string) => (id === "venue-abc" ? { id, name: "The Anchor" } : null),
   lookupCanonicalVenue: async (id: string) =>
@@ -9,11 +8,6 @@ vi.mock("@/lib/venueIndex", () => ({
       ? { status: "found", canonicalId: "venue-abc", venue: { id: "venue-abc", name: "The Anchor", kind: "pub" } }
       : { status: "missing" },
 }));
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 
 const limitState = vi.hoisted(() => ({
   limited: false,
@@ -162,12 +156,6 @@ afterEach(() => {
 });
 
 describe("posting a london photo to the drink wall", () => {
-  it("allows a person without an age answer to post a photo", async () => {
-    dobState.dateOfBirth = null;
-    deps();
-    const response = await POST(upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank" }));
-    expect(response.status).toBe(201);
-  });
   it.each(["pub", "pint", "dog", "london"])("refuses a closed venue on the %s wall before counting or uploading", async (wallCategory) => {
     const storage = deps();
     const count = vi.spyOn(venuePhotoStore(), "countForAuthorAtVenue");

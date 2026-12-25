@@ -367,7 +367,6 @@ describe("Price Pulse: nothing feeds a price surface", () => {
   it("no edition source has been written into a price feed", () => {
     const feeds = [
       "public/data/drink_price_updates/latest.json",
-      "public/data/price_updates/latest.json",
       "public/data/pint_index_snapshot.json",
       "data/freshness_registry.json",
     ];

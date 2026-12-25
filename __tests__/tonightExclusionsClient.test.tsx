@@ -18,7 +18,6 @@ vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn(
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 
 const NOW = Date.parse("2026-10-25T12:00:00Z");
 const FRESH = "2026-10-25T11:00:00Z";

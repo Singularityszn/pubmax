@@ -26,12 +26,8 @@ type ComposerPriceStepProps = {
 // and lives behind the extras disclosure in PintDropComposer.
 //
 // The measure row is battle-test D04, and it sits ABOVE the drink field on
-// purpose. The drink field used to be the only place a half could be said, its
-// own placeholder invited the word, and nothing downstream read it: a "Half of
-// lager" at £2.60 went into the pint lane, was confirmed by a second drinker as
-// "£2.60 a pint" and fed pin colour, the cheapest buckets and the Pint Index at
-// a pub whose pint is £5.50. Asking the closed question before the free one is
-// what stops that, and lib/drinkMeasure.ts owns both the set and the words.
+// purpose: asking the closed question before the free one is what keeps a half
+// out of the pint lane. lib/drinkMeasure.ts owns both the set and the words.
 export function ComposerPriceStep({
   venueId,
   dropForm,

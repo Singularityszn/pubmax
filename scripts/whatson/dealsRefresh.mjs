@@ -1,6 +1,6 @@
 // scripts/whatson/dealsRefresh.mjs
 //
-// Pure generator for the What's-On DEALS vertical (PRD_WHATS_ON B4). Crosses a
+// Pure generator for the What's-On DEALS vertical. Crosses a
 // small, hand-seeded set of chain-level "deal day" definitions against that
 // chain's OWN venues already in the dataset — no fetching here: every
 // function is a plain transform so the whole module unit-tests offline.

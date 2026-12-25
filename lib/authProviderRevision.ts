@@ -1,4 +1,4 @@
-type AuthProviderName = "clerk" | "supabase";
+type AuthProviderName = "supabase";
 export type ProviderAuthState =
   | "unresolved"
   | "authenticated"
@@ -69,8 +69,7 @@ export type ProviderIdentityRevisionStore = {
  * One opaque account boundary for every browser identity provider.
  *
  * Provider IDs never leave this module. Consumers need to know that an
- * account changed, not which provider owns it, and the revision also works
- * when a Clerk-backed Social account has no Supabase User ID.
+ * account changed, not which provider owns it.
  */
 export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionStore {
   let revision = 0;
@@ -84,15 +83,12 @@ export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionS
     previous.abort();
   }
   const identities: Record<AuthProviderName, string | null> = {
-    clerk: null,
     supabase: null,
   };
   const authStates: Record<AuthProviderName, ProviderAuthState> = {
-    clerk: "unresolved",
     supabase: "unresolved",
   };
   const answers: Record<AuthProviderName, string | null | undefined> = {
-    clerk: undefined,
     supabase: undefined,
   };
   let answeredAccountController = new AbortController();

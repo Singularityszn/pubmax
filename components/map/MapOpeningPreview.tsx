@@ -34,7 +34,7 @@ import "./mapOpeningPreview.css";
 // re-appears.
 //
 // THE GROUND UNDER THEM (lib/mapOpeningSnapshot.ts) is a picture of the
-// opening basemap, laid on the same camera, on a phone only. It sits UNDER the
+// opening basemap, laid on the same camera. It sits UNDER the
 // map stage, so the stage's chrome and loading line stay on top of it, and
 // while it shows, the stage's loading paper is see-through and the canvas is
 // held transparent (mapOpeningPreview.css). That is why the handoff after a reveal
@@ -210,7 +210,7 @@ export default function MapOpeningPreview({
       // put the loading frame back on bare paper until the reveal.
       if (
         ground &&
-        document.documentElement.dataset.mapGround === "on" &&
+        document.documentElement.dataset.mapGround &&
         frameCameraMatchesPreview(frame)
       ) {
         document.documentElement.dataset.mapPreviewDiscs = "off";
@@ -233,7 +233,7 @@ export default function MapOpeningPreview({
       if (typeof bearing !== "number" || !Number.isFinite(bearing)) return;
       let turn = bearing - MAP_OPENING_PREVIEW_CAMERA.bearing;
       if (ground && document.documentElement.dataset.mapGround === "on") {
-        // The picture shows on a phone only, whose camera is padded to its free map.
+        // A phone's camera is padded to its free map. The wide picture covers the whole turn.
         turn = largestCoveredTurn(
           ground.rect,
           MAP_OPENING_PREVIEW_CAMERA.pitch,
@@ -292,24 +292,28 @@ export default function MapOpeningPreview({
             {
               "--map-preview-pitch": pitch,
               "--map-opening-offset-y": offsetY,
-              "--ground-light": `url("${ground.light}")`,
-              "--ground-dark": `url("${ground.dark}")`,
             } as CSSProperties
           }
         >
           <div className="mapOpeningPreviewCamera">
             <div className="mapOpeningPreviewPlane">
-              <span
-                className="mapOpeningGroundPicture"
-                style={
-                  {
-                    "--x": `${ground.rect.x}px`,
-                    "--y": `${ground.rect.y}px`,
-                    "--w": `${ground.rect.width}px`,
-                    "--h": `${ground.rect.height}px`,
-                  } as CSSProperties
-                }
-              />
+              {[ground, ground.wide].map(({ rect, light, dark }) => (
+                <span
+                  key={light}
+                  className="mapOpeningGroundPicture"
+                  data-wide={rect === ground.rect ? undefined : ""}
+                  style={
+                    {
+                      "--x": `${rect.x}px`,
+                      "--y": `${rect.y}px`,
+                      "--w": `${rect.width}px`,
+                      "--h": `${rect.height}px`,
+                      "--ground-light": `url("${light}")`,
+                      "--ground-dark": `url("${dark}")`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
             </div>
           </div>
         </div>

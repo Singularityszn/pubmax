@@ -5,20 +5,20 @@ import postcss from "postcss";
 
 const lineBaseline = {
   "app/auth/auth.css": 1315,
-  "app/discover/discover.css": 1097,
-  "app/feed/feed.css": 2112,
-  "app/globals.css": 6083,
+  "app/discover/discover.css": 999,
+  "app/feed/feed.css": 1112,
+  "app/globals.css": 5948,
   "app/messages/messages.css": 2327,
   "app/onboarding/onboarding.css": 901,
   "app/plan/plan.css": 2786,
   "app/rounds/[code]/round.css": 1027,
   "app/social/social.css": 2432,
-  "app/u/[handle]/profile.css": 2527,
+  "app/u/[handle]/profile.css": 2400,
   "components/landing/landing.css": 860,
   "components/map/mapToolbar.css": 1068,
-  "components/map/spillComposer.css": 1085,
+  "components/map/spillComposer.css": 1070,
   "components/map/venueSheet.css": 1883,
-  "components/mobile/mobileMapShell.css": 974,
+  "components/mobile/mobileMapShell.css": 973,
   "components/nav/siteNav.css": 1130,
   "components/pal/palChat.css": 807
 };

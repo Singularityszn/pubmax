@@ -13,7 +13,6 @@ import { fulfilWantedsAtVenue } from "@/lib/wantedFulfil.server";
 import { wantedFulfilledLine } from "@/lib/wanted";
 
 assertServerEnv();
-type Context = { params: Promise<{ id: string }> };
 const ACTIONS: PlanActionDTO["type"][] = ["arrived", "skipped", "swapped"];
 
 function actionFailure(error: string): Response {
@@ -43,7 +42,7 @@ async function routeChangedSince(
   return revision !== binding.expectedRouteRevision || stop?.venueId !== binding.venueId;
 }
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/actions">): Promise<Response> {
   const limiterKey = `plan-actions:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

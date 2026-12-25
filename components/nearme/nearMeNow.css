@@ -320,14 +320,6 @@
   color: var(--muted);
 }
 
-.nmnCardTrust {
-  max-width: 100%;
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  line-height: 1.35;
-  white-space: normal;
-}
-
 .nmnCardBorough {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -377,14 +369,6 @@
   .nmnCard:hover .nmnCardView {
     color: var(--ink);
   }
-}
-
-.nmnPriceCollected {
-  margin: 0;
-  padding-inline: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: 1.4;
 }
 
 /* The Guinness lane (launch review B3): one quiet linked line under the answer. */

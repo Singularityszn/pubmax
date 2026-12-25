@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -371,12 +368,6 @@ describe("a budgeted route that redirects", () => {
         target?.requests ?? Number.POSITIVE_INFINITY,
       );
     }
-  });
-
-  it("is measured through the redirect lane, never through the page loader", () => {
-    const spec = readFileSync(join(process.cwd(), "e2e/performance-budget.spec.ts"), "utf8");
-    expect(spec).toContain("redirectsTo");
-    expect(spec).toContain("measurePerfRedirect");
   });
 
   it("still fails the ordinary way when the redirect costs more than its ceiling", () => {
@@ -793,4 +784,3 @@ describe("formatBudgetHeadroomMarkdown", () => {
     expect(text).toContain("| `/gone` | not measured | not measured |");
   });
 });
-

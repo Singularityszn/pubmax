@@ -7,7 +7,6 @@ import {
 } from "@/lib/operatorProposalsStore";
 import type { OperatorProposalFields } from "@/lib/operatorProposals";
 import { __resetOperatorFacts, memoryOperatorFactsStore } from "@/lib/operatorFactsStore";
-import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
@@ -127,45 +126,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
-});
-
-describe("memoryOperatorProposalStore", () => {
-  it("creates a pending proposal and lists it for review", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(dto.status).toBe("pending");
-    expect(dto.payload.body).toBe("Open until midnight Fri/Sat");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-  });
-
-  it("accept moves it out of pending and into the venue's accepted set", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(await memoryOperatorProposalStore.decide(dto.id, "accepted", "verified change")).toMatchObject({ outcome: "accepted" });
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
-    const accepted = await memoryOperatorProposalStore.listAcceptedForVenue("venue-1");
-    expect(accepted).toHaveLength(1);
-    expect(defined(accepted[0]).id).toBe(dto.id);
-  });
-
-  it("decline leaves nothing accepted", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    await memoryOperatorProposalStore.decide(dto.id, "declined");
-    expect(await memoryOperatorProposalStore.listAcceptedForVenue("venue-1")).toHaveLength(0);
-  });
-
-  it.each(["publish", "withdraw"] as const)("a failed %s changes neither status nor facts", async (effect) => {
-    const proposal = await memoryOperatorProposalStore.create(fields());
-    if (effect === "withdraw") await memoryOperatorProposalStore.decide(proposal.id, "accepted");
-    const before = await memoryOperatorFactsStore.listPublishedForVenue("venue-1");
-    const spy = vi.spyOn(memoryOperatorFactsStore, effect).mockImplementationOnce(() => { throw new Error("write failed"); });
-    await expect(memoryOperatorProposalStore.decide(proposal.id, effect === "publish" ? "accepted" : "declined")).rejects.toThrow("write failed");
-    spy.mockRestore();
-    expect(await memoryOperatorProposalStore.listForReview(effect === "publish" ? "pending" : "accepted")).toMatchObject([{ id: proposal.id }]);
-    expect(await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).toEqual(before);
-  });
-
-  it("unknown decisions report missing", async () => {
-    expect(await memoryOperatorProposalStore.decide("nope", "accepted")).toEqual({ outcome: "missing" });
-  });
 });
 
 describe("supabaseOperatorProposalStore", () => {

@@ -22,9 +22,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { GET } from "@/app/app-entry/route";
 import { readThemeInitSource } from "@/lib/themeInit.server";

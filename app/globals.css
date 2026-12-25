@@ -269,9 +269,8 @@
   /* — Type scale: a deliberate step system (~1.22 ratio) rather than ad-hoc
        rem values. Existing components keep their own literal sizes (unchanged
        per-component); new work should reach for these.
-       --text-2xs is defined ONCE here (0.75rem). The only redefinitions are the
-       scoped html[data-native-shell] and html[data-legacy="1"] a11y bumps
-       below — never a second root value. */
+       --text-2xs is defined ONCE here (0.75rem). The only redefinition is the
+       scoped html[data-native-shell] bump below — never a second root value. */
   --text-2xs: 0.75rem;
   --text-xs: 0.76rem;
   --text-sm: 0.85rem;
@@ -323,7 +322,7 @@
                              moment pages, profile's text column.
          --content-max-wide  wide page compositions that intentionally run
                              wider: landing page, profile shell, /near,
-                             /we-are-out, and any hero/gallery grid.
+                             and any hero/gallery grid.
        Per-page CSS adopts these tokens as each surface receives its intended
        composition; existing literal paddings remain untouched. New work should
        reach for these instead of a literal. */
@@ -428,8 +427,7 @@
        Each token keeps the exact numeric value already in use, so adopting it is
        a behaviour-preserving 1:1 swap (no stacking-order change). New chrome
        should reach for the nearest role token instead of picking a fresh magic
-       number. Migrated from ~25 scattered literals — see
-       docs/CODE_HEALTH_REMEDIATION.md. */
+       number. */
   --z-float: 50;             /* floating page controls: theme/legacy toggle, landing topbar */
   --z-backdrop: 80;          /* auth claim-night full-screen backdrop */
   --z-map-base: 450;         /* lowest map overlay: mapLegend, mapHeroCard */
@@ -5118,91 +5116,9 @@ button:disabled {
 }
 
 /* The native shells read micro-labels at 12px, so a WebView eyebrow never
-   drops below the OS's own smallest label. The web keeps the stepped scale.
-   It sits before Legacy Mode, whose larger bump wins at the same specificity. */
+   drops below the OS's own smallest label. The web keeps the stepped scale. */
 html[data-native-shell] {
   --text-2xs: 0.75rem;
-}
-
-/* ────────────────────────────────────────────────────────────────────────
-   Legacy Mode (issue #28) — a global, persisted accessibility toggle for
-   older + low-vision users, mirroring ThemeToggle's persistence pattern
-   (see components/LegacyToggle.tsx + public/theme-init.js: html[data-legacy]
-   is set no-flash-safe before paint, same as html[data-theme]).
-
-   This is a pure TOKEN-OVERRIDE layer, exactly like html[data-theme="dark"]
-   in theme.css overrides the same :root tokens — no component is forked.
-   Bumping --text-* and swapping a few surface tokens for higher-contrast
-   values cascades through every component that already reads them.
-   ──────────────────────────────────────────────────────────────────────── */
-html[data-legacy="1"] {
-  /* — Larger base type (~112-120% across the scale). Components that read
-       var(--text-base) etc. (not literal rem values) grow automatically.
-       Scoped ONLY under data-legacy — not a second global --text-2xs. Default
-       remains 0.68rem on :root (0.75rem in the native shells) so eyebrows
-       (messagesThreadEyebrow etc.) stay predictable unless the reader opted
-       into Legacy Mode. */
-  --text-2xs: 0.78rem;
-  --text-xs: 0.88rem;
-  --text-sm: 0.98rem;
-  --text-base: 1.15rem;
-  --text-md: 1.34rem;
-  --text-lg: 1.62rem;
-  --text-xl: 1.98rem;
-  --text-2xl: 2.42rem;
-  --text-3xl: 2.95rem;
-  --leading-normal: 1.6;
-  --leading-snug: 1.45;
-
-  /* — Higher contrast: push text/border tokens toward pure ink/white and
-       thicken the hairline border so low-vision users get a stronger edge
-       between surfaces, without abandoning the theme's palette (light vs.
-       dark keeps working — this just tightens contrast within whichever
-       theme is active). */
-  --ink: #0b0f0c;
-  --ink-soft: #1c231e;
-  --muted: #40473f;
-  --line: #8a8172;
-  --color-border: var(--line);
-}
-
-html[data-theme="dark"][data-legacy="1"] {
-  --ink: #fdfaf2;
-  --ink-soft: #f1ecdd;
-  --muted: #cfc8b4;
-  --line: #6d6a5c;
-  --color-border: var(--line);
-}
-
-/* — Viral mechanics are optional (PRD: "a Boomer never sees a Chaos Score").
-     Legacy Mode hides every chaos surface — the feed badge and the crawl-story
-     panel — via the same data-legacy flag the rest of the mode keys on. */
-html[data-legacy="1"] .feedChaos,
-html[data-legacy="1"] .storyChaos {
-  display: none;
-}
-
-/* — Stronger focus rings: 2px brass outline everywhere already, Legacy Mode
-     widens it and adds an offset so keyboard focus never gets lost in the
-     bigger type. */
-html[data-legacy="1"] :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 3px solid var(--brass-ink);
-  outline-offset: 3px;
-}
-
-/* — Reduced motion, forced: Legacy Mode implies prefers-reduced-motion,
-     independent of the OS setting. This does not touch the existing
-     @media (prefers-reduced-motion: reduce) rules elsewhere in this file —
-     those keep working for users who set the OS preference without Legacy
-     Mode. This rule only adds the same "no motion" outcome when Legacy Mode
-     is on, by neutralising animation/transition wherever it runs. */
-html[data-legacy="1"] *,
-html[data-legacy="1"] *::before,
-html[data-legacy="1"] *::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition: none !important;
-  scroll-behavior: auto !important;
 }
 
 /* Map mobile nav guard: /map renders the shared SiteNav over a full-bleed map.
@@ -5231,7 +5147,7 @@ html[data-legacy="1"] *::after {
    Epic E5 — Category colour & drink-imagery identity (APPEND-ONLY)
    ---------------------------------------------------------------------------
    NEW section. Nothing above this line is modified. This adds:
-     1. per-drink-category colour tokens (--cat-*), light + dark + Legacy
+     1. per-drink-category colour tokens (--cat-*), light + dark
      2. a subtle paper/linen `.textured-panel` utility
    These are ADDITIVE accents on top of the brass base — brass is still the one
    brand accent. Category colours identify a drink family (like the semantic
@@ -5274,39 +5190,6 @@ html[data-theme="dark"] {
   --cat-soft-drink: #f0b65a;
   --cat-coffee: #d4a06a;
   --cat-other: #a89e8c; /* 6.79 */
-}
-
-/* — Legacy Mode: darker (light) / brighter (dark) high-contrast overrides,
-     mirroring how the rest of Legacy Mode tightens contrast within whichever
-     theme is active. Keyed on the same html[data-legacy="1"] flag. */
-html[data-legacy="1"] {
-  --cat-beer: #7a5417;
-  --cat-wine: #701d38;
-  --cat-whisky: #7a4708;
-  --cat-gin: #0a5d57;
-  --cat-vodka: #245672;
-  --cat-rum: #6e3915;
-  --cat-cocktail: #93362a;
-  --cat-shot: #522d90;
-  --cat-alcohol-free: #0e555b;
-  --cat-soft-drink: #5f3c00;
-  --cat-coffee: #522e10;
-  --cat-other: #463f34;
-}
-
-html[data-theme="dark"][data-legacy="1"] {
-  --cat-beer: #e6bd63;
-  --cat-wine: #f296ac;
-  --cat-whisky: #f0b866;
-  --cat-gin: #6fdccf;
-  --cat-vodka: #9dd6ee;
-  --cat-rum: #e0a074;
-  --cat-cocktail: #ffa484;
-  --cat-shot: #c8a6f2;
-  --cat-alcohol-free: #86e0e2;
-  --cat-soft-drink: #ffd17f;
-  --cat-coffee: #e8b87a;
-  --cat-other: #c2b8a4;
 }
 
 /* — Paper/linen texture utility. A tiny, tiled, brass-tinted noise/weave laid
@@ -5357,12 +5240,6 @@ html[data-theme="dark"][data-legacy="1"] {
 html[data-theme="dark"] .textured-panel::before {
   mix-blend-mode: screen;
   opacity: 0.5;
-}
-
-/* Legacy Mode / forced-contrast users: drop the texture entirely so it never
-     competes with text legibility. */
-html[data-legacy="1"] .textured-panel::before {
-  display: none;
 }
 
 @media (forced-colors: active) {
@@ -5426,14 +5303,13 @@ html[data-legacy="1"] .textured-panel::before {
    TUNED AS TEXT/ICON on the panel, so they're mid-DARK in the light themes and
    BRIGHT in the dark themes — the opposite text colour is needed on each:
 
-     · light + legacy-light  → --cat-* is dark  → CREAM text  (AA min 4.51 / 6.48)
-     · dark  + legacy-dark   → --cat-* is bright → INK-DEEP text (AA min 6.96 / 8.91)
+     · light → --cat-* is dark   → CREAM text    (AA min 4.51)
+     · dark  → --cat-* is bright → INK-DEEP text (AA min 6.96)
 
    `--cat-on-fill` encodes exactly that flip, mirroring how the design system's
    --color-on-accent theme flip works for regular brass. Consumers set
    `color: var(--cat-on-fill)` on any solid category fill and get an AA-clearing
-   pairing in all four theme×legacy combinations —
-   verified with computed WCAG ratios, not eyeballed.
+   pairing in both themes — verified with computed WCAG ratios, not eyeballed.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root {
   /* Light theme: cat tokens are dark → cream text clears AA (min 4.51). */
@@ -5442,18 +5318,6 @@ html[data-legacy="1"] .textured-panel::before {
 
 html[data-theme="dark"] {
   /* Dark theme: cat tokens are bright → dark ink text clears AA (min 6.96). */
-  --cat-on-fill: var(--ink-deep);
-}
-
-/* Legacy Mode keeps the same per-theme direction — legacy-light cats are still
-   dark (cream, min 6.48), legacy-dark cats still bright (ink, min 8.91) — so the
-   :root / dark rules above already resolve correctly and need no legacy override.
-   (Left explicit for the reader; values match the base rules by design.) */
-html[data-legacy="1"] {
-  --cat-on-fill: #fdfaf2;
-}
-
-html[data-theme="dark"][data-legacy="1"] {
   --cat-on-fill: var(--ink-deep);
 }
 

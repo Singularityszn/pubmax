@@ -18,21 +18,6 @@ vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn(
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
-vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [] }));
-vi.mock("@/lib/mapEagerVenueIndex.server", () => ({
-  loadMapSelectableVenueIds: async () => new Set(["venue-pub"]),
-}));
-vi.mock("@/lib/spoonsValue.server", () => ({
-  readSpoonsValue: async () => ({ byVenueId: new Map() }),
-}));
-vi.mock("@/lib/wetherspoonsMatch.server", () => ({
-  matchedWetherspoonsVenueIds: async () => new Set(),
-}));
-vi.mock("@/lib/todayListings.server", () => ({
-  loadTodayOutAnswer: vi.fn(),
-  loadTodayWhatsOnAnswer: vi.fn(),
-}));
 
 const NOW = Date.parse("2026-10-22T17:00:00Z");
 const OBSERVED = "2026-10-22T09:00:00Z";

@@ -9,7 +9,6 @@ import { SOCIAL_VIDEO_MAX_BYTES, SOCIAL_VIDEO_SIZE_ERROR } from "@/lib/socialPos
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Context = { params: Promise<{ uploadId: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -19,7 +18,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
  * configured the intent hands out a Storage URL instead and this door answers
  * 404 for every id.
  */
-export async function PUT(request: Request, context: Context): Promise<Response> {
+export async function PUT(request: Request, context: RouteContext<"/api/social/videos/uploads/[uploadId]">): Promise<Response> {
   const receiver = memoryVideoUploadReceiver();
   if (!receiver) return publicApiError("Upload not found.", "NOT_FOUND", 404, { headers: NO_STORE });
   const access = await requireVerifiedSocialActor(request);

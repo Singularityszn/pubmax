@@ -68,10 +68,8 @@ const HOME_PAGE_ORDERED_DRINK_LANES = [
 /**
  * The drink the map is under, as a control the reader can see.
  *
- * It used to be a `<select>` labelled "Drink" tucked beside the pint-brand
- * picker, and on a phone it was two taps inside the Filters sheet. A map that
- * is showing cocktail prices is a different map, so the choice is a named
- * control of its own at both sizes and its options are all visible at once.
+ * A map that is showing cocktail prices is a different map, so the choice is a
+ * named control of its own at both sizes and its options are all visible at once.
  *
  * The table it renders is `MAP_DRINK_PICKS`, so it cannot offer a drink the map
  * has no honest label or figure for, and it cannot name one differently from

@@ -21,7 +21,6 @@ import {
   type StoreRead,
 } from "@/lib/freshness";
 import { readFreshnessArtifact, resolveDatasetStamp } from "@/lib/freshnessArtifact";
-import { SIGHTING_MAX_AGE_HOURS } from "@/lib/feedSightings";
 
 const NOW = new Date("2026-07-18T12:00:00Z");
 
@@ -858,10 +857,6 @@ describe("data/freshness_registry.json integrity", () => {
       class: "episodic",
       stalenessBudgetHours: null,
     });
-    expect(byId.get("price_updates")).toMatchObject({
-      class: "episodic",
-      stalenessBudgetHours: null,
-    });
     // Captain ruling 2026-09-05: the per-drink lane is a STATIC SNAPSHOT. Its
     // one permitted source publishes no per-drink web prices, so no run can
     // advance the file and a staleness budget was a promise nobody could keep:
@@ -871,20 +866,7 @@ describe("data/freshness_registry.json integrity", () => {
       class: "snapshot",
       stalenessBudgetHours: null,
     });
-    // The feed's recency window is now this surface's own number and no longer
-    // borrows the registry's, so a registry edit can never silently move what a
-    // heading claims. See lib/feedSightings.ts.
-    expect(SIGHTING_MAX_AGE_HOURS).toBe(336);
     expect(byId.has("price_update_retrieval")).toBe(false);
-  });
-
-  it("keeps cron ingestion feeds separate from the artifacts they cannot publish", () => {
-    const byId = new Map(registry.datasets.map((dataset) => [dataset.id, dataset]));
-
-    expect(byId.get("price_updates")?.artifact).toBe(
-      "public/data/price_updates/latest.json",
-    );
-    expect(byId.get("price_updates")?.stalenessBudgetHours).toBeNull();
   });
 
   it("gives every live TfL read its own alarm", () => {

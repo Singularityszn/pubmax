@@ -23,7 +23,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 //    memory stores; only the Social access gate is held.
 const routeState = vi.hoisted(() => ({ access: null as unknown }));
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
@@ -235,24 +234,6 @@ describe("POST /api/check-ins", () => {
     expect(data.checkIn?.handle).toBe("reader");
     expect(data.checkIn?.areaSlug).toBeNull();
   });
-});
-
-describe("POST /api/check-ins asks no age question", () => {
-  function signedInPost(handle: string): Request {
-    return new Request("http://localhost/api/check-ins", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer fixture-${handle}` },
-      body: JSON.stringify({ handle, areaSlug: "shoreditch", venueId: "venue-1vle947" }),
-    });
-  }
-
-  it("checks in an account with no age answer and stores the check-in", async () => {
-    __seedMemoryOwnedProfile("newbie", "user-newbie");
-
-    expect((await POST(signedInPost("newbie"))).status).toBe(201);
-    expect((await checkInStore().listByHandles(["newbie"], Date.now())).map((row) => row.handle)).toEqual(["newbie"]);
-  });
-
 });
 
 describe("DELETE /api/check-ins", () => {

@@ -5,7 +5,6 @@ import {
   judgePubOfTheDay,
   pickPubOfTheDay,
   pubOfTheDayMarkers,
-  pubOfTheDayRefusals,
   type PubOfTheDayCandidate,
 } from "@/lib/pubOfTheDay";
 
@@ -325,13 +324,5 @@ describe("the shipped historic index", () => {
       if (card) seen.add(card.venueId);
     }
     expect(seen.size).toBe(Math.min(14, eligible));
-  });
-
-  it("names a reason for every refusal, so a person can fix the record", () => {
-    const refusals = pubOfTheDayRefusals(rows);
-    expect(refusals.length).toBeGreaterThan(0);
-    for (const entry of refusals) {
-      expect(entry.refusal.why.length).toBeGreaterThan(10);
-    }
   });
 });

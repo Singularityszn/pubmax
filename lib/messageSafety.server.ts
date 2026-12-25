@@ -12,7 +12,6 @@ import {
 } from "@/lib/messageSafety";
 import { profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
-import { isMissingTableSchema } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 export async function messageSuspendedRefusal(
@@ -40,9 +39,9 @@ async function anyBlockAmong(
 ): Promise<boolean | "unavailable"> {
   const ids = [...new Set(profileIds.filter(Boolean))];
   if (ids.length < 2) return false;
-  const memoryAnswer = (): boolean =>
-    ids.some((first, index) => ids.slice(index + 1).some((second) => socialMemoryBlocked(first, second)));
-  if (!isSupabaseConfigured()) return memoryAnswer();
+  if (!isSupabaseConfigured()) {
+    return ids.some((first, index) => ids.slice(index + 1).some((second) => socialMemoryBlocked(first, second)));
+  }
   try {
     const { data, error } = await requireSupabaseAdmin()
       .from("social_blocks")
@@ -52,8 +51,7 @@ async function anyBlockAmong(
       .limit(1);
     if (error) throw error;
     return (data ?? []).length > 0;
-  } catch (error) {
-    if (isMissingTableSchema(error, "social_blocks")) return memoryAnswer();
+  } catch {
     return "unavailable";
   }
 }

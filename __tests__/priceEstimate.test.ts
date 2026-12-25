@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   ESTIMATE_BASES,
   MIN_ESTIMATE_SAMPLE,
-  estimateBasisNote,
   estimateForPub,
   hostOf,
   isEstimateBaselines,
@@ -118,13 +117,6 @@ describe("estimate engine", () => {
   it("refuses a website that is not a URL", () => {
     expect(hostOf("not a url")).toBeNull();
     expect(normaliseOperator("Young & Co's Brewery")).toBe("young and cos brewery");
-  });
-
-  it("names the sample in the note, so four prices and four hundred do not read the same", () => {
-    const estimate = estimateForPub({ londonBoroughCode: "camden" }, baselines);
-    expect(estimate && estimateBasisNote(estimate)).toBe(
-      "Modelled from 120 published prices (prices nearby).",
-    );
   });
 
   it("hands the standing module an estimate it accepts", () => {

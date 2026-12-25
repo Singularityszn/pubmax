@@ -70,6 +70,12 @@ beforeEach(() => {
   delete (window as { __pubmaxOpeningFrame?: unknown }).__pubmaxOpeningFrame;
 });
 
+const WIDE_PICTURE = {
+  rect: { x: -1082, y: -950, width: 2164, height: 1518 },
+  light: "/landing/map-opening/london-light-wide.webp",
+  dark: "/landing/map-opening/london-dark-wide.webp",
+};
+
 describe("the pre-paint gate in public/theme-init.js", () => {
   it.each([
     ["/map", "/map", ""],
@@ -593,6 +599,7 @@ describe("MapOpeningPreview", () => {
       rect: { x: -322, y: -848, width: 644, height: 1356 },
       light: "/landing/map-opening/london-light.webp",
       dark: "/landing/map-opening/london-dark.webp",
+      wide: WIDE_PICTURE,
     };
     const size = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
     // The tallest phones the picture shows on, with the phone's padded camera.
@@ -666,6 +673,7 @@ describe("MapOpeningPreview", () => {
       rect: { x: -322, y: -848, width: 644, height: 1356 },
       light: "/landing/map-opening/london-light.webp",
       dark: "/landing/map-opening/london-dark.webp",
+      wide: WIDE_PICTURE,
     };
     const otherPrices: MapOpeningFrame = {
       features: [
@@ -736,6 +744,7 @@ describe("the opening basemap picture under the discs", () => {
     rect: { x: -322, y: -848, width: 644, height: 1356 },
     light: "/landing/map-opening/london-light.webp?v=abc",
     dark: "/landing/map-opening/london-dark.webp?v=def",
+    wide: WIDE_PICTURE,
   };
 
   it("ships in the document, decorative, on the discs' own camera, behind them", () => {

@@ -5,7 +5,6 @@ import { submitPlanCrewJoin } from "@/components/plan/PlanCrew";
 
 afterEach(() => {
   setProviderIdentity("supabase", null);
-  setProviderIdentity("clerk", null);
 });
 
 it("does not send a crew join when the account changes before the request", async () => {

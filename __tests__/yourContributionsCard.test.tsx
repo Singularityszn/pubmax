@@ -10,18 +10,6 @@ import type { ContributionSummary } from "@/lib/pintContributions";
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "owner-token" }));
 
-vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: React.ReactNode;
-    [key: string]: unknown;
-  }) => createElement("a", { href, ...props }, children),
-}));
-
 // The account Astra ended the 5 Sep battle test with: one price logged, on one
 // day, in one borough. This is the exact shape that printed "1-day mapping
 // streak" on the You card.
@@ -75,8 +63,6 @@ describe("the You card counts what you mapped, never days running", () => {
     // What the reader saw on 6 Sep 2026, and may not see again.
     expect(host.textContent).not.toMatch(/streak/i);
     expect(host.textContent).not.toContain("1-day mapping");
-    expect(host.querySelector(".contribStreak")).toBeNull();
-    expect(host.querySelector(".contribStreakLabel")).toBeNull();
   });
 
   it("sends the bearer for the owner's private contribution counts", async () => {

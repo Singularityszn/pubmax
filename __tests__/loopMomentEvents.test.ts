@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  ANALYTICS_EVENTS,
   LATE_FOOD_CONFIDENCES,
   LATE_FOOD_RESULT_BANDS,
   LOOP_MOMENT_EVENTS,
@@ -18,15 +17,6 @@ import {
 import { MAX_LATE_FOOD_HANDOFFS, type LateFoodConfidence } from "@/lib/lateFood";
 
 describe("the four loop moments are registered", () => {
-  it("carries all six names #252 asked for and nothing more per moment", () => {
-    expect(ANALYTICS_EVENTS.late_food_viewed).toEqual(["resultBand"]);
-    expect(ANALYTICS_EVENTS.late_food_added).toEqual(["confidence"]);
-    expect(ANALYTICS_EVENTS.briefing_viewed).toEqual(["personalized", "muted"]);
-    expect(ANALYTICS_EVENTS.briefing_opened).toEqual([]);
-    expect(ANALYTICS_EVENTS.voice_started).toEqual([]);
-    expect(ANALYTICS_EVENTS.recap_viewed).toEqual(["visibility"]);
-  });
-
   it("bands the food shortlist only as far as the served cap allows", () => {
     // MAX_LATE_FOOD_HANDOFFS caps a served shortlist at three, so a third band
     // would register a value nothing can ever send.
@@ -36,10 +26,6 @@ describe("the four loop moments are registered", () => {
   it("mirrors the late-food confidence vocabulary exactly", () => {
     const recorded: Record<LateFoodConfidence, true> = { high: true, medium: true, low: true };
     expect([...LATE_FOOD_CONFIDENCES]).toEqual(Object.keys(recorded));
-  });
-
-  it("names only the two published recap visibilities", () => {
-    expect(RECAP_VISIBILITIES).toEqual(["public", "unlisted"]);
   });
 });
 
@@ -121,17 +107,6 @@ describe("what the sanitizer lets out of the device", () => {
 });
 
 describe("what the roll-up may count", () => {
-  it("names the six moments once, in the registry", () => {
-    expect([...LOOP_MOMENT_EVENTS]).toEqual([
-      "late_food_viewed",
-      "late_food_added",
-      "briefing_viewed",
-      "briefing_opened",
-      "voice_started",
-      "recap_viewed",
-    ]);
-  });
-
   it("keeps every loop moment out of Weekly Meaningful core actions", () => {
     // Five of the six are impressions, and the roll-up counts value TAKEN. The
     // sixth is an action whose night is already in the roll-up as

@@ -7,9 +7,7 @@ import { acceptedStoryMemoryId, addStoryMoment } from "@/lib/nightMemoryStore";
 import { saveMomentFromRequest } from "@/lib/nightMomentIntake.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/night-stories/[id]/moments">): Promise<Response> {
   const limiterKey = `night-story-moments:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

@@ -13,6 +13,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { countVenueSignal } from "@/lib/venueCounts";
+import { walkOnMap } from "@/components/map/inspector/VenueDirectionsButton";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { Button } from "@/components/ui/button";
 import PriceBadge from "@/components/PriceBadge";
@@ -482,7 +483,10 @@ export default function UnverifiedPubSheet({
       <div className="unverifiedPubActions" aria-label="Public venue actions">
         <Button variant="secondary" asChild>
           <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}
-            onClick={() => countVenueSignal(pub.id, "directions")}>
+            onClick={(event) => {
+              countVenueSignal(pub.id, "directions");
+              walkOnMap(event, { id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng });
+            }}>
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>

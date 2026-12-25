@@ -195,7 +195,6 @@ import {
 } from "@/lib/pintDropsStore";
 import { isPricedWrite } from "@/lib/pintDropReceipt";
 import { memoryProfileStore } from "@/lib/profileStore";
-import { memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
 import { defined } from "@/__tests__/helpers/defined";
 
 const URL_BASE = "http://localhost/api/pint-drops";
@@ -384,33 +383,6 @@ describe("GET /api/pint-drops (own latest drink)", () => {
 });
 
 describe("POST /api/pint-drops (create)", () => {
-  it.each([true, false])("saves and lists a priced drop from an account with no age answer (bill: %s)", async (withBill) => {
-    const submit = withBill ? post : postWithoutBill;
-    reportAuth.userId = "account-age-unanswered";
-    await memoryProfileStore.createOwned("age_unanswered", reportAuth.userId);
-    expect(await memoryPrivateIdentityStore.read(reportAuth.userId)).toBeNull();
-    const response = await submit({ venueId: VENUE, handle: "age_unanswered", priceGbp: 4.2 });
-    expect(response.status).toBe(201);
-    const { drop } = await response.json();
-    expect((await (await get(VENUE)).json()).drops).toEqual([
-      expect.objectContaining({ id: drop.id, handle: "age_unanswered", priceGbp: 4.2, status: "visible" }),
-    ]);
-  });
-
-  it.each([true, false])("saves and lists a priced drop from an account with no age answer (bill: %s)", async (withBill) => {
-    const submit = withBill ? post : postWithoutBill;
-    reportAuth.userId = "account-no-age";
-    await memoryPrivateIdentityStore.completeOnboarding({
-      userId: reportAuth.userId, handle: "no_age",
-    });
-    const response = await submit({ venueId: VENUE, handle: "no_age", priceGbp: 4.2 });
-    expect(response.status).toBe(201);
-    const { drop } = await response.json();
-    expect((await (await get(VENUE)).json()).drops).toEqual([
-      expect.objectContaining({ id: drop.id, handle: "no_age", priceGbp: 4.2, status: "visible" }),
-    ]);
-  });
-
   it("requires a verified account before validating a production Pint Drop", async () => {
     supaGuard.configured = true;
     supaGuard.requiresStore = true;

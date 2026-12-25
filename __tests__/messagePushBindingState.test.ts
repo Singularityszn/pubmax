@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  INITIAL_MESSAGE_PUSH_BINDING_STATE,
   transitionMessagePushBinding,
   type MessagePushBindingEvent,
   type MessagePushRelease,
@@ -55,9 +54,6 @@ describe("private push binding transitions", () => {
   it("does not compensate an old completion against the same current binding", () => {
     const state = { ...bound, pending: [] } as MessagePushBindingState;
     expect(transitionMessagePushBinding(state, { type: "binding-recorded", sequence: S - 1, token: b.token, sessionId: b.sessionId, revision: 2 })).toEqual({ state, effects: [] });
-  });
-  it("starts with no account binding or release backlog", () => {
-    expect(INITIAL_MESSAGE_PUSH_BINDING_STATE).toEqual({ phase: "unbound", revision: 0, pending: [] });
   });
   const transitions: {
     name: string;

@@ -10,7 +10,6 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/landing/DesktopPourHero", () => ({
   default: () => null,
 }));
-vi.mock("server-only", () => ({}));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -248,7 +247,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/existing session can’t recreate/);
   });
 
-  it("discloses account-held Plan public invite RSVPs and reactions", () => {
+  it("discloses account-held Plan public invite RSVPs", () => {
     expect(privacyText).toMatch(/Plan can also publish a separate public invite link/i);
     expect(privacyText).toMatch(/We store the name you type, your RSVP choice, and a salted hash of a random id kept in a cookie/i);
     expect(privacyText).toMatch(/salted hash of your account id/i);
@@ -299,7 +298,7 @@ describe("legal content pages", () => {
     },
   );
 
-  it.each(["Arize", "Anthropic", "TypeSafe"])("discloses %s to the reader", (provider) => {
+  it.each(["Anthropic", "TypeSafe"])("discloses %s to the reader", (provider) => {
     const page = new JSDOM(renderToStaticMarkup(createElement(PrivacyPage))).window.document;
     expect(page.querySelector('[aria-labelledby="third"]')?.textContent).toContain(provider);
   });
@@ -503,20 +502,6 @@ describe("legal content pages", () => {
     const typesafeRow = [...new JSDOM(privacy).window.document.querySelectorAll('[aria-labelledby="third"] dt')]
       .find((item) => item.textContent?.trim() === "TypeSafe")?.nextElementSibling?.textContent ?? "";
     expect(typesafeRow.replace(/\s+/g, " ")).toMatch(/memories you confirmed that are about the same thing also go to TypeSafe/);
-  });
-
-  it("describes the tracing masking scope without overclaiming it", () => {
-    // maskPersonalData applies exactly two patterns, for emails and @handles,
-    // so the notice may say those two and may not imply more. It must also say
-    // the transfer is to the United States, and that the lane is off unless
-    // both keys are configured.
-    expect(privacy).toMatch(/Arize AX \(United States\)/);
-    expect(privacy).toMatch(/otlp\.arize\.com/);
-    expect(privacy).toMatch(/Email addresses\s+and @handles are replaced/);
-    expect(privacy).toMatch(/nothing else in the text is/);
-    expect(privacy).toMatch(/unless both Arize keys are set/);
-    expect(privacy).not.toMatch(/no prompt[^]*leaves[^]*unmasked/i);
-    expect(privacy).not.toMatch(/personal data is removed/i);
   });
 
   it("lists push delivery and connected-profile recipients", () => {

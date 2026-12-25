@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  firstDropComposerIntent,
-  firstDropNudgeCopy,
-  isVenueUnpriced,
-} from "@/lib/firstDropNudge";
+import { firstDropNudgeCopy, isVenueUnpriced } from "@/lib/firstDropNudge";
 import type { Venue } from "@/lib/venues";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -154,15 +150,5 @@ describe("firstDropNudgeCopy — dry London variants", () => {
     const ids = Array.from({ length: 40 }, (_, i) => `venue-${i}`);
     const lines = new Set(ids.map((id) => firstDropNudgeCopy(id).line));
     expect(lines.size).toBeGreaterThan(1);
-  });
-});
-
-describe("firstDropComposerIntent — composer prefill params", () => {
-  it("targets the Pints tab, opens the composer, carries the venue id", () => {
-    expect(firstDropComposerIntent("venue-7")).toEqual({
-      venueId: "venue-7",
-      tab: "pints",
-      openComposer: true,
-    });
   });
 });

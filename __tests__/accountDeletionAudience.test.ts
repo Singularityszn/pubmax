@@ -12,7 +12,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => ({
   getSupabaseAdmin: () => state.admin,
   isSupabaseConfigured: () => true,
 }));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/messageAuth", () => ({ resolveMessageHandle: async () => null }));
 vi.mock("@/lib/accountDeletion.server", () => ({ deleteOwnAccount: state.deleteOwnAccount }));
 

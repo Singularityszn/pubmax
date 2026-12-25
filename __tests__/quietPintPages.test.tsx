@@ -13,15 +13,7 @@ vi.mock("@/app/today/todayDaytime.server", () => ({
   loadTodayCoffeePilot: async () => [], loadTodayDeskPack: async () => ({ status: "empty" }),
 }));
 vi.mock("@/lib/tflDisruption", () => ({ fetchLineStatuses: async () => [], disruptionForPatch: () => null }));
-vi.mock("@/lib/mapEagerVenueIndex.server", () => ({ loadMapSelectableVenueIds: async () => new Set() }));
-vi.mock("@/lib/spoonsValue.server", () => ({ readSpoonsValue: async () => ({ byVenueId: new Map() }) }));
-vi.mock("@/lib/todayListings.server", () => ({
-  loadTodayWhatsOnAnswer: async () => ({ body: null }), loadTodayOutAnswer: async () => ({ body: null }),
-}));
-vi.mock("@/lib/cheapestHunt.server", () => ({ loadLondonHuntPints: async () => [] }));
-vi.mock("@/lib/wetherspoonsMatch.server", () => ({ matchedWetherspoonsVenueIds: async () => new Set() }));
 vi.mock("@/app/today/TodayClient", () => ({ default: () => null }));
-vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
 
 
 import TodayPage from "@/app/today/page";

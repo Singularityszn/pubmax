@@ -35,7 +35,6 @@ for (const journey of [
     await expect(page.getByLabel("Drinks")).toHaveValue(journey.category);
     await page.keyboard.press("Escape");
     await expect(page.locator(".planComposer__stop")).toHaveCount(generated.stops!.length);
-    await expect(page.locator(".planComposer__stopReason").filter({ hasText: "community report" })).toHaveCount(0);
     await page.locator(".planComposer__stop").first().scrollIntoViewIfNeeded();
 
     const creation = page.waitForResponse((response) => response.request().method() === "POST"

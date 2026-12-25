@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import { PintPriceBadge } from "@/components/PriceBadge";
 

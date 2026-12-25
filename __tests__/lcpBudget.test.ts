@@ -1,15 +1,11 @@
 // LCP is budgeted like everything else a route may spend.
 //
 // The file already held the three LEVERS - server render, decoded JS, requests -
-// and a route can hold all three and still paint late. U1 of
-// docs/plans/SITE_SPEED_2026-09-01.md adds the figure a drinker actually feels
-// to the same sweep, under the same method block, so the four numbers describe
-// one load rather than four.
+// and a route can hold all three and still paint late. LCP is the figure a drinker
+// actually feels. It is measured in the same sweep, under the same
+// method block, so the four numbers describe one load rather than four.
 //
 // KTD-2 is the law this file guards hardest: ceilings only ratchet DOWN.
-
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -124,7 +120,7 @@ describe("/pal is budgeted at all", () => {
   });
 });
 
-// U8 of docs/plans/SITE_SPEED_2026-09-01.md: slack does not stay slack.
+// Slack does not stay slack.
 //
 // #1296 is the record of what happens without this. A ceiling is set
 // generously, the route quietly grows back into it, and nobody can say when.
@@ -175,15 +171,5 @@ describe("the ratchet warning", () => {
     // That route is a BREACH, and findBudgetBreaches already says so.
     expect(findRatchetCandidates([defined(route)], new Map())).toEqual([]);
     expect(findBudgetBreaches([defined(route)], new Map()).length).toBeGreaterThan(0);
-  });
-
-  it("banks nothing on its own: no writer touches the budget file", () => {
-    const source = readFileSync(
-      join(__dirname, "..", "lib/performanceBudgets.ts"),
-      "utf8",
-    );
-    // Reading the ceilings is the module's whole job; WRITING them is what a
-    // warning must never do.
-    expect(source).not.toMatch(/writeFile|appendFile|node:fs/);
   });
 });

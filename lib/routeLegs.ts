@@ -1,7 +1,6 @@
 // Route legs: turn a crawl's stop-to-stop hops into an honest walking (or
 // running) time/distance estimate, and surface the ambient POIs that sit near
-// each leg — "on the way: Borough Market, …" (user stories 25-26,
-// docs/PRD_FOR_FABLE.md).
+// each leg — "on the way: Borough Market, …" (user stories 25-26).
 //
 // Every distance BUILT here is haversine (straight-line, see lib/haversine) —
 // never a real routed/pavement distance on its own. We say so everywhere this

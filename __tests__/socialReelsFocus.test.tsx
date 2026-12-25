@@ -22,7 +22,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch:
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ accountRevision: 0, identityResolved: true, user: { id: "reader" } }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ accountRevision: 0, identityResolved: true, user: { id: "reader" } }) }));
 vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ phase: "signed-in", signedIn: true, signedOut: false, unresolved: false }) }));
-vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ subscribeDeviceIdentity: () => () => undefined }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
@@ -106,7 +105,7 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
   const layer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Reels"]');
   try {
     await act(async () => {
-      root.render(<SocialPageClient initialState={{ valid: true, tab: "posts", feed: "following", area: null }} rivalry={[]} heritageCrawls={[]} />);
+      root.render(<SocialPageClient initialState={{ valid: true, tab: "posts", feed: "following", area: null }} heritageCrawls={[]} />);
     });
     const entry = host.querySelector<HTMLButtonElement>(".socialReelsEntry")!;
     expect(entry).not.toBeNull();

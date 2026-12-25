@@ -11,7 +11,6 @@ const STORY = "0b6d6f4e-3f6f-4d0a-9d2e-3c1f0d2a5b7c";
 const sent = vi.hoisted(() => ({ events: [] as [name: string, props?: unknown][] }));
 const story = vi.hoisted(() => ({ visibility: "public" as "public" | "unlisted" }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/tonight", notFound: () => { throw new Error("notFound"); } }));
 vi.mock("@/lib/analytics", () => ({
   trackEvent: (name: string, props?: unknown) => { sent.events.push(props ? [name, props] : [name]); },

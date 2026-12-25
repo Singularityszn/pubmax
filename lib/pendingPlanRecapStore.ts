@@ -4,11 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import type { AccountPlanRecap, PendingPlanRecap } from "@/lib/planRecap";
 import { recapWords, validatePendingPlanRecap } from "@/lib/planRecap";
-import {
-  isMissingTableSchema,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 /**
@@ -75,14 +71,6 @@ function writeOver(
   if (stored.revision === writeId) return "already-there";
   if (known.includes(stored.revision)) return "write";
   return recapWords(stored) === recapWords(recap) ? "already-there" : "newer";
-}
-
-function schemaMissFallback<T>(fallback: () => Promise<T>): Promise<T> {
-  return onMissingDurableWrite({
-    storeTag: "pendingPlanRecapStore",
-    migrationHint: "0077_pending_plan_recaps",
-    fallback,
-  });
 }
 
 const memoryPendingPlanRecapStore: PendingPlanRecapStore = {
@@ -156,12 +144,7 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
       .select("draft, saved_at")
       .eq("owner_id", ownerId)
       .order("saved_at", { ascending: false });
-    if (error) {
-      if (isMissingTableSchema(error, TABLE)) {
-        return schemaMissFallback(() => memoryPendingPlanRecapStore.list(ownerId));
-      }
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
     return (data ?? [])
       .map((row) => draftFromRow(row))
       .filter((draft): draft is AccountPlanRecap => Boolean(draft));
@@ -175,14 +158,7 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
       .eq("owner_id", ownerId)
       .eq("completion_id", completionId)
       .maybeSingle();
-    if (error) {
-      if (isMissingTableSchema(error, TABLE)) {
-        return schemaMissFallback(() =>
-          memoryPendingPlanRecapStore.getByCompletion(ownerId, completionId),
-        );
-      }
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
     return data ? draftFromRow(data) : null;
   },
 
@@ -202,12 +178,7 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
     };
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
       const read = await readStoredDraft(ownerId, safe.completionId);
-      if (read.error) {
-        if (isMissingTableSchema(read.error, TABLE)) {
-          return schemaMissFallback(() => memoryPendingPlanRecapStore.upsert(ownerId, safe, known, writeId));
-        }
-        throw new Error(read.error.message);
-      }
+      if (read.error) throw new Error(read.error.message);
       const outcome = writeOver(read.stored?.draft ?? null, safe, known, writeId);
       if (outcome === "newer") return "newer";
       if (outcome === "already-there") return read.stored?.draft ?? null;
@@ -228,14 +199,7 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
     if (!ownerId || !completionId) return false;
     for (let attempt = 0; attempt < WRITE_ATTEMPTS; attempt += 1) {
       const read = await readStoredDraft(ownerId, completionId);
-      if (read.error) {
-        if (isMissingTableSchema(read.error, TABLE)) {
-          return schemaMissFallback(() =>
-            memoryPendingPlanRecapStore.remove(ownerId, completionId, known),
-          );
-        }
-        throw new Error(read.error.message);
-      }
+      if (read.error) throw new Error(read.error.message);
       if (!read.stored?.draft || !known.includes(read.stored.draft.revision)) return false;
       const { error, count } = await onlyStoredDraft(
         requireSupabaseAdmin()
@@ -257,13 +221,7 @@ const supabasePendingPlanRecapStore: PendingPlanRecapStore = {
       .from(TABLE)
       .delete()
       .eq("owner_id", ownerId);
-    if (error) {
-      if (isMissingTableSchema(error, TABLE)) {
-        await schemaMissFallback(() => memoryPendingPlanRecapStore.clearOwner(ownerId));
-        return;
-      }
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
   },
 };
 

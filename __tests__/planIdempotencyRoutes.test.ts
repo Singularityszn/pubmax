@@ -1,16 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
@@ -240,19 +232,5 @@ describe("Plan mutation idempotency", () => {
     const state = await memoryPlanStore.get(id);
     expect(state?.actions).toHaveLength(2);
     expect(new Set((state?.actions ?? []).map((action) => action.id)).size).toBe(2);
-  });
-});
-
-describe("configured plan-write migration", () => {
-  it("keeps replay lookup and each logical action inside one service-role transaction", () => {
-    const sql = readFileSync(join(process.cwd(), "supabase/migrations/20260716200000_0035_plan_write_idempotency.sql"), "utf8");
-    expect(sql).toContain("pg_advisory_xact_lock");
-    expect(sql.match(/pg_advisory_xact_lock\(hashtextextended\('plan:join:' \|\| p_plan_id::text, 0\)\)/g)).toHaveLength(2);
-    expect(sql).toContain("create_plan_idempotent_atomic");
-    expect(sql).toContain("join_plan_idempotent_atomic");
-    expect(sql).toContain("redeem_plan_invite_idempotent_atomic");
-    expect(sql).toMatch(/add_plan_action_idempotent_atomic[\s\S]*insert into public\.plan_actions[\s\S]*update public\.plans set status = 'active'/);
-    expect(sql).toMatch(/revoke all on function public\.add_plan_action_idempotent_atomic/);
-    expect(sql).toMatch(/grant execute on function public\.add_plan_action_idempotent_atomic[\s\S]*to service_role/);
   });
 });

@@ -3,21 +3,11 @@
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-// "Last Pint" card — the signature utility (PRD user stories 19-24). Given a
-// venue's coordinates, it fetches the nearest Tube/rail station, a pub-native
-// decision ("Order one more" ... "Train risk tonight"), next departures + the
-// last train per line, any disruption, and the 3 nearest pubs to the station
-// for a final pint by the platform. Wired into the venue panel by the
-// orchestrator (VenueInspector) — this file does NOT render itself anywhere.
-//
 // React 19 rules: the shared sheet-open prefetch resolves in an effect, and
 // setState only ever runs inside the async resolution/catch. Unmounted readers
 // ignore the shared result without cancelling it for the next consumer.
 // Provenance-honest: live copy is scoped to live departures only, while the
 // Last Pint decision stays timetable-based; failures get a warm fallback.
-//
-// Styling: inline style objects, matching the rest of components/map/** (no
-// CSS module/import convention exists in this codebase — see styles below).
 
 import { useEffect, useState } from "react";
 
@@ -52,9 +42,7 @@ type LastTrainCardProps = {
   /** Drives provider path + Last Pint / Last Tram copy. Defaults to London. */
   cityId?: CityId;
   venueKind?: VenueKind;
-  // Optional: when provided, tapping one of the 3 station pubs calls this
-  // instead of just rendering a plain list. Backward-compatible — VenueInspector
-  // (owned by another wave) doesn't pass this today and doesn't need to.
+  // Optional: when provided, tapping one of the 3 station pubs calls this.
   onSelectVenue?: (venueId: string) => void;
   // Optional: lifts the live Last Pint decision up to the orchestrator so the
   // Pints tab can stamp each drop with an honest "before/after the last train"
@@ -430,9 +418,6 @@ export default function LastTrainCard({
     return () => window.clearInterval(id);
   }, [leaveByIso]);
 
-  // "Send to crew" — compose the WhatsApp-ready message (pure helper) and hand
-  // it off to the share dispatcher (native sheet, else wa.me). Branching lives
-  // in the module-scope helpers below to keep this component legible.
   function shareToCrew() {
     if (!decision) return;
     const shareText = buildLastPintShareText({
@@ -566,8 +551,6 @@ export default function LastTrainCard({
   );
 }
 
-// Inline styles keep this self-contained (the task owns no CSS file); they lean on
-// the app's brass/ink/paper CSS variables so the card matches the other map panels.
 const styles: Record<string, React.CSSProperties> = {
   card: {
     borderRadius: "var(--radius-sm, 8px)",

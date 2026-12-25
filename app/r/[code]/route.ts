@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 
-type RouteContext = {
-  params: Promise<{ code: string }>;
-};
-
 export async function GET(
   request: Request,
-  context: RouteContext,
+  context: RouteContext<"/r/[code]">,
 ): Promise<Response> {
   const { code } = await context.params;
   const destination = new URL("/", request.url);

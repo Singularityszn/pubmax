@@ -585,7 +585,6 @@ for (const state of Object.keys(STATES) as StateName[]) {
     }
     const toolbar = page.locator(".venueSheetStickyBar");
     await expect(toolbar.getByRole("button", { name: /Log what you paid/ })).toHaveCount(0);
-    await expect(toolbar.locator(".venueSheetStickyPrimary")).toHaveCount(0);
   });
 }
 

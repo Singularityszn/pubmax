@@ -114,8 +114,6 @@ describe("runPalClaudeChatTurn", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     vi.stubEnv("PUB_PAL_CLAUDE_MODEL", undefined);
-    vi.stubEnv("ARIZE_API_KEY", undefined);
-    vi.stubEnv("ARIZE_SPACE_KEY", undefined);
     capturePosthogAiGeneration.mockClear();
     fenceMocks.resolvePubPalFenceIntent.mockReset().mockResolvedValue({ fenced: false, sobrietyOnly: false });
     storeMocks.registerPubPalToolTurn.mockReset().mockResolvedValue(undefined);

@@ -1,5 +1,3 @@
-"use client";
-
 // The face and the name on an account card, from the account's own public
 // profile. ONE reader, because the nav card and the account switcher both name
 // people and a second copy of this read is a second answer.

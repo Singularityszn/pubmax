@@ -4,12 +4,6 @@ const auth = vi.hoisted(() => ({
   userId: "11111111-1111-4111-8111-111111111111" as string | null,
 }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async () => auth.userId,
   verifyCallerAuth: async () => auth.userId

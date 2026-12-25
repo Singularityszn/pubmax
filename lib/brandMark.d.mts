@@ -23,8 +23,6 @@ export const ICON_TILE_FIELDS: { readonly light: string; readonly dark: string }
 
 export const ICON_MARK_WIDTH: { readonly tile: number; readonly safeZone: number };
 
-export const MASKABLE_SAFE_ZONE: number;
-
 export const MARK_BOUNDS: {
   readonly minX: number;
   readonly maxX: number;
@@ -34,11 +32,7 @@ export const MARK_BOUNDS: {
   readonly height: number;
 };
 
-export const MARK_CORNER_RADIUS: number;
-
 export function markScaleForWidth(widthFraction: number): number;
-
-export function markFitsSafeZone(scale: number): boolean;
 
 export function markPolygonsSvg(fill: string, options?: { simple?: boolean }): string;
 

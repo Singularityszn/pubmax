@@ -38,7 +38,7 @@ This is a scoping pass. It lists every feed in the freshness spine, its
 rows carry a follow-up diff sketch only. A later task must decide and apply
 the real change.
 
-A prior report, `docs/FRESHNESS_BURNDOWN_2026-07-24.md`, covered four stale
+A prior report, [`docs/FRESHNESS_BURNDOWN_2026-07-24.md`](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/FRESHNESS_BURNDOWN_2026-07-24.md), covered four stale
 feeds as of 2026-07-24. This report is a full re-run against today's state.
 It covers all 27 feeds, not only the stale ones, and sorts each into a fix
 class. Read the old report for historical root cause on GitHub Actions
@@ -96,7 +96,6 @@ below.
 | weather | STALE | 469.6h / 48h | (a) operational | low | operator |
 | whats_on | STALE | 660h / 48h | (a) operational, plus a separate architecture gap | medium-high | operator, then code |
 | whats_on_sport_fixtures | UNTRACKED | 469.1h / no budget | (a) operational (issue #408) | low-medium | code |
-| events_live_eventbrite | LIVE | n/a | n/a | none | n/a |
 | pint_index_snapshot | UNTRACKED | 540h / no budget | (c) episodic, light-touch ceiling | low | code |
 | late_food_evidence | UNTRACKED | 264h / no budget | (c) episodic, needs ceiling | low | code |
 | pubmaxxing_seed | UNTRACKED | 756h / no budget | (c) episodic, needs ceiling | low | code |

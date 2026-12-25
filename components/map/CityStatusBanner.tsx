@@ -9,6 +9,7 @@ import { AlertTriangle, CloudRain, Info, Sun, TrainFront, X } from "lucide-react
 import PublisherCredit from "@/components/areanews/PublisherCredit";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 import { firstHttp } from "@/lib/httpUrl";
+import type { CityStatusTubeLine } from "@/lib/citymcp/client";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -24,7 +25,6 @@ type Weather = {
   isDay?: boolean;
 } | null;
 
-type TubeLine = { line: string; status: string; disruption?: string };
 type Signal = {
   headline: string;
   detail?: string;
@@ -39,7 +39,7 @@ type Signal = {
 type StatusResponse = {
   asOf?: string | null;
   weather?: Weather;
-  tubeLines?: TubeLine[];
+  tubeLines?: CityStatusTubeLine[];
   signals?: Signal[];
   error?: string;
 };
@@ -126,7 +126,7 @@ function formatWeather(w: Weather): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function summariseTubeLines(lines: TubeLine[] | undefined): string | null {
+function summariseTubeLines(lines: CityStatusTubeLine[] | undefined): string | null {
   if (!Array.isArray(lines) || lines.length === 0) return null;
   const affected = lines
     .filter((l) => l?.line && l?.status && l.status.toLowerCase() !== "good service")

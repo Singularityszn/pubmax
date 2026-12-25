@@ -7,19 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // false under the test baseline), reset between tests.
 
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { __resetWalkRouteStore } from "@/lib/walkRouteStore";
-import { encodeStops, WALK_ROUTE_RATE_LIMIT, type LngLat, type WalkLegDistance } from "@/lib/walkRoute";
+import { __resetWalkRouteStore, walkRouteStore } from "@/lib/walkRouteStore";
+import { encodeStops, legCacheKey, WALK_ROUTE_RATE_LIMIT, type LngLat, type WalkLegDistance } from "@/lib/walkRoute";
 
 // The route module runs assertServerEnv() at import scope (the house pattern).
 // On Vercel vitest reads as production without test-scoped Supabase vars, so the
 // import would throw — mock it to a no-op, exactly like every sibling route test
 // (see __tests__/opsFreeze.test.ts). Pin the supabase seam to unconfigured so
 // walkRouteStore() selects the process-memory backend the cache tests rely on.
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
 
 const requestWalkLeg = vi.hoisted(() => vi.fn());
 const orsApiKey = vi.hoisted(() => vi.fn<() => string | null>(() => null));
@@ -41,7 +36,7 @@ const reserveOrsBudget = vi.hoisted(() => vi.fn<() => Promise<{ commit: () => bo
 
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget }));
 
-import { GET } from "@/app/api/walk-route/route";
+import { GET, POST } from "@/app/api/walk-route/route";
 import { defined } from "@/__tests__/helpers/defined";
 
 const A: LngLat = [-0.1005, 51.5136];
@@ -357,5 +352,26 @@ describe("GET /api/walk-route — global daily ORS budget", () => {
     // One leg routed, one fell back to straight (order-independent).
     const sources = legs.map((leg) => leg.source).sort();
     expect(sources).toEqual(["ors", "straight"]);
+  });
+});
+
+describe("POST /api/walk-route", () => {
+  const post = (body: unknown) => POST(new Request("https://pubmaxxing.com/api/walk-route", { method: "POST", body: JSON.stringify(body) }));
+
+  it("routes a walk from the reader and keeps their start nowhere", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    const steps = [{ text: "Turn left onto Carter Lane", at: 1 }];
+    requestWalkLeg.mockResolvedValue({ route: { coordinates: [A, B, C], durationSeconds: null, steps }, retryable: false });
+    const res = await post({ from: A, to: C });
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toEqual({ source: "ors", coordinates: [A, B, C], steps });
+    expect(await walkRouteStore().getLeg(legCacheKey(A, C))).toBeNull();
+  });
+
+  it("spends no router call on a pub nobody would walk to", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    expect((await post({ from: A, to: [-2.2426, 53.4808] })).status).toBe(400);
+    expect((await post({ from: A })).status).toBe(400);
+    expect(requestWalkLeg).not.toHaveBeenCalled();
   });
 });

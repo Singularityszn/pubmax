@@ -1,5 +1,3 @@
-"use client";
-
 // The person somebody handed you, as a card that opens their profile.
 //
 // It prints what the READ path resolved (`lib/messageAttachmentCards.server.ts`)

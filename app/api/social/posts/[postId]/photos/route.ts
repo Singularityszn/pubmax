@@ -13,7 +13,6 @@ import { cleanText } from "@/lib/textClean";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Context = { params: Promise<{ postId: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const NO_STORE = { "Cache-Control": "private, no-store" };
 
@@ -23,7 +22,7 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
  * request nears a serverless body limit. The photo is normalised by the same
  * pipeline as the first and publishes immediately.
  */
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/social/posts/[postId]/photos">): Promise<Response> {
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
   const access = await requireVerifiedSocialActor(request);

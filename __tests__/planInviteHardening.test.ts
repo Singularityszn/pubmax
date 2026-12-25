@@ -6,14 +6,8 @@ const isLimitedMock = vi.hoisted(() => vi.fn(async () => false));
 // F9 (token rotate/revoke) + F10 (guest-list caps) — invite hardening bundle.
 // Mirrors __tests__/planInviteRsvpModerationRoute.test.ts's harness shape.
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false };
-});
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: isLimitedMock };
@@ -30,7 +24,6 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
 import { GET as READ_RSVP, POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
-import { GET as READ_REACTIONS, POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { GET as SESSION } from "@/app/api/plans/[id]/session/route";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
@@ -654,23 +647,19 @@ describe("public invite writes with generated bodies", () => {
   const nonObject = fc.oneof(
     fc.constant(null), fc.boolean(), fc.integer(), fc.string(), fc.array(fc.jsonValue(), { maxLength: 5 }),
   );
-  const writes = { rsvp: RSVP, reactions: REACT };
 
-  it.each(Object.keys(writes) as Array<keyof typeof writes>)(
-    "rejects non-object JSON on the invite %s route with the public error envelope",
-    async (path) => {
-      const host = await createPlan();
-      const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
-      await fc.assert(fc.asyncProperty(nonObject, async (body) => {
-        const response = await writes[path](new Request(`http://localhost/api/invite/${inviteToken}/${path}`, {
-          method: "POST",
-          body: JSON.stringify(body),
-        }), tokenCtx(inviteToken));
-        expect(response.status).toBe(400);
-        expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
-      }), { seed: 20261203, numRuns: 100, examples: [[null], [[]]] });
-    },
-  );
+  it("rejects non-object JSON on the invite rsvp route with the public error envelope", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    await fc.assert(fc.asyncProperty(nonObject, async (body) => {
+      const response = await RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }), tokenCtx(inviteToken));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+    }), { seed: 20261203, numRuns: 100, examples: [[null], [[]]] });
+  });
 
   it("rejects generated RSVP statuses without adding guests, then saves a valid RSVP", async () => {
     const host = await createPlan();
@@ -766,25 +755,4 @@ describe("a reply with just a first name", () => {
     expect((await guestReply(inviteToken, { status: "going" })).status).toBe(401);
     expect(await names(planId)).toEqual([]);
   });
-});
-
-it("requires an account with a handle for reaction writes and personal reads", async () => {
-  const host = await createPlan();
-  const token = await ownInviteToken(host.plan.plan.id, host.memberToken);
-  const url = `http://localhost/api/invite/${token}/reactions`;
-  const post = (headers: Record<string, string>, submitterId: string) => REACT(new Request(url, {
-    method: "POST", headers, body: JSON.stringify({ reaction: "cheers", submitterId }),
-  }), tokenCtx(token));
-  const get = (headers: Record<string, string>) => READ_REACTIONS(new Request(url, { headers }), tokenCtx(token));
-  expect((await post({}, "device")).status).toBe(401);
-  expect((await get({})).status).toBe(401);
-  expect((await post(signedInAs("no-handle"), "device")).status).toBe(403);
-  expect((await get(signedInAs("no-handle"))).status).toBe(403);
-  const alice = await accountWithHandle("reaction_alice");
-  const bob = await accountWithHandle("reaction_bob");
-  expect((await post(alice, "first-device")).status).toBe(200);
-  expect((await (await get(alice)).json()).summary.mine).toContain("cheers");
-  expect((await (await get(bob)).json()).summary.mine).not.toContain("cheers");
-  expect((await post(alice, "second-device")).status).toBe(200);
-  expect((await (await get(alice)).json()).summary.mine).not.toContain("cheers");
 });

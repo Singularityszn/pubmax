@@ -36,7 +36,6 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
   "/tonight",
   "/tools",
   "/updates",
-  "/we-are-out",
   "/you",
 ]);
 

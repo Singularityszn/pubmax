@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { createLumaRefreshProvider, refreshLumaEvents } from "@/lib/events/luma.server";
 import { refreshOfficialWhatsOnListings } from "@/lib/whatsOnRefresh.server";

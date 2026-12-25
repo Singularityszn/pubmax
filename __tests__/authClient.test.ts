@@ -178,7 +178,7 @@ describe("getAccessToken", () => {
     await expect(getAccessToken()).resolves.toBeNull();
   });
 
-  it("does not use a Clerk identity to accept an unowned Supabase session", async () => {
+  it("does not accept a Supabase session that no signed-in account owns", async () => {
     vi.stubGlobal("window", {});
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
@@ -186,8 +186,6 @@ describe("getAccessToken", () => {
       data: { session: { access_token: "old-supabase-token", user: { id: "account-a" } } },
     });
     createClient.mockReturnValue({ auth: { getSession } });
-    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
-    setProviderIdentity("clerk", "account-a");
     const { ensureSupabaseBrowser, getAccessToken } = await loadAuthClient();
     await ensureSupabaseBrowser();
 
@@ -195,7 +193,7 @@ describe("getAccessToken", () => {
     expect(getSession).toHaveBeenCalledOnce();
   });
 
-  it("keeps a matching Supabase session independent of the Clerk identity", async () => {
+  it("returns the token of the session the signed-in account owns", async () => {
     vi.stubGlobal("window", {});
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
@@ -204,7 +202,6 @@ describe("getAccessToken", () => {
     }) } });
     const { setProviderIdentity } = await import("@/lib/authProviderRevision");
     setProviderIdentity("supabase", "account-a");
-    setProviderIdentity("clerk", "different-clerk-account");
     const { ensureSupabaseBrowser, getAccessToken } = await loadAuthClient();
     await ensureSupabaseBrowser();
 

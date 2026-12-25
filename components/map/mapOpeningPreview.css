@@ -86,13 +86,14 @@ html[data-map-preview="on"][data-map-preview-discs="off"] .mapOpeningPreview {
    half-drawn engine frame never covers it; at "done" all three come back at
    once, which on the ordinary path is the frame the loading frame lifts in.
 
-   PHONES ONLY: the picture covers a portrait viewport up to 440 x 960 CSS px
-   (MAP_OPENING_SNAPSHOT_MAX_VIEWPORT). public/theme-init.js measures the
-   screen before paint and sets data-map-ground="on" when it fits, because the
-   screen is only cut at named breakpoints (lib/breakpoints.ts);
-   portrait keeps a phone turned mid-opening from showing the picture's edge.
-   __tests__/mapOpeningSnapshot.test.ts holds both to the numbers. A larger
-   screen opens as it always did.
+   TWO PICTURES, EACH FOR THE SCREENS IT COVERS: a portrait phone up to
+   440 x 960 CSS px (MAP_OPENING_SNAPSHOT_MAX_VIEWPORT), and a tablet or
+   computer up to 1920 x 1000 (MAP_OPENING_WIDE_MAX_MAP is that window less the
+   list). public/theme-init.js measures the screen before paint and sets
+   data-map-ground to "on" or "wide", because the screen is only cut at named
+   breakpoints (lib/breakpoints.ts); portrait keeps a phone turned mid-opening
+   from showing the picture's edge. __tests__/mapOpeningSnapshot.test.ts holds
+   both to the numbers. A larger screen opens as it always did.
    `:has()` keeps a browser without it from fetching a picture it would only
    ever draw under the loading paper, and a background image under
    `display: none` is never fetched, so a visit the preview is not on, and the
@@ -100,7 +101,7 @@ html[data-map-preview="on"][data-map-preview-discs="off"] .mapOpeningPreview {
 .mapOpeningGround {
   display: none;
   position: fixed;
-  inset: 0;
+  inset: 0 0 0 var(--desktop-split-list-width);
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
@@ -124,6 +125,35 @@ html[data-theme="dark"] .mapOpeningGround {
 
 html[data-theme="dark"] .mapOpeningGroundPicture {
   background-image: var(--ground-dark);
+}
+
+html:not([data-map-ground="wide"]) .mapOpeningGroundPicture[data-wide],
+html[data-map-ground="wide"] .mapOpeningGroundPicture:not([data-wide]) {
+  display: none;
+}
+
+@media (min-width: 641px) {
+  @supports (container-type: size) {
+    html[data-map-preview="on"][data-map-ground="wide"]:has(.mapOpeningGround) .mapOpeningGround {
+      display: block;
+    }
+
+    html[data-map-preview="on"][data-map-ground="wide"]:has(.mapOpeningGround) :is(.mapSkeleton, .mapLoading) {
+      background: transparent;
+    }
+
+    html[data-map-preview="on"][data-map-ground="wide"]:has(.mapOpeningGround) .mapCanvasWrap .maplibregl-canvas-container {
+      opacity: 0;
+    }
+
+    html[data-map-preview="on"][data-map-ground="wide"]:has(.mapOpeningGround) :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) {
+      background: transparent !important;
+    }
+
+    html[data-map-preview="on"][data-map-ground="wide"]:has(.mapOpeningGround) :is(.mapSkeleton, .mapLoading) :is(.pintLoaderFill, .pintLoaderBubble) {
+      animation: none;
+    }
+  }
 }
 
 @media (orientation: portrait) {

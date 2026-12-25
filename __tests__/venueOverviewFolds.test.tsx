@@ -186,7 +186,6 @@ describe("the rendered Overview", () => {
     expect(inFold("record", ".wantedSaveBtn")).not.toBeNull();
     // The retired catch-all is gone: no block sits behind "Details and
     // practical info" any more.
-    expect(host.querySelector(".venueOverviewMore")).toBeNull();
     expect(host.textContent).not.toContain("Details and practical info");
   });
 

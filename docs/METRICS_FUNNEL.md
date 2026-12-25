@@ -287,13 +287,6 @@ the host side, then view, RSVP, react and map-click on the guest side.
   already makes (`PlanInviteRsvpStore.upsert`'s widened
   `{ summary, isUpdate }` return), not a second query. `replyAs` says whether
   the reply came with a first name or from an account. It never carries the name.
-- `invite_reaction_toggled` — `{ reaction, active: boolean }`. Fires in the
-  same file (`toggleReaction`) after `POST /api/invite/[token]/reactions`
-  confirms. `reaction` is the closed pub-reaction vocabulary
-  (`REACTION_KEYS` in `lib/reactions.ts`). `active` is derived client-side
-  from whether the confirmed summary's `mine` list now includes the reaction
-  — no server change needed, since the toggle response already carries that
-  answer.
 - `invite_map_opened` — no props. Fires from a new small client component,
   `components/plan/InviteMapLink.tsx`, on the "Open on the map"
   link under the stop list. `InviteMapLink` selects the destination through
@@ -315,7 +308,7 @@ would carry a real plan row id off the device for no measurable gain, which
 is exactly what the registry's allow-list exists to prevent.
 
 **Privacy:** no raw device id, guest display name, or invite token ever
-rides in any of these six events — `submitterId`/`submitterHash` and the
+rides in any of these five events — `submitterId`/`submitterHash` and the
 invite token stay server-side, matching the pattern below every other event
 in this rail. The "Open on the map" link is pure navigation. The
 [invite write contract](WRITE_SURFACE_CERTIFICATION.md) describes identity
@@ -324,7 +317,6 @@ and stored replies.
 ```
 invite_link_share_rate  = count(plan_invite_link_copied) / distinct hosts
 invite_view_to_rsvp_rate = count(invite_rsvp_submitted) / count(invite_page_viewed)
-invite_view_to_reaction_rate = count(invite_reaction_toggled) / count(invite_page_viewed)
 invite_view_to_map_rate = count(invite_map_opened) / count(invite_page_viewed)
 rsvp_change_rate        = count(invite_rsvp_submitted where isUpdate = true)
                         / count(invite_rsvp_submitted)
@@ -414,23 +406,20 @@ pint_index_area_opened: ["surface", "area"],
 pint_index_map_reached: [],
 ```
 
-The invite loop (§7) added six more, with a new scoped validator
-(`isAllowedInviteLoopProp`) covering `status` and `reaction`'s closed
-vocabularies:
+The invite loop (§7) added five more, with a new scoped validator
+(`isAllowedInviteLoopProp`) covering the closed `status` vocabulary:
 
 ```ts
 plan_invite_link_copied: [],
 plan_invite_link_rotated: [],
 invite_page_viewed: ["hasRsvps"],
 invite_rsvp_submitted: ["status", "isUpdate", "replyAs"],
-invite_reaction_toggled: ["reaction", "active"],
 invite_map_opened: [],
 ```
 
-`invite_page_viewed`, `invite_rsvp_submitted`, and `invite_reaction_toggled`
-were also added to `TRUSTED_HANDOFF_REQUIRED_KEYS`: a page view with no RSVP
-context, an RSVP with no status, or a reaction toggle with no reaction/
-direction is an uncountable step in a ratio-based funnel, so each fails
+`invite_page_viewed` and `invite_rsvp_submitted` were also added to
+`TRUSTED_HANDOFF_REQUIRED_KEYS`: a page view with no RSVP context, or an RSVP
+with no status, is an uncountable step in a ratio-based funnel, so each fails
 closed rather than landing partial.
 
 ## Tests
@@ -447,13 +436,11 @@ closed rather than landing partial.
 - `__tests__/planCollaborationRoutes.test.ts` (pre-existing, unmodified)
   still passes with `upgradeMemberInvite`'s widened return type — it asserts
   via `toMatchObject`, so the added `inviteId` field is additive.
-- `__tests__/analyticsEvents.test.ts` — also covers all six invite-loop
+- `__tests__/analyticsEvents.test.ts` — also covers all five invite-loop
   events: the three no-prop events accept no input and ignore extras; `status`
-  and `reaction` are pinned to their closed vocabularies (`going`/`maybe`,
-  the five `REACTION_KEYS`) with an off-list value rejected; `isUpdate` and
-  `active` accept only booleans; `invite_page_viewed`,
-  `invite_rsvp_submitted`, and `invite_reaction_toggled` fail closed when
-  their required prop is missing.
+  is pinned to its closed vocabulary (`going`/`maybe`) with an off-list value
+  rejected; `isUpdate` accepts only booleans; `invite_page_viewed` and
+  `invite_rsvp_submitted` fail closed when their required prop is missing.
 
 ## 9. Release metric: first meaningful action within 60 seconds
 

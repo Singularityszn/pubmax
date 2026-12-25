@@ -11,8 +11,6 @@ const providerState = vi.hoisted(() => ({
   supabaseOAuth: vi.fn(),
 }));
 
-const clerkState = vi.hoisted(() => ({ configured: true }));
-
 const identityRead = vi.hoisted(() => ({
   resolve: vi.fn<(...read: unknown[]) => Promise<null>>(async () => null),
 }));
@@ -229,7 +227,6 @@ beforeEach(() => {
     access_token: "shared-session",
     user: { id: "account-a" },
   };
-  clerkState.configured = true;
   providerState.supabaseOAuth.mockReset();
   providerState.supabaseOAuth.mockResolvedValue({ error: null });
   authAvailability.guard.mockReset();
@@ -288,7 +285,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "visit" }),
           createElement(Consumer, { name: "weather" }),
         ),
@@ -330,7 +327,7 @@ describe("shared contribution auth invalidation", () => {
     expect(weatherActionCalled).toBe(false);
   });
 
-  it("keeps generic social sign-in on Supabase when Clerk account controls are available", async () => {
+  it("starts Google OAuth through Supabase", async () => {
     const container = globalThis.document.createElement("div");
     root = createRoot(container);
 
@@ -338,7 +335,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "social" }),
         ),
       );
@@ -382,7 +379,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: false },
+          null,
           createElement(Consumer, { name: "providers" }),
         ),
       );
@@ -408,7 +405,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: false },
+          null,
           createElement(Consumer, { name: "microsoft" }),
         ),
       );
@@ -445,7 +442,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: false },
+          null,
           createElement(Consumer, { name: "login" }),
         ),
       );
@@ -476,7 +473,7 @@ describe("shared contribution auth invalidation", () => {
     );
   });
 
-  it("keeps the Supabase path without a product session even when Clerk is configured", async () => {
+  it("starts Google OAuth through Supabase without a product session", async () => {
     providerState.session = null;
     const container = globalThis.document.createElement("div");
     root = createRoot(container);
@@ -485,7 +482,7 @@ describe("shared contribution auth invalidation", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "social" }),
         ),
       );
@@ -510,47 +507,6 @@ describe("shared contribution auth invalidation", () => {
       options: { redirectTo: "http://localhost/auth-callback" },
     });
   });
-
-  it("keeps the Supabase path when only the Clerk publishable key is present", async () => {
-    vi.stubEnv(
-      "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
-      "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk",
-    );
-    clerkState.configured = false;
-    const container = globalThis.document.createElement("div");
-    root = createRoot(container);
-
-    await commitReactWork(async () => {
-      root?.render(
-        createElement(
-          AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
-          createElement(Consumer, { name: "social" }),
-        ),
-      );
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    const supabaseLoadCallsBeforeClick = authAvailability.loadSupabase.mock.calls.length;
-    expect(consumers.get("social")?.auth.clerkIntegrationConfigured).toBe(false);
-    await commitReactWork(async () => {
-      await consumers.get("social")?.auth.signInWithGoogle();
-    });
-
-    expect(authAvailability.guard).toHaveBeenCalledWith("google", expect.any(Function), expect.any(Function));
-
-    const start = authAvailability.guard.mock.calls[0]?.[1] as (() => Promise<unknown>) | undefined;
-    const load = authAvailability.guard.mock.calls[0]?.[2] as (() => Promise<unknown>) | undefined;
-    await load?.();
-    await start?.();
-
-    expect(authAvailability.loadSupabase.mock.calls.length).toBe(supabaseLoadCallsBeforeClick + 1);
-    expect(providerState.supabaseOAuth).toHaveBeenCalledWith({
-      provider: "google",
-      options: { redirectTo: "http://localhost/auth-callback" },
-    });
-  });
 });
 
 describe("identity read retry", () => {
@@ -562,7 +518,7 @@ describe("identity read retry", () => {
       root?.render(
         createElement(
           AuthProvider,
-          { clerkIntegrationConfigured: clerkState.configured },
+          null,
           createElement(Consumer, { name: "page" }),
         ),
       );

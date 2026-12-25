@@ -18,9 +18,8 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 assertServerEnv();
-type Context = { params: Promise<{ id: string }> };
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/usual-drink">): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-usual-drink:${id}:${hashIp(clientIp(request))}`;

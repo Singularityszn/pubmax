@@ -864,8 +864,8 @@ button.siteNavMoreItem {
 }
 
 /* Drink-scoped active: the category fill, with the theme-aware on-fill text
-   token (--cat-on-fill: cream in light/legacy-light, ink-deep in dark/
-   legacy-dark) so the pairing clears AA in EVERY theme×legacy combination —
+   token (--cat-on-fill: cream in light, ink-deep in dark) so the pairing
+   clears AA in both themes —
    the cat tokens are dark in light themes (cream text) and bright in dark
    themes (ink text). Falls back to the brass active state if --nav-cat unset. */
 .siteNavLink.isActive[data-cat] {

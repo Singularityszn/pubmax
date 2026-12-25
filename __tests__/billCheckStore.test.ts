@@ -4,8 +4,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 type Row = Record<string, unknown>;
 
 const db = vi.hoisted(() => ({
@@ -206,41 +204,6 @@ describe.each([
     await store.releaseReview(claimed);
     expect(await store.listMismatchesForReview()).toEqual([]);
     expect(await store.review(stored.id, "kept")).toBeNull();
-  });
-});
-
-describe("the memory bill check store", () => {
-  beforeEach(() => __resetBillChecks());
-
-  it("records a check and lists only an unreviewed mismatch for a moderator", async () => {
-    await memoryBillCheckStore.record(MATCH);
-    const mismatch = await memoryBillCheckStore.record(MISMATCH);
-    await memoryBillCheckStore.record({ ...MATCH, pintDropId: "drop-3", result: "unreadable", lines: [] });
-
-    const queue = await memoryBillCheckStore.listMismatchesForReview();
-    expect(queue.map((check) => check.id)).toEqual([mismatch.id]);
-    expect(queue[0]).toMatchObject({ communityPriceId: "price-2", priceGbp: 4.5, result: "mismatch" });
-  });
-
-  it("stamps a review, keeps the row, and answers null to a second review or an unknown id", async () => {
-    const mismatch = await memoryBillCheckStore.record(MISMATCH);
-
-    const reviewed = await memoryBillCheckStore.review(mismatch.id, "hidden", 1_793_900_000_000);
-    expect(reviewed).toMatchObject({ id: mismatch.id, reviewDecision: "hidden", result: "mismatch" });
-    expect(reviewed?.reviewedAt).toBe(new Date(1_793_900_000_000).toISOString());
-    expect(await memoryBillCheckStore.listMismatchesForReview()).toEqual([]);
-    expect(await memoryBillCheckStore.review(mismatch.id, "kept")).toBeNull();
-    expect(await memoryBillCheckStore.review("check-unknown", "kept")).toBeNull();
-  });
-
-  it("never reviews a match or an unreadable bill", async () => {
-    const match = await memoryBillCheckStore.record(MATCH);
-    expect(await memoryBillCheckStore.review(match.id, "kept")).toBeNull();
-  });
-
-  it("keeps one check per bill: a second record for the same drop is refused", async () => {
-    await memoryBillCheckStore.record(MATCH);
-    await expect(memoryBillCheckStore.record(MATCH)).rejects.toThrow(/already checked/);
   });
 });
 

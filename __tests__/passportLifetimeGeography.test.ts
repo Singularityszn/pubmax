@@ -1,8 +1,6 @@
 import { promises as fs } from "fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 import { GET } from "@/app/api/pint-drops/route";
 import { buildPassport, hasPassportAreas } from "@/lib/passport";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";

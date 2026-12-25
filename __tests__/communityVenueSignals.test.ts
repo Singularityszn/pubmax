@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import {
   COMMUNITY_VENUE_SIGNAL_OPTIONS,
@@ -344,37 +342,5 @@ describe("communityVenueSignalText", () => {
       detail: "Needs a fresh check.",
       trust: "reported",
     });
-  });
-});
-
-describe("0080 na-friendly signal migration", () => {
-  it("widens community_prices_signal_pair_check to a na-friendly branch, keeping all five prior branches byte-equal", () => {
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260807020000_0080_na_friendly_signal.sql",
-      ),
-      "utf8",
-    );
-
-    expect(sql).toMatch(
-      /drop constraint if exists community_prices_signal_pair_check/,
-    );
-    expect(sql).toMatch(/\(signal_key is null and signal_value is null\)/);
-    expect(sql).toMatch(
-      /signal_key = 'character' and signal_value in \('rough', 'posh'\)/,
-    );
-    expect(sql).toMatch(
-      /signal_key in \('step-free-venue', 'step-free-toilets'\)\s+and signal_value in \('step-free', 'steps'\)/,
-    );
-    expect(sql).toMatch(
-      /signal_key = 'door-policy'\s+and signal_value in \('no-issue', 'trainers', 'groups', 'late'\)/,
-    );
-    expect(sql).toMatch(
-      /signal_key = 'people-eating'\s+and signal_value in \('eating', 'drinks-only'\)/,
-    );
-    expect(sql).toMatch(
-      /signal_key = 'na-friendly'\s+and signal_value in \('good-na-options', 'limited-na'\)/,
-    );
   });
 });

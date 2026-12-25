@@ -456,15 +456,6 @@
       "lcpMs": 305
     },
     {
-      "path": "/we-are-out",
-      "readySelector": "main.weAreOut",
-      "why": "The we-are-out feed, on the shared feed shell. Budgeted apart from /feed so a change to one cannot hide inside the other.",
-      "serverRenderMs": 150,
-      "jsDecodedKB": 970,
-      "requests": 44,
-      "lcpMs": 400
-    },
-    {
       "path": "/privacy",
       "readySelector": "main.legalPage",
       "why": "A legal page composes nothing per request, so it and /terms are the floor every server-rendered route here is judged against.",

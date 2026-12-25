@@ -1,10 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const ALICE = "profile:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const BOB = "profile:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const ALICE_ACCOUNT = "acct-alice";

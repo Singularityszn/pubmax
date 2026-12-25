@@ -21,8 +21,7 @@ const stopped: PlanAccountClaimState = { phase: "stopped" };
 const answered = (outcome: "claimed" | "refused" | "transient", attempt: Sending["attempt"] = 0, lifetime = 0): PlanAccountClaimEvent =>
   ({ type: "answered", lifetime, attempt, outcome });
 const waited = (attempt: Waiting["attempt"], lifetime = 0): PlanAccountClaimEvent => ({ type: "waited", lifetime, attempt });
-const interrupted = (sameAccount: boolean, lifetime = 0): PlanAccountClaimEvent =>
-  ({ type: "interrupted", lifetime, sameAccount });
+const departed = (lifetime = 0): PlanAccountClaimEvent => ({ type: "departed", lifetime });
 const resumed: PlanAccountClaimEvent = { type: "resumed" };
 const disposed: PlanAccountClaimEvent = { type: "disposed" };
 
@@ -38,12 +37,9 @@ describe("the Plan account claim lifecycle", () => {
     ["a second transient answer schedules the final retry", sending(1), answered("transient", 1), waiting(2)],
     ["a third transient answer waits for the app", sending(2), answered("transient", 2), exhausted()],
     ["a finished wait sends its attempt", waiting(1), waited(1), sending(1)],
-    ["a same-account interruption while sending starts again", sending(2), interrupted(true), sending(0, 1)],
-    ["a same-account interruption while waiting starts again", waiting(1), interrupted(true), sending(0, 1)],
-    ["a same-account interruption after exhaustion keeps waiting", exhausted(), interrupted(true), exhausted(1)],
-    ["a departed account stops a send", sending(0), interrupted(false), stopped],
-    ["a departed account stops a wait", waiting(2), interrupted(false), stopped],
-    ["a departed account stops an exhausted claim", exhausted(3), interrupted(false, 3), stopped],
+    ["a departed account stops a send", sending(0), departed(), stopped],
+    ["a departed account stops a wait", waiting(2), departed(), stopped],
+    ["a departed account stops an exhausted claim", exhausted(3), departed(3), stopped],
     ["the app's return starts a fresh lifetime after exhaustion", exhausted(2), resumed, sending(0, 3)],
     ["disposal stops a send", sending(1), disposed, stopped],
     ["disposal stops a wait", waiting(1), disposed, stopped],
@@ -62,10 +58,10 @@ describe("the Plan account claim lifecycle", () => {
     ["a wait from an old lifetime", waiting(1, 1), waited(1, 0)],
     ["a wait for another attempt", waiting(2), waited(1)],
     ["a wait while sending", sending(1), waited(1)],
-    ["an interruption of an old lifetime", sending(0, 2), interrupted(true, 1)],
-    ["an interruption after a claim", claimed, interrupted(true)],
-    ["an interruption after a refusal", refused, interrupted(true)],
-    ["an interruption after disposal", stopped, interrupted(true)],
+    ["a departure from an old lifetime", sending(0, 2), departed(1)],
+    ["a departure after a claim", claimed, departed()],
+    ["a departure after a refusal", refused, departed()],
+    ["a departure after disposal", stopped, departed()],
     ["a return while sending", sending(0), resumed],
     ["a return while waiting", waiting(1), resumed],
     ["a return after a claim", claimed, resumed],

@@ -11,7 +11,6 @@ import { CREW_ARRIVED_BANDS } from "@/lib/crew";
 import { boroughCode } from "@/lib/londonBoroughCode";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import { RSVP_STATUSES } from "@/lib/planInvite";
-import { REACTION_KEYS } from "@/lib/reactions";
 import type { DrinkCategory } from "@/lib/drinks";
 import { isSignInAsk } from "@/lib/signInAsk";
 
@@ -266,7 +265,6 @@ export const ANALYTICS_EVENTS = {
   plan_invite_link_rotated: [],
   invite_page_viewed: ["hasRsvps"],
   invite_rsvp_submitted: ["status", "isUpdate", "replyAs"],
-  invite_reaction_toggled: ["reaction", "active"],
   invite_map_opened: [],
   // "Out tonight" beacon (You page toggle). No handle and no area ever ride in
   // these props - only that a crew-only beacon was switched on or off.
@@ -433,7 +431,7 @@ const MISSION_OUTCOMES = ["logged", "trusted", "needs_check"] as const;
 const PINT_INDEX_SURFACES = ["index", "archive"] as const;
 export type PintIndexSurface = (typeof PINT_INDEX_SURFACES)[number];
 
-/** Landing hero / final CTA destinations (docs/plans/LANDING_ACQUISITION.md W6). */
+/** Landing hero / final CTA destinations. */
 const LANDING_CTA_TARGETS = [
   "map",
   "near",
@@ -631,9 +629,8 @@ const SAFE_STRING_VALUES = new Set([
   ...PINT_INDEX_SURFACES,
   ...PINT_INDEX_AREA_CODES,
   ...NIGHT_AREA_SLUGS,
-  // Invite loop vocabulary: RSVP status and the closed reaction set.
+  // Invite loop vocabulary: RSVP status.
   ...RSVP_STATUSES,
-  ...REACTION_KEYS,
   // Journey events: the closed surfaces, reasons, channels and error kinds.
   ...STOP_ADDED_SURFACES,
   ...ROUTE_OPENED_SURFACES,
@@ -685,12 +682,11 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   // in a funnel whose whole value is the ratio between its steps.
   pint_index_viewed: ["surface"],
   pint_index_area_opened: ["surface", "area"],
-  // Invite loop: a page view with no RSVP context, an RSVP with no status, or
-  // a reaction toggle with no reaction/direction is an uncountable step in a
-  // funnel whose whole value is the ratio between its steps - fail closed.
+  // Invite loop: a page view with no RSVP context, or an RSVP with no status,
+  // is an uncountable step in a funnel whose whole value is the ratio between
+  // its steps - fail closed.
   invite_page_viewed: ["hasRsvps"],
   invite_rsvp_submitted: ["status", "isUpdate"],
-  invite_reaction_toggled: ["reaction", "active"],
   landing_cta_clicked: ["target"],
   // A sheet open with no layer cannot be told apart from a sheet open on the
   // other layer.
@@ -926,8 +922,8 @@ function isAllowedPintIndexArrivalProp(
 }
 
 /**
- * Invite loop strictness. `status`, `replyAs` and `reaction` each have a closed
- * vocabulary, checked for the two invite events only.
+ * Invite loop strictness. `status` and `replyAs` each have a closed vocabulary,
+ * checked for the RSVP event only.
  */
 function isAllowedInviteLoopProp(
   name: AnalyticsEventName,
@@ -938,10 +934,6 @@ function isAllowedInviteLoopProp(
     if (key === "status") return includesValue(RSVP_STATUSES, value);
     if (key === "isUpdate") return typeof value === "boolean";
     if (key === "replyAs") return value === "guest" || value === "account";
-  }
-  if (name === "invite_reaction_toggled") {
-    if (key === "reaction") return includesValue(REACTION_KEYS, value);
-    if (key === "active") return typeof value === "boolean";
   }
   return true;
 }

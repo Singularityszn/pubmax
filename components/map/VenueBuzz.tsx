@@ -24,13 +24,12 @@ import type { ReactNode } from "react";
 import { ExternalLink, Newspaper } from "lucide-react";
 
 import { discardBody } from "@/lib/responseBody";
+import type { CityBuzz } from "@/lib/citymcp/buzz";
 import { searchCityPlacesByName } from "@/lib/cityPlaceSearch";
 import { haversineKm } from "@/lib/haversine";
 
 import "./venueBuzz.css";
 
-type CityBuzzMention = { label: string; url: string };
-type CityBuzz = { summary?: string; mentions: CityBuzzMention[] };
 
 type Props = {
   venueId: string;
@@ -77,7 +76,7 @@ const CITATION_RE = /\[(\d+)\]/g;
 
 export function renderBuzzSummary(
   summary: string,
-  mentions: CityBuzzMention[],
+  mentions: CityBuzz["mentions"],
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
   let last = 0;

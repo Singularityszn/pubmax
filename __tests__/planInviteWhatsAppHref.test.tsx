@@ -156,7 +156,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(container.textContent).toContain("Still checking your sign-in");
   });
 
-  it("accepts an authenticated Clerk session without a Supabase user", async () => {
+  it("accepts an authenticated session whose user has not loaded yet", async () => {
     viewer.user = null;
     viewer.state = "authenticated";
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));

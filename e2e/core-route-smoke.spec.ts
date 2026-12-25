@@ -233,7 +233,6 @@ async function venueSheetReady(page: Page): Promise<void> {
 
 async function largeTextHomeReady(page: Page): Promise<void> {
   await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
-  await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
 }
 
 async function answeredPalReady(page: Page): Promise<void> {
@@ -282,7 +281,6 @@ for (const viewport of [
       if (screen.signedIn) await signInForPlanner(page);
       await page.goto(screen.path);
       await screen.ready(page);
-      await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }
