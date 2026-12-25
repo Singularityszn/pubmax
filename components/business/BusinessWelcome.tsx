@@ -4,7 +4,7 @@ import Link from "next/link";
 import SignInScene from "@/components/auth/SignInScene";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
-import { HELLO_MAILTO } from "@/lib/siteContact";
+import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
 
 /** Nobody is charged yet, so every pub we confirm has the whole of Pro. A plan lists only what a pub can use today, or says it is coming. */
 const PLANS: readonly { name: string; monthly: number; note?: string; gets: readonly string[] }[] = [
@@ -37,6 +37,10 @@ const STEPS = [
   "Show us you run it, by email, phone or paperwork.",
   "We check. Your page opens when we say yes.",
 ] as const;
+
+const CALL_MAILTO = `${CONTACT_MAILTO}?subject=${encodeURIComponent("A call about my pub")}&body=${encodeURIComponent(
+  "Pub name:\nPhone number:\nGood days and times to call:\n",
+)}`;
 
 /** Heights of the two crops, in CSS pixels. */
 const WIDE = 594;
@@ -89,7 +93,11 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
       <section className="businessStart" aria-labelledby="business-start">
         <h2 id="business-start">How to start</h2>
         <ol>{STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
-        <a className="businessLink" href={HELLO_MAILTO}>Ask us a question</a>
+      </section>
+      <section className="businessStart" aria-labelledby="business-talk">
+        <h2 id="business-talk">Talk to us</h2>
+        <p>Tell us your pub and a good time, and we will call you. Or write to {CONTACT_EMAIL}.</p>
+        <a className="businessLink" href={CALL_MAILTO}>Ask for a call</a>
       </section>
     </>
   );
