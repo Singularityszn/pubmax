@@ -192,9 +192,9 @@ export function filtersForPintBrand(current: Filters, drinkBrand: string): Filte
   };
 }
 
-/** Only a plain map opens on the saved pint. A link or a restored choice wins. */
+/** On a plain return, a saved pint supersedes a temporary beer comparison. */
 export function filtersForUsualPint(filters: Filters, usual: string | null): Filters {
-  if (!usual || filters.drinkCategory || filters.drinkSubtype || filters.drinkBrand ||
+  if (!usual || (filters.drinkCategory && filters.drinkCategory !== DEFAULT_DRINK_LANE) || filters.drinkSubtype ||
       filters.query || filters.topShelfOnly || filters.requireCocktails || hasPintPriceCap(filters.maxPrice)) return filters;
   return BEERS.some((beer) => beer.id === usual) ? filtersForPintBrand(filters, usual) : filters;
 }

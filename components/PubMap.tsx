@@ -1417,7 +1417,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         drinkMaxPence,
       ],
     ),
-    restoredMobileSession !== null,
+    restoredMobileSession !== null || (!arrivalSearch && isLondon && !!favoritePint && storedFilters.drinkBrand === favoritePint),
     crawlHydrationPending,
   );
 

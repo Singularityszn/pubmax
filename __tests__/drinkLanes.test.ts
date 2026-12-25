@@ -61,11 +61,14 @@ describe("a saved usual on return", () => {
     expect(activeMapDrinkChip(guinness)).toBe("guinness");
   });
 
-  it("opens the same beer in the picker and on the map without overriding an existing choice", () => {
+  it("restores the usual after comparing beers but keeps a different drink, style, search or budget", () => {
     const saved = filtersForUsualPint(initialFilters, "stella-artois");
     expect(saved).toMatchObject({ drinkBrand: "stella-artois", drinkCategory: "beer" });
+    for (const temporary of [filtersForMapDrinkChip(initialFilters, "guinness"), filtersForPintBrand(initialFilters, "")]) {
+      expect(filtersForUsualPint(temporary, "stella-artois").drinkBrand).toBe("stella-artois");
+      expect(filtersForUsualPint(temporary, null)).toBe(temporary);
+    }
     for (const chosen of [
-      filtersForMapDrinkChip(initialFilters, "guinness"),
       filtersForMapDrinkChip(initialFilters, "cider"),
       applyMapDrinkPick(initialFilters, "wine"),
       { ...initialFilters, query: "cheapest pint" },
