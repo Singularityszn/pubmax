@@ -5,6 +5,8 @@ import {
   desktopPlannerDrawer,
   desktopVenueDrawer,
   expectSoleDesktopDrawer,
+  openPlanOptions,
+  planStops,
 } from "./helpers/mapSurfaceDrawers";
 import {
   expectMapToolbarReady,
@@ -197,7 +199,7 @@ test.describe("one Map surface history owner", () => {
     await prepareMap(page);
     await openMap(page, "/map?mode=build&plan=1&style=heritage&pubs=venue-1ufn31x,venue-1t8siin");
     await expectSoleDrawer(page, "planner");
-    await planner(page).locator(".routeList > li").first().getByRole("button").first().click();
+    await planStops(planner(page)).first().getByRole("button").first().click();
     await expectSoleDrawer(page, "venue");
     await expect.poll(() => new URL(page.url()).searchParams.has("plan")).toBe(false);
     const sharedUrl = page.url();
@@ -397,7 +399,7 @@ test.describe("one Map surface history owner", () => {
 
     await expect(async () => {
       await expectSoleDrawer(page, "planner");
-      await expect(planner(page).locator(".routeList > li")).toHaveCount(5, {
+      await expect(planStops(planner(page))).toHaveCount(5, {
         timeout: 2_000,
       });
     }).toPass({ timeout: 60_000 });
@@ -554,10 +556,11 @@ test('planner route reversal survives venue inspection and Back', async ({ page 
   await page.goto('/map?mode=build&plan=1&q=Soho&pubs=venue-1ufn31x,venue-1t8siin,venue-xiesdn,venue-phqazo,venue-15i2wst');
   await expectSoleDesktopDrawer(page, 'planner');
   const planner = desktopPlannerDrawer(page);
-  const stops = planner.locator('.routeList > li');
+  const stops = planStops(planner);
   await expect(stops).toHaveCount(5);
-  const names = planner.locator('.routeList > li > button strong');
+  const names = planner.locator('.planColumnName');
   const initial = await names.allTextContents();
+  await openPlanOptions(planner);
   await planner.getByRole('button', { name: 'Reverse route', exact: true }).click();
   const reversed = [...initial].reverse();
   await expect(names).toHaveText(reversed);
@@ -567,9 +570,29 @@ test('planner route reversal survives venue inspection and Back', async ({ page 
   await expectSoleDesktopDrawer(page, 'planner');
   await expect(stops).toHaveCount(5);
   await expect(names).toHaveText(reversed);
-  await expect(planner.locator('#railSearchInput')).toHaveValue('Soho');
+  expect(new URL(page.url()).searchParams.get('q')).toBe('Soho');
   await stops.first().getByRole('button').first().click();
   await expectSoleDesktopDrawer(page, 'venue');
+});
+
+test('a pub added on desktop stays on the map, and Undo puts a removed stop back', async ({ page }) => {
+  await prepareMap(page);
+  await openMap(page, '/map?mode=build&pubs=venue-1ufn31x,venue-1t8siin&sel=venue-xiesdn');
+  const door = venue(page).locator('[data-plan-door]');
+  await expect(door).toHaveText('Add to plan');
+  await door.click();
+  await expect(door).toHaveText('In plan');
+  await expect.poll(() => new URL(page.url()).searchParams.get('pubs')).toBe('venue-1ufn31x,venue-1t8siin,venue-xiesdn');
+  expect(new URL(page.url()).pathname).toBe('/map');
+  await venue(page).getByRole('button', { name: 'Back to pubs in this view', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit stops', exact: true }).click();
+  const names = planner(page).locator('.planColumnName');
+  await expect(names).toHaveCount(3);
+  const before = await names.allTextContents();
+  await planner(page).getByRole('button', { name: `Remove ${before[1]}`, exact: true }).click();
+  await expect(names).toHaveText([before[0]!, before[2]!]);
+  await planner(page).getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(names).toHaveText(before);
 });
 
 test('768: a venue drawer replaces the planner without a split list', async ({ page }) => {

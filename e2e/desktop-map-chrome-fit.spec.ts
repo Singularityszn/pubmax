@@ -77,7 +77,7 @@ for (const width of [1024, 1280, 1440, 1920]) for (const scale of [100, 150, 200
     for (const plannerOpen of [false, true]) {
       if (plannerOpen) {
         await page.locator(".mapToolbar").getByRole("button", { name: "Plan a night" }).click();
-        await expect(page.locator(".appShell")).toHaveClass(/planning-open/);
+        await expect(page.locator(".appShell")).toHaveClass(/plan-column-open/);
         await expect(page.locator(".mapDrawer.left.open")).toHaveCSS("will-change", "auto");
       }
       await expect(camera).toBeVisible();

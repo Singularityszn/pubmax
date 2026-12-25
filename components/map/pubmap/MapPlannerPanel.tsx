@@ -46,7 +46,7 @@ type MapPlannerPanelProps = {
     selectedWalkStopToken: number;
   };
   /** Set while a wide screen shows the reader's own plan in the list column. */
-  column?: Omit<PlanColumnHost, "crawl" | "zoneIndex" | "cityId">;
+  column?: Omit<PlanColumnHost, "crawl" | "zoneIndex" | "cityId" | "nearby">;
   children: ReactNode;
 };
 
@@ -127,7 +127,10 @@ export default function MapPlannerPanel({
         crawlName={activeCrawl?.name}
         crawlId={activeCrawl?.id}
         stopsFirst={builtCrawlLeads}
-        column={column && { ...column, crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID }}
+        column={column && {
+          ...column, crawl: activeCrawl, zoneIndex: panel.zoneIndex, cityId: controls.cityId ?? DEFAULT_CITY_ID,
+          nearby: { onPlan: controls.onNearbyCrawl, loading: controls.nearbyLoading, error: controls.nearbyError },
+        }}
       >
         {children}
       </RoutePanel>}

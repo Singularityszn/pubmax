@@ -34,6 +34,7 @@ export type PlanColumnHost = {
   onShowRoutes: () => void;
   cityId: CityId;
   drinkCategory: DrinkCategory | null;
+  nearby: { onPlan: () => void; loading: boolean; error: string | null };
 };
 
 type PlanColumnProps = {
@@ -55,7 +56,7 @@ type PlanColumnProps = {
   children: ReactNode;
 };
 
-type Removed = { id: string; name: string; before: string[]; crawl: CuratedCrawl | null };
+type Removed = { name: string; before: string[]; after: string; crawl: CuratedCrawl | null };
 
 const PLAN_REFUSED: Record<"withheld" | "unsaved", string> = {
   withheld: "Another plan is waiting on this device. Sign in to finish it first.",
@@ -100,13 +101,18 @@ export default function PlanColumn({
     return estimate ? Math.round(estimate.priceGbp * 100) : null;
   });
   const cost = routePriceLabel(routePriceTotals(route.map((_, index) => stopPrices[index] ?? estimates[index])));
-  const undo = removed && removed.before.filter((id) => id !== removed.id).join() === stopsKey ? removed : null;
+  const undo = removed?.after === stopsKey ? removed : null;
   const question = asked?.stops === stopsKey ? asked : null;
   const tooMany = builtIds.length > MAX_PLAN_STOP_COUNT;
 
   function remove(id: string, name: string) {
-    setRemoved({ id, name, before: builtIds, crawl: host.crawl });
+    setRemoved({ name, before: builtIds, after: builtIds.filter((stop) => stop !== id).join(), crawl: host.crawl });
     onRemoveStop(id);
+  }
+
+  function clear() {
+    setRemoved({ name: pubCount(builtIds.length), before: builtIds, after: "", crawl: host.crawl });
+    host.onRestoreStops([], null);
   }
 
   function restore() {
@@ -140,10 +146,20 @@ export default function PlanColumn({
     return estimate == null ? null : <strong className="planColumnEstimate">{formatPrice(estimate / 100)}</strong>;
   }
 
+  const nearby = (
+    <>
+      <Button type="button" variant="secondary" aria-disabled={host.nearby.loading || undefined}
+        onClick={host.nearby.loading ? undefined : host.nearby.onPlan}>
+        {host.nearby.loading ? "Finding your location…" : "Plan a night at the pubs nearest to me"}
+      </Button>
+      {host.nearby.error ? <p role="alert">{host.nearby.error}</p> : null}
+    </>
+  );
+
   return (
     <section className="planColumn" aria-labelledby="plan-column-title">
       <header className="planColumnHead">
-        <h2 id="plan-column-title" ref={headingRef} tabIndex={-1}>{crawlName ?? "Your plan"}</h2>
+        <h2 id="plan-column-title" ref={headingRef} tabIndex={-1}>{crawlName ?? (drinkPresentation ? `${drinkPresentation.label} plan` : "Your plan")}</h2>
         {builtIds.length ? (
           <p className="planColumnFacts">
             <span>{pubCount(builtIds.length)}</span>
@@ -211,6 +227,7 @@ export default function PlanColumn({
         <div className="planColumnEmpty">
           <p>Open a pub and choose Add to plan.</p>
           <Button type="button" onClick={host.onAddPub}>Pick a pub</Button>
+          {nearby}
         </div>
       )}
 
@@ -241,7 +258,13 @@ export default function PlanColumn({
         <summary>More options <ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="planColumnTools">
           <Button type="button" variant="secondary" onClick={host.onShowRoutes}>See suggested routes</Button>
-          {builtIds.length ? children : null}
+          {builtIds.length ? (
+            <>
+              {nearby}
+              {children}
+              <Button type="button" variant="ghost" onClick={clear}>Remove all pubs</Button>
+            </>
+          ) : null}
         </div>
       </details>
     </section>

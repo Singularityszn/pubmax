@@ -3,6 +3,7 @@ import { expect, test } from "./helpers/ownClientIp";
 
 import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { planStops } from "./helpers/mapSurfaceDrawers";
 import { signInForPlanner } from "./helpers/authDoubles";
 import { watchPageErrors } from "./helpers/pageErrors";
 
@@ -58,7 +59,7 @@ for (const scenario of SCENARIOS) {
     const map = await page.goto(`/map?mode=build&pubs=${encodeURIComponent(venueIds.join(","))}`);
     expect(map?.status()).toBe(200);
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 120_000 });
-    const routePanel = page.locator(".routePanel:visible").first();
+    const routePanel = page.locator(".planColumn:visible, .routePanel:visible").first();
     if (scenario.width < 768) {
       if (await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count() === 0) {
         await expectMobileMapShellReady(page, 120_000);
@@ -70,14 +71,14 @@ for (const scenario of SCENARIOS) {
       await editRoute.click();
     }
     await expect(routePanel).toBeVisible({ timeout: 120_000 });
-    const routeStops = routePanel.locator("ol.routeList > li");
+    const routeStops = planStops(routePanel);
     await expect(routeStops).toHaveCount(scenario.stopCount, { timeout: 120_000 });
-    await expect(routePanel.locator(".routeLeg")).toHaveCount(scenario.stopCount - 1);
-    await expect(routePanel.locator(".routePaceTotal")).toContainText(/\d+\s*min\s*walk\s*total/);
-    await expect(routePanel.locator(".routeMetrics")).toContainText(String(scenario.stopCount));
+    await expect(routePanel.locator(".planColumnLeg, .routeLeg")).toHaveCount(scenario.stopCount - 1);
+    await expect(routePanel.locator(".planColumnFacts, .routePaceTotal").first()).toContainText(/\d+\s*min\s*walk/);
+    await expect(routePanel.locator(".planColumnFacts, .routeMetrics").first()).toContainText(String(scenario.stopCount));
 
     for (let index = 0; index < scenario.stopCount; index += 1) {
-      await expect(routeStops.nth(index).locator(".stopNumber")).toHaveText(String(index + 1));
+      await expect(routeStops.nth(index).locator(".planColumnNumber, .stopNumber")).toHaveText(String(index + 1));
       await expect(routeStops.nth(index)).toBeVisible();
     }
 
