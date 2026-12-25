@@ -170,7 +170,7 @@ export default function ProfileTimeline({
   const localOnly = useRef<Set<string>>(new Set());
   const summarizedIds = useRef<Set<string>>(new Set());
   const [actorId] = useState<string>(() => getAnonId());
-  const [shownCount, setShownCount] = useState(FIRST_PAGE);
+  const [shownCount, setShownCount] = useState(readStoredShown);
   const focusAfterMore = useRef<number | null>(null);
 
   const shownItems = useMemo(() => items.slice(0, shownCount), [items, shownCount]);
@@ -262,33 +262,6 @@ export default function ProfileTimeline({
     return false;
   }, [actorId]);
 
-  const timelineKey = items[0]?.handle ?? "";
-  useEffect(() => {
-    if (loading) return;
-    const stored = readStoredShown();
-    const hash = window.location.hash.replace(/^#/, "");
-    const hashIndex = hash ? items.findIndex((item) => item.id === hash) : -1;
-    const needed = hashIndex >= 0 ? hashIndex + 1 : 0;
-    const next = Math.min(Math.max(items.length, FIRST_PAGE), Math.max(stored, needed, FIRST_PAGE));
-    void Promise.resolve().then(() => setShownCount(next));
-  }, [timelineKey, items, loading]);
-
-  useEffect(() => {
-    if (loading) return;
-    writeStoredShown(shownCount);
-  }, [shownCount, loading]);
-
-  useEffect(() => {
-    if (loading) return;
-    const hash = window.location.hash.replace(/^#/, "");
-    if (!hash) return;
-    const index = items.findIndex((item) => item.id === hash);
-    if (index < 0 || index >= shownCount) return;
-    document.querySelectorAll<HTMLElement>(".profileTimeline .feedCard")[index]?.scrollIntoView({
-      block: "start",
-    });
-  }, [items, loading, shownCount]);
-
   useEffect(() => {
     const index = focusAfterMore.current;
     if (index === null) return;
@@ -315,8 +288,10 @@ export default function ProfileTimeline({
           type="button"
           variant="secondary"
           onClick={() => {
+            const next = shownItems.length + MORE_PAGE;
             focusAfterMore.current = shownItems.length;
-            setShownCount((count) => Math.min(items.length, count + MORE_PAGE));
+            writeStoredShown(next);
+            setShownCount(next);
           }}
         >
           Load more pints
