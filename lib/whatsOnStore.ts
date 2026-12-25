@@ -30,7 +30,6 @@ import rawDealsLondon from "../public/data/whats_on/deals_london.json";
 import rawSportFixtures from "../public/data/whats_on/sport_fixtures.json";
 import rawMusicLondon from "../public/data/whats_on/music_london.json";
 import rawEventsLondon from "../public/data/whats_on/events_london.json";
-import rawWhatsOnLatest from "../public/data/whats_on/latest.json";
 
 const BASELINE_DATASETS: unknown[] = [
   rawQuizLondon,
@@ -38,7 +37,6 @@ const BASELINE_DATASETS: unknown[] = [
   rawSportFixtures,
   rawMusicLondon,
   rawEventsLondon,
-  rawWhatsOnLatest,
 ];
 
 const GREATER_LONDON_BOUNDS = {
@@ -124,12 +122,11 @@ export function loadBaselineWhatsOn(): WhatsOnRow[] {
   const sportFixtures = parseWhatsOnRows(rawSportFixtures, generatedAtOf(rawSportFixtures));
   const music = parseWhatsOnRows(rawMusicLondon, generatedAtOf(rawMusicLondon));
   const events = parseWhatsOnRows(rawEventsLondon, generatedAtOf(rawEventsLondon));
-  const latest = parseWhatsOnRows(rawWhatsOnLatest, generatedAtOf(rawWhatsOnLatest));
-  for (const row of [...quiz, ...deals, ...music, ...events, ...latest]) {
+  for (const row of [...quiz, ...deals, ...music, ...events]) {
     londonVerifiedRows.add(row);
   }
   const byKey = new Map<string, WhatsOnRow>();
-  for (const row of [...quiz, ...deals, ...sportFixtures, ...music, ...events, ...latest]) {
+  for (const row of [...quiz, ...deals, ...sportFixtures, ...music, ...events]) {
     const key = dedupeKey(row);
     const existing = byKey.get(key);
     if (!existing || Date.parse(row.observedAt) > Date.parse(existing.observedAt)) {

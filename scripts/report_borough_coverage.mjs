@@ -124,7 +124,7 @@ function main() {
   lines.push("");
   lines.push("### Price-refresh sources & provenance rules");
   lines.push("");
-  lines.push("- **`refresh:drink-prices`** (`scripts/refresh_drink_prices.mjs`) + the Firecrawl chain harvesters (`firecrawl_greene_king_prices.mjs`, `firecrawl_mbplc_prices.mjs`) target first-party chain drink menus (Greene King, Nicholson's, Wetherspoons). These require `FIRECRAWL_API_KEY` and live network access. **They feed `public/data/drink_price_updates/` — a separate runtime overlay read at venue-detail time — NOT the slim index's `cheapestPrice`.** `build_slim_index.mjs` does not read them, so running them does not change any number in this coverage table.");
+  lines.push("- **`refresh:drink-prices`** (`scripts/refresh_drink_prices.mjs`, one reviewed menu at a time) + the Firecrawl chain harvesters (`firecrawl_greene_king_prices.mjs`, `firecrawl_mbplc_prices.mjs`) target first-party chain drink menus (Greene King, Nicholson's). The harvesters require `FIRECRAWL_API_KEY` and live network access. **They feed `public/data/drink_price_updates/` — a separate runtime overlay read at venue-detail time — NOT the slim index's `cheapestPrice`.** `build_slim_index.mjs` does not read them, so running them does not change any number in this coverage table.");
   lines.push("- **Hard governance (all refreshers):** every emitted price carries `{ source, observedAt }` (or `licence`), rows that can't be attributed to a specific venue are dropped (never guessed), no competitor price-aggregators, and output goes through a reviewed PR — never a push to main.");
   lines.push("");
   lines.push("## Expansion status (this cycle)");

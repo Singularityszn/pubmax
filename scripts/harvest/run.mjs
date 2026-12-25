@@ -16,7 +16,7 @@
 // FAIL CLOSED: without FIRECRAWL_API_KEY nothing is fetched and no file is
 // written - the report says every source was skipped for `no-firecrawl-key`.
 // A lane that fetched nothing NEVER overwrites its output file: a good file is
-// worth more than a fresh empty one, exactly as eventsRefresh.mjs argues.
+// worth more than a fresh empty one.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -50,7 +50,7 @@ import {
   filterGreaterLondonWetherspoons,
   londonWallClockToIso,
 } from "../whatson/dealsRefresh.mjs";
-import { readExistingOwnSiteRows } from "../whatson/eventsRefresh.mjs";
+import { currentOwnSiteRows } from "../../lib/whatson/eventNormalise.mjs";
 import { resolveVenueId } from "../whatson/resolveVenueId.mjs";
 import { loadCanonicalVenueIndex } from "../whatson/loadCanonicalVenueIndex.mjs";
 
@@ -561,8 +561,8 @@ export async function harvestEvents({
     return { rows: 0 };
   }
 
-  const ownSiteRows = readExistingOwnSiteRows(EVENTS_OUT, nowMs);
   const existing = readJson(EVENTS_OUT, { sources: [] });
+  const ownSiteRows = currentOwnSiteRows(Array.isArray(existing?.rows) ? existing.rows : [], nowMs);
   write(
     EVENTS_OUT,
     serialiseWhatsOnFile({

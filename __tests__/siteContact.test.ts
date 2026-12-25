@@ -126,9 +126,7 @@ describe("the one public contact address", () => {
     // so it is the same public contact and it reads the same constant.
     const crawlers = [
       "scripts/gen_london_localities.mjs",
-      "scripts/refresh_drink_prices.mjs",
       "scripts/whatson/commonRefresh.mjs",
-      "scripts/whatson/quizRefresh.mjs",
       "scripts/whatson/scrape_greene_king_sport.mjs",
     ];
     for (const path of crawlers) {
