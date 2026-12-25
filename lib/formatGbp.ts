@@ -1,9 +1,23 @@
 // Leaf GBP formatter — no imports, so a browser bundle that only needs the
 // price string never pulls the venue index in behind it.
 
+export type PriceCurrency = "GBP" | "EUR";
+
+const CURRENCY_SYMBOL: Readonly<Record<PriceCurrency, string>> = { GBP: "£", EUR: "€" };
+
+/** Money formatter for prices, e.g. 5.4 → "£5.40" or "€5.40". */
+export function formatMoney(value: number, currency: PriceCurrency = "GBP"): string {
+  return `${CURRENCY_SYMBOL[currency]}${value.toFixed(2)}`;
+}
+
 /** GBP formatter for prices, e.g. 5.4 → "£5.40". */
 export function formatGbp(value: number): string {
-  return `£${value.toFixed(2)}`;
+  return formatMoney(value, "GBP");
+}
+
+/** Whole pence as money in the chosen currency, e.g. 3100 → "£31.00". */
+export function formatMoneyPence(pence: number, currency: PriceCurrency = "GBP"): string {
+  return formatMoney(pence / 100, currency);
 }
 
 /** Whole pence as pounds and pence, e.g. 3100 → "£31.00". */
@@ -29,10 +43,11 @@ export function formatPintMoney(gbp: number): string {
  */
 export function formatPinPriceLabel(
   price: number | null | undefined,
+  currency: PriceCurrency = "GBP",
 ): string | null {
   if (typeof price !== "number" || !Number.isFinite(price) || price <= 0)
     return null;
   const pence = Math.round(price * 100);
   if (pence <= 0) return null;
-  return formatPence(pence);
+  return formatMoneyPence(pence, currency);
 }

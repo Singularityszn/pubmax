@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUkBaseIdIndex, lookupUkBasePub, lookupUkBasePubs, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import {
+  IE_BASE_ID_PREFIX,
   UK_BASE_ID_PREFIX,
   parseUkBaseManifest,
   parseUkBaseShardForEntry,
@@ -88,7 +89,7 @@ describe("getUkBaseIdIndex", () => {
     // well below this floor.
     expect(index.size).toBeGreaterThan(30_000);
     for (const id of index) {
-      expect(id.startsWith(UK_BASE_ID_PREFIX)).toBe(true);
+      expect(id.startsWith(UK_BASE_ID_PREFIX) || id.startsWith(IE_BASE_ID_PREFIX)).toBe(true);
     }
   });
 

@@ -17,8 +17,12 @@ The export covers the Republic of Ireland only. Northern Ireland stays in
   normalized fields as the UK pack, plus `menuUrl` from `website:menu` when
   present.
 
-These packs are not yet in `public/data/uk_base/` or the UK price bundle. The UK
-base ids, price bundle and currency are GBP-only. Ireland price reads are
-staged under ignored `data-harvest/contextdev-price-ie/` with `venue-ie-*` ids
-and `priceEur` rows. A future app integration needs an identity and currency
-decision before these rows enter the app.
+The named pubs join `public/data/uk_base/` as `venue-ie-*` rows with the `"ie"`
+flag. Ireland price reads are staged under ignored
+`data-harvest/contextdev-price-ie/` and bundled for the app in
+`public/data/ie_prices/rows.json` with `priceEur` rows. The app's base map and
+venue sheet format those prices in euros. The friend-supplied extra venues in
+`data/ie_prices/friend-pubs.json` join as `gp-` rows: EUR ones under
+`venue-ie-gp-*` and GBP ones under `venue-uk-gp-*`. The remaining unpriced
+Ireland bars are not in the base shards yet because the total shard budget is
+fixed.

@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { type Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
 import { menuBasketItems, menuBasketSubtotalPence } from "@/lib/menuBasket";
+import type { PriceCurrency } from "@/lib/formatGbp";
 
 import "./menuBasket.css";
 
-const money = (pence: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+const money = (pence: number, currency: PriceCurrency = "GBP") => new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(pence / 100);
 
-export default function MenuBasket({ venueId, food, drinks }: { venueId: string; food: readonly FoodItem[]; drinks: readonly Drink[] }) {
+export default function MenuBasket({ venueId, food, drinks, currency = "GBP" }: { venueId: string; food: readonly FoodItem[]; drinks: readonly Drink[]; currency?: PriceCurrency }) {
   const labelId = useId();
   const [quantities, setQuantities] = useState<Record<string, number | "">>({});
   const rows = menuBasketItems(venueId, food, drinks);
@@ -37,7 +38,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
             <option value="">{drinksOnly ? "Choose a drink" : "Choose food or a drink"}</option>
             {(["food", "drink"] as const).map((kind) => <optgroup key={kind} label={kind === "food" ? "Food" : "Drinks"}>
               {rows.filter((item) => item.kind === kind).map((item) => <option key={item.id} value={item.id}>
-                {item.name}{item.serving ? ` (${item.serving})` : ""} · {item.unitPence === null ? "No price yet" : money(item.unitPence)}
+                {item.name}{item.serving ? ` (${item.serving})` : ""} · {item.unitPence === null ? "No price yet" : money(item.unitPence, currency)}
               </option>)}
             </optgroup>)}
           </select>
@@ -51,7 +52,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
               <label>
                 <span>{item.name}</span>
                 <span className="menuBasketMeta">{item.kind === "food" ? "Food" : "Drink"} · {item.serving ?? "Serving size not recorded"}</span>
-                <span className="menuBasketAmount">{item.unitPence === null ? "No price yet" : money(item.unitPence)}</span>
+                <span className="menuBasketAmount">{item.unitPence === null ? "No price yet" : money(item.unitPence, currency)}</span>
                 <input type="number" min={0} max={100} step={1} inputMode="numeric" aria-label={`Quantity of ${label}`} aria-invalid={quantity === "" || undefined} value={quantity} onChange={(event) => {
                   const next = event.target.valueAsNumber;
                   setQuantities((old) => ({ ...old, [item.id]: Number.isInteger(next) && next >= 0 && next <= 100 ? next : "" }));

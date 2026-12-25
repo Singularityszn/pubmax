@@ -6,6 +6,7 @@ import { isPintDrinkServing } from "@/lib/drinkMeasure";
 import { beerPintServing } from "@/lib/beerPintServing";
 
 import { formatPrice } from "@/lib/venues";
+import type { PriceCurrency } from "@/lib/formatGbp";
 import PriceBadge from "@/components/PriceBadge";
 import {
   formatAbv,
@@ -35,7 +36,7 @@ function drinkMeta(drink: Drink): string {
   return parts.join(" · ");
 }
 
-function DrinkRow({ drink, venueId, place, canCompare }: { drink: Drink; venueId?: string; place?: PriceBandPlace; canCompare: boolean }) {
+function DrinkRow({ drink, venueId, place, canCompare, currency = "GBP" }: { drink: Drink; venueId?: string; place?: PriceBandPlace; canCompare: boolean; currency?: PriceCurrency }) {
   const meta = drinkMeta(drink);
   const comparable = !drink.provenance.menuOnly && !isDemoDrinkProvenance(drink.provenance);
   const pint = drink.provenance.lane === "drink-price-update"
@@ -53,7 +54,7 @@ function DrinkRow({ drink, venueId, place, canCompare }: { drink: Drink; venueId
           className="drinkPrice"
           band={pint && !drink.provenance.menuOnly ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId, place)) : null}
         >
-          {formatPrice(drink.priceGbp)}
+          {formatPrice(drink.priceGbp, currency)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
         {canCompare && venueId && comparable ? <ComparisonEntry className="drinkComparisonEntry"
@@ -70,6 +71,7 @@ function CategorySection({
   venueId,
   place,
   canCompare,
+  currency = "GBP",
 }: {
   category: DrinkCategory;
   label: string;
@@ -77,6 +79,7 @@ function CategorySection({
   venueId?: string;
   place?: PriceBandPlace;
   canCompare: boolean;
+  currency?: PriceCurrency;
 }) {
   // Theme-aware category token (var(--cat-*), E5) — resolves to the right
   // light/dark/Legacy value via the cascade, so the menu's section colour tracks
@@ -100,7 +103,7 @@ function CategorySection({
       </h4>
       <ul className="drinkList">
         {drinks.map((drink) => (
-          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} place={place} canCompare={canCompare} />
+          <DrinkRow key={drinkMenuKey(drink)} drink={drink} venueId={venueId} place={place} canCompare={canCompare} currency={currency} />
         ))}
       </ul>
     </section>
@@ -122,6 +125,7 @@ export type DrinkMenuProps = {
   /** Optional back control for the Menu hub → deep-dive flow. */
   onBack?: () => void;
   backLabel?: string;
+  currency?: PriceCurrency;
 };
 
 export default function DrinkMenu({
@@ -133,6 +137,7 @@ export default function DrinkMenu({
   categoryFilter,
   onBack,
   backLabel = "Menus",
+  currency = "GBP",
 }: DrinkMenuProps) {
   const canCompare = !!venueName && isPublicRankablePub({ id: venueId, name: venueName, kind: venueKind });
   const groups = groupDrinksByCategory(drinks).filter((group) =>
@@ -171,6 +176,7 @@ export default function DrinkMenu({
           canCompare={canCompare}
           venueId={venueId}
           place={place}
+          currency={currency}
         />
       ))}
 

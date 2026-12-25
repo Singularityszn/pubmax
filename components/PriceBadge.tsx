@@ -8,7 +8,7 @@ import {
   type PriceBand,
   type PriceBandPlace,
 } from "@/lib/priceBand";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, type PriceCurrency } from "@/lib/formatGbp";
 
 import styles from "./PriceBadge.module.css";
 
@@ -81,6 +81,7 @@ export function PintPriceBadge({
   label,
   size,
   className,
+  currency = "GBP",
 }: {
   priceGbp: number;
   /** Decides whose terciles the figure is cut against; null reads the dataset's. */
@@ -91,6 +92,7 @@ export function PintPriceBadge({
   label?: string;
   size?: PriceBadgeSize;
   className?: string;
+  currency?: PriceCurrency;
 }) {
   const area = priceBandAreaForVenue(venueId, place);
   const band = priceBand(priceGbp, area);
@@ -102,7 +104,7 @@ export function PintPriceBadge({
       title={band ? priceBandNote(band, area) : undefined}
       className={className}
     >
-      {label ?? formatGbp(priceGbp)}
+      {label ?? (currency === "EUR" ? `€${priceGbp.toFixed(2)}` : formatGbp(priceGbp))}
     </PriceBadge>
   );
 }

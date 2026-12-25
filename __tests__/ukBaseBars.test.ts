@@ -78,7 +78,10 @@ describe("UK base shards", () => {
       const body = readJson(path.join(dir, name));
       expect(body.version).toBe(1);
       for (const row of body.pubs as unknown[][]) {
-        expect(row.length).toBe(row[6] === "bar" ? 7 : 6);
+        const flags = row.slice(6);
+        expect(flags.every((flag) => flag === "bar" || flag === "ie")).toBe(true);
+        expect(new Set(flags).size).toBe(flags.length);
+        expect(row.length).toBe(6 + flags.length);
       }
     }
   });
@@ -133,9 +136,15 @@ describe("UK base rows", () => {
       pubs: [
         ["n1", "The Anchor", "1 Dock Road", 51.5, -0.1, ""],
         ["n2", "Nightjar", "129 City Road", 51.53, -0.09, "", "bar"],
+        ["r3", "The Brazen Head", "Bridge Street, Dublin", 53.34, -6.27, "", "ie"],
+        ["r4", "Dublin Bar", "1 Main Street, Dublin", 53.35, -6.28, "", "bar", "ie"],
       ],
     });
-    expect(pubs.map((pub) => pub.kind)).toEqual(["pub", "bar"]);
+    expect(pubs.map((pub) => pub.kind)).toEqual(["pub", "bar", "pub", "bar"]);
+    expect(pubs.slice(2).map((pub) => [pub.id, pub.currency])).toEqual([
+      ["venue-ie-r3", "EUR"],
+      ["venue-ie-r4", "EUR"],
+    ]);
   });
 
   it("never calls a bar a pub in the map list", () => {

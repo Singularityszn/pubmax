@@ -6,6 +6,7 @@ import { loggedPricesSentence } from "@/lib/pintDropAgreement";
 import type { PriceBandPlace } from "@/lib/priceBand";
 import { pintDisplayName } from "@/lib/pubPintRows";
 import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
+import type { PriceCurrency } from "@/lib/formatGbp";
 
 export type StoredPint = { priceGbp: number; pintName?: string | null; observedOn: string | null; estimated?: boolean };
 /** What the map shows once the logged prices are read, or no answer. */
@@ -41,12 +42,12 @@ function PubPintLabel({ pint, room = false }: { pint: StoredPint; room?: boolean
 }
 
 /** `replaces` holds the height of the lines it takes the place of, so the page under it stays still. */
-function PubPintHeading({ venueId, place, pint, replaces, logged }: {
-  venueId: string; place?: PriceBandPlace; pint: StoredPint; replaces?: StoredPint | null; logged?: readonly number[];
+function PubPintHeading({ venueId, place, pint, replaces, logged, currency = "GBP" }: {
+  venueId: string; place?: PriceBandPlace; pint: StoredPint; replaces?: StoredPint | null; logged?: readonly number[]; currency?: PriceCurrency;
 }) {
   return (
     <div className="pubPage__price">
-      <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} place={place} />
+      <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} place={place} currency={currency} />
       <div className="pubPage__priceLabels">
         <PubPintLabel pint={pint} />
         {replaces ? <PubPintLabel pint={replaces} room /> : null}
@@ -56,16 +57,16 @@ function PubPintHeading({ venueId, place, pint, replaces, logged }: {
   );
 }
 
-type PubPintProps<Shown> = { venueId: string; place?: PriceBandPlace; stored: StoredPint | null; shown: Shown };
+type PubPintProps<Shown> = { venueId: string; place?: PriceBandPlace; stored: StoredPint | null; shown: Shown; currency?: PriceCurrency };
 
-function ReadPint({ venueId, place, stored, shown }: PubPintProps<ShownPintRead>) {
+function ReadPint({ venueId, place, stored, shown, currency = "GBP" }: PubPintProps<ShownPintRead>) {
   const pint = shown.answered ? shown.pint : null;
   const kept = !pint || pint.priceGbp === stored?.priceGbp;
   const price = kept ? stored : { ...pint, observedOn: null };
   const figures = shown.answered ? shown.logged : undefined;
   const logged = figures?.length === 1 && figures[0] === price?.priceGbp ? undefined : figures;
   if (!price) return logged?.length ? <p className="pubPage__note">{loggedPricesSentence(logged)}</p> : null;
-  return <PubPintHeading venueId={venueId} place={place} pint={price} replaces={kept ? null : stored} logged={logged} />;
+  return <PubPintHeading venueId={venueId} place={place} pint={price} replaces={kept ? null : stored} logged={logged} currency={currency} />;
 }
 
 async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>) {
@@ -76,11 +77,11 @@ async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>
  * The pint price of the page. The stored price stands while the logged prices load, and when they give no figure.
  * With `finished` there is one price and no fallback, so a robot never reads two.
  */
-export function PubPint({ venueId, place, stored, shown, finished }: PubPintProps<Promise<ShownPintRead>> & { finished: ShownPintRead | null }) {
-  if (finished) return <ReadPint venueId={venueId} place={place} stored={stored} shown={finished} />;
+export function PubPint({ venueId, place, stored, shown, finished, currency = "GBP" }: PubPintProps<Promise<ShownPintRead>> & { finished: ShownPintRead | null; currency?: PriceCurrency }) {
+  if (finished) return <ReadPint venueId={venueId} place={place} stored={stored} shown={finished} currency={currency} />;
   return (
-    <Suspense fallback={stored && <PubPintHeading venueId={venueId} place={place} pint={stored} />}>
-      <ShownPint venueId={venueId} place={place} stored={stored} shown={shown} />
+    <Suspense fallback={stored && <PubPintHeading venueId={venueId} place={place} pint={stored} currency={currency} />}>
+      <ShownPint venueId={venueId} place={place} stored={stored} shown={shown} currency={currency} />
     </Suspense>
   );
 }

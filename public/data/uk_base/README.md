@@ -1,7 +1,11 @@
 # UK base shards
 
 The map streams UK `amenity=pub` and `amenity=bar` rows one grid cell at a
-time. Published rows retain any matched curated owner so the client can
+time. Republic of Ireland `amenity=pub` rows join the same shards with an `"ie"`
+flag: their ids are `venue-ie-*`, their listed prices are formatted in euros,
+and their overview cells carry counts only because the bubble formatter prints
+pounds. Friend-supplied extra venues join as `venue-ie-gp-*` (EUR) and
+`venue-uk-gp-*` (GBP) rows with the same tuple flags. Published rows retain any matched curated owner so the client can
 deduplicate against what is actually loaded.
 
 Shard JSON is generated. This README is hand-written and survives rebuilds.
@@ -21,8 +25,8 @@ curated-reviewed-keys.json            # reviewed price keys for uniquely matched
 ```
 
 A shard row is a tuple, not an object:
-`[osmRef, name, address, lat, lng, curatedVenueId]`, plus `"bar"` where OSM
-states a bar. The shard's optional `estimates` array aligns with `pubs`.
+`[osmRef, name, address, lat, lng, curatedVenueId]`, plus trailing flags
+`"bar"` where OSM states a bar and `"ie"` for a Republic of Ireland row. The shard's optional `estimates` array aligns with `pubs`.
 Each entry is null or a tuple with a price in pence, basis index, sample size
 and area or radius. The basis index reads the shard's `estimateBases` array. A different basis date follows when needed.
 Pub and bar tuples keep their original lengths.
@@ -35,7 +39,7 @@ The shard carries the bundle generation date. The decoder and the `venue-uk-…`
 `__tests__/ukBaseBars.test.ts` fences the seed counts and the cell size.
 
 OSM is not a price source. Listed pints and estimates come from the UK price
-bundle. Estimate pins stay grey. Price display follows the
+bundle, and Irish listed pints come from `public/data/ie_prices/rows.json`. Estimate pins stay grey. Price display follows the
 [base-pub price-read contract](../../../docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
 A bar reads as a bar in the
 sheet and in the map list, because a bar called a pub is a claim a reader can

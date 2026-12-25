@@ -31,6 +31,7 @@ const CITY_PREFIXED_VENUE_ID_RE = new RegExp(`^venue-([a-z]{3})-${CITY_VENUE_ID_
  * `lib/ukBasePubs.ts` re-exports it so the layer's own callers are unchanged.
  */
 export const UK_BASE_ID_PREFIX = "venue-uk-";
+export const IE_BASE_ID_PREFIX = "venue-ie-";
 
 /**
  * Is this a national base-layer pub rather than a curated city venue?
@@ -40,7 +41,7 @@ export const UK_BASE_ID_PREFIX = "venue-uk-";
  * every unpriced pub in the country a London one (review finding F-21).
  */
 export function isNationalBaseVenueId(venueId: string): boolean {
-  return venueId.startsWith(UK_BASE_ID_PREFIX);
+  return venueId.startsWith(UK_BASE_ID_PREFIX) || venueId.startsWith(IE_BASE_ID_PREFIX);
 }
 
 export function venueCityPrefix(venueId: string): string | null {

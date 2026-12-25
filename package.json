@@ -178,7 +178,8 @@
     "build:codex-plugin": "node scripts/build-pubmax-plugin.mjs --codex",
     "proof:night": "node --import tsx scripts/chatgpt-map/night-architect-proof.mjs",
     "proof:night-widget": "node --conditions=react-server --import tsx --test scripts/chatgpt-map/night-architect-widget-proof.ts",
-    "deps:install-scripts": "node scripts/ci/install-script-allowlist.mjs"
+    "deps:install-scripts": "node scripts/ci/install-script-allowlist.mjs",
+    "build:ie-price-bundle": "node scripts/build_ie_price_bundle.mjs"
   },
   "allowScripts": {
     "core-js": false,
