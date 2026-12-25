@@ -387,6 +387,15 @@ describe("GET /api/out openPlans", () => {
     });
   });
 
+  it("answers with the events when the open-plan read stalls", async () => {
+    vi.useRealTimers();
+    store.listOpen.mockReturnValue(new Promise(() => {}));
+    const body = await (await GET(new Request("http://localhost/api/out?city=london&day=today"))).json();
+    expect(Array.isArray(body.events)).toBe(true);
+    expect(body.openPlans).toEqual([]);
+    expect(body.openPlansStatus).toBe("degraded");
+  });
+
   it("hides open crew discovery during emergency rollback", async () => {
     process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
 
