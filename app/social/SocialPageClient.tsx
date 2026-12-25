@@ -54,7 +54,6 @@ import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSign
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
-import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
 import { londonDayKey } from "@/lib/londonHour";
 
 import "./social.css";
@@ -64,13 +63,6 @@ import SocialFeedLead, { SocialTonight } from "./SocialFeedLead";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
 import { isRecord } from "@/lib/isRecord";
-
-// The Product Hunt log in public day (lib/logInPublicDay.ts): that day's real
-// Pint Drops, after the Social layout. Its chunk loads only on the day.
-const LogInPublicDay = dynamic(() => import("@/components/pintdrop/LogInPublicDay"), {
-  ssr: false,
-  loading: () => null,
-});
 
 // The wait keeps the shape of what it stands for: the ask field keeps its
 // words and width, and tools that often draw nothing (an empty tag inbox, no
@@ -799,10 +791,6 @@ function SocialPageAccountState({
   }, [access, initialState, loadingMore, nextCursor, feedSnapshotKey, denyFeed]);
 
   const isPosts = initialState.tab === "posts";
-  const logInPublicDay = useLogInPublicDay();
-  const logInPublicSection = isPosts && logInPublicDay
-    ? <LogInPublicDay day={logInPublicDay} className="socialLogInPublic" />
-    : null;
   const activeTag = initialState.tab === "posts" && initialState.feed === "discover" ? initialState.tag ?? null : null;
   const visibleActivityStatus = activityRevision === accountRevision ? activityStatus : "idle";
   const visibleActivityItems = activityRevision === accountRevision ? activityItems : [];
@@ -1160,7 +1148,6 @@ function SocialPageAccountState({
         </div>
         </>
         )}
-        {logInPublicSection}
         </Screen>
       </main>
     </>

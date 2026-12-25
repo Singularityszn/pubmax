@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { LONDON_DAY_MS, londonDayKey, londonMsSinceMidnight } from "@/lib/londonHour";
 
 /** Calls `onChange` now, at each London midnight, and when the page comes back. */
-export function subscribeLondonDay(onChange: () => void): () => void {
+function subscribeLondonDay(onChange: () => void): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const refresh = () => {
     clearTimeout(timer);

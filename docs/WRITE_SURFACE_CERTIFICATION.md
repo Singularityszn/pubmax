@@ -63,7 +63,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/social/crews/[crewId]/members/[memberId]`
 - `DELETE app/api/social/interactions`
 - `DELETE app/api/social/rankings`
-- `PATCH app/api/admin/import-notes`
 - `PATCH app/api/admin/venue-corrections`
 - `PATCH app/api/crawls/[slug]`
 - `PATCH app/api/profiles/[handle]/covers/[coverId]`
@@ -84,7 +83,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/admin/bill-checks`
 - `POST app/api/admin/comments`
 - `POST app/api/admin/community-prices`
-- `POST app/api/admin/import-notes`
 - `POST app/api/admin/profile-avatars`
 - `POST app/api/admin/session`
 - `POST app/api/admin/social-safety`
@@ -109,7 +107,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/identity/handle/claim`
 - `POST app/api/identity/handle/rename`
 - `POST app/api/identity/onboarding`
-- `POST app/api/invite/[token]/reactions`
 - `POST app/api/invite/[token]/rsvp`
 - `POST app/api/invite/[token]/vote`
 - `POST app/api/leagues`
@@ -255,7 +252,7 @@ or resolves an identity the exemption fails instead of covering for it.
 | Durable rate limit | Public/keyless abuse and provider-cost control | Events, discovery proxies, Pint Drops, crawl contributions, Plan creation, area-demand requests |
 | Account | Supabase-authenticated ownership | Night Memories/Stories, Pub Pal, profiles, social connections |
 | Capability | Narrow possession-based authority plus server validation | Plan actions, completion, invites, constraints, proposals, recap |
-| Moderator | Staff-only operational mutation | Import notes and moderation |
+| Moderator | Staff-only operational mutation | Moderation |
 | Confirmation | One-use confirmation for a consequential proposal | Night Story publication |
 | Session revocation | Safe removal of caller-held authority | Admin session cookie removal |
 
@@ -1484,11 +1481,10 @@ The public GET requires one known area, destination or city and a UK date in the
   [identity policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap)
   owns how a details save creates or updates the row.
 
-### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
+### `app/api/invite/[token]/rsvp`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP and link rotation (route 89)
 
 - **Route / method:** `POST` on `app/api/invite/[token]/rsvp/route.ts`,
-  `GET` + `POST` on `app/api/invite/[token]/reactions/route.ts`, host-only
-  `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
+  host-only `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
   on `app/api/plans/[id]/invite-rotate/route.ts`. Public guest writes stay on
   the invite bearer URL; host removal and rotation live under
   `/api/plans/[id]/…` so the path-scoped HttpOnly member cookie can authorize
@@ -1507,12 +1503,11 @@ The public GET requires one known area, destination or city and a UK date in the
 - **Token boundary:** public invite writes resolve the token through
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
-  writes. Neither public write route accepts a plan id from the client.
+  writes. The public write route does not accept a plan id from the client.
 - **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
   No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP
-  writes per account hash and 32 per invite-token hash per 60 seconds, plus
-  40 reaction writes per submitter-hash per 60 seconds.
+  writes per account hash and 32 per invite-token hash per 60 seconds.
 - **Freeze gate:** mutating invite routes call `socialFreezeResponse`
   (`lib/opsFreeze.ts`) first, the same ops-freeze posture as every other social write.
 - **Host-only removal:** RSVP `DELETE` on `/api/plans/[id]/invite-rsvp`
@@ -1530,8 +1525,9 @@ The public GET requires one known area, destination or city and a UK date in the
   implementations: a brand-new guest is refused with `RsvpCapExceededError`,
   surfaced as a 409, once a plan already holds that many RSVP rows; an
   existing guest may still change Going/Maybe at the ceiling.
-- **Rollback / kill:** durable rows live in `plan_invite_rsvps` and
-  `plan_invite_reactions` (migration 0081, shipped not applied). RLS denies
+- **Rollback / kill:** durable rows live in `plan_invite_rsvps` (migration 0081).
+  `plan_invite_reactions` from the same migration has no reader or writer
+  since invite reactions were removed; closing a Plan still clears it. RLS denies
   `anon`/`authenticated` outright; every access is service-role only, the same
   posture as the Social interaction tables. A missing migration falls back to
   memory outside deployed production; production writes fail closed. Truncating
