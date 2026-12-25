@@ -52,6 +52,11 @@ body:has(.businessApp) {
 
 .businessWelcomeAction {
   display: grid;
+  justify-items: center;
+}
+
+.businessWelcomeAction > :first-child {
+  width: 100%;
 }
 
 .businessSignIn {
@@ -270,7 +275,7 @@ html[data-theme="dark"] [data-look="light"] {
   accent-color: currentcolor;
 }
 
-.businessChoices label:focus-within {
+.businessChoices label:has(:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -303,7 +308,7 @@ html[data-theme="dark"] [data-look="light"] {
   width: 100%;
 }
 
-.businessMain :is(.businessClaim, .businessCode, .businessOffers, .businessPrices) [role="alert"] {
+.businessMain :is(.businessClaim, .businessCode, .businessNights, .businessOffers, .businessPrices) [role="alert"] {
   color: var(--color-negative);
 }
 
@@ -396,7 +401,7 @@ html[data-theme="dark"] [data-look="light"] {
   gap: var(--space-3);
 }
 
-:is(.businessOffers, .businessPrices) > .businessLink {
+:is(.businessNights, .businessOffers, .businessPrices, .businessTalk) > .businessLink {
   justify-self: start;
 }
 
@@ -446,6 +451,9 @@ html[data-theme="dark"] [data-look="light"] {
 }
 
 .businessRequests section,
+.businessNights,
+.businessNights form,
+.businessNightFields:not([hidden]),
 .businessOffers,
 .businessPrices,
 .businessWeek {
@@ -453,6 +461,16 @@ html[data-theme="dark"] [data-look="light"] {
   align-content: start;
   gap: var(--space-4);
   min-width: 0;
+}
+
+.businessNightFields {
+  padding: 0;
+  border: 0;
+}
+
+/* Out of the grid, not hidden: a screen reader must hold the region before its words arrive. */
+.businessNights > [role="status"]:empty {
+  position: absolute;
 }
 
 .businessRequests ul {
@@ -609,6 +627,13 @@ html[data-theme="dark"] [data-look="light"] {
 
 .businessFoot p {
   flex-basis: 100%;
+}
+
+.businessTalk {
+  display: grid;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .businessLink {

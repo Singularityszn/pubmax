@@ -227,6 +227,7 @@ type MapToolbarProps = {
   drinkCategory: string;
   drinkBrand: string;
   onDrinkBrandChange: (drinkBrand: string) => void;
+  drinkControlLabel?: string;
   /** Put the map under one drink. The parent owns the single filter write. */
   onDrinkLaneChange: (lane: MapDrinkPick) => void;
   /** Completeness of the active lane's cross-venue read, for its own note. */
@@ -319,6 +320,7 @@ export default function MapToolbar({
   drinkCategory,
   drinkBrand,
   onDrinkBrandChange,
+  drinkControlLabel,
   onDrinkLaneChange,
   drinkLaneStatus,
   drinkCoverage,
@@ -489,7 +491,7 @@ export default function MapToolbar({
   }, []);
   const activeLane = activeDrinkLane(drinkCategory);
   const activePick = activeMapDrinkPick({ drinkCategory, drinkSubtype: filters.drinkSubtype });
-  const laneLabel = mapDrinkPickOption(activePick).label;
+  const laneLabel = drinkControlLabel ?? mapDrinkPickOption(activePick).label;
   // Every drink control is stood down while an experience view owns the map,
   // and brand is a pint-only refinement on top of that.
   const laneAvailable = experienceLens === "all";
