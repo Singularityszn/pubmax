@@ -138,6 +138,17 @@
 })();
 
 (function () {
+  // A link that carries only tags opens like the plain map (lib/mapLinkTags.ts).
+  var tag = /(?!)/;
+  var search = window.location.search;
+  try {
+    var source = document.currentScript?.dataset.mapLinkTag;
+    if (source) tag = new RegExp(source);
+    var tags = new URLSearchParams(search).keys();
+    for (var tagKey = tags.next(); !tagKey.done && tag.test(tagKey.value); tagKey = tags.next());
+    if (tagKey.done) search = "";
+  } catch {}
+
   // The picture this browser kept of the map it is about to open (lib/lastMapPicture.ts).
   // It only loads here. public/map-engine-boot.js shows it, and ends it if the app never starts.
   // An upright phone has something better: prices that answer a tap from the first paint.
@@ -154,14 +165,14 @@
     picture.style.cssText = "left:" + last.box[0] + "px;top:" + last.box[1] + "px;width:" + last.box[2] + "px;height:" + last.box[3] + "px";
     window.__pubmaxLastMap = { picture: picture, bearing: last.bearing };
   }
-  try {
+  function openPreview() {
     var path = window.location.pathname;
     if (path !== "/map" && path !== "/map/london") return;
-    var keys = new URLSearchParams(window.location.search).keys();
+    var keys = new URLSearchParams(search).keys();
     for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return;
     var phone = window.innerWidth <= 440 && window.innerHeight <= 960;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") {
-      if (window.location.search || localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
+      if (search || localStorage.getItem("pubmax:map-opens-on-london:v1") !== "1") return;
       if (sessionStorage.getItem("pubmax:tab-view:v1") || localStorage.getItem("map-resume:v2:london:view")) return;
       if (!phone || !window.matchMedia("(orientation: portrait)").matches) {
         if (path === "/map") openLastMap();
@@ -183,16 +194,15 @@
         picture.src = streetUrl;
       }
     }
-  } catch {}
-})();
+  }
+  try { openPreview(); } catch {}
 
-(function () {
   try {
     var url = window.location;
     var plain = url.pathname === "/map" && (!url.hash || url.hash === "#explore");
     var keys = new URLSearchParams(url.search).keys();
     for (var key = keys.next(); !key.done; key = keys.next()) {
-      if (!/^(q|utm_\w+|fbclid|gclid)$/.test(key.value)) plain = false;
+      if (key.value !== "q" && !tag.test(key.value)) plain = false;
     }
     if (!plain) document.documentElement.dataset.mapSearch = "off";
   } catch {}
