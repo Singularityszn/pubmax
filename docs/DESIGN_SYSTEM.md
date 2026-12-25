@@ -460,28 +460,12 @@ default text size. It sits close to `--text-xs` to keep small labels legible.
 --leading-normal  1.5    body paragraphs
 --tracking-tight  -0.01em  large display type (Space Grotesk headlines)
 --tracking-wide   0.05em   legacy; sentence-case labels now use ~0.01em
---tracking-wider  0.08em   legacy (all-caps titles are retired — see caps policy)
 ```
 
 Shared type-role utilities live in `app/globals.css`. High-impact surfaces use
 those roles or a local responsive clamp where the layout needs one; new type
 decisions should extend the same hierarchy rather than add another peer-sized
 heading.
-
-### Data/tabular utility
-
-```css
-.font-data,
-.tabular-data {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
-}
-```
-
-Opt-in class for anything migrating to the full "stamped ticket" numeral
-treatment. Existing price displays that only set
-`font-variant-numeric: tabular-nums` (without the mono face) are untouched —
-adding the class is optional, additive polish.
 
 ## Spacing, radius, shadow
 
@@ -743,11 +727,6 @@ floor (`#0a0a0b`) under a dark one. The root layout's viewport reads them from
 `lib/browserBarColor.ts`, and `public/manifest.webmanifest` repeats the light
 one, held to it by the fence. It used to
 paint near-black in both, so a light page sat under a black strip.
-
-One legend swatch (`.mapLegend span`) keeps a fixed light-mode ink colour by
-design — the legend chip's background is intentionally always a light,
-translucent card (readable pinned over the map basemap in both themes), so
-its text should not flip dark.
 
 ## Do / don't
 

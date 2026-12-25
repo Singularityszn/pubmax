@@ -11,10 +11,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
-import { isDeployedProduction } from "@/lib/deploymentEnv";
 import {
   createFailSoftGuard,
-  onMissingDurableWrite,
   selectStore,
   whereVenueIdIn,
 } from "@/lib/storeBackend";
@@ -296,11 +294,7 @@ function fromRow(row: WeatherRecommendationRow): WeatherRecommendation | null {
   return stored ? published(stored) : null;
 }
 
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "weather-recommendations",
-  tables: TABLE,
-  migrationHint: "apply migration 0058",
-});
+const { guard } = createFailSoftGuard({ tag: "weather-recommendations" });
 
 function degradedRead(): WeatherRecommendationReadResult {
   return { status: "degraded", recommendations: [] };
@@ -316,12 +310,6 @@ export const supabaseWeatherRecommendationStore: WeatherRecommendationStore = {
     const submittedAt = new Date(now).toISOString();
     return guard<WeatherRecommendation>({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "weather-recommendations",
-          migrationHint: "apply migration 0058",
-          fallback: () => memoryWeatherRecommendationStore.create(input, now),
-        }),
       run: async () => {
         const { data, error } = await requireSupabaseAdmin()
           .from(TABLE)
@@ -351,10 +339,6 @@ export const supabaseWeatherRecommendationStore: WeatherRecommendationStore = {
   async listForVenue(venueId) {
     return guard<WeatherRecommendationReadResult>({
       context: "listForVenue",
-      onSchemaMiss: () =>
-        isDeployedProduction()
-          ? Promise.resolve(degradedRead())
-          : memoryWeatherRecommendationStore.listForVenue(venueId),
       message: "listForVenue failed, returning a degraded read",
       onError: degradedRead,
       run: async () => {
@@ -381,10 +365,6 @@ export const supabaseWeatherRecommendationStore: WeatherRecommendationStore = {
     if (!handle) return { status: "ready", count: 0 };
     return guard<WeatherRecommendationContributorCountResult>({
       context: "countForContributor",
-      onSchemaMiss: () =>
-        isDeployedProduction()
-          ? Promise.resolve(degradedCount())
-          : memoryWeatherRecommendationStore.countForContributor(handle),
       message: "countForContributor failed, returning a degraded count",
       onError: degradedCount,
       run: async () => {
@@ -403,13 +383,6 @@ export const supabaseWeatherRecommendationStore: WeatherRecommendationStore = {
     if (!id) return false;
     return guard<boolean>({
       context: "moderate",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "weather-recommendations",
-          migrationHint: "apply migration 0059",
-          fallback: () =>
-            memoryWeatherRecommendationStore.moderate(id, status, note),
-        }),
       run: async () => {
         const cleaned =
           typeof note === "string" ? note.trim().slice(0, 280) : "";
@@ -431,10 +404,6 @@ export const supabaseWeatherRecommendationStore: WeatherRecommendationStore = {
   async listLeaderboardContributions() {
     return guard<ContributionRecordReadResult>({
       context: "leaderboard-contributions",
-      onSchemaMiss: async () => ({
-        ...(await memoryWeatherRecommendationStore.listLeaderboardContributions()),
-        status: "degraded",
-      }),
       message: "leaderboard contribution read failed",
       onError: () => ({ status: "degraded", records: [] }),
       run: async () => {
@@ -496,5 +465,4 @@ export async function readWeatherRecommendations(
 export function __resetWeatherRecommendations(): void {
   memoryRows.clear();
   memoryIdsByNaturalKey.clear();
-  resetWarnings();
 }

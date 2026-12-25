@@ -1006,16 +1006,14 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
    serves both. axe reported this as a serious contrast violation on
    /map?sel= at 1440 light. The tint, the
    border and the hover are untouched. */
-.venueTabPanel .saveToListToggle,
-.venueTabPanel .composerToggle {
+.venueTabPanel .saveToListToggle {
   border-color: var(--line);
   background: var(--panel-raised);
   color: var(--color-text-muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .venueTabPanel .saveToListToggle:hover,
-  .venueTabPanel .composerToggle:hover {
+  .venueTabPanel .saveToListToggle:hover {
     border-color: var(--hairline-strong);
     background: color-mix(in srgb, var(--ink) 6%, var(--panel-raised));
   }
@@ -1514,7 +1512,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 
 /* ── Desktop docked-panel treatment (N3) ─────────────────────────────────────
    ≥1024px matches the app's established "real desktop" cut (see globals.css
-   .logDropBar / .mapLegend @media (max-width: 1023px), its exact inverse) rather than the 641px mobile-gesture cut above, which only
+   .logDropBar @media (max-width: 1023px), its exact inverse) rather than the 641px mobile-gesture cut above, which only
    tells us the drag-sheet is off; a narrow tablet width still wants the
    mobile-shaped strip. Scoped to the right drawer that actually hosts the
    open right drawer so the planner's left drawer — a different, already

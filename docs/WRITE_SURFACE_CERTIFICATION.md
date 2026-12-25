@@ -766,10 +766,7 @@ owns receipt counting and deduplication rules.
   would be exactly the form-wall the doctrine forbids.
 - **Rollback / kill:** durable rows live in `public.area_demand` (migration 0045,
   RLS on, anon/authenticated revoked, service_role only); `truncate
-  public.area_demand` is a safe reset. Until the OWNER applies 0045 the store
-  fails soft to process-memory (`lib/areaDemandStore.ts`) — capture keeps working
-  and becomes durable the moment the table lands, no code change (the same soft
-  degradation vibe votes ship with). A hard durable-store write failure answers
+  public.area_demand` is a safe reset. A failed durable write answers
   503 `STORE_UNAVAILABLE` rather than a fake success. Disabling is
   consequence-free: delete/503 the route and the preview's capture button fails
   soft to a quiet retry line while the alternative (nearest patch) still renders.
@@ -1039,13 +1036,9 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Rollback / kill:** durable rows live in `public.structured_visit_reports`
   (migrations 0046 + 0058, RLS on, anon/authenticated revoked, service_role only
   — a NEW table, distinct from the Pint Drop `visit_reports` table); `truncate` is
-  a safe reset. Until the OWNER applies both migrations the store fails soft to process-memory
-  (`lib/visitReportsStore.ts`) — capture keeps working and becomes durable the
-  moment the table lands, no code change (the same soft degradation area demand
-  ships with). A hard durable-store write failure answers 503
-  `STORE_UNAVAILABLE` rather than a fake success. The public `report` action is
-  the exception to the soft fallback: with a durable store configured it appends
-  its actor only through the service-role RPC `append_visit_report_report_actor`
+  a safe reset. A failed durable write answers 503
+  `STORE_UNAVAILABLE` rather than a fake success. The public `report` action
+  appends its actor only through the service-role RPC `append_visit_report_report_actor`
   (migration 0175). An RPC error, a missing RPC or a malformed result answers
   retryable 503 `STORE_UNAVAILABLE` and never writes to process-memory. The
   keyless in-memory store is unchanged. Disabling is consequence-free:
@@ -1176,9 +1169,7 @@ commit.
   post. The freeze seam is intentionally absent (documented exemption).
 - **Rollback / kill:** durable rows live in `public.venue_operators` (migration
   0048, RLS on, anon/authenticated revoked, service_role only); `truncate` is a
-  safe reset. Until the OWNER applies 0048 the store fails soft to process-memory
-  (`lib/venueOperatorsStore.ts`) — the flow keeps working and becomes durable the
-  moment the table lands. A hard durable write failure answers 503
+  safe reset. A failed durable write answers 503
   `STORE_UNAVAILABLE`, never a fake success.
 
 ### `app/api/operator-proposals` — reviewed operator proposals (route 69)
@@ -1229,9 +1220,8 @@ commit.
 - **Storage and rollback:** proposals live in `public.operator_proposals` (0048).
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
-  A keyless process uses memory. With Supabase configured, creation and reads
-  retain their schema-miss fallback, but moderation requires the durable RPC.
-  A missing RPC or failed durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  A keyless process uses memory. With Supabase configured, a failed creation or
+  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.
@@ -1338,11 +1328,8 @@ commit.
   one actor answers each question once. Its revoked
   `public.community_contributor_counts` view remains an internal actor-key
   roll-up and does not feed the public contributor record. Dropping the two
-  signal columns reverts that surface without touching a price. Until 0054 is
-  applied the store fails soft to process-memory outside production
-  (`onMissingDurableWrite` refuses the ephemeral fallback in a deployed
-  production instance), so keyless dev keeps working; a hard durable write
-  failure answers 503, never a fake success.
+  signal columns reverts that surface without touching a price. Keyless dev
+  uses process-memory. A failed durable write answers 503, never a fake success.
 
 <a id="timed-deal-api"></a>
 
@@ -1404,8 +1391,8 @@ The public GET requires one known area, destination or city and a UK date in the
   (`community_prices.hidden_at` et al. + `public.community_price_reports`, RLS
   on, no anon/authenticated policy, service_role only), and cover venue signals
   unchanged because 0060 keeps them in the same table. Clearing `hidden_at`
-  restores everything; the store fails soft to process-memory until 0055 lands,
-  and an unavailable durable read degrades the queue to empty rather than 500.
+  restores everything. An unavailable durable read answers an empty queue marked
+  `degraded`, rather than 500.
 
 ### `app/api/weather-recommendations` - authored weather Recommendations (route 72)
 
@@ -1454,8 +1441,7 @@ The public GET requires one known area, destination or city and a UK date in the
 - **Rollback / kill:** durable rows live in
   `public.weather_recommendations` (migration 0058, with moderation fields and
   the contributor-record aggregate added by 0059; RLS on, anon/authenticated
-  revoked, service-role only). A missing migration falls back to memory outside
-  deployed production; production writes fail with 503. Reads carry `degraded`
+  revoked, service-role only). A failed durable write answers 503. Reads carry `degraded`
   when durable storage cannot answer. Truncating this table removes authored
   Recommendations and their contributor counts, but cannot change weather,
   reviews, prices, Night Signals, or venue data.
@@ -1525,8 +1511,7 @@ The public GET requires one known area, destination or city and a UK date in the
   `plan_invite_reactions` from the same migration has no reader or writer
   since invite reactions were removed; closing a Plan still clears it. RLS denies
   `anon`/`authenticated` outright; every access is service-role only, the same
-  posture as the Social interaction tables. A missing migration falls back to
-  memory outside deployed production; production writes fail closed. Truncating
+  posture as the Social interaction tables. A failed durable write is refused. Truncating
   these tables removes only RSVPs and reactions, never the Plan itself.
 
 ### `app/api/auth/change-password/verify` - caller-owned password proof

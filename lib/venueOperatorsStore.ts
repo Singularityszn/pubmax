@@ -3,9 +3,8 @@
 // public.venue_operators), chosen at the single venueOperatorsStore() seam,
 // exactly like visitReportsStore / areaDemandStore.
 //
-// Supabase when env keys exist, process-memory otherwise. Guarded operations
-// use memory on local/preview schema misses. Production writes fail closed
-// on missing-schema and hard write failures, so routes never report fake success.
+// Supabase when env keys exist, process-memory otherwise. A failed
+// durable write throws, so routes never report fake success.
 //
 // VenueOperatorStore.claim defines the claim and re-claim contract.
 
@@ -17,7 +16,6 @@ import {
   admin,
   createFailSoftGuard,
   isUniqueViolation,
-  onMissingDurableWrite,
   rowUnderCurrentVenueId,
   selectStore,
   whereVenueIdIn,
@@ -161,11 +159,7 @@ export const memoryVenueOperatorStore: VenueOperatorStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "venue-operators",
-  tables: TABLE,
-  migrationHint: "apply migration 0048",
-});
+const { guard } = createFailSoftGuard({ tag: "venue-operators" });
 
 function toRow(claim: OperatorClaim) {
   return {
@@ -243,12 +237,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
     const createdAt = new Date(now).toISOString();
     return guard<OperatorClaimDTO>({
       context: "claim",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-operators",
-          migrationHint: "apply migration 0048",
-          fallback: () => memoryVenueOperatorStore.claim(fields, now),
-        }),
       // No onError: a hard write failure THROWS so the route answers 503.
       run: async () => {
         const existing = await selectByPair(fields.accountId, fields.venueId);
@@ -282,7 +270,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   async getForAccountVenue(accountId, venueId) {
     return guard<OperatorClaim | null>({
       context: "getForAccountVenue",
-      onSchemaMiss: () => memoryVenueOperatorStore.getForAccountVenue(accountId, venueId),
       message: "getForAccountVenue failed — returning null",
       onError: () => null,
       run: () => selectByPair(accountId, venueId),
@@ -292,7 +279,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   async isVerifiedOperator(accountId, venueId) {
     return guard<boolean>({
       context: "isVerifiedOperator",
-      onSchemaMiss: () => memoryVenueOperatorStore.isVerifiedOperator(accountId, venueId),
       message: "isVerifiedOperator failed — denying (fail closed)",
       onError: () => false,
       run: async () => {
@@ -327,7 +313,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   async listForAccount(accountId) {
     return guard<OperatorClaim[]>({
       context: "listForAccount",
-      onSchemaMiss: () => memoryVenueOperatorStore.listForAccount(accountId),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -343,7 +328,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   async listForReview(state) {
     return guard<OperatorClaim[]>({
       context: "listForReview",
-      onSchemaMiss: () => memoryVenueOperatorStore.listForReview(state),
       message: "listForReview failed — returning empty queue",
       onError: () => [],
       run: async () => {
@@ -361,12 +345,6 @@ export const supabaseVenueOperatorStore: VenueOperatorStore = {
   async setState(id, state, createdAt, note) {
     return guard<boolean>({
       context: "setState",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "venue-operators",
-          migrationHint: "apply migration 0048",
-          fallback: () => memoryVenueOperatorStore.setState(id, state, createdAt, note),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -391,9 +369,8 @@ export function venueOperatorsStore(): VenueOperatorStore {
   return selectStore(memoryVenueOperatorStore, supabaseVenueOperatorStore);
 }
 
-/** Test-only: clear the in-memory state + warn dedupe between cases. */
+/** Test-only: clear the in-memory state between cases. */
 export function __resetVenueOperators(): void {
   byId.clear();
   idByPair.clear();
-  resetSchemaMissWarnings();
 }

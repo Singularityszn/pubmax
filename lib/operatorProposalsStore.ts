@@ -119,11 +119,7 @@ function decidableFrom(status: "accepted" | "declined"): readonly OperatorPropos
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "operator-proposals",
-  tables: TABLE,
-  migrationHint: "apply migration 0048",
-});
+const { guard } = createFailSoftGuard({ tag: "operator-proposals" });
 
 function toRow(p: OperatorProposal) {
   return {
@@ -175,7 +171,6 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
     };
     return guard<OperatorProposalDTO>({
       context: "create",
-      onSchemaMiss: () => memoryOperatorProposalStore.create(fields, now),
       // No onError: a hard write failure THROWS so the route answers 503.
       run: async () => {
         const { error } = await admin().from(TABLE).insert(toRow(proposal));
@@ -188,7 +183,6 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
   async listForReview(status) {
     return guard<OperatorProposal[]>({
       context: "listForReview",
-      onSchemaMiss: () => memoryOperatorProposalStore.listForReview(status),
       message: "listForReview failed — returning empty queue",
       onError: () => [],
       run: async () => {
@@ -207,7 +201,6 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
   async listAcceptedForVenue(venueId) {
     return guard<OperatorProposal[]>({
       context: "listAcceptedForVenue",
-      onSchemaMiss: () => memoryOperatorProposalStore.listAcceptedForVenue(venueId),
       message: "listAcceptedForVenue failed — returning none",
       onError: () => [],
       run: async () => {
@@ -227,7 +220,6 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
   async listCorrectionsForVenue(venueId) {
     return guard<OperatorProposal[]>({
       context: "listCorrectionsForVenue",
-      onSchemaMiss: () => memoryOperatorProposalStore.listCorrectionsForVenue(venueId),
       run: async () => {
         const { data, error } = await whereVenueIdIn(
           admin().from(TABLE).select("*"),
@@ -279,8 +271,7 @@ export function operatorProposalsStore(): OperatorProposalStore {
   return selectStore(memoryOperatorProposalStore, supabaseOperatorProposalStore);
 }
 
-/** Test-only: clear the in-memory state + warn dedupe between cases. */
+/** Test-only: clear the in-memory state between cases. */
 export function __resetOperatorProposals(): void {
   byId.clear();
-  resetSchemaMissWarnings();
 }

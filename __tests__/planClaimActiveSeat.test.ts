@@ -71,21 +71,14 @@ describe("claimPlanMembership goes through the atomic claim", () => {
     expect(supabase.queryCalls).toEqual([]);
   });
 
-  it("falls back to the revoked-aware stamp when the FUNCTION is missing", async () => {
+  it("answers an error on a write failure", async () => {
     supabase.rpc.mockResolvedValue({
       data: null,
-      error: { code: "PGRST202", message: "function not found" },
+      error: { code: "42501", message: "permission denied" },
     });
-    supabase.maybeSingleResults.push({ data: { id: MEMBER }, error: null });
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("claimed");
-
-    // The fallback must still carry BOTH revoked-aware predicates, or a
-    // database with the schema and without the function would stamp a seat the
-    // RPC path refuses.
-    const isCalls = supabase.queryCalls.filter(([method]) => method === "is");
-    expect(isCalls).toContainEqual(["is", "membership_revoked_at", null]);
-    expect(isCalls).toContainEqual(["is", "user_id", null]);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("error");
+    expect(supabase.queryCalls).toEqual([]);
   });
 });

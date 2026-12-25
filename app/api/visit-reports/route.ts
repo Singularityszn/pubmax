@@ -11,9 +11,7 @@
 //
 // One VisitReportStore interface, two implementations (lib/visitReportsStore):
 // Supabase (public.structured_visit_reports) when env keys exist, process-memory
-// otherwise, with local/preview memory degradation until migrations 0046 and
-// 0058 land.
-// Production write schema misses fail closed with 503. Reads carry a degraded
+// otherwise. Failed writes answer 503. Reads carry a degraded
 // status so a failed lookup is never presented as an answered empty venue.
 //
 // Boundaries (write-surface certification): account-bound contribution path.
