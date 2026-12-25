@@ -3,6 +3,7 @@ import PriceBadge from "@/components/PriceBadge";
 import UkPriceTotalsLine from "@/components/UkPriceTotalsLine";
 import type { MapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import type { UkPriceTotals } from "@/lib/ukPriceTotals.server";
+import { PINT_SEARCH_LABEL } from "@/lib/mapSearchPints";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -26,12 +27,12 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
           className={buttonVariants({ variant: "secondary", shape: "pill", className: "uiButton--start mapOpeningSearchTrigger" })}
           type="button"
           popoverTarget={SEARCH_PANEL}
-          aria-label="Search pubs or areas"
+          aria-label={PINT_SEARCH_LABEL}
         >
           <Search size={20} aria-hidden="true" />
-          <span>Search<span className="mapOpeningSearchHint"> pubs or areas</span></span>
+          <span>Search<span className="mapOpeningSearchHint"> pubs, areas or drinks</span></span>
         </button>
-        <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search pubs">
+        <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label={PINT_SEARCH_LABEL}>
           {/* Enter pressed before the script arrives opens the map on that search. */}
           <form role="search" action="/map" className="mapOpeningSearchForm">
             <label className="houseSearchField flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-input)] px-3 focus-within:ring-2 focus-within:ring-[var(--color-focus)]">
@@ -41,8 +42,8 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
                 name="q"
                 required
                 className="min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
-                aria-label="Search pubs"
-                placeholder="Pub, area or beer"
+                aria-label={PINT_SEARCH_LABEL}
+                placeholder="Pub, area or drink"
                 maxLength={80}
                 autoComplete="off"
                 autoFocus
@@ -68,7 +69,7 @@ export default function MapOpeningSearch({ version, summary, venues, priceTotals
                   ))}
                 </ul>
               </>
-            ) : <p>Search for a pub or area to see listed pint prices on the London map.</p>}
+            ) : <p>Search for a pub, area or drink to see listed prices on the London map.</p>}
             <LondonMapGuides cityId="london" summary={summary} />
           </div>
           <p className="mapOpeningSearchStatus" role="status" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />

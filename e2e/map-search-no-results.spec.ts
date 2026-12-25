@@ -59,7 +59,7 @@ async function openMapSearch(page: Page, width: number) {
       if (!(await search.isVisible())) await open.click();
       await expect(search).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Search pubs or areas", exact: true })).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Search pubs, areas or drinks", exact: true })).not.toBeVisible();
   }
   await expect(search).toBeVisible({ timeout: 20_000 });
   await search.click();
@@ -122,13 +122,13 @@ for (const viewport of VIEWPORTS) {
     await expect(listbox).toBeVisible();
     await expect(listbox.getByRole("option")).toHaveCount(0);
     await expect(empty).toBeVisible();
-    await expect(empty).toContainText("Nothing matching that. Try a pub name or an area.");
+    await expect(empty).toContainText("Nothing matching that. Try a pub, an area or a drink.");
     await expect(empty).toContainText(`Try ${mapSearchMissAreaNames("london", true).join(" or ")}.`);
     await expect(search).toHaveAttribute("aria-expanded", "true");
     const emptyId = await empty.getAttribute("id");
     expect(emptyId).toBeTruthy();
     await expect(search).toHaveAttribute("aria-describedby", emptyId!);
-    await expect(live).toHaveText("Nothing matching that. Try a pub name or an area.");
+    await expect(live).toHaveText("Nothing matching that. Try a pub, an area or a drink.");
 
     await expect.poll(() => events.filter((event) => event.name === "map_search_no_results").length).toBe(1);
     await page.waitForTimeout(450);
