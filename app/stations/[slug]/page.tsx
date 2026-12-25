@@ -1,4 +1,4 @@
-import { cheapestAnswer, checkedTitle } from "@/lib/answerFirst";
+import { cheapestAnswer } from "@/lib/answerFirst";
 import { median } from "@/lib/zones";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -7,7 +7,8 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import JsonLd from "@/components/seo/JsonLd";
 import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { stationListedPints } from "@/lib/stationListedPints.server";
+import { nextPricedStations, pintsFurtherOut, stationListedPints } from "@/lib/stationListedPints.server";
+import { stationMapPubs } from "@/lib/stationMapPubs.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
@@ -22,10 +23,13 @@ import BoroughScreen from "@/app/borough/BoroughScreen";
 import { londonNightHref } from "@/lib/planNightStart.server";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { nearbyPricedStation, nearbyStationPlaces, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { FEW_LISTED_PINTS, nearbyStationPlaces, STATION_RADIUS_METRES, stationFromSlug, stations, stationSlug } from "@/lib/stationPages";
+import { slugifyBorough } from "@/lib/boroughs";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { londonBoroughAt } from "@/lib/londonBasePubs.server";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
+import { venuePriceContributionUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
@@ -35,6 +39,29 @@ import "@/app/borough/[slug]/borough.css";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Prerendered with no per-request read, like /borough/[slug] (proxy.ts
+// CDN_CACHED_DOCUMENT_ROUTES). Without the list, the first reader after a
+// deploy waits while the server reads every price.
+export const dynamic = "force-static";
+export const revalidate = 3600;
+export const dynamicParams = false;
+
+export function generateStaticParams(): Array<{ slug: string }> {
+  return stations.map(({ name }) => ({ slug: stationSlug(name) }));
+}
+
+// Google cuts a title near 60 characters, and the layout adds " | PUBMAXX".
+const TITLE_ROOM = 60 - " | PUBMAXX".length;
+
+function pricedTitle(plainTitle: string, priceGbp: number) {
+  const title = `${plainTitle} - pints from ${formatPrice(priceGbp)}`;
+  return title.length <= TITLE_ROOM ? title : plainTitle;
+}
+
+function placeMapHref({ id, lat, lng }: { id: string; lat: number; lng: number }) {
+  return isNationalBaseVenueId(id) ? venueShareMapUrl(id, formatSelectionHint(lat, lng)) : venueMapUrl(id);
+}
+
 const stationGuide = cache(async (slug: string) => {
   const station = stationFromSlug(slug);
   if (!station) notFound();
@@ -43,18 +70,30 @@ const stationGuide = cache(async (slug: string) => {
     readCityVenueIndex(getCity("london")),
     loadMapSelectableVenueIds(),
   ]);
-  const venues = stationPintVenues(details, index);
   const pubs = await stationListedPints(station, details, index);
-  const places = nearbyStationPlaces(station, Array.from(index?.values() ?? [], ({ venue }) => venue), selectable, pubs);
+  const quiet = pubs.length <= FEW_LISTED_PINTS;
+  const [mapPubs, further, nextStations] = await Promise.all([
+    quiet ? stationMapPubs(station, details, STATION_RADIUS_METRES) : [],
+    quiet ? pintsFurtherOut(station, details, index) : [],
+    nextPricedStations(station, details, index),
+  ]);
+  const unpriced = [
+    ...Array.from(index?.values() ?? []).filter(({ venue, slimVenue }) => venue.kind === "bar" || !slimVenue.hasRecordedPrice).map(({ venue }) => venue),
+    ...mapPubs.filter((pub) => !pub.listedPint && !pub.loggedPint).map((pub) => ({ ...pub, borough: "" })),
+  ];
+  const openable = selectable && new Set([...selectable, ...mapPubs.map((pub) => pub.id)]);
+  const places = nearbyStationPlaces(station, unpriced, openable, pubs);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
-  const hasPubs = first || places.some(({ venue }) => venue.kind !== "bar");
-  const kind = hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const title = first ? `Pubs near ${station.name} station, cheapest pints first` : `${kind} near ${station.name} station`;
+  const hasPubs = places.some(({ venue }) => venue.kind !== "bar");
+  const kind = !first && hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
+  const plainTitle = `${kind} near ${station.name} station`;
+  const title = first ? `${plainTitle}, cheapest pints first` : plainTitle;
   const evidence = first?.evidence;
   const stale = evidence?.observedAt && priceConfidence({
     priceObservedAt: Date.parse(evidence.observedAt),
   }, Date.now()).state === "stale";
+  const searchTitle = first && evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const cheapest = first
     ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
       priceGbp: first.price,
@@ -78,29 +117,30 @@ const stationGuide = cache(async (slug: string) => {
       answer: `The middle price is ${formatPrice(typical)}, from the cheapest listed pint at each of ${pubs.length} pubs within 1 km.`,
     }]),
   ] : [];
-  const alternative = !first && !places.length ? nearbyPricedStation(station, venues) : null;
-  const target = first?.venue ?? places[0]?.venue;
   let mapHref: Route | null = null;
   if (first && "lat" in first.venue) {
     const { id, lat, lng } = first.venue;
     mapHref = `${venueMapUrl(id)}&at=${encodeURIComponent(formatSelectionHint(lat, lng))}` as Route;
-  } else if (target && selectable?.has(target.id)) {
-    mapHref = venueMapUrl(target.id);
+  } else if (first && selectable?.has(first.venue.id)) {
+    mapHref = venueMapUrl(first.venue.id);
+  } else if (!first && places[0]) {
+    mapHref = placeMapHref(places[0].venue);
   }
   const beers = listDrinkBrandPlaceLandings("station", details, slug);
-  return { station, pubs, places, beers, title, answer, cheapest, stale, faq, mapHref, alternative };
+  const borough = londonBoroughAt(station.lat, station.lng);
+  return { station, pubs, quiet, places, further, nextStations, borough, beers, title, searchTitle, answer, cheapest, stale, faq, mapHref };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { title, answer, pubs, places } = await stationGuide(slug);
+  const { searchTitle, answer, pubs, places } = await stationGuide(slug);
   const first = pubs[0];
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
   return infoPageMetadata(
     `/stations/${slug}`,
-    checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
+    searchTitle,
     !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
   );
 }
@@ -115,9 +155,9 @@ function stationDistance(metres: number) {
 
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
-  const { station, pubs, places, beers, title, answer, cheapest, stale, faq, mapHref, alternative } = await stationGuide(slug);
+  const { station, pubs, quiet, places, further, nextStations, borough, beers, title, answer, cheapest, stale, faq, mapHref } = await stationGuide(slug);
   const nightHref = await londonNightHref(pubs.map(({ venue }) => venue.id));
-  const placeHeading = pubs.length ? "Nearby bars" : "Nearby on the map";
+  const placeHeading = !quiet ? "Nearby bars" : pubs.length ? "Also near the station" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
     {pubs.length > 0 && <JsonLd data={pricedLandingJsonLd({
       breadcrumb: [
@@ -147,7 +187,7 @@ export default async function StationPage({ params }: Props) {
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
       nightHref={nightHref}
     >
-      {pubs.length > 0 && places.length > 0 && <a href="#nearby-bars" className="listingLink">Nearby bars</a>}
+      {!quiet && places.length > 0 && <a href="#nearby-bars" className="listingLink">Nearby bars</a>}
       {pubs.length > 0 && <>
         <p>We measure the 1 km radius in a straight line. The walk can be longer.</p>
         <RowList label={`Pubs near ${station.name}`} className="boroughRows listingRead">
@@ -162,25 +202,40 @@ export default async function StationPage({ params }: Props) {
           })}
         </RowList>
       </>}
-      {places.length > 0 && <section aria-labelledby="nearby-bars">
+      {places.length > 0 && <section className="boroughSection" aria-labelledby="nearby-bars">
         <h2 id="nearby-bars">{placeHeading}</h2>
         <RowList label={placeHeading} className="boroughRows listingRead">
-          {places.map(({ venue, distanceMetres }) => <RowListItem key={venue.id} href={venueMapUrl(venue.id)}
+          {places.map(({ venue, distanceMetres }) => <RowListItem key={venue.id} href={placeMapHref(venue)}
             title={venue.name} meta={`${venue.kind === "bar" ? "Bar" : "Pub"} · ${stationDistance(distanceMetres)} straight line`}
-            detail={!pubs.length && isPubVenueKind(venue.kind) ? (
+            detail={quiet && isPubVenueKind(venue.kind) ? <>
+              <p>No listed price yet</p>
               <Link<string> prefetch={false} className="listingLink" href={venuePriceContributionUrl(venue.id)}
                 aria-label={`${LOG_PRICE_DOOR_LABEL} at ${venue.name}`}>{LOG_PRICE_DOOR_LABEL}</Link>
-            ) : undefined} />)}
+            </> : undefined} />)}
+        </RowList>
+      </section>}
+      {further.length > 0 && <section className="boroughSection" aria-labelledby="further-out">
+        <h2 id="further-out">Listed pints further out</h2>
+        <p>These pubs are more than 1 km from {station.name} station.</p>
+        <RowList label="Listed pints further out" className="boroughRows listingRead">
+          {further.map(({ venue, price, distanceMetres, evidence }) => <RowListItem key={venue.id}
+            href={`/pubs/${encodeURIComponent(venue.id)}` as Route} title={venue.name}
+            meta={`${stationDistance(distanceMetres)} straight line`}
+            detail={<p>{evidence.drinkLabel ?? "Drink not recorded"}{evidence.servingSize ? ` · ${evidence.servingSize}` : ""}</p>}
+            trailing={formatPrice(price)} />)}
         </RowList>
       </section>}
       <PlaceBeerLinks landings={beers} />
-      {alternative && <p>
-        <Link prefetch={false} href={`/stations/${alternative.slug}`} className="listingLink">
-          Pint prices near {alternative.name} station
-        </Link>
-        <br />The station is {stationDistance(alternative.distanceMetres)} away in a straight line.
-      </p>}
+      {nextStations.length > 0 && <section className="boroughSection" aria-labelledby="next-stations">
+        <h2 id="next-stations">Stations nearby</h2>
+        <RowList label="Stations nearby" className="boroughRows listingRead">
+          {nextStations.map(({ station: next, distanceMetres, pubCount }) => <RowListItem key={next.name}
+            href={`/stations/${stationSlug(next.name)}` as Route} title={`Pubs near ${next.name} station`}
+            meta={`${stationDistance(distanceMetres)} straight line · ${pubCount} ${pubCount === 1 ? "pub" : "pubs"} with a listed pint`} />)}
+        </RowList>
+      </section>}
       <nav className="boroughRoundLinks" aria-label="More London pub guides">
+        {borough && <Link<string> prefetch={false} href={`/borough/${slugifyBorough(borough)}` as Route} className="listingLink">Pubs and pints in {borough}</Link>}
         <Link href="/stations" className="listingLink">All stations</Link>
         <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
       </nav>
