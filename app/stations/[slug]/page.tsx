@@ -53,6 +53,11 @@ export function generateStaticParams(): Array<{ slug: string }> {
 // Google cuts a title near 60 characters, and the layout adds " | PUBMAXX".
 const TITLE_ROOM = 60 - " | PUBMAXX".length;
 
+function pricedTitle(plainTitle: string, priceGbp: number) {
+  const title = `${plainTitle} - pints from ${formatPrice(priceGbp)}`;
+  return title.length <= TITLE_ROOM ? title : plainTitle;
+}
+
 function placeMapHref({ id, lat, lng }: { id: string; lat: number; lng: number }) {
   return isNationalBaseVenueId(id) ? venueShareMapUrl(id, formatSelectionHint(lat, lng)) : venueMapUrl(id);
 }
@@ -73,22 +78,22 @@ const stationGuide = cache(async (slug: string) => {
     nextPricedStations(station, details, index),
   ]);
   const unpriced = [
-    ...Array.from(index?.values() ?? []).filter(({ slimVenue }) => !slimVenue.hasRecordedPrice).map(({ venue }) => venue),
+    ...Array.from(index?.values() ?? []).filter(({ venue, slimVenue }) => venue.kind === "bar" || !slimVenue.hasRecordedPrice).map(({ venue }) => venue),
     ...mapPubs.filter((pub) => !pub.listedPint && !pub.loggedPint).map((pub) => ({ ...pub, borough: "" })),
   ];
   const openable = selectable && new Set([...selectable, ...mapPubs.map((pub) => pub.id)]);
   const places = nearbyStationPlaces(station, unpriced, openable, pubs);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
-  const hasPubs = first || places.some(({ venue }) => venue.kind !== "bar");
-  const kind = hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const title = first ? `Pubs near ${station.name} station, cheapest pints first` : `${kind} near ${station.name} station`;
+  const hasPubs = places.some(({ venue }) => venue.kind !== "bar");
+  const kind = !first && hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
+  const plainTitle = `${kind} near ${station.name} station`;
+  const title = first ? `${plainTitle}, cheapest pints first` : plainTitle;
   const evidence = first?.evidence;
   const stale = evidence?.observedAt && priceConfidence({
     priceObservedAt: Date.parse(evidence.observedAt),
   }, Date.now()).state === "stale";
-  const dated = first && evidence?.observedAt && !stale ? `Pubs near ${station.name} station - pints from ${formatPrice(first.price)}` : null;
-  const searchTitle = dated && dated.length <= TITLE_ROOM ? dated : `${kind} near ${station.name} station`;
+  const searchTitle = first && evidence?.observedAt && !stale ? pricedTitle(plainTitle, first.price) : plainTitle;
   const cheapest = first
     ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
       priceGbp: first.price,
@@ -230,7 +235,7 @@ export default async function StationPage({ params }: Props) {
         </RowList>
       </section>}
       <nav className="boroughRoundLinks" aria-label="More London pub guides">
-        {borough && <Link prefetch={false} href={`/borough/${slugifyBorough(borough)}` as Route} className="listingLink">Pubs and pints in {borough}</Link>}
+        {borough && <Link<string> prefetch={false} href={`/borough/${slugifyBorough(borough)}` as Route} className="listingLink">Pubs and pints in {borough}</Link>}
         <Link href="/stations" className="listingLink">All stations</Link>
         <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
       </nav>
