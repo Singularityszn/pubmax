@@ -1,4 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useOptimistic, useRef, useState, type PointerEvent } from "react";
+
+// The field echoes every edit. Map filters and their matching rows can skip
+// superseded edits together, even when the phone sheet closes mid-transition.
+export function useMapSearchInput(query: string, apply: (query: string) => void) {
+  const [inputQuery, setInputQuery] = useOptimistic(query);
+  const onQueryChange = useCallback((next: string) => {
+    startTransition(() => {
+      setInputQuery(next);
+      apply(next);
+    });
+  }, [apply, setInputQuery]);
+  return { inputQuery, onQueryChange };
+}
 
 // A touch can span the arrival of a higher-ranked result. Keep the displayed
 // groups and their click targets together through the synthetic click.
