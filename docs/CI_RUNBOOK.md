@@ -197,26 +197,11 @@ dependencies. The precise image provisioning fault is unknown. Playwright
 supports both Ubuntu releases. The job keeps the full dependency installation
 and all browser assertions.
 
-When `PUBMAX_SELF_HOSTED` is not `off`, selected merge-group jobs use
-`pubmax-linux`. `MERGE_QUEUE_LINUX_JOBS` in
-`scripts/ci/workflow-runner-policy.mjs` owns the job list, and
-`npm run lint:workflows` checks the workflows against it. The
-`pubmax-linux-mac-1` runner uses x64 Linux emulation on Apple silicon.
-
-These jobs stay on GitHub-hosted runners for every event, because they fail on
-the Mac. The evidence is the merge-group runs of 4 and 5 Dec 2026:
-
-| Job | On the Mac | On GitHub-hosted |
-| --- | --- | --- |
-| `Semgrep CE (SAST)` step of `Security CI check` | semgrep-core prints its usage and exits 2 | passes |
-| `Lint and typecheck` | the kernel kills the type check (exit 137) | 3-4 minutes |
-| `Typecheck (TypeScript 6)` step of `Production build` | the kernel kills `tsc` (exit 137) | 3 minutes |
-| `Production build` | killed while it generates pages (exit 137) in 5 of 8 runs | 2 minutes |
-| `RLS session check` | stops at its 30 minute limit | 5-8 minutes |
-
-Set the repository variable `PUBMAX_SELF_HOSTED` to `off` to route new merge
-groups to GitHub-hosted Ubuntu. Requeue merge groups that already have jobs
-waiting for `pubmax-linux`.
+Merge groups always run on GitHub-hosted Ubuntu. Contributor-controlled queue
+commits cannot select a persistent self-hosted runner. `runnerPolicy` in
+`scripts/ci/workflow-runner-policy.mjs` checks each job against its fixed
+approved runner, so a variable-controlled route cannot restore that path.
+The job commands, conditions and required check names stay the same.
 
 GitHub's free plan runs about 20 hosted Linux jobs at once. Hosted macOS
 jobs waited a long time in GitHub's queue, so the macOS jobs moved to the

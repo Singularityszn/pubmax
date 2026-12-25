@@ -46,16 +46,6 @@ const PINNED_LINUX = {
     reason: "keeps production release checks fixed when ubuntu-latest moves to another image",
   },
 };
-// Jobs that run on the self-hosted pubmax-linux Mac runner for merge groups.
-// Lint and typecheck, Production build, RLS session check and Security CI check
-// stay on GitHub-hosted runners: under x64 emulation on the Mac they run out
-// of memory, time out, or crash (docs/CI_RUNBOOK.md).
-const MERGE_QUEUE_LINUX_JOBS = new Set([
-  "ci.yml / unit-tests",
-  "ci.yml / coverage",
-  "ci.yml / check",
-  "ci.yml / freshness",
-]);
 export const workflowExpressions = (value) => {
   if (typeof value === "string") return [...value.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) => match[1]);
   if (Array.isArray(value)) return value.flatMap(workflowExpressions);
@@ -64,7 +54,6 @@ export const workflowExpressions = (value) => {
 
 export function runnerPolicy(workflows, actions, check) {
   const seen = [];
-  const mergeQueueJobs = [];
   for (const { file, parsed, source = "" } of workflows) {
     if (!parsed?.jobs || !parsed.on) continue;
     const triggers = typeof parsed.on === "string" ? [parsed.on] : Object.keys(parsed.on);
@@ -86,14 +75,7 @@ export function runnerPolicy(workflows, actions, check) {
       const where = `${file} / ${id}`;
       check(where, "runner is on the approved host list", () => {
         const fallback = Object.hasOwn(MACOS_JOBS, where) ? "pubmax-mac" : PINNED_LINUX[where]?.runner ?? "ubuntu-latest";
-        if (MERGE_QUEUE_LINUX_JOBS.has(where)) {
-          const route = "${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'" +
-            ` && fromJSON('["self-hosted","pubmax-linux"]') || '${fallback}' }}`;
-          assert.equal(job["runs-on"], route);
-          mergeQueueJobs.push(where);
-        } else {
-          assert.equal(job["runs-on"], fallback);
-        }
+        assert.equal(job["runs-on"], fallback);
         if (fallback !== "ubuntu-latest") {
           assert(MACOS_JOBS[where] ?? PINNED_LINUX[where]?.reason);
           seen.push(where);
@@ -111,8 +93,6 @@ export function runnerPolicy(workflows, actions, check) {
     }
   }
   check(".github/workflows", "runner exception inventory", () => assert.deepEqual(seen.sort(), [...Object.keys(MACOS_JOBS), ...Object.keys(PINNED_LINUX)].sort()));
-  check(".github/workflows", "merge queue Linux runner inventory", () =>
-    assert.deepEqual(mergeQueueJobs.sort(), [...MERGE_QUEUE_LINUX_JOBS].sort()));
   const steps = workflows.flatMap(({ file, parsed }) => Object.entries(parsed?.jobs ?? {}).flatMap(([id, job]) =>
     (job.steps ?? []).map((step) => ({ where: `${file} / ${id}`, step }))));
   steps.push(...actions.flatMap(({ file, parsed }) => (parsed.runs?.steps ?? []).map((step) => ({ where: file, step }))));
