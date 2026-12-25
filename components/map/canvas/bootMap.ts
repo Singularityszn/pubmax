@@ -1,23 +1,27 @@
 import type * as maplibregl from "maplibre-gl";
 
 import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose } from "@/lib/mapOpeningPreview";
+import { openingStyleRead } from "@/lib/mapEngineWarm";
 import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import { mapPixelRatio } from "./webgl";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; wide: boolean; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean; pubsPaint?: Promise<void> };
+type MapBoot = { host: HTMLElement; wide: boolean; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; more?: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean; pubsPaint?: Promise<void> };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
 const OPENING_PAINT_LIMIT_MS = 1000;
-const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
+const OPENING_STYLE_LIMIT_MS = 3000;
+const pictures = new WeakMap<maplibregl.Map, Pick<MapBoot, "picture" | "more">>();
 
-/** The street picture an adopted map drew, already loaded. A new image of it can lose the race with the style on a slow link. */
-export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
+/** The street pictures an adopted map drew: the screen's own, and the wide one a drag asked for. A new image of either can lose the race with the style on a slow link. */
+export function bootPictures(map: maplibregl.Map): Pick<MapBoot, "picture" | "more"> | undefined {
   return pictures.get(map);
 }
 
-// Replacing the opening style cancels its worker. Give an in-flight local
-// draw time to finish, but never wait on the network or a lost context.
+// Taking the map over clears its opening style, which cancels its worker and
+// blanks the canvas until the live style is here. The opening map can be moved
+// and tapped meanwhile, so let its own draw finish and the style arrive first.
+// Both waits are bounded: a lost context or a dead host must not hold the app.
 export function afterOpeningPubs(construct: () => void): () => void {
   const boot = (window as BootWindow).__pubmaxMapBoot;
   if (!boot?.map || !boot.pubsPaint) {
@@ -25,17 +29,23 @@ export function afterOpeningPubs(construct: () => void): () => void {
     return () => {};
   }
   let waiting = true;
+  let timer = 0;
   const cancel = () => {
     waiting = false;
     window.clearTimeout(timer);
   };
-  const run = () => {
-    if (!waiting) return;
-    cancel();
-    construct();
+  const within = (work: Promise<unknown>, ms: number) => {
+    window.clearTimeout(timer);
+    return Promise.race([work, new Promise((resolve) => { timer = window.setTimeout(resolve, ms); })]);
   };
-  const timer = window.setTimeout(run, OPENING_PAINT_LIMIT_MS);
-  void boot.pubsPaint.then(run);
+  const style = openingStyleRead();
+  void within(boot.pubsPaint, OPENING_PAINT_LIMIT_MS)
+    .then(() => waiting ? within(style, OPENING_STYLE_LIMIT_MS) : undefined)
+    .then(() => {
+      if (!waiting) return;
+      cancel();
+      construct();
+    });
   return cancel;
 }
 
@@ -46,7 +56,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.
   if (!boot) return null;
   delete holder.__pubmaxMapBoot;
   boot.controller.abort();
-  const { host, map, loaded, picture } = boot;
+  const { host, map, loaded, picture, more } = boot;
   const container = options.container;
   const fits =
     map && container instanceof HTMLElement && Array.isArray(options.center) &&
@@ -77,7 +87,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.
       if (boot.hold?.()) state.mapBoot = "held";
     } catch { /* Keep the document buttons if the graphics context was lost. */ }
   }
-  pictures.set(map, picture);
+  pictures.set(map, { picture, more });
   host.className = host.className.replace("mapBoot", "").trim();
   host.style.cssText = "position:absolute;inset:0";
   container.append(host);

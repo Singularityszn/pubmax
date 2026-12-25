@@ -16,6 +16,7 @@ const css = `
 @media (max-width:440px) and (max-height:960px) and (orientation:portrait) {
   @supports selector(:popover-open) {
     html[data-map-preview="on"][data-map-ground="on"] .mapEarly { display:block; }
+    html[data-map-preview="on"][data-map-ground="on"]:has(.mapEarly) :is(.mapSkeleton, .mapLoading, .mapEarlyButton) { touch-action:none; }
     html[data-map-preview="on"][data-map-ground="on"]:has(.mapEarly) .mapOpeningPreview { visibility:hidden; }
     html[data-map-preview="on"][data-map-ground="on"]:not([data-map-preview-discs="off"]):has(.mapEarly) .mapCanvasWrap { pointer-events:none; }
     html[data-map-preview="on"][data-map-ground="on"]:not([data-map-preview-discs="off"]):has(.mapEarly) .mapSoftRetry { pointer-events:auto; }
@@ -45,12 +46,16 @@ const css = `
 }
 html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyCamera { position:absolute; inset:0; perspective:150cqh; perspective-origin:50% calc(50% + var(--offset-y)); }
-.mapEarlyPlane { position:absolute; left:50%; top:calc(50% + var(--offset-y)); width:0; height:0; transform:rotateX(var(--pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg))); transform-style:preserve-3d; }
+.mapEarlyPlane { position:absolute; left:50%; top:calc(50% + var(--offset-y)); width:0; height:0; transform:rotateX(var(--pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg))) translate(var(--map-pan-x, 0), var(--map-pan-y, 0)); transform-style:preserve-3d; }
 .mapEarlyButton { position:absolute; left:-32px; top:-32px; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ink); pointer-events:auto; transform:translate3d(var(--x),var(--y),0) rotateZ(var(--map-preview-bearing, 0deg)) rotateX(calc(-1 * var(--pitch))); }
 .mapEarlyFigure { display:grid; place-items:center; width:fit-content; min-width:44px; aspect-ratio:1; margin:auto; padding:4px; border:2px solid; border-radius:50%; background:var(--paper); font-size:12px; font-weight:700; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
 .mapBoot { overflow:hidden; }
+/* Past the edge of the street picture a dragged map shows paper, not the loading line under it. */
+html[data-map-boot="pubs"] .mapBoot { background:var(--paper); }
+html[data-theme="dark"][data-map-boot="pubs"] .mapBoot { background:var(--ink-deep); }
+html[data-map-moved] .mapOpeningGroundPicture { visibility:hidden; }
 .mapBoot .maplibregl-control-container { display:none; }
 .mapEarlyButton.mapEarlyOnMap { left:0; top:0; }
 html[data-map-boot="shown"] .mapEarly { display:block; }

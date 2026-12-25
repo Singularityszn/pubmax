@@ -3,6 +3,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import { adoptBootMap, afterOpeningPubs } from "@/components/map/canvas/bootMap";
 import { MAP_OPENING_PREVIEW_CAMERA as opening } from "@/lib/mapOpeningPreview";
 
+const styleRead = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock("@/lib/mapEngineWarm", () => ({ openingStyleRead: styleRead }));
+
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 function start(phone = true, wide = !phone) {
@@ -43,34 +46,39 @@ it.each([
   expect(map.remove).toHaveBeenCalledOnce();
 });
 
-it("keeps the opening map until the ready prices have painted, then constructs only once", async () => {
+it("keeps the opening map until its prices have painted and the live style is here, then constructs only once", async () => {
   vi.useFakeTimers();
   const { boot } = start();
   const paint = Promise.withResolvers<void>();
+  const style = Promise.withResolvers<void>();
+  styleRead.mockReturnValue(style.promise);
   Object.assign(boot, { pubsPaint: paint.promise });
   const construct = vi.fn();
   afterOpeningPubs(construct);
-  expect(construct).not.toHaveBeenCalled();
   paint.resolve();
-  await paint.promise;
+  await vi.advanceTimersByTimeAsync(100);
+  expect(construct).not.toHaveBeenCalled();
+  style.resolve();
+  await vi.advanceTimersByTimeAsync(0);
   expect(construct).toHaveBeenCalledOnce();
-  vi.runAllTimers();
+  await vi.runAllTimersAsync();
   expect(construct).toHaveBeenCalledOnce();
 });
 
-it("leaves a stalled drawing behind and cancels a wait on unmount", async () => {
+it("leaves a stalled drawing and a dead style host behind, and cancels a wait on unmount", async () => {
   vi.useFakeTimers();
   const { boot } = start();
   const paint = Promise.withResolvers<void>();
+  styleRead.mockReturnValue(new Promise(() => {}));
   Object.assign(boot, { pubsPaint: paint.promise });
   const unmounted = vi.fn();
   afterOpeningPubs(unmounted)();
   const construct = vi.fn();
   afterOpeningPubs(construct);
-  vi.advanceTimersByTime(1000);
+  await vi.advanceTimersByTimeAsync(4000);
   expect(construct).toHaveBeenCalledOnce();
   paint.resolve();
-  await paint.promise;
+  await vi.runAllTimersAsync();
   expect(construct).toHaveBeenCalledOnce();
   expect(unmounted).not.toHaveBeenCalled();
 });
