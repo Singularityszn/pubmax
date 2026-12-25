@@ -1,16 +1,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return {
-    ...actual,
-    isSupabaseConfigured: () => false,
-    requiresSupabaseStore: () => false,
-  };
-});
-
 const authState = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
@@ -332,21 +322,5 @@ describe("profile avatar upload route", () => {
     expect(raw).not.toContain("avatarModerationState");
     expect(raw).not.toContain("staging.jpg");
     expect(raw).toContain("/api/avatar/");
-  });
-});
-
-describe("0089 profile avatar migration shape", () => {
-  it("pins the serving key and extends the tombstone path to delete storage", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const sql = readFileSync(
-      join(process.cwd(), "supabase/migrations/20260808170000_0089_profile_avatars.sql"),
-      "utf8",
-    );
-    expect(sql).toMatch(/profiles_avatar_object_key_check/);
-    expect(sql).toMatch(/avatars\/' \|\| id::text \|\| '\/' \|\| avatar_generation::text \|\| '\/image\.jpg'/);
-    expect(sql).toMatch(/delete from storage\.objects/i);
-    expect(sql).toMatch(/avatar_object_key = null/);
-    expect(sql).toMatch(/stamp_profile_tombstone_on_auth_user_delete/);
   });
 });

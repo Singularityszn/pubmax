@@ -1,5 +1,3 @@
-"use client";
-
 import RouteThumbnail from "@/components/crawls/RouteThumbnail";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { curatedWalkKm, type CuratedWalk } from "@/lib/curatedWalk";

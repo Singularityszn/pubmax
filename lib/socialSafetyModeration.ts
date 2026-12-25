@@ -14,6 +14,7 @@ import {
   type SocialReportReason,
 } from "@/lib/socialInteractions";
 import { SOCIAL_POST_MAX_PHOTOS } from "@/lib/socialPostPhotos";
+import { asRecord } from "@/lib/isRecord";
 
 export const SAFETY_QUEUE_LIMIT = 50;
 export const REPORTED_POST_MEDIA_LIMIT = SOCIAL_POST_MAX_PHOTOS + 1;
@@ -82,12 +83,6 @@ function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID.test(value);
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 function text(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -107,7 +102,7 @@ function isoTime(value: unknown): value is string {
 }
 
 function parseReport(value: unknown): SafetyReportItem | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   const targetProfileId = row.targetProfileId === null ? null : isUuid(row.targetProfileId) ? row.targetProfileId : undefined;
   const targetHandle = nullableText(row.targetHandle);
@@ -142,7 +137,7 @@ function parseReport(value: unknown): SafetyReportItem | null {
 }
 
 function parseFlaggedMessage(value: unknown): FlaggedMessageItem | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   const senderProfileId = row.senderProfileId === null ? null : isUuid(row.senderProfileId) ? row.senderProfileId : undefined;
   const senderAccountState = accountState(row.senderAccountState);
@@ -195,7 +190,7 @@ export function parseFlaggedMessages(value: unknown): FlaggedMessageItem[] | nul
 }
 
 export function parseSafetyQueues(value: unknown): SafetyQueues | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   const reports = parseSafetyReports(row.reports);
   const flaggedMessages = parseFlaggedMessages(row.flaggedMessages);
@@ -204,7 +199,7 @@ export function parseSafetyQueues(value: unknown): SafetyQueues | null {
 
 /** A moderator's request, or null. Exact keys only, so nothing rides along. */
 export function parseSafetyModerationAction(value: unknown): SafetyModerationAction | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   const keys = Object.keys(row).sort().join(",");
   if (row.action === "remove_reported_content") {
@@ -235,7 +230,7 @@ export function parseSafetyModerationAction(value: unknown): SafetyModerationAct
 }
 
 export function parseSuspensionOutcome(value: unknown): SuspensionOutcome | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row || typeof row.code !== "string") return null;
   const codes: SuspensionOutcome["code"][] = ["suspended", "reinstated", "unchanged", "invalid", "not_found", "gone"];
   if (!codes.includes(row.code as SuspensionOutcome["code"])) return null;
@@ -252,7 +247,7 @@ export type MessageEvidence =
   | { kind: "event"; planId: string };
 
 export function parseMessageEvidence(value: unknown): MessageEvidence | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row) return null;
   if (row.kind === "photo" && typeof row.url === "string" && row.url.startsWith("https://")) {
     return { kind: "photo", url: row.url };
@@ -276,13 +271,13 @@ export type ReportedContentEvidence = {
 };
 
 export function parseReportedContentEvidence(value: unknown): ReportedContentEvidence | null {
-  const row = record(value);
+  const row = asRecord(value);
   if (!row || !isUuid(row.reportId) || !isUuid(row.contentId) || typeof row.body !== "string"
     || (row.kind !== "post" && row.kind !== "comment" && row.kind !== "quote")
     || !Array.isArray(row.media) || row.media.length > (row.kind === "post" ? REPORTED_POST_MEDIA_LIMIT : 0)) return null;
   const media: ReportedContentEvidence["media"] = [];
   for (const item of row.media) {
-    const attachment = record(item);
+    const attachment = asRecord(item);
     if (!attachment || (attachment.kind !== "photo" && attachment.kind !== "video")
       || typeof attachment.url !== "string" || !attachment.url.startsWith("https://")) return null;
     media.push({ kind: attachment.kind, url: attachment.url });

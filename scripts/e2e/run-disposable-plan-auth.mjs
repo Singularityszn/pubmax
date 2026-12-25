@@ -16,7 +16,7 @@ const mode = process.argv[2] ?? "plan";
 // CI splits the two Plan phases over its two Supabase jobs so neither is the
 // long pole: "--plan-production" is the production phase alone and
 // "--reliability-onboarding" adds the next dev onboarding phase to the smoke.
-const modes = new Set(["plan", "--plan-production", "--reliability-onboarding", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+const modes = new Set(["plan", "--plan-production", "--reliability-onboarding", "--shortlist", "--perf-budget", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
 // "--plan-production --shard=1/2" runs one share of the production phase. Each
 // share has its own Supabase and its own build.
 const shard = process.argv[3];
@@ -96,7 +96,7 @@ const interrupt = () => {
 
 function isolatedPlaywrightEnv() {
   const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "UI_UX_BROWSER_CHANNEL", "PW_SHORTLIST_EVIDENCE", "PW_RELIABILITY_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
+  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "UI_UX_BROWSER_CHANNEL", "PW_SHORTLIST_EVIDENCE", "PW_RELIABILITY_EVIDENCE", "CI", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -208,7 +208,7 @@ async function runDisposableProject(shortlistProject) {
       NEXT_PUBLIC_SUPABASE_URL: url.origin,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
       PW_PORT: String(webPort), PW_SKIP_WEBSERVER: "0",
-      PW_SKIP_KEYLESS_WEBSERVER: "1", PW_SCREENSHOTS: "", PUBMAX_E2E_LOGIN: "0",
+      PW_SKIP_KEYLESS_WEBSERVER: "1", PUBMAX_E2E_LOGIN: "0",
       PW_NEXT_DIST_DIR: dist, PUBMAX_TRACKED_OUTPUTS: "public/data",
     });
     const playwright = (specs, grep, overrides) => command(process.execPath, [
@@ -225,7 +225,7 @@ async function runDisposableProject(shortlistProject) {
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
-    } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
+    } else if (mode === "--perf-budget" || mode === "--perf-gate-z") {
       const compare = mode === "--perf-budget" && Number(env.PUBMAX_PERF_AB_JOB_WALL_MS) > 0;
       if (compare) {
         for (const file of [PERF_AB_BREACH_FILE, PERF_AB_REPORT_FILE]) rmSync(join(ROOT, file), { force: true });

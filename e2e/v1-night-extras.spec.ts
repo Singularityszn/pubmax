@@ -58,9 +58,6 @@ test("a legacy arrival retry proves neither a table location nor a completed rev
   await expect(table).toContainText("before setting a table sign");
   await expect(table.getByRole("button", { name: "Set table sign", exact: true })).toHaveCount(0);
   await testInfo.attach("legacy-arrival", { body: JSON.stringify({ initial, replay, beacon }, null, 2), contentType: "application/json" });
-  const screenshot = testInfo.outputPath("legacy-arrival.png");
-  await page.screenshot({ path: screenshot, fullPage: true });
-  await testInfo.attach("legacy-arrival-browser", { path: screenshot, contentType: "image/png" });
   const after = await (await page.request.get(`/api/plans/${id}`, { headers: { ...headers, ...planReadHeaders(realHost.accessToken, host.memberToken) } })).json();
   expect(after.actions).toEqual(replay.actions);
   expect(after.plan.routeRevision).toBe(host.plan.plan.routeRevision);
@@ -69,7 +66,7 @@ test("a legacy arrival retry proves neither a table location nor a completed rev
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test.describe(`V1 night extras at ${viewport.width}px`, () => {
     test.use({ viewport });
-    test("host settings, guest reveals, table finding and stranger refusal", { tag: "@disposable-plan-auth" }, async ({ page, browser, realHost, ownClientIp }, testInfo) => {
+    test("host settings, guest reveals, table finding and stranger refusal", { tag: "@disposable-plan-auth" }, async ({ page, browser, realHost, ownClientIp }) => {
       const created = await page.request.post("/api/plans", {
         headers: { authorization: `Bearer ${realHost.accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
         data: { title: "A night with surprises", creatorName: "Host", startTime: new Date(Date.now() + 3_600_000).toISOString(), stops },
@@ -108,7 +105,6 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog", { name: "Star at Arnos Arms" })).toHaveCount(0);
       await expect(beacon.getByRole("button", { name: "Show table sign full screen" })).toBeFocused();
-      await testInfo.attach("host-plan", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
       const canonical = await (await page.request.get(`/api/plans/${id}`, { headers: planReadHeaders(realHost.accessToken) })).json();
       const base = new URL(page.url()).origin;

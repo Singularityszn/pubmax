@@ -1,5 +1,3 @@
-"use client";
-
 import { formatPrice } from "@/lib/venues";
 import { routeTotalBasisLabel, type RouteLegsSummary, type RoutePace } from "@/lib/routeLegs";
 

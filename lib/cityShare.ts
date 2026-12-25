@@ -98,10 +98,6 @@ export function cityMapOgTitle(
   return `${city.displayName} pub map`;
 }
 
-/**
- * OG / meta description. Prefer crawl + stop count when known; else band blurb;
- * else city tagline.
- */
 export function cityMapOgDescription(
   cityId: CityId | string | null | undefined,
   options: CityMapShareOptions = {},

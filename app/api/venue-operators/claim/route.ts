@@ -8,9 +8,7 @@
 //   GET  ?state=pending|verified|rejected|revoked             → 200 { claims }(moderator)
 //
 // One VenueOperatorStore interface, two implementations (lib/venueOperatorsStore):
-// Supabase (public.venue_operators) when env keys exist, process-memory otherwise,
-// with local/preview memory degradation until migration 0048 lands. Production
-// schema misses fail closed with 503.
+// Supabase (public.venue_operators) when env keys exist, process-memory otherwise.
 //
 // Boundaries (write-surface certification): the CREATE path is ACCOUNT-bound —
 // account_id is the VERIFIED Supabase uid from the bearer JWT (callerAuthIdentity),

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ tables: {} as Record<string, Row[]>, failWrites: false }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => true,
   requiresSupabaseStore: () => false,

@@ -83,13 +83,12 @@ vi.mock("@/lib/authSessionResumeClient", () => ({
   clearPersistedSession: h.clearPersistedSession, persistSessionForResume: async () => "stored", markResumePersisted: () => {},
   resumeAlreadyPersisted: () => true, requestResumeLink: vi.fn(), readResumePersistedAccount: () => null,
 }));
-import { bindDeviceAccountOwner, deviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, deviceAccountOwner, PLAN_HOST_NAME_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { bootstrapAuthSession } from "@/lib/authSessionBootstrap";
 import { readDeviceAccounts, rememberDeviceAccount } from "@/lib/deviceAccountSessions";
 import { keptAppleSignInToken } from "@/lib/appleSignInToken";
 import { readProviderAccountSignal, readProviderAuthState, setProviderAuthState } from "@/lib/authProviderRevision";
-import { PLAN_HOST_NAME_KEY, readRememberedPlanHostName, rememberPlanHostName } from "@/lib/planHostName";
 import { liveLocationRequest, liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 import { memoryPlanStore } from "@/lib/planStore";
 import { operatePlanLiveLocation } from "@/lib/planLiveLocationStore";
@@ -136,7 +135,7 @@ beforeEach(async () => {
   h.readHint.mockImplementation(async () => ({ status: h.bootstrapOffline ? "unavailable" : "absent" }));
   h.redeem.mockResolvedValue({ status: "none" });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
   expect(container.textContent).toBe("signed-out");
 });
 afterEach(async () => {
@@ -230,8 +229,8 @@ describe("tab-local private state across account events", () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     const planKeys = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
     for (const key of planKeys) localStorage.setItem(key, "account-a-plan-input");
-    rememberPlanHostName(localStorage, "Account A host");
-    expect(readRememberedPlanHostName(localStorage)).toBe("Account A host");
+    localStorage.setItem(PLAN_HOST_NAME_KEY, "Account A host");
+    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBe("Account A host");
     const retained = {
       pubmax_pub_pal_v1: "saved-pal",
       "pubmax:pal-quest-stamps:v1": "quest-stamps",
@@ -249,7 +248,7 @@ describe("tab-local private state across account events", () => {
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
     expect(container.textContent).toBe("replacement");
-    expect(readRememberedPlanHostName(localStorage)).toBe("");
+    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
     expect(localStorage.getItem("pubmaxx:plan-route-draft:v1")).toBeNull();
     expect(localStorage.getItem("pubmax:plan-intake:v1")).toBeNull();
     expect(waiting()).toEqual([]);
@@ -269,7 +268,7 @@ describe("tab-local private state across account events", () => {
     let finishRead!: (result: { status: "local"; session: Session }) => void;
     vi.mocked(bootstrapAuthSession).mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve; }));
     await act(async () => {
-      root.render(createElement(AuthProvider, { key: "login", clerkIntegrationConfigured: false }, createElement(Probe)));
+      root.render(createElement(AuthProvider, { key: "login" }, createElement(Probe)));
     });
     expect(container.textContent).toBe("original");
     let signingOut!: Promise<void>;
@@ -292,7 +291,7 @@ describe("tab-local private state across account events", () => {
     if (stage === "initial") vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
     else h.bootstrapOffline = true;
     await act(async () => {
-      root.render(createElement(AuthProvider, { key: "cookie", clerkIntegrationConfigured: false }, createElement(Probe)));
+      root.render(createElement(AuthProvider, { key: "cookie" }, createElement(Probe)));
     });
     if (stage === "retry") {
       h.bootstrapOffline = false;
@@ -328,7 +327,7 @@ describe("tab-local private state across account events", () => {
     h.setSession.mockImplementation(() => new Promise((resolve) => { finishInstall = resolve; }));
     vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
     await act(async () => {
-      root.render(createElement(AuthProvider, { key: "installing", clerkIntegrationConfigured: false }, createElement(Probe)));
+      root.render(createElement(AuthProvider, { key: "installing" }, createElement(Probe)));
     });
     expect(h.setSession).toHaveBeenCalledOnce();
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
@@ -347,7 +346,7 @@ describe("tab-local private state across account events", () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     localStorage.setItem("pubmaxx:plan-route-draft:v1", "account-a-route");
     localStorage.setItem("pubmax:plan-intake:v1", "account-a-accessibility");
-    rememberPlanHostName(localStorage, "Account A host");
+    localStorage.setItem(PLAN_HOST_NAME_KEY, "Account A host");
     let finishProvider!: () => void;
     let finishCookie!: () => void;
     h.signOut.mockImplementation(() => new Promise<void>((resolve) => { finishProvider = resolve; }));
@@ -368,21 +367,21 @@ describe("tab-local private state across account events", () => {
     h.platform = null;
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     sessionStorage.setItem(rotaKey, savedOrder);
-    rememberPlanHostName(localStorage, "Account A host");
+    localStorage.setItem(PLAN_HOST_NAME_KEY, "Account A host");
     await act(async () => { h.subscriber?.("TOKEN_REFRESHED", original); });
     expect(sessionStorage.getItem(rotaKey)).toBe(savedOrder);
-    expect(readRememberedPlanHostName(localStorage)).toBe("Account A host");
+    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBe("Account A host");
 
     // Another tab shares localStorage, but cannot clear this tab's sessionStorage.
     bindDeviceAccountOwner("replacement", localStorage);
     localStorage.setItem("pubmax_handle", "replacement_owner");
-    rememberPlanHostName(localStorage, "Account A host");
+    localStorage.setItem(PLAN_HOST_NAME_KEY, "Account A host");
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
     expect(container.textContent).toBe("replacement");
     expect(sessionStorage.getItem(rotaKey)).toBeNull();
     expect(deviceAccountOwner(localStorage)).toBe("replacement");
     expect(localStorage.getItem("pubmax_handle")).toBe("replacement_owner");
-    expect(readRememberedPlanHostName(localStorage)).toBe("");
+    expect(localStorage.getItem(PLAN_HOST_NAME_KEY)).toBeNull();
 
     bindDeviceAccountOwner("original", localStorage);
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
@@ -408,7 +407,7 @@ describe("tab-local private state across account events", () => {
     h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
     await act(async () => root.unmount());
     root = createRoot(container);
-    await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+    await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
     expect(container.textContent).toBe("original");
     expect(sessionStorage.getItem(rotaKey)).toBe(savedOrder);
   });
@@ -561,7 +560,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     try {
       await act(async () => {
-        root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+        root.render(createElement(AuthProvider, null, createElement(Probe)));
       });
       if (stage === "session retry") {
         expect(readProviderAuthState("supabase")).toBe("unavailable");
@@ -605,7 +604,7 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     };
     try {
       await act(async () => {
-        root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+        root.render(createElement(AuthProvider, null, createElement(Probe)));
       });
       await act(async () => { await vi.runAllTimersAsync(); });
       expect(readProviderAuthState("supabase")).toBe("unavailable");

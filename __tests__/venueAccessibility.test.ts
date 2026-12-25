@@ -5,9 +5,6 @@ import {
   accessibilityChipLabels,
   accessibilityFilterSummary,
   anyAccessibilityFilterActive,
-  EMPTY_ACCESSIBILITY_FILTERS,
-  hasKnownAccessibility,
-  hasQuietHours,
   isKnownAccessibleToilet,
   isKnownSeatedService,
   isKnownStepFree,
@@ -23,6 +20,8 @@ import {
 } from "@/lib/venueAccessibilitySeeds";
 import { defined } from "@/__tests__/helpers/defined";
 
+const NO_FILTERS = { stepFree: false, accessibleToilet: false, seatedService: false };
+
 // Minimal Venue factory: only the `accessibility` block matters to these units.
 function venueWith(accessibility?: VenueAccessibility): Venue {
   return { accessibility } as unknown as Venue;
@@ -34,7 +33,6 @@ describe("accessibility predicates (unknown is never a yes)", () => {
     expect(isKnownStepFree(v)).toBe(false);
     expect(isKnownAccessibleToilet(v)).toBe(false);
     expect(isKnownSeatedService(v)).toBe(false);
-    expect(hasKnownAccessibility(v)).toBe(false);
   });
 
   it("only reports a facet KNOWN true", () => {
@@ -44,23 +42,17 @@ describe("accessibility predicates (unknown is never a yes)", () => {
     // An undefined facet is unknown — not a yes.
     expect(isKnownStepFree(venueWith({ accessibleToilet: true }))).toBe(false);
   });
-
-  it("hasQuietHours only for a non-empty published note", () => {
-    expect(hasQuietHours(venueWith({ quietHours: "Quieter before 5pm" }))).toBe(true);
-    expect(hasQuietHours(venueWith({ quietHours: "   " }))).toBe(false);
-    expect(hasQuietHours(venueWith({}))).toBe(false);
-  });
 });
 
 describe("matchesAccessibilityFilters — unknown FAILS a positive filter", () => {
   it("all-off is a no-op (every venue passes)", () => {
-    expect(matchesAccessibilityFilters(venueWith(undefined), EMPTY_ACCESSIBILITY_FILTERS)).toBe(
+    expect(matchesAccessibilityFilters(venueWith(undefined), NO_FILTERS)).toBe(
       true,
     );
   });
 
   it("step-free filter shows only pubs KNOWN step-free", () => {
-    const filters = { ...EMPTY_ACCESSIBILITY_FILTERS, stepFree: true };
+    const filters = { ...NO_FILTERS, stepFree: true };
     expect(matchesAccessibilityFilters(venueWith({ stepFree: true }), filters)).toBe(true);
     // Unknown fails.
     expect(matchesAccessibilityFilters(venueWith(undefined), filters)).toBe(false);
@@ -107,7 +99,7 @@ describe("accessibilityFilterSummary — honest, non-broken framing", () => {
     (facet) => {
       for (const count of [0, 3]) {
         expect(accessibilityFilterSummary(
-          { ...EMPTY_ACCESSIBILITY_FILTERS, [facet]: true },
+          { ...NO_FILTERS, [facet]: true },
           count,
         )).toContain("Pubs without confirmed access details are left out.");
       }
@@ -115,13 +107,13 @@ describe("accessibilityFilterSummary — honest, non-broken framing", () => {
   );
 
   it("returns null when no filter is active", () => {
-    expect(accessibilityFilterSummary(EMPTY_ACCESSIBILITY_FILTERS, 0)).toBeNull();
-    expect(anyAccessibilityFilterActive(EMPTY_ACCESSIBILITY_FILTERS)).toBe(false);
+    expect(accessibilityFilterSummary(NO_FILTERS, 0)).toBeNull();
+    expect(anyAccessibilityFilterActive(NO_FILTERS)).toBe(false);
   });
 
   it("frames a small count as 'help by spilling', not an error", () => {
     const summary = accessibilityFilterSummary(
-      { ...EMPTY_ACCESSIBILITY_FILTERS, stepFree: true },
+      { ...NO_FILTERS, stepFree: true },
       3,
     );
     expect(summary).toContain("confirmed step-free entry");

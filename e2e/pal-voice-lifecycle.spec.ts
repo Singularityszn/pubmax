@@ -37,7 +37,6 @@ test("cancelling during permission wait stops the tap chime and prevents a late 
   await stopped(page);
   expect(app.grants()).toBe(0);
   expect(app.sockets()).toBe(0);
-  await page.screenshot({ path: `${evidence}/cancelled-tap-chime.png`, fullPage: true });
   await writeFile(`${evidence}/cancelled-tap-chime.json`, JSON.stringify({ chime, grants: app.grants(), sockets: app.sockets() }, null, 2));
 });
 
@@ -57,7 +56,6 @@ test("a missing start chime file does not prevent the greeting or ending the cal
   app.speak();
   await expect(page.getByRole("status").filter({ hasText: "Pal is talking" })).toBeVisible();
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-  await page.screenshot({ path: `${evidence}/missing-chime-greeting.png`, fullPage: true });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page);
   await app.save("missing-chime");
@@ -237,7 +235,6 @@ for (const failure of ["grant", "sdk", "cancel"] as const) {
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
     await expect(page.getByRole("list", { name: "Pubs from the voice answer" })).toContainText("Disposable QA Pub");
     await expect(page.getByText(`At least ${failure === "grant" ? 27 : 18} minutes of voice left this month`, { exact: true })).toBeVisible();
-    await page.screenshot({ path: `${evidence}/resume-${failure}-retained.png`, fullPage: true });
     await page.getByRole("button", { name: "Carry on", exact: true }).click();
     await app.connected();
     expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Right, where were we?");
@@ -257,7 +254,6 @@ test("Carry on without earlier asks uses the normal opening and sends no resume 
   await app.connected();
   expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Evening. Where are we drinking?");
   expect(app.sent().filter(event => event.type === "contextual_update")).toEqual([]);
-  await page.screenshot({ path: `${evidence}/resume-normal-opener.png`, fullPage: true });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page); await app.save("resume-normal-opener");
 });
@@ -277,7 +273,6 @@ test("Carry on uses the normal opener if the earlier-asks chunk cannot load", as
   expect(blockedScripts).toBeGreaterThan(0);
   expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Evening. Where are we drinking?");
   expect(app.sent().filter(event => event.type === "contextual_update")).toEqual([]);
-  await page.screenshot({ path: `${evidence}/resume-summary-unavailable.png`, fullPage: true });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page); await app.save("resume-summary-unavailable");
 });
@@ -309,7 +304,6 @@ test("the start chime plays during permission wait and never repeats over the gr
   await expect.poll(async () => (await cues()).map(event => event.kind)).toEqual(["start-play", "start-playing", "start-ended"]);
   expect((await cues())[0]?.gesture).toBe(true);
   expect(app.grants()).toBe(0);
-  await page.screenshot({ path: `${evidence}/chime-during-permission.png`, fullPage: true });
   await page.evaluate(() => window.lifecycleProbe.allowMicrophone?.());
   await app.connected();
   app.say("Evening. Where are we drinking?");
@@ -317,7 +311,6 @@ test("the start chime plays during permission wait and never repeats over the gr
   await expect(page.getByRole("status").filter({ hasText: "Pal is talking" })).toBeVisible();
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
   expect((await cues()).filter(event => event.kind === "start-play")).toHaveLength(1);
-  await page.screenshot({ path: `${evidence}/greeting-without-second-chime.png`, fullPage: true });
   await writeFile(`${evidence}/chime-playback.json`, JSON.stringify({ cues: await cues(), grants: app.grants(), status: await page.getByRole("status").allTextContents() }, null, 2));
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page);
@@ -376,7 +369,6 @@ test("a fast voice connection does not overlap the start chime with greeting aud
     const probe = (window as unknown as Window & { fastChimeProbe: { cues: { kind: string; at: number }[]; audio: HTMLMediaElement | null } }).fastChimeProbe;
     return { cues: probe.cues, greetingAt: performance.now(), chimeRequested: probe.audio !== null, chimeStillPlaying: probe.audio !== null && !probe.audio.paused && !probe.audio.ended, chimeTime: probe.audio?.currentTime, chimeDuration: probe.audio?.duration };
   });
-  await page.screenshot({ path: `${evidence}/fast-greeting.png`, fullPage: true });
   const completedCues = await page.evaluate(() => (window as unknown as Window & { fastChimeProbe: { cues: { kind: string; at: number }[] } }).fastChimeProbe.cues);
   await writeFile(`${evidence}/fast-greeting-playback.json`, JSON.stringify({ ...playback, completedCues }, null, 2));
   await page.getByRole("button", { name: "End", exact: true }).click();
@@ -410,13 +402,11 @@ for (const width of [390, 768, 1440]) {
     await expect(bar.locator(".palVoiceBarCaption")).toHaveText("Your pub recommendation is still here.");
     await expect(bar.locator(".palVoiceBarAllowance")).toHaveText("At least 27 minutes of voice left this month");
     await expect.poll(paintedPicks).toEqual(["qa-pub"]);
-    await page.screenshot({ path: `${evidence}/map-provider-ended-${width}.png`, fullPage: true });
     if (width === 390) {
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await expect(bar.getByRole("button", { name: "Carry on", exact: true })).toBeInViewport();
       await expect(bar.locator(".palVoiceBarCaption")).toBeVisible();
       await expect(bar.locator(".palVoiceBarAllowance")).toBeVisible();
-      await page.screenshot({ path: `${evidence}/map-large-text-390.png`, fullPage: true });
       const allowanceLayout = await bar.locator(".palVoiceBarAllowance").evaluate(element => {
         const text = element.getBoundingClientRect();
         const button = element.closest("section")!.querySelector("button")!.getBoundingClientRect();
@@ -437,7 +427,6 @@ for (const width of [390, 768, 1440]) {
     await expect.poll(paintedPicks).toEqual(["qa-pub"]);
     await page.clock.fastForward(150_000);
     await expect(bar.getByRole("timer")).toBeVisible();
-    await page.screenshot({ path: `${evidence}/map-countdown-${width}.png`, fullPage: true });
     await page.clock.fastForward(30_000);
     await expect(bar.locator(".palVoiceBarAllowance")).toHaveText("At least 0 minutes of voice left this month");
     await expect.poll(paintedPicks).toEqual(["qa-pub"]);
@@ -446,7 +435,6 @@ for (const width of [390, 768, 1440]) {
     await bar.getByRole("button", { name: "Carry on", exact: true }).click();
     await expect(bar.getByRole("alert")).toBeVisible();
     await expect(bar.getByRole("button", { name: "Carry on", exact: true })).toBeEnabled();
-    await page.screenshot({ path: `${evidence}/map-zero-allowance-${width}.png`, fullPage: true });
     await stopped(page); await app.save(`map-provider-ended-${width}`);
   });
 }
@@ -458,7 +446,6 @@ test("a delayed wrap-up callback uses the original call deadline", async ({ page
   await page.clock.fastForward(160_000);
   await expect(page.getByRole("timer")).toContainText("0:20");
   await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text)).toContain("About 20 seconds are left in this call. Finish the answer in one short sentence.");
-  await page.screenshot({ path: `${evidence}/delayed-countdown.png`, fullPage: true });
   await page.clock.fastForward(20_000);
   await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
   await stopped(page); await app.save("delayed-countdown");
@@ -475,7 +462,6 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
     app.hear("Cheap pints in Soho");
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    await page.screenshot({ path: `${evidence}/connected-${width}.png`, fullPage: true });
     await nativeEvent(page, "pause");
     await nativeEvent(page, "pause");
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
@@ -485,7 +471,6 @@ for (const width of [390, 768, 1440]) {
     await nativeEvent(page, "resume");
     expect(app.grants()).toBe(1);
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening. Where are we drinking?");
-    await page.screenshot({ path: `${evidence}/carry-on-${width}.png`, fullPage: true });
     await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Carry on", exact: true }).click();
     await app.connected();
@@ -516,13 +501,11 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("timer")).toBeVisible();
     await expect.poll(() => app.sent().filter(event => event.type === "contextual_update").map(event => event.text))
       .toContain("About 30 seconds are left in this call. Finish the answer in one short sentence.");
-    await page.screenshot({ path: `${evidence}/countdown-${width}.png`, fullPage: true });
     await page.clock.fastForward(30_000);
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toBeHidden();
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
     await expect(page.getByText("At least 27 minutes of voice left this month", { exact: true })).toBeVisible();
-    await page.screenshot({ path: `${evidence}/cap-ended-${width}.png`, fullPage: true });
     await stopped(page);
     await expect.poll(app.releases).toBe(1);
   });
@@ -536,13 +519,11 @@ test("a deferred first microphone request keeps starting through foreground inac
   await expect(page.getByRole("button", { name: "Starting", exact: true })).toBeVisible();
   await nativeEvent(page, "appStateChange", { isActive: false });
   await expect(page.getByRole("button", { name: "Starting", exact: true })).toBeVisible();
-  await page.screenshot({ path: `${evidence}/permission-pending.png`, fullPage: true });
   await nativeEvent(page, "appStateChange", { isActive: true });
   await page.evaluate(() => window.lifecycleProbe.allowMicrophone?.());
   await app.connected();
   expect(app.grants()).toBe(1);
   expect(app.releases()).toBe(0);
-  await page.screenshot({ path: `${evidence}/permission-connected.png`, fullPage: true });
   await page.getByRole("button", { name: "End", exact: true }).click();
   await stopped(page); await app.save("permission");
 });
@@ -571,14 +552,12 @@ test("390px: a page frozen during SDK startup stops the microphone before the so
     await expect.poll(app.pending).toBe(true);
     const microphoneCalls = await page.evaluate(() => window.lifecycleProbe.microphoneCalls);
     await expect.poll(() => page.evaluate(() => window.lifecycleProbe.tracks.some(track => track.readyState === "live"))).toBe(true);
-    await page.screenshot({ path: `${evidence}/sdk-start-connecting.png`, fullPage: true });
     const session = await context.newCDPSession(page);
     await session.send("Page.setWebLifecycleState", { state: "frozen" });
     await session.send("Page.setWebLifecycleState", { state: "active" });
     await stopped(page);
     expect(app.pending()).toBe(true);
     expect(app.closed()).toBe(0);
-    await page.screenshot({ path: `${evidence}/sdk-start-stopped.png`, fullPage: true });
     await app.save("sdk-start-frozen");
     app.finish();
     await expect(page.getByRole("button", { name: "Start voice chat", exact: true })).toBeEnabled();
@@ -597,7 +576,6 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await app.start(); await app.connected();
     app.say("Your conversation stays here when you return.");
     await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Your conversation stays here when you return.");
-    await page.screenshot({ path: `${evidence}/real-tab-connected.png`, fullPage: true });
     const { targetInfo } = await (await context.newCDPSession(page)).send("Target.getTargetInfo");
     const session = await context.browser()!.newBrowserCDPSession();
     const { targetId } = await session.send("Target.createTarget", { url: "about:blank", browserContextId: targetInfo.browserContextId, newWindow: false, background: false });
@@ -609,7 +587,6 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await session.send("Target.closeTarget", { targetId });
     await session.send("Target.activateTarget", { targetId: targetInfo.targetId });
     await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe("visible");
-    await page.screenshot({ path: `${evidence}/real-tab-returned.png`, fullPage: true });
     await app.save("real-tab-returned");
     await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
     expect(app.grants()).toBe(1);
@@ -623,7 +600,6 @@ test("a real browser tab hide ends the call and returning offers Carry on withou
     await app.save("real-tab-background");
   });
 });
-
 
 // The cancellation decisions are the oracle. Provider timing and browser media
 // delivery are controlled here, but all requests use the mounted app and SDK.
@@ -647,7 +623,6 @@ test("Cancel stops SDK tracks immediately and a retry waits for the old SDK star
     catch (error) { return (error as DOMException).name; }
   });
   expect(refusal).toBe("AbortError");
-  await page.screenshot({ path: `${evidence}/retry-waiting.png`, fullPage: true });
   app.finish();
   await app.connected();
   expect(app.sockets()).toBe(2);
@@ -679,7 +654,6 @@ test("a real SDK microphone stream delivered after Cancel is stopped", async ({ 
   await expect.poll(app.releases).toBe(1);
   expect(app.grants()).toBe(1);
   expect(app.pending()).toBe(false);
-  await page.screenshot({ path: `${evidence}/late-media-cancelled.png`, fullPage: true });
   await app.save("late-media-cancelled");
 });
 
@@ -745,7 +719,6 @@ test("a late SDK input request stays refused after parallel output setup fails",
   await expect.poll(app.closed).toBe(1);
   await stopped(page);
   expect(await page.evaluate(() => window.lifecycleProbe.microphoneCalls)).toBe(2);
-  await page.screenshot({ path: `${evidence}/parallel-setup-failure.png`, fullPage: true });
   await app.save("parallel-setup-failure");
 });
 
@@ -766,7 +739,6 @@ test("a waiting retry times out without opening a second SDK connection", async 
   await stopped(page);
   app.finish();
   await expect.poll(app.closed).toBe(1);
-  await page.screenshot({ path: `${evidence}/retry-timeout.png`, fullPage: true });
   await app.save("retry-timeout");
 });
 
@@ -795,6 +767,5 @@ test("a real tab hide stops a delayed SDK media response", async () => {
     await app.save("hidden-delayed-media");
     await other.close();
     await page.bringToFront();
-    await page.screenshot({ path: `${evidence}/hidden-delayed-media.png`, fullPage: true });
   });
 });

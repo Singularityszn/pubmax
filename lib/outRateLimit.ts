@@ -2,10 +2,7 @@
 //
 // That route fans out to Ticketmaster on an uncached miss, and each
 // request also issues a Postgres RPC for open plans. An unauthenticated caller
-// must not drive unbounded outbound fan-out. It gets its OWN key/budget:
-// /api/events/tonight (lib/eventsLiveRateLimit.ts) is a different surface
-// talking to a different upstream, and sharing a budget means one hammered
-// surface exhausts the other for the same IP.
+// must not drive unbounded outbound fan-out.
 
 import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 

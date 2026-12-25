@@ -1,4 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { ARNOS_ARMS_ID } from "./helpers/arnosArms";
 
 // The two activation doors (report D2 + D3), measured at 390x844.
 //
@@ -13,37 +15,6 @@ import { test, expect, type Page } from "@playwright/test";
 // figure.
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-// Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (the same tiny,
-// stable, public hash e2e/spill-composer.spec.ts uses) so we can deep-link
-// straight to a known seed pub's detail sheet without a canvas click.
-function stableVenueIdFromKey(key: string): string {
-  let hash = 2166136261;
-  for (let i = 0; i < key.length; i += 1) {
-    hash ^= key.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `venue-${(hash >>> 0).toString(36)}`;
-}
-
-function normaliseVenueKeyPart(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-const ARNOS_ARMS_ID = stableVenueIdFromKey(
-  [
-    normaliseVenueKeyPart("Arnos Arms"),
-    normaliseVenueKeyPart("338 Bowes Road, Arnos Grove, London, N11 1AN"),
-    (51.6162).toFixed(5),
-    (-0.132117).toFixed(5),
-  ].join("|"),
-);
 
 test.describe("activation doors at 390x844", () => {
   test.beforeEach(async ({ page }) => {

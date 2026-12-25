@@ -8,9 +8,7 @@ import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/p
 import { planCollaborationStore, type PlanConstraintKind } from "@/lib/planCollaborationStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 
-type Context = { params: Promise<{ id: string }> };
-
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/constraints">): Promise<Response> {
   const limiterKey = `plan-constraints:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 30)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });

@@ -138,7 +138,7 @@ describe("PublicDrop DTO — leak-proof by column selection", () => {
   });
 });
 
-describe("getPintDropById with optional database columns", () => {
+describe("getPintDropById against the database", () => {
   const stored = {
     id: "receipt-database-drop",
     venue_id: SEED.venueId,
@@ -160,11 +160,7 @@ describe("getPintDropById with optional database columns", () => {
     author_retired_at: null,
   };
 
-  function database(
-    missing: string[],
-    overrides: Record<string, unknown> = {},
-    code = "42703",
-  ) {
+  function database(overrides: Record<string, unknown> = {}, error: { code: string; message: string } | null = null) {
     const row: Record<string, unknown> = { ...stored, ...overrides };
     const admin = {
       from: () => ({
@@ -177,10 +173,7 @@ describe("getPintDropById with optional database columns", () => {
               return this;
             },
             maybeSingle: async () => {
-              const absent = columns.find((column) => missing.includes(column));
-              if (absent) {
-                return { data: null, error: { code, message: `column pint_drops.${absent} does not exist` } };
-              }
+              if (error) return { data: null, error };
               const matches = [...filters].every(([column, value]) => row[column] === value);
               return {
                 data: matches ? Object.fromEntries(columns.map((column) => [column, row[column]])) : null,
@@ -203,83 +196,51 @@ describe("getPintDropById with optional database columns", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it.each(["public", "anonymous"])("keeps per-drop %s stars behind the permalink gate", async (visibility) => {
-    database([], { rating: 4, visibility });
+    database({ rating: 4, visibility });
     expect(await getPintDropById(stored.id)).toMatchObject({
       id: stored.id, rating: 4, handle: visibility === "anonymous" ? ANON_HANDLE_LABEL : "receipt_author",
     });
   });
 
   it.each(["friends", "legacy"])("withholds %s stars from a stranger", async (visibility) => {
-    database([], { rating: 4, visibility });
+    database({ rating: 4, visibility });
     expect(await getPintDropById(stored.id)).toBeNull();
-  });
-
-  it.each(["42703", "PGRST204"])("keeps the permalink available without the rating column (%s)", async (code) => {
-    database(["rating"], {}, code);
-    const drop = await getPintDropById(stored.id);
-    expect(drop).toMatchObject({ id: stored.id, priceGbp: 4.7 });
-    expect(drop).not.toHaveProperty("rating");
   });
 
   it("keeps the stated serving and evidence on a current database", async () => {
-    database([], { measure: "half", price_gbp: 2.35 });
+    database({ measure: "half", price_gbp: 2.35 });
     expect(await getPintDropById(stored.id)).toMatchObject({
       id: stored.id, measure: "half", priceGbp: 2.35, priceEvidence: "unchecked", handle: "receipt_author",
     });
   });
 
-  it("keeps serving and evidence when only retirement is unavailable", async () => {
-    database(["author_retired_at"], { measure: "half", price_gbp: 2.35 });
-    expect(await getPintDropById(stored.id)).toMatchObject({
-      id: stored.id, measure: "half", priceGbp: 2.35, priceEvidence: "unchecked", handle: "receipt_author",
-    });
-  });
-
-  it.each(["42703", "PGRST204"])("resolves old schemas after %s missing-column errors", async (code) => {
-    database(["measure", "measure_label", "price_evidence", "author_retired_at"], {}, code);
-    const drop = await getPintDropById(stored.id);
-    expect(drop).toMatchObject({
-      id: stored.id, priceGbp: 4.7, handle: "receipt_author", createdAt: stored.created_at,
-    });
-    expect(drop).not.toHaveProperty("measure");
-    expect(drop).not.toHaveProperty("measureLabel");
-    expect(drop).not.toHaveProperty("priceEvidence");
-  });
-
-  it.each(["measure", "measure_label", "price_evidence"])("preserves retired anonymity without %s", async (column) => {
-    database([column], { author_retired_at: "2026-11-11T00:00:00.000Z" });
+  it("withholds a retired author's name", async () => {
+    database({ author_retired_at: "2026-11-11T00:00:00.000Z" });
     expect(await getPintDropById(stored.id)).toMatchObject({ id: stored.id, handle: ANON_HANDLE_LABEL });
   });
 
-  it("keeps a non-pint measure when only price evidence is unavailable", async () => {
-    database(["price_evidence"], { measure: "half", price_gbp: 2.35 });
-    const drop = await getPintDropById(stored.id);
-    expect(drop).toMatchObject({ measure: "half", priceGbp: 2.35 });
-    expect(drop).not.toHaveProperty("priceEvidence");
-  });
-
-  it.each(["hidden", "pending"])("still refuses a %s drop after fallback", async (status) => {
-    database(["price_evidence"], { status });
+  it.each(["hidden", "pending"])("refuses a %s drop", async (status) => {
+    database({ status });
     expect(await getPintDropById(stored.id)).toBeNull();
   });
 
-  it.each(["friends", "legacy"])("still refuses a stranger's %s drop after fallback", async (visibility) => {
-    database(["price_evidence"], { visibility });
+  it.each(["friends", "legacy"])("refuses a stranger's %s drop", async (visibility) => {
+    database({ visibility });
     expect(await getPintDropById(stored.id)).toBeNull();
   });
 
-  it.each(["friends", "legacy"])("still permits the author of a %s drop after fallback", async (visibility) => {
-    database(["price_evidence"], { visibility });
+  it.each(["friends", "legacy"])("permits the author of a %s drop", async (visibility) => {
+    database({ visibility });
     expect(await getPintDropById(stored.id, { handle: "receipt_author" })).toMatchObject({ id: stored.id });
   });
 
-  it("keeps anonymous authors withheld after fallback", async () => {
-    database(["price_evidence"], { visibility: "anonymous" });
+  it("withholds an anonymous author's name", async () => {
+    database({ visibility: "anonymous" });
     expect(await getPintDropById(stored.id)).toMatchObject({ id: stored.id, handle: ANON_HANDLE_LABEL });
   });
 
-  it("does not treat other database failures as missing columns", async () => {
-    database(["price_evidence"], {}, "42501");
+  it("answers nothing when the database read fails", async () => {
+    database({}, { code: "42501", message: "permission denied" });
     expect(await getPintDropById(stored.id)).toBeNull();
   });
 });

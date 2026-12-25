@@ -37,12 +37,9 @@ type ScrollMetrics = {
  * Sub-pixel layout makes an exact comparison unreliable, so the end of the
  * scroll is anything within a pixel of it.
  */
-function shouldFadeTrailingEdge(
-  { scrollLeft, scrollWidth, clientWidth }: ScrollMetrics,
-  fadePx: number = TRAILING_EDGE_FADE_PX,
-): boolean {
+function shouldFadeTrailingEdge({ scrollLeft, scrollWidth, clientWidth }: ScrollMetrics): boolean {
   const overflow = scrollWidth - clientWidth;
-  if (overflow <= fadePx) return false;
+  if (overflow <= TRAILING_EDGE_FADE_PX) return false;
   return scrollLeft < overflow - 1;
 }
 

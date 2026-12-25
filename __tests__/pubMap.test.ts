@@ -18,7 +18,6 @@ import {
   MAP_SELECTION_NOTICE_PARAM,
   MAP_SELECTION_LOOKUP_FAILED_NOTE,
   UNKNOWN_MAP_SELECTION_NOTE,
-  venueUpdateKey,
   normaliseTonightVenueLookup,
   activeLensLabelFor,
   activeLensPricesFor,
@@ -160,13 +159,13 @@ describe("buildMapSeed", () => {
   });
 });
 
-describe("buildMapSeedWithCuratedCrawl", () => {
+describe("curatedCrawlHydrationFromSeed", () => {
   it("curated arrival hydrates the named crawl and maps the route", async () => {
-    const { buildMapSeedWithCuratedCrawl } = await import("@/lib/mapSeedCrawl");
-    const seed = await buildMapSeedWithCuratedCrawl("?crawl=victorian-soho");
-    expect(seed.activeCrawl?.id).toBe("victorian-soho");
-    expect(seed.crawlId).toBe("victorian-soho");
-    expect(seed.routeMapped).toBe(true);
+    const { curatedCrawlHydrationFromSeed } = await import("@/lib/mapSeedCrawl");
+    const hydration = await curatedCrawlHydrationFromSeed("?crawl=victorian-soho", "london");
+    expect(hydration?.crawl.id).toBe("victorian-soho");
+    expect(hydration?.crawlId).toBe("victorian-soho");
+    expect(hydration?.routeMapped).toBe(true);
   });
 });
 
@@ -356,24 +355,6 @@ describe("mapSelectionNoticeFromSearch", () => {
 
   it("ignores unsupported notice values", () => {
     expect(mapSelectionNoticeFromSearch(`?${MAP_SELECTION_NOTICE_PARAM}=other`)).toBeNull();
-  });
-});
-
-describe("venueUpdateKey", () => {
-  it("uses the first price grouping key when priced", () => {
-    const venue = makeVenue({
-      id: "v9",
-      prices: [
-        { pub_name: "The Test Arms", address: "1 Dean St", latitude: 51.5, longitude: -0.13 },
-      ] as unknown as Venue["prices"],
-    });
-    // grouping key is derived from the first price, not the raw id.
-    expect(venueUpdateKey(venue)).not.toBe("v9");
-    expect(typeof venueUpdateKey(venue)).toBe("string");
-  });
-
-  it("falls back to the venue id when unpriced", () => {
-    expect(venueUpdateKey(makeVenue({ id: "v9", prices: [] }))).toBe("v9");
   });
 });
 

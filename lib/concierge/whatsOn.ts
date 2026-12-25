@@ -223,9 +223,8 @@ function whenPhrase(query: WhatsOnQuery): string {
 export function buildWhatsOnAnswer(
   query: WhatsOnQuery,
   rows: WhatsOnRow[],
-  limit = 6,
 ): WhatsOnAnswer {
-  const listings = rows.slice(0, Math.max(1, limit)).map(toDto);
+  const listings = rows.slice(0, 6).map(toDto);
   const kind = query.kind ?? null;
   const area = query.area?.trim() || null;
   const where = area ? ` in ${area}` : "";

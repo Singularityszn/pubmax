@@ -53,7 +53,6 @@ when updating this inventory.
 | followStore | factory-ready | Directed follow graph with shared backend selection. |
 | harvestOverlayStore | factory-ready | Fold-written UK harvest overlays; one shared selector, with a `requireDurable` guard for the non-dry fold CLI. |
 | identityHandleStore | factory-eligible, policy-heavy | Handle ownership, rename, reservation, and tombstone policy. |
-| importNotesStore | not dual-backend | JSON-file store with memory fallback when the filesystem is unavailable. |
 | kitchenReportsStore | factory-ready | "Still serving" and "Kitchen closed" taps on a pub's food row: 90 minute read window, one confirmation by another account. |
 | leagueStore | factory-ready | Private leagues and their members (migration 0239). The member and league limits live in the create and join functions. A missing table reads as "not open yet", never as memory. |
 | messageNotificationStore | factory-eligible, policy-heavy | Shared backend selection for message alert preferences, session-bound subscriptions, chat mutes, presence, and delivery claims. |
@@ -70,7 +69,7 @@ when updating this inventory.
 | pintDropsStore | legacy-exception | Inline Supabase configuration branch around Pint Drop and Storage work. |
 | pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop. See the [tag contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialtagswith---verified-pint-drop-with-tags). Inline Supabase configuration checks around the drop read and the block check. |
 | planCollaborationStore | factory-ready | Shared selector with `globalThis` memory state. |
-| planCoverStore | factory-eligible, policy-heavy | One host-set cover photo for each Plan, read by a live seat or the current invite link. Hidden until migration `0310` is applied. |
+| planCoverStore | factory-eligible, policy-heavy | One host-set cover photo for each Plan, read by a live seat or the current invite link. |
 | planBeaconStore | factory-eligible, policy-heavy | Private, expiring arrival signs with live membership and route checks. |
 | planPresentationStore | factory-eligible, policy-heavy | Host-controlled mystery settings with private member reads and route revision checks. |
 | planGroupPrefsStore | factory-ready | Shared selector with `globalThis` memory state. |
@@ -127,7 +126,7 @@ The following stores intentionally stay outside the factory-ready path:
   `pubPalStore`, and `savedPubsStore`. Each needs a separate selector
   refactor before a factory wrapper can preserve its behavior. Owner: the
   next issue #727 store wave.
-- **not dual-backend:** `crawlAdmissionStore`, `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
+- **not dual-backend:** `crawlAdmissionStore`, `openCrawlArrivalStore`, `socialCrewStore`,
   `socialPostConsentStore`, `socialSafetyModerationStore`, and `whatsOnStore`. Their storage premise is not
   memory-or-Supabase. Owner: not applicable for this factory.
 - **policy-heavy:** `commentsStore`, `communityPriceStore`, `dealPriceStore`,
@@ -176,7 +175,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "app/api/social/crews/[crewId]/public/route.ts",
     "app/api/starter-packs/[slug]/follow/route.ts",
     "app/api/starter-packs/route.ts",
-    "app/bar-tab/[id]/opengraph-image.tsx",
     "lib/accountExport.server.ts",
     "lib/accountPublicAccess.server.ts",
     "lib/analyticsReceiptStore.ts",

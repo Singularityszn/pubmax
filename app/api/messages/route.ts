@@ -3,7 +3,6 @@
 //   POST { action:"open", handle, other }          → { conversationId }
 //   POST { action:"send", handle, other, body }    → { message }   (opens if needed)
 //
-// ─────────────────────────────────────────────────────────────────────────────
 // IDENTITY (Wave I2). DMs require a signed-in actor. Prefer the auth-linked
 // handle when the JWT's user owns a profile; otherwise the asserted handle may
 // be claimed on first write via gateHandleAction. A read is allowed only when
@@ -13,7 +12,6 @@
 // an empty ready inbox so the page can render.
 // The store still enforces the participant check; the DB denies all anon access
 // (RLS-on / no-policy, migration 0019).
-// ─────────────────────────────────────────────────────────────────────────────
 //
 // A failed linked-profile or ownership lookup returns a retryable 503 before
 // the inbox read. Message-store reads carry their own `status`: `degraded`

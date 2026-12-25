@@ -1,5 +1,3 @@
-"use client";
-
 // The one way into the founders wall from inside the app.
 //
 // ONE component, shared by Social and by You, because the two would otherwise

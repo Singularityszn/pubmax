@@ -1,48 +1,8 @@
 # API Contracts — THE LOCAL
 
-Source of truth: **issue #252** ("Spec: The Local — companion-led activation, night areas, late food, and retention OS") plus the 2026-07-16 Hardening Manifest. This document describes the integrated local implementation; it is not a branch-comparison ledger.
+Source of truth: **issue #252** ("Spec: The Local — companion-led activation, night areas, late food, and retention OS") plus the 2026-07-16 Hardening Manifest.
 
-**Status legend used throughout:**
-
-- **BASELINE** — present at the fixed `origin/main` baseline.
-- **IMPLEMENTED LOCALLY** — present in the reviewed hardening worktree but not pushed.
-- **DEFERRED** — explicitly outside this manifest or still awaiting an owner decision.
-
-**The four Lane-2 endpoints** (`docs/plans/sol.md`) and their reconciled reality:
-
-| `docs/plans/sol.md` name | Reality | Status |
-| --- | --- | --- |
-| `POST /api/plans/generate` | Editable route generation | IMPLEMENTED LOCALLY |
-| `PATCH /api/plans/:id` | Status, context, and route replacement | IMPLEMENTED LOCALLY |
-| `POST /api/plans/:id/actions` | Arrived / skipped / swapped | IMPLEMENTED LOCALLY |
-
-Adjacent endpoints Codex also built and this contract now governs: `POST /api/plans/:id/complete`, `GET /api/late-food`.
 The [night feature contracts](#55-night-feature-contracts) cover the additional Plan APIs.
-
----
-
-## 0. Reconciliation summary — read this first
-
-These are the places where Codex's implementation diverges from #252 or `docs/plans/sol.md`.
-
-**Four of them were decided by the owner on 2026-07-16 and are RESOLVED. §12 is the record.** They are marked RESOLVED below and repeat the decision rather than the question, so a reader who stops here gets the same answer as a reader who reaches §12. Only two things are still open, and §12 lists those two and nothing else: the read and member-write rate-limit budgets (§0.3, §12.5) and the late-food evidence expansion (§12.6).
-
-1. **Endpoint naming: `/api/plans/generate` vs #252's `/api/companion/recommend` - RESOLVED (§12.1).**
-   #252's Implementation Decisions literally say `POST /api/companion/recommend`. Codex shipped `POST /api/plans/generate` instead, matching `docs/plans/sol.md`. **`docs/plans/sol.md` / Codex won.** `/api/plans/generate` is the endpoint; `/api/companion/recommend` is a superseded historical alias in #252. Do not build a parallel companion route. `app/api/companion/` does not exist and must not be created.
-
-2. **Flat public errors are authoritative - RESOLVED (§12.2).** THE LOCAL clients consume `{ error: string, code: string, retryable: boolean, details? }`. `publicApiError()` emits that shape with `no-store`. The older nested `apiError()` is retained only for the shipped Heritage response and is not a THE LOCAL contract. See §7.
-
-3. **Rate-limit scope - STILL OPEN (§12.5).** The [generation rate-limit contract](#rate-limit) owns Plan generation admission. Read/member-route budgets remain a separate owner decision; the matrix in §11 records current behavior without calling it implemented.
-
-4. **`plan-generate` isolation is fixed.** See the [generation rate-limit contract](#rate-limit) for public and internal starter keys.
-
-5. **Analytics vocabulary diverges from #252's registry - RESOLVED (§12.3).** #252 mandates a named set (`activation_started`, `area_selected`, `companion_selected`, `recommendation_returned`, `recommendation_accepted`, `plan_shared`, `plan_joined`, `late_food_viewed`, `late_food_added`, …). Codex instead added its own names (`night_description_submitted`, `planned_night_status_changed`, `planned_night_action`, `planned_night_completed`, `pub_pal_adopted`, `plan_invite_sent`, `plan_invite_opened`, `crew_committed`, `district_viewed`, …). **The shipped vocabulary won**, and #252's registry is amended to it: an event that already emits keeps its shipped name, and renaming one buys nothing. A #252 name for a moment that never emitted has no shipped name to keep, so it stands as written. That is where `late_food_viewed`, `late_food_added`, `briefing_viewed`, `briefing_opened`, `voice_started` and `recap_viewed` came from on 2026-09-05. §8 carries the correspondence table and what each moment may say.
-
-6. **"Companion" is shipped as "Pub Pal" - RESOLVED (§12.4).** #252 says "companion" and `POST /api/companion/recommend`. Codex shipped the persona system as **Pub Pal** (`lib/pubPal.ts`, `app/api/pub-pal/*`). Same concept, different surface name. **"Pub Pal" is the product noun everywhere**: UI, code and analytics. "Companion" is #252's historical wording and is read as a synonym for it, never as a second thing to build.
-
-7. **Late-food is evidence-gated.** All 20 Night Area slugs are represented. Only options with active official-operator evidence are returned; empty areas stay empty. ISO `at=` values affect weekly-hours ranking, and `fromLat`/`fromLng` compute an estimate from the actual final stop. Unknown opening/hygiene/walking-route evidence is labelled, never inferred.
-
-8. **`GET/PUT /api/me/night-profile` is built.** It is owner-scoped by verified Supabase Auth id, backed by memory/Supabase stores, protected by optimistic concurrency and RLS, and mirrored by a validated versioned device adapter for anonymous use. Merge detection never chooses a winner; Account Hub requires explicit confirmation. See §9.
 
 ---
 
@@ -74,7 +34,7 @@ Most THE LOCAL routes are `Cache-Control: no-store` (`jsonNoStore` and flat `pub
 
 ### 1.3 City scoping
 
-`cityId` is validated by `parseCityId` (`lib/cities.ts`); `DEFAULT_CITY_ID = "london"`. A Night Area belongs to exactly one city; generate returns `422` if the selected area's `cityId` ≠ the request `cityId`. IMPLEMENTED LOCALLY.
+`cityId` is validated by `parseCityId` (`lib/cities.ts`); `DEFAULT_CITY_ID = "london"`. A Night Area belongs to exactly one city; generate returns `422` if the selected area's `cityId` ≠ the request `cityId`.
 
 ### 1.4 Public venue eligibility
 
@@ -102,7 +62,7 @@ Regression coverage: `__tests__/planNonPublicVenueFence.test.ts`, `__tests__/pla
 
 ## 2. Core lifecycle types (per #252 TL-1)
 
-Defined in `lib/nightPlanning.ts` and `lib/plan.ts`. **Status: IMPLEMENTED LOCALLY** unless noted.
+Defined in `lib/nightPlanning.ts` and `lib/plan.ts`.
 
 ### 2.1 NightContext + Daypart
 
@@ -193,8 +153,6 @@ export type PlanCompletionDTO = {
 };
 ```
 
-`PlanDTO`, `PlanStopDTO`, `PlanState.{plan,stops,crew}` and `isPlanId` are BASELINE. Route revision, lifecycle, ending, action, completion, context and selected-ending fields are IMPLEMENTED LOCALLY.
-
 ### Selected-drink price evidence
 
 [`PlanStopDTO`](../lib/plan.ts) can carry optional `selectedDrinkPriceEvidence`. Its type, accepted values, and display description are owned by [`lib/planSelectedDrinkPriceEvidence.ts`](../lib/planSelectedDrinkPriceEvidence.ts). This is a dated community report with no recorded serving size, not a current glass price or a comparable route budget. Contributor identity and private report metadata are not part of the saved value. The Plan read boundary in §1.1 also governs this evidence.
@@ -263,7 +221,7 @@ Area readiness describes confidence and does not gate Plan generation. A draft c
 
 ## 3. `POST /api/plans/generate` — grounded Plan generation
 
-**Status: IMPLEMENTED LOCALLY.** (This is `docs/plans/sol.md`'s `/api/plans/generate`; supersedes #252's `/api/companion/recommend`.)
+This endpoint supersedes #252's `/api/companion/recommend`. See [§12](#12-owner-decisions-resolved-2026-07-16--remaining-open-questions).
 
 The endpoint supports keyless generation. It produces a grounded draft route from a Night Area and NightContext, with per-stop reasons and explicit context attribution. The [stop-count policy](rules/lib-venues-areas-listings-and-nights.md#a-plan-may-be-one-pub-and-lib-planstopcount-ts-is-the-whole-vocabulary) owns the supported counts and default. This endpoint does not persist a Plan. The client can save the returned draft through `POST /api/plans`.
 
@@ -430,13 +388,13 @@ Local demos need no external provider keys. Generation mints a grounding proof, 
 
 ### Analytics
 
-Emit `night_description_submitted { area, daypart }` on submit; the owner-resolved event mapping remains documented in §8.
+Emit `night_description_submitted { area, daypart }` on submit.
 
 ---
 
 ## 4. `PATCH /api/plans/:id` — revise a Planned Night
 
-**Status: IMPLEMENTED LOCALLY.** Member-scoped. One of three mutations (never combined in a way that conflicts):
+Member-scoped. One of three mutations (never combined in a way that conflicts):
 
 ### Request
 
@@ -484,7 +442,7 @@ Route replacement is **optimistically concurrent** via `expectedRouteRevision` �
 
 ### Rate limit
 
-**DEFERRED.** No limiter currently on PATCH; the owner must set the member-write budget.
+The handler limits requests to 30 per hashed client per minute.
 
 ### Analytics
 
@@ -494,7 +452,7 @@ Route replacement is **optimistically concurrent** via `expectedRouteRevision` �
 
 ## 5. `POST /api/plans/:id/actions` — record a stop action
 
-**Status: IMPLEMENTED LOCALLY.** Member-scoped stop actions. These record explicit actions, not live location.
+Member-scoped stop actions. These record explicit actions, not live location.
 
 ### Request
 
@@ -556,7 +514,7 @@ The handler limits requests to 30 per hashed client per minute.
 
 ### 5.4 Adjacent: `POST /api/plans/:id/complete` (+ `GET`)
 
-**Status: IMPLEMENTED LOCALLY.** Terminal transition to a completed Planned Night.
+Terminal transition to a completed Planned Night.
 
 ```ts
 // POST body
@@ -721,23 +679,9 @@ export function publicApiError(error, code, status, options?): Response;
 
 ## 8. Analytics events
 
-Registry: `lib/analyticsEvents.ts` (`ANALYTICS_EVENTS`), first-party, low-cardinality, no free-text/handles/coords (dropped by `sanitizeEvent`). BASELINE framework; new events IMPLEMENTED LOCALLY.
+Registry: `lib/analyticsEvents.ts` (`ANALYTICS_EVENTS`), first-party, low-cardinality, no free-text/handles/coords (dropped by `sanitizeEvent`).
 
-**Codex added (branch reality):** `night_description_submitted {area,daypart}`, `planned_night_status_changed {status}`, `planned_night_action {type}`, `planned_night_completed {ending}`, `pub_pal_adopted {pal}`, `pub_pal_summoned {surface}`, `pub_pal_memory_changed {action,category}`, `discovery_viewed {surface,daypart}`, `plan_invite_sent {channel}`, `plan_invite_opened {source}`, `crew_committed {source,participants}`, `account_claimed {source}`, `social_account_connected {provider,connectionType}`, `night_moment_saved {kind,visibility}`, `night_story_published {contributors,moments}`, `next_night_committed {windowDays,source}`, `draft_recovered {kind,surface}`, `guest_plan_participated {action}`, plus district events `district_catalogue_viewed`, `district_viewed`, `district_route_blocked`, `district_route_ready_selected`, `route_ready_gate_failed`.
-
-**RESOLVED (§12.3): the shipped vocabulary wins, and #252's registry is amended to it.** An event that already emits keeps its shipped name; renaming one buys nothing and breaks every query built on it. This is the mapping, and it is the record rather than a proposal:
-
-| #252 name | Shipped name |
-| --- | --- |
-| `activation_started` | `night_description_submitted` |
-| `area_selected` | `district_viewed` |
-| `companion_selected` | `pub_pal_adopted` |
-| `recommendation_returned` | `plan_generated` |
-| `recommendation_accepted` | `plan_accepted` (`planned_night_status_changed` for the status move) |
-| `plan_shared` | `plan_invite_sent` |
-| `plan_joined` | `crew_committed` / `guest_plan_participated` |
-
-**#252 names that had no shipped equivalent stand as written.** A moment nothing ever emitted has no shipped name to keep, so §12.3's decision leaves #252's own name in place. Six landed with their emitters on 2026-09-05 (the split of #252, issue [#1522](https://github.com/Singularityszn/pubmax/issues/1522)):
+**#252 names that had no shipped equivalent stand as written.** A moment nothing ever emitted has no shipped name to keep, so [§12](#12-owner-decisions-resolved-2026-07-16--remaining-open-questions) leaves #252's own name in place. Six landed with their emitters on 2026-09-05 (the split of #252, issue [#1522](https://github.com/Singularityszn/pubmax/issues/1522)):
 
 | Event | Moment | Props |
 | --- | --- | --- |
@@ -786,7 +730,7 @@ Contract requirements:
 
 ## 10. `GET /api/late-food` — crawl-ending food terminals
 
-**Status: IMPLEMENTED LOCALLY** (`app/api/late-food/route.ts`, `lib/lateFood.ts`). Keyless.
+`app/api/late-food/route.ts` and `lib/lateFood.ts` own this route. It is keyless.
 
 ### Request (query params)
 
@@ -832,7 +776,7 @@ type LateFoodApiSuccessResponse = {
 
 ### Rate limit
 
-**DEFERRED.** No public-read budget has been approved.
+None. No public-read budget has been approved.
 
 ### Deferred evidence
 
@@ -840,37 +784,18 @@ FSA hygiene and routed walking time are not asserted until a scheduled, permissi
 
 ---
 
-## 11. Rate-limit + envelope coverage matrix
-
-| Route | Method | Rate limit | Error envelope | Auth |
-| --- | --- | --- | --- | --- |
-| `/api/plans/generate` | POST | See [generation rate limit](#rate-limit) | flat `PublicApiError` | keyless |
-| `/api/plans/:id` | PATCH | ❌ deferred | flat `PublicApiError` | member token |
-| `/api/plans/:id/actions` | POST | See §5 | flat `PublicApiError` | Plan member capability |
-| `/api/plans/:id/complete` | POST/GET | ❌ deferred | flat `PublicApiError` | member token (POST) / public (GET) |
-| `/api/late-food` | GET | ❌ deferred | flat `PublicApiError`; compatibility terminals top-level and in `details` | keyless |
-| `/api/me/night-profile` | GET/PUT | ✅ 60/30 per minute | flat `PublicApiError` | Supabase Auth |
-
-Existing shared limiter: `isLimited(localKey, durableKey, limit=8, windowMs=60_000, {failClosed?})` from `lib/pintDrops.ts`, with per-domain wrappers (e.g. `lib/lastRideRateLimit.ts`, `lib/roundsReadRateLimit.ts`). Reuse the wrapper pattern; do not invent a new limiter.
-
----
-
 ## 12. Owner decisions (resolved 2026-07-16) + remaining open questions
 
-This section is the record. §0 repeats these decisions where the questions were first raised, so the two cannot be read differently.
+This section is the record.
 
 **Decided by the owner:**
 
 1. **Endpoint name — RESOLVED:** `/api/plans/generate` supersedes #252's `/api/companion/recommend`. The #252 path is a historical alias; do not build it.
 2. **Error envelope — RESOLVED:** flat `PublicApiError` wins: `{ error, code, retryable, details? }`. The nested Heritage helper remains compatibility-only.
-3. **Analytics registry - RESOLVED:** keep Codex's event names (already emitting; renaming buys nothing). #252's registry is amended to the shipped vocabulary; the §8 mapping table records the correspondence. A #252 name for a moment that never emitted has nothing to be renamed to and stands as written, which is how six of them landed on 2026-09-05 (§8).
+3. **Analytics registry - RESOLVED:** keep Codex's event names (already emitting; renaming buys nothing). #252's registry is amended to the shipped vocabulary. A #252 name for a moment that never emitted has nothing to be renamed to and stands as written, which is how six of them landed on 2026-09-05 (§8).
 4. **Product noun — RESOLVED:** "Pub Pal" wins over #252's "Companion" everywhere (UI, code, analytics).
 
 **Still open:**
 
-5. **Rate-limit budgets:** confirm budgets for read routes (late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
+5. **Rate-limit budgets:** confirm a budget for the late-food read. Plan generation follows the [generation rate-limit contract](#rate-limit).
 6. **Late-food evidence expansion:** continue scheduled official/open-data acquisition; empty results are intentional until evidence passes validation.
-
----
-
-*Updated against the local hardening implementation on 2026-07-16. The work remains local until exact-commit review and authorization. §0, §8 and §12 re-stated as resolved on 2026-09-05 (the split of #252, issue [#1522](https://github.com/Singularityszn/pubmax/issues/1522)): the decisions did not change, only the places that still asked them as questions.*

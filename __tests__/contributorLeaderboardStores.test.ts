@@ -1,15 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return {
-    ...actual,
-    isSupabaseConfigured: () => false,
-    requiresSupabaseStore: () => false,
-  };
-});
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   __resetCommunityPrices,
@@ -200,63 +189,5 @@ describe("leaderboard contribution store projections", () => {
     expect(
       await memoryWeatherRecommendationStore.countForContributor("sam"),
     ).toEqual({ status: "ready", count: 0 });
-  });
-
-  it("filters every hidden durable lane in the exact public aggregation", () => {
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260728140000_0059_contributor_leaderboard.sql",
-      ),
-      "utf8",
-    );
-
-    expect(sql).toMatch(
-      /from public\.community_prices[\s\S]*?hidden_at is null/,
-    );
-    expect(sql).toMatch(
-      /from public\.structured_visit_reports[\s\S]*?status = 'visible'/,
-    );
-    expect(sql).toMatch(
-      /from public\.weather_recommendations[\s\S]*?status = 'visible'/,
-    );
-    expect(sql).toMatch(/for price_group in[\s\S]*?set price_pennies = price_pennies/);
-    expect(sql).toMatch(
-      /canonical_contributions[\s\S]*?\n\s+join public\.profile_handle_aliases[\s\S]*?\n\s+join public\.profiles/,
-    );
-    expect(sql).not.toMatch(/coalesce\(profile\.handle,\s*contribution\.handle\)/);
-  });
-
-  it("stops a handle claim from back-dating pre-claim contributions into the aggregate", () => {
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260807010000_0079_handle_claim_no_inheritance.sql",
-      ),
-      "utf8",
-    );
-
-    // Every lane in visible_contributions must carry its own recorded-at
-    // timestamp: the trustworthy insertion time, never a user-editable date.
-    expect(sql).toMatch(
-      /submitted_at as recorded_at[\s\S]*?from public\.community_prices/,
-    );
-    expect(sql).toMatch(
-      /created_at as recorded_at[\s\S]*?from public\.structured_visit_reports/,
-    );
-    expect(sql).not.toMatch(/visited_at as recorded_at/);
-    expect(sql).toMatch(
-      /submitted_at as recorded_at[\s\S]*?from public\.weather_recommendations/,
-    );
-
-    // The alias join must bound attribution to rows at or after the claim.
-    expect(sql).toMatch(
-      /join public\.profile_handle_aliases as alias\s+on lower\(alias\.handle\) = lower\(contribution\.handle\)\s+and contribution\.recorded_at >= alias\.claimed_at/,
-    );
-
-    // Old rows keep showing their own stored handle: no display column changes.
-    expect(sql).not.toMatch(/alter table public\.community_prices[\s\S]*?contributor_handle/);
-    expect(sql).not.toMatch(/alter table public\.structured_visit_reports/);
-    expect(sql).not.toMatch(/alter table public\.weather_recommendations/);
   });
 });

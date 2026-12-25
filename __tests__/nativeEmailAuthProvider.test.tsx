@@ -177,7 +177,7 @@ beforeEach(async () => {
   });
   h.signOut.mockImplementation(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => { root.render(createElement(AuthProvider, null, createElement(Probe))); });
   expect(container.querySelector("output")?.textContent).toBe("signed-out");
 });
 afterEach(async () => {
@@ -210,7 +210,7 @@ async function resetDocument(launchUrl: string, bootstrap?: Promise<unknown>) {
   h.launchUrl = launchUrl;
   if (bootstrap) h.bootstrap.mockReturnValue(bootstrap);
   root = createRoot(container);
-  await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))));
+  await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
 }
 function queueAuthLocks() {
   const queued: (() => Promise<void>)[] = [];
@@ -834,7 +834,7 @@ describe("mounted legacy callback account ownership with real identity and refer
     await act(async () => root.unmount());
     window.history.replaceState(null, "", landing);
     root = createRoot(container);
-    await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))));
+    await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
     expect(h.setSession).toHaveBeenCalledOnce();
   }
 
@@ -1023,7 +1023,7 @@ describe("mounted native cancellation with the installed canonical SDK", () => {
     h.realAuth = await actual.ensureSupabaseBrowser();
     expect(h.realAuth).not.toBeNull();
     root = createRoot(container);
-    await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))));
+    await act(async () => root.render(createElement(AuthProvider, null, createElement(Probe))));
     const { rememberDeviceAccount, readDeviceAccounts } = await import("@/lib/deviceAccountSessions");
     const originalLastActiveAt = 1_700_000_000_000;
     rememberDeviceAccount(localStorage, { userId: "original", refreshToken: "original-refresh", handle: "original_owner" }, originalLastActiveAt);

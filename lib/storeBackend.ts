@@ -6,7 +6,6 @@ import "server-only";
 // store keeps its own interface, empty sentinels, and domain logic.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isDeployedProduction } from "@/lib/deploymentEnv";
 import {
   isSupabaseConfigured,
   requireSupabaseAdmin,
@@ -27,8 +26,7 @@ export function errorMessage(err: unknown): string {
  * SUPABASE_SERVICE_ROLE_KEY) reads as unconfigured while the deploy stays otherwise
  * healthy, and every write would answer 200 and evaporate on the next cold start.
  * The guard used to be the caller's, one `assertServerEnv()` line per route, and 63 of
- * 116 mutating routes carried none. It is the seam's now, on the same reasoning
- * `onMissingDurableWrite` already applies to a missing TABLE.
+ * 116 mutating routes carried none. It is the seam's now.
  */
 export function selectStore<T>(memory: T, supabase: T): T {
   if (isSupabaseConfigured()) return supabase;
@@ -55,29 +53,6 @@ export function selectStore<T>(memory: T, supabase: T): T {
  */
 export function createDualBackendStore<T>(memory: T, supabase: T): () => T {
   return () => selectStore(memory, supabase);
-}
-
-/**
- * Missing-table handling for write paths in dual-backend stores. Keyless local
- * development and preview deployments may keep using the process-memory
- * implementation while a migration is being prepared. A deployed production
- * instance must never acknowledge that ephemeral write as persisted.
- */
-export function onMissingDurableWrite<T>(opts: {
-  storeTag: string;
-  migrationHint: string;
-  fallback: () => Promise<T>;
-  /** Optional result-style failure for stores whose public contract never throws. */
-  onProduction?: (error: Error) => Promise<T>;
-}): Promise<T> {
-  if (isDeployedProduction()) {
-    const error = new Error(
-      `[${opts.storeTag}] durable schema missing in production; refusing process-memory write fallback (${opts.migrationHint})`,
-    );
-    if (opts.onProduction) return opts.onProduction(error);
-    return Promise.reject(error);
-  }
-  return opts.fallback();
 }
 
 /**
@@ -167,14 +142,14 @@ export function missingTables(...tables: string[]): (err: unknown) => boolean {
   return (err) => isMissingTableSchema(err, tables);
 }
 
-export type SchemaMissWarner = (context: string, err: unknown) => void;
+type SchemaMissWarner = (context: string, err: unknown) => void;
 
 /**
  * Deduped console.warn when a Supabase table is missing and the caller's
  * schema-miss policy is invoked. That policy may use memory outside production
  * or fail closed in production, so the log must not promise a fallback.
  */
-export function createSchemaMissWarner(
+function createSchemaMissWarner(
   storeTag: string,
   migrationHint: string,
 ): { warn: SchemaMissWarner; resetWarnings: () => void } {
@@ -194,7 +169,7 @@ export function createSchemaMissWarner(
   };
 }
 
-export type RunStoreOpOptions<T> = {
+type RunStoreOpOptions<T> = {
   /** Label for logs and deduped schema-miss warns (e.g. "read", "confirm"). */
   context: string;
   run: () => Promise<T>;
@@ -213,7 +188,7 @@ export type RunStoreOpOptions<T> = {
  * delegate to memory, on other errors optionally log + return a soft fallback,
  * otherwise rethrow (for write paths that must surface failure).
  */
-export async function runStoreOp<T>(opts: RunStoreOpOptions<T>): Promise<T> {
+async function runStoreOp<T>(opts: RunStoreOpOptions<T>): Promise<T> {
   try {
     return await opts.run();
   } catch (err) {
@@ -254,10 +229,6 @@ export type FailSoftGuard = {
    * three fields spelled out on every call — it just stops each op repeating them.
    */
   guard<T>(op: GuardedOp<T>): Promise<T>;
-  /** Bound schema-miss predicate, for stores that also branch on it manually. */
-  isSchemaMiss: (err: unknown) => boolean;
-  /** Deduped fallback warner (same instance the guard uses). */
-  warn: SchemaMissWarner;
   /** Reset the deduped schema-miss warnings — test-only. */
   resetWarnings: () => void;
 };
@@ -273,17 +244,15 @@ export type FailSoftGuard = {
 export function createFailSoftGuard(opts: {
   /** Log/warn tag, e.g. "community-price". */
   tag: string;
-  /** Durable table name(s) whose absence routes to the memory fallback. */
-  tables: string | readonly string[];
-  /** Human hint shown in the fallback warning, e.g. "apply migration 0025". */
-  migrationHint: string;
+  /** Durable table name(s) whose absence routes to `onSchemaMiss`. */
+  tables?: string | readonly string[];
+  /** Human hint shown in the schema-miss warning, e.g. "apply migration 0025". */
+  migrationHint?: string;
 }): FailSoftGuard {
-  const tables = Array.isArray(opts.tables) ? [...opts.tables] : [opts.tables];
-  const { warn, resetWarnings } = createSchemaMissWarner(opts.tag, opts.migrationHint);
-  const isSchemaMiss = missingTables(...tables);
+  const { warn, resetWarnings } = createSchemaMissWarner(opts.tag, opts.migrationHint ?? "");
+  const tables = opts.tables;
+  const isSchemaMiss = tables === undefined ? undefined : (err: unknown) => isMissingTableSchema(err, tables);
   return {
-    isSchemaMiss,
-    warn,
     resetWarnings,
     guard(op) {
       return runStoreOp({

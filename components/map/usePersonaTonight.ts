@@ -65,9 +65,7 @@ export function useTonightLaneCue(enabled: boolean): TonightLaneCue {
           category: drinkCategoryForSuggestion(body.summary?.drinkSuggestion),
           gardenCue: gardenCueFromSummary(body.summary),
         };
-        Promise.resolve().then(() => {
-          if (!controller.signal.aborted) setCue(next);
-        });
+        if (!controller.signal.aborted) setCue(next);
       },
     ).then((outcome) => {
       if (outcome === "failed" && !controller.signal.aborted) {

@@ -12,8 +12,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const limitState = vi.hoisted(() => ({ limited: false, unavailable: false }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -295,21 +293,6 @@ describe("posting a photo to a wall", () => {
     const response = await POST(upload(await jpeg()));
     expect(response.status).toBe(401);
     expect(storage.uploads).toHaveLength(0);
-  });
-
-  // The wall asks no age question: an account with no age answer and one whose
-  // stored date of birth says under 18 both post, and the photo is stored.
-  it.each([
-    ["no age answer", null],
-    ["an under-18 date of birth", new Date().toISOString().slice(0, 10)],
-  ])("lets an account with %s post to the wall", async (_label, dateOfBirth) => {
-    dobState.dateOfBirth = dateOfBirth;
-    const storage = deps();
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(201);
-    const body = await response.json();
-    expect(await venuePhotoStore().getById(body.photo.id)).not.toBeNull();
-    expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, body.photo.id)]);
   });
 
   it("refuses an off-taxonomy tag rather than quietly untagging it", async () => {

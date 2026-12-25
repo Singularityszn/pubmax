@@ -417,9 +417,9 @@ describe("the crawl budget advances", () => {
 });
 
 describe("Common lane independence", () => {
-  // The scheduler spawns Common as its OWN command so a quiet provider window
-  // cannot stop it, which means nothing in Common's module graph may depend on
-  // the provider lane loading. Node's type stripping is what lets a plain .mjs
+  // Common runs as its OWN command so a quiet provider window cannot stop it,
+  // which means nothing in Common's module graph may depend on the provider
+  // lane loading. Node's type stripping is what lets a plain .mjs
   // script import a TypeScript module, so a child with stripping DISABLED
   // refuses any graph that reaches TypeScript. Common must load in that child.
   const loadUnderNoStripTypes = (specifier: string, cwd: string) => {

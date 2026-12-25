@@ -90,21 +90,8 @@ export function openNowStatesForVenues(
   venues: readonly WetherspoonsMatchVenue[],
   pubs: readonly WetherspoonsPub[],
   now: Date = new Date(),
-  timeZone = "Europe/London",
 ): ReadonlyMap<string, OpenNowState> {
   const match = wetherspoonsDirectoryMatcher(pubs);
   return new Map(venues.map((venue) =>
-    [venue.id, openStateForWetherspoonsPub(match(venue), now, timeZone)]));
-}
-
-/**
- * Filter predicate: when Open now is on, drop only known-closed pubs.
- * Known-open and unknown both stay.
- */
-export function matchesOpenNowFilter(
-  openNow: boolean,
-  state: OpenNowState,
-): boolean {
-  if (!openNow) return true;
-  return state !== false;
+    [venue.id, openStateForWetherspoonsPub(match(venue), now)]));
 }

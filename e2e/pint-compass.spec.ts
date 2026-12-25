@@ -1,14 +1,10 @@
-import { mkdirSync } from "node:fs";
-
 import { expect, test, type Page } from "@playwright/test";
 
 // /compass at phone size. The location is Soho's night-patch centre and the
 // heading is a synthetic orientation event, so the spec drives the same
-// listeners a phone does without a sensor. Shots land in the gitignored
-// artifacts folder. Upload selected shots to the PR.
+// listeners a phone does without a sensor.
 
 const SOHO = { latitude: 51.5136, longitude: -0.1365 };
-const SHOTS = "artifacts/pint-compass";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -95,7 +91,6 @@ async function startCompass(page: Page) {
 
 for (const theme of ["light", "dark"] as const) {
   test(`${theme}: the needle points at the cheapest listed pint and says when you face it`, async ({ page }) => {
-    mkdirSync(SHOTS, { recursive: true });
     await page.emulateMedia({ colorScheme: theme });
     await quietFirstRun(page, theme);
     await stubPosition(page, "soho");
@@ -117,7 +112,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto("/compass");
     await expect(page.getByRole("heading", { level: 1, name: "Point me at a cheap pint" })).toBeVisible();
     await expect(page.getByText("We do not send your location to our server")).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/390-${theme}-explainer.png` });
 
     const card = await startCompass(page);
     // The iOS ask ran from the tap.
@@ -125,7 +119,6 @@ for (const theme of ["light", "dark"] as const) {
 
     // The card shows the price alone, with no source line.
     await expect(card.locator(".pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-    await expect(card.locator(".pcTrust")).toHaveCount(0);
     await expect(card.locator(".pcCount")).toHaveText(/^1 of \d+$/);
     const bearing = Number(await card.getAttribute("data-bearing"));
     expect(Number.isFinite(bearing)).toBe(true);
@@ -148,7 +141,6 @@ for (const theme of ["light", "dark"] as const) {
       expect(head.y + head.height).toBeLessThan(hub.y + hub.height);
     }).toPass({ timeout: 5_000 });
     await page.waitForTimeout(500); // let the needle finish its swing
-    await page.screenshot({ path: `${SHOTS}/390-${theme}-facing.png` });
 
     // A browser never buzzes: lib/nativeHaptics.ts is the one place a phone
     // vibrates, and only inside the app.
@@ -195,7 +187,6 @@ test("a phone with no compass gets the direction in words", async ({ page }) => 
     expect(head.y + head.height).toBeLessThanOrEqual(face.y + face.height);
   }
   await page.waitForTimeout(500); // let the needle finish its swing
-  await page.screenshot({ path: `${SHOTS}/390-light-no-sensor.png` });
 });
 
 test("a refused location offers the areas, and an area answers", async ({ page }) => {
@@ -210,9 +201,7 @@ test("a refused location offers the areas, and an area answers", async ({ page }
   await page.getByRole("group", { name: "Pick an area" }).getByRole("button", { name: "Soho" }).click();
   await expect(page.getByText("From the middle of Soho.")).toBeVisible();
   await expect(page.locator(".pcCard .pcPriceRow > :first-child")).toHaveText(/^£\d+\.\d{2}$/);
-  await expect(page.locator(".pcCard .pcTrust")).toHaveCount(0);
   await page.waitForTimeout(500); // let the needle finish its swing
-  await page.screenshot({ path: `${SHOTS}/390-dark-area.png` });
 });
 
 test("a pub list that fails to load says so, with a full-size way to try again", async ({ page }) => {

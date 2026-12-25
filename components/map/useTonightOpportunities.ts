@@ -45,16 +45,14 @@ export function useTonightOpportunities(enabled: boolean): {
       },
       (body) => {
         const ops = body.opportunities ?? [];
-        Promise.resolve().then(() => {
-          if (controller.signal.aborted) return;
-          if (ops.length === 0) {
-            setOpportunities([]);
-            setStatus("hidden");
-          } else {
-            setOpportunities(ops);
-            setStatus("ready");
-          }
-        });
+        if (controller.signal.aborted) return;
+        if (ops.length === 0) {
+          setOpportunities([]);
+          setStatus("hidden");
+        } else {
+          setOpportunities(ops);
+          setStatus("ready");
+        }
       },
     ).then((outcome) => {
       if (outcome === "failed" && !controller.signal.aborted) {

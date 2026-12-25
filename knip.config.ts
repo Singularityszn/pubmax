@@ -94,8 +94,6 @@ const config: KnipConfig = {
     // The sidecar half of every `.mjs` + `.d.mts` pair; see declaredMjsPairs.
     "**/*.d.mts",
 
-    // Browser evidence entry point run manually for PR captures.
-    "scripts/clerk-auth-firefox-proof.mjs",
     // Refreshes TypeSafe fixture probabilities for Pub Pal fence tests.
     "scripts/record_pubpal_fence_probabilities.ts",
     // The same, for Ask-router fixtures: needs TYPESAFE_API_KEY and writes
@@ -162,8 +160,7 @@ const config: KnipConfig = {
     // Run with execFileSync by scripts/perf-ab.mjs.
     "scripts/print-e2e-server-env.ts",
 
-    // Run through command() strings by scripts/local-refresh/scheduler.mjs,
-    // which knip cannot follow across the process boundary.
+    // Run by hand to refresh the chain price and gazetteer inputs.
     "scripts/firecrawl_greene_king_prices.mjs",
     "scripts/firecrawl_mbplc_prices.mjs",
     // Read only by those two harvesters, so it leaves the graph with them.
@@ -192,11 +189,6 @@ const config: KnipConfig = {
     "scripts/gen-store-assets.mjs",
     "scripts/landing/build-london-collage.mjs",
     "scripts/landing/build-landing-photos.mjs",
-    "scripts/harvest/uk-pubs/start-bars-when-pubs-done.mjs",
-
-    // Audit CLIs whose source text or output shape a fence test reads.
-    "scripts/ui-ux-axe-audit.mjs",
-    "scripts/ui-ux-battle-test.mjs",
 
     // Signed-in QA helper documented in docs/QA_SIGNED_IN_JOURNEYS.md.
     "scripts/qa/mint-signin-link.mjs",
@@ -216,14 +208,9 @@ const config: KnipConfig = {
     unlisted: "error",
     binaries: "error",
   },
-  // Root tests and proof CLIs use postcss and playwright from the installed
-  // toolchain (__tests__/qaHighFindings.test.ts and
-  // scripts/gen-store-screenshots.mjs). Neither is a direct root dependency.
-  // The nested MCP package declares postcss itself; its proof CLIs use the
-  // root Playwright installation, as scripts/chatgpt-map/README.md describes.
-  // openai is imported only by @arizeai/openinference-instrumentation-openai when
-  // Arize tracing registers; this app never imports it directly.
-  ignoreDependencies: ["postcss", "playwright", "openai"],
+  // Proof CLIs use playwright from the installed toolchain
+  // (scripts/gen-store-screenshots.mjs). It is not a direct dependency.
+  ignoreDependencies: ["playwright"],
   // The bytes of lib/venues.ts feed the published price digest
   // (scripts/build_slim_index.mjs), so any edit there restamps every data pack.
   ignoreIssues: { "lib/venues.ts": ["exports"] },
@@ -237,16 +224,4 @@ const config: KnipConfig = {
   ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
 };
 
-// This optional local MCP CLI has its own pinned package manifest and named
-// start/test/proof callers. Explicitly carry the original root entry and ignore
-// graph: Knip stops using those top-level workspace fields once workspaces exist.
-const { entry, ignore, ...workspaceConfig } = config;
-workspaceConfig.workspaces = {
-  ".": { entry, ignore },
-  "scripts/chatgpt-map": {
-    entry: ["*.test.mjs"],
-    project: ["*.mjs"],
-  },
-};
-
-export default workspaceConfig;
+export default config;

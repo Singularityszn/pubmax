@@ -33,13 +33,6 @@
   margin-bottom: 0;
 }
 
-/* The observation-window sentence reads quieter — it's a provenance stamp, not
-   a headline. Never says "live". */
-.factBlockProse .factBlockStamp {
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
 .factStatTable {
   width: 100%;
   border-collapse: collapse;

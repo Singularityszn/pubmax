@@ -9,7 +9,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * the ban and not a broken bearer path (week security review, fix PR 8).
  */
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // These reads need a verified Social account. That gate is proved in
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({

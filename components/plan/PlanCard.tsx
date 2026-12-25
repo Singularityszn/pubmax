@@ -266,11 +266,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   const when = planStartInWords(state.plan.startTime);
   const crew = state.crew.slice().sort((a, b) => a.joinedAt.localeCompare(b.joinedAt));
   const engageNightMode = () => {
-    try {
-      window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
-    } catch {
-      // An event that cannot be sent leaves the inline Night mode entry below.
-    }
+    window.dispatchEvent(new CustomEvent(NIGHT_CRAWL_ENGAGE_EVENT, { detail: { planId } }));
   };
 
   return (

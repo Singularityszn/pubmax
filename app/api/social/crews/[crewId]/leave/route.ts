@@ -11,11 +11,9 @@ import {
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
-type Context = { params: Promise<{ crewId: string }> };
-
 const store = createSocialCrewStore();
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/social/crews/[crewId]/leave">): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   const authority = await socialCrewActor(access, true);
   if (!authority.ok) return authority.response;

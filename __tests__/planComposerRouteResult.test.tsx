@@ -12,7 +12,6 @@ const viewer = vi.hoisted(() => ({
   user: { id: "11111111-1111-4111-8111-111111111111" },
 }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({

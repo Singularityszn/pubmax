@@ -1,4 +1,4 @@
-// Group presence in The Round — "your crew is here" (docs/IDEAS_2026-07-07.md B6).
+// Group presence in The Round — "your crew is here".
 //
 // The honest, zero-schema intersection: The Round already tracks its `members`
 // (self-asserted handles) and its `stops` (the self-building route). Venue

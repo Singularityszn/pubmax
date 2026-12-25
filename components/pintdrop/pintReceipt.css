@@ -79,12 +79,6 @@
   gap: var(--space-3);
 }
 
-.pintReceipt__row--center {
-  justify-content: center;
-  margin-top: var(--space-1);
-  color: var(--color-text-soft);
-}
-
 .pintReceipt__row dt,
 .pintReceipt__row > span:first-child {
   color: var(--color-text-soft);

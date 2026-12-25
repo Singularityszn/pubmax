@@ -15,7 +15,7 @@ import {
   type SocialPostFields,
 } from "@/lib/socialPosts";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
-import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
+import { selectStore } from "@/lib/storeBackend";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/socialBlockMemory";
@@ -686,21 +686,6 @@ export const memorySocialPostTags = {
   remove: (viewer: SocialPostActor, tagId: string, action: "withdraw" | "cancel") => memorySocialPostStore.removeTag(viewer, tagId, action),
 };
 
-async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => Promise<T>, write: boolean): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!isMissingTableSchema(error, ["social_posts", "social_post_moderation_jobs"])) throw error;
-    if (requiresSupabaseStore()) throw error;
-    if (!write) return fallback();
-    return onMissingDurableWrite({
-      storeTag: "social-posts",
-      migrationHint: "apply migration 0072",
-      fallback,
-    });
-  }
-}
-
 /** How many lane pages a narrowed read scans before it hands back a cursor. */
 const TAG_SCAN_PAGES = 4;
 const TAG_SCAN_PAGE_SIZE = 51;
@@ -804,223 +789,205 @@ async function restoreOwnedPhotos(posts: SocialPost[], viewer: SocialPostActor):
 
 export const supabaseSocialPostStore: SocialPostStore = {
   async approvedMemoryDates(profileId, scope = "self") {
-    return durableOrMemory(async () => {
-      const dates: string[] = [];
-      for (let start = 0; ; start += 500) {
-        let query = requireSupabaseAdmin().from("social_posts")
-          .select("created_at")
-          .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible").eq("moderation_state", "approved");
-        if (scope !== "self") query = query.eq("author_name_hidden", false).in("visibility", scope === "mutual" ? ["public", "friends"] : ["public"]);
-        const { data, error } = await query
-          .order("created_at", { ascending: false }).order("id", { ascending: false })
-          .range(start, start + 499);
-        if (error || !data) throw error ?? new Error("Memory dates unavailable");
-        dates.push(...data.map((row) => row.created_at));
-        if (data.length < 500) return dates;
-      }
-    }, () => memorySocialPostStore.approvedMemoryDates(profileId, scope), false);
+    const dates: string[] = [];
+    for (let start = 0; ; start += 500) {
+      let query = requireSupabaseAdmin().from("social_posts")
+        .select("created_at")
+        .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible").eq("moderation_state", "approved");
+      if (scope !== "self") query = query.eq("author_name_hidden", false).in("visibility", scope === "mutual" ? ["public", "friends"] : ["public"]);
+      const { data, error } = await query
+        .order("created_at", { ascending: false }).order("id", { ascending: false })
+        .range(start, start + 499);
+      if (error || !data) throw error ?? new Error("Memory dates unavailable");
+      dates.push(...data.map((row) => row.created_at));
+      if (data.length < 500) return dates;
+    }
   },
   async create(actor, fields, createOptions = {}) {
     if (createOptions.video) {
       const row = await createDurableShortVideoPost(actor, fields, createOptions.video, createOptions);
       return socialPostDTO(socialPostFromRow(row), { exactVenue: true, viewerProfileId: actor.profileId });
     }
-    return durableOrMemory(async () => {
-      const media = createOptions.media;
-      const idempotent = Boolean(createOptions.idempotencyKey && createOptions.requestDigest);
-      const replayExistingMedia = Boolean(
-        createOptions.replayExistingMedia && idempotent && fields.photo && !media,
-      );
-      if (fields.photo && !replayExistingMedia && (!media || media.mediaId !== fields.photo.mediaId)) {
-        throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
-      }
-      if (!fields.photo && media) throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
-      if (createOptions.replayExistingMedia && !replayExistingMedia) {
-        throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
-      }
-      const { data, error } = await requireSupabaseAdmin().rpc(createPostRpc(fields, createOptions.tagHandles, idempotent), {
-        p_author_profile_id: actor.profileId,
-        p_author_handle: actor.handle,
-        p_kind: fields.kind,
-        p_visibility: fields.visibility,
-        p_body: fields.body,
-        p_area_slug: fields.area,
-        p_venue_id: fields.venueId,
-        p_hashtags: fields.hashtags,
-        p_comment_policy: fields.commentPolicy,
-        p_media_id: media?.mediaId ?? null,
-        p_object_key: media?.objectKey ?? null,
-        p_sha256: media?.sha256 ?? null,
-        p_width: media?.width ?? null,
-        p_height: media?.height ?? null,
-        p_byte_size: media?.byteSize ?? null,
-        p_photo_alt_text: fields.photo?.altText ?? null,
-        p_tag_handles: createOptions.tagHandles ?? [],
-        ...(idempotent ? { p_idempotency_key: createOptions.idempotencyKey, p_request_digest: createOptions.requestDigest } : {}),
-      });
-      if (error) {
-        if (/idempotency conflict/i.test(error.message)) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
-        throw hiddenNameCreateError(fields, error);
-      }
-      const created = (data ?? [])[0];
-      if (!created) throw new Error("Social post was not created.");
-      return socialPostDTO(socialPostFromRow(created), { exactVenue: true, viewerProfileId: actor.profileId });
-    }, () => memorySocialPostStore.create(actor, fields, createOptions), true);
+    const media = createOptions.media;
+    const idempotent = Boolean(createOptions.idempotencyKey && createOptions.requestDigest);
+    const replayExistingMedia = Boolean(
+      createOptions.replayExistingMedia && idempotent && fields.photo && !media,
+    );
+    if (fields.photo && !replayExistingMedia && (!media || media.mediaId !== fields.photo.mediaId)) {
+      throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
+    }
+    if (!fields.photo && media) throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
+    if (createOptions.replayExistingMedia && !replayExistingMedia) {
+      throw new SocialPostStoreError("INVALID_POST", "Photo ownership is not valid.");
+    }
+    const { data, error } = await requireSupabaseAdmin().rpc(createPostRpc(fields, createOptions.tagHandles, idempotent), {
+      p_author_profile_id: actor.profileId,
+      p_author_handle: actor.handle,
+      p_kind: fields.kind,
+      p_visibility: fields.visibility,
+      p_body: fields.body,
+      p_area_slug: fields.area,
+      p_venue_id: fields.venueId,
+      p_hashtags: fields.hashtags,
+      p_comment_policy: fields.commentPolicy,
+      p_media_id: media?.mediaId ?? null,
+      p_object_key: media?.objectKey ?? null,
+      p_sha256: media?.sha256 ?? null,
+      p_width: media?.width ?? null,
+      p_height: media?.height ?? null,
+      p_byte_size: media?.byteSize ?? null,
+      p_photo_alt_text: fields.photo?.altText ?? null,
+      p_tag_handles: createOptions.tagHandles ?? [],
+      ...(idempotent ? { p_idempotency_key: createOptions.idempotencyKey, p_request_digest: createOptions.requestDigest } : {}),
+    });
+    if (error) {
+      if (/idempotency conflict/i.test(error.message)) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+      throw hiddenNameCreateError(fields, error);
+    }
+    const created = (data ?? [])[0];
+    if (!created) throw new Error("Social post was not created.");
+    return socialPostDTO(socialPostFromRow(created), { exactVenue: true, viewerProfileId: actor.profileId });
   },
   async edit(id, actor, expectedMutationVersion, changes, moderationSensitive, options) {
-    return durableOrMemory(async () => {
-      const { data: currentData, error: currentError } = await requireSupabaseAdmin()
-        .from("social_posts")
-        .select("*")
-        .eq("id", id)
-        .eq("author_profile_id", actor.profileId)
-        .eq("status", "visible")
-        .maybeSingle();
-      if (currentError) throw currentError;
-      if (!currentData) throw new SocialPostStoreError("NOT_FOUND", "Post not found.");
-      const current = socialPostFromRow(currentData);
-      const merged = mergedEditFields(current, changes, options);
-      if (current.mutationVersion !== expectedMutationVersion) {
+    const { data: currentData, error: currentError } = await requireSupabaseAdmin()
+      .from("social_posts")
+      .select("*")
+      .eq("id", id)
+      .eq("author_profile_id", actor.profileId)
+      .eq("status", "visible")
+      .maybeSingle();
+    if (currentError) throw currentError;
+    if (!currentData) throw new SocialPostStoreError("NOT_FOUND", "Post not found.");
+    const current = socialPostFromRow(currentData);
+    const merged = mergedEditFields(current, changes, options);
+    if (current.mutationVersion !== expectedMutationVersion) {
+      throw new SocialPostStoreError("EDIT_CONFLICT", "This post changed before your edit was saved. Reload it and try again.");
+    }
+    const actualContentChange = moderationSensitive && contentActuallyChanged(current, merged);
+    const media = options?.media;
+    const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : options?.tagHandles !== undefined ? "edit_social_post_with_tags" : "edit_social_post", {
+      p_post_id: id,
+      p_author_profile_id: actor.profileId,
+      p_expected_mutation_version: expectedMutationVersion,
+      p_kind: merged.kind,
+      p_visibility: merged.visibility,
+      p_body: merged.body,
+      p_area_slug: merged.area,
+      p_venue_id: merged.venueId,
+      p_hashtags: merged.hashtags,
+      p_comment_policy: merged.commentPolicy,
+      p_photo_media_id: merged.photo?.mediaId ?? null,
+      p_photo_alt_text: merged.photo?.altText ?? null,
+      p_content_changed: actualContentChange,
+      ...(!media && options?.tagHandles !== undefined ? { p_tag_handles: options.tagHandles } : {}),
+      ...(media ? {
+        p_object_key: media.objectKey, p_sha256: media.sha256, p_width: media.width,
+        p_height: media.height, p_byte_size: media.byteSize,
+        p_tag_handles: options?.tagHandles ?? null,
+      } : {}),
+    });
+    if (error) {
+      if (/edit conflict/i.test(error.message)) {
         throw new SocialPostStoreError("EDIT_CONFLICT", "This post changed before your edit was saved. Reload it and try again.");
       }
-      const actualContentChange = moderationSensitive && contentActuallyChanged(current, merged);
-      const media = options?.media;
-      const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : options?.tagHandles !== undefined ? "edit_social_post_with_tags" : "edit_social_post", {
-        p_post_id: id,
-        p_author_profile_id: actor.profileId,
-        p_expected_mutation_version: expectedMutationVersion,
-        p_kind: merged.kind,
-        p_visibility: merged.visibility,
-        p_body: merged.body,
-        p_area_slug: merged.area,
-        p_venue_id: merged.venueId,
-        p_hashtags: merged.hashtags,
-        p_comment_policy: merged.commentPolicy,
-        p_photo_media_id: merged.photo?.mediaId ?? null,
-        p_photo_alt_text: merged.photo?.altText ?? null,
-        p_content_changed: actualContentChange,
-        ...(!media && options?.tagHandles !== undefined ? { p_tag_handles: options.tagHandles } : {}),
-        ...(media ? {
-          p_object_key: media.objectKey, p_sha256: media.sha256, p_width: media.width,
-          p_height: media.height, p_byte_size: media.byteSize,
-          p_tag_handles: options?.tagHandles ?? null,
-        } : {}),
-      });
-      if (error) {
-        if (/edit conflict/i.test(error.message)) {
-          throw new SocialPostStoreError("EDIT_CONFLICT", "This post changed before your edit was saved. Reload it and try again.");
-        }
-        throw error;
-      }
-      const updated = (data ?? [])[0];
-      if (!updated) {
-        throw new SocialPostStoreError(
-          "EDIT_CONFLICT",
-          "This post changed before your edit was saved. Reload it and try again.",
-        );
-      }
-      return socialPostDTO(socialPostFromRow(updated), { exactVenue: true, viewerProfileId: actor.profileId });
-    }, () => memorySocialPostStore.edit(id, actor, expectedMutationVersion, changes, moderationSensitive, options), true);
+      throw error;
+    }
+    const updated = (data ?? [])[0];
+    if (!updated) {
+      throw new SocialPostStoreError(
+        "EDIT_CONFLICT",
+        "This post changed before your edit was saved. Reload it and try again.",
+      );
+    }
+    return socialPostDTO(socialPostFromRow(updated), { exactVenue: true, viewerProfileId: actor.profileId });
   },
   async remove(id, actor, expectedMutationVersion, idempotencyKey) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("remove_social_post_idempotent", {
-        p_post_id: id, p_author_profile_id: actor.profileId, p_expected_mutation_version: expectedMutationVersion,
-        p_idempotency_key: idempotencyKey,
-      });
-      if (error) {
-        if (/idempotency conflict/i.test(error.message)) {
-          throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That removal key belongs to another post.");
-        }
-        throw error;
+    const { data, error } = await requireSupabaseAdmin().rpc("remove_social_post_idempotent", {
+      p_post_id: id, p_author_profile_id: actor.profileId, p_expected_mutation_version: expectedMutationVersion,
+      p_idempotency_key: idempotencyKey,
+    });
+    if (error) {
+      if (/idempotency conflict/i.test(error.message)) {
+        throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That removal key belongs to another post.");
       }
-      return data === true;
-    }, () => memorySocialPostStore.remove(id, actor, expectedMutationVersion, idempotencyKey), true);
+      throw error;
+    }
+    return data === true;
   },
   async applyFeatureRequestUpdate(id, status, staffResponse) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_posts")
-        .update({
-          feature_status: status,
-          feature_staff_response: staffResponse,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", id)
-        .eq("kind", "feature_request")
-        .eq("status", "visible")
-        .select("id");
-      if (error) throw error;
-      if ((data ?? []).length !== 1) {
-        throw new SocialPostStoreError("NOT_FOUND", "Feature request not found.");
-      }
-    }, () => memorySocialPostStore.applyFeatureRequestUpdate(id, status, staffResponse), true);
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_posts")
+      .update({
+        feature_status: status,
+        feature_staff_response: staffResponse,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("kind", "feature_request")
+      .eq("status", "visible")
+      .select("id");
+    if (error) throw error;
+    if ((data ?? []).length !== 1) {
+      throw new SocialPostStoreError("NOT_FOUND", "Feature request not found.");
+    }
   },
   async read(id, viewer) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_post", {
-        p_post_id: id,
-        p_viewer_profile_id: viewer.profileId,
-      });
-      if (error) throw error;
-      const row = (data ?? [])[0];
-      if (!row) return null;
-      const post = socialPostFromRow(row);
-      if ((await dropWithdrawnHiddenNamePosts([post], viewer)).length === 0) return null;
-      await restoreOwnedPhotos([post], viewer);
-      return socialPostDTO(post, { exactVenue: Boolean(post.venueId), viewerProfileId: viewer.profileId });
-    }, () => memorySocialPostStore.read(id, viewer), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_post", {
+      p_post_id: id,
+      p_viewer_profile_id: viewer.profileId,
+    });
+    if (error) throw error;
+    const row = (data ?? [])[0];
+    if (!row) return null;
+    const post = socialPostFromRow(row);
+    if ((await dropWithdrawnHiddenNamePosts([post], viewer)).length === 0) return null;
+    await restoreOwnedPhotos([post], viewer);
+    return socialPostDTO(post, { exactVenue: Boolean(post.venueId), viewerProfileId: viewer.profileId });
   },
   async readOwned(id, owner) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_outbox_item", {
-        p_post_id: id,
-        p_owner: owner.profileId,
-      });
-      if (error) throw error;
-      const row = (data ?? [])[0];
-      if (!row) return null;
-      const post = socialPostFromRow(row);
-      if (post.photo) {
-        const { data: media, error: mediaError } = await requireSupabaseAdmin()
-          .from("social_post_media").select("moderation_state").eq("id", post.photo.mediaId).maybeSingle();
-        if (mediaError) throw mediaError;
-        if (!media) post.photo = null;
-        else post.photo.moderationState = media.moderation_state === "approved" || media.moderation_state === "needs_review"
-          ? media.moderation_state : "pending";
-      }
-      return socialPostDTO(post, {
-        exactVenue: true,
-        viewerProfileId: owner.profileId,
-      });
-    }, () => memorySocialPostStore.readOwned(id, owner), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_outbox_item", {
+      p_post_id: id,
+      p_owner: owner.profileId,
+    });
+    if (error) throw error;
+    const row = (data ?? [])[0];
+    if (!row) return null;
+    const post = socialPostFromRow(row);
+    if (post.photo) {
+      const { data: media, error: mediaError } = await requireSupabaseAdmin()
+        .from("social_post_media").select("moderation_state").eq("id", post.photo.mediaId).maybeSingle();
+      if (mediaError) throw mediaError;
+      if (!media) post.photo = null;
+      else post.photo.moderationState = media.moderation_state === "approved" || media.moderation_state === "needs_review"
+        ? media.moderation_state : "pending";
+    }
+    return socialPostDTO(post, {
+      exactVenue: true,
+      viewerProfileId: owner.profileId,
+    });
   },
   async listOwned(owner, limit) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_posts")
-        .select("*")
-        .eq("author_profile_id", owner.profileId)
-        .neq("status", "removed")
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(limit);
-      if (error) throw error;
-      return (data ?? []).map((row) =>
-        socialPostDTO(socialPostFromRow(row), { exactVenue: true, viewerProfileId: owner.profileId }),
-      );
-    }, () => memorySocialPostStore.listOwned(owner, limit), false);
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_posts")
+      .select("*")
+      .eq("author_profile_id", owner.profileId)
+      .neq("status", "removed")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map((row) =>
+      socialPostDTO(socialPostFromRow(row), { exactVenue: true, viewerProfileId: owner.profileId }),
+    );
   },
   async readServerProjection(id, viewer) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_post", {
-        p_post_id: id,
-        p_viewer_profile_id: viewer.profileId,
-      });
-      if (error) throw error;
-      const row = (data ?? [])[0];
-      return row ? socialPostServerProjectionFromRow(row) : null;
-    }, () => memorySocialPostStore.readServerProjection(id, viewer), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_post", {
+      p_post_id: id,
+      p_viewer_profile_id: viewer.profileId,
+    });
+    if (error) throw error;
+    const row = (data ?? [])[0];
+    return row ? socialPostServerProjectionFromRow(row) : null;
   },
   async feed(viewer, input) {
     const limit = resolvedLimit(input.limit);
@@ -1029,117 +996,107 @@ export const supabaseSocialPostStore: SocialPostStore = {
     const cursor = decodeCursor(input.cursor, viewer.profileId, input.lane, area);
     const tag = input.lane === "discover" ? input.tag ?? null : null;
     if (tag) {
-      return durableOrMemory(
-        () => taggedDiscoverPage(viewer, tag, cursor, limit),
-        () => memorySocialPostStore.feed(viewer, input),
-        false,
-      );
+      return taggedDiscoverPage(viewer, tag, cursor, limit);
     }
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_feed", {
-        p_viewer_profile_id: viewer.profileId,
-        p_lane: input.lane,
-        p_area_slug: area,
-        p_before_created_at: cursor?.createdAt ?? null,
-        p_before_id: cursor?.id ?? null,
-        p_limit: limit + 1,
-      });
-      if (error) throw error;
-      const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
-      const pageRows = posts.slice(0, limit);
-      // The cursor is the last row the lane READ, so a dropped row never makes
-      // the next page skip or repeat a post.
-      const last = pageRows.at(-1);
-      const shown = await dropWithdrawnHiddenNamePosts(pageRows, viewer);
-      await restoreOwnedPhotos(shown, viewer);
-      return {
-        posts: shown.map((post) => socialPostDTO(post, {
-          exactVenue: Boolean(post.venueId),
-          viewerProfileId: viewer.profileId,
-        })),
-        scannedThrough: last ? { createdAt: last.createdAt, id: last.id } : null,
-        nextCursor: posts.length > limit && last
-          ? encodeCursor({ v: 1, lane: input.lane, area, createdAt: last.createdAt, id: last.id }, viewer.profileId)
-          : null,
-      };
-    }, () => memorySocialPostStore.feed(viewer, input), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_feed", {
+      p_viewer_profile_id: viewer.profileId,
+      p_lane: input.lane,
+      p_area_slug: area,
+      p_before_created_at: cursor?.createdAt ?? null,
+      p_before_id: cursor?.id ?? null,
+      p_limit: limit + 1,
+    });
+    if (error) throw error;
+    const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
+    const pageRows = posts.slice(0, limit);
+    // The cursor is the last row the lane READ, so a dropped row never makes
+    // the next page skip or repeat a post.
+    const last = pageRows.at(-1);
+    const shown = await dropWithdrawnHiddenNamePosts(pageRows, viewer);
+    await restoreOwnedPhotos(shown, viewer);
+    return {
+      posts: shown.map((post) => socialPostDTO(post, {
+        exactVenue: Boolean(post.venueId),
+        viewerProfileId: viewer.profileId,
+      })),
+      scannedThrough: last ? { createdAt: last.createdAt, id: last.id } : null,
+      nextCursor: posts.length > limit && last
+        ? encodeCursor({ v: 1, lane: input.lane, area, createdAt: last.createdAt, id: last.id }, viewer.profileId)
+        : null,
+    };
   },
   async venueMedia(viewer, venueId, limit) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_venue_posts", {
-        p_viewer_profile_id: viewer.profileId,
-        p_venue_id: venueId,
-        p_limit: limit,
-      });
-      if (error) throw error;
-      const posts = (data ?? []).map(socialPostFromRow);
-      await restoreOwnedPhotos(posts, viewer);
-      return posts.map((post) => socialPostDTO(post, {
-        exactVenue: true,
-        viewerProfileId: viewer.profileId,
-      }));
-    }, () => memorySocialPostStore.venueMedia(viewer, venueId, limit), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_venue_posts", {
+      p_viewer_profile_id: viewer.profileId,
+      p_venue_id: venueId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    const posts = (data ?? []).map(socialPostFromRow);
+    await restoreOwnedPhotos(posts, viewer);
+    return posts.map((post) => socialPostDTO(post, {
+      exactVenue: true,
+      viewerProfileId: viewer.profileId,
+    }));
   },
   async authorFeed(viewer, author, input) {
     const limit = resolvedLimit(input.limit);
     const cursor = decodeCursor(input.cursor, viewer.profileId, "author", author.profileId);
-    return durableOrMemory(async () => {
-      const relationship = viewer.profileId === author.profileId
-        ? "self"
-        : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
-      if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
-      if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
-      let query = requireSupabaseAdmin()
-        .from("social_posts")
-        .select(
-          "*,readable_photo:social_post_media(id,moderation_state),readable_gallery:social_post_extra_photos(media_id),readable_video:social_post_videos(post_id)",
-          !cursor ? { count: "exact" } : {},
-        )
-        .eq("author_profile_id", author.profileId)
-        .eq("status", "visible")
-        .or("body.neq.,readable_photo.not.is.null,readable_gallery.not.is.null,readable_video.not.is.null");
-      query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
-      if (relationship !== "self") {
-        query = query
-          .or("moderation_state.eq.approved", { referencedTable: "readable_photo" })
-          .or("moderation_state.eq.approved", { referencedTable: "readable_gallery" })
-          .eq("author_name_hidden", false)
-          .eq("moderation_state", "approved")
-          .in("visibility", relationship === "mutual" ? ["public", "friends"] : ["public"]);
+    const relationship = viewer.profileId === author.profileId
+      ? "self"
+      : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
+    if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
+    if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
+    let query = requireSupabaseAdmin()
+      .from("social_posts")
+      .select(
+        "*,readable_photo:social_post_media(id,moderation_state),readable_gallery:social_post_extra_photos(media_id),readable_video:social_post_videos(post_id)",
+        !cursor ? { count: "exact" } : {},
+      )
+      .eq("author_profile_id", author.profileId)
+      .eq("status", "visible")
+      .or("body.neq.,readable_photo.not.is.null,readable_gallery.not.is.null,readable_video.not.is.null");
+    query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
+    if (relationship !== "self") {
+      query = query
+        .or("moderation_state.eq.approved", { referencedTable: "readable_photo" })
+        .or("moderation_state.eq.approved", { referencedTable: "readable_gallery" })
+        .eq("author_name_hidden", false)
+        .eq("moderation_state", "approved")
+        .in("visibility", relationship === "mutual" ? ["public", "friends"] : ["public"]);
+    }
+    if (cursor) {
+      query = query.or(
+        `created_at.lt."${cursor.createdAt}",and(created_at.eq."${cursor.createdAt}",id.lt.${cursor.id})`,
+      );
+    }
+    const { data, error, count } = await query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit + 1);
+    if (error) throw error;
+    if (!cursor && count === null) throw new Error("Author post count is unavailable.");
+    const posts: SocialPost[] = (data ?? []).map((row) => {
+      const post = socialPostFromRow(row.readable_photo ? row : { ...row, photo_media_id: null, photo_alt_text: null });
+      if (post.photo && row.readable_photo) {
+        const state = row.readable_photo.moderation_state;
+        post.photo.moderationState = state === "approved" || state === "needs_review" ? state : "pending";
       }
-      if (cursor) {
-        query = query.or(
-          `created_at.lt."${cursor.createdAt}",and(created_at.eq."${cursor.createdAt}",id.lt.${cursor.id})`,
-        );
-      }
-      const { data, error, count } = await query
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(limit + 1);
-      if (error) throw error;
-      if (!cursor && count === null) throw new Error("Author post count is unavailable.");
-      const posts: SocialPost[] = (data ?? []).map((row) => {
-        const post = socialPostFromRow(row.readable_photo ? row : { ...row, photo_media_id: null, photo_alt_text: null });
-        if (post.photo && row.readable_photo) {
-          const state = row.readable_photo.moderation_state;
-          post.photo.moderationState = state === "approved" || state === "needs_review" ? state : "pending";
-        }
-        return post;
-      });
-      const pageRows = posts.slice(0, limit);
-      const last = pageRows.at(-1);
-      return {
-        ...(!cursor ? { totalCount: count! } : {}),
-        posts: pageRows
-          .map((post) => socialPostDTO(post, {
-            exactVenue: relationship === "self" || relationship === "mutual" ? Boolean(post.venueId) : false,
-            viewerProfileId: viewer.profileId,
-          })),
-        nextCursor: posts.length > limit && last
-          ? encodeCursor({ v: 1, lane: "author", area: author.profileId, createdAt: last.createdAt, id: last.id }, viewer.profileId)
-          : null,
-      };
-    }, () => memorySocialPostStore.authorFeed(viewer, author, input), false);
+      return post;
+    });
+    const pageRows = posts.slice(0, limit);
+    const last = pageRows.at(-1);
+    return {
+      ...(!cursor ? { totalCount: count! } : {}),
+      posts: pageRows
+        .map((post) => socialPostDTO(post, {
+          exactVenue: relationship === "self" || relationship === "mutual" ? Boolean(post.venueId) : false,
+          viewerProfileId: viewer.profileId,
+        })),
+      nextCursor: posts.length > limit && last
+        ? encodeCursor({ v: 1, lane: "author", area: author.profileId, createdAt: last.createdAt, id: last.id }, viewer.profileId)
+        : null,
+    };
   },
 };
 
@@ -1160,9 +1117,8 @@ export function socialPostStore(): SocialPostStore {
 export async function createSystemSocialPostCard(
   actor: SocialPostActor,
   card: { body: string; venueId: string },
-  store: SocialPostStore = socialPostStore(),
 ): Promise<SocialPostDTO> {
-  return store.create(actor, {
+  return socialPostStore().create(actor, {
     kind: "standard",
     visibility: "friends",
     body: card.body,

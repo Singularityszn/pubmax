@@ -72,7 +72,6 @@
     {
       "path": "/pal",
       "readySelector": ".palExperience",
-      "settledSelectorHidden": ".palLoading",
       "why": "The front door's one primary action, so it is measured beside the landing that sends people to it. The 2026-09-01 seed sweep measured 1745 KB decoded, of which a single 603 KB chunk was the ElevenLabs conversation SDK, parsed before first paint for a control the reader may never reach and the deployment may not even have switched on. That chunk now loads when the availability probe says voice is on (components/pubpal/PubPalVoiceSession.tsx), so this ceiling ratchets to 1300 KB against an expected ~1142 KB. CI's sweep is the oracle; U8's ratchet check banks whatever slack is left.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1050,
@@ -168,7 +167,7 @@
     {
       "path": "/near",
       "readySelector": "main.nmnPageBody",
-      "why": "The instant answer: the cheapest good pints within a walk. It is the one arrival that is measured in the UX lane report and budgeted nowhere, so nothing could regress it.",
+      "why": "The instant answer: the cheapest good pints within a walk. It was budgeted nowhere, so nothing could regress it.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1130,
       "requests": 52,
@@ -454,15 +453,6 @@
       "jsDecodedKB": 1030,
       "requests": 34,
       "lcpMs": 305
-    },
-    {
-      "path": "/we-are-out",
-      "readySelector": "main.weAreOut",
-      "why": "The we-are-out feed, on the shared feed shell. Budgeted apart from /feed so a change to one cannot hide inside the other.",
-      "serverRenderMs": 150,
-      "jsDecodedKB": 970,
-      "requests": 44,
-      "lcpMs": 400
     },
     {
       "path": "/privacy",

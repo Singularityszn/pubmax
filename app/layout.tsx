@@ -15,11 +15,6 @@ import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
 import ClientErrorReporter from "@/components/ClientErrorReporter";
 import OfflineReady from "@/components/OfflineReady";
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import { clerkAppearance } from "@/lib/clerkAppearance";
-import {
-  isClerkConfigured,
-  isClerkMiddlewareConfigured,
-} from "@/lib/clerkIdentity";
 import CommandPaletteProvider from "@/components/command/CommandPaletteProvider";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { siteJsonLd } from "@/lib/siteJsonLd";
@@ -40,19 +35,15 @@ import FaceHoldRelease from "@/components/FaceHoldRelease";
 import NightFallGate from "@/components/wild/NightFallGate";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
-import OptionalClerkProvider from "@/components/auth/OptionalClerkProvider";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
 import { listEnabledCityIds } from "@/lib/cities";
 import { openingGround } from "@/lib/mapOpeningGround";
 import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { readThemeInitSource } from "@/lib/themeInit.server";
+import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 
 const themeInitSource = readThemeInitSource();
 const themeEntryCityIds = listEnabledCityIds().join(" ");
-
-// Clerk is optional. Keep its provider, revision bridge, and client auth graph
-// out of every keyless route, which is the normal map build, by loading one
-// client boundary only when both Clerk keys open its provider branch below.
 
 // Site-wide structured data (Wave S1.3). WebSite + Organization graph lives in
 // lib/siteJsonLd.ts so tests and the layout share one emitter.
@@ -296,9 +287,6 @@ export default async function RootLayout({
   // speculation-rules block below — inline speculation rules are gated by
   // script-src, so under the nonce policy they need the nonce to be honoured.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  // Server-only two-key check. Client components receive only this boolean,
-  // never CLERK_SECRET_KEY or a value derived from its contents.
-  const clerkIntegrationConfigured = isClerkMiddlewareConfigured();
   const socialFriendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   return (
     <html
@@ -337,6 +325,7 @@ export default async function RootLayout({
           data-streets-dark={openingGround?.dark}
           data-streets-wide-light={openingGround?.wide.light}
           data-streets-wide-dark={openingGround?.wide.dark}
+          data-map-link-tag={MAP_LINK_TAG.source}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next
@@ -378,84 +367,46 @@ export default async function RootLayout({
         <SplashAperture />
         <SkipLink />
         <ServiceNoticeBanner />
-        {/* ClerkProvider is additive beside AuthProvider and sits OUTSIDE it.
-            Both identity systems run side by side; Clerk gates no route.
-
-            CRITICAL: only mount when a real publishable key is configured.
-            @clerk/nextjs otherwise enters "keyless" development mode and can
-            embed a temporary secretKey in the RSC/HTML payload (verified on
-            /login and /map with no Clerk env). That must never ship. Half-
-            configured deployments (publishable without secret) still hide
-            product Clerk controls via clerkIntegrationConfigured below, and
-            proxy.ts refuses clerkMiddleware without both keys.
-
-            Placement: inside <body>, never wrapping <html>. No `dynamic`
-            prop (would call auth() and break prefetch skips in proxy.ts).
-            appearance re-skins Clerk chrome in PUBMAXX tokens. */}
-        {isClerkConfigured() ? (
-          <OptionalClerkProvider
-            appearance={clerkAppearance}
-            clerkIntegrationConfigured={clerkIntegrationConfigured}
-          >
-            {/* AuthProvider is additive: it establishes identity for signed-in users
-                but never gates a route - anonymous browsing stays fully public. The
-                session loads async client-side, so children render immediately. */}
-              {/* Global ⌘K / Ctrl+K command palette (feature N1). A client provider
-                  mounted at the root so the shortcut works from any page; it owns the
-                  open/close state and renders the dialog only while open. Wraps
-                  children so SiteNav's ⌘K affordance can read its context. */}
-              <CommandPaletteProvider>
-                <PlanMapNavigationProvider>
-                  {children}
-                  {modal}
-                  {/* App-wide bottom tab bar — mounted on every route and visible only
-                      on ≤640px (see mobileNav.css). display:none on desktop leaves the
-                      existing navs untouched.
-                      Suspense boundary: it reads useSearchParams; under any future
-                      prerendered route that read would otherwise bail the whole
-                      page out to CSR. Harmless today, required tomorrow. */}
-                  <Suspense fallback={<MobileTabBarClearanceFallback />}>
-                    <MobileTabBar />
-                  </Suspense>
-                  {/* Night Mode card, Pub Pal summon, first-run tour, A2HS prompt and
-                      native push explainer all render nothing on first paint, so they
-                      load lazily after hydration — see DeferredShellExtras. */}
-                  <DeferredShellExtras />
-                  {/* One Pal voice call across /pal and /map. Renders nothing
-                      until an available /pal voice panel mounts. */}
-                  <PalVoiceHost />
-                  {/* Silent offline SW registration (issue #32) — renders nothing,
-                      production-only, registers after load. */}
-                  <OfflineReady />
-                  <ClientErrorReporter />
-                  {/* Install funnel signals share the analytics preference. */}
-                  <A2HSTracking />
-                  {/* Keep Home reachable after a direct launch into another route. */}
-                  <EntryBootStamp />
-                  <ThemeAttribute />
-                </PlanMapNavigationProvider>
-              </CommandPaletteProvider>
-          </OptionalClerkProvider>
-        ) : (
-          <AuthProvider clerkIntegrationConfigured={clerkIntegrationConfigured}>
-            <CommandPaletteProvider>
-              <PlanMapNavigationProvider>
-                {children}
-                {modal}
-                <Suspense fallback={<MobileTabBarClearanceFallback />}>
-                  <MobileTabBar />
-                </Suspense>
-                <DeferredShellExtras />
-                <PalVoiceHost />
-                <OfflineReady />
-                <ClientErrorReporter />
-                <A2HSTracking />
-                <EntryBootStamp />
-                <ThemeAttribute />
-              </PlanMapNavigationProvider>
-            </CommandPaletteProvider>
-          </AuthProvider>
-        )}
+        {/* AuthProvider is additive: it establishes identity for signed-in users
+            but never gates a route - anonymous browsing stays fully public. The
+            session loads async client-side, so children render immediately. */}
+        <AuthProvider>
+          {/* Global ⌘K / Ctrl+K command palette (feature N1). A client provider
+              mounted at the root so the shortcut works from any page; it owns the
+              open/close state and renders the dialog only while open. Wraps
+              children so SiteNav's ⌘K affordance can read its context. */}
+          <CommandPaletteProvider>
+            <PlanMapNavigationProvider>
+              {children}
+              {modal}
+              {/* App-wide bottom tab bar — mounted on every route and visible only
+                  on ≤640px (see mobileNav.css). display:none on desktop leaves the
+                  existing navs untouched.
+                  Suspense boundary: it reads useSearchParams; under any future
+                  prerendered route that read would otherwise bail the whole
+                  page out to CSR. Harmless today, required tomorrow. */}
+              <Suspense fallback={<MobileTabBarClearanceFallback />}>
+                <MobileTabBar />
+              </Suspense>
+              {/* Night Mode card, Pub Pal summon, first-run tour, A2HS prompt and
+                  native push explainer all render nothing on first paint, so they
+                  load lazily after hydration — see DeferredShellExtras. */}
+              <DeferredShellExtras />
+              {/* One Pal voice call across /pal and /map. Renders nothing
+                  until an available /pal voice panel mounts. */}
+              <PalVoiceHost />
+              {/* Silent offline SW registration (issue #32) — renders nothing,
+                  production-only, registers after load. */}
+              <OfflineReady />
+              <ClientErrorReporter />
+              {/* Install funnel signals share the analytics preference. */}
+              <A2HSTracking />
+              {/* Keep Home reachable after a direct launch into another route. */}
+              <EntryBootStamp />
+              <ThemeAttribute />
+            </PlanMapNavigationProvider>
+          </CommandPaletteProvider>
+        </AuthProvider>
         </SocialFriendsLaunchProvider>
         {/* Vercel Web Analytics (R3) and Speed Insights — consent-gated
             pageviews and vitals via beforeSend. Product events use the

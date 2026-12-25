@@ -24,13 +24,12 @@ import type { ReactNode } from "react";
 import { ExternalLink, Newspaper } from "lucide-react";
 
 import { discardBody } from "@/lib/responseBody";
+import type { CityBuzz } from "@/lib/citymcp/buzz";
 import { searchCityPlacesByName } from "@/lib/cityPlaceSearch";
 import { haversineKm } from "@/lib/haversine";
 
 import "./venueBuzz.css";
 
-type CityBuzzMention = { label: string; url: string };
-type CityBuzz = { summary?: string; mentions: CityBuzzMention[] };
 
 type Props = {
   venueId: string;
@@ -77,7 +76,7 @@ const CITATION_RE = /\[(\d+)\]/g;
 
 export function renderBuzzSummary(
   summary: string,
-  mentions: CityBuzzMention[],
+  mentions: CityBuzz["mentions"],
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
   let last = 0;
@@ -140,11 +139,6 @@ export default function VenueBuzz({
     if (!ready || !isLondon) return;
     if (!venueName || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
     const generation = ++generationRef.current;
-    // Reset immediately on venue change so the previous pub's buzz never
-    // lingers (React 19: defer the setState off the effect body).
-    void Promise.resolve().then(() => {
-      if (generationRef.current === generation) setBuzz(null);
-    });
 
     const controller = new AbortController();
     (async () => {
@@ -171,9 +165,7 @@ export default function VenueBuzz({
         const next = await fetchBuzz(best.id, controller.signal);
         if (controller.signal.aborted || !next) return;
 
-        void Promise.resolve().then(() => {
-          if (generationRef.current === generation) setBuzz(next);
-        });
+        if (generationRef.current === generation) setBuzz(next);
       } catch {
         // Fail-soft: no buzz block is fine.
       }

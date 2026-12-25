@@ -139,11 +139,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   margin-top: var(--space-4);
 }
 
-/* The optional campaign follows the stable Social layout. */
-.socialLogInPublic {
-  margin: var(--space-4) 0 var(--space-6);
-}
-
 /* The boundary's one line. No card: the EmptyState primitive is a title and a
    line, and the slot only keeps its size while the account answers. */
 .socialDoorSlot {
@@ -1249,15 +1244,6 @@ span.socialPostAvatar {
   max-width: none;
   margin: 0;
   padding: 0;
-}
-
-@keyframes social-skeleton {
-  from {
-    opacity: 0.56;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @media (min-width: 1024px) {

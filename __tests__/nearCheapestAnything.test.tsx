@@ -1,7 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
@@ -48,19 +46,6 @@ function point(id: string, dLat: number, overrides: Partial<NearDrinkPoint> = {}
 const near = point("near", 0.002);
 const nearer = point("nearer", 0.001);
 const far = point("far", 0.02);
-
-describe("the chip row", () => {
-  it("offers Pint first, then Guinness, House wine, Coke, Coffee and Alcohol-free", () => {
-    expect(NEAR_DRINK_CHIPS.map((chip) => chip.label)).toEqual([
-      "Pint",
-      "Guinness",
-      "House wine",
-      "Coke",
-      "Coffee",
-      "Alcohol-free",
-    ]);
-  });
-});
 
 describe("cheapestDrinksNearby", () => {
   it("answers the cheapest listed row within the walk, nearer on a tie", () => {

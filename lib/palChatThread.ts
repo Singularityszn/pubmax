@@ -1,7 +1,6 @@
-"use client";
-
 import { withoutReaderDistance } from "@/lib/ask/nearReader";
 import type { AskMenuEvidence, AskProposal, AskTurn } from "@/lib/ask/types";
+import { asRecord } from "@/lib/isRecord";
 import type { RememberedArea } from "@/lib/nightPatches";
 import type { PalAnswer } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
@@ -31,7 +30,6 @@ export type PalChatThread = {
 };
 
 const key = (owner: string) => `/pal/chat#current-thread-v2/${encodeURIComponent(owner)}`;
-const record = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const text = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
 
 function safeUrl(value: unknown): string | undefined {
@@ -42,7 +40,7 @@ function safeUrl(value: unknown): string | undefined {
 }
 
 function menuEvidence(value: unknown): AskMenuEvidence | undefined {
-  const item = record(value);
+  const item = asRecord(value);
   if (!item || item.kind !== "published-menu" || item.currency !== "GBP" || item.availability !== "unknown"
     || (item.menu !== "food" && item.menu !== "drink")) return undefined;
   if (!["itemId", "itemName", "category", "source", "licence"].every((field) => typeof item[field] === "string")) return undefined;
@@ -52,7 +50,7 @@ function menuEvidence(value: unknown): AskMenuEvidence | undefined {
   if (!Array.isArray(item.dietary) || !item.dietary.every((field) => ["vegan", "vegetarian", "gluten-free"].includes(field))) return undefined;
   for (const field of [item.caloriesProvenance, item.dietaryProvenance]) {
     if (field === null) continue;
-    const provenance = record(field);
+    const provenance = asRecord(field);
     if (!provenance || !["source", "licence", "observedAt"].every((name) => typeof provenance[name] === "string") || !safeUrl(provenance.sourceUrl)) return undefined;
   }
   return item as AskMenuEvidence;
@@ -72,16 +70,16 @@ export function clearPalChatThread(owner: string): void {
 }
 
 function restoreAnswer(entry: Record<string, unknown>, id: string, query: string | undefined): PalChatEntry | null {
-  const answer = record(entry.answer);
+  const answer = asRecord(entry.answer);
   if (typeof answer?.message !== "string" || !Array.isArray(answer.cards)) return null;
   if (answer.cards.some((value) => {
-    const card = record(value);
+    const card = asRecord(value);
     return !card || typeof card.title !== "string" || !card.title.trim()
       || (card.price !== null && (typeof card.price !== "number" || !Number.isFinite(card.price)));
   })) return null;
   const cards = answer.cards.slice(0, 6).map((rawCard) => {
-    const card = record(rawCard);
-    const provenance = record(card?.provenance);
+    const card = asRecord(rawCard);
+    const provenance = asRecord(card?.provenance);
     const url = safeUrl(provenance?.url);
     const evidence = menuEvidence(card?.menuEvidence);
     return {
@@ -98,11 +96,11 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
   const result = palChatResultFromBody({ answer: text(answer.message, 8000), cards, proposals: entry.proposals, toolsUsed: answer.toolsUsed });
   if (result.status === "error") return null;
   const routedQuery = text(answer.routedQuery, 500) || query;
-  const area = record(record(entry.locality)?.area);
+  const area = asRecord(asRecord(entry.locality)?.area);
   const remembered: RememberedArea | null = area?.kind === "night-patch" && typeof area.id === "string"
     ? { kind: "patch", id: area.id } : area?.kind === "borough" && typeof area.name === "string" ? { kind: "borough", name: area.name } : null;
-  const recall = record(entry.recall);
-  const originalScope = record(entry.locality)?.scope;
+  const recall = asRecord(entry.recall);
+  const originalScope = asRecord(entry.locality)?.scope;
   const heldLocality = resolvePalLocality("", remembered);
   const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
   return { kind: "answer", id, answer: { ...result, routedQuery }, locality, proposals: result.proposals,
@@ -111,13 +109,13 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
 
 /** Restore this owner's facts and proposals. A proposal still needs a fresh tap. */
 export async function readPalChatThread(owner: string, now = Date.now()): Promise<PalChatThread | null> {
-  const saved = record(readSurfaceSnapshot<unknown>(key(owner), PUB_PAL_CONVERSATION_IDLE_MS, now));
+  const saved = asRecord(readSurfaceSnapshot<unknown>(key(owner), PUB_PAL_CONVERSATION_IDLE_MS, now));
   if (saved?.version !== 2 || !Array.isArray(saved.entries) || !Array.isArray(saved.turns)) return null;
   const entries: PalChatEntry[] = [];
   const priorAsks: string[] = [];
   const turns: AskTurn[] = [];
   for (const raw of saved.entries.slice(-24)) {
-    const entry = record(raw);
+    const entry = asRecord(raw);
     if (!entry) return null;
     const id = `t-${entries.length + 1}`;
     if (entry.kind === "user" && typeof entry.text === "string") {
@@ -133,7 +131,7 @@ export async function readPalChatThread(owner: string, now = Date.now()): Promis
     } else return null;
   }
   for (const raw of saved.turns) {
-    const turn = record(raw);
+    const turn = asRecord(raw);
     if (!turn || (turn.role !== "user" && turn.role !== "assistant") || typeof turn.content !== "string") return null;
     turns.push({ role: turn.role, content: text(turn.content, 8000) });
   }

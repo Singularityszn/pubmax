@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComponentProps } from "react";
 import type { fairPence } from "@/lib/fairPintPricing";
 import PubMap from "@/components/PubMap";

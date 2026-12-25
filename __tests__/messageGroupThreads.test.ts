@@ -20,7 +20,6 @@ import {
   GROUP_TITLE_MAX,
   groupMemberCountLine,
   groupThreadName,
-  isConversationKind,
   isGroupMember,
   normalizeGroupMembers,
 } from "@/lib/messageGroupThread";
@@ -69,13 +68,6 @@ it("cleans group names and refuses common profanity before and after trimming", 
 });
 
 describe("the group vocabulary is a closed set with two caps", () => {
-  it("names exactly direct and group", () => {
-    expect(isConversationKind("direct")).toBe(true);
-    expect(isConversationKind("group")).toBe(true);
-    expect(isConversationKind("crew")).toBe(false);
-    expect(isConversationKind(undefined)).toBe(false);
-  });
-
   it("floors at three, because two in a group is a DM wearing a title", () => {
     expect(GROUP_MIN_MEMBERS).toBe(3);
     // Two people already key uniquely as a pair, so a two-person group would

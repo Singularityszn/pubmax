@@ -108,10 +108,6 @@
   overflow-wrap: anywhere;
 }
 
-.pubPage__price .pubPage__priceSource {
-  flex-basis: 100%;
-}
-
 .pubPage__shortcuts {
   container-type: inline-size;
 }
@@ -330,7 +326,7 @@
 
 /* A link inside a section reads in ink with an underline, never the user
    agent's blue or a visited purple. */
-.pubPage__section p a:not(.ledgerMapLink, .ledgerPrimaryLink) {
+.pubPage__section p a:not(.ledgerMapLink) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--hairline-strong);
@@ -338,7 +334,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .pubPage__section p a:not(.ledgerMapLink, .ledgerPrimaryLink):hover {
+  .pubPage__section p a:not(.ledgerMapLink):hover {
     text-decoration-color: currentColor;
   }
 }
@@ -409,20 +405,6 @@
   overflow-wrap: anywhere;
 }
 
-.pubPage__priceSource {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  text-wrap: pretty;
-}
-
-.pubPage__priceSource a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
 .pubPage__drinks {
   min-width: 0;
 }
@@ -441,11 +423,6 @@
 
 .pubPage__drinkGroup summary::marker {
   color: var(--ink-soft);
-}
-
-.pubPage__drinks .pubPage__priceSource a {
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 
 /* The rest of the list is one whole-line door, not a word inside a sentence:

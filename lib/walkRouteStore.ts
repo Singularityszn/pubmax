@@ -20,7 +20,7 @@ import { isValidLngLat, type LngLat } from "@/lib/walkRoute";
 
 // ~1 month. Long because pavement geometry is effectively static; the cache just
 // spares ORS quota, so a stale-but-correct leg is fine well past this too.
-export const WALK_ROUTE_LEG_TTL_MS = 30 * DAY_MS;
+const WALK_ROUTE_LEG_TTL_MS = 30 * DAY_MS;
 
 export type WalkRouteStore = {
   /** Cached routed geometry for a leg key, or null on miss/expiry/failure. */
@@ -45,7 +45,7 @@ function coordsFromJson(value: unknown): LngLat[] | null {
 // Module-level so it survives across requests within one server process.
 const memoryRows = new Map<string, { coordinates: LngLat[]; expiresAtMs: number }>();
 
-export const memoryWalkRouteStore: WalkRouteStore = {
+const memoryWalkRouteStore: WalkRouteStore = {
   async getLeg(key) {
     const row = memoryRows.get(key);
     if (!row) return null;
@@ -61,11 +61,7 @@ export const memoryWalkRouteStore: WalkRouteStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "walk-route",
-  tables: "walk_route_legs",
-  migrationHint: "apply migration 0049",
-});
+const { guard } = createFailSoftGuard({ tag: "walk-route" });
 
 type WalkLegRow = {
   leg_key: string;
@@ -77,7 +73,6 @@ export const supabaseWalkRouteStore: WalkRouteStore = {
   async getLeg(key) {
     return guard<LngLat[] | null>({
       context: "getLeg",
-      onSchemaMiss: () => memoryWalkRouteStore.getLeg(key),
       message: "getLeg failed — treating as cache miss",
       onError: () => null,
       run: async () => {
@@ -96,7 +91,6 @@ export const supabaseWalkRouteStore: WalkRouteStore = {
   async putLeg(key, coordinates) {
     await guard<void>({
       context: "putLeg",
-      onSchemaMiss: () => memoryWalkRouteStore.putLeg(key, coordinates),
       message: "putLeg failed — cache write skipped",
       onError: () => undefined,
       run: async () => {
@@ -119,8 +113,7 @@ export const supabaseWalkRouteStore: WalkRouteStore = {
 /** The single backend selection point (mirrors the other stores). */
 export const walkRouteStore = createDualBackendStore(memoryWalkRouteStore, supabaseWalkRouteStore);
 
-/** Test-only: clear the in-memory rows and warn dedupe. */
+/** Test-only: clear the in-memory rows. */
 export function __resetWalkRouteStore(): void {
   memoryRows.clear();
-  resetWarnings();
 }

@@ -6,7 +6,7 @@ import "./socialViewerState.css";
 export type SocialViewerPhase = "unresolved" | "signed-out" | "resolved";
 
 /** The one door a stranger is offered on Social, and where it lands them back. */
-export const SOCIAL_SIGN_IN_HREF = "/login?mode=signin&from=%2Fsocial";
+const SOCIAL_SIGN_IN_HREF = "/login?mode=signin&from=%2Fsocial";
 
 export function SocialViewerState({
   phase,

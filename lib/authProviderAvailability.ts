@@ -1,5 +1,4 @@
 import { AUTH_BROWSER_FETCH_TIMEOUT_MS, withAuthFetchTimeout } from "@/lib/authFetch";
-import { clerkFrontendApiOrigin } from "@/lib/clerkIdentity";
 import { isDesktopApp, nativePlatform } from "@/lib/nativePlatform";
 import { isRecord } from "@/lib/isRecord";
 
@@ -21,27 +20,6 @@ export function hasSocialAuthProviders(
 
 /** `navigating` is set only when this page is already leaving for the provider. */
 export type AuthStartResult = { error: string | null; navigating?: boolean };
-
-function availabilityFromClerkEnvironment(
-  environment: unknown,
-): SocialAuthProviderAvailability | null {
-  if (!isRecord(environment) || !isRecord(environment.userSettings)) return null;
-  const social = environment.userSettings.social;
-  if (!isRecord(social)) return null;
-
-  const enabledStrategies = new Set(
-    Object.entries(social).flatMap(([key, value]) => {
-      if (!isRecord(value) || value.enabled !== true) return [];
-      return [typeof value.strategy === "string" ? value.strategy : key];
-    }),
-  );
-
-  return {
-    google: enabledStrategies.has("oauth_google"),
-    apple: enabledStrategies.has("oauth_apple"),
-    microsoft: false,
-  };
-}
 
 /** Same-origin read of provider flags. The browser never calls Supabase for this. */
 export const SOCIAL_AUTH_PROVIDERS_PATH = "/api/auth/providers";
@@ -226,46 +204,6 @@ export async function loadPhoneSignInAvailable(
 ): Promise<boolean | null> {
   const payload = await readProviderFlags(fetchImpl, false);
   return isRecord(payload) && typeof payload.phone === "boolean" ? payload.phone : null;
-}
-
-/**
- * Read Clerk's public instance environment for enabled OAuth strategies. Clerk
- * exposes the configured social set through user_settings.social, so provider
- * availability follows dashboard changes without a second application list.
- */
-export async function loadClerkSocialAuthProviders(
-  fetchImpl: typeof fetch = globalThis.fetch,
-  clerkEnvironment?: unknown,
-): Promise<SocialAuthProviderAvailability | null> {
-  if (clerkEnvironment !== undefined) {
-    return availabilityFromClerkEnvironment(clerkEnvironment);
-  }
-
-  const frontendApi = clerkFrontendApiOrigin();
-  if (!frontendApi) return null;
-
-  let environmentUrl: string;
-  try {
-    environmentUrl = new URL("/v1/environment", frontendApi).toString();
-  } catch {
-    return null;
-  }
-
-  try {
-    const response = await withAuthFetchTimeout(fetchImpl)(environmentUrl, {
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-
-    const payload: unknown = await response.json();
-    return availabilityFromClerkEnvironment(
-      isRecord(payload) && isRecord(payload.user_settings)
-        ? { userSettings: payload.user_settings }
-        : null,
-    );
-  } catch {
-    return null;
-  }
 }
 
 function unavailableMessage(provider: SocialAuthProvider): string {

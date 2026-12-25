@@ -63,7 +63,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `DELETE app/api/social/crews/[crewId]/members/[memberId]`
 - `DELETE app/api/social/interactions`
 - `DELETE app/api/social/rankings`
-- `PATCH app/api/admin/import-notes`
 - `PATCH app/api/admin/venue-corrections`
 - `PATCH app/api/crawls/[slug]`
 - `PATCH app/api/profiles/[handle]/covers/[coverId]`
@@ -84,7 +83,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/admin/bill-checks`
 - `POST app/api/admin/comments`
 - `POST app/api/admin/community-prices`
-- `POST app/api/admin/import-notes`
 - `POST app/api/admin/profile-avatars`
 - `POST app/api/admin/session`
 - `POST app/api/admin/social-safety`
@@ -109,7 +107,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/identity/handle/claim`
 - `POST app/api/identity/handle/rename`
 - `POST app/api/identity/onboarding`
-- `POST app/api/invite/[token]/reactions`
 - `POST app/api/invite/[token]/rsvp`
 - `POST app/api/invite/[token]/vote`
 - `POST app/api/leagues`
@@ -255,7 +252,7 @@ or resolves an identity the exemption fails instead of covering for it.
 | Durable rate limit | Public/keyless abuse and provider-cost control | Events, discovery proxies, Pint Drops, crawl contributions, Plan creation, area-demand requests |
 | Account | Supabase-authenticated ownership | Night Memories/Stories, Pub Pal, profiles, social connections |
 | Capability | Narrow possession-based authority plus server validation | Plan actions, completion, invites, constraints, proposals, recap |
-| Moderator | Staff-only operational mutation | Import notes and moderation |
+| Moderator | Staff-only operational mutation | Moderation |
 | Confirmation | One-use confirmation for a consequential proposal | Night Story publication |
 | Session revocation | Safe removal of caller-held authority | Admin session cookie removal |
 
@@ -275,7 +272,7 @@ Social access is Supabase-only. `GET /api/social/access` calls
 `resolveSocialAccess`, which accepts the caller's verified Supabase bearer or
 resume cookie and reads the server-owned product account and profile. It accepts no account ID, handle, or email from a
 request body. When `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, it returns preview before
-session or account work. There is no Social access POST, Clerk session check,
+session or account work. There is no Social access POST,
 Yoti migration, or account migration RPC in this path.
 
 Social post and Crew writes use one account boundary. Their routes call
@@ -773,10 +770,7 @@ owns receipt counting and deduplication rules.
   would be exactly the form-wall the doctrine forbids.
 - **Rollback / kill:** durable rows live in `public.area_demand` (migration 0045,
   RLS on, anon/authenticated revoked, service_role only); `truncate
-  public.area_demand` is a safe reset. Until the OWNER applies 0045 the store
-  fails soft to process-memory (`lib/areaDemandStore.ts`) — capture keeps working
-  and becomes durable the moment the table lands, no code change (the same soft
-  degradation vibe votes ship with). A hard durable-store write failure answers
+  public.area_demand` is a safe reset. A failed durable write answers
   503 `STORE_UNAVAILABLE` rather than a fake success. Disabling is
   consequence-free: delete/503 the route and the preview's capture button fails
   soft to a quiet retry line while the alternative (nearest patch) still renders.
@@ -1046,13 +1040,9 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
 - **Rollback / kill:** durable rows live in `public.structured_visit_reports`
   (migrations 0046 + 0058, RLS on, anon/authenticated revoked, service_role only
   — a NEW table, distinct from the Pint Drop `visit_reports` table); `truncate` is
-  a safe reset. Until the OWNER applies both migrations the store fails soft to process-memory
-  (`lib/visitReportsStore.ts`) — capture keeps working and becomes durable the
-  moment the table lands, no code change (the same soft degradation area demand
-  ships with). A hard durable-store write failure answers 503
-  `STORE_UNAVAILABLE` rather than a fake success. The public `report` action is
-  the exception to the soft fallback: with a durable store configured it appends
-  its actor only through the service-role RPC `append_visit_report_report_actor`
+  a safe reset. A failed durable write answers 503
+  `STORE_UNAVAILABLE` rather than a fake success. The public `report` action
+  appends its actor only through the service-role RPC `append_visit_report_report_actor`
   (migration 0175). An RPC error, a missing RPC or a malformed result answers
   retryable 503 `STORE_UNAVAILABLE` and never writes to process-memory. The
   keyless in-memory store is unchanged. Disabling is consequence-free:
@@ -1183,9 +1173,7 @@ commit.
   post. The freeze seam is intentionally absent (documented exemption).
 - **Rollback / kill:** durable rows live in `public.venue_operators` (migration
   0048, RLS on, anon/authenticated revoked, service_role only); `truncate` is a
-  safe reset. Until the OWNER applies 0048 the store fails soft to process-memory
-  (`lib/venueOperatorsStore.ts`) — the flow keeps working and becomes durable the
-  moment the table lands. A hard durable write failure answers 503
+  safe reset. A failed durable write answers 503
   `STORE_UNAVAILABLE`, never a fake success.
 
 ### `app/api/operator-proposals` — reviewed operator proposals (route 69)
@@ -1236,9 +1224,8 @@ commit.
 - **Storage and rollback:** proposals live in `public.operator_proposals` (0048).
   Published facts live in `public.operator_facts` (0217).
   [The permission matrix](security/PERMISSION_MATRIX.md) owns browser and service-role access.
-  A keyless process uses memory. With Supabase configured, creation and reads
-  retain their schema-miss fallback, but moderation requires the durable RPC.
-  A missing RPC or failed durable decision returns retryable 503 `STORE_UNAVAILABLE`.
+  A keyless process uses memory. With Supabase configured, a failed creation or
+  durable decision returns retryable 503 `STORE_UNAVAILABLE`.
   The 0235 rollback removes only the function and preserves proposals and facts.
   Moderation then remains unavailable until the function returns or compatible code is deployed.
   The 0217 rollback drops the fact table and preserves proposal review statuses.
@@ -1345,11 +1332,8 @@ commit.
   one actor answers each question once. Its revoked
   `public.community_contributor_counts` view remains an internal actor-key
   roll-up and does not feed the public contributor record. Dropping the two
-  signal columns reverts that surface without touching a price. Until 0054 is
-  applied the store fails soft to process-memory outside production
-  (`onMissingDurableWrite` refuses the ephemeral fallback in a deployed
-  production instance), so keyless dev keeps working; a hard durable write
-  failure answers 503, never a fake success.
+  signal columns reverts that surface without touching a price. Keyless dev
+  uses process-memory. A failed durable write answers 503, never a fake success.
 
 <a id="timed-deal-api"></a>
 
@@ -1369,7 +1353,7 @@ The public GET requires one known area, destination or city and a UK date in the
 
 - **Authority:** Both `GET` and `POST` require `isModerator` and allow 60 requests per hashed IP per minute. The queue includes hidden deals and reports newer than their last review.
 - **Actions:** `hide`, `restore` and `keep` require a deal ID and the reviewed revision. A changed revision returns 409 and requires another review. A decision advances the revision and review timestamp. A later report can reopen review.
-- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/dealPricesMigrationEffective.test.ts` covers browser denial, report deduplication, revision matching and rollback on PostgreSQL.
+- **Evidence:** `__tests__/dealPriceRoute.test.ts` covers report and moderation requests. `__tests__/permissionMatrixEffective.test.ts` covers browser denial, report deduplication and revision matching on PostgreSQL.
 
 ### `app/api/admin/community-prices` - community observation moderation (route 71)
 
@@ -1411,8 +1395,8 @@ The public GET requires one known area, destination or city and a UK date in the
   (`community_prices.hidden_at` et al. + `public.community_price_reports`, RLS
   on, no anon/authenticated policy, service_role only), and cover venue signals
   unchanged because 0060 keeps them in the same table. Clearing `hidden_at`
-  restores everything; the store fails soft to process-memory until 0055 lands,
-  and an unavailable durable read degrades the queue to empty rather than 500.
+  restores everything. An unavailable durable read answers an empty queue marked
+  `degraded`, rather than 500.
 
 ### `app/api/weather-recommendations` - authored weather Recommendations (route 72)
 
@@ -1461,8 +1445,7 @@ The public GET requires one known area, destination or city and a UK date in the
 - **Rollback / kill:** durable rows live in
   `public.weather_recommendations` (migration 0058, with moderation fields and
   the contributor-record aggregate added by 0059; RLS on, anon/authenticated
-  revoked, service-role only). A missing migration falls back to memory outside
-  deployed production; production writes fail with 503. Reads carry `degraded`
+  revoked, service-role only). A failed durable write answers 503. Reads carry `degraded`
   when durable storage cannot answer. Truncating this table removes authored
   Recommendations and their contributor counts, but cannot change weather,
   reviews, prices, Night Signals, or venue data.
@@ -1484,11 +1467,10 @@ The public GET requires one known area, destination or city and a UK date in the
   [identity policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap)
   owns how a details save creates or updates the row.
 
-### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
+### `app/api/invite/[token]/rsvp`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP and link rotation (route 89)
 
 - **Route / method:** `POST` on `app/api/invite/[token]/rsvp/route.ts`,
-  `GET` + `POST` on `app/api/invite/[token]/reactions/route.ts`, host-only
-  `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
+  host-only `DELETE` on `app/api/plans/[id]/invite-rsvp/route.ts`, and host-only `POST`
   on `app/api/plans/[id]/invite-rotate/route.ts`. Public guest writes stay on
   the invite bearer URL; host removal and rotation live under
   `/api/plans/[id]/…` so the path-scoped HttpOnly member cookie can authorize
@@ -1507,12 +1489,11 @@ The public GET requires one known area, destination or city and a UK date in the
 - **Token boundary:** public invite writes resolve the token through
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
-  writes. Neither public write route accepts a plan id from the client.
+  writes. The public write route does not accept a plan id from the client.
 - **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
   No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP
-  writes per account hash and 32 per invite-token hash per 60 seconds, plus
-  40 reaction writes per submitter-hash per 60 seconds.
+  writes per account hash and 32 per invite-token hash per 60 seconds.
 - **Freeze gate:** mutating invite routes call `socialFreezeResponse`
   (`lib/opsFreeze.ts`) first, the same ops-freeze posture as every other social write.
 - **Host-only removal:** RSVP `DELETE` on `/api/plans/[id]/invite-rsvp`
@@ -1530,11 +1511,11 @@ The public GET requires one known area, destination or city and a UK date in the
   implementations: a brand-new guest is refused with `RsvpCapExceededError`,
   surfaced as a 409, once a plan already holds that many RSVP rows; an
   existing guest may still change Going/Maybe at the ceiling.
-- **Rollback / kill:** durable rows live in `plan_invite_rsvps` and
-  `plan_invite_reactions` (migration 0081, shipped not applied). RLS denies
+- **Rollback / kill:** durable rows live in `plan_invite_rsvps` (migration 0081).
+  `plan_invite_reactions` from the same migration has no reader or writer
+  since invite reactions were removed; closing a Plan still clears it. RLS denies
   `anon`/`authenticated` outright; every access is service-role only, the same
-  posture as the Social interaction tables. A missing migration falls back to
-  memory outside deployed production; production writes fail closed. Truncating
+  posture as the Social interaction tables. A failed durable write is refused. Truncating
   these tables removes only RSVPs and reactions, never the Plan itself.
 
 ### `app/api/auth/change-password/verify` - caller-owned password proof

@@ -29,8 +29,8 @@ page, official API, open data) supports.
 | **TfL nearby bus departures** | `api.tfl.gov.uk` (keyless) | `app/api/nearby-bus-departures` fetches **per request** through the same client: stops inside 500 m, capped at 4, asked concurrently inside one 15 s route budget | Live | none (`TFL_APP_KEY` only raises limits) | Live (real-time arrivals) | live |
 | **Weather** | Open-Meteo (keyless) | Vercel `refresh-weather` cron to durable weather store | Every 6 h | none | Every 6 h | 48 h |
 | **Night signals** | Staged candidate claims, offline-reviewed | Manual approved publish to `night_signals/latest.json` through `scripts/refresh_night_signal_claims.mjs` | Advances only on human publish | **human review always** | Human-gated episodic | untracked |
-| **What's-On — baseline** (sport/quiz/deals/music) | Bounded sources and fallback inputs follow the [What's-On cron runbook](./CRON_PLANE_RUNBOOK.md#why-full-harvest-is-still-out-of-the-function) | The [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job) owns durable replacements. Readers apply the [deal freshness rule](./rules/lib-venues-areas-listings-and-nights.md#a-deal-earns-attention-by-being-near-real-and-about-to-close-never-by-a-saving-i) to durable and bundled rows. Broader harvest stays on the local launchd / GitHub recovery paths; `/api/out` supplements the event lane live per request | Twice daily at 05:30 and 15:00 UTC; recovery paths are separate | Keyless baseline. Optional providers follow the [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job). | Twice-daily bounded refresh | 48 h (envelope) |
-| **What's-On — events** (Ticketmaster/Luma/Context.dev/Common) | Official discovery APIs, the Context.dev registered-source lane (see [`LONDON_HARVEST.md`](./LONDON_HARVEST.md)), plus the Common sitemap reader (facts + link out) | Vercel `/api/cron/refresh-whats-on` writes the [events lane](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job) rows to durable `whats_on_listings`; readers prefer non-expired durable rows, then bundled files. `events-refresh.yml` and local launchd remain recovery paths; `/api/out` also supplements the event lane live per request for London | Twice-daily Vercel cron (05:30 and 15:00 UTC); recovery paths are separate | `TICKETMASTER_API_KEY` (Luma needs no key); Context.dev and Common remain in their separate harvest paths | Twice-daily bounded refresh | 48 h |
+| **What's-On — baseline** (sport/quiz/deals/music) | Bounded sources and fallback inputs follow the [What's-On cron runbook](./CRON_PLANE_RUNBOOK.md#how-the-whats-on-cron-fills-each-lane) | The [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job) owns durable replacements. Readers apply the [deal freshness rule](./rules/lib-venues-areas-listings-and-nights.md#a-deal-earns-attention-by-being-near-real-and-about-to-close-never-by-a-saving-i) to durable and bundled rows. `/api/out` supplements the event lane live per request | Twice daily at 05:30 and 15:00 UTC | Keyless baseline. Optional providers follow the [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job). | Twice-daily bounded refresh | 48 h (envelope) |
+| **What's-On — events** (Ticketmaster/Luma/Context.dev/Common) | Official discovery APIs, the Context.dev own-site harvest (see [`LONDON_HARVEST.md`](./LONDON_HARVEST.md)), plus the Common sitemap reader (facts + link out) | Vercel `/api/cron/refresh-whats-on` writes the [events lane](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job) rows to durable `whats_on_listings`; readers prefer non-expired durable rows, then bundled files. `/api/out` also supplements the event lane live per request for London | Twice-daily Vercel cron (05:30 and 15:00 UTC) | `TICKETMASTER_API_KEY` (Luma needs no key); Context.dev and Common remain in their separate harvest paths | Twice-daily bounded refresh | 48 h |
 | **Area news** | Keenable `search_web_pages` + `fetch_page_content`; reviewed rows retain source URL and publication date | Manual `npm run refresh:area-news`, then review and merge the committed artifact; operational details and serverless limitation live in [`AREA_NEWS_REFRESH_RUNBOOK.md`](./AREA_NEWS_REFRESH_RUNBOOK.md) | Manual reviewed snapshot | `KEENABLE_API_KEY` is optional; keyless public endpoint remains available | Successful manual refresh | 21 d serving; 528 h registry budget on the newest fact (`latestObservedAt`), so it reads stale when nothing can be served |
 | **Pint prices (core dataset)** | Collected July 2026 snapshot | Manual `export:data → canonicalize:venues → build:slim` | Episodic (bundled static) | none | Re-collection cadence (manual) | 90 d |
 | **Price updates (cheapest pint)** | None. The `sources` allowlist is empty | **RETIRED** (`retired: true`). The hand-run publish and its stub parser are deleted; the served envelope stays empty and its `generatedAt` is an envelope date that names the bundled pint collection day and dates no observation | Closed lane | supply, not permission: the chains that permit reading publish no web pint price | Never (closed lane) | retired |
@@ -39,7 +39,6 @@ page, official API, open data) supports.
 | **Pint Index (borough averages)** | All saved dated pints | Rebuilt when prices change | **User-cadence** | none | Latest observation | 2160 h |
 | **Late-food evidence** | Hand-evidenced per Night Area | Manual curation | Episodic | none | Episodic | untracked |
 | **Venue presence (Wetherspoons/OSM)** | OSM Overpass + directory | `fetch:city-pubs` / `fetch:uk-pubs` / `fetch:uk-venues` / `fetch:wetherspoons-pubs` (manual); the venue packs and their London publish carry no registry entry yet, so the spine can call them neither fresh nor stale ([`VENUES.md`](../data/osm/uk/VENUES.md)) | Episodic | None (keyless); the directory read is gated by `lib/harvest/sourcePolicy.ts` | Episodic (OSM changes slowly) | untracked |
-| **PUBMAXXING all-drinks / history seed** | Sibling `pubmaxxing` repo | Manual `build:pubmaxxing-seed` import | Episodic | none | Per-import | untracked |
 | **CityMCP (buzz/status/journey/places)** | `citymcp.com/london/mcp` (keyless) | Proxied **per request**, short in-process TTLs (3–10 min) | Live | none (buzz quality rides CityMCP's own EXA-backed enrichment) | Live | live |
 | **Buzz digest** | CityMCP `get_place` deep synthesis | `app/api/citymcp/buzz` per request | Live but **content is EXA-blocked upstream** — returns `{buzz:null}` when CityMCP has no digest | none locally; upstream EXA-gated | Live | live |
 | **TfL line geometry / London POIs** | Curated GeoJSON | Manual | Static | none | Rarely changes | untracked (static) |
@@ -74,9 +73,9 @@ sets a secret. Exact env var → mechanism mapping:
 |---|---|---|---|
 | `EXA_API_KEY` | Local refresh environment | Exa pub discovery in the local harvest scripts | Those scripts skip Exa discovery or run in mock mode; bundled data unaffected |
 | `KEENABLE_API_KEY` | Local refresh environment | Area-news search and page extraction through `npm run refresh:area-news` | Keyless public endpoint remains available; provider or validation failure leaves the existing artifact unchanged |
-| `TICKETMASTER_API_KEY` | Vercel env for `/api/cron/refresh-whats-on` and `/api/out`; local key file for the launchd job | What's-On **events** vertical (Ticketmaster Discovery) | The cron skips that official lane when absent. Other lanes follow the [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job). Readers are never told the market is empty |
-| `FOOTBALL_DATA_API_KEY` | Vercel env for `/api/cron/refresh-whats-on` | Optional football-data.org fixtures. See [`.env.example`](../.env.example) for key requirements. | See the [sport refresh contract](./CRON_PLANE_RUNBOOK.md#why-full-harvest-is-still-out-of-the-function) for keyless coverage and failure handling. |
-| `CONTEXT_DEV_API_KEY` | Local key file read by the launchd events job; not a GH Actions or Vercel secret | What's-On events registered-source lane through Context.dev extract ([lane contract](./LONDON_HARVEST.md#contextdev-events-lane)). `.env.example` lists every other reader | Lane reports `not-configured` and sends nothing |
+| `TICKETMASTER_API_KEY` | Vercel env for `/api/cron/refresh-whats-on` and `/api/out` | What's-On **events** vertical (Ticketmaster Discovery) | The cron skips that official lane when absent. Other lanes follow the [cron lane contract](./CRON_PLANE_RUNBOOK.md#which-keys-enable-each-job). Readers are never told the market is empty |
+| `FOOTBALL_DATA_API_KEY` | Vercel env for `/api/cron/refresh-whats-on` | Optional football-data.org fixtures. See [`.env.example`](../.env.example) for key requirements. | See the [sport refresh contract](./CRON_PLANE_RUNBOOK.md#how-the-whats-on-cron-fills-each-lane) for keyless coverage and failure handling. |
+| `CONTEXT_DEV_API_KEY` | Local key file; not a GH Actions or Vercel secret | The own-site harvest through Context.dev ([lane contract](./LONDON_HARVEST.md#contextdev)) | Lane reports `not-configured` and sends nothing |
 | `FIRECRAWL_API_KEY` | Local `.env` / CI secret | Menu scraping (food prices), research | Those harvest scripts can't fetch; bundled data unaffected |
 | `TFL_APP_KEY` | Vercel env | Higher TfL rate limits | Every TfL surface (last-train, nearby buses) works fully keyless; only limits are lower |
 | `ANTHROPIC_API_KEY` | Vercel env | Map Ask model loop, Pub Pal typed chat, Board Reader, bill checks, pub-list imports | Each falls back to its keyless path; The Landlord never needs it |
@@ -99,12 +98,10 @@ Honest accounting of what will **not** get fresher on its own:
 
 1. **Pint Index and Pint Drops.** The builder combines the saved London and UK prices
    with public Pint Drops. The latest observation dates the snapshot. Its budget is 2,160 hours.
-2. **Two price lanes are CLOSED, and a third is dry.** `price_updates` and
-   `food_price_updates` both declare `retired: true`: the first had a publish
-   whose only parser returned `[]` by construction (deleted, with the parser
-   module and the `refresh:prices` script), and the second never had a writer at
-   all. Both report `retired` rather than `untracked`, because "not budgeted"
-   reads as a lane somebody might still refresh. Beside them,
+2. **One price lane is CLOSED, and a second is dry.** `food_price_updates`
+   declares `retired: true` because it never had a writer. It reports `retired`
+   rather than `untracked`, because "not budgeted" reads as a lane somebody
+   might still refresh. Beside it,
    `drink_price_updates` is a closed lane of a DIFFERENT kind (`class:
    snapshot`, budget `null`): its retrieval-only workflow still runs weekly and
    finds nothing, because the one permitted source (Wetherspoons) exposes **no
@@ -166,8 +163,7 @@ measured are different findings with different owners. A dataset named in
 as an advisory warning and never fails the exit. A dataset in `TEMPORARY_ADVISORY_UNTIL`
 (none today) warns the same way only until its lapse, and from then on a stale finding
 fails the exit. This is the owner/ad-hoc gate.
-Plain Node ESM, dependency-free — it mirrors `lib/freshness.ts`'s tiny rules the
-same way `validate-data.mjs` mirrors the app's row rules.
+Plain Node ESM. It imports its rules from `lib/freshness.ts`.
 
 ### Wired into `validate-data` as a **WARN, not a fail**
 Schema validation is a build gate — a malformed dataset must block a merge.
@@ -223,9 +219,9 @@ or read `GET /api/freshness`. Two things to know when reading it:
   committed artifact.
 - **A human-gated feed is `untracked`, not `stale`.** `night_signals` advances
   only on an approved publish, so it never reads as a broken weekly cron.
-- **A feed nobody writes is `retired`, not `untracked`.** `price_updates` and
-  `food_price_updates` have no producer at all, so no run is owed and none can
-  be made. Reporting them as merely unbudgeted left a reader waiting for a
+- **A feed nobody writes is `retired`, not `untracked`.** `food_price_updates`
+  has no producer at all, so no run is owed and none can
+  be made. Reporting it as merely unbudgeted left a reader waiting for a
   refresh that was never coming. Retiring a lane retires its REFRESH and never
   its artifact's integrity: a declared stamp that stops resolving is still an
   `unknown` breach, which is what keeps the 3 MB food pack honest while it
@@ -235,4 +231,4 @@ That is the feature working: the directive "always get live data" has a dial tha
 says out loud when a cadence has slipped, and stays silent about cadences that
 were never machine-owned. The standing per-dataset root causes and the owner
 actions they need are owned by
-[`docs/FRESHNESS_BURNDOWN_2026-07-24.md`](FRESHNESS_BURNDOWN_2026-07-24.md).
+[`docs/FRESHNESS_BURNDOWN.md`](FRESHNESS_BURNDOWN.md).

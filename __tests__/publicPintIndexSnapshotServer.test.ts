@@ -1,8 +1,6 @@
 import { promises as fs } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import {
   loadPublicPintIndexSnapshot,

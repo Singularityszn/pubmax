@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { answerClaimedHandleReads } from "./helpers/authDoubles";
 import { attachBill, readPriceSubmission } from "./helpers/priceBill";
+import { watchPageErrors } from "./helpers/pageErrors";
+import { seedSignedInSession } from "./helpers/signedInSession";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 // Community price submission E2E: the word-of-mouth moment end to end on a
 // phone - tap a pub, pick a drink, type tonight's price, and watch the venue
@@ -25,23 +28,6 @@ import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 // class selector. The identity journey uses a local Supabase boundary double,
 // while route tests pin server verification and durable identity policy.
 
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible();
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  await expect.poll(async () => (await inspector.isVisible()) || (await expand.isVisible())).toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible();
-  return venueSheet;
-}
-
 // A known seed venue id (lib/pintDropSeeds.ts) - the same pub the Golden
 // Thread spec drives, so the sheet reliably has content around the card.
 /**
@@ -65,34 +51,6 @@ const SEED_VENUE_ID = "venue-16pnwmm";
 const NO_ALCOHOL_VENUE_ID = "venue-19211ib";
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
-
-async function seedSignedInSession(page: Page): Promise<void> {
-  await page.addInitScript(({ authStorageKey, userId }) => {
-    window.localStorage.setItem(
-      authStorageKey,
-      JSON.stringify({
-        access_token: "pubmaxx-e2e-access-token",
-        refresh_token: "pubmaxx-e2e-refresh-token",
-        expires_at: Math.floor(Date.now() / 1000) + 86_400,
-        expires_in: 86_400,
-        token_type: "bearer",
-        user: {
-          id: userId,
-          aud: "authenticated",
-          role: "authenticated",
-          email: "price-e2e@example.test",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-07-29T00:00:00.000Z",
-        },
-      }),
-    );
-  }, {
-    authStorageKey: E2E_AUTH_STORAGE_KEY,
-    userId: E2E_AUTH_USER_ID,
-  });
-}
 
 type SubmittedPrice = {
   id: string;
@@ -121,7 +79,7 @@ async function installContributorBoundary(
   submittedPrices: SubmittedPrice[];
   submittedSignals: SubmittedSignal[];
 }> {
-  await seedSignedInSession(page);
+  await seedSignedInSession(page, { userId: E2E_AUTH_USER_ID, email: "price-e2e@example.test" });
   let onboardingComplete = !options.requireOnboarding;
   // The keyless server stores no handle, so it cannot resolve the one this
   // account claims. Answer what production answers once onboarding stored it.
@@ -319,7 +277,7 @@ test("an over-limit drink price is blocked before any network attempt", async ({
 
 test("a drinker logs tonight's price after completing private signup", async ({
   page,
-}, testInfo) => {
+}) => {
   const errors = watchPageErrors(page);
   const analyticsPayloads: Array<{ name?: unknown; props?: unknown }> = [];
   await page.addInitScript(() => {
@@ -535,10 +493,6 @@ test("a drinker logs tonight's price after completing private signup", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     VIEWPORT.width,
   );
-  await page.screenshot({
-    path: testInfo.outputPath("price-impact-destination.png"),
-    fullPage: false,
-  });
   await expect.poll(() =>
     analyticsPayloads
       .filter((payload) => payload.name === "price_impact_opened")
@@ -625,7 +579,6 @@ test("the Golden Thread's correction door opens the composer", async ({ page }) 
   // kept asserting `.vpsConfirmBtn`, a class no source file has carried since,
   // so it has failed for every run since that merge. What remains is the
   // correction door, which writes through the one lane that can be trusted.
-  await expect(priceStory.locator(".vpsConfirmBtn")).toHaveCount(0);
   const changed = priceStory.locator(".vpsChangedBtn");
   await expect(changed).toBeVisible();
   await expect(changed).toHaveText("It’s changed");

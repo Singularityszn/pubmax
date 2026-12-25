@@ -129,41 +129,6 @@ export function boundsCoveredByLoadedShards(
     .every((shard) => loadedShardUrls.has(shard.url));
 }
 
-/**
- * The shard a point falls in. Prefers core when its bbox contains the point;
- * otherwise picks the containing outer shard when one exists.
- */
-export function shardForPoint(
-  manifest: ShardManifest,
-  lat: number,
-  lng: number,
-): ShardEntry | null {
-  const core = manifest.shards.find(
-    (s) => s.core && bboxContainsPoint(s.bbox, lat, lng),
-  );
-  if (core) return core;
-
-  const outer = manifest.shards.filter(
-    (s) => !s.core && s.partition !== "kind",
-  );
-  const containing = outer.filter((s) => bboxContainsPoint(s.bbox, lat, lng));
-  const pool = containing.length > 0 ? containing : [];
-  if (pool.length === 0) return null;
-  if (pool.length === 1) return pool[0] ?? null;
-  let best: ShardEntry | null = null;
-  let bestDist = Infinity;
-  for (const s of pool) {
-    const cLng = (s.bbox[0] + s.bbox[2]) / 2;
-    const cLat = (s.bbox[1] + s.bbox[3]) / 2;
-    const d = (cLng - lng) ** 2 + (cLat - lat) ** 2;
-    if (d < bestDist) {
-      bestDist = d;
-      best = s;
-    }
-  }
-  return best;
-}
-
 // Snapshot-qualified cell reads and the guessed core read, shared by every
 // loader (the map's and the fair-pint card's). A read is numbered when its
 // fetch takes a slot, so a Retry retires the reads fetching but unanswered when
@@ -362,12 +327,11 @@ export const SHARD_READ_MAX_SPAN_DEGREES = 2;
  */
 export function boundsNameNowhere(
   bounds: MapBounds,
-  maxSpanDegrees: number = SHARD_READ_MAX_SPAN_DEGREES,
 ): boolean {
   const lngSpan = Math.abs(bounds.east - bounds.west);
   const latSpan = Math.abs(bounds.north - bounds.south);
   if (!Number.isFinite(lngSpan) || !Number.isFinite(latSpan)) return true;
-  return lngSpan > maxSpanDegrees || latSpan > maxSpanDegrees;
+  return lngSpan > SHARD_READ_MAX_SPAN_DEGREES || latSpan > SHARD_READ_MAX_SPAN_DEGREES;
 }
 
 /**

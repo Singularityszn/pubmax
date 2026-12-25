@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { memoryStorage } from "@/__tests__/helpers/memoryStorage";
 import { buildTabs } from "@/components/nav/MobileTabBar";
 import { PRIMARY_NAV_ITEMS, primaryNavKeyForPath } from "@/components/nav/navigationModel";
 import { listEnabledCities } from "@/lib/cities";
@@ -32,7 +33,6 @@ import {
   PLACES_LEDE,
   PLACES_UK_LINE,
   PLACES_UK_TITLE,
-  PLACES_WAITLIST_HREF,
   PLACES_WAITLIST_LABEL,
   filterPlacesCityRows,
   parsePlacesCityParam,
@@ -67,32 +67,14 @@ vi.mock("@/components/nav/SiteNavMore", () => ({
   siteNavMoreItems: () => [],
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
-vi.mock("@/components/command/CommandPaletteProvider", () => ({
-  useCommandPalette: () => ({ open: () => {} }),
-}));
 
 const STORAGE_KEY = "pubmax:preferredCity:v1";
 
 type WindowLike = { localStorage: Storage };
 
-function makeMemoryStorage(): Storage {
-  const map = new Map<string, string>();
-  return {
-    get length() {
-      return map.size;
-    },
-    clear: () => map.clear(),
-    getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
-    key: (i: number) => [...map.keys()][i] ?? null,
-    removeItem: (k: string) => void map.delete(k),
-    setItem: (k: string, v: string) => void map.set(k, String(v)),
-  };
-}
-
 function installWindow(): void {
   (globalThis as { window?: WindowLike }).window = {
-    localStorage: makeMemoryStorage(),
+    localStorage: memoryStorage(),
   };
 }
 
@@ -167,11 +149,6 @@ describe("Places city chooser", () => {
     expect(live[0]?.cityId).toBe("london");
     for (const row of live) expect(row.pricesListed).toBe(true);
     expect(live.some((row) => row.cityId === "manchester")).toBe(false);
-  });
-
-  it("offers a waitlist for every other city, by email", () => {
-    expect(PLACES_WAITLIST_LABEL).toBe("Want your city next? Tell us.");
-    expect(PLACES_WAITLIST_HREF).toBe("mailto:hello@pubmaxxing.com?subject=City%20request");
   });
 
   it("says which name it could not find rather than showing a bare blank", () => {

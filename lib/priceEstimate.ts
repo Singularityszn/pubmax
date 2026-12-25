@@ -269,21 +269,6 @@ export function estimateForPub(
   return null;
 }
 
-/** What an estimate's basis is called in front of a reader. */
-function estimateBasisLabel(basis: EstimateBasis): string {
-  return basis === "chain_menu" ? "chain menu prices" : "prices nearby";
-}
-
-/**
- * The sentence under an estimate. It names the basis and the sample, because a
- * figure modelled from four pubs and one modelled from four hundred are not the
- * same claim and should not read the same.
- */
-export function estimateBasisNote(estimate: PriceEstimate): string {
-  const noun = estimate.sampleSize === 1 ? "price" : "prices";
-  return `Modelled from ${estimate.sampleSize} published ${noun} (${estimateBasisLabel(estimate.basis)}).`;
-}
-
 export function isEstimateBaselines(value: unknown): value is EstimateBaselines {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;

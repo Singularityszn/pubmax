@@ -45,19 +45,6 @@ import { hasPublicPriceContributorBadge } from "@/lib/verifiedContributor.server
 const PUBLIC_COLUMNS =
   "id,venue_id,handle,drink,measure,measure_label,price_gbp,price_evidence,menu_prices,rating,passed_down_note,era,provenance,created_at,vibe_tags,visibility,pint_photo_key,venue_photo_key,author_retired_at";
 
-const OPTIONAL_PUBLIC_COLUMNS = ["menu_prices", "rating", "measure", "measure_label", "price_evidence", "author_retired_at"];
-
-function isMissingPublicColumnError(
-  error: { code?: string; message?: string } | null,
-  column: string,
-): boolean {
-  if (!error) return false;
-  return (
-    (error.code === "42703" || error.code === "PGRST204") &&
-    new RegExp(`\\b${column}\\b`, "i").test(error.message ?? "")
-  );
-}
-
 // The one shape the permalink page + OG card consume. Photo keys are already
 // resolved to public URLs; the raw venue id is enriched to a real pub name and a
 // map link so no surface ever renders "venue-1ufn31x".
@@ -266,19 +253,6 @@ async function enrich(
 // return its comments and reaction counts. This helper answers, in ONE batched
 // query, which of the requested ids belong to drops fit for that read.
 
-// Same additive-rollout guard the pint-drops store uses for migration 0012:
-// match ONLY a missing-`visibility` column error (42703 undefined_column /
-// PGRST204 schema-cache miss naming the column) so the read can retry without
-// the column on a pre-0012 DB, where every row is effectively `public`.
-function isMissingVisibilityColumnError(
-  error: { code?: string; message?: string } | null,
-): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  return (code === "42703" || code === "PGRST204") && message.includes("visibility");
-}
-
 /**
  * Filter a batch of drop ids down to the ones whose PARENT DROP is fit for an
  * unscoped public read (visible + `public`/`anonymous` — see
@@ -322,22 +296,10 @@ export async function filterPubliclyReadableDropIds(
       // dependency outage, not a "nobody's readable" answer. Fail CLOSED with a
       // typed sentinel so callers can 503 vs. 404.
       if (!admin) return null;
-      const firstRead = await admin
+      const { data, error } = await admin
         .from(PINT_DROPS_TABLE)
         .select("id,status,visibility")
         .in("id", unique);
-      let data = (firstRead.data ?? null) as
-        | Array<{ id: unknown; status?: unknown; visibility?: unknown }>
-        | null;
-      let error = firstRead.error;
-      if (error && isMissingVisibilityColumnError(error)) {
-        // Pre-0012 DB: no visibility column means every row is `public`.
-        const fallbackRead = await admin.from(PINT_DROPS_TABLE).select("id,status").in("id", unique);
-        data = (fallbackRead.data ?? null) as
-          | Array<{ id: unknown; status?: unknown; visibility?: unknown }>
-          | null;
-        error = fallbackRead.error;
-      }
       if (error) return null; // outage sentinel — see doc comment
       for (const row of data ?? []) {
         verdicts.set(String(row.id), isPubliclyReadableDrop({
@@ -388,24 +350,14 @@ export async function getPintDropById(
     try {
       const admin = getSupabaseAdmin();
       if (admin) {
-        const read = async (columns: string) =>
-          admin
-            .from(PINT_DROPS_TABLE)
-            .select(columns)
-            .eq("id", dropId)
-            .eq("status", "visible")
-            .maybeSingle();
-        let columns = PUBLIC_COLUMNS.split(",");
-        if (includeContributorBadge) columns.push("authority_key");
-        let { data, error } = await read(columns.join(","));
-        while (error) {
-          const missing = [...OPTIONAL_PUBLIC_COLUMNS, "authority_key"].find(
-            (column) => columns.includes(column) && isMissingPublicColumnError(error, column),
-          );
-          if (!missing) break;
-          columns = columns.filter((column) => column !== missing);
-          ({ data, error } = await read(columns.join(",")));
-        }
+        const { data, error } = await admin
+          .from(PINT_DROPS_TABLE)
+          .select<string, Record<string, unknown>>(
+            includeContributorBadge ? `${PUBLIC_COLUMNS},authority_key` : PUBLIC_COLUMNS,
+          )
+          .eq("id", dropId)
+          .eq("status", "visible")
+          .maybeSingle();
         if (!error && isVisibleRow(data)) {
           const row = data;
           const [pintPhotoUrl, venuePhotoUrl] = await Promise.all([

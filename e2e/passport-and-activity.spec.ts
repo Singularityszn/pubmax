@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // /u/you signed-out identity invitation (spec #393) + notifications bell/activity
 // (story 34). Fresh-context (no localStorage `pubmax_handle`), so /u/you never
@@ -8,12 +9,6 @@ import { test, expect, type Page } from "@playwright/test";
 //
 // Style matches the other new specs: watchPageErrors, web-first assertions, no
 // waitForTimeout, .count()-guarded branches for populated-vs-empty states.
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  return errors;
-}
 
 test.describe("/u/you — signed-out identity invitation (fresh context, no localStorage)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });

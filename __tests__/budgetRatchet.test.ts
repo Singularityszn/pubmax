@@ -222,7 +222,8 @@ describe("the shipped budget file", () => {
     // 60: plus /guides, pub of the week and short guides.
     // 64: plus the photo wall, which the retired dog page redirects to.
     // 66: plus /places/manchester and /places/leeds/drink/guinness, the UK city pages.
-    expect(PERFORMANCE_BUDGETS.routes).toHaveLength(66);
+    // 65: less /we-are-out, which now redirects to the profile.
+    expect(PERFORMANCE_BUDGETS.routes).toHaveLength(65);
   });
 
   it("gives every route a readiness selector and a reason", () => {
@@ -239,8 +240,8 @@ describe("the shipped budget file", () => {
     }
   });
 
-  it("holds the front door and the product to the programme's own 1500", () => {
-    for (const path of ["/", "/map"]) {
+  it("holds the front door, the map and Pal to the programme's own 1500", () => {
+    for (const path of ["/", "/map", "/pal"]) {
       const route = PERFORMANCE_BUDGETS.routes.find((entry) => entry.path === path);
       expect(route?.lcpMs, path).toBeLessThanOrEqual(1500);
     }

@@ -28,8 +28,6 @@ import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
 import type { Venue } from "@/lib/venues";
 
-vi.mock("server-only", () => ({}));
-
 const NOW = new Date("2026-10-30T11:00:00.000Z");
 
 function renderToday(input: {

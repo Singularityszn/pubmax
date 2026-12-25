@@ -18,8 +18,8 @@ import {
 } from "@/lib/socialPostVideos";
 import { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 import { InvalidSocialVideo, prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
-import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
+import { selectStore } from "@/lib/storeBackend";
+import { requireSupabaseAdmin, STORAGE_BUCKET } from "@/lib/supabase";
 import { uploadUploadedImageObject } from "@/lib/uploadedImage.server";
 
 type VideoActor = { profileId: string };
@@ -191,17 +191,6 @@ const memorySocialPostVideoStore = createMemorySocialPostVideoStore();
 // Supabase: 0183 owns upload intents. 0286 binds prepared clips atomically.
 // Storage bytes use short signed URLs minted per request.
 
-async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => Promise<T>, write: boolean): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!isMissingTableSchema(error, ["social_post_videos", "social_video_uploads"])) throw error;
-    if (requiresSupabaseStore()) throw error;
-    if (!write) return fallback();
-    return onMissingDurableWrite({ storeTag: "social-post-videos", migrationHint: "apply migration 0183", fallback });
-  }
-}
-
 function mapError(error: { message: string }): never {
   if (/too many open Social video uploads/i.test(error.message)) throw new SocialPostVideoError("TOO_MANY_UPLOADS", "Finish or drop an earlier video first.");
   if (/invalid Social video/i.test(error.message)) throw new SocialPostVideoError("INVALID_VIDEO", "That video could not be used.");
@@ -299,116 +288,104 @@ async function removeVideoObjects(admin: ReturnType<typeof requireSupabaseAdmin>
 
 const supabaseSocialPostVideoStore: SocialPostVideoStore = {
   async createUpload(actor, contentType, declaredBytes) {
-    return durableOrMemory(async () => {
-      const admin = requireSupabaseAdmin();
-      const { data, error } = await admin.rpc("create_social_video_upload", {
-        p_owner_profile_id: actor.profileId,
-        p_content_type: contentType,
-        p_declared_bytes: declaredBytes,
-      });
-      if (error) mapError(error);
-      const row = (data ?? [])[0];
-      if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
-      const signed = await admin.storage.from(STORAGE_BUCKET).createSignedUploadUrl(row.object_key);
-      if (signed.error || !signed.data?.signedUrl) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
-      return { uploadId: row.upload_id, uploadUrl: signed.data.signedUrl };
-    }, () => memorySocialPostVideoStore.createUpload(actor, contentType, declaredBytes), true);
+    const admin = requireSupabaseAdmin();
+    const { data, error } = await admin.rpc("create_social_video_upload", {
+      p_owner_profile_id: actor.profileId,
+      p_content_type: contentType,
+      p_declared_bytes: declaredBytes,
+    });
+    if (error) mapError(error);
+    const row = (data ?? [])[0];
+    if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+    const signed = await admin.storage.from(STORAGE_BUCKET).createSignedUploadUrl(row.object_key);
+    if (signed.error || !signed.data?.signedUrl) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+    return { uploadId: row.upload_id, uploadUrl: signed.data.signedUrl };
   },
   async prepareClip(actor, uploadId, poster) {
-    return durableOrMemory(async () => {
-      const admin = requireSupabaseAdmin();
-      const bucket = admin.storage.from(STORAGE_BUCKET);
-      const data = await readVideoUpload(actor, uploadId);
-      if (data.claimed_post_id) {
-        const { data: video, error: lookupError } = await admin
-          .from("social_post_videos").select("byte_size,duration_seconds,object_key")
-          .eq("post_id", data.claimed_post_id).eq("upload_id", uploadId).maybeSingle();
-        if (lookupError) throw lookupError;
-        if (!video?.duration_seconds) throw missingUpload();
-        return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds), objectKey: video.object_key };
-      }
-      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
-      const keys = socialVideoDerivedKeys(`${actor.profileId}/videos/${uploadId}/${randomUUID()}`);
-      const [videoWrite, photoWrite] = await Promise.all([
-        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
-        uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
-      ]);
-      if (videoWrite.error || photoWrite) {
-        throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
-      }
-      return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds, objectKey: keys.clip };
-    }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster), true);
+    const admin = requireSupabaseAdmin();
+    const bucket = admin.storage.from(STORAGE_BUCKET);
+    const data = await readVideoUpload(actor, uploadId);
+    if (data.claimed_post_id) {
+      const { data: video, error: lookupError } = await admin
+        .from("social_post_videos").select("byte_size,duration_seconds,object_key")
+        .eq("post_id", data.claimed_post_id).eq("upload_id", uploadId).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!video?.duration_seconds) throw missingUpload();
+      return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds), objectKey: video.object_key };
+    }
+    const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
+    const keys = socialVideoDerivedKeys(`${actor.profileId}/videos/${uploadId}/${randomUUID()}`);
+    const [videoWrite, photoWrite] = await Promise.all([
+      bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
+      uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
+    ]);
+    if (videoWrite.error || photoWrite) {
+      throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
+    }
+    return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds, objectKey: keys.clip };
   },
   async forPosts(postIds, viewer) {
     if (postIds.length === 0) return new Map();
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_videos", {
-        p_post_ids: [...postIds],
-        p_viewer_profile_id: viewer.profileId,
-      });
-      if (error) throw error;
-      return new Map((data ?? []).map((row) => [
-        row.post_id,
-        dto(row.post_id, row.content_type as SocialVideoType, row.duration_seconds === null ? null : Number(row.duration_seconds), row.review_state as SocialVideoReviewState, Boolean(posterKeyForClip(row.object_key))),
-      ]));
-    }, () => memorySocialPostVideoStore.forPosts(postIds, viewer), false);
+    const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_videos", {
+      p_post_ids: [...postIds],
+      p_viewer_profile_id: viewer.profileId,
+    });
+    if (error) throw error;
+    return new Map((data ?? []).map((row) => [
+      row.post_id,
+      dto(row.post_id, row.content_type as SocialVideoType, row.duration_seconds === null ? null : Number(row.duration_seconds), row.review_state as SocialVideoReviewState, Boolean(posterKeyForClip(row.object_key))),
+    ]));
   },
   async playback(postId, viewer) {
-    return durableOrMemory(async () => {
-      const row = await readVideoRow(postId, viewer);
-      return row ? signedPlayback(row.object_key) : null;
-    }, () => memorySocialPostVideoStore.playback(postId, viewer), false);
+    const row = await readVideoRow(postId, viewer);
+    return row ? signedPlayback(row.object_key) : null;
   },
   async poster(postId, viewer) {
-    return durableOrMemory(async () => {
-      const row = await readVideoRow(postId, viewer);
-      const key = row ? posterKeyForClip(row.object_key) : null;
-      return key ? signedPlayback(key) : null;
-    }, () => memorySocialPostVideoStore.poster(postId, viewer), false);
+    const row = await readVideoRow(postId, viewer);
+    const key = row ? posterKeyForClip(row.object_key) : null;
+    return key ? signedPlayback(key) : null;
   },
   async sweepExpiredUploads(limit) {
-    return durableOrMemory(async () => {
-      const admin = requireSupabaseAdmin();
-      // An hour past expiry, so a slow upload that is still being posted is
-      // never pulled out from under its composer.
-      const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-      // Wait for the signed PUT to expire before removing the raw object.
-      const sources = await admin.from("social_video_uploads").select("id,object_key,owner_profile_id")
-        .eq("source_cleanup_due", true).not("claimed_post_id", "is", null)
-        .lt("expires_at", cutoff).order("expires_at", { ascending: true }).limit(limit);
-      if (sources.error) throw sources.error;
-      if (sources.data.length) {
-        const keys = await Promise.all(sources.data.map((row) => expiredGenerationKeys(admin, row)));
-        await removeVideoObjects(admin, [...sources.data.map((row) => row.object_key), ...keys.flat()]);
-        const released = await admin.from("social_video_uploads").update({ source_cleanup_due: false })
-          .in("id", sources.data.map((row) => row.id));
-        if (released.error) throw released.error;
-      }
-      const { data, error } = await admin
-        .from("social_video_uploads")
-        .select("id, object_key, owner_profile_id")
-        .is("claimed_post_id", null)
-        .lt("expires_at", cutoff)
-        .order("expires_at", { ascending: true })
-        .limit(limit);
-      if (error) throw error;
-      const rows = data ?? [];
-      if (rows.length === 0) return 0;
-      // Bytes first: a row whose object is gone is harmless, an object whose
-      // row is gone has nothing left that names it.
-      const generations = await Promise.all(rows.map((row) => expiredGenerationKeys(admin, row)));
-      await removeVideoObjects(admin, [...generations.flat(), ...rows.flatMap((row) => {
-        const keys = socialVideoDerivedKeys(row.id);
-        return [row.object_key, keys.clip, keys.poster];
-      })]);
-      const deleted = await admin
-        .from("social_video_uploads")
-        .delete()
-        .in("id", rows.map((row) => row.id))
-        .is("claimed_post_id", null);
-      if (deleted.error) throw deleted.error;
-      return rows.length;
-    }, () => memorySocialPostVideoStore.sweepExpiredUploads(limit), false);
+    const admin = requireSupabaseAdmin();
+    // An hour past expiry, so a slow upload that is still being posted is
+    // never pulled out from under its composer.
+    const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    // Wait for the signed PUT to expire before removing the raw object.
+    const sources = await admin.from("social_video_uploads").select("id,object_key,owner_profile_id")
+      .eq("source_cleanup_due", true).not("claimed_post_id", "is", null)
+      .lt("expires_at", cutoff).order("expires_at", { ascending: true }).limit(limit);
+    if (sources.error) throw sources.error;
+    if (sources.data.length) {
+      const keys = await Promise.all(sources.data.map((row) => expiredGenerationKeys(admin, row)));
+      await removeVideoObjects(admin, [...sources.data.map((row) => row.object_key), ...keys.flat()]);
+      const released = await admin.from("social_video_uploads").update({ source_cleanup_due: false })
+        .in("id", sources.data.map((row) => row.id));
+      if (released.error) throw released.error;
+    }
+    const { data, error } = await admin
+      .from("social_video_uploads")
+      .select("id, object_key, owner_profile_id")
+      .is("claimed_post_id", null)
+      .lt("expires_at", cutoff)
+      .order("expires_at", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    const rows = data ?? [];
+    if (rows.length === 0) return 0;
+    // Bytes first: a row whose object is gone is harmless, an object whose
+    // row is gone has nothing left that names it.
+    const generations = await Promise.all(rows.map((row) => expiredGenerationKeys(admin, row)));
+    await removeVideoObjects(admin, [...generations.flat(), ...rows.flatMap((row) => {
+      const keys = socialVideoDerivedKeys(row.id);
+      return [row.object_key, keys.clip, keys.poster];
+    })]);
+    const deleted = await admin
+      .from("social_video_uploads")
+      .delete()
+      .in("id", rows.map((row) => row.id))
+      .is("claimed_post_id", null);
+    if (deleted.error) throw deleted.error;
+    return rows.length;
   },
 };
 

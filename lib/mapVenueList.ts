@@ -46,10 +46,6 @@ export type MapVenueListVenueSignals = ReadonlyMap<
 // the SAME shape (name + price + optional distance) the log-drop picker uses,
 // and selection from a row drives the SAME select handler a pin tap does.
 
-// Explicit limit available to deliberately bounded secondary views. Main map
-// list does not apply it because every venue in view must remain operable.
-export const MAP_VENUE_LIST_LIMIT = 60;
-
 /**
  * What a list of the pubs in view says when the venue index read refused. It
  * is never an empty view: we did not look, so nothing is known to be absent.

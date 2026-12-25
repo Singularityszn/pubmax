@@ -54,7 +54,6 @@ import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVe
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
 import { CITY_BOUNDS } from "../lib/cityBounds.mjs";
-import { EDITORIAL_FEEDS, EDITORIAL_ITEM_KEYS } from "../lib/editorialRss.mjs";
 import {
   describeInternalLanguage,
   internalLanguageFindings,
@@ -158,7 +157,6 @@ const ARTIFACT_CLASSIFICATION = [
     reason:
       "venue sheet detail data; SKIPs cleanly when gitignored build artifacts are absent and PUBMAX_VERIFY_COMMITTED_DATA=1",
   },
-  { id: "pubmaxxing_seed", required: true, reason: "seeds the curated venue anchors the index is built from" },
   { id: "drink_price_updates", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the directory or files are absent; a file that IS present with bad data is a genuine defect and stays a hard gate" },
   { id: "price_estimate_baselines", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the artifact is absent; a basis that IS present without its source pages, provenance or sample floor would put an unanswerable estimate on a pub and stays a hard gate" },
   { id: "uk_price_bundle", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the bundle is absent; a bundle that IS present carrying a row with no source URL or no observation day is a price nobody can check or correct, and stays a hard gate" },
@@ -171,7 +169,6 @@ const ARTIFACT_CLASSIFICATION = [
   { id: "weather_snapshot", required: true, reason: "not yet reviewed for softening; keep as a hard gate" },
   { id: "pint_index_snapshot", required: true, reason: "not yet reviewed for softening; keep as a hard gate" },
   { id: "late_food_evidence", required: true, reason: "not yet reviewed for softening; keep as a hard gate" },
-  { id: "editorial_overlay", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the file is absent; a file that IS present with a body or extra keys is a genuine defect and stays a hard gate" },
   { id: "historic_pubs", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the artifact is absent; a record that IS present carrying a note we wrote to ourselves, a description of a pub in another borough, or an event year ordering the pub by age, is published to strangers as a fact about this pub, and stays a hard gate" },
   { id: "coffee_pilot", required: true, reason: "the validator itself SKIPs cleanly (ok: true) when the file is absent; a row that IS present without a named drink, a page, and a day, or that carries an estimate or a cheapestPrice, is a price nobody can check, and stays a hard gate" },
 ];
@@ -406,12 +403,6 @@ const SLIM_TOTAL_BUDGET_BYTES = 1200 * 1024;
 // carries ~760 rows. Floor is a MINIMUM that catches a truncated/gutted regen,
 // not a target — a real dataset drop would blow well past it.
 const LOCALITY_FLOOR = 300;
-const PUBMAXXING_PUB_FLOOR = 150;
-const PUBMAXXING_BEVERAGE_ROW_FLOOR = 1400;
-const PUBMAXXING_HISTORY_SEED_FLOOR = 70;
-const PUBMAXXING_ALCOHOLIC_ROW_FLOOR = 1250;
-const PUBMAXXING_NON_ALCOHOLIC_ROW_FLOOR = 100;
-const PUBMAXXING_UNKNOWN_ALCOHOLIC_ROW_CEILING = 150;
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
@@ -2733,8 +2724,8 @@ function validateVenueDetails() {
   return { ok, count: entries.length };
 }
 
-// drink_price_updates/*.json — permissible-source drink price update files
-// (E2 of docs/PRD_ALL_DRINKS.md). Mirrors lib/drinkPriceUpdates.ts
+// drink_price_updates/*.json — permissible-source drink price update files.
+// Mirrors lib/drinkPriceUpdates.ts
 // isValidDrinkPriceUpdate exactly: a shipped file with even one bad row fails
 // CI, because a bad row here means either a broken generator or (worse) an
 // un-attributed / stale-presented-as-live price slipping through.
@@ -3208,7 +3199,7 @@ function validateOneWhatsOnFile(fileName) {
   const errors = [];
   rows.forEach((row, i) => {
     // ONE implementation of the row shape (lib/whatsOnRowShape.mjs), shared
-    // with the app spine and scripts/refresh_whats_on.mjs. A hand-kept mirror
+    // with the app spine. A hand-kept mirror
     // here is what let a date-only row be valid to the app and a hard failure
     // to this gate.
     for (const problem of whatsOnRowProblems(row, now)) errors.push(`row ${i}: ${problem}`);
@@ -3248,326 +3239,6 @@ function isHttpUrl(value) {
   } catch {
     return false;
   }
-}
-
-const EDITORIAL_OVERLAY_FILE = join(DATA_DIR, "editorial", "latest.json");
-const EDITORIAL_ALLOWED_SOURCES = new Set(EDITORIAL_FEEDS.map((feed) => feed.id));
-const EDITORIAL_ATTRIBUTION_LABELS = new Map(
-  EDITORIAL_FEEDS.map((feed) => [feed.id, feed.name]),
-);
-const EDITORIAL_FORBIDDEN_ITEM_KEYS = [
-  "body",
-  "content",
-  "content:encoded",
-  "content_encoded",
-  "html",
-  "fullText",
-  "full_text",
-];
-
-// Editorial overlay is a credited link-out pack, not a harvest. Absence of
-// latest.json is SKIP (the rail degrades); a present file with a body, extra
-// keys, or an off-allowlist source is a hard fail.
-function validateEditorialOverlay() {
-  const name = "public/data/editorial/latest.json";
-  if (!existsSync(EDITORIAL_OVERLAY_FILE)) {
-    console.log(`SKIP ${name}: file does not exist`);
-    return { ok: true, count: 0 };
-  }
-  let data;
-  try {
-    data = JSON.parse(readFileSync(EDITORIAL_OVERLAY_FILE, "utf8"));
-  } catch (e) {
-    console.log(`FAIL ${name}: could not read/parse (${e.message})`);
-    return { ok: false, count: 0 };
-  }
-
-  const errors = [];
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    errors.push("snapshot must be an object");
-  } else {
-    if (data.version !== 1) {
-      errors.push(`version must be 1 (got ${JSON.stringify(data.version)})`);
-    }
-    if (data.status !== "ready" && data.status !== "degraded") {
-      errors.push(`status must be ready or degraded (got ${JSON.stringify(data.status)})`);
-    }
-    if (typeof data.generatedAt !== "string" || !Number.isFinite(Date.parse(data.generatedAt))) {
-      errors.push("generatedAt must be an ISO timestamp");
-    }
-    if ("state" in data) {
-      errors.push("snapshot must not store poller state");
-    }
-    if (!Array.isArray(data.items)) {
-      errors.push("items must be an array");
-    } else {
-      data.items.forEach((item, i) => {
-        if (!item || typeof item !== "object" || Array.isArray(item)) {
-          errors.push(`item ${i}: not an object`);
-          return;
-        }
-        const keys = Object.keys(item);
-        for (const key of keys) {
-          if (!EDITORIAL_ITEM_KEYS.includes(key)) {
-            errors.push(`item ${i}: extra key ${key}`);
-          }
-        }
-        for (const key of EDITORIAL_ITEM_KEYS) {
-          if (!(key in item)) errors.push(`item ${i}: missing ${key}`);
-        }
-        for (const key of EDITORIAL_FORBIDDEN_ITEM_KEYS) {
-          if (key in item) errors.push(`item ${i}: forbidden key ${key}`);
-        }
-        if (typeof item.source_id !== "string" || !EDITORIAL_ALLOWED_SOURCES.has(item.source_id)) {
-          errors.push(`item ${i}: source_id is not on the allowlist`);
-        }
-        if (typeof item.title !== "string" || item.title.trim().length === 0) {
-          errors.push(`item ${i}: title must be a non-empty string`);
-        }
-        if (!isHttpUrl(item.canonical_url)) {
-          errors.push(`item ${i}: canonical_url must be an http(s) URL`);
-        }
-        if (typeof item.published_at !== "string" || !Number.isFinite(Date.parse(item.published_at))) {
-          errors.push(`item ${i}: published_at must be an ISO timestamp`);
-        }
-        if (typeof item.excerpt !== "string") {
-          errors.push(`item ${i}: excerpt must be a string`);
-        } else {
-          if (item.excerpt.length > 240) {
-            errors.push(`item ${i}: excerpt exceeds 240 characters`);
-          }
-          if (/<[^>]+>/.test(item.excerpt)) {
-            errors.push(`item ${i}: excerpt still has tags`);
-          }
-        }
-        if (typeof item.attribution_label !== "string" || item.attribution_label.trim().length === 0) {
-          errors.push(`item ${i}: attribution_label must be a non-empty string`);
-        } else if (
-          EDITORIAL_ATTRIBUTION_LABELS.get(item.source_id) !== item.attribution_label
-        ) {
-          errors.push(
-            `item ${i}: attribution_label must match the allowlisted source name`,
-          );
-        }
-      });
-    }
-  }
-
-  const count = Array.isArray(data?.items) ? data.items.length : 0;
-  const ok = errors.length === 0;
-  console.log(
-    `${ok ? "PASS" : "FAIL"} ${name}: ${count} item(s), ${errors.length} error(s)`,
-  );
-  if (!ok) for (const error of errors.slice(0, 20)) console.log(`  - ${error}`);
-  return { ok, count };
-}
-
-function validatePubmaxxingSource(data, errs) {
-  if (data.version !== 1) {
-    errs.add(`version must be 1 (got ${JSON.stringify(data.version)})`);
-  }
-  if (!data.source || !isHttpUrl(data.source.sourceRepo)) {
-    errs.add("source.sourceRepo must be an http(s) URL");
-  }
-  if (
-    !data.source ||
-    typeof data.source.sourceCommit !== "string" ||
-    data.source.sourceCommit.length < 7
-  ) {
-    errs.add("source.sourceCommit must be a git commit-ish string");
-  }
-  if (
-    !data.source ||
-    typeof data.source.importedAt !== "string" ||
-    data.source.importedAt.length === 0
-  ) {
-    errs.add("source.importedAt must be a non-empty string");
-  }
-  if (
-    typeof data.sourceImportedAt !== "string" ||
-    data.sourceImportedAt.length === 0
-  ) {
-    errs.add("sourceImportedAt must be a non-empty string");
-  } else if (
-    data.source?.importedAt &&
-    data.sourceImportedAt !== data.source.importedAt
-  ) {
-    errs.add("sourceImportedAt must match source.importedAt");
-  }
-}
-
-function validatePubmaxxingSummary(data, rows, errs) {
-  const { pubs, beverages, historySeeds, discountMentions } = rows;
-  const summary =
-    data.summary && typeof data.summary === "object" ? data.summary : null;
-  if (!summary) {
-    errs.add("summary must be an object");
-  }
-
-  const alcoholicRows = beverages.filter(
-    (row) => row?.isAlcoholic === true,
-  ).length;
-  const nonAlcoholicRows = beverages.filter(
-    (row) => row?.isAlcoholic === false,
-  ).length;
-  const unknownAlcoholicRows = beverages.filter(
-    (row) => row?.isAlcoholic !== true && row?.isAlcoholic !== false,
-  ).length;
-  const expectedSummary = {
-    pubs: pubs.length,
-    beverageRows: beverages.length,
-    alcoholicRows,
-    nonAlcoholicRows,
-    unknownAlcoholicRows,
-    historySeeds: historySeeds.length,
-    discountMentions: discountMentions.length,
-    uniquePubIds: new Set(
-      [
-        ...pubs.map((row) => row?.pubId),
-        ...beverages.map((row) => row?.pubId),
-      ].filter(Boolean),
-    ).size,
-  };
-  for (const [field, expected] of Object.entries(expectedSummary)) {
-    if (summary?.[field] !== expected) {
-      errs.add(`summary.${field} must equal computed count ${expected}`);
-    }
-  }
-  return { alcoholicRows, nonAlcoholicRows, unknownAlcoholicRows };
-}
-
-// pubmaxxing_seed_snapshot.json — compact Firecrawl handoff seed from the
-// sibling pubmaxxing repo. This data is not yet normalized into canonical live
-// venue ids; validate it as an external seed so the all-drinks/history source
-// import cannot silently disappear or truncate.
-function validatePubmaxxingSeed() {
-  const name = "public/data/pubmaxxing_seed_snapshot.json";
-  const errs = makeCollector();
-  let data;
-  try {
-    data = loadJson("pubmaxxing_seed_snapshot.json");
-  } catch (e) {
-    console.log(`FAIL ${name}: could not read/parse (${e.message})`);
-    return { ok: false, count: 0 };
-  }
-
-  if (typeof data !== "object" || data === null || Array.isArray(data)) {
-    console.log(`FAIL ${name}: expected a top-level object`);
-    return { ok: false, count: 0 };
-  }
-
-  validatePubmaxxingSource(data, errs);
-
-  const pubs = Array.isArray(data.pubs) ? data.pubs : [];
-  const beverages = Array.isArray(data.beverages) ? data.beverages : [];
-  const historySeeds = Array.isArray(data.historySeeds)
-    ? data.historySeeds
-    : [];
-  const discountMentions = Array.isArray(data.discountMentions)
-    ? data.discountMentions
-    : [];
-
-  if (pubs.length < PUBMAXXING_PUB_FLOOR) {
-    errs.add(`pub count ${pubs.length} is below floor ${PUBMAXXING_PUB_FLOOR}`);
-  }
-  if (beverages.length < PUBMAXXING_BEVERAGE_ROW_FLOOR) {
-    errs.add(
-      `beverage row count ${beverages.length} is below floor ${PUBMAXXING_BEVERAGE_ROW_FLOOR}`,
-    );
-  }
-  if (historySeeds.length < PUBMAXXING_HISTORY_SEED_FLOOR) {
-    errs.add(
-      `history seed count ${historySeeds.length} is below floor ${PUBMAXXING_HISTORY_SEED_FLOOR}`,
-    );
-  }
-
-  const { alcoholicRows, nonAlcoholicRows, unknownAlcoholicRows } =
-    validatePubmaxxingSummary(
-      data,
-      { pubs, beverages, historySeeds, discountMentions },
-      errs,
-    );
-  if (alcoholicRows < PUBMAXXING_ALCOHOLIC_ROW_FLOOR) {
-    errs.add(
-      `alcoholic rows ${alcoholicRows} below floor ${PUBMAXXING_ALCOHOLIC_ROW_FLOOR}`,
-    );
-  }
-  if (nonAlcoholicRows < PUBMAXXING_NON_ALCOHOLIC_ROW_FLOOR) {
-    errs.add(
-      `non-alcoholic rows ${nonAlcoholicRows} below floor ${PUBMAXXING_NON_ALCOHOLIC_ROW_FLOOR}`,
-    );
-  }
-  if (unknownAlcoholicRows > PUBMAXXING_UNKNOWN_ALCOHOLIC_ROW_CEILING) {
-    errs.add(
-      `unknown isAlcoholic rows ${unknownAlcoholicRows} above ceiling ${PUBMAXXING_UNKNOWN_ALCOHOLIC_ROW_CEILING}`,
-    );
-  }
-
-  pubs.forEach((row, i) => {
-    if (!row || typeof row.pubId !== "string" || row.pubId.length === 0) {
-      errs.add(`pub ${i}: missing pubId`);
-    }
-    if (!row || typeof row.name !== "string" || row.name.length === 0) {
-      errs.add(`pub ${i}: missing name`);
-    }
-    if (row?.venueUrl && !isHttpUrl(row.venueUrl)) {
-      errs.add(`pub ${i}: invalid venueUrl`);
-    }
-    if (row?.menuUrl && !isHttpUrl(row.menuUrl)) {
-      errs.add(`pub ${i}: invalid menuUrl`);
-    }
-  });
-
-  beverages.forEach((row, i) => {
-    if (!row || typeof row.pubId !== "string" || row.pubId.length === 0) {
-      errs.add(`beverage ${i}: missing pubId`);
-    }
-    if (!row || typeof row.name !== "string" || row.name.length === 0) {
-      errs.add(`beverage ${i}: missing name`);
-    }
-    if (!row || typeof row.category !== "string" || row.category.length === 0) {
-      errs.add(`beverage ${i}: missing category`);
-    }
-    if (row?.basePriceGbp !== null && !isFiniteNumber(row?.basePriceGbp)) {
-      errs.add(`beverage ${i}: basePriceGbp must be number or null`);
-    }
-    if (
-      row?.isAlcoholic !== true &&
-      row?.isAlcoholic !== false &&
-      row?.isAlcoholic !== null &&
-      row?.isAlcoholic !== undefined
-    ) {
-      errs.add(`beverage ${i}: isAlcoholic must be boolean, null, or omitted`);
-    }
-    if (row?.sourceUrl && !isHttpUrl(row.sourceUrl)) {
-      errs.add(`beverage ${i}: invalid sourceUrl`);
-    }
-  });
-
-  historySeeds.forEach((row, i) => {
-    if (!row || typeof row.pubId !== "string" || row.pubId.length === 0) {
-      errs.add(`history ${i}: missing pubId`);
-    }
-    if (!row || !isHttpUrl(row.sourceUrl)) {
-      errs.add(`history ${i}: invalid sourceUrl`);
-    }
-  });
-
-  discountMentions.forEach((row, i) => {
-    if (!row || typeof row.pubId !== "string" || row.pubId.length === 0) {
-      errs.add(`discount ${i}: missing pubId`);
-    }
-    if (!row || !isHttpUrl(row.sourceUrl)) {
-      errs.add(`discount ${i}: invalid sourceUrl`);
-    }
-  });
-
-  const ok = errs.count === 0;
-  console.log(
-    `${ok ? "PASS" : "FAIL"} ${name}: ${pubs.length} pubs, ${beverages.length} beverages, ${historySeeds.length} history seeds, ${discountMentions.length} discount mentions, ${errs.count} error(s)`,
-  );
-  if (!ok) errs.report();
-  return { ok, count: beverages.length };
 }
 
 function validateNightSignalSnapshot() {
@@ -4114,8 +3785,6 @@ const DATASET_RUNS = [
   { id: "pint_index_snapshot", run: validatePintIndexSnapshot },
   { id: "pint_index_editions", run: validatePintIndexEditions },
   { id: "late_food_evidence", run: validateLateFoodEvidenceSnapshot },
-  { id: "pubmaxxing_seed", run: validatePubmaxxingSeed },
-  { id: "editorial_overlay", run: validateEditorialOverlay },
   { id: "historic_pubs", run: validateHistoricPubs },
   { id: "coffee_pilot", run: validateCoffeePilot },
 ];

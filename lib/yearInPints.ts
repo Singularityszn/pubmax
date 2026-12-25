@@ -285,8 +285,3 @@ export function yearShareVenueIds(share: YearShare): string[] {
   const ids = [share.favourite?.venueId, share.first?.venueId ?? undefined].filter((id): id is string => Boolean(id));
   return [...new Set(ids)];
 }
-
-/** December is when the wrap is read as the year, not the year so far. */
-export function isYearInPintsSeason(today: string): boolean {
-  return monthOf(today) === 12;
-}

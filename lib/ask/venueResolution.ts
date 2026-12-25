@@ -170,7 +170,6 @@ function venueTokens(venue: VenueNameMatchInput): string[] {
 export function collectVenueNameCandidates<T extends VenueNameMatchInput>(
   venues: readonly T[],
   query: string,
-  limit: number = VENUE_RESOLUTION_CANDIDATE_LIMIT,
 ): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
@@ -190,7 +189,7 @@ export function collectVenueNameCandidates<T extends VenueNameMatchInput>(
     scored.push({ venue, rank });
   }
   scored.sort((a, b) => b.rank - a.rank);
-  return scored.slice(0, limit).map((row) => row.venue);
+  return scored.slice(0, VENUE_RESOLUTION_CANDIDATE_LIMIT).map((row) => row.venue);
 }
 
 export function uniqueExactVenueNameMatch<T extends VenueNameMatchInput>(

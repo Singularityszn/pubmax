@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({ pints: vi.fn(), venues: vi.fn() }));
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cheapestHunt.server", () => ({ loadLondonHuntPintsOrNull: reads.pints }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: reads.venues }));
 import { readBadge } from "@/lib/embedBadge.server";

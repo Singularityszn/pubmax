@@ -1,9 +1,7 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { securityProxy } from "@/proxy";
-
-vi.mock("server-only", () => ({}));
 
 type RouteModule = { dynamic?: string; revalidate?: number | false };
 // A constant document reads nothing at request time, so it stays static until
@@ -24,7 +22,6 @@ const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/drink/guinness", load: () => import("@/app/drink/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/piccadilly-soho", load: () => import("@/app/area/[slug]/page"), maxAge: 3600 },
   { pathname: "/area/clapham/drink/guinness", load: () => import("@/app/area/[slug]/drink/[brand]/page"), maxAge: 3600 },
-  { pathname: "/ledger/venue-xjf3n0", load: () => import("@/app/ledger/[id]/page"), maxAge: 3600 },
   { pathname: "/routes/victorian-soho", load: () => import("@/app/routes/[slug]/page"), maxAge: 3600 },
 ];
 

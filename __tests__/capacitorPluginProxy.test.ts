@@ -58,24 +58,9 @@ vi.mock("@capacitor/core", () => ({
   registerPlugin: (name: string) => capacitorProxy(name, { status: stepStatus, sample: stepSample, cache }),
 }));
 
-const memoryStorage = new Map<string, string>();
-Object.defineProperty(window, "localStorage", {
-  configurable: true,
-  value: {
-    getItem: (key: string) => memoryStorage.get(key) ?? null,
-    setItem: (key: string, value: string) => memoryStorage.set(key, String(value)),
-    removeItem: (key: string) => memoryStorage.delete(key),
-    clear: () => memoryStorage.clear(),
-    key: () => null,
-    get length() {
-      return memoryStorage.size;
-    },
-  },
-});
-
 beforeEach(() => {
   vi.clearAllMocks();
-  memoryStorage.clear();
+  window.localStorage.clear();
   resetStoreReviewPrompt();
 });
 

@@ -1,4 +1,4 @@
-// Solo-operator emergency freeze (probe U15, docs/UNKNOWNS_MAP_2026-07-21.md).
+// Solo-operator emergency freeze (probe U15).
 //
 // One owner, no moderators. When a safety or abuse incident lands overnight the
 // owner needs a single switch that makes the social WRITE surfaces read-only

@@ -15,65 +15,9 @@
 // Measured on production 6 September 2026, `GET /api/venue/venue-p7p18j`:
 //   amenities     every key false, while the source row states "" for each
 //   getIn.fit     "likely", while busyness.isOpen is "unknown", reportCount 0
-// Each of those is one of the distinctions below, published the wrong way round.
+// Each of those publishes one state as another.
 
 import { haversineKm } from "@/lib/haversine";
-
-/* ------------------------------------------------------------------ *
- * The distinctions, named once                                        *
- * ------------------------------------------------------------------ */
-
-/**
- * The seven pairs this module refuses to merge. Each row is one question, the
- * two answers a reader must be able to tell apart, and the sentence saying why
- * merging them lies. `__tests__/venueTruth.test.ts` holds the table to the
- * states the module really publishes, so a new state cannot arrive unnamed and
- * a named one cannot quietly disappear.
- */
-export const VENUE_TRUTH_DISTINCTIONS = [
-  {
-    id: "recorded-vs-readable",
-    question: "Why is there no answer?",
-    states: ["unknown", "unavailable"],
-    why: "Nobody recorded this, and we could not run the read, are two findings with two owners.",
-  },
-  {
-    id: "opening-vs-closed",
-    question: "Is the door open?",
-    states: ["unknown", "closed"],
-    why: "Unknown opening hours are not a closed pub, and may never filter one out as shut.",
-  },
-  {
-    id: "pattern-vs-observation",
-    question: "How busy is it?",
-    states: ["typical-pattern", "community-report"],
-    why: "A clock heuristic for this hour is not somebody standing at the door.",
-  },
-  {
-    id: "nearby-vs-inside",
-    question: "Which area is this pub in?",
-    states: ["inside", "nearby"],
-    why: "An area's radius is the furthest a pub can be and still be listed there. It is not a claim that the pub is in that place.",
-  },
-  {
-    id: "one-price-vs-corroborated",
-    question: "How good is this price?",
-    states: ["logged-once", "corroborated"],
-    why: "One drinker's report is a price. Two independent ones are an agreement. lib/pintTrust.ts owns that reading and this module never restates it.",
-  },
-  {
-    id: "stated-absent-vs-blank",
-    question: "Does the pub have this?",
-    states: ["known-false", "unknown"],
-    why: "A source that states an amenity is absent is evidence. A blank column is not, and publishing it as false invents a negative.",
-  },
-  {
-    id: "evidenced-vs-guessed",
-    question: "Will the group get in?",
-    states: ["evidenced", "pattern-only"],
-    why: "A positive answer needs the door to be known open and somebody to have looked. Anything else is a guess wearing a confident word.",
-  },
-] as const;
 
 /* ------------------------------------------------------------------ *
  * Amenities                                                           *
@@ -186,14 +130,6 @@ export function getInConfidence(evidence: GetInEvidence): GetInConfidence {
   return "pattern-only";
 }
 
-/**
- * Whether a get-in answer is allowed to be worded positively. This is the gate
- * the "likely" wording sits behind: it is the whole of finding F03(c).
- */
-export function getInMayClaimLikely(evidence: GetInEvidence): boolean {
-  return getInConfidence(evidence) === "evidenced";
-}
-
 /* ------------------------------------------------------------------ *
  * Locality                                                            *
  * ------------------------------------------------------------------ */
@@ -262,15 +198,6 @@ export function venueAreaClaim(
   const relation =
     nearest.distanceKm <= nearest.area.radiusKm * AREA_CORE_RADIUS_FRACTION ? "inside" : "nearby";
   return { relation, area: nearest.area, distanceKm: nearest.distanceKm };
-}
-
-/**
- * The words for one claim. `null` when nothing may be said, so a caller cannot
- * print an empty locality by accident.
- */
-export function areaClaimLabel(claim: VenueAreaClaim): string | null {
-  if (claim.relation === "unplaced") return null;
-  return claim.relation === "inside" ? claim.area.name : `Near ${claim.area.name}`;
 }
 
 /**

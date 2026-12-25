@@ -41,15 +41,9 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/profiles";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
+import type { DirectoryEntry } from "@/lib/peopleDirectory";
 
 import "./peopleDirectory.css";
-
-type Person = {
-  id: string;
-  handle: string;
-  displayName?: string;
-  avatarUrl?: string;
-};
 
 type LoadState = "loading" | "ready" | "error";
 
@@ -69,7 +63,7 @@ export default function PeopleDirectory({
   const viewerSession = useViewerSession();
   const identityViewerHandle = useViewerHandle();
   const [status, setStatus] = useState<LoadState>("loading");
-  const [people, setPeople] = useState<Person[]>([]);
+  const [people, setPeople] = useState<DirectoryEntry[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -125,7 +119,7 @@ export default function PeopleDirectory({
           throw new Error("Directory unavailable");
         }
         const body = (await response.json()) as {
-          people?: Person[];
+          people?: DirectoryEntry[];
           nextCursor?: string | null;
           alreadyFollowing?: number;
         };
@@ -211,7 +205,7 @@ export default function PeopleDirectory({
         throw new Error("Directory unavailable");
       }
       const body = (await response.json()) as {
-        people?: Person[];
+        people?: DirectoryEntry[];
         nextCursor?: string | null;
         alreadyFollowing?: number;
       };

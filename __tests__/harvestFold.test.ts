@@ -7,7 +7,6 @@ import {
   heritageFactFromOverlay,
   loreMayFold,
   loreNameTownGate,
-  overlayLookupKeys,
   parseFoldStatsMarkdown,
   parseOverlayJsonl,
   parseOverlayRow,
@@ -747,7 +746,7 @@ describe("parseOverlayRow", () => {
   });
 });
 
-describe("canonicalOsmId / overlayLookupKeys", () => {
+describe("canonicalOsmId", () => {
   it("maps OSM type/id, short ref, and salted venue ids onto one identity", () => {
     expect(canonicalOsmId("node/123")).toBe("node/123");
     expect(canonicalOsmId("n123")).toBe("node/123");
@@ -756,23 +755,14 @@ describe("canonicalOsmId / overlayLookupKeys", () => {
     expect(canonicalOsmId("venue-7l4pei")).toBeNull();
   });
 
-  it("normalizes leading zeroes so equivalent OSM ids share lookup keys", () => {
+  it("normalizes leading zeroes so equivalent OSM ids fold to one id", () => {
     expect(canonicalOsmId("node/000123")).toBe("node/123");
     expect(canonicalOsmId("n000123")).toBe("node/123");
-    expect(overlayLookupKeys("node/000123")).toEqual(overlayLookupKeys("node/123"));
   });
 
   it("rejects zero OSM ids after normalization", () => {
     expect(canonicalOsmId("node/0")).toBeNull();
     expect(canonicalOsmId("venue-uk-n000")).toBeNull();
-  });
-
-  it("never uses the pub name as a lookup key", () => {
-    const keys = overlayLookupKeys("node/123");
-    expect(keys).toEqual(
-      expect.arrayContaining(["node/123", "n123", "venue-uk-n123", "venue-osm-n123"]),
-    );
-    expect(keys.some((key) => /red lion/i.test(key))).toBe(false);
   });
 });
 

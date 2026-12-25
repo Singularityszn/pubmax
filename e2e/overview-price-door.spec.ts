@@ -15,6 +15,7 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 import { expectHydrated } from "./helpers/streamedPage";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { openVenueSheet } from "./helpers/venueSheet";
 
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
@@ -114,19 +115,6 @@ async function serveDrops(page: Page, venueId: string, drops: DropRow[]): Promis
       body: JSON.stringify({ drops: body }),
     });
   });
-}
-
-async function openVenueSheet(page: Page) {
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible({ timeout: 30_000 });
-  const inspector = venueSheet.locator(".venueInspector");
-  const expand = venueSheet.getByRole("button", { name: "Expand sheet" });
-  await expect
-    .poll(async () => (await inspector.isVisible()) || (await expand.isVisible()))
-    .toBe(true);
-  if (!(await inspector.isVisible()) && (await expand.isVisible())) await expand.click();
-  await expect(inspector).toBeVisible();
-  return venueSheet;
 }
 
 test.beforeEach(async ({ page }, testInfo) => {
@@ -597,7 +585,36 @@ for (const state of Object.keys(STATES) as StateName[]) {
     }
     const toolbar = page.locator(".venueSheetStickyBar");
     await expect(toolbar.getByRole("button", { name: /Log what you paid/ })).toHaveCount(0);
-    await expect(toolbar.locator(".venueSheetStickyPrimary")).toHaveCount(0);
+  });
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`${viewport.width}px: two drinkers with two prices read as two prices, and neither leads`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const stub = await installAuthDoubles(page);
+    await serveDrops(page, DROP_ONLY, STATES.disputed.drops);
+    await page.goto("/");
+    await stub.signedInAs("A");
+
+    await page.goto(DROP_ONLY_PATH);
+    const phone = viewport.width === 390;
+    const inspector = phone
+      ? (await openVenueSheet(page)).locator(".venueInspector")
+      : page.locator(".venueInspector").first();
+    await expect(inspector).toBeVisible({ timeout: 30_000 });
+    if (phone) await inspector.getByText("Price details", { exact: true }).click();
+    // Reports that disagree stand below the estimate and never take its place (#5375).
+    const reports = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *):not([data-venue-hero-price] *)');
+    await expect(reports).toContainText("Drinkers logged £4.50 and £4.70.", { timeout: 30_000 });
+    await expect(reports).toContainText("Which did you pay?");
+    for (const price of ["£4.50", "£4.70"]) {
+      await expect(reports.getByRole("button", { name: `Confirm ${price} a pint at ${DROP_ONLY_NAME}`, exact: true })).toBeVisible();
+    }
+    await expect(reports).not.toContainText("Logged once");
+    const hero = inspector.locator("[data-venue-hero-price]").first();
+    await expect(hero).toContainText(/£\d+\.\d{2}/);
+    await expect(hero).not.toContainText(/£4\.50|£4\.70|Logged once/);
+    await expect(hero.locator('[data-pint-trust="disputed"]')).toHaveCount(0);
   });
 }
 

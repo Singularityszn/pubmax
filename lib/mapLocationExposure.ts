@@ -36,9 +36,7 @@ export function markMapLocationExposure(): void {
     // The document flag still blocks saves until the tab reloads.
   }
   withdrawLondonOpening();
-  try { window.dispatchEvent(new Event(MAP_LOCATION_EXPOSURE_EVENT)); } catch {
-    // The boolean still prevents a later mount from saving its camera.
-  }
+  window.dispatchEvent(new Event(MAP_LOCATION_EXPOSURE_EVENT));
 }
 
 // Every location request in the app goes through these two functions (an ESLint rule fences the

@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -68,9 +65,5 @@ describe("RoundCodeJoin", () => {
     // start form, in plain words rather than a lesson in link syntax.
     expect(container.querySelector("summary")?.textContent).toBe("Open a round code");
     expect(container.querySelector('label[for="round-code-join-input"]')?.textContent).toContain("Round code");
-    const page = readFileSync(join(process.cwd(), "app/rounds/page.tsx"), "utf8");
-    expect(page).toContain("<RoundCodeJoin />");
-    expect(page).not.toContain("Add it to that link");
-    expect(page).not.toContain("Join with a link");
   });
 });

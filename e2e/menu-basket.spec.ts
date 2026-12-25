@@ -58,7 +58,6 @@ for (const [width, theme] of [[320, "light"], [390, "dark"], [1440, "light"]] as
     await expect(basket.locator("time")).toHaveCount(0);
     await expect(basket).not.toContainText(/Collected|Collection date/);
     expect(await basket.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    await basket.screenshot({ path: test.info().outputPath(`basket-${width}.png`) });
     await basket.getByRole("button", { name: "Clear items" }).click();
     await expect(basket.getByRole("status")).toContainText("Choose an item");
     expect(events).toEqual([]);

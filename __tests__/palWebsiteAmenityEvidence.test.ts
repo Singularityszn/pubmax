@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import evidence from "@/data/amenities/london_pub_website_evidence.json";
 import { runAskTool } from "@/lib/ask/tools";

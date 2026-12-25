@@ -19,13 +19,12 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 assertServerEnv();
-type Context = { params: Promise<{ id: string }> };
 
 function unavailable(): Response {
   return publicApiError("Crew Pals are temporarily unavailable.", "PLAN_PALS_UNAVAILABLE", 503, { retryable: true });
 }
 
-export async function GET(request: Request, context: Context): Promise<Response> {
+export async function GET(request: Request, context: RouteContext<"/api/plans/[id]/pals">): Promise<Response> {
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const limiterKey = `plan-pals:${id}:${hashIp(clientIp(request))}`;

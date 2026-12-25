@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/supabase", async (original) => ({
-  ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
-
 import { memoryPlanStore, __resetMemoryPlans } from "@/lib/planStore";
 import { planCollaborationStore, __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { mintPlanGroundingProofV2, PLAN_GROUNDING_PROOF_TTL_MS } from "@/lib/planGrounding.server";

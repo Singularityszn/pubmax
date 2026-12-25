@@ -219,11 +219,7 @@ let revision = 0;
 export function emitBeenHereChanged(): void {
   revision += 1;
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // An environment with no Event constructor still bumps the revision.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** For useSyncExternalStore: a number that moves when the list moves. */

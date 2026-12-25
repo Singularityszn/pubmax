@@ -152,7 +152,7 @@ html:has(.appShell) {
     /* MapLibre's compact info control is a map control like Near me, not a
        resting band: one 44px circle on the LEFT edge, one gap above the plan
        member's top edge, which is the bottom card's top while the card is up.
-       The right edge is the map-edge column's berth (--map-corner-bottom), and
+       The right edge is the map-edge column's berth, and
        the Near me FAB painted over the credit and took every tap meant for the
        OpenStreetMap licence. Opening the full credit grows up from this same
        berth, so licence text never paints through the card beneath it. The
@@ -467,10 +467,6 @@ html:has(.appShell) {
   @media (prefers-reduced-motion: reduce) {
     .mobileSharedSheet.mapDrawer.sheet-entering { animation: none; }
   }
-  .mobileSharedSheet.mapDrawer[data-sheet-surface="solid"] {
-    background: var(--sheet-material-solid);
-    backdrop-filter: none;
-  }
   /* A kicker makes the heading taller than the header's centred row, so its
      top would tuck under the absolutely placed drag handle; clear it. */
   .mobileSharedSheetHeading { grid-column: 2; grid-row: 1; min-width: 0; padding-top: 10px; text-align: center; }
@@ -652,7 +648,6 @@ html:has(.appShell) {
   .mobilePriceChoices button::before { content: ""; position: absolute; inset-block-start: -1px; inset-inline-start: -1px; width: calc(100% + 1px); height: calc(100% + 1px); border-block-start: 1px solid var(--color-border-soft); border-inline-start: 1px solid var(--color-border-soft); pointer-events: none; }
   .mobilePriceChoices button.isActive { background: var(--state-selected-surface); color: var(--state-selected-ink); font-weight: 800; }
   .mobilePriceChoices button:focus-visible { outline-offset: -2px; }
-  html[data-legacy="1"] .mobilePriceChoices button:focus-visible { outline-offset: -3px; }
 
   .mobileSheetPortal .tonightLane,
   .mobileSheetPortal .mapLayersControl,

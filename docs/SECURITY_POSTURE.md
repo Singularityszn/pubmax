@@ -59,7 +59,7 @@ unowned handle retains only existing demo paths; it can never become account
 authority or authorize current community price or venue-signal writes.
 
 **Backstopped By:**
-- Rate limits on round creation (S1–S3 phase): plan-card, citymcp+whats-on, rounds-GET, import-notes each have per-IP/per-actor limits
+- Rate limits on round creation (S1–S3 phase): plan-card, citymcp+whats-on, rounds-GET each have per-IP/per-actor limits
 - Capacity cap on Landlord LLM (durable Supabase limiter: prevents unpaid concierge from unbounded token burn)
 - JWT-backed authorship gates for destructive actions (edit/delete crawls, modify profiles) — see `gateHandleAction` in `app/api/crawls/[slug]/route.ts`
 - Atomic `claim_pubmaxx_handle` creates only absent handles with `user_id`
@@ -140,7 +140,6 @@ Plans have two different invite tokens. Do not treat one as the other.
 - **Plan-card limiter:** Per-IP rate limit on `/api/rounds` create (prevents burst round spam)
 - **CityMCP+whats-on limiter:** Per-IP rate limit on `/api/citymcp/*` endpoints (prevents unthrottled Landlord LLM usage)
 - **Rounds-GET limiter:** Per-IP rate limit on round join/list (prevents enumeration attacks)
-- **Import-notes limiter:** Per-actor rate limit on `/api/pint-drops/import-notes` (prevents bulk comment injection)
 
 **PR Reference:** S1–S3 wave consolidated in commits `6691a27` (durable Supabase rate limiting), `0ff095a` (image proxy rate limit 120/min), and prior hardening merges via #52 / #67.
 
@@ -168,7 +167,7 @@ records the alternatives and their security consequences.
 
 ## Audit Trail
 
-- **Full findings:** [docs/AUDIT_FINDINGS_2026-07-07.md](./AUDIT_FINDINGS_2026-07-07.md)
+- **Full findings:** [docs/AUDIT_FINDINGS_2026-07-07.md](https://github.com/Singularityszn/pubmax/blob/ba58ab74eeb1dc70d7f1005e42e3133c86a4ba61/docs/AUDIT_FINDINGS_2026-07-07.md)
 - **Hardening phases 0–6:** Detailed status in audit document § "Security hardening plan coverage"
 - **Wave layout:** S1–S5 rolling security + feature hardening; concurrent features (whats-on, journey legs, etc.) in separate feature lanes (A, B)
 

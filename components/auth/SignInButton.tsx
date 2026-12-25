@@ -24,14 +24,12 @@ import { LogIn } from "lucide-react";
 import { useAuth, type SignOutScope } from "@/components/auth/authContext";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import AccountMenu from "@/components/auth/AccountMenu";
-import ClerkAccountSlot from "@/components/auth/ClerkAccountSlot";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { readProviderAccountSignal, providerHasAnswered } from "@/lib/authProviderRevision";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
-import { isClerkProductSessionAvailable } from "@/lib/clerkAvailability";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
@@ -138,7 +136,6 @@ export default function SignInButton({
     user,
     configured,
     handle: accountHandle,
-    clerkIntegrationConfigured,
     socialProviders,
     signInWithGoogle,
     signInWithApple,
@@ -177,14 +174,7 @@ export default function SignInButton({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   const menuId = useId();
-  // Clerk does not mint the Supabase session that owns PUBMAXX identity. Its
-  // secondary controls stay behind an established product session until that
-  // provider bridge exists end to end.
-  const clerkSessionAvailable = isClerkProductSessionAvailable(
-    user,
-    clerkIntegrationConfigured,
-  );
-  const menuVisible = menuOpen && authMenuCanShow({ compact, phoneLogin, signedIn: Boolean(user), available: configured || clerkSessionAvailable });
+  const menuVisible = menuOpen && authMenuCanShow({ compact, phoneLogin, signedIn: Boolean(user), available: configured });
   useDismissOnEscape(menuVisible, () => {
     setMenuOpen(false);
     triggerRef.current?.focus();
@@ -347,7 +337,7 @@ export default function SignInButton({
     [signOut],
   );
 
-  if (!configured && !clerkSessionAvailable) {
+  if (!configured) {
     return (
       <span
         hidden
@@ -426,7 +416,6 @@ export default function SignInButton({
                 deviceAccounts={deviceAccounts}
                 onSwitchAccount={switchAccount}
                 addAccountHref={addAccountHref}
-                extraControls={clerkSessionAvailable ? <ClerkAccountSlot /> : null}
               />
             ) : null}
           </div>
@@ -450,7 +439,6 @@ export default function SignInButton({
         >
           Sign out
         </button>
-        {clerkSessionAvailable ? <ClerkAccountSlot /> : null}
         <AccountErrorNotice error={error} />
       </div>
     );
@@ -471,7 +459,7 @@ export default function SignInButton({
   // reads the same authority as every door #1302 fixed. Reaching here means the
   // signed-in branch above did not return, so the phase is unresolved or
   // signed-out, and only the latter may speak.
-  if (!providerHasAnswered(supabaseAuthState) && !clerkSessionAvailable) {
+  if (!providerHasAnswered(supabaseAuthState)) {
     if (compact) {
       return (
         <span
@@ -502,21 +490,18 @@ export default function SignInButton({
   }
 
   const hasSocialProviders = hasSocialAuthProviders(socialProviders);
-  // Magic links belong to Supabase. Social buttons belong to whichever
-  // configured identity provider owns the capability read.
-  const socialOptions = (fullLabels = false) =>
-    configured || clerkSessionAvailable ? (
-      <SocialSignInButtons
-        availability={socialProviders}
-        disabled={busy !== null}
-        onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
-        onApple={() => onProviderSignIn("apple", signInWithApple)}
-        onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
-        fullLabels={fullLabels}
-      />
-    ) : null;
-  const supabaseOptions = configured ? (
-    <>
+  const socialOptions = (fullLabels = false) => (
+    <SocialSignInButtons
+      availability={socialProviders}
+      disabled={busy !== null}
+      onGoogle={() => onProviderSignIn("google", signInWithGoogle)}
+      onApple={() => onProviderSignIn("apple", signInWithApple)}
+      onMicrosoft={() => onProviderSignIn("microsoft", signInWithMicrosoft)}
+      fullLabels={fullLabels}
+    />
+  );
+  const options = (
+    <div className="authOptions">
       {socialOptions()}
       <MagicLinkForm
         disabled={busy !== null}
@@ -525,13 +510,6 @@ export default function SignInButton({
         signInWithEmail={sendEmailLink}
         cancelAuthAttempt={cancelAuthAttempt}
       />
-    </>
-  ) : (
-    socialOptions()
-  );
-  const options = (
-    <div className="authOptions">
-      {supabaseOptions}
     </div>
   );
 
@@ -595,7 +573,7 @@ export default function SignInButton({
           onClick={() => {
             // Desktop fast path: popover. Also expose the full page as a link
             // inside the menu for anyone who wants the dedicated surface.
-            if (!menuOpen && configured) prepareBrowserSignIn();
+            if (!menuOpen) prepareBrowserSignIn();
             setMenuOpen((open) => !open);
           }}
           aria-expanded={menuOpen}
@@ -614,28 +592,22 @@ export default function SignInButton({
         </button>
         {menuOpen ? (
           <div className="authMenu" id={menuId} role="group" aria-label="Sign in options" aria-describedby={`${menuId}-reason`} ref={menuRef}>
-            {configured || clerkSessionAvailable ? (
-              <>
-                <HeaderSignInReason id={`${menuId}-reason`} />
-                {socialOptions(true)}
-                {configured ? (
-                  <MagicLinkForm
-                    disabled={busy !== null}
-                    hasSocialProviders={hasSocialProviders}
-                    signInWithEmail={sendEmailLink}
-                    cancelAuthAttempt={cancelAuthAttempt}
-                  />
-                ) : null}
-                <SignInNavLink
-                  fallbackPath={pathname}
-                  fullPage
-                  className="authMagicLinkCancel"
-                  onPress={() => setMenuOpen(false)}
-                >
-                  Open full sign-in page
-                </SignInNavLink>
-              </>
-            ) : null}
+            <HeaderSignInReason id={`${menuId}-reason`} />
+            {socialOptions(true)}
+            <MagicLinkForm
+              disabled={busy !== null}
+              hasSocialProviders={hasSocialProviders}
+              signInWithEmail={sendEmailLink}
+              cancelAuthAttempt={cancelAuthAttempt}
+            />
+            <SignInNavLink
+              fallbackPath={pathname}
+              fullPage
+              className="authMagicLinkCancel"
+              onPress={() => setMenuOpen(false)}
+            >
+              Open full sign-in page
+            </SignInNavLink>
           </div>
         ) : null}
       </div>

@@ -88,13 +88,6 @@ function StoryBars({ baseline, now }: { baseline: VenuePriceStamp; now: VenuePri
 /**
  * The correction door: "It's changed" opens the Pint Drop composer, because a
  * correction IS a new dated observation by a named drinker.
- *
- * It is what remains of the old one-tap confirm chip, which battle test L03
- * retired (see the header note). The chip printed "Confirmed - 1 confirm."
- * beside a price the trust chip called logged-once, on an anonymous tally that
- * no independence rule could ever read. This door writes through the one lane
- * that can be trusted: a drinker with an account, an authority key and a
- * dated row.
  */
 function PriceChangedDoor({ onPriceChanged }: { onPriceChanged: () => void }) {
   return (

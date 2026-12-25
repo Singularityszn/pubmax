@@ -73,6 +73,13 @@ async function submit(text: string) {
   await act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
 }
 
+async function lapseSession() {
+  await act(async () => {
+    setProviderIdentity("supabase", null);
+    setProviderIdentity("supabase", "account-a");
+  });
+}
+
 async function expectAnswer() {
   await act(async () => { await vi.dynamicImportSettled(); });
   expect(container.textContent).toContain("Your sourced answer.");
@@ -187,19 +194,15 @@ it("keeps a same-account token refresh valid while policy is loading", async () 
   expect(container.textContent).toContain("Your sourced answer.");
 });
 
-it.each([
-  { change: "sign-in", before: null, after: "clerk-account" },
-  { change: "sign-out", before: "clerk-account", after: null },
-])("restores Send and New conversation after Clerk $change cancels an ask without changing the chat owner", async ({ before, after }) => {
-  await act(async () => { setProviderIdentity("clerk", before); });
+it("restores Send and New conversation after a session lapse cancels an ask without changing the chat owner", async () => {
   const input = container.querySelector<HTMLInputElement>(".palChatInput")!;
-  await submit("A question cancelled by Clerk");
+  await submit("A question cancelled by a session lapse");
   await policyStarted;
   await typeQuery("My same-owner recovery question");
   expect(container.querySelector<HTMLButtonElement>(".palChatSend")!.disabled).toBe(true);
   expect(container.querySelector<HTMLButtonElement>(".palChatReset")!.disabled).toBe(true);
 
-  await act(async () => { setProviderIdentity("clerk", after); });
+  await lapseSession();
   await vi.waitFor(async () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.querySelector(".palChatBubble--pending")).toBeNull();
@@ -220,7 +223,7 @@ it.each([
 });
 
 it("clears a cancelled partial reply and rejects its late text while the same chat owner recovers", async () => {
-  await act(async () => { setProviderIdentity("clerk", null); });
+  await act(async () => { });
   let stream!: ReadableStreamDefaultController<Uint8Array>;
   const encoder = new TextEncoder();
   postResponse = async () => new Response(new ReadableStream<Uint8Array>({
@@ -229,12 +232,12 @@ it("clears a cancelled partial reply and rejects its late text while the same ch
       controller.enqueue(encoder.encode(`${JSON.stringify({ type: "delta", text: "Cancelled partial reply" })}\n`));
     },
   }), { headers: { "content-type": "application/x-ndjson" } });
-  await submit("An ask interrupted by Clerk");
+  await submit("An ask interrupted by a session lapse");
   await policyStarted;
   await act(async () => { releasePolicy(); await policyLoaded; });
   expect(container.textContent).toContain("Cancelled partial reply");
 
-  await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
+  await lapseSession();
   await vi.waitFor(async () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
     expect(container.querySelector(".palChatBubble--pending")).toBeNull();

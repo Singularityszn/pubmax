@@ -54,16 +54,6 @@ export function normalizePair(a: string, b: string): HandlePair | null {
 }
 
 /**
- * True when `handle` is one of the pair — the courtesy participant check the read
- * side leans on. Both sides are normalised so "@Ken" matches a stored "ken".
- */
-export function isParticipant(pair: HandlePair, handle: string): boolean {
-  const h = normalizeHandle(handle);
-  if (!h) return false;
-  return h === pair.handleA || h === pair.handleB;
-}
-
-/**
  * WHO IS IN A CONVERSATION, whatever kind it is.
  *
  * This is what replaced `HandlePair` at every seam that asked "who is in this"

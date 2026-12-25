@@ -38,8 +38,6 @@ import { createSocialCrewStore } from "@/lib/socialCrewStore";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Context = { params: Promise<{ id: string }> };
-
 const store = createSocialCrewStore();
 
 const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description", "tags", "newFacesWelcome"]);
@@ -53,7 +51,7 @@ function hostSeatCapability(request: Request, planId: string, memberToken: unkno
   return planMemberCookieCapability(request, planId) ?? null;
 }
 
-export async function POST(request: Request, context: Context): Promise<Response> {
+export async function POST(request: Request, context: RouteContext<"/api/plans/[id]/open-crew">): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   const authority = await socialCrewActor(access, true);
   if (!authority.ok) return authority.response;

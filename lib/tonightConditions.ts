@@ -117,7 +117,6 @@ export function tallyLensMatches(
   venues: readonly ConciergeVenue[],
   lens: VenueLens,
   point: [number, number],
-  radiusKm = NEAR_RADIUS_KM,
 ): VenueLensTally {
   const predicate = lensVenuePredicate(lens);
   if (!predicate) return null;
@@ -125,7 +124,7 @@ export function tallyLensMatches(
   let underCeiling = 0;
   for (const venue of venues) {
     if (!predicate(venue)) continue;
-    if (haversineKm(point, [venue.lng, venue.lat]) > radiusKm) continue;
+    if (haversineKm(point, [venue.lng, venue.lat]) > NEAR_RADIUS_KM) continue;
     count += 1;
     const price = comparablePint(venue);
     if (price !== null && price < PINT_CEILING_GBP) {

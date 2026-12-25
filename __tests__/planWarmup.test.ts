@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
 const { loadConciergeVenuesMock, loadBaselineWhatsOnMock } = vi.hoisted(() => ({
 	loadConciergeVenuesMock: vi.fn(async () => []),
 	loadBaselineWhatsOnMock: vi.fn(async () => []),

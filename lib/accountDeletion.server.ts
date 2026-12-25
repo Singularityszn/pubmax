@@ -12,6 +12,7 @@ import {
 import { type AppleRevokeResult, revokeAppleToken } from "@/lib/appleSignInRevocation.server";
 import type { AppleToken } from "@/lib/appleSignInToken";
 import { log } from "@/lib/log";
+import { pendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 import { profileStore } from "@/lib/profileStore";
 import { socialStoryStorageKey } from "@/lib/socialStories";
 import { isMissingTableSchema } from "@/lib/storeBackend";
@@ -70,22 +71,6 @@ function isAuthDatabaseError(error: unknown): boolean {
   return !!error && typeof error === "object" && (error as { status?: unknown }).status === 500 && !isAlreadyGone(error);
 }
 
-/**
- * PostgREST's undefined-column answer, for the one read that asks for a column
- * migration `0151` adds. A deploy that lands before the migration must still
- * delete accounts.
- */
-function isMissingSenderProfileColumn(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as { code?: unknown; message?: unknown };
-  if (candidate.code === "42703") return true;
-  return (
-    typeof candidate.message === "string"
-    && /sender_profile_id/.test(candidate.message)
-    && /does not exist|schema cache/i.test(candidate.message)
-  );
-}
-
 function failureReason(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object") {
@@ -129,6 +114,8 @@ export type AccountDeletionDeps = {
   planCoverKeys(userId: string): Promise<string[]>;
   /** Stops a Plan that outlives its host from naming a removed cover. Throws when refused. */
   clearPlanCovers(userId: string): Promise<void>;
+  /** Deletes the Plan recap drafts. No foreign key ties them to the auth row, so no cascade reaches them. Throws when refused. */
+  clearRecapDrafts(userId: string): Promise<void>;
   /** Remove these objects through the Storage API. Throws when the API refused. */
   removeObjects(keys: readonly string[]): Promise<void>;
   /** GoTrue's admin delete of the auth row. */
@@ -210,33 +197,24 @@ function supabaseDeps(): AccountDeletionDeps {
       }
     },
     async messagePhotoKeys(profileId, handle) {
-      const read = async (legacy: boolean): Promise<string[]> => {
-        const keys: string[] = [];
-        let cursor: string | undefined;
-        for (;;) {
-          const attached = admin().from("messages").select("id, attachment_object_key")
-            .not("attachment_object_key", "is", null);
-          const query = legacy
-            ? attached.eq("sender_handle", handle)
-            : attached.or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`);
-          const ordered = query.order("id").limit(LIST_PAGE);
-          const { data, error } = await (cursor ? ordered.gt("id", cursor) : ordered);
-          if (error) throw error;
-          const page = data ?? [];
-          for (const row of page) {
-            if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
-          }
-          if (page.length < LIST_PAGE) return keys;
-          const last = page.at(-1);
-          if (!last) return keys;
-          cursor = last.id;
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("messages").select("id, attachment_object_key")
+          .not("attachment_object_key", "is", null)
+          .or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error) throw new Error(error.message);
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
         }
-      };
-      try {
-        return await read(false);
-      } catch (error) {
-        if (isMissingSenderProfileColumn(error)) return read(true);
-        throw error;
+        if (page.length < LIST_PAGE) return keys;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
       }
     },
     async socialMediaKeys(profileId) {
@@ -325,6 +303,7 @@ function supabaseDeps(): AccountDeletionDeps {
         .eq("owner_user_id", userId).not("cover_object_key", "is", null);
       if (error && !isMissingPlanCoverColumn(error)) throw new Error(error.message);
     },
+    clearRecapDrafts: (userId) => pendingPlanRecapStore().clearOwner(userId),
     async removeObjects(keys) {
       const { error } = await bucket().remove([...keys]);
       if (error) throw new Error(error.message);
@@ -439,6 +418,14 @@ export async function deleteOwnAccount(
     await deps.clearPlanCovers(id);
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
+    return "unavailable";
+  }
+
+  // Last before the auth row, so another tab has the least time to save a new draft.
+  try {
+    await deps.clearRecapDrafts(id);
+  } catch (err) {
+    log("error", "account.delete_failed", { stage: "recap_drafts_not_cleared", reason: failureReason(err) });
     return "unavailable";
   }
 

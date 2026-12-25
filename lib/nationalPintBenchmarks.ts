@@ -126,8 +126,8 @@ export function isValidNationalPintBenchmark(
 /** Keep only rows that carry a publisher, a link, a day and a stated measure. */
 export function citableNationalBenchmarks(
   rows: readonly unknown[],
-  now: number = Date.now(),
 ): NationalPintBenchmark[] {
+  const now = Date.now();
   return rows.filter((row): row is NationalPintBenchmark =>
     isValidNationalPintBenchmark(row, now));
 }
@@ -206,18 +206,4 @@ export function nationalPintArc(row: NationalPintBenchmark): NationalPintArc | n
     deltaGbp: Math.round((latest.priceGbp - then.priceGbp) * 100) / 100,
     years: Math.max(0, latest.year - then.year),
   };
-}
-
-const PUBLISHED_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** "21 May 2026" - the day a citation is checked against. */
-export function formatPublishedDay(publishedOn: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(publishedOn);
-  if (!match) return publishedOn;
-  const month = PUBLISHED_MONTHS[Number(match[2]) - 1];
-  if (!month) return publishedOn;
-  return `${Number(match[3])} ${month} ${match[1]}`;
 }

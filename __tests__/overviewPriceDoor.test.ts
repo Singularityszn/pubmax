@@ -37,7 +37,6 @@ import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import {
   confirmPintActionLabel,
   confirmPintActionName,
-  secondDrinkerDoorOffered,
 } from "@/lib/pintDropSecondDrinker";
 import { CHOOSE_PRICE_DOOR_LABEL, OVERVIEW_PRICE_DOOR_KIND, PINT_TRUST_STATES, dropLaneInput, overviewPriceDoor, pintTrustFor, pintTrustSignalFields, splitLaneInput, type PintTrustState } from "@/lib/pintTrust";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
@@ -477,16 +476,6 @@ describe("overviewPriceDoor: one door per trust state", () => {
       unchecked: "confirm",
       none: "log",
     });
-    // The states that ASK a second drinker something - one figure to confirm or
-    // a choice between the recorded ones - are exactly the second-drinker
-    // states, so the two tables (this one and lib/pintDropSecondDrinker.ts)
-    // cannot drift apart.
-    for (const state of PINT_TRUST_STATES) {
-      const asks =
-        OVERVIEW_PRICE_DOOR_KIND[state] === "confirm" ||
-        OVERVIEW_PRICE_DOOR_KIND[state] === "choose";
-      expect(asks, state).toBe(secondDrinkerDoorOffered(state));
-    }
   });
 
   it("asks WHICH over a split, offering every recorded figure and naming none of them the answer", () => {

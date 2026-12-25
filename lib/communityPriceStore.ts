@@ -7,9 +7,7 @@
 // ONE store interface, TWO implementations (process-memory + Supabase
 // public.community_prices) - the exact dual-backend seam as ratingsStore /
 // ratingsStore: Supabase when env keys exist, process-memory otherwise, chosen
-// at the single communityPriceStore() seam. Until migration 0054 lands (or on a
-// schema miss) the Supabase path fails soft to memory OUTSIDE production, so
-// keyless dev keeps working and becomes durable the moment the table exists.
+// at the single communityPriceStore() seam.
 //
 // OBSERVATIONS, NEVER VENUE FACTS. This store writes only its own rows and
 // touches nothing in the venue dataset, scraped price CSV, or Pint Drops.
@@ -90,12 +88,7 @@ import {
 import { MAX_PROVISIONAL_BASE_VENUE_IDS } from "@/lib/ukBasePubs";
 import { groupsOf } from "@/lib/groupsOf";
 import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
-import {
-  admin,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { admin, createFailSoftGuard, selectStore } from "@/lib/storeBackend";
 
 export type CommunityPriceWrite = CommunityPriceInput & {
   /**
@@ -133,14 +126,6 @@ export type CommunityVenueSignalWriteResult = {
 export type CommunityVenueSignalReadResult = {
   signals: CommunityVenueSignal[];
   degraded: boolean;
-};
-
-export type CommunityContributorCount = {
-  /** Opaque server-side contributor key. Never expose directly in UI. */
-  contributorKey: string;
-  priceCount: number;
-  venueSignalCount: number;
-  total: number;
 };
 
 export type CommunityPriceReadResult = {
@@ -292,8 +277,6 @@ export type CommunityPriceStore = {
    */
   listForReview(limit?: number): Promise<ModeratorCommunityPrice[]>;
   listForReviewWithStatus(limit?: number): Promise<CommunityPriceReviewReadResult>;
-  /** Server-only roll-up seam for a future contribution leaderboard. */
-  listContributorCounts(limit?: number): Promise<CommunityContributorCount[]>;
   /** Private all-time projection for contributor counting. */
   listLeaderboardContributions(): Promise<ContributionRecordReadResult>;
 };
@@ -557,45 +540,6 @@ function freshestVenueSignals(
       };
     })
     .sort((left, right) => right.submittedAt - left.submittedAt);
-}
-
-function contributorCountsFromRows(
-  priceRows: readonly StoredPrice[],
-  signalRows: readonly StoredVenueSignal[],
-  limit: number,
-): CommunityContributorCount[] {
-  const counts = new Map<string, CommunityContributorCount>();
-  const rowFor = (actor: string) => {
-    const held = counts.get(actor);
-    if (held) return held;
-    const created: CommunityContributorCount = {
-      contributorKey: actor,
-      priceCount: 0,
-      venueSignalCount: 0,
-      total: 0,
-    };
-    counts.set(actor, created);
-    return created;
-  };
-  for (const row of priceRows) {
-    if (!row.actor) continue;
-    const count = rowFor(row.actor);
-    count.priceCount += 1;
-    count.total += 1;
-  }
-  for (const row of signalRows) {
-    if (!row.actor) continue;
-    const count = rowFor(row.actor);
-    count.venueSignalCount += 1;
-    count.total += 1;
-  }
-  return [...counts.values()]
-    .sort(
-      (left, right) =>
-        right.total - left.total ||
-        left.contributorKey.localeCompare(right.contributorKey),
-    )
-    .slice(0, Math.max(0, limit));
 }
 
 /**
@@ -1251,12 +1195,6 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     return (await this.listForReviewWithStatus(limit)).prices;
   },
 
-  async listContributorCounts(limit = REVIEW_LIMIT) {
-    const prices = [...venues.values()].flat();
-    const signals = [...venueSignals.values()].flat();
-    return contributorCountsFromRows(prices, signals, limit);
-  },
-
   async listLeaderboardContributions() {
     const records: ContributionRecord[] = [];
     for (const venueRows of venues.values()) {
@@ -1270,11 +1208,7 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "community-price",
-  tables: "community_prices",
-  migrationHint: "apply migration 0054",
-});
+const { guard } = createFailSoftGuard({ tag: "community-price" });
 
 /**
  * Guard the untyped supabase-js projection: a malformed row is SKIPPED, never
@@ -1303,8 +1237,7 @@ function rowsToPrices(rows: unknown, venueId: string): StoredPrice[] {
         ? normalizeHandle(row.contributor_handle) || null
         : null;
     // A row we cannot identify cannot be reported or moderated, but it is still
-    // a real observation - it renders, it just carries no id. (Only reachable
-    // before migration 0055 adds the projection.)
+    // a real observation - it renders, it just carries no id.
     const id = typeof row.id === "string" ? row.id : "";
     out.push({
       ...toPrice(venueId, category, pennies, submittedAt),
@@ -1424,35 +1357,6 @@ async function selectVenueSignals(
   return freshestVenueSignals(rowsToVenueSignals(data, keys[0]), now);
 }
 
-function contributorCountRows(rows: unknown): CommunityContributorCount[] {
-  if (!Array.isArray(rows)) return [];
-  const counts: CommunityContributorCount[] = [];
-  for (const raw of rows) {
-    if (typeof raw !== "object" || raw === null) continue;
-    const row = raw as Record<string, unknown>;
-    if (typeof row.contributor_key !== "string" || row.contributor_key === "") {
-      continue;
-    }
-    const priceCount = Number(row.price_count);
-    const venueSignalCount = Number(row.venue_signal_count);
-    const total = Number(row.total);
-    if (
-      !Number.isFinite(priceCount) ||
-      !Number.isFinite(venueSignalCount) ||
-      !Number.isFinite(total)
-    ) {
-      continue;
-    }
-    counts.push({
-      contributorKey: row.contributor_key,
-      priceCount: Math.max(0, Math.floor(priceCount)),
-      venueSignalCount: Math.max(0, Math.floor(venueSignalCount)),
-      total: Math.max(0, Math.floor(total)),
-    });
-  }
-  return counts;
-}
-
 export const supabaseCommunityPriceStore: CommunityPriceStore = {
   async submit(input, now = Date.now()) {
     const key = normalize(input);
@@ -1464,18 +1368,11 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     const actor = input.actor ?? null;
     const roundSource = cleanRoundPriceSource(input.roundSource);
     // Pinned to the store's public result type: `run` returns a stored price on
-    // the happy path, but the schema-miss and error paths legitimately resolve
-    // to `{ price: null, failed: true }`, and inference off `run` alone would
-    // narrow those away.
+    // the happy path, but the error path resolves to
+    // `{ price: null, failed: true }`, and inference off `run` alone would
+    // narrow that away.
     return guard<CommunityPriceWriteResult>({
       context: "submit",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "community-price",
-          migrationHint: "apply migration 0054",
-          fallback: () => memoryCommunityPriceStore.submit(input, now),
-          onProduction: async () => ({ price: null, failed: true as const }),
-        }),
       message: "submit failed - flagging degraded write",
       onError: () => ({ price: null, failed: true as const }),
       run: async () => {
@@ -1551,13 +1448,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     const submittedAt = new Date(now).toISOString();
     return guard<CommunityVenueSignalWriteResult>({
       context: "submit-signal",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "community-venue-signal",
-          migrationHint: "apply migration 0060",
-          fallback: () => memoryCommunityPriceStore.submitSignal(input, now),
-          onProduction: async () => ({ signal: null, failed: true as const }),
-        }),
       message: "signal submit failed - flagging degraded write",
       onError: () => ({ signal: null, failed: true as const }),
       run: async () => {
@@ -1587,10 +1477,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     // stop type-checking.
     return guard<CommunityPriceReadResult>({
       context: "read",
-      onSchemaMiss: async () => ({
-        prices: (await memoryCommunityPriceStore.latestForVenue(keys, now)).prices,
-        degraded: true,
-      }),
       message: "read failed - returning no community prices",
       onError: () => ({ prices: [], degraded: true }),
       run: async () => ({
@@ -1605,7 +1491,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     const currentOf = new Map(groups.flatMap((keys) => keys.map((key) => [key, keys[0]] as const)));
     return guard<CommunityPriceActorCoverageReadResult>({
       context: "mission-actor-coverage",
-      onSchemaMiss: async () => ({ pairs: [], degraded: true }),
       message: "mission actor coverage read failed",
       onError: () => ({ pairs: [], degraded: true }),
       run: async () => {
@@ -1644,12 +1529,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     if (!keys) return { signals: [], degraded: false };
     return guard<CommunityVenueSignalReadResult>({
       context: "signal-read",
-      onSchemaMiss: async () => ({
-        signals: (
-          await memoryCommunityPriceStore.latestSignalsForVenue(keys, now)
-        ).signals,
-        degraded: true,
-      }),
       message: "signal read failed - returning no venue signals",
       onError: () => ({ signals: [], degraded: true }),
       run: async () => ({
@@ -1666,10 +1545,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     }
     return guard<CommunityPriceCategoryIndexResult>({
       context: "category-index",
-      onSchemaMiss: async () => ({
-        ...(await memoryCommunityPriceStore.latestForCategories(wanted, canonical, now)),
-        degraded: true,
-      }),
       message: "category index read failed - returning no community prices",
       onError: () => ({ prices: [], truncated: false, degraded: true }),
       run: async () => {
@@ -1710,10 +1585,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     );
     return guard<ProvisionalVenueIdReadResult>({
       context: "provisional-venue-index",
-      onSchemaMiss: async () => ({
-        ...await memoryCommunityPriceStore.latestProvisionalVenueIds(groups, now),
-        degraded: true,
-      }),
       message: "provisional venue read failed - returning no marks",
       onError: () => ({ venueIds: [], degraded: true }),
       run: async () => {
@@ -1753,9 +1624,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
   async countCorroboratedCategories(canonical) {
     return guard<CorroboratedCategoryCount>({
       context: "corroborated-count",
-      // A schema miss is not "zero corroborated prices" - it is the same
-      // keyless/pre-migration world the memory store already answers for.
-      onSchemaMiss: () => memoryCommunityPriceStore.countCorroboratedCategories(canonical),
       message: "corroborated count failed - reporting degraded",
       onError: () => ({ count: 0, truncated: false, degraded: true }),
       run: async () => {
@@ -1795,7 +1663,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     if (!id) return false;
     return guard<boolean>({
       context: "report",
-      onSchemaMiss: () => memoryCommunityPriceStore.report(id, reason, actorHash),
       message: "report failed",
       onError: () => false,
       run: async () => {
@@ -1819,7 +1686,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     if (!id) return false;
     return guard<boolean>({
       context: "moderate",
-      onSchemaMiss: () => memoryCommunityPriceStore.moderate(id, hidden, note),
       message: "moderate failed",
       onError: () => false,
       run: async () => {
@@ -1847,7 +1713,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     if (!id) return { status: "not-found", changed: false };
     return guard<ModerationStateResult>({
       context: "moderate-with-state",
-      onSchemaMiss: async () => ({ status: "unavailable", changed: false }),
       message: "moderate failed",
       onError: () => ({ status: "unavailable", changed: false }),
       run: async () => {
@@ -1908,10 +1773,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
   async listLeaderboardContributions() {
     return guard<ContributionRecordReadResult>({
       context: "leaderboard-contributions",
-      onSchemaMiss: async () => ({
-        ...(await memoryCommunityPriceStore.listLeaderboardContributions()),
-        status: "degraded",
-      }),
       message: "leaderboard contribution read failed",
       onError: () => ({ status: "degraded", records: [] }),
       run: async () => {
@@ -1956,7 +1817,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
   async listForReviewWithStatus(limit = REVIEW_LIMIT) {
     return guard<CommunityPriceReviewReadResult>({
       context: "listForReview",
-      onSchemaMiss: async () => ({ prices: [], degraded: true }),
       message: "review queue read failed - degraded",
       onError: () => ({ prices: [], degraded: true }),
       run: async () => {
@@ -1976,28 +1836,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
 
   async listForReview(limit = REVIEW_LIMIT) {
     return (await this.listForReviewWithStatus(limit)).prices;
-  },
-
-  async listContributorCounts(limit = REVIEW_LIMIT) {
-    return guard<CommunityContributorCount[]>({
-      context: "contributor-counts",
-      onSchemaMiss: () =>
-        memoryCommunityPriceStore.listContributorCounts(limit),
-      message: "contributor count read failed - returning empty",
-      onError: () => [],
-      run: async () => {
-        const { data, error } = await admin()
-          .from("community_contributor_counts")
-          .select(
-            "contributor_key, price_count, venue_signal_count, total",
-          )
-          .order("total", { ascending: false })
-          .order("contributor_key", { ascending: true })
-          .limit(Math.max(0, limit));
-        if (error) throw new Error(error.message);
-        return contributorCountRows(data);
-      },
-    });
   },
 };
 
@@ -2170,12 +2008,6 @@ export async function readCommunityVenueSignalsWithStatus(
   return communityPriceStore().latestSignalsForVenue(aliases.storedIds(venueId), now);
 }
 
-export function listCommunityContributorCounts(
-  limit?: number,
-): Promise<CommunityContributorCount[]> {
-  return communityPriceStore().listContributorCounts(limit);
-}
-
 export async function readProvisionalCommunityPriceVenueIds(
   venueIds: readonly string[],
   now: number = Date.now(),
@@ -2322,10 +2154,8 @@ export function listCommunityPricesForReview(
   return communityPriceStore().listForReview(limit);
 }
 
-export function listCommunityPricesForReviewWithStatus(
-  limit?: number,
-): Promise<CommunityPriceReviewReadResult> {
-  return communityPriceStore().listForReviewWithStatus(limit);
+export function listCommunityPricesForReviewWithStatus(): Promise<CommunityPriceReviewReadResult> {
+  return communityPriceStore().listForReviewWithStatus();
 }
 
 export type CommunityPriceObservation = {
@@ -2508,11 +2338,7 @@ const observationReader = {
   },
 };
 
-const observationGuard = createFailSoftGuard({
-  tag: "community-price-observations",
-  tables: "community_prices",
-  migrationHint: "apply migration 0054",
-});
+const observationGuard = createFailSoftGuard({ tag: "community-price-observations" });
 
 const durableObservationReader = {
   async listForPairs(
@@ -2525,7 +2351,6 @@ const durableObservationReader = {
     }
     return observationGuard.guard({
       context: "listForPairs",
-      onSchemaMiss: () => observationReader.listForPairs([...wanted.values()]),
       message: "pair observation list failed",
       onError: () => ({ observations: [], degraded: true }),
       run: async () => {
@@ -2543,7 +2368,6 @@ const durableObservationReader = {
     if (!actor) return { count: 0, degraded: false };
     return observationGuard.guard({
       context: "countForActor",
-      onSchemaMiss: () => observationReader.countForActor(actor),
       message: "actor observation count failed",
       onError: () => ({ count: 0, degraded: true }),
       run: async () => {
@@ -2570,9 +2394,8 @@ const durableObservationReader = {
     // bounded by the caller's cap rather than by a scan window, because an
     // export that stops short must say so rather than look whole.
     if (!actor) return { observations: [], degraded: false };
-    return observationGuard.guard({
+    return observationGuard.guard<{ observations: CommunityPriceObservation[]; degraded: boolean }>({
       context: "listForActor",
-      onSchemaMiss: () => observationReader.listForActor(actor, limit),
       message: "actor observation list failed",
       onError: () => ({ observations: [], degraded: true }),
       run: async () => {
@@ -2596,9 +2419,8 @@ const durableObservationReader = {
     id: string,
   ): Promise<{ observation: CommunityPriceObservation | null; degraded: boolean }> {
     if (!id) return { observation: null, degraded: false };
-    return observationGuard.guard({
+    return observationGuard.guard<{ observation: CommunityPriceObservation | null; degraded: boolean }>({
       context: "findById",
-      onSchemaMiss: () => observationReader.findById(id),
       message: "observation lookup failed",
       onError: () => ({ observation: null, degraded: true }),
       run: async () => {
@@ -2693,6 +2515,5 @@ export function __resetCommunityPrices(): void {
   venues.clear();
   venueSignals.clear();
   resetCommunityPriceCategoryIndexMemo();
-  resetSchemaMissWarnings();
   lastModerationStamp = 0;
 }

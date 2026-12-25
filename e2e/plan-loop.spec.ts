@@ -3,12 +3,11 @@ import { expect, test } from "./helpers/realPlanHost";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
-
 test("concierge picks become a public Plan that a mate answers as their account", { tag: "@disposable-plan-auth" }, async ({
   browser,
   page,
   planHost,
-}, testInfo) => {
+}) => {
   let createIdempotencyKey: string | null = null;
   page.on("request", (request) => {
     if (request.method() === "POST" && new URL(request.url()).pathname === "/api/plans") {
@@ -116,7 +115,6 @@ test("concierge picks become a public Plan that a mate answers as their account"
     const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: `@${mateHandle}` });
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
     await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();
-    await matePage.screenshot({ path: testInfo.outputPath("shared-invite-replied-390.png"), fullPage: true });
   } finally {
     await mateAccount.cleanup();
   }

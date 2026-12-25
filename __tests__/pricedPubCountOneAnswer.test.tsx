@@ -7,8 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // module now answers both questions (lib/pricedPubCount.ts) and both pages
 // read it, in the same words, on a stated base.
 
-vi.mock("server-only", () => ({}));
-
 const fixtures = vi.hoisted(() => ({
   read: {
     count: { listPubs: 2_034, pricedPubs: 960 },

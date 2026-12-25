@@ -83,18 +83,14 @@ export const EMPTY_A2HS_STATE: A2hsState = {
   outcome: "none",
 };
 
-// ---------------------------------------------------------------------------
 // Day buckets (pattern copied from lib/dailyActivity.ts)
-// ---------------------------------------------------------------------------
 
 /** Whole UTC days since the epoch for the given instant. */
 export function dayBucketFromDate(date: Date): number {
   return Math.floor(date.getTime() / MS_PER_DAY);
 }
 
-// ---------------------------------------------------------------------------
 // Platform detection (pure — takes a snapshot, reads no globals)
-// ---------------------------------------------------------------------------
 
 export type PlatformSnapshot = {
   /** navigator.userAgent. */
@@ -183,9 +179,7 @@ export function webPushNeedsHomeScreenInstall(env: PlatformSnapshot): boolean {
   return /iPhone|iPad|iPod/i.test(ua) || isIpadOs;
 }
 
-// ---------------------------------------------------------------------------
 // State transitions (pure)
-// ---------------------------------------------------------------------------
 
 /** Defensive parse of the persisted state; anything malformed → empty state. */
 export function parseA2hsState(raw: string | null): A2hsState {
@@ -260,9 +254,7 @@ export function registerDismissedForever(state: A2hsState): A2hsState {
   return { ...state, outcome: "dismissed-forever" };
 }
 
-// ---------------------------------------------------------------------------
 // The gate (pure decision)
-// ---------------------------------------------------------------------------
 
 export type A2hsSurface = "android" | "ios";
 
@@ -326,9 +318,7 @@ export function evaluateA2hs(input: A2hsEvaluateInput): A2hsDecision {
   return { show: true, surface: "ios", reason: "eligible" };
 }
 
-// ---------------------------------------------------------------------------
 // localStorage-backed wrappers (client only; storage injectable for tests)
-// ---------------------------------------------------------------------------
 
 function resolveStorage(storage?: Storage | null): Storage | null {
   if (storage) return storage;
@@ -342,11 +332,7 @@ function resolveStorage(storage?: Storage | null): Storage | null {
 
 function notifyChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    /* Event ctor missing — the storage write still lands. */
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Read + parse the persisted state. Empty state on SSR / storage failure. */

@@ -1,17 +1,15 @@
 // scripts/whatson/quizParsers.mjs
 //
-// Pure parsers + date math for the What's-On QUIZ vertical (PRD_WHATS_ON B3).
+// Pure parsers + date math for the What's-On QUIZ vertical.
 // No fetching here. The parsers use saved HTML or directory JSON, so tests
-// need no network (__tests__/fixtures/whats_on/*). The cron and bundled-pack
-// command share the directory reader in questionOneDirectory.mjs.
+// need no network (__tests__/fixtures/whats_on/*). The cron reads the
+// directory through questionOneDirectory.mjs.
 //
 // Sources are the quiz suppliers' own public venue listings (first-party):
 //   - Question One  https://questionone.com/venues/         (parsed, rows emitted)
 //     The live readers use directory JSON through questionOneDirectory.mjs.
-//   - SpeedQuizzing https://www.speedquizzing.com/find/     (parsed, rows NOT
-//     emitted in v1: the inline events array is public, but venue names/times
-//     only exist behind /utils/… which speedquizzing.com/robots.txt disallows.
-//     We keep the parser so coverage can light up if terms are obtained.)
+//   - SpeedQuizzing https://www.speedquizzing.com/find/     (not read: venue
+//     names/times only exist behind /utils/… which its robots.txt disallows.)
 //   - Redtooth      https://www.redtoothquiz.co.uk/pages/find-us (checked
 //     2026-07-11: page is now only their office address — no venue finder.)
 // Aggregators (pubquizzers.com etc.) are cross-check only, never ingested.
@@ -428,38 +426,7 @@ export function buildQuestionOneRows({ cards, detailsByUrl = new Map(), observed
   return { rows, dropped };
 }
 
-// ---------------------------------------------------------------------------
-// SpeedQuizzing (https://www.speedquizzing.com/find/)
-// ---------------------------------------------------------------------------
-
-const SQ_EVENTS_RE = /var events = JSON\.parse\('(\[[\s\S]*?\])'\)/;
-
-// The /find/ page embeds `var events = JSON.parse('[...]')` — real upcoming
-// events with date/day/lat/lon but NO venue name or start time (those live
-// behind robots-disallowed /utils/ ajax). Parsed for coverage counts only.
-export function parseSpeedQuizzingFindEvents(html) {
-  const m = SQ_EVENTS_RE.exec(String(html ?? ""));
-  if (!m) return [];
-  let events;
-  try {
-    // The array is single-quoted into JS source; unescape \' the way the
-    // browser's string literal parsing would before JSON.parse sees it.
-    events = JSON.parse(m[1].replace(/\\'/g, "'").replace(/\\\\/g, "\\"));
-  } catch {
-    return [];
-  }
-  return events
-    .map((e) => ({
-      eventId: String(e.event_id ?? ""),
-      date: String(e.date ?? ""),
-      day: String(e.day ?? ""),
-      lat: Number.parseFloat(e.lat),
-      lng: Number.parseFloat(e.lon),
-    }))
-    .filter((e) => e.eventId && /^\d{4}-\d{2}-\d{2}$/.test(e.date));
-}
-
-// Greater-London bounding box (coarse, for coverage counting only).
+// Greater-London bounding box (coarse).
 export function isGreaterLondonLatLng(lat, lng) {
   return Number.isFinite(lat) && Number.isFinite(lng) &&
     lat >= 51.28 && lat <= 51.70 && lng >= -0.51 && lng <= 0.34;

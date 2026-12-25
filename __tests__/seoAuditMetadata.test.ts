@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
+import { describe, expect, it } from "vitest";
 
 import { generateMetadata as historicMetadata } from "@/app/historic/page";
 import { generateMetadata } from "@/app/pint-index/page";

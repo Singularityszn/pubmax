@@ -14,8 +14,6 @@ const auth = vi.hoisted(() => ({
   identityResolved: true,
 }));
 
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", () => ({
   verifyCallerAuth: async (request: Request) => {
     const bearer = request.headers.get("authorization");
@@ -115,7 +113,6 @@ async function settle() {
 }
 
 beforeEach(() => {
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   calls = [];
   bodyRead = Promise.resolve();
@@ -140,7 +137,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
-  setProviderIdentity("clerk", null);
   setProviderIdentity("supabase", null);
   container.remove();
   vi.unstubAllGlobals();
@@ -212,7 +208,7 @@ describe("the private Night Receipt on the Plan page", () => {
     let answer!: (response: Response) => void;
     receiptAnswer = () => new Promise<Response>(resolve => { answer = resolve; });
     await show();
-    await act(async () => { setProviderIdentity("clerk", "late-clerk-account"); });
+    await act(async () => { setProviderIdentity("supabase", ACCOUNT_B.id); });
     await settle();
     const retry = container.querySelector<HTMLButtonElement>("button");
     expect(retry).not.toBeNull();
@@ -569,15 +565,13 @@ describe("the private Night Receipt on the Plan page", () => {
   });
 });
 
-// AuthProvider publishes the Supabase account to the shared provider seam
-// before its children render. ClerkAuthRevision publishes Clerk later, which
-// aborts every action bound to the shared account signal.
-describe("a provider interruption while the same account stays signed in", () => {
+// AuthProvider publishes the account to the shared provider seam before its
+// children render. An account change aborts every action bound to its signal.
+describe("an account that departs during a read or a claim", () => {
   const held: Answer = ({ signal }) => new Promise<Response>((_resolve, reject) => {
     signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
   });
   const claims = () => calls.filter((call) => call.url === `/api/plans/${PLAN_ID}/session`);
-  const statusText = () => container.querySelector('[role="status"]')?.textContent ?? "";
   const mountBoth = async () => {
     await act(async () => {
       root.render(createElement(Fragment, null,
@@ -589,37 +583,6 @@ describe("a provider interruption while the same account stays signed in", () =>
   };
 
   beforeEach(() => { setProviderIdentity("supabase", ACCOUNT_A.id); });
-
-  it("reads the receipt again with a fresh lifetime instead of reporting an outage", async () => {
-    receiptAnswer = held;
-    await show();
-    let abortedWhenSent: boolean | undefined;
-    receiptAnswer = (call) => { abortedWhenSent = call.signal?.aborted; return ownerOnly(call); };
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(receiptReads()).toHaveLength(2);
-    expect(receiptReads()[0]?.signal?.aborted).toBe(true);
-    expect(abortedWhenSent).toBe(false);
-    expect(container.querySelector("button")).toBeNull();
-    expect(statusText()).toBe("");
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
-  it("bounds the fresh read by its own receipt deadline", async () => {
-    vi.useFakeTimers();
-    receiptAnswer = held;
-    await show();
-    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(7_999); });
-    expect(receiptReads()).toHaveLength(2);
-    expect(container.querySelector("button")).toBeNull();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
-    expect(receiptReads()[1]?.signal?.aborted).toBe(true);
-    expect(receiptReads()).toHaveLength(2);
-    expect(container.querySelector("button")?.getAttribute("aria-busy")).toBe("false");
-    expect(container.querySelector("button")?.getAttribute("aria-disabled")).toBe("false");
-  });
 
   it.each([
     ["another account", ACCOUNT_B.id],
@@ -638,22 +601,6 @@ describe("a provider interruption while the same account stays signed in", () =>
     expect(receiptReads()).toHaveLength(1);
   });
 
-  it("claims the host seat again and then shows the receipt", async () => {
-    let bound = false;
-    claimAnswer = held;
-    receiptAnswer = async () => (bound ? json({ receipt: RECEIPT }) : refused());
-    await mountBoth();
-    expect(claims()).toHaveLength(1);
-    expect(receiptOnScreen()).toBeNull();
-    claimAnswer = async () => { bound = true; return json({ claimed: true }); };
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(claims()).toHaveLength(2);
-    expect(claims()[0]?.signal?.aborted).toBe(true);
-    expect(claims()[1]?.signal?.aborted).toBe(false);
-    expect(receiptOnScreen()).not.toBeNull();
-  });
-
   it("does not claim again for the departed account", async () => {
     claimAnswer = held;
     receiptAnswer = async () => refused();
@@ -662,16 +609,5 @@ describe("a provider interruption while the same account stays signed in", () =>
     await settle();
     expect(claims()).toHaveLength(1);
     expect(claims()[0]?.signal?.aborted).toBe(true);
-  });
-
-  it("sends no second claim or read when the claim and receipt already finished", async () => {
-    claimAnswer = async () => json({ claimed: false, role: "host" });
-    await mountBoth();
-    expect(receiptOnScreen()).not.toBeNull();
-    await act(async () => { setProviderIdentity("clerk", "clerk-account"); });
-    await settle();
-    expect(claims()).toHaveLength(1);
-    expect(receiptReads()).toHaveLength(1);
-    expect(receiptOnScreen()).not.toBeNull();
   });
 });

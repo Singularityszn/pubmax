@@ -7,10 +7,8 @@ import "server-only";
 //
 // ONE store interface, TWO implementations (process-memory + Supabase
 // public.area_demand) — the house dual-backend seam: Supabase when env keys
-// exist, process-memory otherwise, chosen at the single areaDemandStore() seam. Before migration 0045
-// lands (or on a schema miss), local/preview paths fail soft to memory. Deployed
-// production returns a failed write outcome so the route answers 503 instead of
-// acknowledging an ephemeral process-memory write.
+// exist, process-memory otherwise, chosen at the single areaDemandStore() seam.
+// A failed durable write returns a failed outcome, so the route answers 503.
 //
 // PRIVACY: `area` is free text as the user said it and `email` is OPTIONAL —
 // most rows carry NO contact at all (demand is captured without it). No
@@ -23,11 +21,7 @@ import {
   type AreaDemandSource,
   type NormalisedAreaDemand,
 } from "@/lib/areaDemand";
-import {
-  createFailSoftGuard,
-  onMissingDurableWrite,
-  selectStore,
-} from "@/lib/storeBackend";
+import { createFailSoftGuard, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 type RecordAreaDemandInput = NormalisedAreaDemand;
@@ -99,11 +93,7 @@ export const memoryAreaDemandStore: AreaDemandStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings: resetSchemaMissWarnings } = createFailSoftGuard({
-  tag: "area-demand",
-  tables: "area_demand",
-  migrationHint: "apply migration 0045",
-});
+const { guard } = createFailSoftGuard({ tag: "area-demand" });
 
 export const supabaseAreaDemandStore: AreaDemandStore = {
   async record(input, now = Date.now()) {
@@ -112,16 +102,6 @@ export const supabaseAreaDemandStore: AreaDemandStore = {
     const iso = new Date(now).toISOString();
     return guard<RecordAreaDemandOutcome>({
       context: "record",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "area-demand",
-          migrationHint: "apply migration 0045",
-          fallback: () => memoryAreaDemandStore.record(input, now),
-          onProduction: async (error) => {
-            console.error(error.message);
-            return { status: "recorded", failed: true };
-          },
-        }),
       message: "record failed — flagging degraded write",
       onError: () => ({ status: "recorded", failed: true }),
       run: async () => {
@@ -146,7 +126,6 @@ export const supabaseAreaDemandStore: AreaDemandStore = {
     if (!key) return 0;
     return guard<number>({
       context: "countForArea",
-      onSchemaMiss: () => memoryAreaDemandStore.countForArea(area),
       message: "countForArea failed — returning 0",
       onError: () => 0,
       run: async () => {
@@ -166,8 +145,7 @@ export function areaDemandStore(): AreaDemandStore {
   return selectStore(memoryAreaDemandStore, supabaseAreaDemandStore);
 }
 
-/** Test-only: clear the in-memory rows and warn dedupe. */
+/** Test-only: clear the in-memory rows. */
 export function __resetAreaDemand(): void {
   rows.length = 0;
-  resetSchemaMissWarnings();
 }

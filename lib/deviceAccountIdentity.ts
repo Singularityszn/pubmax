@@ -60,6 +60,8 @@ const ACCOUNT_CHANGE_KEY = "pubmax:account-change:v1";
 /** The price form says once that a guest's draft was cleared. It names no pub and no price. */
 const GUEST_PRICE_CLEARED_KEY = "pubmax:guest-price-cleared:v1";
 
+export const PLAN_HOST_NAME_KEY = "pubmax:plan-host-name:v1";
+
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
 
@@ -86,8 +88,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:identityNudge:dismissedAt:v1",
   // Badge event opt-ins are chosen on the owner's own profile.
   "pubmax-badge-event-opt-ins",
-  // The host name the plan composer remembers prints on every share card.
-  "pubmax:plan-host-name:v1",
+  // An older plan composer saved the host name here. Old devices still hold it.
+  PLAN_HOST_NAME_KEY,
   "pubmaxx:plan-route-draft:v1",
   "pubmax:plan-route-draft:v2",
   "pubmax:plan-intake:v1",
@@ -591,11 +593,7 @@ export function captureDeviceAccount(
 /** Announce a device-identity change to same-tab readers. */
 export function emitDeviceIdentityChanged(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(DEVICE_IDENTITY_CHANGED_EVENT));
-  } catch {
-    // Older engines without an Event constructor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(DEVICE_IDENTITY_CHANGED_EVENT));
 }
 
 const DEVICE_IDENTITY_STORAGE_KEYS: ReadonlySet<string> = new Set([

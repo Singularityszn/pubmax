@@ -40,11 +40,8 @@ export function siteOrigin(
   return PRODUCTION_SITE_ORIGIN;
 }
 
-export function canonicalAuthStartUrl(
-  currentUrl: string,
-  environment: string | undefined = process.env.NODE_ENV,
-): string | null {
-  if (environment !== "production") return null;
+export function canonicalAuthStartUrl(currentUrl: string): string | null {
+  if (process.env.NODE_ENV !== "production") return null;
   try {
     const current = new URL(currentUrl);
     if (current.protocol !== "https:" && current.protocol !== "http:") {

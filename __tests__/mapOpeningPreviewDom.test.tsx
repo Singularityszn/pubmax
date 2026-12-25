@@ -20,6 +20,7 @@ import {
 import type { OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { seedCrawlState } from "@/lib/crawlSeed";
+import { MAP_LINK_TAG } from "@/lib/mapLinkTags";
 import { markMapLocationExposure, TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { MAP_RESUME_MAX_AGE_MS } from "@/lib/mapResumeLimits";
 import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
@@ -46,6 +47,7 @@ function runThemeInit(pathname: string, search = "", native = false) {
   };
   const script = document.createElement("script");
   script.dataset.mapResumeMaxAgeMs = String(MAP_RESUME_MAX_AGE_MS);
+  script.dataset.mapLinkTag = MAP_LINK_TAG.source;
   const current = vi.spyOn(document, "currentScript", "get").mockReturnValue(script);
   try { new Function("window", themeInit)(page); } finally { current.mockRestore(); }
   return page;
@@ -85,6 +87,8 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     ["/map", "/map", ""],
     ["/map/london", "/map/london", ""],
     ["a shared pub link", "/map", "?sel=venue-1"],
+    ["a tagged link", "/map", "?utm_source=poster&utm_medium=poster&fbclid=x"],
+    ["a tagged London link", "/map/london", "?gclid=x"],
   ])("turns the preview on for a cold first visit to %s", (_label, pathname, search) => {
     runThemeInit(pathname, search);
     expect(document.documentElement.dataset.mapPreview).toBe("on");
@@ -95,6 +99,11 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     ["another city", "/map/manchester", ""],
     ["a query naming another view", "/map", "?lens=wine"],
     ["a shared pub link that names another view", "/map", "?sel=venue-1&lens=wine"],
+    ["a tagged shared pub link", "/map", "?sel=venue-1&utm_source=x"],
+    ["a tagged search", "/map", "?q=Soho&utm_source=x"],
+    ["a tagged plan", "/map", "?plan=abc&fbclid=x"],
+    ["a tagged camera", "/map", "?lat=51.5&lng=-0.1&gclid=x"],
+    ["a tagged offer", "/map", "?src=poster&utm_medium=poster"],
   ])("leaves it off for %s", (_label, pathname, search) => {
     runThemeInit(pathname, search);
     expect(document.documentElement.dataset.mapPreview).toBeUndefined();
@@ -143,9 +152,9 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       expect(document.documentElement.dataset.mapPreview).toBe("on");
     });
 
-    it("turns the preview on for a phone whose map opens on London again", () => {
+    it.each(["", "?utm_source=x"])("turns the preview on for a phone whose map opens on London again at %s", (search) => {
       leave();
-      runThemeInit("/map");
+      runThemeInit("/map", search);
       expect(document.documentElement.dataset.mapPreview).toBe("on");
     });
 
@@ -213,6 +222,7 @@ describe("the pre-paint gate in public/theme-init.js", () => {
       ["a resumed camera", () => { leave(); localStorage.setItem(viewKey, JSON.stringify({ ...view, savedAt: Date.now() })); }],
       ["a view this tab holds", () => { leave(); sessionStorage.setItem(TAB_VIEW_KEY, "{}"); }],
       ["a shared pub link", () => leave(), "?sel=venue-1"],
+      ["a tagged shared pub link", () => leave(), "?sel=venue-1&utm_source=x"],
       ["a desktop", () => { leave(); vi.stubGlobal("innerWidth", 1440); }],
       ["a short wide window", () => { leave(); vi.stubGlobal("innerWidth", 420); vi.stubGlobal("innerHeight", 360); }],
     ])("leaves it off for %s", (_label, arrange, search = "") => {
@@ -232,10 +242,10 @@ describe("the pre-paint gate in public/theme-init.js", () => {
         localStorage.setItem("pubmax-theme", "light");
       });
 
-      it("loads it on a desktop that opens on London again", () => {
+      it.each(["", "?utm_source=x&ttclid=y"])("loads it on a desktop that opens on London again at %s", (search) => {
         leave();
         keep();
-        expect(runThemeInit("/map")).toHaveProperty("__pubmaxLastMap.bearing", 0);
+        expect(runThemeInit("/map", search)).toHaveProperty("__pubmaxLastMap.bearing", 0);
         expect(document.documentElement.dataset.mapPreview).toBeUndefined();
       });
 
@@ -275,6 +285,8 @@ describe("the early search gate in public/theme-init.js", () => {
   it.each([
     ["/map", "", undefined],
     ["/map", "?q=Soho&utm_source=x", undefined],
+    ["/map", "?igsh=x&msclkid=y", undefined],
+    ["/map", "?sel=venue-1&utm_source=x", "off"],
     ["/map", "?sel=venue-1", "off"],
     ["/map", "?mode=build", "off"],
     ["/map", "?q=Soho&log=1", "off"],
@@ -759,42 +771,5 @@ describe("MapOpeningPreview", () => {
     } finally {
       loading.remove();
     }
-  });
-});
-
-describe("the opening basemap picture under the discs", () => {
-  const GROUND: OpeningGround = {
-    rect: { x: -322, y: -848, width: 644, height: 1356 },
-    light: "/landing/map-opening/london-light.webp?v=abc",
-    dark: "/landing/map-opening/london-dark.webp?v=def",
-    wide: WIDE_PICTURE,
-  };
-
-  it("ships in the document, decorative, on the discs' own camera, behind them", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: GROUND }));
-    expect(html.indexOf('class="mapOpeningGround"')).toBeGreaterThanOrEqual(0);
-    // Before the discs' layer in the document, and a sibling of it rather than
-    // a child of its 3-D context, so it can never cut through a disc.
-    expect(html.indexOf('class="mapOpeningGround"')).toBeLessThan(html.indexOf('class="mapOpeningPreview"'));
-    expect(html).toMatch(/class="mapOpeningGround" aria-hidden="true"/);
-    expect(html).toContain(`--map-preview-pitch:${MAP_OPENING_PREVIEW_CAMERA.pitch}deg`);
-    expect(html).toContain("--x:-322px");
-    expect(html).toContain("--y:-848px");
-    expect(html).toContain("--w:644px");
-    expect(html).toContain("--h:1356px");
-    // Both themes are named; the stylesheet asks for the one in use only.
-    expect(html).toContain("london-light.webp?v=abc");
-    expect(html).toContain("london-dark.webp?v=def");
-    expect(html).not.toContain("<img");
-  });
-
-  it("is left out when the build has no picture for this camera", () => {
-    const html = renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [DISC], ground: null }));
-    expect(html).not.toContain("mapOpeningGround");
-    expect(html).toContain('class="mapOpeningPreview"');
-  });
-
-  it("is left out with the discs when the build found no discs", () => {
-    expect(renderToStaticMarkup(createElement(MapOpeningPreview, { discs: [], ground: GROUND }))).toBe("");
   });
 });

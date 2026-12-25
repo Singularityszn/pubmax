@@ -47,13 +47,11 @@ import {
 import {
   admin,
   createFailSoftGuard,
-  onMissingDurableWrite,
   selectStore,
 } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 const TABLE = "profile_cover_photos";
-const MIGRATION_HINT = "apply migration 0100";
 const REVIEW_LIMIT = 200;
 const REPORT_ACTOR_APPEND_RPC = "append_profile_cover_photo_report_actor";
 
@@ -81,7 +79,6 @@ export type ProfileCoverPhotoStore = {
   /** The rotation, approved only, in the owner's order. */
   listApproved(profileId: string): Promise<ProfileCoverPhoto[]>;
   listForOwner(profileId: string): Promise<ProfileCoverPhoto[]>;
-  hasEvidence(id: string): Promise<boolean>;
   /** How many stored covers this profile already holds. */
   countForProfile(profileId: string): Promise<number>;
   getById(id: string): Promise<ProfileCoverPhoto | null>;
@@ -104,18 +101,6 @@ export type ProfileCoverPhotoStore = {
     state: ProfileCoverModerationState,
     note?: string,
   ): Promise<boolean>;
-  /**
-   * The SAME moderator decision, applied to every cover this profile holds.
-   * A hide on `profiles.cover_*` is a decision about this person's backdrop, and
-   * the rotation carries up to five photographs the admin lane never named; the
-   * two lanes must not disagree about whether a backdrop may be seen. Returns
-   * how many rows moved.
-   */
-  moderateAllForProfile(
-    profileId: string,
-    state: ProfileCoverModerationState,
-    note?: string,
-  ): Promise<number>;
   /** Moderator queue: flagged and undecided. Throws when durable read fails. */
   listForReview(): Promise<ProfileCoverPhoto[]>;
   /** Moderator hidden lane, so a hide stays reversible. Throws when durable read fails. */
@@ -310,7 +295,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async listForOwner(profileId) {
     return memoryRowsFor(profileId).sort(byCoverPosition);
   },
-  async hasEvidence(id) { return coverEvidence.has(id); },
 
   async countForProfile(profileId) {
     return memoryRowsFor(profileId).length;
@@ -404,16 +388,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     return true;
   },
 
-  async moderateAllForProfile(profileId, state, note) {
-    const rows = memoryRowsFor(profileId);
-    for (const row of rows) {
-      row.moderationState = state;
-      row.moderatedAt = new Date().toISOString();
-      if (note) row.moderatorNote = note;
-    }
-    return rows.length;
-  },
-
   async listForReview() {
     return [...byId.values()]
       .filter((row) => (row.reportCount ?? 0) > 0 && !row.moderatedAt)
@@ -428,11 +402,7 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
 };
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "profile-cover-photos",
-  tables: TABLE,
-  migrationHint: MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "profile-cover-photos" });
 
 function toRow(photo: ProfileCoverPhoto) {
   return {
@@ -496,12 +466,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async create(fields, now = Date.now()) {
     return guard<ProfileCoverPhoto>({
       context: "create",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryProfileCoverPhotoStore.create(fields, now),
-        }),
       // No onError: a hard write failure THROWS so the route answers 503.
       run: async () => {
         const stateBefore = await ownerCoverWriteState(fields.profileId);
@@ -533,7 +497,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async listApproved(profileId) {
     return guard<ProfileCoverPhoto[]>({
       context: "listApproved",
-      onSchemaMiss: () => memoryProfileCoverPhotoStore.listApproved(profileId),
       // No onError: an unreadable rotation must not read as a profile with no
       // covers. The caller turns a throw into a `degraded` answer.
       run: async () => {
@@ -557,16 +520,10 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async listForOwner(profileId) {
     return listStoredProfileCovers(profileId);
   },
-  async hasEvidence(id) {
-    const { data, error } = await admin().from("profile_cover_illegal_evidence").select("cover_id").eq("cover_id", id).limit(1);
-    if (error) throw new Error(error.message);
-    return (data ?? []).length > 0;
-  },
 
   async countForProfile(profileId) {
     return guard<number>({
       context: "countForProfile",
-      onSchemaMiss: () => memoryProfileCoverPhotoStore.countForProfile(profileId),
       // No onError: a cap that cannot be counted must not read as room to spare.
       run: async () => {
         const { count, error } = await admin()
@@ -582,7 +539,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async getById(id) {
     return guard<ProfileCoverPhoto | null>({
       context: "getById",
-      onSchemaMiss: () => memoryProfileCoverPhotoStore.getById(id),
       message: "getById failed",
       onError: () => null,
       run: async () => {
@@ -596,8 +552,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async hasPendingReport(profileId, generation) {
     return guard<boolean>({
       context: "hasPendingReport",
-      onSchemaMiss: () =>
-        memoryProfileCoverPhotoStore.hasPendingReport(profileId, generation),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -617,8 +571,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async approvedObjectKey(profileId, generation) {
     return guard<string | null>({
       context: "approvedObjectKey",
-      onSchemaMiss: () =>
-        memoryProfileCoverPhotoStore.approvedObjectKey(profileId, generation),
       message: "approvedObjectKey failed",
       onError: () => null,
       run: async () => {
@@ -642,12 +594,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async remove(id, profileId) {
     return guard<ProfileCoverPhoto | null>({
       context: "remove",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryProfileCoverPhotoStore.remove(id, profileId),
-        }),
       run: async () => {
         const { data, error } = await admin().rpc("remove_profile_cover_for_owner", { p_profile_id: profileId, p_cover_id: id });
         if (error) throw new Error(error.message);
@@ -660,12 +606,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async reorder(profileId, orderedIds) {
     return guard<ProfileCoverPhoto[]>({
       context: "reorder",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryProfileCoverPhotoStore.reorder(profileId, orderedIds),
-        }),
       run: async () => {
         const held = await listStoredProfileCovers(profileId);
         const stateBefore = await ownerCoverWriteState(profileId);
@@ -697,12 +637,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async report(id, reason, actorHash) {
     return guard<boolean>({
       context: "report",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryProfileCoverPhotoStore.report(id, reason, actorHash),
-        }),
       run: async () => {
         const { data, error } = await admin().rpc(REPORT_ACTOR_APPEND_RPC, {
           p_id: id,
@@ -718,12 +652,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async moderate(id, state, note) {
     return guard<boolean>({
       context: "moderate",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () => memoryProfileCoverPhotoStore.moderate(id, state, note),
-        }),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -740,36 +668,9 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     });
   },
 
-  async moderateAllForProfile(profileId, state, note) {
-    return guard<number>({
-      context: "moderateAllForProfile",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "profile-cover-photos",
-          migrationHint: MIGRATION_HINT,
-          fallback: () =>
-            memoryProfileCoverPhotoStore.moderateAllForProfile(profileId, state, note),
-        }),
-      run: async () => {
-        const { data, error } = await admin()
-          .from(TABLE)
-          .update({
-            moderation_state: state,
-            moderated_at: new Date().toISOString(),
-            ...(note ? { moderator_note: note } : {}),
-          })
-          .eq("profile_id", profileId)
-          .select("id");
-        if (error) throw new Error(error.message);
-        return (data ?? []).length;
-      },
-    });
-  },
-
   async listForReview() {
     return guard<ProfileCoverPhoto[]>({
       context: "listForReview",
-      onSchemaMiss: () => memoryProfileCoverPhotoStore.listForReview(),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -787,7 +688,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async listHidden() {
     return guard<ProfileCoverPhoto[]>({
       context: "listHidden",
-      onSchemaMiss: () => memoryProfileCoverPhotoStore.listHidden(),
       run: async () => {
         const { data, error } = await admin()
           .from(TABLE)
@@ -825,9 +725,8 @@ export async function moderateDurableProfileCoverAcrossStores(
   return data === true;
 }
 
-/** Test-only: clear in-memory state + warn dedupe between cases. */
+/** Test-only: clear in-memory state between cases. */
 export function __resetProfileCoverPhotos(): void {
   byId.clear();
   coverEvidence.clear();
-  resetWarnings();
 }

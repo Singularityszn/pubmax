@@ -82,11 +82,9 @@ export function projectMomentum(
 export function isSpringSettled(
   state: SpringState,
   target: number,
-  positionTolerance = 0.1,
-  velocityTolerance = 0.1,
 ): boolean {
   return (
-    Math.abs(state.value - target) <= positionTolerance &&
-    Math.abs(state.velocity) <= velocityTolerance
+    Math.abs(state.value - target) <= 0.1 &&
+    Math.abs(state.velocity) <= 0.1
   );
 }

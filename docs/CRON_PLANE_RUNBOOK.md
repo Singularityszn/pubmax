@@ -8,10 +8,8 @@ Area news is a committed research snapshot, not a Vercel cron lane. The
 [area-news refresh runbook](./AREA_NEWS_REFRESH_RUNBOOK.md) owns its local
 refresh procedure, provider access, validation, and archive rules.
 
-> **Vercel owns server-safe scheduled work.** File-producing acquisition runs through
-> the Mac's local launchd scheduler and review PRs; see
-> [`LOCAL_REFRESH_SCHEDULER.md`](./LOCAL_REFRESH_SCHEDULER.md).
-> `.github/workflows/events-refresh.yml` is a `workflow_dispatch`-only recovery path;
+> **Vercel owns server-safe scheduled work.** File-producing acquisition is run by
+> hand and lands through review PRs.
 > [`CI_RUNBOOK.md`](./CI_RUNBOOK.md#scheduled-work-split) owns the GitHub side. Do not
 > add a `.github/workflows/*` schedule without the captain's decision.
 
@@ -80,11 +78,9 @@ own observation times and bundled files remain the fallback.
    - `0119` is the same shape for `whats_on_listings` (service-role only).
    - Apply loudly via the Supabase MCP or `supabase db push`, then run the
      **advisor pass** (security + performance lints).
-   - **Until they land, local and Preview stores fail soft to process-memory;**
-     deployed Production writes fail closed and the read side falls back to the
-     committed `public/data/weather/latest.json` and `public/data/whats_on/*`
-     files. Weather and all successful What's-On lanes become durable the moment
-     the tables exist.
+   - If a table is missing or cannot be read, writes fail and the read side
+     falls back to the committed `public/data/weather/latest.json` and
+     `public/data/whats_on/*` files.
 
 3. **Confirm the existing Supabase env** is present (already required by the app):
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`. Local and Preview may run without
@@ -109,15 +105,8 @@ success.
 ## Human review boundaries
 
 Vercel owns machine scheduling, not publication. Price publication stays a
-manual reviewed path because a read-only serverless filesystem cannot rewrite
-`public/data/price_updates/latest.json`. Vercel `refresh-prices` scheduling was
-retired because its in-function parsers returned no rows. While those Vercel
-parsers stay stubbed, its served envelope stays empty and its `generatedAt`
-names the bundled pint collection day (2026-07-03), not a fresher-looking date
-with no rows behind it. The served file is registered **episodic** with no
-machine staleness budget, like reviewed `night_signals`, so the freshness audit
-reads `untracked` rather than `stale` until a human publishes through
-`scripts/refresh_prices.mjs`.
+manual reviewed path because a read-only serverless filesystem cannot rewrite a
+committed file.
 
 The reviewed `night_signals` snapshot has no machine schedule. A person publishes
 it with `scripts/refresh_night_signal_claims.mjs`, and plan generation reads the
@@ -127,20 +116,13 @@ candidate sweep and no review route.
 
 ---
 
-## Why full harvest is still out of the function
+## How the whats-on cron fills each lane
 
-The **full** generic What's-On ingest still cannot run inside a serverless cron:
-
-- **Broader harvest** (sport / quiz / deals / music) is aggregated by
-  `scripts/refresh_whats_on.mjs` **from pre-scraped agent outputs on disk**.
-  There is no general scraper agent inside a Vercel function, and the output is
-  a committed file the **read-only serverless filesystem cannot write**.
-- The cron runs bounded replacements for those lanes and writes the rows to
-  `whats_on_listings`. Quiz reads Question One's venue directory as JSON under
+- The cron runs a bounded lane for each kind and writes the rows to
+  `whats_on_listings`. The bundled `public/data/whats_on` files are the fallback. Quiz reads Question One's venue directory as JSON under
   the `questionone-quiz-venues` row in `lib/harvest/sourceRegistry.ts`.
-  The cron and the bundled-pack command share
-  [`questionOneDirectory.mjs`](../scripts/whatson/questionOneDirectory.mjs),
-  which owns pagination and the page limit. A failed or over-limit read keeps
+  [`questionOneDirectory.mjs`](../scripts/whatson/questionOneDirectory.mjs)
+  owns pagination and the page limit. A failed or over-limit read keeps
   the stored quiz rows. Music uses first-party definitions and bundled venue
   inputs. Sport joins live fixtures to bundled venue attributes.
   [`openFootballFixtures.ts`](../lib/sport/openFootballFixtures.ts) supplies
@@ -161,20 +143,14 @@ The **full** generic What's-On ingest still cannot run inside a serverless cron:
   If a fixture loader fails and the combined result is empty, stored sport rows remain unchanged.
   If both loaders succeed with no fixtures, the refresh clears stored sport rows.
   The [bounded-lane contract](#which-keys-enable-each-job) owns deal handling.
-- The GitHub events-refresh workflow writes the same committed file. Keep it
-  in the tree so it can resume when Actions billing returns. It is not the
-  live path; Vercel Cron is the reliable refresh path.
 
-The events vertical **does** run in this function. Ticketmaster
+The events vertical runs in this function too. Ticketmaster
 (`lib/events/ticketmasterUk.server.ts`) and Luma
 (`lib/events/luma.server.ts`) each have an in-function reader. The cron
 writes those rows to `whats_on_listings` (migration `0119`). Readers prefer
 that store and fall back to bundled `public/data/whats_on` files. The cron does
 not stamp combined `feed_freshness`; each durable row carries its own observed
 time.
-
-Broader harvested inputs still need disk agents. Local launchd acquisition is
-documented in [`LOCAL_REFRESH_SCHEDULER.md`](./LOCAL_REFRESH_SCHEDULER.md).
 
 ---
 

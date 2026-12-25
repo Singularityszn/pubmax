@@ -1,6 +1,8 @@
 "use client";
 
-import { Component, lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentType, type ReactNode, type RefObject } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentType, type ReactNode, type RefObject } from "react";
+
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 
 function SocialToolFocus({ children, label, transfer }: { children: ReactNode; label: string; transfer: RefObject<boolean> }) {
   const start = useRef<HTMLSpanElement>(null);
@@ -22,15 +24,6 @@ function SocialToolFocus({ children, label, transfer }: { children: ReactNode; l
     };
   }, [transfer]);
   return <><span ref={start} className="srOnly" tabIndex={-1}>{label}</span>{children}<span ref={end} hidden /></>;
-}
-
-type BoundaryProps = { children: ReactNode; failed: ReactNode; onFailure: () => void };
-
-class SocialLoadBoundary extends Component<BoundaryProps, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onFailure(); }
-  render() { return this.state.failed ? this.props.failed : this.props.children; }
 }
 
 /**
@@ -84,19 +77,19 @@ export function socialLazy<P extends object>(
     const Tool = useMemo(() => loaded ?? Current, [attempt]);
     const place = (state: ReactNode) => (frame ? frame(state, props) : state);
     return (
-      <SocialLoadBoundary
+      <CrawlPresentationBoundary
         key={attempt}
-        onFailure={() => {
+        onError={() => {
           // One rejected download fails every mounted instance. Replace it
           // once, and never replace a newer download that has not failed.
           if (Current === Tool) Current = fresh();
         }}
-        failed={place(<SocialToolFocus key="failed" label={label} transfer={transfer}><div role="alert">{label} could not load. <button type="button" onClick={retry}>Try again</button></div></SocialToolFocus>)}
+        fallback={place(<SocialToolFocus key="failed" label={label} transfer={transfer}><div role="alert">{label} could not load. <button type="button" onClick={retry}>Try again</button></div></SocialToolFocus>)}
       >
         <Suspense fallback={place(<SocialToolFocus key="loading" label={label} transfer={transfer}>{loading}</SocialToolFocus>)}>
           <SocialToolFocus key="ready" label={label} transfer={transfer}><Tool {...props} /></SocialToolFocus>
         </Suspense>
-      </SocialLoadBoundary>
+      </CrawlPresentationBoundary>
     );
   }
   return Object.assign(SocialLazyTool, { preload });

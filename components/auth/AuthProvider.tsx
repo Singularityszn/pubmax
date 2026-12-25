@@ -89,13 +89,13 @@ import {
   deviceAccountOwner,
   emitDeviceIdentityChanged,
   liveAccountDeparted,
+  PLAN_HOST_NAME_KEY,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
 import { claimPriceDraft, clearClaimedPriceDraft } from "@/lib/priceDraftHandoff";
 import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
-import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
   nextSignedInDeviceAccount,
@@ -273,10 +273,8 @@ function useDeferredFirstChange<T>(value: T): T {
 
 export function AuthProvider({
   children,
-  clerkIntegrationConfigured,
 }: {
   children?: ReactNode;
-  clerkIntegrationConfigured: boolean;
 }): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
@@ -331,13 +329,10 @@ export function AuthProvider({
   const configured = isAuthConfigured();
   const loading = configured && sessionLoading;
   const supabaseProviderState = readProviderAuthState("supabase");
-  const clerkProviderState = readProviderAuthState("clerk");
   const providerAuthState =
-    (configured && supabaseProviderState === "unresolved") ||
-    (clerkIntegrationConfigured && clerkProviderState === "unresolved")
+    configured && supabaseProviderState === "unresolved"
       ? "unresolved"
-      : supabaseProviderState === "authenticated" ||
-          (clerkIntegrationConfigured && clerkProviderState === "authenticated")
+      : supabaseProviderState === "authenticated"
         ? "authenticated"
         : supabaseProviderState === "unavailable"
           ? "unavailable"
@@ -1738,7 +1733,6 @@ export function AuthProvider({
       user,
       loading,
       configured,
-      clerkIntegrationConfigured,
       socialProviders,
       socialProvidersResolved: !configured || socialProviderRead !== null,
       signInWithGoogle,
@@ -1770,7 +1764,6 @@ export function AuthProvider({
     session,
     loading,
     configured,
-    clerkIntegrationConfigured,
     socialProviders,
     socialProviderRead,
     signInWithGoogle,

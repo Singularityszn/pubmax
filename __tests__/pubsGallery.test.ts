@@ -4,7 +4,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/pubs",
@@ -58,7 +57,6 @@ describe("pubs gallery secondary surface", () => {
     expect(card?.textContent).not.toContain("Serving not recorded");
     expect(card?.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
     expect(card?.textContent).not.toContain("Other publisher");
-    expect(card?.querySelector('.listedPriceSource a')).toBeNull();
     expect(card?.querySelector('a[href="https://chain.example/menu"]')?.textContent).toContain("Menu");
   });
 

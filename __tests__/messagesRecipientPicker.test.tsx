@@ -33,22 +33,8 @@ const requests = vi.hoisted(() => ({
     | null,
 }));
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...props }: { href: string; children?: React.ReactNode }) =>
-    createElement("a", { href, ...props }, children),
-}));
-
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => authState.current,
-}));
-
-vi.mock("@/components/auth/useViewerSession", () => ({
-  useViewerSession: () => ({
-    phase: "signed-in",
-    signedIn: true,
-    signedOut: false,
-    unresolved: false,
-  }),
 }));
 
 vi.mock("@/lib/authedFetch", () => ({

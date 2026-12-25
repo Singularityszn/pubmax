@@ -7,7 +7,7 @@ import {
   accountBoundFetch,
   captureAccountAuth,
 } from "@/lib/accountBoundFetch";
-import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { markActivePlan, setActivePlanRole } from "@/lib/activePlan";
 import {
@@ -76,15 +76,9 @@ export function PlanAccountClaim({ id }: { id: string }) {
       if (watched?.lifetime === lifetime) return watched.signal;
       watched?.stop();
       const signal = readProviderAccountSignal();
-      // Another provider can end the shared account lifetime while this
-      // Supabase account stays signed in. Only then does the claim go on.
-      const interrupted = () => step({
-        type: "interrupted",
-        lifetime,
-        sameAccount: providerOwnsSession("supabase", auth.userId),
-      });
-      signal.addEventListener("abort", interrupted, { once: true });
-      watched = { lifetime, signal, stop: () => signal.removeEventListener("abort", interrupted) };
+      const departed = () => step({ type: "departed", lifetime });
+      signal.addEventListener("abort", departed, { once: true });
+      watched = { lifetime, signal, stop: () => signal.removeEventListener("abort", departed) };
       return signal;
     };
     const send = ({ lifetime, attempt }: Extract<PlanAccountClaimState, { phase: "sending" }>): void => {

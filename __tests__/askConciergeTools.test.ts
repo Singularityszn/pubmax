@@ -3,18 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   CHEAPEST_NEAR_NO_ANCHOR,
   CROWD_READING_NOT_LIVE,
-  FIND_DESK_NO_SEAT_DATA,
   OCCUPANCY_LEVELS,
-  WORK_FRIENDLY_VENUE_KINDS,
   cheapestNearEmptyLine,
   cheapestNearHeadline,
   cheapestNearRowNote,
   CONCIERGE_TOOL_DEFINITIONS,
-  findDeskEmptyLine,
-  findDeskRowNote,
   isDeicticPlaceWord,
   isPlaceShapedWord,
-  isWorkFriendlyVenueKind,
   occupancyReportOutcome,
   occupancyStoreState,
   parseOccupancyLevel,
@@ -208,45 +203,6 @@ describe("venue_drinks policy", () => {
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 0, read: "unavailable" }),
     ).toBe(venueDrinksEmptyLine("The Lamb", "unavailable"));
-  });
-});
-
-describe("find_desk policy", () => {
-  it("answers only from work-friendly kinds, never a pub", () => {
-    expect(WORK_FRIENDLY_VENUE_KINDS).toEqual(["cafe", "coworking", "library"]);
-    expect(isWorkFriendlyVenueKind("pub")).toBe(false);
-    expect(isWorkFriendlyVenueKind("bar")).toBe(false);
-    expect(isWorkFriendlyVenueKind("cafe")).toBe(true);
-    expect(isWorkFriendlyVenueKind(undefined)).toBe(false);
-  });
-
-  it("keeps three empty findings apart", () => {
-    expect(FIND_DESK_NO_SEAT_DATA).toContain("No seat data yet");
-    expect(findDeskEmptyLine({ area: null, reason: "none-anywhere" })).toBe(
-      FIND_DESK_NO_SEAT_DATA,
-    );
-    expect(findDeskEmptyLine({ area: "Angel", reason: "none-anywhere" })).toBe(
-      FIND_DESK_NO_SEAT_DATA,
-    );
-
-    const unknown = findDeskEmptyLine({
-      area: "Angel",
-      reason: "unknown-area",
-    });
-    expect(unknown).toContain("Angel");
-    expect(unknown).not.toContain("No seat data yet");
-    expect(unknown).toMatch(/don't know an area/i);
-    expect(unknown).toMatch(/haven't looked there/i);
-
-    expect(
-      findDeskEmptyLine({ area: "Angel", reason: "unavailable" }),
-    ).toContain("couldn't read");
-  });
-
-  it("admits what is missing on a row it did find", () => {
-    expect(findDeskRowNote({ area: "Angel", kind: "coworking" })).toBe(
-      "co-working space in Angel · no seat or wifi report on record",
-    );
   });
 });
 

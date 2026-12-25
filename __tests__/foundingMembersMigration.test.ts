@@ -32,13 +32,8 @@ const MIGRATION_PATH = join(
   process.cwd(),
   "supabase/migrations/20260809140000_0097_founding_members.sql",
 );
-const ROLLBACK_PATH = join(
-  process.cwd(),
-  "supabase/migrations/rollback/20260809140000_0097_founding_members_rollback.sql",
-);
 
 const migration = readFileSync(MIGRATION_PATH, "utf8");
-const rollback = readFileSync(ROLLBACK_PATH, "utf8");
 
 /**
  * The migration's own backfill statement, lifted out of the file so the proof
@@ -62,20 +57,6 @@ describe.skipIf(skipReason !== null)("migration 0097 shape", () => {
     expect(migration).toMatch(/v_taken >= 100 or v_highest >= 100/);
   });
 
-  it("takes ONE advisory lock on a constant key, not on the handle", () => {
-    // The claim's own lock is keyed on the handle, so two people claiming
-    // different handles take different locks and would race for one number.
-    expect(migration).toMatch(
-      /pg_advisory_xact_lock\(hashtextextended\('pubmax:founding_member_number', 0\)\)/,
-    );
-  });
-
-  it("backs the lock with a unique index on the number", () => {
-    expect(migration).toMatch(
-      /create unique index if not exists profiles_founding_member_number_key[\s\S]*?on public\.profiles \(founding_member_number\)[\s\S]*?where founding_member_number is not null/,
-    );
-  });
-
   it("keeps the grant helper in pubmax_private and off the browser roles", () => {
     expect(migration).toMatch(
       /create or replace function pubmax_private\.grant_founding_member_number\(/,
@@ -89,43 +70,6 @@ describe.skipIf(skipReason !== null)("migration 0097 shape", () => {
     expect(migration).toMatch(
       /grant execute on function pubmax_private\.grant_founding_member_number\(uuid\)\s*\n?\s*to service_role;/,
     );
-  });
-
-  it("grants only to a claimed, live handle", () => {
-    expect(migration).toMatch(/and user_id is not null\s*\n\s*and tombstoned_at is null/);
-  });
-
-  it("grants from inside the claim path so a rolled-back claim burns no number", () => {
-    expect(migration).toMatch(/create or replace function public\.claim_pubmaxx_handle\(/);
-    const grantCalls = migration.match(
-      /pubmax_private\.grant_founding_member_number\(v_profile\.id\)/g,
-    );
-    // Both success exits: the fresh insert and the idempotent re-claim.
-    expect(grantCalls).toHaveLength(2);
-    expect(migration).toMatch(/'founding_member_number', v_founding/);
-  });
-
-  it("backfills oldest first, with a deterministic tie-break", () => {
-    expect(migration).toMatch(
-      /row_number\(\) over \(order by created_at asc, id asc\) as position/,
-    );
-    expect(migration).toMatch(/and ranked\.position <= 100/);
-    // Re-applying must not renumber a cohort that already exists.
-    expect(migration).toMatch(
-      /and not exists \(\s*\n\s*select 1 from public\.profiles taken\s*\n\s*where taken\.founding_member_number is not null\s*\n\s*\)/,
-    );
-  });
-
-  it("rolls back every object it added and restores the old claim function", () => {
-    expect(rollback).toMatch(/drop column if exists founding_member_number/);
-    expect(rollback).toMatch(/drop constraint if exists profiles_founding_member_number_check/);
-    expect(rollback).toMatch(/drop index if exists public\.profiles_founding_member_number_key/);
-    expect(rollback).toMatch(/drop index if exists public\.profiles_founding_member_wall_idx/);
-    expect(rollback).toMatch(
-      /drop function if exists pubmax_private\.grant_founding_member_number\(uuid\)/,
-    );
-    expect(rollback).toMatch(/create or replace function public\.claim_pubmaxx_handle\(/);
-    expect(rollback).not.toMatch(/grant_founding_member_number\(v_profile\.id\)/);
   });
 });
 

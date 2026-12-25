@@ -11,7 +11,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // The ONLY thing stubbed on the ownership chain is the JWT read. Everything
 // after it - resolveMessageHandle, the profile store's user-id link, the
 // handle comparison - runs for real, because that chain is what decides

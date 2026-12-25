@@ -71,7 +71,7 @@ PUBMAXX is a map-first crawl planner that should feel like planning Saturday wit
 
 Light theme ships **Direction A Candle Coral** (white paper + coral Plan CTA). Dark theme ships **Direction B Night Out** (deep ink + coral Plan CTA + amber route + muted pint green). Field Guide hues (`river` / `pint` / `brick`) keep semantic jobs for pins and prices - they do not steal the primary CTA.
 
-This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defaults, card-dashboard first viewports, and Inter-as-display. Explorations live in `docs/design-explorations/`; strategic context in `PRODUCT.md`; implementation tokens in `app/globals.css` + `app/theme.css`.
+This system explicitly rejects purple-glow SaaS dark, cream+terracotta DTC defaults, card-dashboard first viewports, and Inter-as-display. Strategic context in `PRODUCT.md`; implementation tokens in `app/globals.css` + `app/theme.css`.
 
 **Key Characteristics:**
 

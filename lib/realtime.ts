@@ -40,40 +40,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { PINT_DROPS_LIVE_EVENT, PINT_DROPS_LIVE_TOPIC } from "@/lib/pintDropsTopics";
 import { type StopVisibleInterval, visibleInterval } from "@/lib/visiblePolling";
 
-// ── "X spilling right now" — a pure counter ──────────────────────────────────
-// The strip's number is derived, NOT streamed: count the drops created in the
-// last `windowMin` minutes from the SAME already-filtered list the feed/map has
-// already read (so #29 visibility is respected — a hidden drop was never in the
-// list). Pure and side-effect-free: trivially unit-testable, no clock coupling
-// beyond the `now` you pass. Anything with an unparseable/future/older
-// timestamp is excluded, so a bad row can't inflate the count.
-
-/** Default recency window for "spilling now": the last hour. */
-export const SPILLING_NOW_WINDOW_MIN = 60;
-
-/**
- * How many of `drops` were created within the last `windowMin` minutes of
- * `now`. `drops` is any list of things carrying a `createdAt` ISO string — pass
- * the ALREADY-FILTERED feed/pint-drops list so withheld drops are never counted.
- * Returns a non-negative integer; robust to bad/missing/future timestamps.
- */
-export function countSpillingNow(
-  drops: ReadonlyArray<{ createdAt?: string | null }>,
-  now: number = Date.now(),
-  windowMin: number = SPILLING_NOW_WINDOW_MIN,
-): number {
-  const cutoff = now - windowMin * 60_000;
-  let n = 0;
-  for (const d of drops) {
-    if (!d?.createdAt) continue;
-    const t = Date.parse(d.createdAt);
-    // Exclude unparseable, future-dated (clock skew / bad data), and stale rows.
-    if (!Number.isFinite(t) || t > now || t < cutoff) continue;
-    n += 1;
-  }
-  return n;
-}
-
 /** A zero-argument nudge. Deliberately carries NO payload — see the header. */
 export type LiveSignal = () => void;
 

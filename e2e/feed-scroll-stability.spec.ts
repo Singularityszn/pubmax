@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 // /feed is a legacy alias. Social is canonical, so this file guards the
-// redirect and the signed-out shell that users reach after it. The retired
-// FeedPageClient is not reachable through a supported browser route.
+// redirect and the signed-out shell that users reach after it.
 
 const MOBILE = { width: 390, height: 844 };
 

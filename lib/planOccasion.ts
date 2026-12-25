@@ -49,12 +49,7 @@ function isShippedDescribeChip(value: string): boolean {
  * two id sets must never collide (pinned in __tests__/cultureCrawlChips.test.ts).
  */
 export function parsePlanDescribeFromSearch(search: string): string | null {
-  let params: URLSearchParams;
-  try {
-    params = new URLSearchParams(search);
-  } catch {
-    return null;
-  }
+  const params = new URLSearchParams(search);
 
   const occasion = params.get(PLAN_OCCASION_PARAM);
   if (isSoftPlanOccasionId(occasion)) {
@@ -88,12 +83,7 @@ export function parsePlanDescribeFromSearch(search: string): string | null {
  * about the handoff and not about the chip links.
  */
 export function parsePlanHandoffQueryFromSearch(search: string): string | null {
-  let params: URLSearchParams;
-  try {
-    params = new URLSearchParams(search);
-  } catch {
-    return null;
-  }
+  const params = new URLSearchParams(search);
   if (params.get("from") === "onboarding") return null;
   const query = params.get(PLAN_QUERY_PARAM);
   if (!query) return null;

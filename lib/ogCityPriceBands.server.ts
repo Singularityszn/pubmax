@@ -9,14 +9,13 @@ import "server-only";
 // pint bands, and a pub with no priced figure at all is left out entirely
 // rather than guessed into a band.
 //
-// Reads the same per-city slim venue files as lib/cityRivalry.ts, so it rides
-// on the "venue-index" pack declared in lib/venueIndexTracing.mjs rather than
-// needing a pack of its own.
+// Reads the per-city slim venue files, so it rides on the "venue-index" pack
+// declared in lib/venueIndexTracing.mjs rather than needing a pack of its own.
 
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 import { getCity, type CityId } from "@/lib/cities";
-import { slimVenuesDiskPath } from "@/lib/cityRivalry";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import {
   canReplaceEstimate,
@@ -81,12 +80,15 @@ export function countOgCityPriceBands(
  */
 export async function readOgCityPriceBandCounts(
   cityId: CityId,
-  now: number = Date.now(),
 ): Promise<PriceBandCounts> {
   const city = getCity(cityId);
   let venues: OgCityPriceBandVenue[] = [];
   try {
-    const file = slimVenuesDiskPath(city.slimVenuesPath);
+    const file = path.join(
+      /* turbopackIgnore: true */ process.cwd(),
+      "public",
+      city.slimVenuesPath.replace(/^\//, ""),
+    );
     const raw = await readFile(/* turbopackIgnore: true */ file, "utf8");
     const rows = rowsFromSlimPayload(JSON.parse(raw));
     if (rows) {
@@ -99,7 +101,7 @@ export async function readOgCityPriceBandCounts(
 
   let communityRows: CommunityPrice[] = [];
   try {
-    const index = await readCommunityPriceCategoryIndex(["beer"], now);
+    const index = await readCommunityPriceCategoryIndex(["beer"], Date.now());
     communityRows = index.prices;
   } catch {
     communityRows = [];

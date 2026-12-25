@@ -11,6 +11,7 @@ That fallback is valuable for development, but it is not production behaviour. P
 - **Public reads can load all visible drops.** The map needs the community layer before a Venue is selected, so `GET /api/pint-drops` returns visible drops across venues and `GET /api/pint-drops?venueId=...` returns a Venue-specific slice.
 - **Contributor data merges into existing Venue presentation.** Recent community Pint Prices and Passed-Down Notes are read into the existing Venue detail and map signal layer instead of creating a parallel content model.
 - **Production must be explicitly backed by Supabase.** The in-memory store is only for local development and demos. A production deploy must provide Supabase URL, service-role key, storage bucket, and migrations before accepting public contributions.
+- **Supabase stays the system of record.** Convex is not planned. A renewed migration needs an explicit owner decision (#1709).
 
 ## Consequences
 

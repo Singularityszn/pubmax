@@ -29,8 +29,7 @@
 // 0117). Two drops from the same account therefore share one key and confirm
 // nothing, which is exactly the rule this module has to keep.
 //
-// A confirmation does not age out (`confirmationIsLive`). What this module
-// produces is the `ConfirmedPriceInput` that `lib/priceTier.ts` takes.
+// A confirmation does not age out (`confirmationIsLive`).
 //
 // The RECORD itself - what a confirmation is, and `confirmationIsLive` - lives
 // in the leaf `lib/pintDropConfirmationRecord.ts`, so `lib/venues.ts` can read
@@ -47,7 +46,6 @@ import {
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmationRecord";
 import type { PintDropConfirmationOutcome } from "@/lib/pintDropSecondDrinker";
-import { type ConfirmedPriceInput } from "@/lib/priceTier";
 import {
   confirmedPriceDrop,
   corroboratedPriceDrop,
@@ -86,32 +84,6 @@ function isPricedObservation(drop: ConfirmableDrop): boolean {
     Number.isFinite(drop.priceGbp) &&
     measureIsPint(drop.measure)
   );
-}
-
-/**
- * THE READ SEAM. What a venue's drop lane hands `priceStandingFor` for its
- * `confirmed` input: the price the live confirmation is about, and the day it
- * was confirmed. Null when nobody has confirmed a price here, and null again
- * when the confirmation's date is missing, invalid or in the future, so the pub falls through to whatever weaker
- * standing its own evidence supports rather than reading as an empty pub.
- *
- * It is a PROJECTION of `confirmedPriceDrop` (`lib/venues.ts`) and finds
- * nothing of its own, so the pub a standing calls Confirmed and the pub the map
- * paints from a confirmation are one pub by construction.
- *
- * Deliberately NOT a second decider: it reports evidence, and lib/priceTier.ts
- * decides what may be claimed from it.
- */
-export function confirmedPriceInputFor(
-  drops: readonly ConfirmableDrop[],
-  now: number = Date.now(),
-): ConfirmedPriceInput | null {
-  const row = confirmedPriceDrop(drops, now);
-  if (!row) return null;
-  return {
-    priceGbp: row.priceGbp as number,
-    observedAt: (row.confirmation as PintDropConfirmation).confirmedAt,
-  };
 }
 
 /**

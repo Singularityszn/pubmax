@@ -87,7 +87,6 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<FirstRow
 
   await expect(heading).toBeVisible();
   await expect(fromPrice).toBeVisible();
-  await expect(page.locator(".drinkBrandDirectory__fromPublisher, .drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(primaryAction).toBeVisible();
   await expect(summary).toHaveText(new RegExp(`^[1-9]\\d* pubs with listed ${BRAND_LABEL} pints\\.$`));
 

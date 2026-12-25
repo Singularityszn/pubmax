@@ -9,7 +9,6 @@ vi.mock("next/navigation", async (importOriginal) => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
-vi.mock("server-only", () => ({}));
 const reader = vi.hoisted(() => ({ userAgent: "" }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
@@ -634,8 +633,6 @@ describe("pint receipts on venue pages", () => {
       const root = document.createElement("div");
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
       const prices = root.querySelector('section[aria-labelledby="pub-pints-title"]');
-      const printed = [...(prices?.querySelectorAll(".listedPriceSource") ?? [])].map((line) => line.textContent ?? "");
-      expect(printed).toHaveLength(0);
       for (const receipt of receipts) expect(prices?.textContent).not.toContain(receipt);
       expect(prices?.querySelectorAll(".priceBadge")).toHaveLength(others.length + 1);
       expect(prices?.textContent).toContain("Henry Weston's Vintage Cider");

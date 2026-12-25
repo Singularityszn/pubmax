@@ -239,7 +239,7 @@ describe("static asset prefixes", () => {
   });
 
   // A route HANDLER that answers bytes (`/og.png`, `/robots.txt`) has no use
-  // for a nonce or a Clerk session. A PAGE does, so no page path may end in a
+  // for a nonce. A PAGE does, so no page path may end in a
   // listed extension, or excluding the file would strip a document's nonce.
   it("never names an extension an app page path ends in", () => {
     const pagePaths = [...COMMITTED_PATHS].filter((path) =>

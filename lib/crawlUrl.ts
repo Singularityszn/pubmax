@@ -215,7 +215,6 @@ export function encodeCrawl(state: CrawlUrlState): string {
   if (zone !== null && zone !== "all") params.set("zone", String(zone));
   if (builtIds.length) params.set("pubs", builtIds.join(","));
   if (selectedVenueId) params.set("sel", selectedVenueId);
-  // Only encode a band when one is active — off is the default.
   if (state.bandId) params.set("band", state.bandId);
   if (state.landmarkId) params.set("landmark", state.landmarkId);
   // Only encode an alt style when it isn't the default "pint".

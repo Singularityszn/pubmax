@@ -44,8 +44,6 @@ type PendingReveal = { reducedMotion: boolean };
 
 let pendingReveal: PendingReveal | null = null;
 
-type RevealFrame = (callback: () => void) => unknown;
-
 /**
  * Ask for the next price step to be revealed. A composer that is not open yet
  * takes the request when its step enters layout. An open composer will not
@@ -55,11 +53,10 @@ type RevealFrame = (callback: () => void) => unknown;
 export function requestLogIntentReveal(
   root: RevealRoot,
   reducedMotion: boolean,
-  nextFrame: RevealFrame = browserNextFrame,
 ): void {
   const request: PendingReveal = { reducedMotion };
   pendingReveal = request;
-  nextFrame(() => {
+  browserNextFrame(() => {
     if (pendingReveal !== request) return;
     takeLogIntentReveal(root.querySelector(LOG_INTENT_PRICE_STEP_SELECTOR) as HTMLElement | null);
   });

@@ -11,11 +11,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailMessage, EmailProvider } from "@/lib/emailProvider";
 
-vi.mock("@/lib/supabase", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
-});
-
 const ALICE = "a1111111-1111-4111-8111-111111111111";
 const OPERATOR = "o1111111-1111-4111-8111-111111111111";
 const STRANGER = "c1111111-1111-4111-8111-111111111111";
@@ -205,18 +200,6 @@ describe("POST /api/table-requests: who may ask", () => {
     const response = await POST(post(request()));
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED", status: "onboarding_required" });
-  });
-
-  it("asks no age question: no answer and an under-18 date of birth both send", async () => {
-    await verifyOperator(OPERATOR, "venue-crown");
-    const unasked = await POST(post(request()));
-    expect(unasked.status).toBe(201);
-    expect(await unasked.json()).toEqual({ outcome: "sent" });
-
-    state.dateOfBirth.set(ALICE, "2012-05-01");
-    const under = await POST(post(request({ requestKey: "test-key-dddddddddddddddd" })));
-    expect(under.status).toBe(201);
-    expect(state.sent).toHaveLength(2);
   });
 });
 

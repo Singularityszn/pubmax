@@ -1,24 +1,22 @@
-// Durable handle-free RSVP + reactions on a plan's public invite page. TWO
-// tables (plan_invite_rsvps, plan_invite_reactions), each with a
-// process-memory and a Supabase implementation, same seam pattern as
-// lib/reactionsStore.ts.
+// Durable handle-free RSVP on a plan's public invite page
+// (plan_invite_rsvps), with a process-memory and a Supabase implementation,
+// same seam pattern as lib/reactionsStore.ts.
 //
 // A guest is identified only by `submitter_hash`: the salted hash of their
 // account id, or of a random browser id for a first-name reply
-// (lib/planGuestReply.server.ts), never a raw id. `unique(plan_id, submitter_hash)` on the RSVP table means a
-// resubmit UPDATES the same row (a guest can change Going to Maybe without
-// stacking rows); reactions keep the reactionsStore shape of one row per
-// (plan, device, reaction) so a device can't double-count one reaction.
+// (lib/planGuestReply.server.ts), never a raw id. `unique(plan_id,
+// submitter_hash)` means a resubmit UPDATES the same row (a guest can change
+// Going to Maybe without stacking rows).
 //
-// Both tables FK-reference plans(id); an invite token that resolved but
+// The table FK-references plans(id); an invite token that resolved but
 // whose plan has since been removed raises a foreign-key violation on write,
 // surfaced as UnknownPlanError so the route can 404 rather than 500.
 //
 // SERVER-ONLY: imports @/lib/supabase (admin client). Do NOT import from a
-// "use client" component — import lib/planInvite.ts / lib/reactions.ts
-// instead for the browser-safe constants and DTO shapes.
+// "use client" component. Import lib/planInvite.ts instead for the
+// browser-safe constants and DTO shapes.
 
-import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
+import { admin, isForeignKeyViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
@@ -35,7 +33,6 @@ import {
   removeMemoryPlanInviteRsvpMember,
   type PlanMemberIdentity,
 } from "@/lib/planStore";
-import { isReactionKey, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
 
 /** The plan id backing an invite token no longer exists (or never did). */
 export class UnknownPlanError extends Error {
@@ -78,7 +75,6 @@ export class PlanHostCannotRsvpError extends Error {
 }
 
 const RSVP_TABLE = "plan_invite_rsvps";
-const REACTION_TABLE = "plan_invite_reactions";
 const MEMBER_TABLE = "plan_crew_members";
 
 // ── RSVP ─────────────────────────────────────────────────────────────────
@@ -173,14 +169,10 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       p_joined_at: new Date().toISOString(),
       p_rsvp_ceiling: RSVP_PLAN_CEILING,
     };
-    const client = admin();
-    let { data, error } = await client.rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
+    const { data, error } = await admin().rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
       ...input,
       ...(userId ? { p_user_id: userId } : {}),
     });
-    if (!userId && isMissingDatabaseFunction(error)) {
-      ({ data, error } = await client.rpc("upsert_plan_invite_rsvp_membership_atomic", input));
-    }
     if (error) {
       if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
       throw new Error(error.message);
@@ -400,112 +392,4 @@ export async function accountPlanInviteReplies(submitterHash: string): Promise<{
 
 export function __resetMemoryRsvps(): void {
   memoryRsvps.clear();
-}
-
-// ── Reactions ────────────────────────────────────────────────────────────
-// Reuses the pub-native reaction allowlist (lib/reactions.ts) rather than a
-// second closed emoji taxonomy — one canonical set, everywhere it's needed.
-
-type ReactionRow = { reaction: ReactionKey; submitter_hash: string };
-
-function summarizeReactionRows(rows: ReactionRow[], submitterHash: string): ReactionSummary {
-  const counts: Partial<Record<ReactionKey, number>> = {};
-  const mine = new Set<ReactionKey>();
-  for (const row of rows) {
-    if (!isReactionKey(row.reaction)) continue;
-    counts[row.reaction] = (counts[row.reaction] ?? 0) + 1;
-    if (row.submitter_hash === submitterHash) mine.add(row.reaction);
-  }
-  return { counts, mine: [...mine] };
-}
-
-export type PlanInviteReactionStore = {
-  toggle(planId: string, submitterHash: string, reaction: ReactionKey): Promise<ReactionSummary>;
-  summarize(planId: string, submitterHash: string): Promise<ReactionSummary>;
-};
-
-const supabaseReactionStore: PlanInviteReactionStore = {
-  async toggle(planId, submitterHash, reaction) {
-    const { data: existing, error: readError } = await admin()
-      .from(REACTION_TABLE)
-      .select("id")
-      .eq("plan_id", planId)
-      .eq("submitter_hash", submitterHash)
-      .eq("reaction", reaction)
-      .limit(1);
-    if (readError) throw new Error(readError.message);
-
-    if ((existing ?? []).length > 0) {
-      const { error } = await admin()
-        .from(REACTION_TABLE)
-        .delete()
-        .eq("plan_id", planId)
-        .eq("submitter_hash", submitterHash)
-        .eq("reaction", reaction);
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await admin()
-        .from(REACTION_TABLE)
-        .insert({ plan_id: planId, submitter_hash: submitterHash, reaction });
-      if (error) {
-        if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
-        if (!isUniqueViolation(error)) throw new Error(error.message);
-      }
-    }
-    return supabaseReactionStore.summarize(planId, submitterHash);
-  },
-  async summarize(planId, submitterHash) {
-    const { data, error } = await admin()
-      .from(REACTION_TABLE)
-      .select("reaction, submitter_hash")
-      .eq("plan_id", planId);
-    if (error) throw new Error(error.message);
-    return summarizeReactionRows((data ?? []) as ReactionRow[], submitterHash);
-  },
-};
-
-// Same globalThis anchor as memoryRsvps above, its own key so a plan store
-// bug can't silently share (or collide with) this store's memory shape.
-type InviteReactionMemoryState = {
-  rows: Set<string>;
-};
-const inviteReactionMemoryGlobal = globalThis as typeof globalThis & {
-  __pubmaxPlanInviteReactionMemory?: InviteReactionMemoryState;
-};
-const inviteReactionMemory = inviteReactionMemoryGlobal.__pubmaxPlanInviteReactionMemory ??= {
-  rows: new Set(),
-};
-inviteReactionMemory.rows ??= new Set();
-const memoryReactionRows = inviteReactionMemory.rows;
-
-function reactionRowKey(planId: string, submitterHash: string, reaction: ReactionKey): string {
-  return `${planId}|${submitterHash}|${reaction}`;
-}
-
-const memoryReactionStore: PlanInviteReactionStore = {
-  async toggle(planId, submitterHash, reaction) {
-    const key = reactionRowKey(planId, submitterHash, reaction);
-    if (memoryReactionRows.has(key)) memoryReactionRows.delete(key);
-    else memoryReactionRows.add(key);
-    return memoryReactionStore.summarize(planId, submitterHash);
-  },
-  async summarize(planId, submitterHash) {
-    const rows: ReactionRow[] = [];
-    const prefix = `${planId}|`;
-    for (const key of memoryReactionRows) {
-      if (!key.startsWith(prefix)) continue;
-      const [, hash, reaction] = key.split("|");
-      if (hash === undefined || reaction === undefined) continue;
-      rows.push({ reaction: reaction as ReactionKey, submitter_hash: hash });
-    }
-    return summarizeReactionRows(rows, submitterHash);
-  },
-};
-
-export function reactionStore(): PlanInviteReactionStore {
-  return selectStore(memoryReactionStore, supabaseReactionStore);
-}
-
-export function __resetMemoryReactions(): void {
-  memoryReactionRows.clear();
 }

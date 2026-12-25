@@ -335,8 +335,6 @@ export type PintDropStore = {
     confirmation: PintDropConfirmation,
     now?: number,
   ): Promise<boolean>;
-  /** Every publicly readable, priced drop with a live confirmation, newest first. */
-  listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
    * Which of these venues hold a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
@@ -1083,10 +1081,6 @@ export const memoryPintDropStore: PintDropStore = {
     }
     return wrote;
   },
-  async listConfirmedDrops(now = Date.now()) {
-    return publicConfirmedDrops(listConfirmedPintDrops(), now)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  },
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     const requestedOf = await requestedIdByStoredId(venueIds);
     const dated = new Set<string>();
@@ -1107,87 +1101,6 @@ export const memoryPintDropStore: PintDropStore = {
     return hasPricedDropTodayAcrossIds(venueId, handle, new Date(now));
   },
 };
-
-// Additive-column rollout safety: recognise the specific "the `vibe_tags`
-// column does not exist yet" error so create() can retry without that key while
-// migration 0005 is still pending on the live DB. This is NOT general error
-// swallowing — it matches ONLY a missing-`vibe_tags` column error; every other
-// insert error still throws.
-//
-// Two provider shapes:
-//   • Postgres error code 42703 (undefined_column) — the raw Postgres code.
-//   • PostgREST PGRST204 — PostgREST's schema cache doesn't know the column
-//     (its message reads e.g. "Could not find the 'vibe_tags' column …").
-// We require the vibe_tags name to appear so a coincidental 42703 on some other
-// column can't silently drop data — it will (correctly) throw.
-function isMissingVibeTagsColumnError(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  const mentionsVibeTags = message.includes("vibe_tags");
-  return (code === "42703" || code === "PGRST204") && mentionsVibeTags;
-}
-
-// Same additive-rollout guard as isMissingVibeTagsColumnError, for the
-// `visibility` column (migration 0012). Matches ONLY a missing-`visibility`
-// column error (42703 undefined_column / PGRST204 schema-cache miss that names
-// the column), so a coincidental 42703 on some other column still throws.
-function isMissingVisibilityColumnError(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  return (code === "42703" || code === "PGRST204") && message.includes("visibility");
-}
-
-// Additive-rollout guard for verified Pint Price authority (migration 0117).
-// A pre-migration database may still keep the Pint Drop, but it must keep it as
-// provisional. The retry therefore removes the key from both the inserted row
-// and the returned DTO.
-function isMissingAuthorityKeyColumnError(error: {
-  code?: string;
-  message?: string;
-} | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  return (
-    (code === "42703" || code === "PGRST204") &&
-    message.includes("authority_key")
-  );
-}
-
-// Additive-rollout guard for the confirmation columns (migration 0140). The
-// code ships before the owner applies the migration, so a create must keep the
-// drop and simply carry no confirmation: a drinker's price is not worth losing
-// over a standing nobody has earned yet.
-function isMissingConfirmationColumnError(error: {
-  code?: string;
-  message?: string;
-} | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  const mentions =
-    message.includes("confirmation_id") ||
-    message.includes("confirmed_at") ||
-    message.includes("confirmation_basis") ||
-    message.includes("confirming_drop_id");
-  return (code === "42703" || code === "PGRST204") && mentions;
-}
-
-// Additive-rollout guard for the daily-cap day stamp (migration 0141). The code
-// ships before the owner applies the migration, so a create must keep the drop
-// and simply carry no stamp: on that server the cap is the pre-check alone,
-// exactly as it was before this change.
-function isMissingPriceDayColumnError(error: {
-  code?: string;
-  message?: string;
-} | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  return (code === "42703" || code === "PGRST204") && message.includes("price_day");
-}
 
 /**
  * WHICH WRITES THE DAILY CAP GOVERNS, in one function (migration 0141).
@@ -1268,32 +1181,6 @@ function isDailyPriceCapViolation(error: {
   return said.includes("pint_drops_priced_day_unique_idx");
 }
 
-/**
- * Additive-rollout guard for the measure columns (migration 0147).
- *
- * A PINT retries without the two columns and loses nothing: an absent measure
- * reads as `pint` at every reader, which is exactly what the lane assumed of
- * every row written before 0147.
- *
- * A HALF DOES NOT. Dropping the column there would store the figure as a pint
- * and hand it to pin colour, the cheapest buckets and the Pint Index - battle
- * test D04, reintroduced by a retry. `create` therefore keeps the refusal for a
- * non-pint drop on a pre-0147 database, and the route answers the ordinary 503,
- * so the drinker is told the price did not land rather than seeing it land as
- * something they did not report.
- */
-function isMissingMeasureColumnError(error: {
-  code?: string;
-  message?: string;
-} | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  const mentions =
-    message.includes("measure_label") || message.includes("measure");
-  return (code === "42703" || code === "PGRST204") && mentions;
-}
-
 /** The measures the CHECK held before 0210, and holds again after its rollback. */
 const PRE_0210_MEASURES: ReadonlySet<string> = new Set(["pint", "half", "other"]);
 
@@ -1323,7 +1210,7 @@ function isUnknownMeasureCheckError(
  * A missing receipt key column must not prevent the drop from saving.
  * The separate price-evidence guard still applies.
  */
-export function isMissingReceiptColumnError(error: { code?: string; message?: string } | null): boolean {
+function isMissingReceiptColumnError(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false;
   const code = error.code ?? "";
   const message = (error.message ?? "").toLowerCase();
@@ -1350,16 +1237,6 @@ function isMissingPriceEvidenceColumnError(
 function isMissingRatingColumnError(error: { code?: string; message?: string } | null): boolean {
   return Boolean(error && (error.code === "42703" || error.code === "PGRST204") &&
     /\brating\b/i.test(error.message ?? ""));
-}
-
-// Additive-rollout guard for Wave G1 Last Train columns (migration 0021).
-function isMissingLastTrainColumnError(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  const code = error.code ?? "";
-  const message = (error.message ?? "").toLowerCase();
-  const mentions =
-    message.includes("leave_by_iso") || message.includes("last_train_decision");
-  return (code === "42703" || code === "PGRST204") && mentions;
 }
 
 async function durableReplayBeforeCap(
@@ -1442,23 +1319,18 @@ async function durableAuthorHistory(
   // Unique IDs give every page a stable boundary, including equal timestamps.
   // Only venue identities and badge counts survive each page. Photos and the timeline stay bounded.
   for (;;) {
-    const base = () => {
-      let query = admin()
-        .from(TABLE)
-        .select("*")
-        .eq("status", "visible")
-        .in("handle", authorHandles)
-        .order("id", { ascending: true })
-        .limit(MAX_PUBLIC_DROPS);
-      if (afterId) query = query.gt("id", afterId);
-      if (venueIds.length === 1) query = query.eq("venue_id", venueIds[0]);
-      else if (venueIds.length > 1) query = query.in("venue_id", venueIds);
-      return query;
-    };
-    let { data, error } = await base().neq("visibility", "legacy");
-    if (error && isMissingVisibilityColumnError(error)) {
-      ({ data, error } = await base());
-    }
+    let query = admin()
+      .from(TABLE)
+      .select("*")
+      .eq("status", "visible")
+      .neq("visibility", "legacy")
+      .in("handle", authorHandles)
+      .order("id", { ascending: true })
+      .limit(MAX_PUBLIC_DROPS);
+    if (afterId) query = query.gt("id", afterId);
+    if (venueIds.length === 1) query = query.eq("venue_id", venueIds[0]);
+    else if (venueIds.length > 1) query = query.in("venue_id", venueIds);
+    const { data, error } = await query;
     if (error) throw new Error(error.message);
     const page = data ?? [];
     const rows = page.map(pintDropFromRow)
@@ -1584,8 +1456,6 @@ const durablePintDropStore: PintDropStore = {
         if (isDailyPriceCapViolation(insertError)) throw new PintDropDailyCapError();
         return insertError;
       };
-      // First attempt includes vibe_tags + Last Train columns. Once migrations
-      // 0005 / 0021 are applied this is the only path that ever runs.
       let error = await insert(row);
       if (error && isUnknownMeasureCheckError(error, row.measure)) {
         // One retry, and the log names the size only, never an account.
@@ -1597,47 +1467,6 @@ const durablePintDropStore: PintDropStore = {
         persistable.measure = "other";
         persistable.measureLabel = label;
         row = { ...row, measure: "other", measure_label: label };
-        error = await insert(row);
-      }
-      if (error && isMissingPriceDayColumnError(error)) {
-        console.warn(
-          "[pint-drops] price_day missing - the daily cap is the pre-check alone until migration 0141 is applied:",
-          error.message,
-        );
-        const { price_day: _omitPriceDay, ...rowWithoutPriceDay } = row;
-        void _omitPriceDay;
-        row = rowWithoutPriceDay as typeof row;
-        error = await insert(row);
-      }
-      if (error && isMissingAuthorityKeyColumnError(error)) {
-        console.warn(
-          "[pint-drops] authority_key missing - saving this drop as provisional (apply migration 0117):",
-          error.message,
-        );
-        const { authority_key: _omitAuthority, ...rowWithoutAuthority } = row;
-        void _omitAuthority;
-        delete persistable.authorityKey;
-        row = rowWithoutAuthority as typeof row;
-        error = await insert(row);
-      }
-      if (error && isMissingConfirmationColumnError(error)) {
-        console.warn(
-          "[pint-drops] confirmation columns missing - saving this drop unconfirmed (apply migration 0140):",
-          error.message,
-        );
-        const {
-          confirmation_id: _omitConfirmationId,
-          confirmed_at: _omitConfirmedAt,
-          confirmation_basis: _omitBasis,
-          confirming_drop_id: _omitConfirmingDrop,
-          ...rowWithoutConfirmation
-        } = row;
-        void _omitConfirmationId;
-        void _omitConfirmedAt;
-        void _omitBasis;
-        void _omitConfirmingDrop;
-        delete persistable.confirmation;
-        row = rowWithoutConfirmation as typeof row;
         error = await insert(row);
       }
       if (error && isMissingReceiptColumnError(error)) {
@@ -1665,59 +1494,7 @@ const durablePintDropStore: PintDropStore = {
         row = rowWithoutEvidence as typeof row;
         error = await insert(row);
       }
-      if (error && isMissingMeasureColumnError(error)) {
-        if (!measureIsPint(persistable.measure)) {
-          // The one retry this ladder refuses. See the guard's own note: a half
-          // stored without its measure is a half published as a pint.
-          throw new Error(
-            "This pub's price store cannot record a measure yet (apply migration 0147).",
-          );
-        }
-        console.warn(
-          "[pint-drops] measure columns missing - inserting this pint without them (apply migration 0147):",
-          error.message,
-        );
-        const {
-          measure: _omitMeasure,
-          measure_label: _omitMeasureLabel,
-          ...rowWithoutMeasure
-        } = row;
-        void _omitMeasure;
-        void _omitMeasureLabel;
-        row = rowWithoutMeasure as typeof row;
-        error = await insert(row);
-      }
-      if (error && isMissingLastTrainColumnError(error)) {
-        console.warn(
-          "[pint-drops] leave_by_iso/last_train_decision missing — inserting without them (apply migration 0021):",
-          error.message,
-        );
-        const {
-          leave_by_iso: _omitLeave,
-          last_train_decision: _omitDecision,
-          ...rowWithoutLastTrain
-        } = row;
-        void _omitLeave;
-        void _omitDecision;
-        row = rowWithoutLastTrain as typeof row;
-        error = await insert(row);
-      }
-      if (error) {
-        if (!isMissingVibeTagsColumnError(error)) throw new Error(error.message);
-        // Migration 0005 (vibe_tags column) is not applied to this DB yet.
-        // Retry the insert WITHOUT vibe_tags so the drop still persists — the
-        // rest of the drop is fully valid; only the tags are lost until the
-        // migration lands. One-line warning so the pending migration is visible
-        // in logs (not silent), then re-throw only if the retry genuinely fails.
-        console.warn(
-          "[pint-drops] vibe_tags column missing — inserting without it (apply migration 0005):",
-          error.message,
-        );
-        const { vibe_tags: _omit, ...rowWithoutVibeTags } = row;
-        void _omit;
-        const retryError = await insert(rowWithoutVibeTags as typeof row);
-        if (retryError) throw new Error(retryError.message);
-      }
+      if (error) throw new Error(error.message);
     } catch (err) {
       logDropCreateFailure(err, drop, uploaded.length);
       await deletePhotos(uploaded); // no orphans on any failure after an upload
@@ -1747,36 +1524,24 @@ const durablePintDropStore: PintDropStore = {
     const authorHandles = author ? wornHandleList(author) : [];
     const venueIds = venueId ? await storedVenueIds(venueId) : [];
     const cityScope = venueId ? null : cityVenueIdPattern(cityId ?? "london");
-    // Base visible read, newest-first, capped. Split from the visibility filter
-    // so we can retry WITHOUT it if migration 0012 isn't applied to this DB yet
-    // (pre-0012 every row is effectively `public`, so an unfiltered read is safe).
-    const base = () => {
-      let q = admin()
-        .from(TABLE)
-        .select("*")
-        .eq("status", "visible")
-        .order("created_at", { ascending: false })
-        .limit(MAX_PUBLIC_DROPS);
-      if (venueIds.length === 1) q = q.eq("venue_id", venueIds[0]);
-      else if (venueIds.length > 1) q = q.in("venue_id", venueIds);
-      if (cityScope?.negate) q = q.not("venue_id", "match", cityScope.pattern);
-      else if (cityScope) q = q.regexMatch("venue_id", cityScope.pattern);
-      if (authorHandles.length === 1) q = q.eq("handle", authorHandles[0]);
-      else if (authorHandles.length > 1) q = q.in("handle", authorHandles);
-      return q;
-    };
-    // Legacy (family/heirloom) drops NEVER ride the public surface — they read
+    // Legacy (family/heirloom) drops NEVER ride the public surface: they read
     // only via listLegacyForVenue (the ledger). Excluding them at the DB keeps
     // their price/note/handle out of every public signal (issue #29). `friends`
     // gating is per-viewer, applied in memory below.
-    let { data, error } = await base().neq("visibility", "legacy");
-    if (error && isMissingVisibilityColumnError(error)) {
-      console.warn(
-        "[pint-drops] visibility column missing — reading without the visibility filter (apply migration 0012):",
-        error.message,
-      );
-      ({ data, error } = await base());
-    }
+    let query = admin()
+      .from(TABLE)
+      .select("*")
+      .eq("status", "visible")
+      .neq("visibility", "legacy")
+      .order("created_at", { ascending: false })
+      .limit(MAX_PUBLIC_DROPS);
+    if (venueIds.length === 1) query = query.eq("venue_id", venueIds[0]);
+    else if (venueIds.length > 1) query = query.in("venue_id", venueIds);
+    if (cityScope?.negate) query = query.not("venue_id", "match", cityScope.pattern);
+    else if (cityScope) query = query.regexMatch("venue_id", cityScope.pattern);
+    if (authorHandles.length === 1) query = query.eq("handle", authorHandles[0]);
+    else if (authorHandles.length > 1) query = query.in("handle", authorHandles);
+    const { data, error } = await query;
     if (error) throw new Error(error.message);
     // Per-venue: all city seeds for that id. Unscoped: city-scoped seeds so
     // Manchester demo drops never noise the London feed/landing.
@@ -2004,22 +1769,6 @@ const durablePintDropStore: PintDropStore = {
       .select("id");
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
-  },
-
-  async listConfirmedDrops(now = Date.now()) {
-    const rows = (await everyIdPage((cursor) => {
-      const query = admin()
-        .from(TABLE)
-        .select("*")
-        .eq("status", "visible")
-        .in("visibility", ["public", "anonymous"])
-        .not("price_gbp", "is", null)
-        .not("confirmation_id", "is", null)
-        .order("id", { ascending: true })
-        .limit(KEYSET_PAGE);
-      return cursor === null ? query : query.gt("id", cursor);
-    })).map(pintDropFromRow);
-    return publicConfirmedDrops(rows, now).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Request as RuntimeRequest } from "next/dist/compiled/@edge-runtime/primitives/fetch";
 
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/supabase")>();
   const admin = {

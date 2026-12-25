@@ -1,23 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
-import { proofShotPath } from "./helpers/proofShot";
 import { pickOwnPubs } from "./helpers/planDescribeFirst";
+import { captureAnalytics } from "./helpers/capturedAnalytics";
 
 const VENUE_ID = "venue-xjf3n0";
 const VENUE_NAME = "Arnos Arms";
 const INTENT_KEY = "pubmax:planning-intent:v1";
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
-
-async function captureAnalytics(page: Page): Promise<unknown[]> {
-  const payloads: unknown[] = [];
-  await page.route("**/api/events", async (route) => {
-    const raw = route.request().postData();
-    if (raw) payloads.push(JSON.parse(raw));
-    await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
-  });
-  return payloads;
-}
 
 test.setTimeout(90_000);
 
@@ -31,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("390px map pub opens the manual crawl builder with that pub first", async ({ page }, testInfo) => {
+test("390px map pub opens the manual crawl builder with that pub first", async ({ page }) => {
   await pinLondonEvening(page);
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
@@ -62,12 +52,10 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
     localStorage.setItem("pubmax-theme", "light");
     document.documentElement.dataset.theme = "light";
   });
-  await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-light.png") });
   await page.evaluate(() => {
     localStorage.setItem("pubmax-theme", "dark");
     document.documentElement.dataset.theme = "dark";
   });
-  await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
   const search = await pickOwnPubs(page);
   const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
   await expect(stopNames).toHaveText([VENUE_NAME]);

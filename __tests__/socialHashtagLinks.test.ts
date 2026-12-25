@@ -1,12 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/social",
-  useRouter: () => ({ prefetch: () => undefined, push: () => undefined }),
-  useSearchParams: () => new URLSearchParams(),
-}));
+import { describe, expect, it } from "vitest";
 
 import SocialPostCard from "@/components/social/SocialPostCard";
 import { normalizeSocialHashtag } from "@/lib/socialHashtag";

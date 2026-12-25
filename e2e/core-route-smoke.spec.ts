@@ -7,6 +7,7 @@ import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPag
 import { installVibesFixtures } from "./helpers/vibesFixtures";
 import { installPalChatFixture, PAL_ANSWER } from "./helpers/palChatFixture";
 import { readCamera } from "./helpers/mapCameraProbe";
+import { watchPageErrors } from "./helpers/pageErrors";
 
 // The map paints only with software WebGL on a machine with no GPU.
 test.use({
@@ -37,12 +38,6 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "You", path: "/u/you", ready: "#you-title" },
   { name: "Unclaimed profile", path: "/u/testdrinker", ready: 'h1:has-text("Nobody has claimed @testdrinker")', status: 404 },
 ];
-
-function watchPageErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  return errors;
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -238,7 +233,6 @@ async function venueSheetReady(page: Page): Promise<void> {
 
 async function largeTextHomeReady(page: Page): Promise<void> {
   await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
-  await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
 }
 
 async function answeredPalReady(page: Page): Promise<void> {
@@ -287,7 +281,6 @@ for (const viewport of [
       if (screen.signedIn) await signInForPlanner(page);
       await page.goto(screen.path);
       await screen.ready(page);
-      await expect(page.locator(".analyticsConsentPrompt")).toHaveCount(0);
       await expectScreenRules(page, { openOverlay: screen.openOverlay });
     });
   }

@@ -99,10 +99,9 @@ export function nightFallLamps(
   width: number,
   height: number,
   avoid: readonly { x: number; y: number }[] = [],
-  seed = 2130,
 ): NightFallLamp[] {
   if (width <= 0 || height <= 0) return [];
-  const random = seeded(seed);
+  const random = seeded(2130);
   const columns = width < 641 ? 3 : 5;
   const rows = height < 700 ? 4 : 5;
   const cellW = width / columns;

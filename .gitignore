@@ -64,10 +64,7 @@ data/generated/cheapest_hunt.json
 data/generated/uk_town_pints.json
 public/data/nearby_london_prices.json
 public/data/offer_venue_ids.json
-public/data/wikidata_notable_pubs.json
-public/data/wikidata_notable_pubs.json.tmp
 public/data/.*.tmp
-data/editorial/poll-state.json
 data/osm/uk/**/.*.tmp
 data/places_verification/progress.json
 data/places_verification/uk_progress.json

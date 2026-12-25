@@ -51,9 +51,8 @@ function parseServiceNotice(raw: string | null | undefined, now: Date): ServiceN
 export function readServiceNotice(
   cityId: CityId,
   now: Date = new Date(),
-  raw: string | undefined = process.env.NEXT_PUBLIC_PUBMAX_SERVICE_NOTICE,
 ): ServiceNotice | null {
-  const notice = parseServiceNotice(raw, now);
+  const notice = parseServiceNotice(process.env.NEXT_PUBLIC_PUBMAX_SERVICE_NOTICE, now);
   if (!notice) return null;
   if (notice.city && notice.city !== cityId) return null;
   return notice;

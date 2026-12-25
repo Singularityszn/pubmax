@@ -16,17 +16,10 @@ import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
 import { discardBody } from "@/lib/responseBody";
 import { holdFsaHygieneBadge } from "@/lib/fsaHygieneMatched";
+import type { HygieneRating } from "@/lib/foodHygiene";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 
 import "./venueHygiene.css";
-
-type HygieneRating = {
-  fhrsid: number;
-  ratingValue: number;
-  ratingDate: string | null;
-  businessName: string;
-  localAuthority: string | null;
-};
 
 /** The exact OSM fhrs:id join (lib/fsaHygienePack.ts), with its source and dates. */
 type HygieneFact = {
@@ -136,21 +129,14 @@ export default function VenueHygiene({ venueId, venueName, address }: Props) {
   useEffect(() => {
     if (!ready || !venueId) return;
     const generation = ++generationRef.current;
-    // Reset immediately on venue change so the previous pub's rating never
-    // lingers (React 19: defer the setState off the effect body).
-    void Promise.resolve().then(() => {
-      if (generationRef.current === generation) setRating(null);
-    });
 
     const controller = new AbortController();
     (async () => {
       try {
         const next = await fetchBadge(venueId, venueName, address, controller.signal);
         if (controller.signal.aborted || !next) return;
-        void Promise.resolve().then(() => {
-          if (generationRef.current !== generation) return;
-          setRating(next);
-        });
+        if (generationRef.current !== generation) return;
+        setRating(next);
       } catch {
         // Fail-soft: no badge is fine.
       }

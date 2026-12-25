@@ -4,7 +4,7 @@
 // not an observation" are claims only the database can answer.
 //
 // Same host contract as the other effective migration proofs
-// (occupancyMigrationEffective, foundingMembersMigration): a host with no
+// (foundingMembersMigration): a host with no
 // PostgreSQL binaries skips loudly rather than passing quietly.
 
 import { join } from "node:path";

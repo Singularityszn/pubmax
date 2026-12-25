@@ -1,5 +1,3 @@
-"use client";
-
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { CommunityPrice } from "@/lib/communityPrice";

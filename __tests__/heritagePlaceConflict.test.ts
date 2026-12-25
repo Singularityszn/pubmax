@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   heritagePlaceConflict,
-  partitionFactsByPlace,
   referenceDisambiguator,
   statedBoroughs,
 } from "../lib/heritagePlaceConflict.mjs";
@@ -115,29 +114,6 @@ describe("a fact about another borough is refused", () => {
     expect(
       heritagePlaceConflict({ text: "pub in Harrow, London", venueBorough: null }),
     ).toBeNull();
-  });
-});
-
-describe("similarly named pubs in different areas", () => {
-  const FACTS = [
-    { fact: "pub in Limehouse, London", sourceRef: "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse" },
-    { fact: "pub in Wandsworth, London", sourceRef: "https://en.wikipedia.org/wiki/The_Grapes,_Wandsworth" },
-  ];
-
-  it("keeps the fact about this pub and quarantines the one about the other", () => {
-    const { published, quarantined } = partitionFactsByPlace(FACTS, "Tower Hamlets");
-    expect(published.map((f) => f.fact)).toEqual(["pub in Limehouse, London"]);
-    expect(quarantined).toHaveLength(1);
-    expect(defined(quarantined[0]).conflict.stated).toBe("Wandsworth");
-  });
-
-  it("withholds everything when no fact survives, rather than showing the wrong pub", () => {
-    const { published, quarantined } = partitionFactsByPlace(
-      [{ fact: "pub in Harrow, London" }],
-      "Islington",
-    );
-    expect(published).toEqual([]);
-    expect(quarantined).toHaveLength(1);
   });
 });
 

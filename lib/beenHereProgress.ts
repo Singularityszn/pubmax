@@ -47,7 +47,6 @@ function postcodeDistrict(text: string | undefined): string | null {
   return district.toUpperCase();
 }
 
-/** The venue ids on the Been here list, from any saved-list rows. */
 export function beenHereIds(saved: readonly { venueId: string; listType: string }[]): Set<string> {
   const ids = new Set<string>();
   for (const row of saved) if (row.listType === BEEN_HERE_LIST) ids.add(row.venueId);

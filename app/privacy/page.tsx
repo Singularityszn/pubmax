@@ -202,11 +202,10 @@ export default function PrivacyPage() {
           name you type, your RSVP choice, and a salted hash of a random id
           kept in a cookie, so a changed reply updates the same one. If you
           sign in, your reply shows under your handle instead, and we store a
-          salted hash of your account id. Emoji reactions need an account.
-          Anyone who has the link can see the guest list and reaction counts
-          on that invite page. The Plan host can remove an RSVP from the
-          list. Closing or deleting the Plan removes those invite RSVPs and
-          reactions with it.
+          salted hash of your account id. Anyone who has the link can see the
+          guest list on that invite page. The Plan host can remove an RSVP from the
+          list. Closing or deleting the Plan removes those invite RSVPs, and any
+          emoji reactions left there earlier, with it.
         </p>
 
         <h3 className="legalH3">What you post</h3>
@@ -775,15 +774,6 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
-            <dt>Clerk</dt>
-            <dd>
-              Optional sign-in for Clerk controls. Clerk keeps its own session
-              and user ID. PUBMAXX joins that ID to a private product account
-              on our server. It does not provide Social access, and it does not
-              turn a Clerk session into a Supabase account.
-            </dd>
-          </div>
-          <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
               We do not send Social photos, videos, text, captions, comments or
@@ -927,23 +917,6 @@ export default function PrivacyPage() {
               nothing unless a TypeSafe key is set on the deployment; without
               one Pub Pal falls back to a fixed word list on our own server,
               and every memory offer is an ordinary card.
-            </dd>
-          </div>
-          <div className="legalRow">
-            <dt>Arize AX (United States)</dt>
-            <dd>
-              Server-side tracing for the model calls above, so we can see what
-              they cost and where they fail. While it is switched on for a
-              deployment, every model call our server makes sends Arize the
-              model name, the token counts, how long the call took, and a fixed
-              tag naming the feature, together with the text of the request and
-              the model&rsquo;s reply. That includes what you type into Pub Pal
-              and the free text a planning ask carries. Traces go to{" "}
-              <code>otlp.arize.com</code> in the United States. Email addresses
-              and @handles are replaced before a trace leaves our server;
-              nothing else in the text is. A trace carries no IP address,
-              no account ID and no handle of its own, and nothing is sent at
-              all unless both Arize keys are set on the deployment.
             </dd>
           </div>
           <div className="legalRow">

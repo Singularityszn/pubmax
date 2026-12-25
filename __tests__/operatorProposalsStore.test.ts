@@ -7,15 +7,12 @@ import {
 } from "@/lib/operatorProposalsStore";
 import type { OperatorProposalFields } from "@/lib/operatorProposals";
 import { __resetOperatorFacts, memoryOperatorFactsStore } from "@/lib/operatorFactsStore";
-import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({ rows: [] as Row[], schemaMiss: false, failWrites: false, failReadsFrom: Infinity }));
+const db = vi.hoisted(() => ({ rows: [] as Row[], failWrites: false, failReadsFrom: Infinity }));
 
 vi.mock("@/lib/supabase", () => {
-  const TABLE_MISSING = "Could not find the table 'public.operator_proposals'";
-
   function makeQuery() {
     const state: {
       op: "select" | "insert" | null;
@@ -33,7 +30,6 @@ vi.mock("@/lib/supabase", () => {
       });
 
     const result = () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
       if (state.op === "select" && state.start >= db.failReadsFrom) return { data: null, error: { message: "read unavailable" } };
       const rows = db.rows.filter(matches);
       if (state.op === "insert") {
@@ -86,7 +82,7 @@ vi.mock("@/lib/supabase", () => {
     requireSupabaseAdmin: () => ({
       from: () => makeQuery(),
       rpc: (_name: string, args: { p_id: string; p_status: string; p_note: string | null }) => {
-        if (db.schemaMiss || db.failWrites) return { data: null, error: { message: "decision unavailable" } };
+        if (db.failWrites) return { data: null, error: { message: "decision unavailable" } };
         const row = db.rows.find((r) => r.id === args.p_id);
         if (!row) return { data: { outcome: "missing" }, error: null };
         if (row.status !== "pending" && !(args.p_status === "declined" && row.status === "accepted")) {
@@ -118,7 +114,6 @@ const fields = (over: Partial<OperatorProposalFields> = {}): OperatorProposalFie
 
 beforeEach(() => {
   db.rows = [];
-  db.schemaMiss = false;
   db.failWrites = false;
   db.failReadsFrom = Infinity;
   __resetOperatorProposals();
@@ -127,45 +122,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
-});
-
-describe("memoryOperatorProposalStore", () => {
-  it("creates a pending proposal and lists it for review", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(dto.status).toBe("pending");
-    expect(dto.payload.body).toBe("Open until midnight Fri/Sat");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-  });
-
-  it("accept moves it out of pending and into the venue's accepted set", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    expect(await memoryOperatorProposalStore.decide(dto.id, "accepted", "verified change")).toMatchObject({ outcome: "accepted" });
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(0);
-    const accepted = await memoryOperatorProposalStore.listAcceptedForVenue("venue-1");
-    expect(accepted).toHaveLength(1);
-    expect(defined(accepted[0]).id).toBe(dto.id);
-  });
-
-  it("decline leaves nothing accepted", async () => {
-    const dto = await memoryOperatorProposalStore.create(fields());
-    await memoryOperatorProposalStore.decide(dto.id, "declined");
-    expect(await memoryOperatorProposalStore.listAcceptedForVenue("venue-1")).toHaveLength(0);
-  });
-
-  it.each(["publish", "withdraw"] as const)("a failed %s changes neither status nor facts", async (effect) => {
-    const proposal = await memoryOperatorProposalStore.create(fields());
-    if (effect === "withdraw") await memoryOperatorProposalStore.decide(proposal.id, "accepted");
-    const before = await memoryOperatorFactsStore.listPublishedForVenue("venue-1");
-    const spy = vi.spyOn(memoryOperatorFactsStore, effect).mockImplementationOnce(() => { throw new Error("write failed"); });
-    await expect(memoryOperatorProposalStore.decide(proposal.id, effect === "publish" ? "accepted" : "declined")).rejects.toThrow("write failed");
-    spy.mockRestore();
-    expect(await memoryOperatorProposalStore.listForReview(effect === "publish" ? "pending" : "accepted")).toMatchObject([{ id: proposal.id }]);
-    expect(await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).toEqual(before);
-  });
-
-  it("unknown decisions report missing", async () => {
-    expect(await memoryOperatorProposalStore.decide("nope", "accepted")).toEqual({ outcome: "missing" });
-  });
 });
 
 describe("supabaseOperatorProposalStore", () => {
@@ -205,17 +161,9 @@ describe("supabaseOperatorProposalStore", () => {
 
   it("refuses moderation when the durable RPC is unavailable", async () => {
     const proposal = await memoryOperatorProposalStore.create(fields());
-    db.schemaMiss = true;
+    db.failWrites = true;
     await expect(supabaseOperatorProposalStore.decide(proposal.id, "accepted")).rejects.toThrow("decision unavailable");
     expect(await memoryOperatorProposalStore.listForReview("pending")).toMatchObject([{ id: proposal.id }]);
     expect((await memoryOperatorFactsStore.listPublishedForVenue("venue-1")).facts).toEqual([]);
-  });
-
-  it("fails soft to memory on a schema miss", async () => {
-    db.schemaMiss = true;
-    const dto = await supabaseOperatorProposalStore.create(fields());
-    expect(dto.status).toBe("pending");
-    expect(await memoryOperatorProposalStore.listForReview("pending")).toHaveLength(1);
-    expect(await supabaseOperatorProposalStore.listForReview("pending")).toHaveLength(1);
   });
 });

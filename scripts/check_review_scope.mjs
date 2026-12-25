@@ -54,7 +54,6 @@ const GENERATED_PATHS = [
   /^public\/data\/venues_slim[^/]*\.json$/,
   /^public\/data\/cities\/[^/]+\/venues_slim[^/]*\.json$/,
   /^public\/data\/(?:uk_base|london_venues|london_desks|london_restaurants)\/(?!README\.md$).+/,
-  /^public\/data\/pubmaxxing_seed_snapshot\.json$/,
   /^public\/data\/(?:heritage_listings|historic_pubs)\.json$/,
   /^data\/persona_drinks\.json$/,
   /^public\/vendor\/maplibre\//,

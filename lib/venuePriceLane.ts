@@ -97,8 +97,8 @@ export type VenuePriceLane =
   | {
       lane: "sourced";
       sourcedPrice: NonNullable<PricedVenue["sourcedPrice"]>;
-      /** The figure itself. A sourced observation overwrites `cheapestPrice`
-       *  in `mergePriceUpdates`, so the attribution row carries no price of its
+      /** The figure itself. A sourced observation overwrites `cheapestPrice`,
+       *  so the attribution row carries no price of its
        *  own and a surface printing one number needs it here. */
       cheapestPrice: number | null;
       report?: DrinkerReportLane;

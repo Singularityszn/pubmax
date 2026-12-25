@@ -99,19 +99,6 @@ export async function runSecondReporterPass(
 }
 
 /**
- * The pass as a producer alone: the confirmation when THIS call minted one,
- * and null otherwise. Kept for the callers that only need the record.
- */
-export async function confirmVenueBySecondReporter(
-  venueId: string,
-  now: number = Date.now(),
-  callerAuthorityKey?: string | null,
-): Promise<PintDropConfirmation | null> {
-  const outcome = await runSecondReporterPass(venueId, now, callerAuthorityKey);
-  return outcome.status === "confirmed" ? outcome.confirmation : null;
-}
-
-/**
  * A moderator's own confirmation of one drop from the review queue. Throws on a
  * storage failure, because unlike the create-path pass this IS the request the
  * moderator made and a silent no-op would read as a decision that landed.
@@ -153,11 +140,10 @@ export async function confirmPintDropByModerator(
  */
 export async function readVenuePintTrust(
   venueId: string,
-  now: number = Date.now(),
 ): Promise<PintTrustState | null> {
   try {
     const candidates = await pintDropsStore().listConfirmationCandidates(venueId);
-    return pintTrustFor(candidates, now).state;
+    return pintTrustFor(candidates, Date.now()).state;
   } catch (err) {
     log("warn", "pint_drop.trust_read_failed", {
       error: err instanceof Error ? err.message : String(err),

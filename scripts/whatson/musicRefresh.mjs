@@ -1,10 +1,10 @@
 // scripts/whatson/musicRefresh.mjs
 //
-// Pure generator for the What's-On MUSIC vertical (PRD_WHATS_ON B5, last of
+// Pure generator for the What's-On MUSIC vertical (last of
 // the four verticals). No fetching here: every function is a plain transform
 // over a small, hand-curated, hand-verified residency list, so the whole
-// module unit-tests offline. Orchestration (write output) lives in main()
-// below, mirroring scripts/whatson/dealsRefresh.mjs / sportFixtures.mjs.
+// module unit-tests offline. The server cron (lib/whatsOnRefresh.server.ts)
+// calls it and stores the rows.
 //
 // GOVERNANCE — first-party, individually-verified residency nights ONLY:
 //   Every entry in MUSIC_RESIDENCIES below is a weekly recurring live-music
@@ -20,7 +20,7 @@
 //   structured signal to cross-reference the way sportFixtures.mjs does; this
 //   vertical is entirely hand-seeded instead.
 //
-// SCOPE — PRD_WHATS_ON B5 explicitly accepts thin coverage over invented
+// SCOPE — explicitly accepts thin coverage over invented
 // coverage ("a dozen verified venues beats 200 invented"). Two verification
 // passes (2026-07-12) across well-known London live-music pubs produced the
 // six venues below — each with an unambiguous weekly day + start time on its
@@ -70,16 +70,8 @@
 // to include these pubs, with no generator change needed. `venueId` is only
 // ever set when resolveVenueId returns non-null.
 
-import { writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { nextWeeklyOccurrence } from "./quizParsers.mjs";
 import { resolveVenueId } from "./resolveVenueId.mjs";
-import { loadCanonicalVenueIndex } from "./loadCanonicalVenueIndex.mjs";
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const OUT_PATH = join(ROOT, "public", "data", "whats_on", "music_london.json");
 
 // Skehan's own "What's On" / "Live Music" pages, checked 2026-07-12: a full
 // weekly programme with day + start time stated for every slot below (Friday
@@ -288,110 +280,4 @@ export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = 
   }
   rows.sort((a, b) => a.id.localeCompare(b.id));
   return rows;
-}
-
-// ---------------------------------------------------------------------------
-// main: write public/data/whats_on/music_london.json
-// ---------------------------------------------------------------------------
-
-function main() {
-  const observedAt = new Date().toISOString();
-
-  const venueIndex = loadCanonicalVenueIndex(ROOT);
-  const rows = buildMusicResidencyRows({ residencies: MUSIC_RESIDENCIES, observedAt, venueIndex });
-
-  // Fail closed: never let a silent regression (malformed day/time, dropped
-  // entries) collapse the baseline to zero while main() still reports
-  // success. The whole seed is small and hand-curated, so require every
-  // residency to have resolved — with an --allow-empty escape hatch (mirrors
-  // sportFixtures.mjs / dealsRefresh.mjs pattern) for the rare legitimate case
-  // of a refresh that intentionally drops every entry pending re-verification.
-  const allowEmpty = process.argv.includes("--allow-empty");
-  if (rows.length === 0 && !allowEmpty) {
-    console.error(
-      `musicRefresh: aborting — generated 0 rows from ${MUSIC_RESIDENCIES.length} residency ` +
-        `definition(s). Refusing to overwrite ${OUT_PATH} with an empty result. ` +
-        "Pass --allow-empty to override.",
-    );
-    process.exitCode = 1;
-    return;
-  }
-  if (rows.length < MUSIC_RESIDENCIES.length && !allowEmpty) {
-    console.error(
-      `musicRefresh: aborting — generated ${rows.length} row(s) from ` +
-        `${MUSIC_RESIDENCIES.length} residency definition(s); at least one dropped ` +
-        "(malformed day/time or missing placeName/id). Refusing to overwrite " +
-        `${OUT_PATH} silently. Pass --allow-empty to override.`,
-    );
-    process.exitCode = 1;
-    return;
-  }
-
-  const payload = {
-    generatedAt: observedAt,
-    kind: "music",
-    region: "greater-london",
-    sources: [
-      {
-        ...SKEHANS_SOURCE,
-        firstParty: true,
-        notes:
-          "Skehan's own weekly live-music programme (checked 2026-07-12): " +
-          "Monday Jam Sessions 20:30, Tuesday Trad Session 19:00, Wednesday " +
-          "South London Jam 20:00, The Big Saturday Night Gig 21:00, Sunday " +
-          "Night Folk Sessions 19:00. Friday alternates Karaoke/Rock'n'Roll — " +
-          "not included (ambiguous which runs on a given week).",
-      },
-      {
-        ...IVY_HOUSE_SOURCE,
-        firstParty: true,
-        notes:
-          "The Ivy House's own 'Jazz + Roasts Sundays' — recurring Sunday " +
-          "16:00 live jazz session, checked 2026-07-12.",
-      },
-      {
-        ...SPICE_OF_LIFE_SOURCE,
-        firstParty: true,
-        notes:
-          "The venue's own events page (checked 2026-07-12): 'Dove Jones " +
-          "Connection Blues & Jazz Jam Party … Every Monday Doors at 7pm' and " +
-          "'Jazz Notes Jazz Jam … Every Sunday Doors at 1pm'.",
-      },
-      {
-        ...AINT_NOTHIN_BUT_SOURCE,
-        firstParty: true,
-        notes:
-          "The venue's own site (checked 2026-07-12): jams 'Sunday afternoons " +
-          "and Monday nights'; the Monday Blues Jam's own What's-On listing " +
-          "states 8pm-1am. Sunday jam has no published start time, so only " +
-          "Monday is emitted.",
-      },
-      {
-        ...TROUBADOUR_SOURCE,
-        firstParty: true,
-        notes:
-          "The venue's own Sunday Jazz page (checked 2026-07-12): weekly " +
-          "residency, doors 7:30pm, artists 8pm-10:30pm.",
-      },
-    ],
-    rows,
-  };
-
-  // Meta pretty-printed, rows one-per-line: reviewable diffs (mirrors
-  // quizRefresh.mjs / sportFixtures.mjs / dealsRefresh.mjs).
-  const meta = JSON.stringify({ ...payload, rows: undefined }, null, 2)
-    .replace(/\n\}$/, "")
-    .replace(/\s*"rows": undefined,?/, "");
-  const rowLines = rows.map((r) => `    ${JSON.stringify(r)}`).join(",\n");
-  const body = rows.length
-    ? `${meta},\n  "rows": [\n${rowLines}\n  ]\n}\n`
-    : `${meta},\n  "rows": []\n}\n`;
-
-  mkdirSync(dirname(OUT_PATH), { recursive: true });
-  writeFileSync(OUT_PATH, body);
-  console.log(`wrote ${rows.length} music-residency rows -> ${OUT_PATH}`);
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
 }

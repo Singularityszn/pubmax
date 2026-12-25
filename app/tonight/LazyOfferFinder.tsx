@@ -1,5 +1,3 @@
-"use client";
-
 import { lazyPanel } from "@/components/map/lazyPanel";
 import "@/components/offers/offers.css";
 

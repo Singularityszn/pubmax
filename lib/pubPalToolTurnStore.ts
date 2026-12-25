@@ -6,17 +6,12 @@ import type { PubPalFenceTurn } from "@/lib/pubPalLlmFence";
 import { isPubPalConversationId, PUB_PAL_CONVERSATION_IDLE_MS } from "@/lib/pubPalConversationId";
 import { windowPalSessionTurns } from "@/lib/palSessionSummary";
 import { assertPalChatDeadline } from "@/lib/palChatDeadline";
-import {
-  createDualBackendStore,
-  createFailSoftGuard,
-  onMissingDurableWrite,
-} from "@/lib/storeBackend";
+import { createDualBackendStore, createFailSoftGuard } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 
 /** Two minutes after the user's last line. See docs/CRON_PLANE_RUNBOOK.md for scheduled deletion. */
 export const PUB_PAL_TOOL_TURN_TTL_MS = PUB_PAL_CONVERSATION_IDLE_MS;
 
-const PUB_PAL_TOOL_TURN_MIGRATION_HINT = "apply migration 0169";
 
 export class PubPalToolTurnAccessError extends Error {
   constructor() {
@@ -285,11 +280,7 @@ const memoryPubPalToolTurnStore: PubPalToolTurnStore = {
   },
 };
 
-const { guard, resetWarnings } = createFailSoftGuard({
-  tag: "pub-pal-tool-turn",
-  tables: "pub_pal_tool_turns",
-  migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-});
+const { guard } = createFailSoftGuard({ tag: "pub-pal-tool-turn" });
 
 type ToolTurnRow = {
   conversation_id: string;
@@ -399,12 +390,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     assertConversationId(conversationId);
     await guard<void>({
       context: "bind",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.bind(conversationId, ownerId, cityId),
-        }),
       run: async () => {
         const existing = claimedTurn(await lookupStoredRow(conversationId));
         if (existing && existing.ownerId !== ownerId) throw new PubPalToolTurnAccessError();
@@ -434,12 +419,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     assertConversationId(conversationId);
     await guard<void>({
       context: "register",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.register(conversationId, input),
-        }),
       run: async () => {
         const existing = claimedTurn(await lookupStoredRow(conversationId));
         if (existing && existing.ownerId !== input.ownerId) throw new PubPalToolTurnAccessError();
@@ -454,13 +433,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
   async read(conversationId) {
     return guard<PubPalToolTurn | null>({
       context: "read",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.read(conversationId),
-          onProduction: async () => null,
-        }),
       run: async () => {
         const lookup = await lookupStoredRow(conversationId);
         return lookup.status === "owned" ? publicTurn(lookup.turn) : null;
@@ -472,13 +444,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     assertConversationId(conversationId);
     return guard<PubPalToolTurn | null>({
       context: "read-owned",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.readOwned(conversationId, ownerId),
-          onProduction: async () => null,
-        }),
       run: async () => {
         const lookup = await lookupStoredRow(conversationId);
         if (lookup.status !== "owned" || lookup.turn.ownerId !== ownerId) return null;
@@ -491,13 +456,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     if (!isPubPalConversationId(conversationId)) return null;
     return guard<PubPalToolTurnBinding | null>({
       context: "binding-of",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.bindingOf(conversationId),
-          onProduction: async () => null,
-        }),
       run: async () => {
         const lookup = await lookupStoredRow(conversationId);
         return lookup.status === "owned"
@@ -511,13 +469,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     assertConversationId(conversationId);
     return guard<boolean>({
       context: "touch",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.touch(conversationId, ownerId),
-          onProduction: async () => false,
-        }),
       run: async () => {
         return updateOwnedRow(conversationId, ownerId, (existing) => {
           existing.expiresAt = Date.now() + PUB_PAL_TOOL_TURN_TTL_MS;
@@ -530,14 +481,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
     assertConversationId(conversationId);
     return guard<boolean>({
       context: "append-owned",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () =>
-            memoryPubPalToolTurnStore.appendOwnedUserTurn(conversationId, ownerId, turn, cityId),
-          onProduction: async () => false,
-        }),
       run: async () => {
         return updateOwnedRow(conversationId, ownerId, (existing) => {
           existing.turns = windowPalSessionTurns("", [...existing.turns, turn]).turns;
@@ -552,12 +495,6 @@ const supabasePubPalToolTurnStore: PubPalToolTurnStore = {
   async append(conversationId, patch) {
     await guard<void>({
       context: "append",
-      onSchemaMiss: () =>
-        onMissingDurableWrite({
-          storeTag: "pub-pal-tool-turn",
-          migrationHint: PUB_PAL_TOOL_TURN_MIGRATION_HINT,
-          fallback: () => memoryPubPalToolTurnStore.append(conversationId, patch),
-        }),
       run: async () => {
         await updateOwnedRow(conversationId, null, (existing) => {
           if (patch.cards?.length) existing.cards.push(...patch.cards);
@@ -642,5 +579,4 @@ export async function appendPubPalToolTurn(
 
 export function __resetPubPalToolTurnStore(): void {
   memoryTurns.clear();
-  resetWarnings();
 }

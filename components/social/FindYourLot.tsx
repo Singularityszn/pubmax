@@ -24,6 +24,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { MAY_KNOW_COPY, mayKnowLine } from "@/lib/peopleYouMayKnow";
+import type { PublicMatch } from "@/lib/profileSearch.server";
 
 import SurfaceNav from "@/components/ui/surface-nav";
 import StoryDialog from "./StoryDialog";
@@ -33,15 +34,6 @@ import StarterPacks from "./StarterPacks";
 import { usePeopleYouMayKnow } from "./usePeopleYouMayKnow";
 
 import "./findYourLot.css";
-
-type SearchMatch = {
-  id: string;
-  handle: string;
-  displayName?: string;
-  avatarUrl?: string;
-  /** What the signed-in viewer already is to this person. */
-  relation?: FollowRelation;
-};
 
 type FollowState = "idle" | "working" | "done" | "error";
 
@@ -78,7 +70,7 @@ export function FindYourLotBody({
   const setQuery = onQueryChange ?? setOwnQuery;
   const [searchAttempt, setSearchAttempt] = useState(0);
   const searchInput = useRef<HTMLInputElement>(null);
-  const [matches, setMatches] = useState<SearchMatch[]>([]);
+  const [matches, setMatches] = useState<PublicMatch[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [followByHandle, setFollowByHandle] = useState<Record<string, FollowState>>({});
   const [notice, setNotice] = useState("");
@@ -149,7 +141,7 @@ export function FindYourLotBody({
             setMatches([]);
             return;
           }
-          const body = (await response.json()) as { matches?: SearchMatch[] };
+          const body = (await response.json()) as { matches?: PublicMatch[] };
           if (controller.signal.aborted) return;
           setMatches(
             Array.isArray(body.matches)
@@ -210,7 +202,7 @@ export function FindYourLotBody({
   const viewerStateReady = viewerStateKey === viewerKey;
   const visibleFollowByHandle = viewerStateReady ? followByHandle : {};
 
-  function lotRow(match: SearchMatch, via?: readonly string[]) {
+  function lotRow(match: PublicMatch, via?: readonly string[]) {
     const followState = visibleFollowByHandle[match.handle] ?? "idle";
     const isSelf = viewer && match.handle === viewer;
     // The edge the page was told about, moved on by a tap made since.

@@ -91,13 +91,10 @@ const PRECEDENCE: Record<Exclude<PalMemoryRelation, "add">, number> = { noop: 0,
  * floor counts. A NOOP wins (nothing new to say), then an UPDATE, then a
  * DELETE, and the most probable wins within one relation. Otherwise ADD.
  */
-export function decidePalMemoryRelation(
-  judgments: readonly PalMemoryJudgment[],
-  floor = PAL_MEMORY_RELATION_FLOOR,
-): PalMemoryDecision {
+export function decidePalMemoryRelation(judgments: readonly PalMemoryJudgment[]): PalMemoryDecision {
   const counted = judgments
     .filter((judgment) => judgment.relation !== "add")
-    .filter((judgment) => judgment.probability >= floor && judgment.confidence >= floor)
+    .filter((judgment) => judgment.probability >= PAL_MEMORY_RELATION_FLOOR && judgment.confidence >= PAL_MEMORY_RELATION_FLOOR)
     .sort(
       (a, b) =>
         PRECEDENCE[a.relation as Exclude<PalMemoryRelation, "add">] -

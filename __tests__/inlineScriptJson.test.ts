@@ -8,7 +8,6 @@ import {
   escapeInlineScriptJson,
   serializeInlineScriptJson,
 } from "@/lib/inlineScriptJson";
-import { inlineOfflineOrMessageJs } from "@/lib/apiErrorMessage";
 
 // Pentest finding P-4. Every <script> body we inline must be built by the ONE
 // hardened serializer in lib/inlineScriptJson.ts. A bare JSON.stringify is a
@@ -94,25 +93,6 @@ describe("the speculationrules block", () => {
     const body = serializeInlineScriptJson(rules);
     expectInert(body);
     expect(JSON.parse(body)).toEqual(rules);
-  });
-});
-
-describe("the inline JavaScript block", () => {
-  it("escapes a hostile message inside both string literals", () => {
-    const body = inlineOfflineOrMessageJs(HOSTILE);
-    // The expression's own operators are the only markup-shaped characters.
-    expect(body.startsWith("navigator.onLine===false?")).toBe(true);
-    const literals = body.slice("navigator.onLine===false?".length);
-    expectInert(literals);
-    expect(literals).toContain(serializeInlineScriptJson(HOSTILE));
-  });
-
-  it("keeps the copy the reader sees unchanged", () => {
-    const body = inlineOfflineOrMessageJs(HOSTILE);
-    const onlineLiteral = body.slice(body.lastIndexOf(":") + 1);
-    // \uXXXX escapes are valid in a JavaScript string literal and decode back
-    // to the same characters at runtime, so no copy is lost to the hardening.
-    expect(JSON.parse(onlineLiteral)).toBe(HOSTILE);
   });
 });
 

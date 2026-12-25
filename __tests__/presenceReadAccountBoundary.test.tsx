@@ -59,7 +59,6 @@ vi.mock("@/lib/roundRequest", async (importOriginal) => ({
 import RoundPageClient from "@/app/rounds/[code]/RoundPageClient";
 import { ACTIVE_ROUND_KEY } from "@/lib/activeRound";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
-import PresenceStrip from "@/components/feed/PresenceStrip";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import type { RoundViewState } from "@/lib/rounds";
@@ -115,7 +114,7 @@ function deferred<T>() {
 beforeEach(async () => {
   window.localStorage.clear();
   window.sessionStorage.clear();
-  window.history.replaceState(null, "", "/feed");
+  window.history.replaceState(null, "", "/rounds/BCDFGH");
   forgetCurrentIdentityRead();
   setProviderIdentity("supabase", null);
   setProviderAuthState("supabase", "unresolved");
@@ -142,7 +141,7 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe)));
+    root.render(createElement(AuthProvider, null, createElement(AuthProbe)));
   });
   await switchAccount("account-a");
   expect(auth.user?.id).toBe("account-a");
@@ -162,18 +161,16 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe.each(["feed strip", "Round overlay"] as const)("%s account ownership", (surface) => {
+describe("Round overlay account ownership", () => {
   async function render() {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe), surface === "feed strip"
-        ? createElement(PresenceStrip)
-        : createElement(RoundPageClient, { params })));
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe),
+        createElement(RoundPageClient, { params })));
     });
   }
 
   function visibleCount(): number {
-    return container.querySelectorAll(surface === "feed strip"
-      ? ".presenceItem" : "[aria-label='here now']").length;
+    return container.querySelectorAll("[aria-label='here now']").length;
   }
 
   it("reads presence after normal sign-in without AbortSignal.any", async () => {
@@ -247,7 +244,7 @@ describe.each(["feed strip", "Round overlay"] as const)("%s account ownership", 
 describe("the Round page's active Round key", () => {
   async function renderRound() {
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe),
         createElement(RoundPageClient, { params })));
     });
   }
@@ -269,7 +266,7 @@ describe("the Round page's active Round key", () => {
 
     window.localStorage.setItem(ACTIVE_ROUND_KEY, storedCode);
     await act(async () => {
-      root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe)));
+      root.render(createElement(AuthProvider, null, createElement(AuthProbe)));
     });
     expect(window.localStorage.getItem(ACTIVE_ROUND_KEY)).toBe(expectedCode);
   });
@@ -321,7 +318,7 @@ it("does not say that a pub has no prices when the Round could not read them", a
     await act(async () => button!.click());
   };
   await act(async () => {
-    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(AuthProbe),
+    root.render(createElement(AuthProvider, null, createElement(AuthProbe),
       createElement(RoundPageClient, { params })));
   });
   await press("Put this round on the mat");

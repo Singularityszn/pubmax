@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { answerClaimedHandleReads, gotoUnstoredProfile } from "./helpers/authDoubles";
+import { seedSignedInSession } from "./helpers/signedInSession";
 
 // Social Launch WP5: owned-avatar dress rehearsal on the production-style
 // Playwright server (next build + next start, PUBMAX_E2E_KEYLESS=1).
@@ -18,7 +19,6 @@ import { answerClaimedHandleReads, gotoUnstoredProfile } from "./helpers/authDou
 
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-00000000000a";
-const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const E2E_ADMIN_TOKEN = process.env.PW_E2E_ADMIN_TOKEN ?? "pubmax-e2e-admin-token";
 const LOOP_HANDLE = "avatarproof";
 const LOOP_GENERATION = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -37,35 +37,8 @@ function tinyJpeg(): Buffer {
   );
 }
 
-async function seedSignedInSession(page: Page): Promise<void> {
-  await page.addInitScript(({ authStorageKey, userId }) => {
-    window.localStorage.setItem(
-      authStorageKey,
-      JSON.stringify({
-        access_token: "pubmaxx-e2e-access-token",
-        refresh_token: "pubmaxx-e2e-refresh-token",
-        expires_at: Math.floor(Date.now() / 1000) + 86_400,
-        expires_in: 86_400,
-        token_type: "bearer",
-        user: {
-          id: userId,
-          aud: "authenticated",
-          role: "authenticated",
-          email: "avatar-e2e@example.test",
-          app_metadata: {},
-          user_metadata: {},
-          created_at: "2026-07-29T00:00:00.000Z",
-        },
-      }),
-    );
-  }, {
-    authStorageKey: E2E_AUTH_STORAGE_KEY,
-    userId: E2E_AUTH_USER_ID,
-  });
-}
-
 async function installOwnedProfileBoundary(page: Page): Promise<void> {
-  await seedSignedInSession(page);
+  await seedSignedInSession(page, { userId: E2E_AUTH_USER_ID, email: "avatar-e2e@example.test" });
   await page.route("https://pubmaxx-e2e.supabase.co/**", async (route) => {
     await route.fulfill({
       status: 200,

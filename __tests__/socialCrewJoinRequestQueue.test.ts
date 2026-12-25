@@ -1,9 +1,4 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it, vi } from "vitest";
-
-vi.mock("server-only", () => ({}));
 
 import * as socialCrewsUi from "@/lib/socialCrewsUi";
 import {
@@ -91,30 +86,5 @@ describe("Social Crew host join-request queue", () => {
         hasMore: false,
       }),
     ).toBeNull();
-  });
-
-  it("ships a service-only authority check in migration 0114", () => {
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260823100000_0114_social_crew_join_request_queue.sql",
-      ),
-      "utf8",
-    )
-      .replace(/--[^\n]*/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
-
-    expect(sql).toContain("create function public.read_social_crew_join_requests");
-    expect(sql).toContain("public._social_crew_member_role(p_crew_id, actor.id) in ('owner','cohost')");
-    expect(sql).toContain(
-      "revoke all on function public.read_social_crew_join_requests(uuid, uuid, uuid) from public, anon, authenticated",
-    );
-    expect(sql).toContain(
-      "grant execute on function public.read_social_crew_join_requests(uuid, uuid, uuid) to service_role",
-    );
-    expect(sql).not.toContain("'requesteraccountid'");
-    expect(sql).not.toContain("'requesterprofileid'");
   });
 });

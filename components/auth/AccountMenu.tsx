@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { SignOutScope } from "@/components/auth/AuthProvider";
@@ -41,7 +41,6 @@ export default function AccountMenu({
   deviceAccounts = [],
   onSwitchAccount,
   addAccountHref = "/login",
-  extraControls,
 }: {
   id: string;
   menuRef?: React.Ref<HTMLDivElement>;
@@ -58,7 +57,6 @@ export default function AccountMenu({
   deviceAccounts?: readonly DeviceAccountRecord[];
   onSwitchAccount?: (userId: string) => Promise<DeviceAccountSwitchOutcome>;
   addAccountHref?: Route;
-  extraControls?: ReactNode;
 }): React.JSX.Element {
   const [pane, setPane] = useState<"main" | "help">("main");
   // /u/[handle] is a dynamic route, so these three need a cast.
@@ -141,7 +139,6 @@ export default function AccountMenu({
             signOutDisabled={Boolean(signOutDisabled)}
             {...(onNavigate ? { onNavigate } : {})}
           />
-          {extraControls}
         </>
       )}
     </div>

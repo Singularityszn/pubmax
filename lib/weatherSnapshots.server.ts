@@ -8,8 +8,8 @@ import "server-only";
 // Ordering (honest freshness): the durable store wins when it holds a valid
 // snapshot (the cron plane writes fresh Open-Meteo readings there); otherwise we
 // fall back to the committed public/data/weather/latest.json so the feed keeps
-// working before migration 0047 lands and whenever the store is unavailable. A
-// store read NEVER throws (the store swallows schema-miss / errors to null), and
+// working whenever the store is empty or unavailable. A
+// store read NEVER throws (the store swallows errors to null), and
 // the committed file is always a valid last resort.
 
 import {

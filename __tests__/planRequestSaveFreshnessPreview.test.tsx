@@ -6,7 +6,6 @@
 import { act, createElement } from "react";
 import { expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -44,7 +43,6 @@ import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { startNewRequest } from "./helpers/planRequestQuestion";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { rememberPlanHostName } from "@/lib/planHostName";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, reconcilePlanRouteDrafts } from "@/lib/planRouteDraft";
 import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -461,7 +459,6 @@ it.each([
     }, "manual", sessionStorage, T0 + 1000)).toMatchObject({ v1: true, v2: true });
   }
 
-  rememberPlanHostName(localStorage, "Captain");
   advance(2000);
   await mountComposer();
   expect(document.querySelector(".planStop__name")?.textContent).toBe(selectedName);
@@ -501,7 +498,6 @@ it("retains an undated local route with no request records through untouched rel
   localStorage.removeItem(PLAN_INTAKE_STORAGE_KEY);
   sessionStorage.removeItem(PLAN_DRAFT_KEY);
   sessionStorage.removeItem(PLAN_DRAFT_V2_KEY);
-  rememberPlanHostName(localStorage, "Captain");
 
   for (const offset of [1000, 2000]) {
     advance(offset);

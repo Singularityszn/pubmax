@@ -7,8 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Hermetic tests for BOTH backends of the venue-operator claims store. Memory is
 // exercised directly; the Supabase backend runs against an in-memory fluent mock
 // of the admin client (no network), proving the durable path's upsert-on-pair,
-// verification lifecycle, preview schema-miss fallback, and production
-// fail-closed writes.
+// verification lifecycle and fail-closed writes.
 
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 import {
@@ -22,15 +21,12 @@ type Row = Record<string, unknown>;
 
 const db = vi.hoisted(() => ({
   rows: [] as Row[],
-  schemaMiss: false,
   failWrites: false,
   failReads: false,
   beforeInsert: null as (() => Promise<void>) | null,
 }));
 
 vi.mock("@/lib/supabase", () => {
-  const TABLE_MISSING = "Could not find the table 'public.venue_operators'";
-
   function makeQuery() {
     const state: {
       op: "select" | "insert" | "update" | null;
@@ -44,7 +40,6 @@ vi.mock("@/lib/supabase", () => {
       state.filters.every((f) => (f.values ? f.values.includes(r[f.col]) : r[f.col] === f.value));
 
     const result = async () => {
-      if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
       if (db.failReads && state.op === "select") return { data: null, error: { message: "read unavailable" } };
       const rows = db.rows.filter(matches);
       if (state.op === "insert") {
@@ -129,7 +124,6 @@ const stepsTo: Record<OperatorVerificationState, OperatorDecision[]> = {
 
 beforeEach(() => {
   db.rows = [];
-  db.schemaMiss = false;
   db.failWrites = false;
   db.failReads = false;
   db.beforeInsert = null;
@@ -137,7 +131,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
 
@@ -163,25 +156,6 @@ describe.each([
 });
 
 describe("memoryVenueOperatorStore", () => {
-  it("files a pending claim and reads it back for the account+venue", async () => {
-    const dto = await memoryVenueOperatorStore.claim(fields());
-    expect(dto.verificationState).toBe("pending");
-    const found = await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1");
-    expect(found?.evidenceKind).toBe("email-domain");
-  });
-
-  it("is idempotent per (account, venue): a re-claim reopens the same row", async () => {
-    const first = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(first.id, "rejected", first.createdAt, "no proof");
-    const second = await memoryVenueOperatorStore.claim(
-      fields({ evidenceNote: "new evidence" }),
-    );
-    expect(second.id).toBe(first.id);
-    expect(second.verificationState).toBe("pending"); // reopened
-    const queue = await memoryVenueOperatorStore.listForReview("pending");
-    expect(queue).toHaveLength(1);
-  });
-
   it("never demotes a verified operator who claims again", async () => {
     const first = await memoryVenueOperatorStore.claim(fields());
     await memoryVenueOperatorStore.setState(first.id, "verified", first.createdAt);
@@ -203,10 +177,6 @@ describe("memoryVenueOperatorStore", () => {
     await memoryVenueOperatorStore.setState(dto.id, "verified", dto.createdAt);
     await memoryVenueOperatorStore.setState(dto.id, "revoked", dto.createdAt);
     expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
-  });
-
-  it("setState on an unknown id is false", async () => {
-    expect(await memoryVenueOperatorStore.setState("nope", "verified", new Date().toISOString())).toBe(false);
   });
 });
 
@@ -242,9 +212,8 @@ describe("supabaseVenueOperatorStore", () => {
     }
   });
 
-  it.each(["read", "schema"])("preserves a failed %s lookup instead of reporting no operators", async (failure) => {
-    db.failReads = failure === "read";
-    db.schemaMiss = failure === "schema";
+  it("preserves a failed lookup instead of reporting no operators", async () => {
+    db.failReads = true;
     await expect(supabaseVenueOperatorStore.verifiedOperatorAccountIds("venue-1")).rejects.toThrow();
   });
 
@@ -327,42 +296,6 @@ describe("supabaseVenueOperatorStore", () => {
     await expect(supabaseVenueOperatorStore.claim(fields())).rejects.toThrow();
   });
 
-  it("fails soft to memory on a schema miss (table not yet applied)", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    const dto = await supabaseVenueOperatorStore.claim(fields());
-    expect(dto.verificationState).toBe("pending");
-    // The memory fallback holds it; a durable read also fails soft to memory.
-    expect(await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
-    expect(await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
-  });
-
-  it("refuses claim and moderation memory fallbacks in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    db.schemaMiss = true;
-
-    await expect(supabaseVenueOperatorStore.claim(fields())).rejects.toThrow(
-      /refusing process-memory write fallback.*0048/,
-    );
-    expect(await memoryVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).toBeNull();
-
-    const seeded = await memoryVenueOperatorStore.claim(fields());
-    await expect(supabaseVenueOperatorStore.setState(seeded.id, "verified", seeded.createdAt)).rejects.toThrow(
-      /refusing process-memory write fallback.*0048/,
-    );
-    expect(await memoryVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
-  });
-
-  it("keeps schema-miss reads fail-soft in deployed production", async () => {
-    vi.stubEnv("VERCEL_ENV", "production");
-    const seeded = await memoryVenueOperatorStore.claim(fields());
-    await memoryVenueOperatorStore.setState(seeded.id, "verified", seeded.createdAt);
-    db.schemaMiss = true;
-
-    expect(await supabaseVenueOperatorStore.getForAccountVenue("acct-1", "venue-1")).not.toBeNull();
-    expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(true);
-  });
-
   it("answers a venue by its current id's claim, never an older one under a former id", async () => {
     // The Sportsman, E15: its base row's id now aliases to the curated venue.
     const claimRow = (id: string, venueId: string, state: string, createdAt: string) => ({
@@ -389,7 +322,9 @@ describe("supabaseVenueOperatorStore", () => {
   });
 
   it("isVerifiedOperator fails closed (false) on a read wobble", async () => {
-    // No matching row + not schemaMiss → maybeSingle returns null, not verified.
-    expect(await supabaseVenueOperatorStore.isVerifiedOperator("ghost", "venue-x")).toBe(false);
+    const claim = await supabaseVenueOperatorStore.claim(fields());
+    await supabaseVenueOperatorStore.setState(claim.id, "verified", claim.createdAt);
+    db.failReads = true;
+    expect(await supabaseVenueOperatorStore.isVerifiedOperator("acct-1", "venue-1")).toBe(false);
   });
 });

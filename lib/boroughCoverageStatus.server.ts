@@ -20,7 +20,6 @@ import type { Venue } from "@/lib/venues";
  */
 export async function loadSeedBoroughCoverage(
   venues: readonly Pick<Venue, "id" | "primaryBorough">[],
-  now: number = Date.now(),
 ): Promise<BoroughCoverageInput[]> {
   const venueBorough = new Map<string, string>();
   for (const venue of venues) {
@@ -32,7 +31,7 @@ export async function loadSeedBoroughCoverage(
 
   let index;
   try {
-    index = await readCommunityPriceCategoryIndex(["beer"], now);
+    index = await readCommunityPriceCategoryIndex(["beer"], Date.now());
   } catch {
     return SEED_BOROUGH_CAMPAIGN.map((seed) => ({
       slug: seed.slug,

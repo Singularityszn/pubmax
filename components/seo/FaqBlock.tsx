@@ -4,9 +4,7 @@ import type { FaqItem } from "@/lib/pintFacts";
 
 // Server-rendered FAQ block (Wave S3.2): a visible, no-JS <details>/<summary>
 // list of data-answerable questions. Renders NOTHING when there are no items
-// (a borough with no priced data yields no questions). The matching FAQPage
-// JSON-LD is emitted by the page via components/seo/JsonLd from the SAME items,
-// so the visible answers and the structured data never diverge.
+// (a borough with no priced data yields no questions).
 
 export default function FaqBlock({
   items,

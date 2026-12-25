@@ -3,7 +3,6 @@ import { browserJobCondition } from "./githubExpressions.ts";
 
 const MACOS_JOBS = {
   "performance.yml / performance-budget": "budgets measured on macOS",
-  "performance.yml / ux-lane-performance": "budgets measured on macOS",
 };
 const PINNED_LINUX = {
   "ci.yml / law-pins": {

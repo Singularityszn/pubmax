@@ -1,6 +1,5 @@
-// Read Question One's venue directory as JSON: the one reader the What's-On
-// cron (lib/whatsOnRefresh.server.ts) and the bundled-pack CLI
-// (scripts/whatson/quizRefresh.mjs) share.
+// Read Question One's venue directory as JSON for the What's-On cron
+// (lib/whatsOnRefresh.server.ts).
 //
 // The HTML archive cards lack postcodes, so they cannot support a pub match
 // without separate venue-page reads. The directory JSON includes location

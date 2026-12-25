@@ -165,7 +165,6 @@ async function openPhoneMap(
 ): Promise<void> {
   await preparePhoneMap(page, viewport, reducedMotion, path, tube);
   // One bar: neither the old rail nor the map-floating category band.
-  await expect(page.locator(".mobileMapRail")).toHaveCount(0);
   await expect(
     page.getByRole("group", { name: "Venue types" }),
   ).toHaveCount(0);
@@ -729,7 +728,6 @@ test.describe("story and credit placement", () => {
               await expect.poll(() => storyText.evaluate(element => element.scrollTop),
                 { message: `a swipe scrolls the story text, ${textViewport.scrollHeight} in ${textViewport.height}` }).toBeGreaterThan(0);
               expect(await page.evaluate(() => ({ x: scrollX, y: scrollY }))).toEqual(documentScroll);
-              await testInfo.attach("story-touch-scroll", { body: await page.screenshot(), contentType: "image/png" });
             } finally {
               await session.detach();
             }
@@ -754,7 +752,6 @@ test.describe("story and credit placement", () => {
             expect(layout.links.every(Boolean)).toBe(true);
             if (viewport.width === 320) expect(layout.lines).toBe(4);
             await testInfo.attach("story-credit-geometry", { body: JSON.stringify(layout), contentType: "application/json" });
-            await testInfo.attach("story-credit", { body: await page.screenshot(), contentType: "image/png" });
           }
         }
         await chip.getByRole("button", { name: "Dismiss Place story intro" }).click();
@@ -773,7 +770,7 @@ for (const viewport of [
   { width: 768, height: 1024 }, { width: 1440, height: 900 },
 ]) {
   for (const largeText of [false, true]) {
-    test(`${viewport.width}x${viewport.height} story and credit clear with ${largeText ? "large" : "normal"} text`, async ({ page }, testInfo) => {
+    test(`${viewport.width}x${viewport.height} story and credit clear with ${largeText ? "large" : "normal"} text`, async ({ page }) => {
       await seedPalWithAnalyticsPreference(page);
       await installDeterministicMapBasemap(page);
       await preparePhoneMap(page, viewport, "reduce", "/map/glasgow?band=subcrawl");
@@ -800,7 +797,6 @@ for (const viewport of [
         expect(headingBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
       }
       expect(await coveredControls(close, { atRest: true })).toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath("story.png") });
     });
   }
 }

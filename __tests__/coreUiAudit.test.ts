@@ -16,10 +16,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
-vi.mock("@/components/brand/PubmaxxWordmark", () => ({ default: () => null }));
-vi.mock("@/components/nav/MessagesLink", () => ({ default: () => null }));
-vi.mock("@/components/nav/NotificationBell", () => ({ default: () => null }));
-vi.mock("@/components/ThemeToggle", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({
   analyticsCollectionAllowed: () => false,
   trackEvent: vi.fn(),
@@ -74,10 +70,6 @@ vi.mock("@/components/out/useOutListings", () => ({
     retry: () => undefined,
   }),
 }));
-vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
-vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 vi.mock("@/app/discover/DiscoverPageClient", () => ({ DiscoverBody: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));

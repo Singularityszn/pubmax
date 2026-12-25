@@ -55,11 +55,7 @@ function resolveStorage(storage?: Storage | null): Storage | null {
 
 function notifyChange(): void {
   if (typeof window === "undefined") return;
-  try {
-    window.dispatchEvent(new Event(CHANGE_EVENT));
-  } catch {
-    // Older environments without the Event ctor still keep the storage write.
-  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /**

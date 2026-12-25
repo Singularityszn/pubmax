@@ -8,7 +8,6 @@ remains the engineering token guide for `app/globals.css` + `app/theme.css`.
 
 ## Locked color decision (Phase 0 → Phase 3)
 
-Explored in [`docs/design-explorations/`](./design-explorations/README.md).
 **Ship A for light, B for dark — not a blend.**
 
 | Theme | Direction | Thesis |
@@ -23,8 +22,7 @@ transport and price signal.
 Messages follow their [scoped visual rule](rules/components-venue-plan-and-message-surfaces.md#a-thread-reads-like-a-conversation-and-its-composer-is-pinned-over-the-foot-of-t).
 Where its surface and accent choices differ, that rule takes precedence.
 
-Pointers: [`PRODUCT.md`](../PRODUCT.md) · [`DESIGN.md`](../DESIGN.md) ·
-[`docs/design-explorations/`](./design-explorations/).
+Pointers: [`PRODUCT.md`](../PRODUCT.md) · [`DESIGN.md`](../DESIGN.md).
 
 This document describes the token scale, type pairing, and pressed-ink
 tactility that make that thesis hold. It **extends** the existing system in
@@ -299,8 +297,8 @@ the one axe finding in the 17 September 2026 sweep — with a Young's badge at
 
 No ladder ink fixes it. `--brass-ink` is tuned against `--paper`, `--panel` and
 `--panel-raised`, and on a 12 per cent coral tint of the recessed panel it is
-4.25:1. `app/plan/plan.css` already derived a local answer twice (`--fit-ink`
-and `--plan-stamp-ink`, the hue deepened toward `--ink` per theme); the
+4.25:1. `app/plan/plan.css` already derived a local answer (`--fit-ink`,
+the hue deepened toward `--ink` per theme); the
 **tint inks** are that derivation promoted to the token layer, one per semantic
 hue, so the next badge reads a token instead of inventing a percentage:
 
@@ -462,28 +460,12 @@ default text size. It sits close to `--text-xs` to keep small labels legible.
 --leading-normal  1.5    body paragraphs
 --tracking-tight  -0.01em  large display type (Space Grotesk headlines)
 --tracking-wide   0.05em   legacy; sentence-case labels now use ~0.01em
---tracking-wider  0.08em   legacy (all-caps titles are retired — see caps policy)
 ```
 
 Shared type-role utilities live in `app/globals.css`. High-impact surfaces use
 those roles or a local responsive clamp where the layout needs one; new type
 decisions should extend the same hierarchy rather than add another peer-sized
 heading.
-
-### Data/tabular utility
-
-```css
-.font-data,
-.tabular-data {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
-}
-```
-
-Opt-in class for anything migrating to the full "stamped ticket" numeral
-treatment. Existing price displays that only set
-`font-variant-numeric: tabular-nums` (without the mono face) are untouched —
-adding the class is optional, additive polish.
 
 ## Spacing, radius, shadow
 
@@ -746,11 +728,6 @@ floor (`#0a0a0b`) under a dark one. The root layout's viewport reads them from
 one, held to it by the fence. It used to
 paint near-black in both, so a light page sat under a black strip.
 
-One legend swatch (`.mapLegend span`) keeps a fixed light-mode ink colour by
-design — the legend chip's background is intentionally always a light,
-translucent card (readable pinned over the map basemap in both themes), so
-its text should not flip dark.
-
 ## Do / don't
 
 **Do**
@@ -815,10 +792,6 @@ on the recessed panel** (`--panel`: `#fbf8f0` light / `#171712` dark):
 \* beer is pinned to the brass accent (one identity with the map's
 cheapest-pint hue), so it's AA-large / icon (3:1) rather than AA-normal. Use it
 as a glyph or large accent, not small body text.
-
-**Legacy Mode** gets a darker (light theme) / brighter (dark theme)
-high-contrast set via the `html[data-legacy="1"]` overrides in the same block —
-the tokens flip automatically, no consumer changes.
 
 ### Drink imagery — licence-safe, our IP
 
@@ -898,7 +871,7 @@ codex-collision territory).
 4. **Paper/linen texture** — add the `.textured-panel` class to a NEW surface
    you own (a card, a header). It lays a ~4% brass-tinted linen weave in a
    `::before` (multiply in light, screen in dark), never intercepts pointer
-   events, and self-disables under Legacy Mode / forced-colors. Keep it subtle —
+   events, and self-disables under forced-colors. Keep it subtle —
    texture, not noise — and do **not** retrofit it onto existing panels codex may
    be editing.
 

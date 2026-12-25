@@ -6,7 +6,6 @@
 import { act, createElement } from "react";
 import { expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -43,7 +42,6 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningful
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope } from "@/lib/planDraft";
-import { rememberPlanHostName } from "@/lib/planHostName";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
 import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
@@ -168,7 +166,6 @@ it.each(["both", "v1-only", "v2-only"] as const)(
 it("leaves a genuine one-stop edit unmarked when only the legacy Session write succeeds", async () => {
   const advance = pinClock();
   const session = blockStorageWrites("sessionStorage");
-  rememberPlanHostName(localStorage, "Captain");
   fetchMock.mockImplementation(async (input) => Response.json(
     String(input).includes("/api/plans/generate") ? generatedProofFixture(3) : [],
   ));

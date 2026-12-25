@@ -6,33 +6,11 @@ import { describe, expect, it } from "vitest";
 import {
   addCuratedLondonWebsiteHosts,
   applyMenuEnrichmentSeeds,
-  filterHostEntriesToGreaterLondon,
 } from "../scripts/harvest/uk-prices/londonScope.mjs";
 import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import { defined } from "@/__tests__/helpers/defined";
 
 describe("uk price harvest London scope", () => {
-  it("keeps only pubs inside Greater London on each host", () => {
-    const filtered = filterHostEntriesToGreaterLondon([
-      {
-        host: "example.com",
-        origin: "https://example.com",
-        pubs: [
-          { lat: 51.5, lng: -0.12, name: "Central" },
-          { lat: 53.48, lng: -2.24, name: "Manchester" },
-        ],
-      },
-      {
-        host: "north.com",
-        origin: "https://north.com",
-        pubs: [{ lat: 55.95, lng: -3.19, name: "Edinburgh" }],
-      },
-    ]);
-    expect(filtered).toHaveLength(1);
-    expect(defined(filtered[0]).pubs).toHaveLength(1);
-    expect(defined(defined(filtered[0]).pubs[0]).name).toBe("Central");
-  });
-
   it("seeds enrichment drink pages onto matching London hosts", () => {
     const hosts = [
       {

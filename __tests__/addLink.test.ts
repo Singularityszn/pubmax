@@ -20,10 +20,9 @@ import {
   type AddLinkAddOutcome,
   type AddLinkDoorOutcome,
 } from "@/lib/addLink";
-import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
+import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
-import { inviteReturnToFromUrl } from "@/lib/inviteReturnTo";
 
 /** The login page's own call, so this walks the shipped thread. */
 function loginDestination(intent: "signin" | "signup", from: string | null): string {
@@ -229,7 +228,7 @@ describe("the add link survives account creation", () => {
     const destination = loginDestination("signup", from);
     expect(destination).toBe("/u/you?returnTo=%2Fadd%2Fkaran%3Fauto%3D1");
     expect(
-      inviteReturnToFromUrl(`https://pubmaxxing.com${destination}`),
+      accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`),
     ).toBe("/add/karan?auto=1");
   });
 
@@ -378,13 +377,6 @@ describe("what the add surface says and reports", () => {
       expect(line).not.toContain("—");
       expect(line).not.toContain("!");
     }
-  });
-
-  it("registers three events that carry no handle", () => {
-    expect(ANALYTICS_EVENTS.add_link_viewed).toEqual(["surface"]);
-    expect(ANALYTICS_EVENTS.add_link_signup_started).toEqual(["surface", "outcome"]);
-    expect(ANALYTICS_EVENTS.add_link_added).toEqual(["surface", "outcome"]);
-    expect(ADD_LINK_SURFACE).toBe("add-link");
   });
 
   it("carries every outcome the surface reports through the rail", () => {

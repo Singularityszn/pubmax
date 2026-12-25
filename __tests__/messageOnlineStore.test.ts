@@ -1,22 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, expect, it } from "vitest";
 
 import { memoryMessageOnlineStore, resetMemoryMessageOnlineStore } from "@/lib/messageOnlineStore.server";
 
 beforeEach(() => resetMemoryMessageOnlineStore());
-
-describe("online setting and heartbeat", () => {
-  it("defaults on and preserves a privacy choice across heartbeats", async () => {
-    const store = memoryMessageOnlineStore;
-    expect((await store.read(["a"])).get("a")).toBeUndefined();
-    await store.beat("a", "2026-12-12T12:00:00.000Z");
-    expect((await store.read(["a"])).get("a")).toEqual({ showOnline: true, lastSeenAt: "2026-12-12T12:00:00.000Z" });
-    await store.beat("a", "2026-12-12T12:00:19.000Z");
-    expect((await store.read(["a"])).get("a")?.lastSeenAt).toBe("2026-12-12T12:00:00.000Z");
-    await store.setVisible("a", false);
-    await store.beat("a", "2026-12-12T12:01:00.000Z");
-    expect((await store.read(["a"])).get("a")).toEqual({ showOnline: false, lastSeenAt: "2026-12-12T12:01:00.000Z" });
-  });
-});
 
 it("shares status only after both people send, and withholds it after unsend or block", async () => {
   const { __seedMemoryOwnedProfile, __resetMemoryProfiles } = await import("@/lib/profileStore");

@@ -496,10 +496,8 @@ export type AreaElsewhereOption = {
 };
 
 /** The modelled Night Areas for the city as a compact "go somewhere else" grid. */
-export function areaElsewhereOptions(
-  cityId: CityId,
-  now: Date = new Date(),
-): AreaElsewhereOption[] {
+export function areaElsewhereOptions(cityId: CityId): AreaElsewhereOption[] {
+  const now = new Date();
   return getNightAreasForCity(cityId).map((area) => ({
     slug: area.slug,
     name: area.name,
@@ -543,10 +541,7 @@ export type AreaSelectJourney = {
   openSheet: "area";
 };
 
-export function planAreaSelect(
-  option: AreaElsewhereOption,
-  radiusKm: number = LOCALITY_RADIUS_KM,
-): AreaSelectJourney {
+export function planAreaSelect(option: AreaElsewhereOption): AreaSelectJourney {
   const kind = option.kind ?? "area";
   const camera = {
     center: option.center,
@@ -555,7 +550,7 @@ export function planAreaSelect(
   const target: AreaSheetTarget =
     kind === "area"
       ? { kind: "area", slug: option.slug, name: option.name }
-      : { kind: "place", name: option.name, center: option.center, radiusKm };
+      : { kind: "place", name: option.name, center: option.center, radiusKm: LOCALITY_RADIUS_KM };
   const rememberedArea = {
     kind: kind === "area" ? "night-area" : kind,
     label: option.name,

@@ -815,24 +815,13 @@ html[data-theme="dark"] .drinkShapeChipLabel {
       opacity var(--duration-base) var(--ease-out);
   }
 
-  .appShell.sheet-full .mapLegend,
-  .appShell.onboarding-open .mapLegend {
-    transform: translateY(120%);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      transform var(--duration-base) var(--ease-out),
-      opacity var(--duration-base) var(--ease-out);
-  }
-
   .appShell.onboarding-open .mapToolbar {
     transform: translateY(-120%);
     opacity: 0;
     pointer-events: none;
   }
 
-  .mapToolbar,
-  .mapLegend {
+  .mapToolbar {
     transition:
       transform var(--duration-base) var(--ease-out),
       opacity var(--duration-base) var(--ease-out);
@@ -842,12 +831,9 @@ html[data-theme="dark"] .drinkShapeChipLabel {
 @media (prefers-reduced-motion: reduce) {
   .drinkShapeChip,
   .appShell.sheet-full .mapToolbar,
-  .appShell.sheet-full .mapLegend,
   .appShell.detail-open .mapToolbar,
   .appShell.onboarding-open .mapToolbar,
-  .appShell.onboarding-open .mapLegend,
-  .mapToolbar,
-  .mapLegend {
+  .mapToolbar {
     transition: none;
   }
 }

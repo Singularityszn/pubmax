@@ -20,10 +20,6 @@ vi.mock("@/lib/authServer", async (original) => ({
     return token === "local-alice" || token === "local-bob" || token === "local-charlie" ? token : null;
   },
 }));
-vi.mock("@/lib/supabase", async (original) => ({
-  ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false,
-}));
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PubComparisonShare from "@/components/tools/PubComparisonShare";

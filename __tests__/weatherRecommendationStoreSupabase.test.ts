@@ -17,7 +17,6 @@ const db = vi.hoisted(() => ({
   rows: [] as Row[],
   failReads: false,
   failWrites: false,
-  schemaMiss: false,
   conflictTarget: "",
 }));
 
@@ -116,15 +115,6 @@ vi.mock("@/lib/supabase", () => {
         });
       },
       single() {
-        if (db.schemaMiss) {
-          return Promise.resolve({
-            data: null,
-            error: {
-              message:
-                "Could not find the table 'public.weather_recommendations'",
-            },
-          });
-        }
         if (db.failWrites) {
           return Promise.resolve({
             data: null,
@@ -145,7 +135,6 @@ vi.mock("@/lib/supabase", () => {
 
 import {
   __resetWeatherRecommendations,
-  memoryWeatherRecommendationStore,
   supabaseWeatherRecommendationStore,
   type WeatherRecommendationWrite,
 } from "@/lib/weatherRecommendationStore";
@@ -167,13 +156,11 @@ beforeEach(() => {
   db.rows = [];
   db.failReads = false;
   db.failWrites = false;
-  db.schemaMiss = false;
   db.conflictTarget = "";
   __resetWeatherRecommendations();
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -256,23 +243,5 @@ describe("supabaseWeatherRecommendationStore", () => {
     await expect(
       supabaseWeatherRecommendationStore.create(input()),
     ).rejects.toThrow("write unavailable");
-  });
-
-  it("uses memory only for a missing schema outside production", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    db.schemaMiss = true;
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    const created = await supabaseWeatherRecommendationStore.create(input());
-
-    expect(created.contributorHandle).toBe("night_owl");
-    expect(
-      await memoryWeatherRecommendationStore.listForVenue("venue-1"),
-    ).toMatchObject({
-      status: "ready",
-      recommendations: [
-        expect.objectContaining({ contributorHandle: "night_owl" }),
-      ],
-    });
   });
 });

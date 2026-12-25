@@ -10,7 +10,6 @@ const receiptSigning = vi.hoisted(() => ({
   sign: vi.fn(async (key: string) => ({ data: { signedUrl: `https://storage.test/${key}` }, error: null })),
 }));
 
-vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return {
@@ -19,7 +18,6 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
     requireSupabaseAdmin: () => ({ storage: { from: () => ({ createSignedUrl: receiptSigning.sign }) } }),
   };
 });
-vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
 const { gate } = vi.hoisted(() => ({ gate: { open: true } }));
 vi.mock("@/lib/adminAuth", () => ({ isModerator: () => gate.open }));

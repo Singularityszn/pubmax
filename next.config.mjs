@@ -8,10 +8,7 @@ import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVen
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
 import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
-import {
-  freshnessArtifactIncludeById,
-  freshnessArtifactIncludes,
-} from "./lib/freshnessTracing.mjs";
+import { freshnessArtifactIncludes } from "./lib/freshnessTracing.mjs";
 import { PAL_MASCOT_SIZES, PAL_MASCOT_SLUGS, PAL_MASCOT_TALK } from "./lib/palMascotAssets.mjs";
 import { cdnEdgeHeaderRules, ISR_EXPIRE_SECONDS } from "./lib/cdnDocumentEdge.mjs";
 import { cdnDocumentContentSecurityPolicy } from "./lib/contentSecurityPolicy.mjs";
@@ -120,14 +117,6 @@ function buildTracingIncludes() {
     return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
   }
 
-  // /feed also opens the sourced-price overlay at request time. That file is a
-  // separate dynamic path derived from the freshness registry; merge it with the
-  // packs discovered above. __tests__/feedTracing.test.ts pins both.
-  const feedDataFiles = withRuntimeDataPacks(
-    "/feed",
-    freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
-  );
-
   return {
     ...runtimeDataPackIncludes,
     "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json"]),
@@ -142,8 +131,6 @@ function buildTracingIncludes() {
       "/api/cron/freshness-audit",
       freshnessArtifacts,
     ),
-    // The dynamic feed opens its overlay + venue packs per request (see above).
-    "/feed": feedDataFiles,
     // Empty London Social reads public menu observations and their named pubs.
     "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
     // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
@@ -267,12 +254,10 @@ const nextConfig = {
   htmlLimitedBots: HTML_LIMITED_BOTS,
   typescript: {
     tsconfigPath: "./tsconfig.build.json",
-    // CI only (docs/CI_RUNBOOK.md, "Build cache and type check"). The CI
-    // Typecheck (TypeScript 6) job already checks tsconfig.json, which covers
-    // every file this one does, with the same compiler, so the CI build skips
-    // its own copy of that check. A Vercel dashboard variable
-    // reaches Vercel builds too, so a Vercel build always keeps the check.
-    ignoreBuildErrors: process.env.PUBMAX_CI_SKIP_BUILD_TYPECHECK === "1" && !process.env.VERCEL,
+    // Only a Vercel build checks types. Any other build leaves it to the CI
+    // Typecheck (TypeScript 6) step, which checks every file this one does
+    // (docs/CI_RUNBOOK.md, "Build cache and type check").
+    ignoreBuildErrors: !process.env.VERCEL,
   },
   // Checks next/link hrefs and router.push/replace/prefetch against the App
   // Router. A string built at runtime is typed `Route` where it is built, never
@@ -421,6 +406,7 @@ const nextConfig = {
       // __tests__/wwwHostRedirect.test.ts pins both halves.
       { source: "/feed", destination: "/social", permanent: true },
       { source: "/feed/:path*", destination: "/social", permanent: true },
+      { source: "/we-are-out", destination: "/u/you", permanent: true },
       { source: "/stories", destination: "/social", permanent: true },
       { source: "/stories/:path*", destination: "/social", permanent: true },
       { source: "/discover", destination: "/social?tab=discover", permanent: true },
@@ -431,6 +417,8 @@ const nextConfig = {
       // path had no route and 404'd on shared links. A permanent (308) redirect
       // sends it to the canonical profile route.
       { source: "/you", destination: "/u/you", permanent: true },
+      // Chats keep the card address of an old Bar Tab link.
+      { source: "/bar-tab/:id/opengraph-image", destination: "/api/pint-card?v=3&venue=:id", permanent: true },
       // Landing still says "Our story"; keep the old paths as aliases.
       { source: "/our-story", destination: "/about", permanent: true },
       { source: "/story", destination: "/about", permanent: true },
@@ -553,7 +541,7 @@ const nextConfig = {
       {
         // The pub-price dataset is ~6 MB and effectively static between deploys.
         // These files live in public/ so their URLs are fixed and UNHASHED, and
-        // several fetch sites (PubMapCanvas tfl_lines, PubMap price_updates) live
+        // several fetch sites (PubMapCanvas tfl_lines) live
         // in files this change can't touch — so we CANNOT append a ?v= cache
         // buster, which means `immutable` is unsafe (a returning browser could
         // pin stale prices across a deploy with no way to bust it).

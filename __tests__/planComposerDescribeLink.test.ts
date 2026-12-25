@@ -9,7 +9,7 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
+import { PLAN_HOST_NAME_KEY } from "@/lib/deviceAccountIdentity";
 
 // What the describe prefill owes is a VALUE IN A FIELD, not a line order, so
 // this file mounts the composer and reads the input. The rule it pins has three
@@ -18,8 +18,6 @@ import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 // behind for the next /plan to open on somebody's earlier ask), and the URL
 // prefill survives a `sessionStorage` that THROWS - which it does outright when
 // site data is blocked or the document is a sandboxed frame.
-
-vi.mock("server-only", () => ({}));
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) =>
@@ -846,15 +844,9 @@ describe("The host name comes from the account", () => {
     expect(document.body.textContent).toContain("Route ready");
   }
 
-  it("does not ask for a separate host name", async () => {
-    await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
-  });
-
   it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    expect(document.querySelector("#plan-name")).toBeNull();
     expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });

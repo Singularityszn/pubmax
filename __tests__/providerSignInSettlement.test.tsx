@@ -154,7 +154,7 @@ async function click(button: HTMLButtonElement) {
 async function mountSurface(surface: "page" | "nav") {
   await act(async () => root.unmount());
   root = createRoot(container);
-  await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false },
+  await act(async () => root.render(createElement(AuthProvider, null,
     createElement(Probe), createElement(Surface, { surface }))));
 }
 function cancelButton(): HTMLButtonElement {

@@ -7,7 +7,6 @@ import {
 } from "./helpers/communitySheetFixture";
 import { ACCOUNTS, accessJwt, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
 import { installSavedPubsDouble } from "./helpers/savedPubsDouble";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // An owner's saved venue survives a full load of their own profile.
 //
@@ -21,7 +20,6 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
 // saved-pubs store are browser route doubles. The save is the real venue-sheet
 // control and the profile is the real page.
 
-const SHOTS = runnerShotDir("pubmax-profile-saved-after-reload");
 const LIST = "Want to Visit";
 const LOCAL_SAVES_KEY = "pubmax:savedPubs:v1";
 const EMPTY_TITLE = "No saved venues yet.";
@@ -150,7 +148,6 @@ test.describe("profile saved venues after a full reload", () => {
       await page.evaluate(() => (window as unknown as Record<string, boolean>).__pubmaxSawEmptySaved),
       "the empty state never painted before the saves arrived",
     ).toBe(false);
-    await page.locator("#saved-pubs").screenshot({ path: `${SHOTS}/profile-saved-after-reload.png` });
   });
 
   test("a profile whose canonical handle read fails says so, and Retry brings back its saved venues", async ({ page }) => {

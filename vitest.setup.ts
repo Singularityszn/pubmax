@@ -2,6 +2,8 @@
 
 import { afterEach, beforeEach, vi } from "vitest";
 
+import { memoryStorage } from "./__tests__/helpers/memoryStorage";
+
 vi.mock("server-only", () => ({}));
 
 // NODE'S OWN WEB STORAGE SHADOWS jsdom's, AND ANSWERS undefined.
@@ -18,38 +20,13 @@ vi.mock("server-only", () => ({}));
 // The restore runs ONCE, before any test, and only when jsdom is the
 // environment and its Storage is missing. A suite that deliberately deletes or
 // replaces localStorage still does so; nothing here puts it back.
-function inMemoryWebStorage(): Storage {
-  const items = new Map<string, string>();
-  const storage: Storage = {
-    get length(): number {
-      return items.size;
-    },
-    key(index: number): string | null {
-      return [...items.keys()][index] ?? null;
-    },
-    getItem(key: string): string | null {
-      return items.get(String(key)) ?? null;
-    },
-    setItem(key: string, value: string): void {
-      items.set(String(key), String(value));
-    },
-    removeItem(key: string): void {
-      items.delete(String(key));
-    },
-    clear(): void {
-      items.clear();
-    },
-  };
-  return storage;
-}
-
 if (
   typeof window !== "undefined"
   && typeof window.sessionStorage !== "undefined"
   && typeof window.localStorage === "undefined"
 ) {
   Object.defineProperty(window, "localStorage", {
-    value: inMemoryWebStorage(),
+    value: memoryStorage(),
     configurable: true,
     writable: true,
   });
@@ -95,12 +72,6 @@ delete process.env.VERCEL_ENV;
 delete process.env.VERCEL;
 delete process.env.SUPABASE_URL;
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-// Clerk uses the same two-key deployment gate. Production builds expose both
-// keys before Vitest starts, but keyless tests must keep proving the fallback
-// path. Tests for configured Clerk behaviour provide explicit stub values.
-delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-delete process.env.CLERK_SECRET_KEY;
 
 // Same trap, different flag: a deployment may set NEXT_PUBLIC_DEMO_CONTENT,
 // and `npm run ci` runs vitest inside that build. Demo content is opt-in

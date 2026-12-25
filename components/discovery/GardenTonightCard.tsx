@@ -174,14 +174,12 @@ export default function GardenTonightCard() {
         return;
       }
 
-      void Promise.resolve().then(() => {
-        if (controller.signal.aborted) return;
-        setHeadline(line);
-        // One real load-time date for every sunset on this card.
-        const now = new Date();
-        setPubs(picked.map((pub) => withSunset(pub, now)));
-        setStatus("ready");
-      });
+      if (controller.signal.aborted) return;
+      setHeadline(line);
+      // One real load-time date for every sunset on this card.
+      const now = new Date();
+      setPubs(picked.map((pub) => withSunset(pub, now)));
+      setStatus("ready");
     })();
     return () => {
       controller.abort();

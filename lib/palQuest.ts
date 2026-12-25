@@ -125,13 +125,11 @@ export function palQuestStampDate(day: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
 }
 
-// ---------------------------------------------------------------------------
 // The price passport: the stamp book as one page per London area, each page
 // with a landmark that really stands in that area, or else a plain mark (the
 // map's pictograms, lib/mapIcons.ts), and the person's Pal posed its own way
 // for that area. Still a mark, never a score: a page names its area and shows
 // its stamps, and nothing counts pages or stamps.
-// ---------------------------------------------------------------------------
 
 /** The page for stamps from before the passport knew their area. */
 export const PAL_PASSPORT_ANYWHERE = "Around London";

@@ -5,9 +5,10 @@
 // A pub the venue index cannot place stays in its list and gets no pin.
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 import { PASSPORT_COPY, type BeenCompare, type ComparedVenue } from "@/lib/profilePassport";
 
 import type { BeenComparePin } from "@/components/map/BeenCompareMapCanvas";
@@ -20,22 +21,6 @@ const MapCanvas = dynamic(() => import("@/components/map/BeenCompareMapCanvas"),
     </div>
   ),
 });
-
-class MapBoundary extends Component<{ children: ReactNode; onUnavailable: () => void }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  componentDidCatch() {
-    this.props.onUnavailable();
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 function pinsFor(been: BeenCompare<ComparedVenue>): BeenComparePin[] {
   const sides: Array<[BeenComparePin["side"], ComparedVenue[]]> = [
@@ -70,9 +55,9 @@ export default function BeenCompareMap({ been }: { been: BeenCompare<ComparedVen
   }
   return (
     <div className="beenCompareMap">
-      <MapBoundary onUnavailable={onUnavailable}>
+      <CrawlPresentationBoundary fallback={null} onError={onUnavailable}>
         <MapCanvas pins={pins} onUnavailable={onUnavailable} />
-      </MapBoundary>
+      </CrawlPresentationBoundary>
       {legend}
     </div>
   );
