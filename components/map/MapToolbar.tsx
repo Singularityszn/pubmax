@@ -49,6 +49,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useSpringValue } from "@/lib/useSpringValue";
 import type { ZonePintIndex } from "@/lib/zones";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { useMapSearchInput } from "@/components/map/useMapSearchKeyboard";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import { PLAN_HEADING } from "@/lib/planCopy";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
@@ -59,6 +60,10 @@ const MapSearchSuggest = lazyPanel(
   null, SEARCH_CHUNK_RELOAD_KEY,
 );
 
+function ToolbarSearch(props: MapSearchSuggestProps) {
+  const input = useMapSearchInput(props.query, props.onQueryChange);
+  return <MapSearchSuggest {...props} {...input} placeholder="Search" />;
+}
 
 function toolbarLaneTarget(detailOpen: boolean, leftOpen: boolean, width: number, hasSplitList: boolean): number {
   if (detailOpen) return hasSplitList ? 0 : -width / 2;
@@ -544,7 +549,7 @@ export default function MapToolbar({
         {searchProps || searchContent ? (
           <div className="mapToolbarSearch">
             {searchProps ? (
-              <MapSearchSuggest {...searchProps} placeholder="Search" />
+              <ToolbarSearch {...searchProps} />
             ) : searchContent}
           </div>
         ) : null}
