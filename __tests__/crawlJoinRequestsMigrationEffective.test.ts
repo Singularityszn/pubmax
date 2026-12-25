@@ -248,6 +248,44 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and user_id='${guest.user}' and status='in'`)).toBe("1");
   });
 
+  it("pages past blocked hosts when all four memberships share a timestamp", () => {
+    const guest = person();
+    const memberships = Array.from({ length: 4 }, () => {
+      const host = person();
+      const { crew, link } = crawl(host, "private");
+      const asked = request(guest, crew, link);
+      const accepted = decide(host, crew, asked.request_id);
+      expect(accepted).toMatchObject({ ok: true, code: "accepted" });
+      return { host, crew, member: accepted.member_id as string };
+    }).sort((a, b) => b.member.localeCompare(a.member));
+    const [blocked, blocker, first, last] = memberships;
+    if (!blocked || !blocker || !first || !last) throw new Error("Expected four memberships");
+    db.sql(`update public.social_crew_members set joined_at='2026-12-01 19:00:00.123456+00'
+      where social_account_id='${guest.account}'`);
+    rpc(`set_social_block('${guest.profile}','${blocked.host.profile}',true)`);
+    rpc(`set_social_block('${blocker.host.profile}','${guest.profile}',true)`);
+
+    const page = (cursor = "null,null") =>
+      rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',${cursor},1)`);
+    const start = page();
+    expect(start).toMatchObject({
+      items: [{ crewId: first.crew }], hasMore: true,
+      cursorPosition: { joinedAt: "2026-12-01T19:00:00.123456Z", memberId: first.member },
+    });
+    const next = `'${start.cursorPosition.joinedAt}','${start.cursorPosition.memberId}'`;
+    const end = page(next);
+    expect(end).toMatchObject({ items: [{ crewId: last.crew }], hasMore: false, cursorPosition: null });
+
+    const memberPage = "20261224170000_0328_crew_member_page";
+    db.applyFile(join(migrations, "rollback", `${memberPage}_rollback.sql`));
+    try {
+      expect(page()).toEqual(start);
+      expect(page(next)).toEqual(end);
+    } finally {
+      db.applyFile(join(migrations, `${memberPage}.sql`));
+    }
+  });
+
   it.each(["block", "remove"])("revokes an accepted Friends guest after %s", (action) => {
     const host = person(), guest = person();
     const { crew, link } = crawl(host, "friends");
