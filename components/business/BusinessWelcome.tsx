@@ -6,11 +6,31 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { HELLO_MAILTO } from "@/lib/siteContact";
 
-const GET = [
-  ["Table requests", "Groups ask you for a table. Say yes or no in one tap."],
-  ["Your numbers", "How many people looked you up, asked the way, planned a night with you and came. Each week sits next to the last."],
-  ["Your regulars", "Guests show a code at your bar and you confirm the visit. After a few visits you give them a snack or a drink."],
-] as const;
+/** Nobody is charged yet, so every pub we confirm has the whole of Pro. A plan lists only what a pub can use today, or says it is coming. */
+const PLANS: readonly { name: string; monthly: number; note?: string; gets: readonly string[] }[] = [
+  {
+    name: "Free",
+    monthly: 0,
+    gets: ["Your pub on the map", "How many people looked you up and asked the way this week"],
+  },
+  {
+    name: "Pro",
+    monthly: 49,
+    note: "Free for now. We ask you before we charge anything.",
+    gets: [
+      "Everything in Free",
+      "Table requests you answer in one tap",
+      "Rewards for regulars, who show a code at your bar",
+      "How many people planned a night with you and came, next to the week before",
+    ],
+  },
+  {
+    name: "Max",
+    monthly: 99,
+    note: "Coming later.",
+    gets: ["Everything in Pro", "How many guests come back", "How you compare with pubs near you", "All your pubs added up"],
+  },
+];
 
 const STEPS = [
   "Find your pub.",
@@ -24,7 +44,7 @@ const PHONE = 554;
 
 const THEMES = ["light", "dark"] as const;
 
-/** What a pub gets, how it gets in and who pays. Everybody who is not signed in at /business meets this. */
+/** What a pub gets, what it costs and how it gets in. Everybody who is not signed in at /business meets this. */
 export default function BusinessWelcome({ signUp }: { signUp: Route }) {
   return (
     <>
@@ -52,24 +72,25 @@ export default function BusinessWelcome({ signUp }: { signUp: Route }) {
         ))}
         <figcaption>This is an example pub.</figcaption>
       </figure>
-      <section className="businessGet" aria-labelledby="business-get">
-        <h2 id="business-get">What you get</h2>
-        <dl>
-          {GET.map(([name, words]) => <div key={name}><dt>{name}</dt><dd>{words}</dd></div>)}
-        </dl>
+      <section className="businessPlans" aria-labelledby="business-plans">
+        <h2 id="business-plans">Plans</h2>
+        <ul>
+          {PLANS.map(({ name, monthly, note, gets }) => (
+            <li key={name}>
+              <h3>{name}</h3>
+              <p><strong>£{monthly}</strong>{monthly > 0 ? " a month for each pub" : null}</p>
+              {note ? <p>{note}</p> : null}
+              <ul>{gets.map((get) => <li key={get}>{get}</li>)}</ul>
+            </li>
+          ))}
+        </ul>
+        <p>Drinkers never pay, and no pub can pay to rank higher.</p>
       </section>
-      <div className="businessTerms">
-        <section aria-labelledby="business-start">
-          <h2 id="business-start">How to start</h2>
-          <ol>{STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
-        </section>
-        <section aria-labelledby="business-cost">
-          <h2 id="business-cost">What it costs</h2>
-          <p>Pubs pay a monthly subscription. We tell you the price before you pay anything.</p>
-          <p>Drinkers never pay, and no pub can pay to rank higher.</p>
-          <a className="businessLink" href={HELLO_MAILTO}>Ask us a question</a>
-        </section>
-      </div>
+      <section className="businessStart" aria-labelledby="business-start">
+        <h2 id="business-start">How to start</h2>
+        <ol>{STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
+        <a className="businessLink" href={HELLO_MAILTO}>Ask us a question</a>
+      </section>
     </>
   );
 }
