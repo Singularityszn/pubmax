@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __resetCommunityPrices,
   countCorroboratedCommunityCategories,
+  listCommunityContributorCounts,
   moderateCommunityPrice,
   moderateCommunityPriceWithState,
   readCommunityPriceCategoryIndex,
@@ -529,6 +530,68 @@ describe("community venue signals in the shared observation store", () => {
     const [row] = await readCommunityVenueSignals("v1", 3_000);
     expect(defined(row).corroborations).toBe(1);
     expect(defined(row).establishedCandidate?.corroborations).toBe(1);
+  });
+
+  it("exposes per-contributor totals for a future leaderboard", async () => {
+    await submitCommunityPrice(
+      {
+        venueId: "v1",
+        drinkCategory: "beer",
+        priceGbp: 5,
+        actor: "actor-a",
+      },
+      1_000,
+    );
+    await submitCommunityVenueSignal(
+      {
+        venueId: "v1",
+        signalKey: "character",
+        signalValue: "rough",
+        actor: "actor-a",
+      },
+      2_000,
+    );
+    await submitCommunityVenueSignal(
+      {
+        venueId: "v1",
+        signalKey: "door-policy",
+        signalValue: "trainers",
+        actor: "actor-a",
+      },
+      3_000,
+    );
+    await submitCommunityVenueSignal(
+      {
+        venueId: "v2",
+        signalKey: "people-eating",
+        signalValue: "eating",
+        actor: "actor-b",
+      },
+      4_000,
+    );
+    await submitCommunityVenueSignal(
+      {
+        venueId: "v2",
+        signalKey: "character",
+        signalValue: "posh",
+      },
+      5_000,
+    );
+
+    expect(await listCommunityContributorCounts()).toEqual([
+      {
+        contributorKey: "actor-a",
+        priceCount: 1,
+        venueSignalCount: 2,
+        total: 3,
+      },
+      {
+        contributorKey: "actor-b",
+        priceCount: 0,
+        venueSignalCount: 1,
+        total: 1,
+      },
+    ]);
   });
 });
 
